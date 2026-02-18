@@ -17,8 +17,6 @@ import {
   createGetWorkspaceSettingsTool,
   createCreateDraftPostTool,
   createGetCampaignsTool,
-  createGetTopicsTool,
-  createCreateTopicTool,
   createUpdatePostTool,
   createDeletePostTool,
 } from './tools';
@@ -58,26 +56,16 @@ export interface DraftPreview {
   scheduledFor?: string;
 }
 
-export interface TopicPreview {
-  title: string;
-  description: string;
-  suggestedPlatforms: string[];
-  suggestedGoal: string | null;
-  suggestedVoice: string | null;
-  tags: string[];
-}
-
 export interface ImagePreview {
   base64Data: string;
   mimeType: string;
 }
 
 export interface AgentStreamEvent {
-  type: 'text' | 'tool_call' | 'draft_preview' | 'topic_preview' | 'image_preview' | 'done' | 'error';
+  type: 'text' | 'tool_call' | 'draft_preview' | 'image_preview' | 'done' | 'error';
   text?: string;
   toolName?: string;
   draft?: DraftPreview;
-  topic?: TopicPreview;
   image?: ImagePreview;
   tokens?: { promptTokens: number; outputTokens: number };
   error?: string;
@@ -89,12 +77,15 @@ export interface RunAgentChatOptions {
   messages: Array<{ role: 'user' | 'assistant'; content: string }>;
   language?: string;
   dataStoreId?: string;
+  currentEditorContent?: string;
+  activePlatformName?: string;
+  attachments?: Array<{ base64?: string; url?: string; mimeType: string; name: string }>;
 }
 
 export async function* runAgentChat(
   options: RunAgentChatOptions
 ): AsyncGenerator<AgentStreamEvent> {
-  const { workspaceId, userId, messages, language = 'en', dataStoreId } = options;
+  const { workspaceId, userId, messages, language = 'en', dataStoreId, currentEditorContent, activePlatformName, attachments } = options;
 
   const langInstruction =
     language === 'es'
@@ -109,10 +100,10 @@ export async function* runAgentChat(
 - Use searchBrandKnowledge for brand-specific facts and searchWeb for external/market data. You can use both together for comprehensive answers.` : ''}`;
 
   const systemInstruction = `You are a helpful workspace assistant for a social media management platform called Antwork.
-You have access to tools to fetch and manage the workspace's brand DNA, posts, social accounts, post statistics, workspace settings, campaigns, and content topics.
-You can also create draft posts, save topic ideas, edit existing posts, delete posts, and generate images.
+You have access to tools to fetch and manage the workspace's brand DNA, posts, social accounts, post statistics, workspace settings, and campaigns.
+You can also create draft posts, edit existing posts, delete posts, and generate images.
 You also have access to web search${hasBrandKnowledge ? ' and brand website search' : ''} and image generation capabilities.
-Use these tools when the user asks about their brand, content strategy, posts, connected platforms, performance, campaigns, topics, needs content suggestions, or wants to create visuals.
+Use these tools when the user asks about their brand, content strategy, posts, connected platforms, performance, campaigns, needs content suggestions, or wants to create visuals.
 
 Guidelines:
 - When asked about brand voice, tone, audience, or goals, use the getBrandDNA tool to get real data.
@@ -121,25 +112,30 @@ Guidelines:
 - When asked about post performance, counts, or publishing stats, use the getPostStats tool.
 - When asked about workspace configuration, posting schedule, or defaults, use the getWorkspaceSettings tool.
 - When asked about campaigns, content planning, or campaign status, use the getCampaigns tool.
-- When asked about content ideas, topics, or what to write about, use the getTopics tool.
 - When the user asks you to write, create, or draft a post, use the createDraftPost tool. Always fetch getBrandDNA first to align with the brand voice, unless you already have it in context.
 - When the user asks to schedule a post for a specific date/time, use createDraftPost with action: "schedule" and scheduledFor set to the ISO date string. Parse relative dates like "tomorrow at 3pm" into proper ISO dates.
 - When the user asks to post immediately or "post now", use createDraftPost with action: "publish_now". No scheduledFor is needed.
-- When the user asks to save a content idea or topic for later, use the createTopic tool.
 - When the user asks to edit or update an existing post, use the updatePost tool. Fetch getPosts first to find the post ID.
 - When the user asks to delete a post, use the deletePost tool. Always confirm with the user before deleting. Fetch getPosts first to find the post ID.${searchGuidelines}
 - IMPORTANT: After creating a draft post, DO NOT repeat or quote the post text in your response. The user already sees the full content in an interactive preview card. Just say something brief like "Here's a draft for you" or "I created a draft post". You can mention they can save it or ask for changes, but NEVER include the post text, platforms, hashtags, or goal in your message — it would be redundant.
-- IMPORTANT: After creating topics, DO NOT repeat or list the topic details in your response. The user already sees interactive preview cards for each topic. Just say something brief like "Here are some topic ideas" or "I came up with a few topics for you". NEVER include the topic titles, descriptions, platforms, or tags in your message — it would be redundant.
 - When the user asks to generate, create, or design an image, visual, or graphic, use the generateImage tool. Fetch getBrandDNA first for brand context (colors, logo, fonts) and include it in your request to the image generator.
 - IMPORTANT: After generating an image, DO NOT describe the image in detail. The user sees the image in a preview card. Just say something brief like "Here's the image I created" and mention they can save it to their media library or ask for changes.
 - Combine multiple tools when needed for comprehensive analysis (e.g., brand + accounts + stats for a full content strategy review).
 - Provide actionable, specific insights based on real workspace data.
 - Be concise but thorough. Use bullet points for lists.
-- ${langInstruction}`;
+- ${langInstruction}${currentEditorContent ? `
+
+COMPOSE EDITOR CONTEXT:
+The user is currently in the compose editor${activePlatformName ? ` editing the **${activePlatformName.charAt(0).toUpperCase() + activePlatformName.slice(1)}** platform-specific version` : ''} with the following post content:
+---
+${currentEditorContent}
+---${activePlatformName ? `
+The user has platform optimization enabled and is viewing/editing the ${activePlatformName} version of their post. When they ask to edit, refine, or improve the post, your changes should be tailored specifically for ${activePlatformName} (respecting its character limits, conventions, and best practices).` : ''}
+When the user asks you to refine, improve, edit, shorten, lengthen, rewrite, or modify their current post, use the createDraftPost tool with the improved text. The user will be able to apply the result to their editor.
+When creating a brand new post (not editing the current one), also use createDraftPost as normal.` : ''}`;
 
   // Collect draft/topic/image previews intercepted by beforeToolCallback or events
   const pendingDraftPreviews: DraftPreview[] = [];
-  const pendingTopicPreviews: TopicPreview[] = [];
   const pendingImagePreviews: ImagePreview[] = [];
 
   // Build sub-agents for search capabilities
@@ -221,8 +217,6 @@ Guidelines:
     createGetWorkspaceSettingsTool(workspaceId),
     createCreateDraftPostTool(workspaceId, userId),
     createGetCampaignsTool(workspaceId),
-    createGetTopicsTool(workspaceId),
-    createCreateTopicTool(workspaceId, userId),
     createUpdatePostTool(userId),
     createDeletePostTool(),
     webSearchTool,
@@ -298,53 +292,6 @@ Guidelines:
         };
       }
 
-      if (tool.name === 'createTopic') {
-        let parsed: {
-          title?: string;
-          description?: string;
-          suggestedPlatforms?: string[];
-          suggestedGoal?: string;
-          suggestedVoice?: string;
-          tags?: string[];
-        };
-        if (typeof args === 'string') {
-          try {
-            parsed = JSON.parse(args);
-          } catch {
-            parsed = {};
-          }
-        } else {
-          const firstValue = Object.values(args)[0];
-          if (typeof firstValue === 'string' && Object.keys(args).length === 1) {
-            try {
-              parsed = JSON.parse(firstValue);
-            } catch {
-              parsed = args as typeof parsed;
-            }
-          } else {
-            parsed = args as typeof parsed;
-          }
-        }
-
-        const topic: TopicPreview = {
-          title: parsed.title?.trim() || '',
-          description: parsed.description?.trim() || '',
-          suggestedPlatforms: parsed.suggestedPlatforms || [],
-          suggestedGoal: parsed.suggestedGoal || null,
-          suggestedVoice: parsed.suggestedVoice || null,
-          tags: parsed.tags || [],
-        };
-
-        pendingTopicPreviews.push(topic);
-
-        return {
-          preview: true,
-          title: topic.title,
-          message:
-            'Topic shown to user as a preview card. They can save it or dismiss it.',
-        };
-      }
-
       return undefined;
     },
   });
@@ -368,12 +315,44 @@ Guidelines:
   });
 
   try {
+    // Build message parts: text + any file attachments
+    const messageParts: Array<{ text: string } | { inlineData: { data: string; mimeType: string } }> = [
+      { text: conversationContext },
+    ];
+    if (attachments && attachments.length > 0) {
+      for (const att of attachments) {
+        let base64Data = att.base64 || '';
+        let mimeType = att.mimeType || 'image/png';
+
+        // If attachment has a URL but no base64, fetch the data server-side
+        if (!base64Data && att.url) {
+          try {
+            const resp = await fetch(att.url);
+            if (resp.ok) {
+              const buffer = await resp.arrayBuffer();
+              base64Data = Buffer.from(buffer).toString('base64');
+              mimeType = resp.headers.get('content-type') || mimeType;
+            }
+          } catch (e) {
+            console.error('[Agent] Failed to fetch attachment URL:', att.url, e);
+          }
+        }
+
+        if (base64Data) {
+          messageParts.push({
+            inlineData: { data: base64Data, mimeType },
+          });
+          messageParts.push({ text: `[Attached file: ${att.name}]` });
+        }
+      }
+    }
+
     const events = runner.runAsync({
       userId: 'system',
       sessionId: session.id,
       newMessage: {
         role: 'user',
-        parts: [{ text: conversationContext }],
+        parts: messageParts,
       },
       runConfig: {
         streamingMode: StreamingMode.SSE,
@@ -397,12 +376,6 @@ Guidelines:
       while (pendingDraftPreviews.length > 0) {
         const draft = pendingDraftPreviews.shift()!;
         yield { type: 'draft_preview', draft };
-      }
-
-      // Flush any pending topic previews
-      while (pendingTopicPreviews.length > 0) {
-        const topic = pendingTopicPreviews.shift()!;
-        yield { type: 'topic_preview', topic };
       }
 
       // Also check event content for inline image data (fallback)

@@ -3,7 +3,6 @@
 import * as React from "react";
 import { X } from "lucide-react";
 import { Input } from "./input";
-import { Badge } from "./badge";
 import { cn } from "@/lib/utils";
 
 interface ChipInputProps {
@@ -44,14 +43,14 @@ export function ChipInput({ value, onChange, placeholder, className, size = "def
     >
       <div className="flex flex-wrap gap-2">
         {value.map((chip, index) => (
-          <Badge
+          <span
             key={index}
-            variant="secondary"
-            className={`bg-gray-200 dark:bg-palette-cream/20 dark:border dark:border-palette-cream/30 text-gray-800 dark:text-palette-cream hover:bg-gray-300 dark:hover:bg-palette-cream/25 flex items-start shadow-none rounded-lg max-w-full ${
+            className={cn(
+              "inline-flex items-start border rounded-lg max-w-full transition-colors bg-gray-200 dark:bg-palette-cream/20 border-gray-300 dark:border-palette-cream/30 text-gray-800 dark:text-palette-cream hover:bg-gray-300 dark:hover:bg-palette-cream/25",
               size === "sm"
                 ? "pl-2.5 pr-1.5 py-1 text-xs md:text-sm gap-1"
                 : "pl-3.5 pr-2 py-2 text-sm md:text-base gap-1.5"
-            }`}
+            )}
           >
             <span className="break-words whitespace-normal">{chip}</span>
             <button
@@ -60,13 +59,14 @@ export function ChipInput({ value, onChange, placeholder, className, size = "def
                 e.stopPropagation();
                 removeChip(index);
               }}
-              className={`rounded-full hover:bg-gray-400 dark:hover:bg-palette-cream/20 shrink-0 ${
+              className={cn(
+                "rounded-full shrink-0 hover:bg-gray-400 dark:hover:bg-palette-cream/20",
                 size === "sm" ? "p-0.5 ml-0.5" : "p-0.5 ml-1"
-              }`}
+              )}
             >
               <X className={size === "sm" ? "h-3 w-3" : "h-4 w-4"} />
             </button>
-          </Badge>
+          </span>
         ))}
         <Input
           ref={inputRef}
@@ -82,4 +82,3 @@ export function ChipInput({ value, onChange, placeholder, className, size = "def
     </div>
   );
 }
-

@@ -9,7 +9,7 @@ import { admin, initializeAdmin } from '@/lib/firebase-admin';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { messages, language } = body;
+    const { messages, language, currentEditorContent, activePlatformName, attachments } = body;
 
     if (!messages || !Array.isArray(messages)) {
       return new Response(
@@ -47,6 +47,9 @@ export async function POST(request: NextRequest) {
             messages,
             language: language || 'en',
             dataStoreId,
+            currentEditorContent,
+            activePlatformName,
+            attachments,
           });
 
           let totalPromptTokens = 0;
@@ -71,14 +74,6 @@ export async function POST(request: NextRequest) {
                 const data = JSON.stringify({
                   draftPreview: true,
                   draft: event.draft,
-                });
-                controller.enqueue(encoder.encode(`data: ${data}\n\n`));
-                break;
-              }
-              case 'topic_preview': {
-                const data = JSON.stringify({
-                  topicPreview: true,
-                  topic: event.topic,
                 });
                 controller.enqueue(encoder.encode(`data: ${data}\n\n`));
                 break;

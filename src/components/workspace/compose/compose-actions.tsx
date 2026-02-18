@@ -735,7 +735,7 @@ export function ComposeActions({
         <div className="flex flex-col items-center gap-3 py-6 px-4 text-center border border-dashed border-gray-300 dark:border-palette-cream/20 rounded-lg">
           <p className="text-sm text-gray-600 dark:text-palette-cream/70">{t('noAccountsConnected')}</p>
           <Link
-            href={`/workspace/${workspaceId}/socials`}
+            href={`/workspace/${workspaceId}/brand-hub?tab=socials`}
             className="text-sm font-medium text-palette-orange hover:text-palette-orange/80 underline underline-offset-2 transition-colors"
           >
             {t('goToSocials')}

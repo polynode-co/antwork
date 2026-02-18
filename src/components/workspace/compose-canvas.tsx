@@ -5,7 +5,6 @@ import { FileText, Image as ImageIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
-import { useSidebar } from '@/components/ui/sidebar'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { MediaFile } from '@/components/ui/media-upload'
@@ -212,8 +211,7 @@ export function ComposeCanvas({
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
-  const { state: sidebarState } = useSidebar()
-  const isSidebarCollapsed = sidebarState === 'collapsed'
+  const isSidebarCollapsed = true // Sidebar removed - always use expanded layout
 
   // Derive isPlatformOptimized from platformTexts
   const isPlatformOptimized = Object.keys(platformTexts).length > 0
@@ -1539,6 +1537,34 @@ export function ComposeCanvas({
 
   }, [displayPost, draftPost, isPlatformOptimized, activePlatformTab, platformTexts, socialAccounts, textSuggestions])
 
+  // Handle direct text apply from agent chat (no diff, sets content immediately)
+  const handleDirectTextApply = React.useCallback((text: string) => {
+    const trimmedText = text.trim()
+
+    // Determine if we're in a platform-specific tab
+    const activePlatformKey = activeTab !== 'base' ? activeTab : null
+
+    if (isPlatformOptimized && activePlatformKey && onPlatformTextsChange) {
+      // Update only the active platform's text — the editor reads from platformTexts[activeTab]
+      onPlatformTextsChange({
+        ...platformTexts,
+        [activePlatformKey]: trimmedText,
+      })
+    } else {
+      // Base tab: update editContent (what the editor displays) and persist to draft
+      setEditContent(trimmedText)
+      if (onDraftUpdate && draftPost) {
+        onDraftUpdate({
+          ...draftPost,
+          content: {
+            ...draftPost.content,
+            text: trimmedText,
+          },
+        })
+      }
+    }
+  }, [draftPost, onDraftUpdate, activeTab, isPlatformOptimized, onPlatformTextsChange, platformTexts])
+
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
     const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
@@ -2232,6 +2258,7 @@ export function ComposeCanvas({
           onDateTimeUpdateForPost={handleDateTimeUpdate}
           workspaceId={workspaceId}
           onAcceptAISuggestion={handleAcceptAISuggestion}
+          onDirectTextApply={handleDirectTextApply}
           onMediaUpdate={handleMediaUpdate}
           onAcceptAllSuggestions={(postId) => handleAcceptAll(postId)}
           onDiscardAllSuggestions={(postId) => handleDiscardAll(postId)}
@@ -2341,6 +2368,15 @@ export function ComposeCanvas({
           onDiscard={onDiscard}
           onClearDecision={onClearDecision}
           isReadOnly={isReadOnly}
+          allChunksResolved={(() => {
+            const postId = displayPost?.id || draftPost?.id || 'draft-preview'
+            const s = textSuggestions.get(postId)
+            if (!s || !s.chunks || s.chunks.length === 0) return false
+            return !s.chunks.some(c =>
+              (c.type === 'added' && c.accepted !== true) ||
+              (c.type === 'removed' && c.accepted !== true)
+            )
+          })()}
         />
       )}
 

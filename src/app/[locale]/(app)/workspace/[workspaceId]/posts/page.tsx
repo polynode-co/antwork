@@ -18,7 +18,6 @@ import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
-import { PageHeader } from '@/components/ui/page-header'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -81,7 +80,7 @@ export default function PostsPage() {
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
-  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform' | 'created'>('date')
+  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform' | 'created'>('created')
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
   const [currentPage, setCurrentPage] = React.useState(1)
   const [rowsPerPage, setRowsPerPage] = React.useState(25)
@@ -400,43 +399,7 @@ export default function PostsPage() {
   return (
     <div className="flex-1 overflow-auto bg-white dark:bg-palette-dark">
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
-        {/* Header */}
-        <PageHeader
-          title={t('title')}
-          subtitle={t('subtitle', { workspace: currentWorkspace.name })}
-          icon={FileText}
-          action={
-            <div className="flex items-center gap-2">
-              {selectionMode ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleExitSelectionMode}
-                  className="border-gray-200 dark:border-palette-cream/20 text-palette-dark dark:text-palette-cream"
-                >
-                  <X className="h-4 w-4 mr-1.5" />
-                  {t('selection.cancel')}
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectionMode(true)}
-                  className="border-gray-200 dark:border-palette-cream/20 text-palette-dark dark:text-palette-cream"
-                >
-                  <CheckSquare className="h-4 w-4 mr-1.5" />
-                  {t('selection.select')}
-                </Button>
-              )}
-              <CorporateButton
-                onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                {t('createPost')}
-              </CorporateButton>
-            </div>
-          }
-        />
+        {/* Header actions are integrated into the table header */}
 
         {/* Resume editing banner */}
         {editSession && (
@@ -490,6 +453,37 @@ export default function PostsPage() {
             selectedPostIds={selectedPostIds}
             onTogglePost={handleTogglePost}
             onToggleAll={handleToggleAll}
+            headerActions={
+              <div className="flex items-center gap-2">
+                {selectionMode ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleExitSelectionMode}
+                    className="border-gray-200 dark:border-palette-cream/20 text-palette-dark dark:text-palette-cream"
+                  >
+                    <X className="h-4 w-4 mr-1.5" />
+                    {t('selection.cancel')}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectionMode(true)}
+                    className="border-gray-200 dark:border-palette-cream/20 text-palette-dark dark:text-palette-cream"
+                  >
+                    <CheckSquare className="h-4 w-4 mr-1.5" />
+                    {t('selection.select')}
+                  </Button>
+                )}
+                <CorporateButton
+                  onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  {t('createPost')}
+                </CorporateButton>
+              </div>
+            }
           />
         ) : (
           <EmptyState

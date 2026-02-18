@@ -114,14 +114,14 @@
     "signIn": "Sign In",
     "signOut": "Sign Out",
     "pricing": "Pricing",
-    "dashboard": "Dashboard",
+    "dashboard": "Analytics",
     "brandDna": "Brand DNA",
     "calendar": "Calendar",
     "campaigns": "Campaigns",
     "topics": "Topics",
     "posts": "Posts",
     "media": "Media",
-    "agent": "Agent",
+    "agent": "Chat",
     "socials": "Socials",
     "team": "Team",
     "settings": "Settings",
@@ -139,6 +139,7 @@
     "loading": "Loading...",
     "expandSidebar": "Expand",
     "collapseSidebar": "Collapse",
+    "brandHub": "Brand Hub",
     "loggingOut": "Logging out...",
     "featuresMenu": "Features",
     "platformsMenu": "Platforms",
@@ -3093,6 +3094,7 @@
       "platformAccount": "Platform/Account",
       "created": "Created",
       "date": "Date",
+      "publishDate": "Scheduled",
       "content": "Content",
       "media": "Media",
       "campaign": "Campaign",
@@ -3688,6 +3690,7 @@
     "keepIterating": "Keep Iterating",
     "draftPreview": "Preview",
     "draftSaved": "Saved",
+    "applied": "Applied",
     "savingDraft": "Saving...",
     "scheduleFor": "Schedule for {date}",
     "postNow": "Post Now",
@@ -3708,6 +3711,12 @@
     "imagePreview": "Preview",
     "imageSaved": "Saved to Media",
     "savingImage": "Saving...",
+    "applyToEditor": "Apply to Editor",
+    "applyAllChanges": "Apply All Changes",
+    "addToPost": "Add to Post",
+    "addedToPost": "Added to Post",
+    "compactGreeting": "Ask me anything about your brand",
+    "toolCallSummary": "Used {count, plural, one {# tool} other {# tools}} to prepare response",
     "categories": {
       "create": "Create",
       "analyze": "Analyze",
@@ -3941,6 +3950,17 @@
         "profileFetchFailed": "Failed to fetch profile information. Please try again.",
         "default": "An error occurred while connecting your account."
       }
+    }
+  },
+  "brandHub": {
+    "title": "Brand Hub",
+    "subtitle": "Manage your brand, social accounts, and team for {workspace}",
+    "tabs": {
+      "brand-identity": "Brand Identity",
+      "content-guidelines": "Content Guidelines",
+      "socials": "Social Accounts",
+      "team": "Team",
+      "settings": "Settings"
     }
   },
   "team": {

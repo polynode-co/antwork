@@ -708,6 +708,55 @@ html {
     background: rgba(156, 163, 175, 0.5);
   }
 
+  /* Agent chat scrollbar - Light mode */
+  .agent-chat-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .agent-chat-scrollbar:hover {
+    scrollbar-color: rgba(156, 163, 175, 0.3) transparent;
+  }
+
+  .agent-chat-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .agent-chat-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .agent-chat-scrollbar::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 3px;
+    transition: background 0.2s ease;
+  }
+
+  .agent-chat-scrollbar:hover::-webkit-scrollbar-thumb {
+    background: rgba(156, 163, 175, 0.3);
+  }
+
+  .agent-chat-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(107, 114, 128, 0.5);
+  }
+
+  /* Agent chat scrollbar - Dark mode */
+  .dark .agent-chat-scrollbar {
+    scrollbar-color: transparent transparent;
+  }
+
+  .dark .agent-chat-scrollbar:hover {
+    scrollbar-color: rgba(250, 243, 225, 0.15) transparent;
+  }
+
+  .dark .agent-chat-scrollbar:hover::-webkit-scrollbar-thumb {
+    background: rgba(250, 243, 225, 0.15);
+  }
+
+  .dark .agent-chat-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(250, 243, 225, 0.3);
+  }
+
   /* Post textarea scrollbar - Light mode */
   .post-textarea-scrollbar {
     scrollbar-width: thin;

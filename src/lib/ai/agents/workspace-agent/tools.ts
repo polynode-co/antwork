@@ -7,8 +7,6 @@ import {
   getWorkspace,
   createDraftPost,
   getWorkspaceCampaigns,
-  getWorkspaceTopics,
-  createTopicInWorkspace,
   updatePostInWorkspace,
   deletePostFromWorkspace,
 } from '@/services/admin-service';
@@ -215,87 +213,6 @@ export function createGetCampaignsTool(workspaceId: string) {
           postGenerationStatus: c.postGenerationStatus || null,
         })),
         totalCount: campaigns.length,
-      };
-    },
-  });
-}
-
-export function createGetTopicsTool(workspaceId: string) {
-  return new FunctionTool({
-    name: 'getTopics',
-    description:
-      'Retrieves content topics/ideas for this workspace. Returns topic title, description, content type, suggested platforms, goal, voice, tags, and status (idea/ready/used/archived). Use this when the user asks about content ideas, topics, or what to write about.',
-    execute: async () => {
-      const topics = await getWorkspaceTopics(workspaceId);
-      if (topics.length === 0) return { topics: [], message: 'No topics found in this workspace.' };
-
-      return {
-        topics: topics.map((t) => ({
-          id: t.id,
-          title: t.title,
-          description: t.description,
-          contentType: t.contentType,
-          suggestedPlatforms: t.suggestedPlatforms,
-          suggestedGoal: t.suggestedGoal,
-          suggestedVoice: t.suggestedVoice,
-          tags: t.tags,
-          status: t.status,
-          source: t.source,
-          campaignId: t.campaignId || null,
-          createdAt: t.createdAt,
-        })),
-        totalCount: topics.length,
-      };
-    },
-  });
-}
-
-export function createCreateTopicTool(workspaceId: string, userId: string) {
-  return new FunctionTool({
-    name: 'createTopic',
-    description:
-      'Creates a new content topic/idea in the workspace. Use this when the user asks you to save a topic idea, brainstorm content, or plan future posts. Pass a JSON object with: title (required string), description (optional string), contentType (optional e.g. "Short-form post", "Thread", "Article"), suggestedPlatforms (optional array e.g. ["linkedin","x"]), suggestedGoal (optional e.g. "Educate", "Entertain"), suggestedVoice (optional e.g. "Expert", "Casual"), tags (optional array of strings).',
-    execute: async (input: string) => {
-      let parsed: {
-        title?: string;
-        description?: string;
-        contentType?: string;
-        suggestedPlatforms?: string[];
-        suggestedGoal?: string;
-        suggestedVoice?: string;
-        tags?: string[];
-      };
-      try {
-        parsed = typeof input === 'string' ? JSON.parse(input) : input;
-      } catch {
-        return { error: 'Invalid input. Expected a JSON object with a "title" field.' };
-      }
-
-      const title = parsed.title?.trim();
-      if (!title) {
-        return { error: 'Topic title is required.' };
-      }
-
-      const result = await createTopicInWorkspace({
-        workspaceId,
-        createdBy: userId,
-        title,
-        description: parsed.description,
-        contentType: parsed.contentType,
-        suggestedPlatforms: parsed.suggestedPlatforms,
-        suggestedGoal: parsed.suggestedGoal,
-        suggestedVoice: parsed.suggestedVoice,
-        tags: parsed.tags,
-      });
-
-      return {
-        success: true,
-        topicId: result.topicId,
-        title,
-        description: parsed.description || '',
-        suggestedPlatforms: parsed.suggestedPlatforms || [],
-        suggestedGoal: parsed.suggestedGoal || '',
-        tags: parsed.tags || [],
       };
     },
   });

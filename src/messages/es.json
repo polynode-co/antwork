@@ -114,14 +114,14 @@
     "signIn": "Iniciar Sesión",
     "signOut": "Cerrar Sesión",
     "pricing": "Precios",
-    "dashboard": "Dashboard",
+    "dashboard": "Analíticas",
     "brandDna": "ADN de Marca",
     "calendar": "Calendario",
     "campaigns": "Campañas",
     "topics": "Temas",
     "posts": "Posts",
     "media": "Medios",
-    "agent": "Agente",
+    "agent": "Chat",
     "socials": "Redes Sociales",
     "team": "Equipo",
     "settings": "Configuración",
@@ -139,6 +139,7 @@
     "loading": "Cargando...",
     "expandSidebar": "Expandir",
     "collapseSidebar": "Contraer",
+    "brandHub": "Centro de Marca",
     "loggingOut": "Cerrando sesión...",
     "featuresMenu": "Funcionalidades",
     "platformsMenu": "Redes Sociales",
@@ -3088,6 +3089,7 @@
       "platformAccount": "Plataforma/Cuenta",
       "created": "Creado",
       "date": "Fecha",
+      "publishDate": "Programado",
       "content": "Contenido",
       "media": "Medios",
       "campaign": "Campaña",
@@ -3683,6 +3685,7 @@
     "keepIterating": "Seguir Iterando",
     "draftPreview": "Vista previa",
     "draftSaved": "Guardado",
+    "applied": "Aplicado",
     "savingDraft": "Guardando...",
     "scheduleFor": "Programar para {date}",
     "postNow": "Publicar Ahora",
@@ -3703,6 +3706,12 @@
     "imagePreview": "Vista previa",
     "imageSaved": "Guardado en Medios",
     "savingImage": "Guardando...",
+    "applyToEditor": "Aplicar al Editor",
+    "applyAllChanges": "Aplicar Todos los Cambios",
+    "addToPost": "Añadir al Post",
+    "addedToPost": "Añadido al Post",
+    "compactGreeting": "Pregúntame lo que quieras sobre tu marca",
+    "toolCallSummary": "Usó {count, plural, one {# herramienta} other {# herramientas}} para preparar la respuesta",
     "categories": {
       "create": "Crear",
       "analyze": "Analizar",
@@ -4230,6 +4239,17 @@
           "description": "Crea y programa hilos multi-publicación para compartir narrativas e ideas completas"
         }
       }
+    }
+  },
+  "brandHub": {
+    "title": "Centro de Marca",
+    "subtitle": "Gestiona tu marca, cuentas sociales y equipo para {workspace}",
+    "tabs": {
+      "brand-identity": "Identidad de Marca",
+      "content-guidelines": "Directrices de Contenido",
+      "socials": "Cuentas Sociales",
+      "team": "Equipo",
+      "settings": "Configuración"
     }
   },
   "team": {

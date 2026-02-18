@@ -718,7 +718,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             <p className="text-sm text-gray-800 dark:text-palette-cream font-medium">
                               {t('step1.noAccounts')}{' '}
                               <Link
-                                href={`/workspace/${workspaceId}/socials`}
+                                href={`/workspace/${workspaceId}/brand-hub?tab=socials`}
                                 className="text-palette-gold dark:text-palette-orange hover:underline font-semibold"
                               >
                                 {t('step1.connectAccounts')}

@@ -98,7 +98,7 @@ export default function WorkspaceDashboard() {
   // Define guided tour steps (cross-page: dashboard → socials → compose → dashboard)
   const composePath = `/workspace/${workspaceId}/compose`
   const dashboardPath = `/workspace/${workspaceId}/dashboard`
-  const socialsPath = `/workspace/${workspaceId}/socials`
+  const socialsPath = `/workspace/${workspaceId}/brand-hub?tab=socials`
 
   const tourSteps: TourStep[] = useMemo(() => [
     // Step 1: Dashboard overview
@@ -851,7 +851,7 @@ export default function WorkspaceDashboard() {
                   </Link>
 
                   {/* Connected Social Accounts Scorecard */}
-                  <Link href={`/workspace/${workspaceId}/socials`} className="block" data-tour="socials-card">
+                  <Link href={`/workspace/${workspaceId}/brand-hub?tab=socials`} className="block" data-tour="socials-card">
                     <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">

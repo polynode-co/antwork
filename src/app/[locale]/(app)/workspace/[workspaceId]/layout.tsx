@@ -3,9 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { AppSidebar } from '@/components/navigation/app-sidebar'
 import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav'
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { WorkspaceHeader } from '@/components/workspace/workspace-header'
 import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-boundary'
@@ -14,6 +12,7 @@ import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { CampaignSidebarRenderer } from '@/components/workspace/campaign-sidebar-provider'
 import { CampaignSidebarProvider, useCampaignSidebarActive } from '@/components/workspace/campaign-sidebar-provider'
 import { GuidedTour } from '@/components/onboarding/guided-tour'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -32,13 +31,10 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   // Check if campaign sidebar is active (set by pages like bulk edit, review)
   const hasCampaignSidebar = useCampaignSidebarActive()
 
-  // Check if we're on review or select page via pathname (for pages that need it before sidebar props are set)
+  // Check if we're on review or select page via pathname
   const isReviewPage = pathname?.includes('/review')
   const isSelectPage = pathname?.includes('/socials/') && pathname?.includes('/select')
   const isBulkEditPage = pathname?.includes('/posts/edit')
-
-  // Hide AppSidebar when campaign sidebar is active OR on known custom-sidebar pages
-  const shouldHideAppSidebar = hasCampaignSidebar || isReviewPage || isBulkEditPage || isSelectPage
 
   useEffect(() => {
     setMounted(true)
@@ -48,8 +44,6 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const workspace = workspaces.find(w => w.id === workspaceId)
 
   useEffect(() => {
-    // Only set workspace if we don't have a current workspace or it doesn't match
-    // This prevents redundant workspace switches when navigating within the same workspace
     if (mounted && !authLoading && !workspaceLoading && workspace && currentWorkspace?.id !== workspaceId) {
       setCurrentWorkspace(workspace)
     }
@@ -72,17 +66,15 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     return <BrandedLoading />
   }
 
-  // Check if current route needs full width (calendar, compose, agent pages)
+  // Check if current route needs full width (calendar, compose, chat pages)
   const isCalendarPage = pathname?.includes('/calendar') || false
   const isComposePage = pathname?.includes('/compose') || false
-  const isAgentPage = pathname?.includes('/agent') || false
+  const isChatPage = pathname?.includes('/chat') || false
 
-  // Check if current route uses campaign posts sidebar (review page)
   const isCampaignReviewPage = pathname?.includes('/campaigns/') && pathname?.includes('/review') || false
+  const isFullWidthPage = isCalendarPage || isComposePage || isChatPage || isCampaignReviewPage || hasCampaignSidebar
 
-  const isFullWidthPage = isCalendarPage || isComposePage || isAgentPage || isCampaignReviewPage || hasCampaignSidebar
-
-  // Select page should render without any workspace chrome (sidebar, header, mobile nav)
+  // Select page should render without any workspace chrome
   if (isSelectPage) {
     return (
       <WorkspaceErrorBoundary>
@@ -95,37 +87,38 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
 
   return (
     <WorkspaceErrorBoundary>
-      <SidebarProvider className="bg-white dark:bg-background">
-        {shouldHideAppSidebar ? (
+      <div className="flex flex-col min-h-svh w-full bg-white dark:bg-background">
+        {/* Campaign sidebar for review/bulk edit pages */}
+        {(hasCampaignSidebar || isReviewPage || isBulkEditPage) && (
           <CampaignSidebarRenderer />
-        ) : (
-          <AppSidebar variant="inset" />
         )}
-        <SidebarInset className="bg-white dark:bg-background min-w-0">
-          {/* Workspace Header - shown for all pages except compose, calendar, agent, review, and campaign sidebar pages */}
-          {mounted && !isComposePage && !isCalendarPage && !isAgentPage && !isReviewPage && !hasCampaignSidebar && <WorkspaceHeader showCampaignSidebar={shouldHideAppSidebar} />}
 
-          <div className={`flex flex-1 min-w-0 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-white dark:bg-background`}>
-            {isFullWidthPage ? (
-              children
-            ) : (
-              <div className="px-4 sm:px-6 md:px-8 lg:px-16 xl:px-20 2xl:px-24 w-full h-full">
-                {children}
-              </div>
-            )}
-          </div>
-        </SidebarInset>
+        {/* Header - shown for all pages except select */}
+        {mounted && <WorkspaceHeader />}
+
+        <div className={`flex flex-1 min-w-0 flex-col ${isFullWidthPage ? 'overflow-hidden h-[calc(100svh-3.5rem)]' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-white dark:bg-background`}>
+          {isFullWidthPage ? (
+            children
+          ) : (
+            <div className="px-4 sm:px-6 md:px-8 lg:px-16 xl:px-20 2xl:px-24 w-full h-full">
+              {children}
+            </div>
+          )}
+        </div>
+
         <MobileBottomNav />
         <GuidedTour />
-      </SidebarProvider>
+      </div>
     </WorkspaceErrorBoundary>
   )
 }
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   return (
-    <CampaignSidebarProvider>
-      <WorkspaceLayoutInner>{children}</WorkspaceLayoutInner>
-    </CampaignSidebarProvider>
+    <TooltipProvider delayDuration={0}>
+      <CampaignSidebarProvider>
+        <WorkspaceLayoutInner>{children}</WorkspaceLayoutInner>
+      </CampaignSidebarProvider>
+    </TooltipProvider>
   )
 }

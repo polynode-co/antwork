@@ -1,7 +1,22 @@
-'use client'
+'use client';
 
-import { AgentChat } from '@/components/agent/agent-chat'
+import { useParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { BrandedLoading } from '@/components/ui/branded-loading';
 
 export default function AgentPage() {
-  return <AgentChat />
+  const router = useRouter();
+  const params = useParams();
+  const workspaceId = params.workspaceId as string;
+
+  useEffect(() => {
+    router.replace(`/workspace/${workspaceId}/chat`);
+  }, [router, workspaceId]);
+
+  return (
+    <div className="flex items-center justify-center h-full w-full">
+      <BrandedLoading />
+    </div>
+  );
 }

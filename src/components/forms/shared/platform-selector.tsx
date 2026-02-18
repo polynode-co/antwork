@@ -179,7 +179,7 @@ export function PlatformSelector({
       <div className="text-sm text-gray-500 text-center py-4">
         No social accounts connected.{' '}
         <a 
-          href={`/workspace/${currentWorkspace?.id}/socials`} 
+          href={`/workspace/${currentWorkspace?.id}/brand-hub?tab=socials`}
           className="text-palette-gold hover:underline"
         >
           Connect accounts

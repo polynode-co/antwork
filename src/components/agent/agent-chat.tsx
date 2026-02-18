@@ -2,10 +2,11 @@
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUp, Trash2, Loader2, Pencil, BarChart3, Target, Palette, Lightbulb, X, Plus, ImagePlus, Check, Globe, FileText, Share2, Settings, Megaphone, BookOpen, PenTool, RefreshCw, Search, Download, Sparkles, Calendar, Send, ExternalLink, Clock, type LucideIcon } from 'lucide-react'
+import { ArrowUp, Trash2, Loader2, Pencil, BarChart3, Target, Palette, Lightbulb, X, Plus, ImagePlus, Check, Globe, FileText, Share2, Settings, Megaphone, PenTool, RefreshCw, Search, Download, Sparkles, Calendar, Send, ExternalLink, Clock, type LucideIcon } from 'lucide-react'
 import Markdown from 'react-markdown'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
@@ -138,13 +139,17 @@ const draftPlatformIcon = (platform: string): { icon: string; isImage: boolean; 
   }
 }
 
-function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, connectedPlatforms }: {
+function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, connectedPlatforms, onApplyToEditor, compact, isRefinement, hideActions }: {
   draft: NonNullable<Message['draftPost']>
   onSave?: (action: 'draft' | 'schedule' | 'publish_now', scheduledFor?: string) => void
   onIterate?: () => void
   onEdit?: () => void
   onPlatformsChange?: (platforms: string[]) => void
   connectedPlatforms: { platform: string; label: string }[]
+  onApplyToEditor?: () => void
+  compact?: boolean
+  isRefinement?: boolean
+  hideActions?: boolean
 }) {
   const t = useTranslations('agent')
   const [showSchedulePicker, setShowSchedulePicker] = useState(false)
@@ -164,6 +169,7 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
 
   const isSaved = draft.status === 'saved'
   const isSaving = draft.status === 'saving'
+  const isApplied = draft.status === 'applied'
   const savedAction = draft.savedAction || draft.action || 'draft'
 
   // Initialize schedule picker from agent-suggested date
@@ -188,7 +194,7 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
   }, [draft.platforms, connectedPlatforms])
 
   const togglePlatform = (platform: string) => {
-    if (isSaved || isSaving) return
+    if (isSaved || isSaving || isApplied) return
     const isSelected = draft.platforms.includes(platform)
     const newPlatforms = isSelected
       ? draft.platforms.filter((p) => p !== platform)
@@ -198,6 +204,14 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
 
   // Status badge
   const statusBadge = () => {
+    if (isApplied) {
+      return (
+        <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium">
+          <Check className="h-3 w-3" />
+          {t('applied')}
+        </span>
+      )
+    }
     if (isSaved) {
       const label =
         savedAction === 'schedule' ? t('scheduled') :
@@ -296,7 +310,7 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
       )}
 
       {/* Inline schedule picker */}
-      {showSchedulePicker && !isSaved && (
+      {showSchedulePicker && !isSaved && !isApplied && !hideActions && (
         <div className="mx-5 mb-4 p-3 rounded-xl bg-blue-50/50 dark:bg-blue-900/10 border border-blue-200/60 dark:border-blue-800/40">
           <div className="flex items-center gap-3 flex-wrap">
             <div className="flex items-center gap-2">
@@ -341,13 +355,27 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
       )}
 
       {/* Action buttons — always show all options */}
-      {!isSaved && !showSchedulePicker && (
+      {!isSaved && !isApplied && !hideActions && !showSchedulePicker && (
         <div className="flex items-center gap-2 px-5 pb-4 flex-wrap">
+          {/* Apply to Editor — compact sidebar mode */}
+          {onApplyToEditor && (
+            <button
+              onClick={onApplyToEditor}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-palette-orange text-white text-sm font-medium hover:bg-palette-orange/90 transition-colors"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              {isRefinement ? t('applyAllChanges') : t('applyToEditor')}
+            </button>
+          )}
           {/* Save Draft */}
           <button
             onClick={() => onSave?.('draft')}
             disabled={isSaving || noPlatformsSelected}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-palette-orange text-white text-sm font-medium hover:bg-palette-orange/90 disabled:opacity-50 transition-colors"
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium disabled:opacity-50 transition-colors ${
+              onApplyToEditor
+                ? 'border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
+                : 'bg-palette-orange text-white hover:bg-palette-orange/90'
+            }`}
           >
             {isSaving ? (
               <>
@@ -358,33 +386,37 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
               t('saveDraft')
             )}
           </button>
-          {/* Schedule */}
-          <button
-            onClick={() => setShowSchedulePicker(true)}
-            disabled={isSaving || noPlatformsSelected}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-50 transition-colors"
-          >
-            <Calendar className="h-3.5 w-3.5" />
-            {t('schedule')}
-          </button>
-          {/* Post Now */}
-          <button
-            onClick={() => onSave?.('publish_now')}
-            disabled={isSaving || noPlatformsSelected}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/20 disabled:opacity-50 transition-colors"
-          >
-            <Send className="h-3.5 w-3.5" />
-            {t('postNow')}
-          </button>
-          {/* Edit in Compose */}
-          <button
-            onClick={onEdit}
-            disabled={isSaving}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            {t('editDraft')}
-          </button>
+          {!compact && (
+            <>
+              {/* Schedule */}
+              <button
+                onClick={() => setShowSchedulePicker(true)}
+                disabled={isSaving || noPlatformsSelected}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-50 transition-colors"
+              >
+                <Calendar className="h-3.5 w-3.5" />
+                {t('schedule')}
+              </button>
+              {/* Post Now */}
+              <button
+                onClick={() => onSave?.('publish_now')}
+                disabled={isSaving || noPlatformsSelected}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/20 disabled:opacity-50 transition-colors"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {t('postNow')}
+              </button>
+              {/* Edit in Compose */}
+              <button
+                onClick={onEdit}
+                disabled={isSaving}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {t('editDraft')}
+              </button>
+            </>
+          )}
           {/* Keep Iterating */}
           <button
             onClick={onIterate}
@@ -412,121 +444,32 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
   )
 }
 
-function TopicPreviewCard({ topic, onSave }: {
-  topic: TopicPreviewData
-  onSave?: () => void
-}) {
-  const t = useTranslations('agent')
-
-  const platformLabels: Record<string, string> = {
-    linkedin: 'LinkedIn',
-    x: 'X',
-    instagram: 'Instagram',
-    facebook: 'Facebook',
-    tiktok: 'TikTok',
-    youtube: 'YouTube',
-    threads: 'Threads',
-    bluesky: 'Bluesky',
-  }
-
-  const isSaved = topic.status === 'saved'
-  const isSaving = topic.status === 'saving'
-
-  return (
-    <div className="my-3 rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-[#1e1e1e] overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-full bg-amber-500/10 flex items-center justify-center">
-            <Lightbulb className="h-3 w-3 text-amber-500" />
-          </div>
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {t('topicIdea')}
-          </span>
-        </div>
-        {isSaved ? (
-          <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium">
-            <Check className="h-3 w-3" />
-            {t('topicSaved')}
-          </span>
-        ) : (
-          <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 font-medium">
-            {t('topicPreviewLabel')}
-          </span>
-        )}
-      </div>
-
-      {/* Body */}
-      <div className="px-5 py-4">
-        <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-100 mb-1">
-          {topic.title}
-        </p>
-        {topic.description && (
-          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-            {topic.description}
-          </p>
-        )}
-      </div>
-
-      {/* Footer: platforms, goal, tags */}
-      {(topic.suggestedPlatforms.length > 0 || topic.suggestedGoal || topic.tags.length > 0) && (
-        <div className="px-5 pb-4 flex flex-wrap items-center gap-2">
-          {topic.suggestedPlatforms.map((p) => (
-            <span
-              key={p}
-              className="text-xs px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 font-medium"
-            >
-              {platformLabels[p] || p}
-            </span>
-          ))}
-          {topic.suggestedGoal && (
-            <span className="text-xs px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium">
-              {topic.suggestedGoal}
-            </span>
-          )}
-          {topic.tags.map((tag) => (
-            <span
-              key={tag}
-              className="text-xs text-gray-400 dark:text-gray-500"
-            >
-              #{tag}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Save button */}
-      {!isSaved && (
-        <div className="flex items-center gap-3 px-5 pb-4">
-          <button
-            onClick={onSave}
-            disabled={isSaving}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-palette-orange text-white text-sm font-medium hover:bg-palette-orange/90 disabled:opacity-50 transition-colors"
-          >
-            {isSaving ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                {t('savingTopic')}
-              </>
-            ) : (
-              t('saveTopic')
-            )}
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function ImagePreviewCard({ image, onSave, onRegenerate }: {
+function ImagePreviewCard({ image, onSave, onRegenerate, onAddToPost }: {
   image: NonNullable<Message['imagePreview']>
   onSave?: () => void
   onRegenerate?: () => void
+  onAddToPost?: () => void
 }) {
   const t = useTranslations('agent')
+  const [addedToPost, setAddedToPost] = useState(false)
+  const [pendingAddToPost, setPendingAddToPost] = useState(false)
+  const addedToPostRef = useRef(false)
+  const onAddToPostRef = useRef(onAddToPost)
+  onAddToPostRef.current = onAddToPost
 
   const isSaved = image.status === 'saved'
   const isSaving = image.status === 'saving'
+
+  // Auto-add to post after save completes (when triggered from unsaved state)
+  useEffect(() => {
+    if (pendingAddToPost && isSaved && image.savedUrl && !addedToPostRef.current) {
+      addedToPostRef.current = true
+      onAddToPostRef.current?.()
+      setAddedToPost(true)
+      setPendingAddToPost(false)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAddToPost, isSaved, image.savedUrl])
 
   return (
     <div className="my-4">
@@ -538,31 +481,77 @@ function ImagePreviewCard({ image, onSave, onRegenerate }: {
       />
 
       {/* Action buttons */}
-      <div className="flex items-center gap-3 mt-3">
+      <div className="flex items-center gap-3 mt-3 flex-wrap">
         {isSaved ? (
-          <span className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium">
-            <Check className="h-3 w-3" />
-            {t('imageSaved')}
-          </span>
+          <>
+            <span className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium">
+              <Check className="h-3 w-3" />
+              {t('imageSaved')}
+            </span>
+            {onAddToPost && image.savedUrl && !addedToPost && !addedToPostRef.current && (
+              <button
+                onClick={() => {
+                  if (addedToPostRef.current) return
+                  addedToPostRef.current = true
+                  onAddToPost()
+                  setAddedToPost(true)
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-palette-orange text-white text-xs font-medium hover:bg-palette-orange/90 transition-colors"
+              >
+                <Plus className="h-3 w-3" />
+                {t('addToPost')}
+              </button>
+            )}
+            {addedToPost && (
+              <span className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium">
+                <Check className="h-3 w-3" />
+                {t('addedToPost')}
+              </span>
+            )}
+          </>
         ) : (
           <>
-            <button
-              onClick={onSave}
-              disabled={isSaving}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-palette-orange text-white text-sm font-medium hover:bg-palette-orange/90 disabled:opacity-50 transition-colors"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  {t('savingImage')}
-                </>
-              ) : (
-                <>
-                  <Download className="h-3.5 w-3.5" />
-                  {t('saveToMedia')}
-                </>
-              )}
-            </button>
+            {onAddToPost && !addedToPost ? (
+              <button
+                onClick={() => {
+                  // Save first, then auto-add to post via effect
+                  setPendingAddToPost(true)
+                  onSave?.()
+                }}
+                disabled={isSaving}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-palette-orange text-white text-sm font-medium hover:bg-palette-orange/90 disabled:opacity-50 transition-colors"
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    {t('savingImage')}
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-3.5 w-3.5" />
+                    {t('addToPost')}
+                  </>
+                )}
+              </button>
+            ) : (
+              <button
+                onClick={onSave}
+                disabled={isSaving}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-palette-orange text-white text-sm font-medium hover:bg-palette-orange/90 disabled:opacity-50 transition-colors"
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    {t('savingImage')}
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-3.5 w-3.5" />
+                    {t('saveToMedia')}
+                  </>
+                )}
+              </button>
+            )}
             <button
               onClick={onRegenerate}
               disabled={isSaving}
@@ -709,16 +698,6 @@ function StreamingMarkdown({
   )
 }
 
-interface TopicPreviewData {
-  title: string
-  description: string
-  suggestedPlatforms: string[]
-  suggestedGoal: string | null
-  suggestedVoice: string | null
-  tags: string[]
-  status: 'preview' | 'saving' | 'saved'
-}
-
 interface ImagePreviewData {
   base64Data?: string
   url?: string
@@ -737,14 +716,14 @@ interface Message {
     platforms: string[]
     hashtags: string[]
     goal: string | null
-    status: 'preview' | 'saving' | 'saved'
+    status: 'preview' | 'saving' | 'saved' | 'applied'
     action?: 'draft' | 'schedule' | 'publish_now'
     scheduledFor?: string
     savedPostId?: string
     savedAction?: 'draft' | 'schedule' | 'publish_now'
   }
-  topicPreviews?: TopicPreviewData[]
   imagePreview?: ImagePreviewData
+  attachments?: Array<{ url: string; name: string; mimeType: string }>
 }
 
 function getGreetingKey(): 'goodMorning' | 'goodAfternoon' | 'goodEvening' {
@@ -754,7 +733,18 @@ function getGreetingKey(): 'goodMorning' | 'goodAfternoon' | 'goodEvening' {
   return 'goodEvening'
 }
 
-export function AgentChat() {
+interface AgentChatProps {
+  compact?: boolean
+  storageKeySuffix?: string
+  onDraftCreated?: (text: string, platforms: string[], hashtags: string[]) => void
+  onRefinement?: (text: string) => void
+  currentEditorContent?: string
+  activePlatformName?: string
+  onImageGenerated?: (url: string) => void
+  allChunksResolved?: boolean
+}
+
+export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, onRefinement, currentEditorContent, activePlatformName, onImageGenerated, allChunksResolved = false }: AgentChatProps = {}) {
   const t = useTranslations('agent')
   const router = useRouter()
   const locale = useLocale()
@@ -762,7 +752,8 @@ export function AgentChat() {
   const pendingRefreshRef = useRef(false)
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
-  const storageKey = currentWorkspace?.id ? `agent-chat:${currentWorkspace.id}` : null
+  const suffix = storageKeySuffix || ''
+  const storageKey = currentWorkspace?.id ? `agent-chat:${currentWorkspace.id}${suffix ? `:${suffix}` : ''}` : null
   const hydratedKeyRef = useRef<string | null>(null)
 
   const [messages, setMessages] = useState<Message[]>([])
@@ -923,15 +914,45 @@ export function AgentChat() {
   const sendMessage = async (content: string) => {
     if (!content.trim() || isStreaming || !currentWorkspace?.id) return
 
+    // Convert attached files to base64 (local) or URL references (workspace media) for sending to API
+    const fileAttachments: Array<{ base64?: string; url?: string; mimeType: string; name: string }> = []
+    const attachmentPreviews: Array<{ url: string; name: string; mimeType: string }> = []
+    for (const af of attachedFiles) {
+      try {
+        // Determine mime type from file or extension
+        const ext = af.file.name.split('.').pop()?.toLowerCase() || ''
+        const extMimeMap: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' }
+        const mimeType = af.file.type || extMimeMap[ext] || 'image/png'
+
+        if (af.firebaseUrl) {
+          // Workspace media — send URL, server will fetch the data
+          fileAttachments.push({ url: af.firebaseUrl, mimeType, name: af.file.name })
+          attachmentPreviews.push({ url: af.firebaseUrl, name: af.file.name, mimeType })
+        } else if (af.file.size > 0) {
+          // Local file upload — read and convert to base64
+          const arrayBuffer = await af.file.arrayBuffer()
+          const base64 = btoa(
+            new Uint8Array(arrayBuffer).reduce((data, byte) => data + String.fromCharCode(byte), '')
+          )
+          fileAttachments.push({ base64, mimeType, name: af.file.name })
+          attachmentPreviews.push({ url: af.preview, name: af.file.name, mimeType })
+        }
+      } catch {
+        // Skip files that fail to read
+      }
+    }
+
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
       content: content.trim(),
+      ...(attachmentPreviews.length > 0 ? { attachments: attachmentPreviews } : {}),
     }
 
     const newMessages = [...messages, userMessage]
     setMessages(newMessages)
     setInput('')
+    setAttachedFiles([])
     setIsStreaming(true)
     setActiveToolCall(null)
 
@@ -957,6 +978,9 @@ export function AgentChat() {
             content: m.content,
           })),
           language: document.documentElement.lang || 'en',
+          ...(compact && currentEditorContent ? { currentEditorContent } : {}),
+          ...(compact && activePlatformName ? { activePlatformName } : {}),
+          ...(fileAttachments.length > 0 ? { attachments: fileAttachments } : {}),
         }),
       })
 
@@ -1014,13 +1038,14 @@ export function AgentChat() {
 
             if (data.draftPreview) {
               const draft = data.draft
+              const draftText = draft.text || ''
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId
                     ? {
                         ...m,
                         draftPost: {
-                          text: draft.text || '',
+                          text: draftText,
                           platforms: draft.platforms || [],
                           hashtags: draft.hashtags || [],
                           goal: draft.goal || null,
@@ -1032,30 +1057,10 @@ export function AgentChat() {
                     : m
                 )
               )
-              continue
-            }
-
-            if (data.topicPreview) {
-              const topic = data.topic
-              const newTopic: TopicPreviewData = {
-                title: topic.title || '',
-                description: topic.description || '',
-                suggestedPlatforms: topic.suggestedPlatforms || [],
-                suggestedGoal: topic.suggestedGoal || null,
-                suggestedVoice: topic.suggestedVoice || null,
-                tags: topic.tags || [],
-                status: 'preview' as const,
+              // Auto-show diff chunks in editor when refining existing content
+              if (currentEditorContent && onRefinement && draftText) {
+                onRefinement(draftText)
               }
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantId
-                    ? {
-                        ...m,
-                        topicPreviews: [...(m.topicPreviews || []), newTopic],
-                      }
-                    : m
-                )
-              )
               continue
             }
 
@@ -1299,76 +1304,6 @@ export function AgentChat() {
     inputRef.current?.focus()
   }
 
-  const saveTopic = async (messageId: string, topicIndex: number) => {
-    const msg = messages.find((m) => m.id === messageId)
-    const topic = msg?.topicPreviews?.[topicIndex]
-    if (!topic || topic.status !== 'preview' || !currentWorkspace?.id || !user?.uid) return
-
-    // Set status to saving
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === messageId && m.topicPreviews
-          ? {
-              ...m,
-              topicPreviews: m.topicPreviews.map((tp, i) =>
-                i === topicIndex ? { ...tp, status: 'saving' as const } : tp
-              ),
-            }
-          : m
-      )
-    )
-
-    try {
-      const token = await user?.getIdToken()
-      const res = await fetch('/api/topics', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          workspaceId: currentWorkspace.id,
-          title: topic.title,
-          description: topic.description,
-          suggestedPlatforms: topic.suggestedPlatforms,
-          suggestedGoal: topic.suggestedGoal,
-          suggestedVoice: topic.suggestedVoice,
-          tags: topic.tags,
-          source: 'ai-agent',
-        }),
-      })
-
-      if (!res.ok) throw new Error('Failed to save topic')
-
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === messageId && m.topicPreviews
-            ? {
-                ...m,
-                topicPreviews: m.topicPreviews.map((tp, i) =>
-                  i === topicIndex ? { ...tp, status: 'saved' as const } : tp
-                ),
-              }
-            : m
-        )
-      )
-    } catch (error) {
-      console.error('Failed to save topic:', error)
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === messageId && m.topicPreviews
-            ? {
-                ...m,
-                topicPreviews: m.topicPreviews.map((tp, i) =>
-                  i === topicIndex ? { ...tp, status: 'preview' as const } : tp
-                ),
-              }
-            : m
-        )
-      )
-    }
-  }
-
   const saveImage = async (messageId: string) => {
     const msg = messages.find((m) => m.id === messageId)
     if (!msg?.imagePreview || msg.imagePreview.status !== 'preview' || !currentWorkspace?.id || !user?.uid) return
@@ -1429,6 +1364,11 @@ export function AgentChat() {
             : m
         )
       )
+
+      // In compact mode, auto-add to post after saving
+      if (onImageGenerated && savedUrl) {
+        onImageGenerated(savedUrl)
+      }
     } catch (error) {
       console.error('Failed to save image:', error)
       setMessages((prev) =>
@@ -1455,8 +1395,6 @@ export function AgentChat() {
       getWorkspaceSettings: { label: t('fetchingSettings'), icon: Settings },
       createDraftPost: { label: t('creatingDraftPost'), icon: PenTool },
       getCampaigns: { label: t('fetchingCampaigns'), icon: Megaphone },
-      getTopics: { label: t('fetchingTopics'), icon: BookOpen },
-      createTopic: { label: t('creatingTopic'), icon: Lightbulb },
       updatePost: { label: t('updatingPost'), icon: RefreshCw },
       deletePost: { label: t('deletingPost'), icon: Trash2 },
       searchWeb: { label: t('searchingWeb'), icon: Search },
@@ -1494,16 +1432,19 @@ export function AgentChat() {
   // Shared input component
   const renderInput = (variant: 'empty' | 'conversation') => {
     const isEmptyState = variant === 'empty'
+    const inputPadding = compact ? 'px-3' : 'px-5'
+    const inputPt = compact ? 'pt-3' : 'pt-4'
+    const borderRadius = compact ? 'rounded-2xl' : 'rounded-3xl'
     return (
-      <div className={isEmptyState ? 'w-full max-w-2xl mx-auto' : 'w-full'}>
-        <div className={`relative rounded-3xl border transition-colors ${
+      <div className={isEmptyState && !compact ? 'w-full max-w-2xl mx-auto' : 'w-full'}>
+        <div className={`relative ${borderRadius} border transition-colors ${
           isEmptyState
             ? 'border-gray-200/60 dark:border-gray-700/60 bg-gray-50/80 dark:bg-[#2a2a2a] shadow-sm'
             : 'border-gray-200/60 dark:border-gray-700/60 bg-gray-50/80 dark:bg-[#2a2a2a]'
         }`}>
           {/* Attached file previews */}
           {attachedFiles.length > 0 && (
-            <div className="flex flex-wrap gap-2 px-5 pt-4">
+            <div className={`flex flex-wrap gap-2 ${inputPadding} ${inputPt}`}>
               {attachedFiles.map((file, i) => (
                 <div key={i} className="relative group">
                   {file.type === 'image' ? (
@@ -1531,7 +1472,7 @@ export function AgentChat() {
             </div>
           )}
           {/* Textarea - full width, aligned left */}
-          <div className="px-5 pt-4">
+          <div className={`${inputPadding} ${inputPt}`}>
             <textarea
               ref={inputRef}
               value={input}
@@ -1539,18 +1480,18 @@ export function AgentChat() {
               onKeyDown={handleKeyDown}
               placeholder={t('placeholder')}
               disabled={isStreaming}
-              rows={2}
-              className="w-full resize-none bg-transparent text-[15px] leading-[1.75] text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none max-h-40 overflow-y-auto"
-              style={{ minHeight: '52px' }}
+              rows={compact ? 1 : 2}
+              className={`w-full resize-none bg-transparent text-[15px] leading-[1.75] text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none ${compact ? 'max-h-24' : 'max-h-40'} overflow-y-auto`}
+              style={{ minHeight: compact ? '36px' : '52px' }}
               onInput={(e) => {
                 const target = e.target as HTMLTextAreaElement
                 target.style.height = 'auto'
-                target.style.height = `${Math.min(target.scrollHeight, 160)}px`
+                target.style.height = `${Math.min(target.scrollHeight, compact ? 96 : 160)}px`
               }}
             />
           </div>
           {/* Bottom row: + button left, send button right */}
-          <div className="flex items-center justify-between px-3 pb-3 pt-1">
+          <div className={`flex items-center justify-between ${compact ? 'px-2 pb-2' : 'px-3 pb-3'} pt-1`}>
             {/* + attach button */}
             <div className="relative" ref={attachMenuRef}>
               <button
@@ -1580,12 +1521,12 @@ export function AgentChat() {
             <button
               onClick={() => sendMessage(input)}
               disabled={!input.trim() || isStreaming}
-              className="flex-shrink-0 w-9 h-9 rounded-xl bg-palette-orange text-white flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-palette-orange/90 transition-colors"
+              className={`flex-shrink-0 ${compact ? 'w-8 h-8 rounded-lg' : 'w-9 h-9 rounded-xl'} bg-palette-orange text-white flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-palette-orange/90 transition-colors`}
             >
               {isStreaming ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <ArrowUp className="h-5 w-5 stroke-[2.5]" />
+                <ArrowUp className={`${compact ? 'h-4 w-4' : 'h-5 w-5'} stroke-[2.5]`} />
               )}
             </button>
           </div>
@@ -1594,91 +1535,258 @@ export function AgentChat() {
     )
   }
 
-  return (
-    <div className="flex flex-col h-screen bg-white dark:bg-background">
-      {isEmpty ? (
-        /* ─── Empty state: centered greeting + input + prompts ─── */
-        <div className="flex-1 flex flex-col items-center justify-center px-4">
-          {/* Greeting */}
-          <div className="flex items-center gap-3 mb-8">
-            <AntHead size="lg" hoverAnimate />
-            <h1 className="text-3xl sm:text-4xl font-light text-gray-800 dark:text-gray-100 tracking-tight font-serif">
-              {t(getGreetingKey(), { name: firstName })}
-            </h1>
-          </div>
+  // Render messages list (shared between compact and full)
+  const lastDraftMessageId = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].draftPost) return messages[i].id
+    }
+    return null
+  }, [messages])
 
-          {/* Input */}
-          {renderInput('empty')}
-
-          {/* Category chips & dropdown */}
-          <div className="relative mt-5 max-w-2xl w-full">
-            {/* Chips row */}
-            <div className="flex flex-wrap justify-center gap-2">
-              {categories.map((cat) => {
-                const Icon = cat.icon
-                const isOpen = openCategory === cat.id
-                return (
-                  <button
-                    key={cat.id}
-                    onClick={() => setOpenCategory(isOpen ? null : cat.id)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm transition-colors ${
-                      isOpen
-                        ? 'border-palette-orange/40 bg-palette-orange/5 dark:bg-palette-orange/10 text-palette-orange'
-                        : 'border-gray-200/80 dark:border-gray-700/60 bg-white/60 dark:bg-[#2a2a2a]/60 hover:bg-gray-100 dark:hover:bg-[#333] text-gray-600 dark:text-gray-300'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {cat.label}
-                  </button>
-                )
-              })}
-            </div>
-
-            {/* Dropdown panel */}
-            {openCategory && (() => {
-              const cat = categories.find((c) => c.id === openCategory)
-              if (!cat) return null
-              const Icon = cat.icon
-              return (
-                <div className="absolute left-0 right-0 mt-3 mx-auto max-w-xl rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-[#2a2a2a] shadow-lg z-10 overflow-hidden">
-                  {/* Header */}
-                  <div className="flex items-center justify-between px-5 pt-4 pb-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200">
-                      <Icon className="h-4 w-4" />
-                      {cat.label}
-                    </div>
-                    <button
-                      onClick={() => setOpenCategory(null)}
-                      className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 dark:text-gray-500 transition-colors"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                  {/* Prompt list */}
-                  <div className="px-2 pb-2">
-                    {cat.prompts.map((prompt, i) => (
-                      <button
-                        key={i}
-                        onClick={() => {
-                          setOpenCategory(null)
-                          sendMessage(prompt)
-                        }}
-                        className="w-full text-left px-3 py-3 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#333] rounded-lg transition-colors border-b border-gray-100 dark:border-gray-700/40 last:border-0"
-                      >
-                        {prompt}
-                      </button>
+  const renderMessages = () => (
+    <div className={`flex-1 overflow-y-auto ${compact ? 'compose-sidebar-scrollbar' : 'agent-chat-scrollbar'}`}>
+      <div className={`${compact ? 'px-3 pt-4 pb-4 space-y-4' : 'max-w-4xl mx-auto px-4 pt-10 pb-6 space-y-8'}`}>
+        {messages.map((message) => (
+          <div key={message.id}>
+            {message.role === 'user' ? (
+              <div className="flex flex-col items-end gap-1.5">
+                {message.attachments && message.attachments.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 justify-end max-w-[85%]">
+                    {message.attachments.map((att, i) => (
+                      att.mimeType.startsWith('image/') ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          key={i}
+                          src={att.url.startsWith('http') ? `/api/image/proxy?url=${encodeURIComponent(att.url)}` : att.url}
+                          alt={att.name}
+                          className="w-20 h-20 rounded-xl object-cover"
+                        />
+                      ) : (
+                        <div key={i} className="w-20 h-20 rounded-xl bg-gray-100 dark:bg-[#2a2a2a] border border-gray-200 dark:border-gray-700 flex items-center justify-center">
+                          <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium uppercase">
+                            {att.name.split('.').pop()}
+                          </span>
+                        </div>
+                      )
                     ))}
                   </div>
+                )}
+                <div className={`max-w-[85%] bg-gray-100 dark:bg-[#2a2a2a] text-gray-900 dark:text-gray-100 rounded-2xl rounded-br-md ${compact ? 'px-3 py-2' : 'px-5 py-3'}`}>
+                  <div className={`whitespace-pre-wrap ${compact ? 'text-sm' : 'text-[15px]'} leading-relaxed`}>
+                    {message.content}
+                  </div>
                 </div>
-              )
-            })()}
+              </div>
+            ) : (
+              <div>
+                {/* Thinking ant — shown when no content yet (before tool calls) */}
+                {!message.content && !message.draftPost && !message.imagePreview && (
+                  <ThinkingAnt />
+                )}
+                {/* Tool call indicators */}
+                {message.toolCalls && message.toolCalls.length > 0 && (() => {
+                  const isActiveMessage = isStreaming && message.id === lastAssistantMessageId
+                  const toolRows = message.toolCalls.map((tool, i) => {
+                    const { label, icon: Icon } = getToolCallInfo(tool)
+                    const completedLabel = label.replace(/\.{3}$/, '')
+                    const isActive = isActiveMessage && i === message.toolCalls!.length - 1 && activeToolCall === tool
+                    return (
+                      <div key={i} className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500`}>
+                        {isActive ? (
+                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                        )}
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span>{completedLabel}</span>
+                      </div>
+                    )
+                  })
+
+                  if (isActiveMessage) {
+                    return (
+                      <div className="mb-3 space-y-1.5 ml-1">
+                        {toolRows}
+                      </div>
+                    )
+                  }
+
+                  return (
+                    <Accordion type="single" collapsible className="mb-3">
+                      <AccordionItem value="tools" className="border-0">
+                        <AccordionTrigger className={`py-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500 hover:no-underline font-normal`}>
+                          <span>{t('toolCallSummary', { count: message.toolCalls!.length })}</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-2">
+                          <div className="space-y-1.5 ml-1">
+                            {toolRows}
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  )
+                })()}
+                {/* Assistant text — hidden when draft exists */}
+                {message.content && !message.draftPost ? (
+                  <StreamingMarkdown
+                    targetText={message.content}
+                    isLatest={isStreaming && message.id === lastAssistantMessageId}
+                    markdownComponents={mdComponents}
+                  />
+                ) : null}
+                {isStreaming && message.id === lastAssistantMessageId && activeToolCall === 'generateImage' && !message.imagePreview && (
+                  <ImageGeneratingSkeleton />
+                )}
+                {message.draftPost && (
+                  <DraftPostCard
+                    draft={message.draftPost}
+                    onSave={(action, scheduledFor) => savePost(message.id, action, scheduledFor)}
+                    onIterate={() => handleIterate(message.id)}
+                    onEdit={() => handleEdit(message.id)}
+                    onPlatformsChange={(platforms) => handlePlatformsChange(message.id, platforms)}
+                    connectedPlatforms={connectedPlatforms}
+                    onApplyToEditor={(onDraftCreated || onRefinement) ? () => {
+                      const draft = message.draftPost!
+                      // Direct-apply: sets content on empty editor,
+                      // or replaces all content when diff chunks are already showing
+                      if (onDraftCreated) {
+                        onDraftCreated(draft.text, draft.platforms, draft.hashtags)
+                      }
+                      // Mark as applied
+                      setMessages((prev) =>
+                        prev.map((m) =>
+                          m.id === message.id && m.draftPost
+                            ? { ...m, draftPost: { ...m.draftPost, status: 'applied' as const } }
+                            : m
+                        )
+                      )
+                    } : undefined}
+                    compact={compact}
+                    isRefinement={!!currentEditorContent && !!onRefinement}
+                    hideActions={message.id !== lastDraftMessageId || (allChunksResolved && message.draftPost?.status === 'applied')}
+                  />
+                )}
+                {message.imagePreview && (
+                  <ImagePreviewCard
+                    image={message.imagePreview}
+                    onSave={() => saveImage(message.id)}
+                    onRegenerate={handleRegenerate}
+                    onAddToPost={onImageGenerated ? () => {
+                      const img = message.imagePreview!
+                      const url = img.savedUrl || img.url
+                      if (url) onImageGenerated(url)
+                    } : undefined}
+                  />
+                )}
+              </div>
+            )}
           </div>
-        </div>
+        ))}
+        <div ref={messagesEndRef} />
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="flex flex-col h-full min-h-0 bg-white dark:bg-background">
+      {isEmpty ? (
+        compact ? (
+          /* ─── Compact empty state: simple message + input ─── */
+          <div className="flex-1 flex flex-col h-full">
+            <div className="flex-1 flex flex-col items-center justify-center px-3">
+              <div className="flex items-center gap-2 mb-4">
+                <AntHead size="sm" hoverAnimate />
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {t('compactGreeting')}
+                </p>
+              </div>
+              {renderInput('empty')}
+            </div>
+          </div>
+        ) : (
+          /* ─── Full empty state: centered greeting + input + prompts ─── */
+          <div className="flex-1 flex flex-col items-center justify-center px-4 min-h-[calc(100svh-4rem)]">
+            {/* Greeting */}
+            <div className="flex items-center gap-3 mb-8">
+              <AntHead size="lg" hoverAnimate />
+              <h1 className="text-3xl sm:text-4xl font-light text-gray-800 dark:text-gray-100 tracking-tight font-serif">
+                {t(getGreetingKey(), { name: firstName })}
+              </h1>
+            </div>
+
+            {/* Input */}
+            {renderInput('empty')}
+
+            {/* Category chips & dropdown */}
+            <div className="relative mt-5 max-w-2xl w-full">
+              {/* Chips row */}
+              <div className="flex flex-wrap justify-center gap-2">
+                {categories.map((cat) => {
+                  const Icon = cat.icon
+                  const isOpen = openCategory === cat.id
+                  return (
+                    <button
+                      key={cat.id}
+                      onClick={() => setOpenCategory(isOpen ? null : cat.id)}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm transition-colors ${
+                        isOpen
+                          ? 'border-palette-orange/40 bg-palette-orange/5 dark:bg-palette-orange/10 text-palette-orange'
+                          : 'border-gray-200/80 dark:border-gray-700/60 bg-white/60 dark:bg-[#2a2a2a]/60 hover:bg-gray-100 dark:hover:bg-[#333] text-gray-600 dark:text-gray-300'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {cat.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Dropdown panel */}
+              {openCategory && (() => {
+                const cat = categories.find((c) => c.id === openCategory)
+                if (!cat) return null
+                const Icon = cat.icon
+                return (
+                  <div className="absolute left-0 right-0 mt-3 mx-auto max-w-xl rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-[#2a2a2a] shadow-lg z-10 overflow-hidden">
+                    {/* Header */}
+                    <div className="flex items-center justify-between px-5 pt-4 pb-2">
+                      <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200">
+                        <Icon className="h-4 w-4" />
+                        {cat.label}
+                      </div>
+                      <button
+                        onClick={() => setOpenCategory(null)}
+                        className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 dark:text-gray-500 transition-colors"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    {/* Prompt list */}
+                    <div className="px-2 pb-2">
+                      {cat.prompts.map((prompt, i) => (
+                        <button
+                          key={i}
+                          onClick={() => {
+                            setOpenCategory(null)
+                            sendMessage(prompt)
+                          }}
+                          className="w-full text-left px-3 py-3 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#333] rounded-lg transition-colors border-b border-gray-100 dark:border-gray-700/40 last:border-0"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
+            </div>
+          </div>
+        )
       ) : (
         /* ─── Conversation view ─── */
         <>
           {/* Minimal top bar */}
-          <div className="flex items-center justify-end px-4 py-2">
+          <div className={`flex items-center justify-end ${compact ? 'px-3 py-1' : 'px-4 py-2'}`}>
             <button
               onClick={clearChat}
               className="p-2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
@@ -1689,91 +1797,10 @@ export function AgentChat() {
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto">
-            <div className="max-w-4xl mx-auto px-4 py-6 space-y-8">
-              {messages.map((message) => (
-                <div key={message.id}>
-                  {message.role === 'user' ? (
-                    <div className="flex justify-end">
-                      <div className="max-w-[85%] bg-gray-100 dark:bg-[#2a2a2a] text-gray-900 dark:text-gray-100 rounded-2xl rounded-br-md px-5 py-3">
-                        <div className="whitespace-pre-wrap text-[15px] leading-relaxed">
-                          {message.content}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      {/* Tool call indicators */}
-                      {message.toolCalls && message.toolCalls.length > 0 && (
-                        <div className="mb-3 flex flex-wrap gap-1.5">
-                          {message.toolCalls.map((tool, i) => {
-                            const { label, icon: Icon } = getToolCallInfo(tool)
-                            // Strip trailing "..." from label for completed display
-                            const completedLabel = label.replace(/\.{3}$/, '')
-                            return (
-                              <div
-                                key={i}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-gray-500 dark:text-gray-400"
-                              >
-                                <Icon className="h-3 w-3 shrink-0" />
-                                <span>{completedLabel}</span>
-                                <Check className="h-3 w-3 shrink-0 text-emerald-500" />
-                              </div>
-                            )
-                          })}
-                        </div>
-                      )}
-                      {/* Assistant text — hidden when draft exists (card shows content), shown alongside topic/image cards */}
-                      {message.content && !message.draftPost ? (
-                        <StreamingMarkdown
-                          targetText={message.content}
-                          isLatest={message.id === lastAssistantMessageId}
-                          markdownComponents={mdComponents}
-                        />
-                      ) : !message.content && !message.draftPost && !message.topicPreviews?.length && !message.imagePreview ? (
-                        <ThinkingAnt />
-                      ) : null}
-                      {/* Image generation skeleton */}
-                      {isStreaming && message.id === lastAssistantMessageId && activeToolCall === 'generateImage' && !message.imagePreview && (
-                        <ImageGeneratingSkeleton />
-                      )}
-                      {/* Draft post card */}
-                      {message.draftPost && (
-                        <DraftPostCard
-                          draft={message.draftPost}
-                          onSave={(action, scheduledFor) => savePost(message.id, action, scheduledFor)}
-                          onIterate={() => handleIterate(message.id)}
-                          onEdit={() => handleEdit(message.id)}
-                          onPlatformsChange={(platforms) => handlePlatformsChange(message.id, platforms)}
-                          connectedPlatforms={connectedPlatforms}
-                        />
-                      )}
-                      {/* Topic preview cards */}
-                      {message.topicPreviews?.map((topic, idx) => (
-                        <TopicPreviewCard
-                          key={idx}
-                          topic={topic}
-                          onSave={() => saveTopic(message.id, idx)}
-                        />
-                      ))}
-                      {/* Image preview card */}
-                      {message.imagePreview && (
-                        <ImagePreviewCard
-                          image={message.imagePreview}
-                          onSave={() => saveImage(message.id)}
-                          onRegenerate={handleRegenerate}
-                        />
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-              <div ref={messagesEndRef} />
-            </div>
-          </div>
+          {renderMessages()}
 
           {/* Bottom input */}
-          <div className="max-w-4xl mx-auto w-full px-4 py-4">
+          <div className={`${compact ? 'w-full px-3 py-3' : 'max-w-4xl mx-auto w-full px-4 py-4'}`}>
             {renderInput('conversation')}
           </div>
         </>
