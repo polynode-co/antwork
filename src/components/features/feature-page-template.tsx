@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context-lite';
-import { ArrowRight, ChevronDown, Sparkles, Wand2, Calendar, Users, Globe, Target, Palette, Eye, RefreshCw, FolderOpen, Zap, MessageSquare, CheckCircle, Hash, Share2, Clock, Shield } from 'lucide-react';
+import { ArrowRight, ChevronDown, Sparkles, Wand2, Calendar, Users, Globe, Target, Palette, Eye, RefreshCw, FolderOpen, Zap, MessageSquare, CheckCircle, Hash, Share2, Clock, Shield, Bot, PenTool, BarChart3, Image as ImageIcon, BookOpen, Search } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { paletteColors } from '@/lib/colors';
 
@@ -32,6 +32,12 @@ const iconMap = {
   Share2,
   Clock,
   Shield,
+  Bot,
+  PenTool,
+  BarChart3,
+  Image: ImageIcon,
+  BookOpen,
+  Search,
 };
 
 type IconName = keyof typeof iconMap;

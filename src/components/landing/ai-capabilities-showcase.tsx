@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Sparkles, Zap, MessageSquare, CheckCircle2, XCircle, Target } from "lucide-react";
+import { Sparkles, MessageSquare, CheckCircle2, XCircle } from "lucide-react";
 import { motion } from "framer-motion";
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
@@ -49,23 +49,16 @@ export default function AICapabilitiesShowcase() {
 
         <div className="max-w-6xl mx-auto">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 mb-12 md:mb-16 bg-palette-dark-lighter p-1 rounded-xl border border-palette-cream/10">
-              <TabsTrigger 
-                value="content" 
+            <TabsList className="grid w-full grid-cols-2 mb-12 md:mb-16 bg-palette-dark-lighter p-1 rounded-xl border border-palette-cream/10">
+              <TabsTrigger
+                value="content"
                 className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream font-semibold rounded-lg transition-all"
               >
                 <Sparkles className="w-5 h-5 md:w-4 md:h-4 md:mr-2 flex-shrink-0" />
                 <span className="hidden md:inline truncate">{t('contentGeneration.title')}</span>
               </TabsTrigger>
-              <TabsTrigger 
-                value="campaign" 
-                className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream font-semibold rounded-lg transition-all"
-              >
-                <Zap className="w-5 h-5 md:w-4 md:h-4 md:mr-2 flex-shrink-0" />
-                <span className="hidden md:inline truncate">{t('campaignIntelligence.title')}</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="chat" 
+              <TabsTrigger
+                value="chat"
                 className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream font-semibold rounded-lg transition-all"
               >
                 <MessageSquare className="w-5 h-5 md:w-4 md:h-4 md:mr-2 flex-shrink-0" />
@@ -246,215 +239,6 @@ export default function AICapabilitiesShowcase() {
                     </Card>
                   </motion.div>
                 </div>
-              </motion.div>
-            </TabsContent>
-
-            {/* Campaign Intelligence Tab */}
-            <TabsContent value="campaign">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-              >
-                <Card className="bg-palette-dark-lighter border-palette-cream/10 p-8 md:p-12">
-                  <div className="text-center mb-8">
-                    <h3 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">
-                      {t('campaignIntelligence.subtitle')}
-                    </h3>
-                    <p className="text-lg text-palette-cream/70">
-                      {t('campaignIntelligence.description')}
-                    </p>
-                  </div>
-
-                  {/* Campaign timeline visualization with visual flow */}
-                  <div className="space-y-4 max-w-2xl mx-auto relative">
-                    {/* Visual flow line */}
-                    <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-palette-orange/20 via-palette-orange/40 to-palette-orange/20 hidden md:block" />
-                    
-                    {[
-                      { week: 1, theme: t('campaignIntelligence.themes.introduction'), posts: 6, platforms: ["Li", "X", "Fb"] },
-                      { week: 2, theme: t('campaignIntelligence.themes.problemAwareness'), posts: 6, platforms: ["Li", "X", "Fb"] },
-                      { week: 3, theme: t('campaignIntelligence.themes.solutionShowcase'), posts: 6, platforms: ["Li", "X", "Fb"] },
-                      { week: 4, theme: t('campaignIntelligence.themes.socialProof'), posts: 6, platforms: ["Li", "X", "Fb"] },
-                      { week: 5, theme: t('campaignIntelligence.themes.callToAction'), posts: 6, platforms: ["Li", "X", "Fb"] }
-                    ].map((item, idx) => (
-                      <motion.div
-                        key={item.week}
-                        initial={{ opacity: 0, x: -50 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.5, delay: idx * 0.1 }}
-                        className="flex items-center gap-4 relative"
-                      >
-                        {/* Week indicator with pulse */}
-                        <motion.div 
-                          className="flex-shrink-0 w-16 text-sm font-semibold text-palette-cream/80 relative z-10"
-                          animate={{ 
-                            scale: [1, 1.05, 1],
-                          }}
-                          transition={{ 
-                            duration: 2,
-                            delay: idx * 0.3,
-                            repeat: Infinity,
-                            repeatDelay: 5
-                          }}
-                        >
-                          <div className="bg-palette-orange/10 border-2 border-palette-orange/30 rounded-full w-12 h-12 flex items-center justify-center">
-                            {item.week}
-                          </div>
-                        </motion.div>
-
-                        <motion.div 
-                          className="flex-1 bg-[#1a1a1a] rounded-xl p-4 border border-palette-cream/5 relative overflow-hidden group hover:border-palette-orange/20 transition-colors"
-                          whileHover={{ scale: 1.02, y: -2 }}
-                          transition={{ duration: 0.2 }}
-                        >
-                          {/* Animated background on hover */}
-                          <motion.div
-                            className="absolute inset-0 bg-gradient-to-r from-palette-orange/0 via-palette-orange/5 to-palette-orange/0 opacity-0 group-hover:opacity-100"
-                            animate={{ x: ["-100%", "100%"] }}
-                            transition={{ 
-                              duration: 2,
-                              repeat: Infinity,
-                              ease: "linear"
-                            }}
-                          />
-
-                          <div className="flex items-center gap-3 relative z-10">
-                            {/* Platform icons with animation */}
-                            <div className="flex -space-x-2">
-                              {item.platforms.map((platform, pIdx) => (
-                                <motion.div
-                                  key={pIdx}
-                                  initial={{ scale: 0, rotate: -180 }}
-                                  whileInView={{ scale: 1, rotate: 0 }}
-                                  viewport={{ once: true }}
-                                  transition={{ 
-                                    delay: idx * 0.1 + pIdx * 0.05,
-                                    type: "spring",
-                                    stiffness: 200
-                                  }}
-                                  whileHover={{ scale: 1.2, zIndex: 10 }}
-                                  className={`w-8 h-8 rounded-full border-2 border-palette-dark-lighter flex items-center justify-center text-xs font-semibold cursor-pointer ${
-                                    platform === "Li" ? "bg-blue-500/20 text-blue-400" :
-                                    platform === "X" ? "bg-gray-800/80 text-gray-300" :
-                                    "bg-blue-600/20 text-blue-400"
-                                  }`}
-                                >
-                                  {platform}
-                                </motion.div>
-                              ))}
-                            </div>
-
-                            <div className="flex-1 text-sm text-palette-cream/70 font-medium">
-                              {item.theme}
-                            </div>
-
-                            {/* Animated badge */}
-                            <motion.div
-                              initial={{ opacity: 0, scale: 0 }}
-                              whileInView={{ opacity: 1, scale: 1 }}
-                              viewport={{ once: true }}
-                              transition={{ delay: idx * 0.1 + 0.2 }}
-                            >
-                              <Badge className="bg-palette-orange/10 text-palette-orange border-palette-orange/20 text-xs">
-                                {t('campaignIntelligence.postsCount', { count: item.posts })}
-                              </Badge>
-                            </motion.div>
-                          </div>
-
-                          {/* Mini progress bar */}
-                          <motion.div
-                            className="mt-3 h-1 bg-palette-dark-lighter rounded-full overflow-hidden"
-                            initial={{ opacity: 0 }}
-                            whileInView={{ opacity: 1 }}
-                            viewport={{ once: true }}
-                            transition={{ delay: idx * 0.1 + 0.3 }}
-                          >
-                            <motion.div
-                              className="h-full bg-gradient-to-r from-palette-orange to-palette-blue rounded-full"
-                              initial={{ width: 0 }}
-                              whileInView={{ width: "100%" }}
-                              viewport={{ once: true }}
-                              transition={{ 
-                                delay: idx * 0.1 + 0.4,
-                                duration: 0.8,
-                                ease: "easeOut"
-                              }}
-                            />
-                          </motion.div>
-                        </motion.div>
-                      </motion.div>
-                    ))}
-                  </div>
-
-                  <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {[
-                      { value: t('campaignIntelligence.feature1'), label: t('campaignIntelligence.stats.generationTime'), icon: Zap, color: "#FF6D1F" },
-                      { value: "100%", label: t('campaignIntelligence.feature2'), icon: CheckCircle2, color: "#FF6D1F" },
-                      { value: "8+", label: t('campaignIntelligence.feature3'), icon: Target, color: "#FF6D1F" }
-                    ].map((stat, idx) => (
-                      <motion.div
-                        key={idx}
-                        initial={{ opacity: 0, scale: 0.8, y: 20 }}
-                        whileInView={{ opacity: 1, scale: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ 
-                          delay: idx * 0.1,
-                          type: "spring",
-                          stiffness: 200
-                        }}
-                        whileHover={{ scale: 1.05, y: -5 }}
-                        className="text-center p-6 bg-[#1a1a1a] rounded-xl border border-palette-cream/5 relative overflow-hidden group cursor-pointer"
-                      >
-                        {/* Animated background gradient */}
-                        <motion.div
-                          className="absolute inset-0 bg-gradient-to-br from-palette-orange/10 to-transparent opacity-0 group-hover:opacity-100"
-                          transition={{ duration: 0.3 }}
-                        />
-
-                        {/* Floating icon */}
-                        <motion.div
-                          initial={{ opacity: 0, y: -10 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          viewport={{ once: true }}
-                          transition={{ delay: idx * 0.1 + 0.2 }}
-                          className="absolute top-3 right-3 opacity-20 group-hover:opacity-40 transition-opacity"
-                        >
-                          <stat.icon className="w-8 h-8" style={{ color: stat.color }} />
-                        </motion.div>
-
-                        <div className="relative z-10">
-                          <motion.div 
-                            className="text-4xl font-bold mb-2"
-                            style={{ color: stat.color }}
-                            animate={{ 
-                              scale: [1, 1.05, 1],
-                            }}
-                            transition={{ 
-                              duration: 2,
-                              delay: idx * 0.5,
-                              repeat: Infinity,
-                              repeatDelay: 3
-                            }}
-                          >
-                            {stat.value}
-                          </motion.div>
-                          <div className="text-sm text-palette-cream/70 font-medium">{stat.label}</div>
-                        </div>
-
-                        {/* Bottom accent line */}
-                        <motion.div
-                          className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-palette-orange to-transparent"
-                          initial={{ scaleX: 0 }}
-                          whileInView={{ scaleX: 1 }}
-                          viewport={{ once: true }}
-                          transition={{ delay: idx * 0.1 + 0.3, duration: 0.6 }}
-                        />
-                      </motion.div>
-                    ))}
-                  </div>
-                </Card>
               </motion.div>
             </TabsContent>
 

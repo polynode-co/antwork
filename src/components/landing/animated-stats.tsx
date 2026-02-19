@@ -60,7 +60,7 @@ export default function AnimatedStats() {
       icon: Clock,
       value: 3,
       label: "Minutes",
-      description: "To create a full campaign",
+      description: "To create a full post",
       color: "#D4AF37",
       gradient: "from-[#D4AF37]/20 to-transparent",
     },
