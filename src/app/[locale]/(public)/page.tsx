@@ -12,7 +12,7 @@ import { FAQAccordion } from '@/components/landing/faq-accordion';
 import BrandDnaDemo from '@/components/landing/brand-dna-demo';
 import HowItWorksSection from '@/components/landing/how-it-works-section';
 import CrossPostingSection from '@/components/landing/cross-posting-section';
-import { AIContentChatDemo } from '@/components/features/ai-content-chat-demo';
+import AgentSection from '@/components/landing/agent-section';
 import AllFeaturesGrid from '@/components/landing/all-features-grid';
 import { RotatingText } from '@/components/ui/rotating-text';
 import dynamicImport from 'next/dynamic';
@@ -188,15 +188,11 @@ export default async function LandingPage({
       {/* Cross-Posting Section */}
       <CrossPostingSection />
 
+      {/* AI Agent Section */}
+      <AgentSection />
+
       {/* Brand DNA Demo Section */}
       <BrandDnaDemo />
-
-      {/* AI Content Demo */}
-      <section className="py-24 md:py-32 bg-palette-dark">
-        <div className="container mx-auto px-4">
-          <AIContentChatDemo />
-        </div>
-      </section>
 
       {/* All Features Grid */}
       <AllFeaturesGrid />

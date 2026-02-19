@@ -147,10 +147,10 @@
     "featureBrandDnaDesc": "Extrae tu voz y colores de tu web",
     "featureAiContent": "Generador de Posts con IA",
     "featureAiContentDesc": "Crea posts on-brand en segundos",
-    "featureCampaigns": "Campañas de Marketing",
-    "featureCampaignsDesc": "Planifica campañas multi-plataforma",
     "featureScheduling": "Calendario de Contenido",
-    "featureSchedulingDesc": "Programa y visualiza tu contenido"
+    "featureSchedulingDesc": "Programa y visualiza tu contenido",
+    "featureAiAgent": "Agente IA",
+    "featureAiAgentDesc": "Chatea con una IA que conoce tu marca"
   },
   "workspaceForm": {
     "createDialog": {
@@ -827,6 +827,38 @@
         "aiMessage3": "Creando una imagen personalizada que coincide con los colores y estilo de tu marca..."
       }
     },
+    "agent": {
+      "badge": "Agente IA",
+      "title": "El Asistente IA",
+      "titleHighlight": "de Tu Marca",
+      "subtitle": "Chatea con un agente que conoce tu marca a fondo. Pide lo que necesites en lenguaje natural — él se encarga del resto.",
+      "capabilities": {
+        "contentCreation": {
+          "title": "\"Escribe un post de LinkedIn sobre nuestra nueva función\"",
+          "description": "Redacta posts, hilos, captions y guiones con la voz de tu marca"
+        },
+        "brandIntelligence": {
+          "title": "\"¿Este post coincide con el tono de mi marca?\"",
+          "description": "Analiza tu ADN de marca, verifica consistencia y refina directrices"
+        },
+        "strategyPlanning": {
+          "title": "\"Planifica mi contenido para la próxima semana\"",
+          "description": "Crea calendarios de contenido, sugiere tácticas y analiza tu audiencia"
+        },
+        "webResearch": {
+          "title": "\"¿Qué es tendencia en mi industria?\"",
+          "description": "Busca en la web, encuentra temas tendencia e investiga competidores"
+        },
+        "imageGeneration": {
+          "title": "\"Crea una imagen para mi próximo post\"",
+          "description": "Genera imágenes IA alineadas con tu marca directamente en la conversación"
+        },
+        "postAnalytics": {
+          "title": "\"¿Cómo están rindiendo mis posts?\"",
+          "description": "Analiza engagement, compara métricas y recibe consejos de optimización"
+        }
+      }
+    },
     "allFeatures": {
       "badge": "Características",
       "title": "Todas las herramientas de gestión de redes sociales",
@@ -846,9 +878,9 @@
           "title": "Generación de Contenido con IA",
           "description": "Crea contenido auténtico y acorde a tu marca que suena como tú, no como una IA genérica."
         },
-        "smartCampaigns": {
-          "title": "Campañas Inteligentes",
-          "description": "Genera campañas completas de 30+ publicaciones con temas relevantes para tu marca y audiencia en minutos."
+        "aiAgent": {
+          "title": "Agente IA",
+          "description": "Chatea con un agente que conoce tu marca. Crea contenido, analiza posts y planifica estrategia en lenguaje natural."
         },
         "intelligentScheduling": {
           "title": "Programación Inteligente",
@@ -5652,6 +5684,32 @@
       "campaigns": {
         "title": "Campañas de Marketing Digital con IA",
         "description": "Herramienta de gestión de redes sociales con IA para planificar campañas de marketing digital y automatizar publicaciones en todas las plataformas."
+      },
+      "aiAgent": {
+        "title": "Agente IA",
+        "description": "Asistente de IA por chat que conoce tu marca y puede crear contenido, analizar publicaciones y buscar en la web."
+      }
+    },
+    "seo": {
+      "aiContent": {
+        "title": "Generador de Posts con IA para Redes Sociales",
+        "description": "Generador de posts con IA que crea contenido para redes sociales acorde a tu marca en Instagram, LinkedIn, Facebook, X, TikTok y más en minutos."
+      },
+      "scheduling": {
+        "title": "Calendario de Contenido para Redes Sociales",
+        "description": "Planificador de redes sociales con calendario de publicaciones, mejores horarios para publicar y automatización multiplataforma."
+      },
+      "brandDna": {
+        "title": "Identidad de Marca con IA",
+        "description": "Genera tu identidad corporativa automáticamente con IA. Extrae voz de marca, tono, colores y tipografía de tu sitio web en segundos."
+      },
+      "campaigns": {
+        "title": "Campañas de Marketing Digital con IA",
+        "description": "Planificador de campañas de marketing digital con IA que auto-genera tu calendario de contenido y programa publicaciones masivas en todas las plataformas."
+      },
+      "aiAgent": {
+        "title": "Agente IA para Redes Sociales",
+        "description": "Chatea con un agente IA que conoce tu marca. Crea contenido, analiza publicaciones, busca en la web, genera imágenes y planifica estrategia — todo en lenguaje natural."
       }
     },
     "brandDna": {
@@ -6351,6 +6409,147 @@
         "title": "Transforma tu Gestión de Redes Sociales con IA",
         "description": "Únete a los community managers y equipos de marketing que usan la automatización de marketing con IA para auto-generar calendarios de contenido para redes sociales, crear contenido con IA y gestionar campañas de marketing digital en todas las plataformas.",
         "button": "Empieza la Gestión de Redes Sociales Gratis"
+      }
+    },
+    "aiAgent": {
+      "meta": {
+        "title": "Agente IA para Redes Sociales - Asistente de Marca por Chat | Antwork",
+        "description": "Chatea con un agente IA que conoce tu marca. Crea contenido, analiza publicaciones, busca en la web, genera imágenes y planifica estrategia — todo en lenguaje natural."
+      },
+      "hero": {
+        "title": "Un Agente IA Que Conoce Tu Marca",
+        "subtitle": "Un asistente por chat con acceso completo a tu ADN de marca, publicaciones, analíticas y la web. Solo dile lo que necesitas — él se encarga del resto.",
+        "cta": "Prueba el Agente Gratis"
+      },
+      "demo": {
+        "title": "Mira el Agente en Acción",
+        "description": "Observa cómo el agente usa el contexto de tu marca para crear contenido, analizar rendimiento y ejecutar tareas"
+      },
+      "howItWorks": {
+        "title": "Cómo Funciona el Agente IA",
+        "steps": [
+          {
+            "title": "Pregunta en Lenguaje Natural",
+            "description": "Escribe lo que necesitas — redactar un post, analizar rendimiento, encontrar tendencias o generar una imagen. Sin menús ni botones."
+          },
+          {
+            "title": "El Agente Reúne Contexto",
+            "description": "El agente obtiene automáticamente tu ADN de marca, publicaciones, analíticas y configuración del workspace para entender tu marca antes de actuar."
+          },
+          {
+            "title": "Ejecuta la Tarea",
+            "description": "Crea borradores, busca en la web, genera imágenes o analiza datos — combinando múltiples herramientas cuando es necesario para resultados completos."
+          },
+          {
+            "title": "Revisa y Refina",
+            "description": "Ve los resultados al instante en vistas previas interactivas. Pide cambios, itera sobre borradores o encadena solicitudes de seguimiento de forma natural."
+          }
+        ]
+      },
+      "highlights": {
+        "title": "12 Herramientas a Tu Alcance",
+        "subtitle": "Todo lo que el agente puede hacer por ti, activado con un simple mensaje",
+        "items": [
+          {
+            "title": "Crea Posts con la Voz de Tu Marca",
+            "description": "Redacta posts, hilos y descripciones que coinciden con el tono de tu marca. El agente consulta tu ADN de Marca primero, para que cada palabra suene como tú."
+          },
+          {
+            "title": "Analiza el Rendimiento de Posts",
+            "description": "Pregunta cómo está funcionando tu contenido. El agente obtiene métricas reales — engagement, alcance, estadísticas de publicación — y da insights accionables."
+          },
+          {
+            "title": "Busca en la Web en Tiempo Real",
+            "description": "Encuentra temas tendencia, investiga competidores u obtén las últimas noticias de tu industria — sin salir del chat."
+          },
+          {
+            "title": "Genera Imágenes Acordes a Tu Marca",
+            "description": "Describe lo que necesitas y obtén imágenes generadas por IA que coinciden con los colores y estilo de tu marca, listas para adjuntar a tus posts."
+          },
+          {
+            "title": "Busca en Tu Base de Conocimiento",
+            "description": "El agente puede buscar en el contenido indexado de tu sitio web detalles específicos de productos, precios, características y mensajes para usar en posts."
+          },
+          {
+            "title": "Programa y Publica Posts",
+            "description": "Dile al agente cuándo publicar — 'programa para mañana a las 3pm' o 'publica ahora' — y se encarga del resto automáticamente."
+          }
+        ]
+      },
+      "useCases": {
+        "title": "¿Qué Puedes Preguntar?",
+        "subtitle": "Ejemplos reales de cómo los usuarios interactúan con el agente cada día",
+        "cases": [
+          {
+            "title": "\"Escribe un post de LinkedIn sobre nuestra nueva función\"",
+            "description": "El agente consulta la voz de tu marca, crea un post que coincide con tu tono y lo presenta como un borrador editable."
+          },
+          {
+            "title": "\"¿Cómo están funcionando mis posts esta semana?\"",
+            "description": "Obtiene las estadísticas de tus posts, identifica los mejores y sugiere qué está funcionando y qué mejorar."
+          },
+          {
+            "title": "\"¿Qué es tendencia en mi industria ahora mismo?\"",
+            "description": "Busca en la web tendencias actuales y sugiere cómo tu marca puede aprovecharlas con contenido relevante."
+          },
+          {
+            "title": "\"Crea una imagen para mi próximo post de Instagram\"",
+            "description": "Genera una imagen personalizada con IA usando los colores y estilo de tu marca, lista para guardar en tu biblioteca de medios."
+          },
+          {
+            "title": "\"Planifica mi contenido para la próxima semana\"",
+            "description": "Combina conocimiento de marca, historial de posts y temas tendencia para sugerir ideas de contenido para toda la semana."
+          },
+          {
+            "title": "\"Haz este post más corto y directo\"",
+            "description": "Cuando estás en el editor de composición, el agente puede ver tu borrador actual y refinarlo directamente."
+          }
+        ]
+      },
+      "faq": {
+        "title": "Preguntas Frecuentes",
+        "items": [
+          {
+            "question": "¿Qué modelo de IA impulsa al agente?",
+            "answer": "El agente funciona con los modelos Gemini de Google vía Vertex AI, con sub-agentes especializados para búsqueda web, generación de imágenes y recuperación de conocimiento de marca."
+          },
+          {
+            "question": "¿Cuánto sabe el agente sobre mi marca?",
+            "answer": "El agente tiene acceso a tu ADN de Marca completo (voz, tono, colores, fuentes, audiencia, objetivos), todas tus publicaciones y sus métricas de rendimiento, cuentas sociales conectadas, configuración del workspace y — si está habilitado — el contenido indexado de tu sitio web mediante búsqueda de conocimiento de marca."
+          },
+          {
+            "question": "¿Puede el agente publicar directamente en mis redes sociales?",
+            "answer": "El agente crea borradores de posts que puedes revisar antes de publicar. También puedes decirle 'programa para mañana a las 3pm' o 'publica ahora', y se encargará de la programación o publicación inmediata a través de tus cuentas conectadas."
+          },
+          {
+            "question": "¿Funciona con todas las plataformas?",
+            "answer": "Sí. El agente puede crear contenido optimizado para cualquiera de tus plataformas conectadas — LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest y Threads. Adapta el tono y formato a las mejores prácticas de cada plataforma."
+          },
+          {
+            "question": "¿Puedo usar el agente desde el editor de composición?",
+            "answer": "Sí. Cuando abres el agente desde el editor de composición, puede ver tu borrador actual y refinarlo directamente. Pídele que acorte, reescriba, añada un CTA o ajuste el tono — y los cambios aparecen como un nuevo borrador que puedes aplicar."
+          },
+          {
+            "question": "¿Cómo funciona la búsqueda web?",
+            "answer": "El agente usa Google Search para encontrar información en tiempo real — temas tendencia, contenido de competidores, noticias de la industria o cualquier dato factual que necesites. Resume los resultados y puede usarlos para informar la creación de contenido."
+          },
+          {
+            "question": "¿Qué es la búsqueda de conocimiento de marca?",
+            "answer": "Si tu workspace tiene una base de conocimiento de marca (creada desde tu sitio web), el agente puede buscar detalles específicos de productos, precios, características y mensajes. Esto asegura que los posts contengan información precisa y actualizada sobre tu negocio."
+          },
+          {
+            "question": "¿Hay un límite de mensajes que puedo enviar?",
+            "answer": "Las interacciones con el agente consumen créditos de IA de tu plan. Cada intercambio de mensajes usa créditos según la complejidad de la solicitud y las herramientas utilizadas. Consulta tu plan para ver los límites de créditos."
+          }
+        ]
+      },
+      "related": {
+        "title": "Explora Funciones Relacionadas"
+      },
+      "cta": {
+        "title": "¿Listo para Chatear con el Agente IA de Tu Marca?",
+        "description": "Inicia una conversación y deja que el agente se encargue de la creación de contenido, analíticas y estrategia — todo con la voz de tu marca.",
+        "button": "Comienza Tu Prueba Gratis"
       }
     }
   },

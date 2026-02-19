@@ -147,10 +147,10 @@
     "featureBrandDnaDesc": "Extract your voice & colors from your site",
     "featureAiContent": "AI Post Generator",
     "featureAiContentDesc": "Create on-brand posts in seconds",
-    "featureCampaigns": "Campaign Planner",
-    "featureCampaignsDesc": "Plan and automate multi-platform campaigns",
     "featureScheduling": "Content Calendar",
-    "featureSchedulingDesc": "Schedule and visualize your content"
+    "featureSchedulingDesc": "Schedule and visualize your content",
+    "featureAiAgent": "AI Agent",
+    "featureAiAgentDesc": "Chat with an AI that knows your brand"
   },
   "workspaceForm": {
     "createDialog": {
@@ -832,6 +832,38 @@
         "aiMessage3": "Creating a custom image that matches your brand colors and style..."
       }
     },
+    "agent": {
+      "badge": "AI Agent",
+      "title": "Your Brand's",
+      "titleHighlight": "AI Assistant",
+      "subtitle": "Chat with an agent that knows your brand inside out. Ask for anything in plain language — it handles the rest.",
+      "capabilities": {
+        "contentCreation": {
+          "title": "\"Write a LinkedIn post about our new feature\"",
+          "description": "Draft posts, threads, captions, and scripts in your brand voice"
+        },
+        "brandIntelligence": {
+          "title": "\"Does this post match my brand tone?\"",
+          "description": "Analyze your brand DNA, check consistency, and refine guidelines"
+        },
+        "strategyPlanning": {
+          "title": "\"Plan my content for next week\"",
+          "description": "Build content calendars, suggest tactics, and surface audience insights"
+        },
+        "webResearch": {
+          "title": "\"What's trending in my industry?\"",
+          "description": "Search the web, find trending topics, and research competitors"
+        },
+        "imageGeneration": {
+          "title": "\"Create an image for my next post\"",
+          "description": "Generate on-brand AI images directly in the conversation"
+        },
+        "postAnalytics": {
+          "title": "\"How are my posts performing?\"",
+          "description": "Analyze engagement, compare metrics, and get optimization tips"
+        }
+      }
+    },
     "allFeatures": {
       "badge": "Features",
       "title": "All the AI tools for social media",
@@ -851,9 +883,9 @@
           "title": "AI Content Generator",
           "description": "AI content generator that creates authentic, on-brand posts that sound like you, not generic AI."
         },
-        "smartCampaigns": {
-          "title": "Automated Content Creation",
-          "description": "Generate complete 30+ post campaigns with strategic themes and automated social media posting."
+        "aiAgent": {
+          "title": "AI Agent",
+          "description": "Chat with an agent that knows your brand. Create content, analyze posts, and plan strategy in natural language."
         },
         "intelligentScheduling": {
           "title": "Social Media Scheduling",
@@ -5651,6 +5683,32 @@
       "campaigns": {
         "title": "AI Social Media Campaign Planner",
         "description": "AI social media campaign planner that auto-generates your content calendar, schedules bulk posts, and automates social media marketing across all platforms."
+      },
+      "aiAgent": {
+        "title": "AI Agent",
+        "description": "Chat-based AI assistant that knows your brand and can create content, analyze posts, and search the web."
+      }
+    },
+    "seo": {
+      "aiContent": {
+        "title": "AI Social Media Post Generator",
+        "description": "AI social media post generator that creates on-brand content for Instagram, LinkedIn, Facebook, X, TikTok, and more in minutes."
+      },
+      "scheduling": {
+        "title": "Social Media Scheduler",
+        "description": "The social media scheduling tool that lets you schedule posts, manage your content calendar, and auto post to Instagram, LinkedIn, Facebook, X, TikTok, and more."
+      },
+      "brandDna": {
+        "title": "AI Brand Kit Generator",
+        "description": "Generate your brand guidelines template automatically with AI. Extract brand voice, tone of voice, colors, and typography from your website in seconds."
+      },
+      "campaigns": {
+        "title": "AI Social Media Campaign Planner",
+        "description": "AI social media campaign planner that auto-generates your content calendar and schedules bulk posts across all platforms."
+      },
+      "aiAgent": {
+        "title": "AI Agent for Social Media",
+        "description": "Chat with an AI agent that knows your brand. Create content, analyze posts, search the web, generate images, and plan strategy — all in natural language."
       }
     },
     "brandDna": {
@@ -6334,6 +6392,147 @@
         "title": "Plan Your Next Social Media Campaign with AI",
         "description": "Join teams using the AI social media campaign planner to auto-generate content calendars, automate social media posts, and schedule bulk campaigns across every platform.",
         "button": "Start Planning Campaigns Free"
+      }
+    },
+    "aiAgent": {
+      "meta": {
+        "title": "AI Agent for Social Media - Chat-Based Brand Assistant | Antwork",
+        "description": "Chat with an AI agent that knows your brand. Create content, analyze posts, search the web, generate images, and plan strategy — all in natural language."
+      },
+      "hero": {
+        "title": "AI Agent That Knows Your Brand",
+        "subtitle": "A chat-based assistant with full access to your brand DNA, posts, analytics, and the web. Just tell it what you need — it handles the rest.",
+        "cta": "Try the Agent Free"
+      },
+      "demo": {
+        "title": "See the Agent in Action",
+        "description": "Watch how the agent uses your brand context to create content, analyze performance, and execute tasks"
+      },
+      "howItWorks": {
+        "title": "How the AI Agent Works",
+        "steps": [
+          {
+            "title": "Ask in Plain Language",
+            "description": "Type what you need — draft a post, analyze performance, find trends, or generate an image. No menus or buttons needed."
+          },
+          {
+            "title": "Agent Gathers Context",
+            "description": "The agent automatically fetches your brand DNA, posts, analytics, and workspace settings to understand your brand before acting."
+          },
+          {
+            "title": "Executes the Task",
+            "description": "It creates drafts, searches the web, generates images, or analyzes data — combining multiple tools when needed for comprehensive results."
+          },
+          {
+            "title": "Review and Refine",
+            "description": "See results instantly in interactive previews. Ask for changes, iterate on drafts, or chain follow-up requests naturally."
+          }
+        ]
+      },
+      "highlights": {
+        "title": "12 Tools at Your Fingertips",
+        "subtitle": "Everything the agent can do for you, triggered by a simple message",
+        "items": [
+          {
+            "title": "Create Posts in Your Brand Voice",
+            "description": "Draft posts, threads, and captions that match your brand tone. The agent fetches your Brand DNA first, so every word sounds like you."
+          },
+          {
+            "title": "Analyze Post Performance",
+            "description": "Ask how your content is performing. The agent pulls real metrics — engagement, reach, publishing stats — and gives actionable insights."
+          },
+          {
+            "title": "Search the Web in Real Time",
+            "description": "Find trending topics, research competitors, or get the latest news in your industry — without leaving the chat."
+          },
+          {
+            "title": "Generate On-Brand Images",
+            "description": "Describe what you need and get AI-generated visuals that match your brand colors and style, ready to attach to your posts."
+          },
+          {
+            "title": "Search Your Brand Knowledge",
+            "description": "The agent can search your indexed website content for specific product details, pricing, features, and messaging to use in posts."
+          },
+          {
+            "title": "Schedule and Publish Posts",
+            "description": "Tell the agent when to post — 'schedule for tomorrow at 3pm' or 'publish now' — and it handles the rest automatically."
+          }
+        ]
+      },
+      "useCases": {
+        "title": "What Can You Ask?",
+        "subtitle": "Real examples of how users interact with the agent every day",
+        "cases": [
+          {
+            "title": "\"Write a LinkedIn post about our new feature\"",
+            "description": "The agent fetches your brand voice, crafts a post matching your tone, and presents it as an editable draft."
+          },
+          {
+            "title": "\"How are my posts performing this week?\"",
+            "description": "Gets your post stats, identifies top performers, and suggests what's working and what to improve."
+          },
+          {
+            "title": "\"What's trending in my industry right now?\"",
+            "description": "Searches the web for current trends and suggests how your brand can tap into them with relevant content."
+          },
+          {
+            "title": "\"Create an image for my next Instagram post\"",
+            "description": "Generates a custom AI image using your brand colors and style, ready to save to your media library."
+          },
+          {
+            "title": "\"Plan my content for next week\"",
+            "description": "Combines brand knowledge, post history, and trending topics to suggest a week's worth of content ideas."
+          },
+          {
+            "title": "\"Make this post shorter and more punchy\"",
+            "description": "When you're in the compose editor, the agent can see your current draft and refine it inline."
+          }
+        ]
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "What AI model powers the agent?",
+            "answer": "The agent runs on Google's Gemini models via Vertex AI, with specialized sub-agents for web search, image generation, and brand knowledge retrieval."
+          },
+          {
+            "question": "How much does the agent know about my brand?",
+            "answer": "The agent has access to your full Brand DNA (voice, tone, colors, fonts, audience, goals), all your posts and their performance metrics, connected social accounts, workspace settings, and — if enabled — your indexed website content via brand knowledge search."
+          },
+          {
+            "question": "Can the agent post directly to my social accounts?",
+            "answer": "The agent creates draft posts that you can review before publishing. You can also tell it to 'schedule for tomorrow at 3pm' or 'publish now', and it will handle scheduling or immediate publishing through your connected accounts."
+          },
+          {
+            "question": "Does it work with all platforms?",
+            "answer": "Yes. The agent can create content optimized for any of your connected platforms — LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest, and Threads. It adapts tone and format to each platform's best practices."
+          },
+          {
+            "question": "Can I use the agent from the compose editor?",
+            "answer": "Yes. When you open the agent from the compose editor, it can see your current draft and refine it inline. Ask it to shorten, rewrite, add a CTA, or adjust the tone — and the changes appear as a new draft you can apply."
+          },
+          {
+            "question": "How does web search work?",
+            "answer": "The agent uses Google Search to find real-time information — trending topics, competitor content, industry news, or any factual data you need. It summarizes results and can use them to inform content creation."
+          },
+          {
+            "question": "What about brand knowledge search?",
+            "answer": "If your workspace has a brand knowledge base (created from your website), the agent can search it for specific product details, pricing, features, and messaging. This ensures posts contain accurate, up-to-date information about your business."
+          },
+          {
+            "question": "Is there a limit to how many messages I can send?",
+            "answer": "Agent interactions consume AI credits from your plan. Each message exchange uses credits based on the complexity of the request and tools used. Check your plan for credit limits."
+          }
+        ]
+      },
+      "related": {
+        "title": "Explore Related Features"
+      },
+      "cta": {
+        "title": "Ready to Chat with Your Brand's AI Agent?",
+        "description": "Start a conversation and let the agent handle content creation, analytics, and strategy — all in your brand voice.",
+        "button": "Start Free Trial"
       }
     }
   },

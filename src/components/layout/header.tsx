@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
-import { Menu, X, ChevronDown, Sparkles, Zap, Calendar, Megaphone, DollarSign, BookOpen, Wrench, Mail } from 'lucide-react';
+import { Menu, X, ChevronDown, Sparkles, Zap, Calendar, Bot, DollarSign, BookOpen, Wrench, Mail } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { cn } from '@/lib/utils';
 import { localeConfig } from '@/i18n/config';
@@ -14,8 +14,8 @@ import { localeConfig } from '@/i18n/config';
 const features = [
   { nameKey: 'featureBrandDna' as const, descKey: 'featureBrandDnaDesc' as const, slug: 'brand-dna', icon: Sparkles },
   { nameKey: 'featureAiContent' as const, descKey: 'featureAiContentDesc' as const, slug: 'ai-content', icon: Zap },
-  { nameKey: 'featureCampaigns' as const, descKey: 'featureCampaignsDesc' as const, slug: 'campaigns', icon: Megaphone },
   { nameKey: 'featureScheduling' as const, descKey: 'featureSchedulingDesc' as const, slug: 'scheduling', icon: Calendar },
+  { nameKey: 'featureAiAgent' as const, descKey: 'featureAiAgentDesc' as const, slug: 'ai-agent', icon: Bot },
 ];
 
 const platforms = [

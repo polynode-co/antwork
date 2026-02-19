@@ -5,7 +5,7 @@ import {
   Sparkles,
   Calendar,
   Users,
-  Target,
+  Bot,
   Globe,
   Cpu,
 } from 'lucide-react';
@@ -22,7 +22,7 @@ interface Feature {
 const features: Feature[] = [
   { icon: Sparkles, titleKey: 'brandDnaExtraction', descKey: 'brandDnaExtraction', accent: 'text-palette-orange' },
   { icon: Cpu, titleKey: 'aiContentGeneration', descKey: 'aiContentGeneration', accent: 'text-purple-400' },
-  { icon: Target, titleKey: 'smartCampaigns', descKey: 'smartCampaigns', accent: 'text-emerald-400' },
+  { icon: Bot, titleKey: 'aiAgent', descKey: 'aiAgent', accent: 'text-emerald-400' },
   { icon: Calendar, titleKey: 'intelligentScheduling', descKey: 'intelligentScheduling', accent: 'text-blue-400' },
   { icon: Globe, titleKey: 'platformSupport', descKey: 'platformSupport', accent: 'text-sky-400' },
   { icon: Users, titleKey: 'teamCollaboration', descKey: 'teamCollaboration', accent: 'text-indigo-400' },

@@ -17,7 +17,7 @@ export default function VisualTransformation() {
 
   const afterTasks = [
     { icon: Zap, label: "AI brand DNA extraction", time: "30 seconds", status: "fast" },
-    { icon: Zap, label: "AI campaign generation", time: "2 minutes", status: "fast" },
+    { icon: Zap, label: "AI content generation", time: "2 minutes", status: "fast" },
     { icon: Zap, label: "Auto-adapted for 8+ platforms", time: "Instant", status: "fast" },
     { icon: Zap, label: "Smart bulk scheduling", time: "1 click", status: "fast" },
   ];

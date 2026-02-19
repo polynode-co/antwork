@@ -5,8 +5,6 @@ import { generatePageMetadata, featureStructuredData, faqStructuredData, siteCon
 import { getMessages, createTranslator } from '@/lib/translations';
 import { FeaturePageTemplate } from '@/components/features/feature-page-template';
 import { StructuredData } from '@/components/seo/structured-data';
-import { CampaignWorkflowDemo } from '@/components/features/campaign-workflow-demo';
-import { paletteColors } from '@/lib/colors';
 
 export const revalidate = 3600;
 
@@ -19,7 +17,7 @@ export async function generateMetadata({
   setRequestLocale(locale);
 
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'features.campaigns');
+  const t = createTranslator(messages, 'features.aiAgent');
 
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
 
@@ -27,12 +25,12 @@ export async function generateMetadata({
     locale,
     title: String(t('meta.title')),
     description: String(t('meta.description')),
-    path: '/features/campaigns',
+    path: '/features/ai-agent',
     noIndex: isDev,
   });
 }
 
-export default async function CampaignsFeaturePage({
+export default async function AIAgentFeaturePage({
   params,
 }: {
   params: Promise<{ locale: string }>
@@ -41,37 +39,30 @@ export default async function CampaignsFeaturePage({
   setRequestLocale(locale);
 
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'features.campaigns');
+  const t = createTranslator(messages, 'features.aiAgent');
+  const tFeatures = createTranslator(messages, 'features');
 
   const howItWorksSteps = (t.raw('howItWorks.steps') as Array<{ title: string; description: string }>).map((step, index) => ({
     number: index + 1,
-    icon: (['Calendar', 'Sparkles', 'Eye', 'Zap'] as const)[index],
+    icon: (['MessageSquare', 'Search', 'Zap', 'CheckCircle'] as const)[index],
     title: step.title,
     description: step.description,
   }));
 
   const highlights = (t.raw('highlights.items') as Array<{ title: string; description: string }>).map((item, index) => ({
-    icon: (['Calendar', 'Globe', 'Zap', 'Shield', 'Clock', 'CheckCircle'] as const)[index],
+    icon: (['PenTool', 'BarChart3', 'Globe', 'Image', 'BookOpen', 'Calendar'] as const)[index],
     title: item.title,
     description: item.description,
-    color: [paletteColors.orange, "#3b82f6", "#10b981", "#8b5cf6", "#ec4899", "#f59e0b"][index],
+    color: ["#ff6d1f", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b"][index],
   }));
 
   const useCases = (t.raw('useCases.cases') as Array<{ title: string; description: string }>).map((useCase, index) => ({
     title: useCase.title,
     description: useCase.description,
-    icon: (['Target', 'MessageSquare', 'RefreshCw', 'Sparkles', 'Globe', 'Share2'] as const)[index],
+    icon: (['PenTool', 'BarChart3', 'Globe', 'Image', 'Calendar', 'Wand2'] as const)[index],
   }));
 
-  const tFeatures = createTranslator(messages, 'features');
-
   const relatedFeatures = [
-    {
-      slug: 'ai-content',
-      title: String(tFeatures('aiContent.hero.title')),
-      description: String(tFeatures('list.aiContent.description')),
-      icon: 'Wand2' as const,
-    },
     {
       slug: 'brand-dna',
       title: String(tFeatures('brandDna.hero.title')),
@@ -79,10 +70,10 @@ export default async function CampaignsFeaturePage({
       icon: 'Sparkles' as const,
     },
     {
-      slug: 'scheduling',
-      title: String(tFeatures('scheduling.hero.title')),
-      description: String(tFeatures('list.scheduling.description')),
-      icon: 'Calendar' as const,
+      slug: 'ai-content',
+      title: String(tFeatures('aiContent.hero.title')),
+      description: String(tFeatures('list.aiContent.description')),
+      icon: 'Wand2' as const,
     },
   ];
 
@@ -92,7 +83,7 @@ export default async function CampaignsFeaturePage({
   const structuredData = featureStructuredData({
     name: String(t('hero.title')),
     description: String(t('meta.description')),
-    url: `${siteConfig.url}${localePath}/features/campaigns`,
+    url: `${siteConfig.url}${localePath}/features/ai-agent`,
     locale,
   });
 
@@ -101,14 +92,14 @@ export default async function CampaignsFeaturePage({
   return (
     <>
       <FeaturePageTemplate
-        heroIcon="Zap"
-        heroIconColor={paletteColors.orange}
+        heroIcon="Bot"
+        heroIconColor="#10b981"
         heroTitle={String(t('hero.title'))}
         heroSubtitle={String(t('hero.subtitle'))}
         heroCta={String(t('hero.cta'))}
         demoTitle={String(t('demo.title'))}
         demoDescription={String(t('demo.description'))}
-        demoComponent={<CampaignWorkflowDemo />}
+        demoComponent={null}
         howItWorksTitle={String(t('howItWorks.title'))}
         howItWorksSteps={howItWorksSteps}
         highlightsTitle={String(t('highlights.title'))}
