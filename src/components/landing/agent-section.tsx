@@ -36,11 +36,11 @@ function AntHeadIcon({ className }: { className?: string }) {
   return (
     <>
       <style>{`
-        .agent-ant-head:hover .agent-antenna-l {
+        .agent-ant-head .agent-antenna-l {
           animation: agent-ant-antenna-left 0.6s ease-in-out infinite;
           transform-origin: 52% 48%;
         }
-        .agent-ant-head:hover .agent-antenna-r {
+        .agent-ant-head .agent-antenna-r {
           animation: agent-ant-antenna-right 0.6s ease-in-out infinite 0.1s;
           transform-origin: 48% 48%;
         }
