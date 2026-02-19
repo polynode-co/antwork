@@ -30,10 +30,8 @@ interface PlatformOptimizationTabsProps {
   isOptimizing?: boolean
   optimizingText?: string
   // Draft action props
-  onShowDraftSelection?: () => void
   onSaveDraft?: () => void
   isSavingDraft?: boolean
-  isLoadingDrafts?: boolean
   // Validation props
   mediaUrls?: string[]
   onValidationChange?: (hasErrors: boolean) => void
@@ -110,10 +108,8 @@ export function PlatformOptimizationTabs({
   isReadOnly = false,
   isOptimizing = false,
   optimizingText,
-  onShowDraftSelection,
   onSaveDraft,
   isSavingDraft = false,
-  isLoadingDrafts = false,
   // Validation props
   mediaUrls = STABLE_EMPTY_URLS,
   onValidationChange,
@@ -530,10 +526,8 @@ export function PlatformOptimizationTabs({
         {/* Actions Bar */}
         {!hideActionsBar && (
           <PostActionsBar
-            onShowDraftSelection={onShowDraftSelection}
             onSaveDraft={onSaveDraft}
             isSavingDraft={isSavingDraft}
-            isLoadingDrafts={isLoadingDrafts}
             isGenerating={isOptimizing || isReadOnly}
             characterCount={characterCount}
             maxLength={maxLength}

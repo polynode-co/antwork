@@ -63,7 +63,6 @@ interface ComposeSidebarProps {
   editTime?: string
   isSavingDraft?: boolean
   isPosting?: boolean
-  onShowDraftSelection?: () => void
   onSaveDraft?: () => void
   onPostNow?: () => void
   onSchedule?: () => void
@@ -73,7 +72,6 @@ interface ComposeSidebarProps {
   onEditDateChange?: (date: string) => void
   onEditTimeChange?: (time: string) => void
   onDateTimeUpdate?: (date: string, time: string) => void
-  isLoadingDrafts?: boolean
   post?: ScheduledPost | null
   onDateTimeUpdateForPost?: (postId: string, date: string, time: string) => void
   
@@ -154,7 +152,6 @@ export function ComposeSidebar({
   editTime,
   isSavingDraft = false,
   isPosting = false,
-  onShowDraftSelection,
   onSaveDraft,
   onPostNow,
   onSchedule,
@@ -164,7 +161,6 @@ export function ComposeSidebar({
   onEditDateChange,
   onEditTimeChange,
   onDateTimeUpdate,
-  isLoadingDrafts = false,
   post,
   onDateTimeUpdateForPost,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -626,7 +622,6 @@ export function ComposeSidebar({
               isSavingDraft={isSavingDraft}
               isPosting={isPosting}
               previewTheme={previewTheme}
-              onShowDraftSelection={onShowDraftSelection}
               onSaveDraft={onSaveDraft}
               onPostNow={onPostNow}
               onSchedule={onSchedule}
@@ -640,7 +635,6 @@ export function ComposeSidebar({
                 ? (date, time) => onDateTimeUpdateForPost(post.id, date, time)
                 : onDateTimeUpdate
               }
-              isLoadingDrafts={isLoadingDrafts}
               composeMode={composeMode}
               onComposeModeChange={onComposeModeChange}
               socialAccounts={socialAccounts}

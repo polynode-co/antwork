@@ -21,10 +21,8 @@ interface PlatformContentTabsProps {
   isOptimizing: boolean
   isReadOnly?: boolean
   // Draft actions props (same as base post)
-  onShowDraftSelection?: () => void
   onSaveDraft?: () => void
   isSavingDraft?: boolean
-  isLoadingDrafts?: boolean
 }
 
 export function PlatformContentTabs({
@@ -37,10 +35,8 @@ export function PlatformContentTabs({
   onPlatformTextChange,
   isOptimizing,
   isReadOnly = false,
-  onShowDraftSelection,
   onSaveDraft,
   isSavingDraft = false,
-  isLoadingDrafts = false,
 }: PlatformContentTabsProps) {
   const t = useTranslations('compose.platformOptimization')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
@@ -228,10 +224,8 @@ export function PlatformContentTabs({
 
         {/* Actions Bar - same as base post */}
         <PostActionsBar
-          onShowDraftSelection={onShowDraftSelection}
           onSaveDraft={onSaveDraft}
           isSavingDraft={isSavingDraft}
-          isLoadingDrafts={isLoadingDrafts}
           isGenerating={isOptimizing || isReadOnly}
           characterCount={characterCount}
           maxLength={maxLength}

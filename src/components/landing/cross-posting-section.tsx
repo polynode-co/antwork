@@ -167,7 +167,7 @@ export default function CrossPostingSection() {
                 {platforms.map((_, index) => {
                   const pos = getIconPosition(index, platforms.length);
                   return (
-                    <motion.line
+                    <line
                       key={index}
                       x1={0}
                       y1={0}
@@ -176,14 +176,6 @@ export default function CrossPostingSection() {
                       stroke="url(#lineGradient)"
                       strokeWidth={1.5}
                       strokeDasharray="6 4"
-                      initial={{ opacity: 0 }}
-                      whileInView={{ opacity: 1 }}
-                      viewport={{ once: true, margin: "50px" }}
-                      transition={{
-                        duration: 0.6,
-                        delay: 0.4 + index * 0.1,
-                        ease: "easeOut",
-                      }}
                     />
                   );
                 })}

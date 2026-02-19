@@ -29,7 +29,6 @@ interface ComposeActionsProps {
   isSavingDraft?: boolean
   isPosting?: boolean
   previewTheme: 'light' | 'dark'
-  onShowDraftSelection?: () => void
   onSaveDraft?: () => void
   onPostNow?: () => void
   onSchedule?: () => void
@@ -40,7 +39,6 @@ interface ComposeActionsProps {
   onEditDateChange?: (date: string) => void
   onEditTimeChange?: (time: string) => void
   onDateTimeUpdate?: (date: string, time: string) => void
-  isLoadingDrafts?: boolean
   composeMode?: 'reels-shorts' | 'posts'
   onComposeModeChange?: (mode: 'reels-shorts' | 'posts') => void
   // Platform selection props
@@ -92,8 +90,6 @@ export function ComposeActions({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   previewTheme: _previewTheme,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onShowDraftSelection: _onShowDraftSelection,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onSaveDraft: _onSaveDraft,
   onPostNow,
   onSchedule,
@@ -105,8 +101,6 @@ export function ComposeActions({
   onEditDateChange,
   onEditTimeChange,
   onDateTimeUpdate,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  isLoadingDrafts: _isLoadingDrafts = false,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   composeMode: _composeMode,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

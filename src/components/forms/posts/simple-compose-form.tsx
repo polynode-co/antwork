@@ -90,7 +90,6 @@ interface SimpleComposeFormProps {
   availableDrafts?: ScheduledPost[]
   isLoadingDrafts?: boolean
   onLoadDraft?: (draft: ScheduledPost) => void
-  onShowDraftSelection?: () => void
   onHideDraftSelection?: () => void
   showDraftSelection?: boolean
 }
@@ -126,7 +125,6 @@ export function SimpleComposeForm({
   availableDrafts = [],
   isLoadingDrafts = false,
   onLoadDraft,
-  onShowDraftSelection,
   onHideDraftSelection,
   showDraftSelection = false,
 }: SimpleComposeFormProps) {
@@ -1298,7 +1296,7 @@ export function SimpleComposeForm({
             <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">Create a post</h2>
             <p className="text-sm text-gray-500 mt-0.5">Craft engaging content that resonates with your audience</p>
           </div>
-          {showDraftSelection ? (
+          {showDraftSelection && (
             <Button
               type="button"
               variant="outline"
@@ -1310,20 +1308,6 @@ export function SimpleComposeForm({
               <ArrowLeft className="w-4 h-4 mr-2" />
               Go back
             </Button>
-          ) : (
-            onShowDraftSelection && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onShowDraftSelection}
-                className="border-gray-300 bg-white hover:bg-gray-50"
-                disabled={isLoadingDrafts}
-              >
-                <FileIcon className="w-4 h-4 mr-2" />
-                {isLoadingDrafts ? 'Loading...' : 'Load draft'}
-              </Button>
-            )
           )}
         </div>
 

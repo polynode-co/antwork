@@ -70,7 +70,6 @@ interface ComposeCanvasProps {
   availableDrafts?: ScheduledPost[]
   isLoadingDrafts?: boolean
   onLoadDraft?: (draft: ScheduledPost) => Promise<void>
-  onShowDraftSelection?: () => void
   onHideDraftSelection?: () => void
   showDraftSelection?: boolean
   onSaveDraft?: () => Promise<void>
@@ -161,7 +160,6 @@ export function ComposeCanvas({
   availableDrafts = [],
   isLoadingDrafts = false,
   onLoadDraft,
-  onShowDraftSelection,
   onHideDraftSelection,
   showDraftSelection = false,
   onSaveDraft,
@@ -2156,10 +2154,8 @@ export function ComposeCanvas({
                     generatingText={isGeneratingFromTopic ? generatingFromTopicText : undefined}
                     refinementMode={refinementMode}
                     // Draft actions - only show in compose mode
-                    onShowDraftSelection={mode === 'compose' ? onShowDraftSelection : undefined}
                     onSaveDraft={mode === 'compose' ? onSaveDraft : undefined}
                     isSavingDraft={mode === 'compose' ? isSavingDraft : false}
-                    isLoadingDrafts={mode === 'compose' ? isLoadingDrafts : false}
                     // Platform optimization - show in compose and review modes
                     platformTexts={platformTexts}
                     onPlatformTextsChange={onPlatformTextsChange}
@@ -2297,7 +2293,6 @@ export function ComposeCanvas({
           editTime={editTime}
           isSavingDraft={isSavingDraft}
           isPosting={isPosting}
-          onShowDraftSelection={onShowDraftSelection}
           onSaveDraft={onSaveDraft}
           onPostNow={onPostNow}
           onSchedule={onSchedule}
@@ -2311,7 +2306,6 @@ export function ComposeCanvas({
               handleDateTimeUpdate(post.id, date, time)
             }
           }}
-          isLoadingDrafts={isLoadingDrafts}
           post={post}
           onDateTimeUpdateForPost={handleDateTimeUpdate}
           workspaceId={workspaceId}
