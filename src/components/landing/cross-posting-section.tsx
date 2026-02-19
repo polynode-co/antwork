@@ -148,50 +148,6 @@ export default function CrossPostingSection() {
                 viewBox="-200 -200 400 400"
                 fill="none"
               >
-                {platforms.map((_, index) => {
-                  const pos = getIconPosition(index, platforms.length);
-                  return (
-                    <motion.line
-                      key={index}
-                      x1={0}
-                      y1={0}
-                      x2={pos.x}
-                      y2={pos.y}
-                      stroke="url(#lineGradient)"
-                      strokeWidth={1.5}
-                      strokeDasharray="6 4"
-                      initial={{ pathLength: 0, opacity: 0 }}
-                      whileInView={{ pathLength: 1, opacity: 1 }}
-                      viewport={{ once: true }}
-                      transition={{
-                        duration: 0.8,
-                        delay: 0.4 + index * 0.1,
-                        ease: "easeOut",
-                      }}
-                    />
-                  );
-                })}
-                {/* Pulse animation circles along lines */}
-                {platforms.map((_, index) => {
-                  const pos = getIconPosition(index, platforms.length);
-                  return (
-                    <motion.circle
-                      key={`pulse-${index}`}
-                      r={3}
-                      fill="#FF6D1F"
-                      initial={{ opacity: 0 }}
-                      whileInView={{ opacity: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: 1.2 + index * 0.1 }}
-                    >
-                      <animateMotion
-                        dur={`${2 + index * 0.3}s`}
-                        repeatCount="indefinite"
-                        path={`M0,0 L${pos.x},${pos.y}`}
-                      />
-                    </motion.circle>
-                  );
-                })}
                 <defs>
                   <linearGradient
                     id="lineGradient"
@@ -208,6 +164,46 @@ export default function CrossPostingSection() {
                     />
                   </linearGradient>
                 </defs>
+                {platforms.map((_, index) => {
+                  const pos = getIconPosition(index, platforms.length);
+                  return (
+                    <motion.line
+                      key={index}
+                      x1={0}
+                      y1={0}
+                      x2={pos.x}
+                      y2={pos.y}
+                      stroke="url(#lineGradient)"
+                      strokeWidth={1.5}
+                      strokeDasharray="6 4"
+                      initial={{ opacity: 0 }}
+                      whileInView={{ opacity: 1 }}
+                      viewport={{ once: true, margin: "50px" }}
+                      transition={{
+                        duration: 0.6,
+                        delay: 0.4 + index * 0.1,
+                        ease: "easeOut",
+                      }}
+                    />
+                  );
+                })}
+                {/* Pulse animation circles along lines */}
+                {platforms.map((_, index) => {
+                  const pos = getIconPosition(index, platforms.length);
+                  return (
+                    <circle
+                      key={`pulse-${index}`}
+                      r={3}
+                      fill="#FF6D1F"
+                    >
+                      <animateMotion
+                        dur={`${2 + index * 0.3}s`}
+                        repeatCount="indefinite"
+                        path={`M0,0 L${pos.x},${pos.y}`}
+                      />
+                    </circle>
+                  );
+                })}
               </svg>
 
               {/* Center: Antwork Logo */}
