@@ -89,18 +89,16 @@ export default function AgentSection() {
 
       <Container className="relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          {/* Left: Big AntHead Icon */}
+          {/* Left: Big AntHead Icon (desktop only) */}
           <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2, type: "spring", stiffness: 150 }}
-            className="flex items-center justify-center order-2 lg:order-1"
+            className="hidden lg:flex items-center justify-center"
           >
             <div className="relative agent-ant-head cursor-pointer">
-              {/* Glow effect */}
               <div className="absolute inset-0 bg-palette-orange/20 rounded-full blur-3xl scale-75" />
-              {/* Pulse ring */}
               <motion.div
                 className="absolute inset-0 flex items-center justify-center"
                 animate={{
@@ -113,9 +111,9 @@ export default function AgentSection() {
                   ease: "easeInOut",
                 }}
               >
-                <div className="w-48 h-48 md:w-64 md:h-64 rounded-full border-2 border-palette-orange/30" />
+                <div className="w-64 h-64 rounded-full border-2 border-palette-orange/30" />
               </motion.div>
-              <AntHeadIcon className="w-48 h-48 md:w-64 md:h-64 text-palette-orange relative z-10" />
+              <AntHeadIcon className="w-64 h-64 text-palette-orange relative z-10" />
             </div>
           </motion.div>
 
@@ -125,7 +123,6 @@ export default function AgentSection() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="order-1 lg:order-2"
           >
             {/* Badge */}
             <motion.div
@@ -161,6 +158,34 @@ export default function AgentSection() {
             >
               {t("subtitle")}
             </motion.p>
+
+            {/* AntHead Icon (mobile only, between subtitle and capabilities) */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.2, type: "spring", stiffness: 150 }}
+              className="flex lg:hidden items-center justify-center mb-8"
+            >
+              <div className="relative agent-ant-head cursor-pointer">
+                <div className="absolute inset-0 bg-palette-orange/20 rounded-full blur-3xl scale-75" />
+                <motion.div
+                  className="absolute inset-0 flex items-center justify-center"
+                  animate={{
+                    scale: [1, 1.15, 1],
+                    opacity: [0.3, 0, 0.3],
+                  }}
+                  transition={{
+                    duration: 3,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                >
+                  <div className="w-28 h-28 rounded-full border-2 border-palette-orange/30" />
+                </motion.div>
+                <AntHeadIcon className="w-28 h-28 text-palette-orange relative z-10" />
+              </div>
+            </motion.div>
 
             {/* Capabilities Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
