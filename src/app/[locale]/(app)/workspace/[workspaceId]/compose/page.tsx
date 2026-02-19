@@ -1830,10 +1830,6 @@ export default function ComposePage() {
               availableDrafts={availableDrafts}
               isLoadingDrafts={isLoadingDrafts}
               onLoadDraft={loadDraft}
-              onShowDraftSelection={async () => {
-                await loadAvailableDrafts(true)
-                setShowDraftSelection(true)
-              }}
               onHideDraftSelection={() => {
                 setShowDraftSelection(false)
               }}

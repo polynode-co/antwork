@@ -47,9 +47,11 @@ export function MainGoalsStep({
 }: Omit<ContentGuidelinesStepProps, 'step'>) {
   const tSetup = useTranslations('brandSetup.contentSteps.goals')
 
-  // Initialize with suggestions if available and data is empty
+  // Initialize with suggestions if available and data is empty (only once)
+  const initializedRef = React.useRef(false)
   React.useEffect(() => {
-    if (suggestions?.mainGoals && data.mainGoals.length === 0) {
+    if (!initializedRef.current && suggestions?.mainGoals && data.mainGoals.length === 0) {
+      initializedRef.current = true
       onChange({ mainGoals: suggestions.mainGoals })
     }
   }, [suggestions, data.mainGoals.length, onChange])
@@ -109,9 +111,11 @@ export function ToneOfVoiceStep({
   const t = useTranslations('dashboard.brandDna.forms.contentGuidelines')
   const tSetup = useTranslations('brandSetup.contentSteps.tone')
 
-  // Initialize with suggestions if available and data is empty
+  // Initialize with suggestions if available and data is empty (only once)
+  const initializedRef = React.useRef(false)
   React.useEffect(() => {
-    if (suggestions?.toneOfVoice && data.toneOfVoice.length === 0) {
+    if (!initializedRef.current && suggestions?.toneOfVoice && data.toneOfVoice.length === 0) {
+      initializedRef.current = true
       onChange({ toneOfVoice: suggestions.toneOfVoice })
     }
   }, [suggestions, data.toneOfVoice.length, onChange])
@@ -170,9 +174,11 @@ export function TargetAudienceStep({
 }: Omit<ContentGuidelinesStepProps, 'step'>) {
   const tSetup = useTranslations('brandSetup.contentSteps.audience')
 
-  // Initialize with suggestions if available and data is empty
+  // Initialize with suggestions if available and data is empty (only once)
+  const initializedRef = React.useRef(false)
   React.useEffect(() => {
-    if (suggestions?.targetAudience && data.targetAudience.length === 0) {
+    if (!initializedRef.current && suggestions?.targetAudience && data.targetAudience.length === 0) {
+      initializedRef.current = true
       onChange({ targetAudience: suggestions.targetAudience })
     }
   }, [suggestions, data.targetAudience.length, onChange])

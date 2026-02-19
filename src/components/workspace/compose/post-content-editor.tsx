@@ -17,10 +17,8 @@ interface PostContentEditorProps {
   isReadOnly?: boolean
   refinementMode?: 'text' | 'image'
   // Draft actions props
-  onShowDraftSelection?: () => void
   onSaveDraft?: () => void
   isSavingDraft?: boolean
-  isLoadingDrafts?: boolean
   // Platform optimization props
   platformTexts?: Record<string, string>
   onPlatformTextsChange?: (texts: Record<string, string>) => void
@@ -53,10 +51,8 @@ export function PostContentEditor({
   isGenerating = false,
   generatingText,
   isReadOnly = false,
-  onShowDraftSelection,
   onSaveDraft,
   isSavingDraft = false,
-  isLoadingDrafts = false,
   // Platform optimization props
   platformTexts = {},
   onPlatformTextsChange,
@@ -134,10 +130,8 @@ export function PostContentEditor({
         isReadOnly={isReadOnly}
         isOptimizing={isOptimizingPlatforms || isGenerating}
         optimizingText={isGenerating ? generatingText : undefined}
-        onShowDraftSelection={onShowDraftSelection}
         onSaveDraft={onSaveDraft}
         isSavingDraft={isSavingDraft}
-        isLoadingDrafts={isLoadingDrafts}
         // Validation props
         mediaUrls={mediaUrls}
         onValidationChange={onValidationChange}
