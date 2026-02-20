@@ -19,14 +19,20 @@ export function PricingSection() {
   const tBusiness = useTranslations('landing.pricing.plans.business');
   const tAgency = useTranslations('landing.pricing.plans.agency');
 
+  const tTooltips = useTranslations('landing.pricing.planCard.featureTooltips');
+
   const getTranslatedPlanData = (planId: 'starter' | 'growth' | 'business' | 'agency') => {
     const tPlan = planId === 'starter' ? tStarter : planId === 'growth' ? tGrowth : planId === 'business' ? tBusiness : tAgency;
     const featuresRaw = tPlan.raw('features') as Record<string, string>;
+    const features = Object.entries(featuresRaw).map(([key, label]) => ({
+      label,
+      tooltip: tTooltips.has(key) ? tTooltips(key) : undefined,
+    }));
     return {
       name: tPlan('name'),
       description: tPlan('description'),
       price: PLANS[planId].price,
-      features: Object.values(featuresRaw),
+      features,
       isPopular: PLANS[planId].isPopular,
     };
   };
@@ -65,7 +71,7 @@ export function PricingSection() {
         </div>
 
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-6 relative z-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-6 relative z-10 ">
           {(['starter', 'growth', 'business', 'agency'] as const).map((planId) => {
             const planData = getTranslatedPlanData(planId);
             return (

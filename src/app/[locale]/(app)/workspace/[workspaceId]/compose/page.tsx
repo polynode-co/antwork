@@ -1769,7 +1769,44 @@ export default function ComposePage() {
           onPostSelect={handleSidebarPostSelect}
           socialAccounts={socialAccounts}
           selectedPostPlatforms={selectedPlatforms}
-          onNewPost={() => {
+          onNewPost={async () => {
+            // Auto-save current post as draft before creating a new one
+            if (user?.uid && workspaceId && (content.trim() || mediaFiles.length > 0 || workspaceMediaUrls.length > 0)) {
+              try {
+                const currentMediaUrls = [
+                  ...workspaceMediaUrls,
+                  ...mediaFiles.map(f => f.firebaseUrl).filter((url): url is string => !!url)
+                ]
+                const scheduledFor = publishMode === 'schedule' && scheduledDate && scheduledTime
+                  ? (() => {
+                      const date = new Date(scheduledDate)
+                      const [hours, minutes] = scheduledTime.split(':')
+                      date.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+                      return date
+                    })()
+                  : new Date(Date.now() + 60000)
+                const saveData: Partial<ScheduledPost> = {
+                  content: { text: content, mediaUrls: currentMediaUrls },
+                  platforms: selectedPlatforms as ScheduledPost['platforms'],
+                  scheduledFor,
+                  campaignId: selectedCampaign || null,
+                  ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+                    platformTexts,
+                    optimizePerPlatform: true
+                  })
+                }
+                await DatabaseService.saveDraftPost(
+                  user.uid,
+                  workspaceId,
+                  saveData,
+                  draftId ? { updateDraftId: draftId } : { createNew: true }
+                )
+                refreshPosts()
+              } catch (error) {
+                console.error('Error auto-saving before new post:', error)
+              }
+            }
+            // Reset state for a new blank post
             setContent('')
             setMediaFiles([])
             setWorkspaceMediaUrls([])
@@ -1787,6 +1824,7 @@ export default function ComposePage() {
           onClose={() => setShowPostsSidebar(false)}
           onClonePost={handleClonePost}
           onDeletePost={handleDeletePost}
+          currentPostContent={content}
         />
       )}
 

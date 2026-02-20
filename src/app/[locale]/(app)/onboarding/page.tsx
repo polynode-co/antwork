@@ -562,8 +562,8 @@ function OnboardingPageContent() {
               setBrandDna(loadedBrandDna);
               if (existingBranding?.logo) setLogoPreview(existingBranding.logo);
 
-              if (brandData?.contentGuidelinesSuggestions) {
-                const suggestions = brandData.contentGuidelinesSuggestions;
+              if (brandData?.contentGuidelines) {
+                const suggestions = brandData.contentGuidelines;
                 setRawBilingualSuggestions(suggestions);
                 setContentGuidelinesSuggestions({
                   mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
@@ -572,6 +572,7 @@ function OnboardingPageContent() {
                   additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) || suggestions.doNotMention || '',
                   language: suggestions.language || 'en',
                 });
+
               }
 
               setExtractionProgress(100);
@@ -686,8 +687,8 @@ function OnboardingPageContent() {
           setBrandDna(loadedBrandDna);
           if (existingBranding?.logo) setLogoPreview(existingBranding.logo);
 
-          if (brandData?.contentGuidelinesSuggestions) {
-            const suggestions = brandData.contentGuidelinesSuggestions;
+          if (brandData?.contentGuidelines) {
+            const suggestions = brandData.contentGuidelines;
             setRawBilingualSuggestions(suggestions);
             setContentGuidelinesSuggestions({
               mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
@@ -696,6 +697,7 @@ function OnboardingPageContent() {
               additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) || suggestions.doNotMention || '',
               language: suggestions.language || 'en',
             });
+
           }
 
           // Restore website in formData if not already set
@@ -1020,8 +1022,8 @@ function OnboardingPageContent() {
           setBrandDna(loadedBrandDna);
           if (existingBranding?.logo) setLogoPreview(existingBranding.logo);
 
-          if (brandData?.contentGuidelinesSuggestions) {
-            const suggestions = brandData.contentGuidelinesSuggestions;
+          if (brandData?.contentGuidelines) {
+            const suggestions = brandData.contentGuidelines;
             setRawBilingualSuggestions(suggestions);
             setContentGuidelinesSuggestions({
               mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
@@ -1030,6 +1032,7 @@ function OnboardingPageContent() {
               additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) || suggestions.doNotMention || '',
               language: suggestions.language || 'en',
             });
+
           }
 
           setExtractionProgress(100);
@@ -1175,7 +1178,7 @@ function OnboardingPageContent() {
       case 'audience': return contentGuidelinesData.targetAudience.length > 0;
       case 'guidelines': return true; // Optional
       case 'language': return true;
-      case 'social': return true;
+      case 'social': return connectedAccounts.length > 0;
       case 'payment': return true;
       default: return false;
     }
@@ -2157,7 +2160,11 @@ function OnboardingPageContent() {
                       ))}
                     </div>
                   </div>
-                ) : null}
+                ) : (
+                  hasWebsite && (
+                    <p className="text-sm text-palette-cream/50 mt-4">{t('steps.step4.requiredHint')}</p>
+                  )
+                )}
               </div>
             )}
 
@@ -2169,7 +2176,7 @@ function OnboardingPageContent() {
                   {t('steps.step5.description', { days: 7 })}
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 md:mb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 md:mb-8 ">
                   <PlanCard planId="starter" name={PLANS.starter.name} description={PLANS.starter.onboardingDescription} price={PLANS.starter.price} features={PLANS.starter.features} isPopular={PLANS.starter.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('starter')} isLoading={isLoadingPayment && selectedPlan === 'starter'} disabled={isLoadingPayment} variant="onboarding" />
                   <PlanCard planId="growth" name={PLANS.growth.name} description={PLANS.growth.onboardingDescription} price={PLANS.growth.price} features={PLANS.growth.features} isPopular={PLANS.growth.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('growth')} isLoading={isLoadingPayment && selectedPlan === 'growth'} disabled={isLoadingPayment} variant="onboarding" />
                   <PlanCard planId="business" name={PLANS.business.name} description={PLANS.business.onboardingDescription} price={PLANS.business.price} features={PLANS.business.features} isPopular={PLANS.business.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('business')} isLoading={isLoadingPayment && selectedPlan === 'business'} disabled={isLoadingPayment} variant="onboarding" />

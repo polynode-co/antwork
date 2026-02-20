@@ -60,11 +60,15 @@ export function PlanComparisonTable() {
       rows: [
         {
           label: t('features.scheduledPosts'),
-          values: ['50', '500', '5,000', t('values.unlimited')],
+          values: ['100', '500', '5,000', t('values.unlimited')],
         },
         {
-          label: t('features.campaignGeneration'),
-          values: ['dash', 'check', 'check', 'check'],
+          label: t('features.brandDna'),
+          values: ['check', 'check', 'check', 'check'],
+        },
+        {
+          label: t('features.aiChatAssistant'),
+          values: ['check', 'check', 'check', 'check'],
         },
       ],
     },

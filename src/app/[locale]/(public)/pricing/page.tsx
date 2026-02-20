@@ -62,14 +62,20 @@ export default function PricingPage() {
     }
   };
 
+  const tTooltips = useTranslations('landing.pricing.planCard.featureTooltips');
+
   const getTranslatedPlanData = (planId: 'starter' | 'growth' | 'business' | 'agency') => {
     const tPlan = planId === 'starter' ? tStarter : planId === 'growth' ? tGrowth : planId === 'business' ? tBusiness : tAgency;
     const featuresRaw = tPlan.raw('features') as Record<string, string>;
+    const features = Object.entries(featuresRaw).map(([key, label]) => ({
+      label,
+      tooltip: tTooltips.has(key) ? tTooltips(key) : undefined,
+    }));
     return {
       name: tPlan('name'),
       description: tPlan('description'),
-      price: PLANS[planId].price, // Price stays the same
-      features: Object.values(featuresRaw),
+      price: PLANS[planId].price,
+      features,
       isPopular: PLANS[planId].isPopular,
     };
   };
@@ -263,7 +269,7 @@ export default function PricingPage() {
             </div>
 
             {/* Pricing Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-20">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-20 ">
               {getButtonForPlan('starter')}
               {getButtonForPlan('growth')}
               {getButtonForPlan('business')}

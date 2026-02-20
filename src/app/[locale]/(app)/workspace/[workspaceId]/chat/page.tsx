@@ -22,14 +22,15 @@ function toConversationMessages(messages: Message[]): AgentConversationMessage[]
   return messages.map(({ role, content, toolCalls, draftPost, imagePreview, attachments }) => {
     const msg: AgentConversationMessage = { role, content }
     if (toolCalls?.length) msg.toolCalls = toolCalls
-    if (draftPost) msg.draftPost = draftPost
+    // JSON round-trip strips undefined values which Firestore rejects
+    if (draftPost) msg.draftPost = JSON.parse(JSON.stringify(draftPost))
     if (imagePreview) {
-      msg.imagePreview = {
+      msg.imagePreview = JSON.parse(JSON.stringify({
         url: imagePreview.savedUrl || imagePreview.url,
         mimeType: imagePreview.mimeType,
         status: imagePreview.status,
         savedUrl: imagePreview.savedUrl,
-      }
+      }))
     }
     if (attachments?.length) msg.attachments = attachments
     return msg
@@ -71,20 +72,44 @@ export default function AgentPage() {
   // Track the active ID for debounced save closure
   const activeIdRef = useRef<string | null>(null)
   activeIdRef.current = activeId
+  // Track latest messages synchronously (updated directly in handleMessagesChange,
+  // NOT from React state which can be stale due to batched updates)
+  const latestMessagesRef = useRef<Message[]>([])
   // Track whether we've done the initial selection
   const initialSelectedRef = useRef(false)
+
+  // Immediately save current messages to Firestore (cancel any pending debounce)
+  const flushSave = useCallback(() => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = null
+    }
+    const id = activeIdRef.current
+    const msgs = latestMessagesRef.current
+    if (!id || msgs.length === 0) return
+    DatabaseService.updateAgentConversation(id, {
+      messages: toConversationMessages(msgs),
+    }).catch(console.error)
+  }, [])
 
   // Subscribe to conversations (real-time)
   useEffect(() => {
     if (!workspaceId) return
     const unsub = DatabaseService.subscribeToAgentConversations(workspaceId, (convs) => {
       setConversations(convs)
-      // Auto-select the most recent conversation on first load
-      if (!initialSelectedRef.current && convs.length > 0) {
+      // Auto-select the most recent conversation on first load only.
+      // Mark as done on the very first callback so that later subscription
+      // updates (e.g. after creating a new conversation) don't overwrite
+      // in-flight messages.
+      if (!initialSelectedRef.current) {
         initialSelectedRef.current = true
-        const latest = convs[0]
-        setActiveId(latest.id)
-        setMessages(fromConversationMessages(latest.messages))
+        if (convs.length > 0) {
+          const latest = convs[0]
+          const loaded = fromConversationMessages(latest.messages)
+          setActiveId(latest.id)
+          setMessages(loaded)
+          latestMessagesRef.current = loaded
+        }
       }
     })
     return () => unsub()
@@ -117,24 +142,28 @@ export default function AgentPage() {
   // Load messages when switching conversations
   const handleSelect = useCallback(async (id: string) => {
     // Flush any pending save before switching
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current)
-      saveTimerRef.current = null
-    }
+    flushSave()
     setActiveId(id)
     const conv = conversations.find((c) => c.id === id)
     if (conv) {
-      setMessages(fromConversationMessages(conv.messages))
+      const loaded = fromConversationMessages(conv.messages)
+      setMessages(loaded)
+      latestMessagesRef.current = loaded
     } else {
       const fetched = await DatabaseService.getAgentConversation(id)
       if (fetched) {
-        setMessages(fromConversationMessages(fetched.messages))
+        const loaded = fromConversationMessages(fetched.messages)
+        setMessages(loaded)
+        latestMessagesRef.current = loaded
       }
     }
-  }, [conversations])
+  }, [conversations, flushSave])
 
   // Debounced save on message changes
   const handleMessagesChange = useCallback((newMessages: Message[]) => {
+    // Update ref synchronously so flushSave always sees the latest,
+    // even if React hasn't re-rendered yet (batched state updates)
+    latestMessagesRef.current = newMessages
     setMessages(newMessages)
 
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
@@ -161,14 +190,11 @@ export default function AgentPage() {
   }, [workspaceId, user?.uid])
 
   const handleNewChat = useCallback(() => {
-    // Flush pending save
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current)
-      saveTimerRef.current = null
-    }
+    flushSave()
     setActiveId(null)
     setMessages([])
-  }, [])
+    latestMessagesRef.current = []
+  }, [flushSave])
 
   const handleDelete = useCallback(async (id: string) => {
     await DatabaseService.deleteAgentConversation(id)
@@ -178,12 +204,10 @@ export default function AgentPage() {
     }
   }, [activeId])
 
-  // Cleanup save timer
+  // Flush pending save on unmount (e.g. navigating away)
   useEffect(() => {
-    return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
-    }
-  }, [])
+    return () => flushSave()
+  }, [flushSave])
 
   return (
     <div className="flex w-full h-[calc(100svh-3.5rem)] overflow-hidden">

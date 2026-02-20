@@ -7,6 +7,7 @@ import Markdown from 'react-markdown'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion'
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
@@ -139,10 +140,9 @@ const draftPlatformIcon = (platform: string): { icon: string; isImage: boolean; 
   }
 }
 
-function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, connectedPlatforms, onApplyToEditor, compact, isRefinement, hideActions }: {
+function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlatforms, onApplyToEditor, compact, isRefinement, hideActions }: {
   draft: NonNullable<Message['draftPost']>
   onSave?: (action: 'draft' | 'schedule' | 'publish_now', scheduledFor?: string) => void
-  onIterate?: () => void
   onEdit?: () => void
   onPlatformsChange?: (platforms: string[]) => void
   connectedPlatforms: { platform: string; label: string }[]
@@ -232,6 +232,10 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
   }
 
   const noPlatformsSelected = draft.platforms.length === 0
+  // Check if any of the selected platforms are actually connected
+  const connectedPlatformNames = new Set(connectedPlatforms.map((cp) => cp.platform))
+  const hasConnectedSelectedPlatform = draft.platforms.some((p) => connectedPlatformNames.has(p))
+  const canPublish = !noPlatformsSelected && hasConnectedSelectedPlatform
 
   const handleScheduleConfirm = () => {
     if (!scheduleDate || !scheduleTime) return
@@ -278,8 +282,8 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
         </p>
       </div>
 
-      {/* Toggleable platform icons */}
-      {allPlatforms.length > 0 && (
+      {/* Toggleable platform icons — only show when user has connected platforms */}
+      {connectedPlatforms.length > 0 && allPlatforms.length > 0 && (
         <div className="px-5 pb-4 flex flex-wrap items-center gap-2">
           {allPlatforms.map((p) => {
             const isSelected = draft.platforms.includes(p)
@@ -334,7 +338,7 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
             </div>
             <button
               onClick={handleScheduleConfirm}
-              disabled={isSaving || noPlatformsSelected || !scheduleDate || !scheduleTime}
+              disabled={isSaving || !canPublish || !scheduleDate || !scheduleTime}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
             >
               {isSaving ? (
@@ -354,77 +358,93 @@ function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, co
         </div>
       )}
 
-      {/* Action buttons — always show all options */}
+      {/* Action buttons — uniform style, ordered by logical flow */}
       {!isSaved && !isApplied && !hideActions && !showSchedulePicker && (
         <div className="flex items-center gap-2 px-5 pb-4 flex-wrap">
           {/* Apply to Editor — compact sidebar mode */}
           {onApplyToEditor && (
             <button
               onClick={onApplyToEditor}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-palette-orange text-white text-sm font-medium hover:bg-palette-orange/90 transition-colors"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-palette-orange text-white text-[13px] font-medium hover:bg-palette-orange/90 transition-colors"
             >
               <Pencil className="h-3.5 w-3.5" />
               {isRefinement ? t('applyAllChanges') : t('applyToEditor')}
             </button>
           )}
-          {/* Save Draft */}
-          <button
-            onClick={() => onSave?.('draft')}
-            disabled={isSaving || noPlatformsSelected}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium disabled:opacity-50 transition-colors ${
-              onApplyToEditor
-                ? 'border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
-                : 'bg-palette-orange text-white hover:bg-palette-orange/90'
-            }`}
-          >
-            {isSaving ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                {t('savingDraft')}
-              </>
-            ) : (
-              t('saveDraft')
-            )}
-          </button>
           {!compact && (
             <>
-              {/* Schedule */}
-              <button
-                onClick={() => setShowSchedulePicker(true)}
-                disabled={isSaving || noPlatformsSelected}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-50 transition-colors"
-              >
-                <Calendar className="h-3.5 w-3.5" />
-                {t('schedule')}
-              </button>
-              {/* Post Now */}
-              <button
-                onClick={() => onSave?.('publish_now')}
-                disabled={isSaving || noPlatformsSelected}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/20 disabled:opacity-50 transition-colors"
-              >
-                <Send className="h-3.5 w-3.5" />
-                {t('postNow')}
-              </button>
-              {/* Edit in Compose */}
+              {/* Edit in Compose — primary action: user refines before committing */}
               <button
                 onClick={onEdit}
                 disabled={isSaving}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-palette-orange text-white text-[13px] font-medium hover:bg-palette-orange/90 disabled:opacity-50 transition-colors"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 {t('editDraft')}
               </button>
             </>
           )}
-          {/* Keep Iterating */}
+          {/* Save Draft */}
           <button
-            onClick={onIterate}
-            disabled={isSaving}
-            className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 font-medium transition-colors px-2 py-2"
+            onClick={() => onSave?.('draft')}
+            disabled={isSaving || noPlatformsSelected}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
           >
-            {t('keepIterating')}
+            {isSaving ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Pencil className="h-3.5 w-3.5" />
+            )}
+            {isSaving ? t('savingDraft') : t('saveDraft')}
           </button>
+          {!compact && (
+            <>
+              {/* Schedule — requires connected platforms */}
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className={!canPublish ? 'cursor-not-allowed' : ''}>
+                      <button
+                        onClick={() => setShowSchedulePicker(true)}
+                        disabled={isSaving || !canPublish}
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                      >
+                        <Calendar className="h-3.5 w-3.5" />
+                        {t('schedule')}
+                      </button>
+                    </span>
+                  </TooltipTrigger>
+                  {!canPublish && (
+                    <TooltipContent side="bottom">
+                      {t('connectPlatformFirst')}
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
+              {/* Post Now — requires connected platforms */}
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className={!canPublish ? 'cursor-not-allowed' : ''}>
+                      <button
+                        onClick={() => onSave?.('publish_now')}
+                        disabled={isSaving || !canPublish}
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        {t('postNow')}
+                      </button>
+                    </span>
+                  </TooltipTrigger>
+                  {!canPublish && (
+                    <TooltipContent side="bottom">
+                      {t('connectPlatformFirst')}
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
+            </>
+          )}
         </div>
       )}
 
@@ -1014,10 +1034,16 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
         },
         body: JSON.stringify({
           workspaceId: currentWorkspace.id,
-          messages: newMessages.map((m) => ({
-            role: m.role,
-            content: m.content,
-          })),
+          messages: newMessages.map((m) => {
+            let content = m.content
+            // Include draft post text in conversation history so the agent
+            // has context of previously created drafts for follow-up requests
+            if (m.draftPost?.text) {
+              const draftContext = `[Draft post created for ${m.draftPost.platforms.join(', ') || 'social media'}]\n${m.draftPost.text}`
+              content = content ? `${content}\n\n${draftContext}` : draftContext
+            }
+            return { role: m.role, content }
+          }),
           language: document.documentElement.lang || 'en',
           ...(compact && currentEditorContent ? { currentEditorContent } : {}),
           ...(compact && activePlatformName ? { activePlatformName } : {}),
@@ -1338,12 +1364,6 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
     }
   }
 
-  const handleIterate = (messageId: string) => {
-    const msg = messages.find((m) => m.id === messageId)
-    if (!msg?.draftPost) return
-    setInput(`I'd like to change the draft: `)
-    inputRef.current?.focus()
-  }
 
   const saveImage = async (messageId: string) => {
     const msg = messages.find((m) => m.id === messageId)
@@ -1683,7 +1703,6 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                   <DraftPostCard
                     draft={message.draftPost}
                     onSave={(action, scheduledFor) => savePost(message.id, action, scheduledFor)}
-                    onIterate={() => handleIterate(message.id)}
                     onEdit={() => handleEdit(message.id)}
                     onPlatformsChange={(platforms) => handlePlatformsChange(message.id, platforms)}
                     connectedPlatforms={connectedPlatforms}

@@ -11,7 +11,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { CampaignSidebarRenderer } from '@/components/workspace/campaign-sidebar-provider'
 import { CampaignSidebarProvider, useCampaignSidebarActive } from '@/components/workspace/campaign-sidebar-provider'
-import { GuidedTour } from '@/components/onboarding/guided-tour'
+// import { GuidedTour } from '@/components/onboarding/guided-tour' // Temporarily disabled — tour is outdated
 import { TooltipProvider } from '@/components/ui/tooltip'
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
@@ -106,7 +106,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
         </div>
 
         <MobileBottomNav />
-        <GuidedTour />
+        {/* <GuidedTour /> — Temporarily disabled — tour is outdated */}
       </div>
     </WorkspaceErrorBoundary>
   )

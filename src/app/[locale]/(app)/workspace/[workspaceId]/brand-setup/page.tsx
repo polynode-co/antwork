@@ -343,8 +343,8 @@ export default function BrandSetupPage() {
             }
 
             // Load existing content guidelines suggestions if available
-            if (brandData?.contentGuidelinesSuggestions) {
-              const suggestions = brandData.contentGuidelinesSuggestions;
+            if (brandData?.contentGuidelines) {
+              const suggestions = brandData.contentGuidelines;
               setRawBilingualSuggestions(suggestions);
               setContentGuidelinesSuggestions({
                 mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
@@ -367,8 +367,8 @@ export default function BrandSetupPage() {
           // Content guidelines are now generated server-side and stored in Firestore
 
           // Load content guidelines suggestions from Firestore if available
-          if (brandData?.contentGuidelinesSuggestions) {
-            const suggestions = brandData.contentGuidelinesSuggestions;
+          if (brandData?.contentGuidelines) {
+            const suggestions = brandData.contentGuidelines;
             setRawBilingualSuggestions(suggestions);
             setContentGuidelinesSuggestions({
               mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
@@ -425,8 +425,8 @@ export default function BrandSetupPage() {
           };
 
           // Load content guidelines suggestions if available
-          if (brandData?.contentGuidelinesSuggestions) {
-            const suggestions = brandData.contentGuidelinesSuggestions;
+          if (brandData?.contentGuidelines) {
+            const suggestions = brandData.contentGuidelines;
             setRawBilingualSuggestions(suggestions);
             setContentGuidelinesSuggestions({
               mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
