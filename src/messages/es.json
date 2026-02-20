@@ -999,7 +999,21 @@
       "planCard": {
         "currentPlan": "PLAN ACTUAL",
         "popular": "POPULAR",
-        "perMonth": "/mes"
+        "perMonth": "/mes",
+        "featureTooltips": {
+          "socialAccounts": "Conecta Instagram, X, LinkedIn, Facebook y más",
+          "workspace": "Espacios de marca separados con su propia configuración",
+          "workspaces": "Espacios de marca separados con su propia configuración",
+          "scheduledPosts": "Posts en cola para publicación automática",
+          "aiCredits": "Cada crédito ≈ 1 post generado por IA",
+          "brandDna": "La IA aprende la voz, tono y estilo de tu marca",
+          "aiAssistant": "Chatea con IA para crear y refinar posts",
+          "teamMembers": "Invita colaboradores a tu espacio de trabajo",
+          "teamCollaboration": "Borradores compartidos, aprobaciones y flujos",
+          "prioritySupport": "Tiempos de respuesta más rápidos de nuestro equipo",
+          "whiteLabel": "Branding personalizado para contenido de clientes",
+          "clientApprovals": "Los clientes revisan y aprueban antes de publicar"
+        }
       },
       "plans": {
         "starter": {
@@ -1008,8 +1022,9 @@
           "features": {
             "socialAccounts": "5 cuentas sociales",
             "workspace": "1 espacio de trabajo",
-            "scheduledPosts": "50 posts programados",
+            "scheduledPosts": "100 posts programados",
             "aiCredits": "200 créditos de IA/mes",
+            "brandDna": "ADN de Marca",
             "aiAssistant": "Asistente de IA"
           }
         },
@@ -1021,8 +1036,9 @@
             "workspaces": "5 espacios de trabajo",
             "scheduledPosts": "500 posts programados",
             "aiCredits": "800 créditos de IA/mes",
-            "campaignGeneration": "Generación de campañas",
-            "brandDna": "ADN de Marca"
+            "brandDna": "ADN de Marca",
+            "aiAssistant": "Asistente de IA",
+            "teamMembers": "Miembros del equipo"
           }
         },
         "business": {
@@ -1033,18 +1049,26 @@
             "workspaces": "15 espacios de trabajo",
             "scheduledPosts": "5,000 posts programados",
             "aiCredits": "3,000 créditos de IA/mes",
+            "brandDna": "ADN de Marca",
+            "aiAssistant": "Asistente de IA",
+            "teamMembers": "Miembros del equipo",
             "teamCollaboration": "Colaboración de equipo",
             "prioritySupport": "Soporte prioritario"
           }
         },
         "agency": {
           "name": "Agency",
-          "description": "Gestión de clientes + aprobaciones",
+          "description": "Agencias y clientes",
           "features": {
             "socialAccounts": "250 cuentas sociales",
             "workspaces": "50 espacios de trabajo",
             "scheduledPosts": "Posts programados ilimitados",
             "aiCredits": "8,000 créditos de IA/mes",
+            "brandDna": "ADN de Marca",
+            "aiAssistant": "Asistente de IA",
+            "teamMembers": "Miembros del equipo",
+            "teamCollaboration": "Colaboración de equipo",
+            "prioritySupport": "Soporte prioritario",
             "whiteLabel": "Marca blanca",
             "clientApprovals": "Aprobaciones de clientes"
           }
@@ -3229,7 +3253,8 @@
       "scheduled": "Programados",
       "newPost": "Nueva Publicación",
       "clonePost": "Clonar",
-      "deletePost": "Eliminar"
+      "deletePost": "Eliminar",
+      "currentPost": "Publicación actual"
     },
     "unsavedChanges": {
       "title": "Cambios Sin Guardar",
@@ -3399,6 +3424,7 @@
     "sidebar": {
       "preview": "Vista Previa",
       "ai": "IA",
+      "chat": "Chat",
       "schedule": "Programar",
       "selectTargetPlatform": "Selecciona una plataforma objetivo",
       "choosePlatformToPreview": "Elige al menos una plataforma para ver la vista previa",
@@ -3696,6 +3722,7 @@
     "editDraft": "Editar en Posts",
     "saveDraft": "Guardar Borrador",
     "keepIterating": "Seguir Iterando",
+    "connectPlatformFirst": "Conecta una cuenta social primero para programar o publicar",
     "draftPreview": "Vista previa",
     "draftSaved": "Guardado",
     "applied": "Aplicado",
@@ -4604,10 +4631,27 @@
       },
       "step4": {
         "title": "Agrega tus cuentas de redes sociales",
-        "description": "Haz clic en una plataforma para conectar tu cuenta. También puedes omitir este paso y conectar tus cuentas más tarde desde la configuración de tu espacio de trabajo.",
+        "description": "Haz clic en una plataforma para conectar tu cuenta.",
         "tip": "💡 Consejo: Puedes conectar hasta 5 cuentas sociales ahora. Puedes conectar más después desde la configuración de tu espacio de trabajo según tu plan.",
         "connectedAccounts": "Cuentas Conectadas",
-        "loadingAccounts": "Cargando cuentas..."
+        "loadingAccounts": "Cargando cuentas...",
+        "requiredHint": "Conecta al menos 1 cuenta para continuar"
+      },
+      "samplePosts": {
+        "title": "Tus Publicaciones de Ejemplo",
+        "description": "Creamos publicaciones de ejemplo basadas en tu marca. Edita, elimina o conserva como borradores.",
+        "generating": "Creando publicaciones de ejemplo de tu marca...",
+        "generatingSubtitle": "Generando 3 publicaciones de ejemplo adaptadas a tus plataformas...",
+        "error": "Algo salió mal al generar tus publicaciones de ejemplo.",
+        "retry": "Intentar de nuevo",
+        "draftsNote": "Estas publicaciones se guardarán como borradores. Edita, programa o elimínalas cuando quieras.",
+        "edit": "Editar",
+        "remove": "Eliminar",
+        "restore": "Restaurar",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "postRemoved": "Publicación eliminada",
+        "sidebarTitle": "Publicaciones de Ejemplo"
       },
       "step5": {
         "title": "Elige un plan y comienza tu prueba",

@@ -23,6 +23,7 @@ interface ComposePostsSidebarProps {
   onDeletePost?: (postId: string) => void
   socialAccounts?: SocialAccount[]
   selectedPostPlatforms?: string[] // Live platform account IDs for the selected post
+  currentPostContent?: string // Live content of the current editor (for unsaved new post display)
 }
 
 function StatusGroup({
@@ -186,7 +187,7 @@ function StatusGroup({
   )
 }
 
-export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onNewPost, onClose, onClonePost, onDeletePost, socialAccounts = [], selectedPostPlatforms }: ComposePostsSidebarProps) {
+export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onNewPost, onClose, onClonePost, onDeletePost, socialAccounts = [], selectedPostPlatforms, currentPostContent }: ComposePostsSidebarProps) {
   const t = useTranslations('compose.postsPanel')
 
   // Build a lookup map from account ID -> platform name
@@ -246,7 +247,7 @@ export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onNew
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-bold text-sidebar-foreground">{t('title')}</h2>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-sidebar-foreground/40 tabular-nums">{posts.length}</span>
+            <span className="text-xs text-sidebar-foreground/40 tabular-nums">{posts.length + (selectedPostId ? 0 : 1)}</span>
           </div>
         </div>
 
@@ -263,6 +264,34 @@ export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onNew
 
         {/* Posts grouped by status */}
         <div className="flex-1 overflow-y-auto min-h-0 space-y-4 compose-sidebar-scrollbar">
+          {/* Current unsaved post entry — always visible when editing a new post */}
+          {!selectedPostId && (
+            <div>
+              <button
+                className="flex items-center gap-2 w-full px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50"
+              >
+                <ChevronDown className="h-3 w-3" />
+                <FileEdit className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400" />
+                <span>{t('currentPost')}</span>
+              </button>
+              <div className="mt-1 space-y-0.5 pl-1">
+                <div
+                  className="group flex items-start gap-2.5 rounded-lg px-2.5 py-2 transition-all duration-150 bg-palette-navy/10 dark:bg-palette-orange/10"
+                >
+                  <div className="mt-1 w-1 h-4 rounded-full flex-shrink-0 bg-palette-navy dark:bg-palette-orange" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs leading-relaxed text-sidebar-foreground font-medium">
+                      {currentPostContent && currentPostContent.length > 0
+                        ? currentPostContent.length > 72
+                          ? currentPostContent.slice(0, 72) + '...'
+                          : currentPostContent
+                        : t('newPost')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
           <StatusGroup
             label={t('drafts')}
             icon={FileEdit}

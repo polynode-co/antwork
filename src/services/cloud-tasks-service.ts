@@ -44,6 +44,15 @@ export interface BrandExtractionTaskPayload {
   locale?: string; // For content guidelines language
 }
 
+/**
+ * Payload for scheduling sample post generation (post-payment)
+ */
+export interface SamplePostGenerationPayload {
+  workspaceId: string;
+  userId: string;
+  language?: string;
+}
+
 export class CloudTasksService {
   private static projectId = process.env.NEXT_PUBLIC_PROJECT_ID;
   private static location = process.env.NEXT_PUBLIC_LOCATION;
@@ -483,6 +492,60 @@ export class CloudTasksService {
       return taskName;
     } catch (error) {
       console.error('Error creating campaign topic generation task:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Schedule sample post generation via Cloud Tasks (post-payment)
+   * Generates 3 sample draft posts for text-based platforms
+   * @param payload - Sample post generation payload
+   * @returns Task name
+   */
+  static async scheduleSamplePostGeneration(
+    payload: SamplePostGenerationPayload
+  ): Promise<string> {
+    if (!this.projectId) {
+      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
+    }
+    if (!this.location) {
+      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
+    }
+    if (!this.brandExtractorQueue) {
+      throw new Error('CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE environment variable is required');
+    }
+
+    const projectId = this.projectId;
+    const location = this.location;
+    // Reuse brand extractor queue since this is also a one-off task
+    const queue = this.brandExtractorQueue;
+
+    const parent = client.queuePath(projectId, location, queue);
+    const serviceUrl = this.getServiceUrl();
+    const url = `${serviceUrl}/api/tasks/workspace/${payload.workspaceId}/generate-sample-posts`;
+
+    const task = {
+      httpRequest: {
+        httpMethod: 'POST' as const,
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
+        oidcToken: {
+          serviceAccountEmail: this.getServiceAccountEmail(),
+          audience: url,
+        },
+      },
+    };
+
+    try {
+      const [response] = await client.createTask({ parent, task });
+      const taskName = response.name!;
+      console.log(`Sample post generation task created: ${taskName} for workspace ${payload.workspaceId}`);
+      return taskName;
+    } catch (error) {
+      console.error('Error creating sample post generation task:', error);
       throw error;
     }
   }

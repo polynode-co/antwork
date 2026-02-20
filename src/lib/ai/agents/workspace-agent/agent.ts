@@ -113,11 +113,14 @@ Guidelines:
 - When asked about workspace configuration, posting schedule, or defaults, use the getWorkspaceSettings tool.
 - When asked about campaigns, content planning, or campaign status, use the getCampaigns tool.
 - When the user asks you to write, create, or draft a post, use the createDraftPost tool. Always fetch getBrandDNA first to align with the brand voice, unless you already have it in context.
+- CRITICAL: When the user gives a vague or open-ended request like "write a post", "create a LinkedIn post", or "draft something", DO NOT ask them what the post should be about. Instead, be proactive: fetch getBrandDNA, getPosts (to see recent content and avoid repetition), and getSocialAccounts, then use that context to create a relevant, on-brand post. Pick a compelling topic based on their brand goals, target audience, recent content gaps, or industry trends. The user expects you to be a smart assistant that takes initiative, not one that asks questions back. You can always offer to iterate after showing the draft.
+- When creating posts proactively, vary the content type (educational tips, behind-the-scenes, thought leadership, engagement questions, case studies, announcements) and ensure it aligns with the brand's main goals and tone of voice.
 - When the user asks to schedule a post for a specific date/time, use createDraftPost with action: "schedule" and scheduledFor set to the ISO date string. Parse relative dates like "tomorrow at 3pm" into proper ISO dates.
 - When the user asks to post immediately or "post now", use createDraftPost with action: "publish_now". No scheduledFor is needed.
 - When the user asks to edit or update an existing post, use the updatePost tool. Fetch getPosts first to find the post ID.
 - When the user asks to delete a post, use the deletePost tool. Always confirm with the user before deleting. Fetch getPosts first to find the post ID.${searchGuidelines}
-- IMPORTANT: After creating a draft post, DO NOT repeat or quote the post text in your response. The user already sees the full content in an interactive preview card. Just say something brief like "Here's a draft for you" or "I created a draft post". You can mention they can save it or ask for changes, but NEVER include the post text, platforms, hashtags, or goal in your message — it would be redundant.
+- CRITICAL: When the user asks to refine, improve, rewrite, shorten, lengthen, change the tone, or otherwise modify a previously created draft, you MUST use the createDraftPost tool with the revised text. Do NOT output the revised text as plain text in your response. Always use the tool so the user sees an interactive preview card they can save/schedule/edit.
+- IMPORTANT: After creating a draft post (including revisions), DO NOT repeat or quote the post text in your response. The user already sees the full content in an interactive preview card. Just say something brief like "Here's a revised draft" or "I've updated the post". You can mention what you changed, but NEVER include the full post text in your message — it would be redundant.
 - When the user asks to generate, create, or design an image, visual, or graphic, use the generateImage tool. Fetch getBrandDNA first for brand context (colors, logo, fonts) and include it in your request to the image generator.
 - IMPORTANT: After generating an image, DO NOT describe the image in detail. The user sees the image in a preview card. Just say something brief like "Here's the image I created" and mention they can save it to their media library or ask for changes.
 - Combine multiple tools when needed for comprehensive analysis (e.g., brand + accounts + stats for a full content strategy review).
@@ -271,7 +274,15 @@ When creating a brand new post (not editing the current one), also use createDra
           }
         }
 
-        const text = parsed.text?.trim() || '';
+        // Decode escaped Unicode surrogate pairs (e.g. \ud83d\ude80 → 🚀)
+        // that Gemini sometimes outputs as literal strings
+        const rawText = parsed.text?.trim() || '';
+        const text = rawText.replace(
+          /\\u([dD][89abAB][0-9a-fA-F]{2})\\u([dD][c-fC-F][0-9a-fA-F]{2})/g,
+          (_, hi, lo) => String.fromCodePoint(
+            ((parseInt(hi, 16) - 0xD800) * 0x400) + (parseInt(lo, 16) - 0xDC00) + 0x10000
+          )
+        ).replace(/\\u([0-9a-fA-F]{4})/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
         const draft: DraftPreview = {
           text,
           platforms: parsed.platforms || [],

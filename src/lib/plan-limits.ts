@@ -17,7 +17,7 @@ export interface PlanLimits {
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   starter: {
     socialAccounts: 5,
-    scheduledPosts: 50,
+    scheduledPosts: 100,
     aiCredits: 200, // ~200 AI-generated posts per month
     workspaces: 1,
   },

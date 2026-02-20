@@ -1004,7 +1004,21 @@
       "planCard": {
         "currentPlan": "CURRENT PLAN",
         "popular": "POPULAR",
-        "perMonth": "/month"
+        "perMonth": "/month",
+        "featureTooltips": {
+          "socialAccounts": "Connect Instagram, X, LinkedIn, Facebook & more",
+          "workspace": "Separate brand spaces with their own settings",
+          "workspaces": "Separate brand spaces with their own settings",
+          "scheduledPosts": "Posts queued for automatic publishing",
+          "aiCredits": "Each credit ≈ 1 AI-generated post",
+          "brandDna": "AI learns your brand voice, tone & style",
+          "aiAssistant": "Chat with AI to create and refine posts",
+          "teamMembers": "Invite collaborators to your workspace",
+          "teamCollaboration": "Shared drafts, approvals & workflows",
+          "prioritySupport": "Faster response times from our team",
+          "whiteLabel": "Custom branding for client-facing content",
+          "clientApprovals": "Clients review & approve before publishing"
+        }
       },
       "plans": {
         "starter": {
@@ -1013,8 +1027,9 @@
           "features": {
             "socialAccounts": "5 social accounts",
             "workspace": "1 workspace",
-            "scheduledPosts": "50 scheduled posts",
+            "scheduledPosts": "100 scheduled posts",
             "aiCredits": "200 AI credits/month",
+            "brandDna": "Brand DNA",
             "aiAssistant": "AI assistant"
           }
         },
@@ -1026,8 +1041,9 @@
             "workspaces": "5 workspaces",
             "scheduledPosts": "500 scheduled posts",
             "aiCredits": "800 AI credits/month",
-            "campaignGeneration": "Campaign generation",
-            "brandDna": "Brand DNA"
+            "brandDna": "Brand DNA",
+            "aiAssistant": "AI assistant",
+            "teamMembers": "Team members"
           }
         },
         "business": {
@@ -1038,18 +1054,26 @@
             "workspaces": "15 workspaces",
             "scheduledPosts": "5,000 scheduled posts",
             "aiCredits": "3,000 AI credits/month",
+            "brandDna": "Brand DNA",
+            "aiAssistant": "AI assistant",
+            "teamMembers": "Team members",
             "teamCollaboration": "Team collaboration",
             "prioritySupport": "Priority support"
           }
         },
         "agency": {
           "name": "Agency",
-          "description": "Client management + approvals",
+          "description": "Agencies & clients",
           "features": {
             "socialAccounts": "250 social accounts",
             "workspaces": "50 workspaces",
             "scheduledPosts": "Unlimited scheduled posts",
             "aiCredits": "8,000 AI credits/month",
+            "brandDna": "Brand DNA",
+            "aiAssistant": "AI assistant",
+            "teamMembers": "Team members",
+            "teamCollaboration": "Team collaboration",
+            "prioritySupport": "Priority support",
             "whiteLabel": "White label",
             "clientApprovals": "Client approvals"
           }
@@ -3234,7 +3258,8 @@
       "scheduled": "Scheduled",
       "newPost": "New Post",
       "clonePost": "Clone",
-      "deletePost": "Delete"
+      "deletePost": "Delete",
+      "currentPost": "Current post"
     },
     "unsavedChanges": {
       "title": "Unsaved Changes",
@@ -3367,6 +3392,7 @@
     "sidebar": {
       "preview": "Preview",
       "ai": "AI",
+      "chat": "Chat",
       "schedule": "Schedule",
       "selectTargetPlatform": "Select a target platform",
       "choosePlatformToPreview": "Choose at least one platform to see the preview",
@@ -3701,6 +3727,7 @@
     "editDraft": "Edit in Posts",
     "saveDraft": "Save Draft",
     "keepIterating": "Keep Iterating",
+    "connectPlatformFirst": "Connect a social account first to schedule or publish",
     "draftPreview": "Preview",
     "draftSaved": "Saved",
     "applied": "Applied",
@@ -4315,10 +4342,27 @@
       },
       "step4": {
         "title": "Add your social media accounts",
-        "description": "Click on a platform to connect your account. You can also skip this and connect your accounts later from your workspace settings.",
+        "description": "Click on a platform to connect your account.",
         "tip": "💡 Tip: You can connect up to 5 social accounts now. You can connect more later from your workspace settings depending on your plan.",
         "connectedAccounts": "Connected Accounts",
-        "loadingAccounts": "Loading accounts..."
+        "loadingAccounts": "Loading accounts...",
+        "requiredHint": "Connect at least 1 account to continue"
+      },
+      "samplePosts": {
+        "title": "Your Sample Posts",
+        "description": "We created sample posts based on your brand. Edit, remove, or keep them as drafts.",
+        "generating": "Creating sample posts from your brand...",
+        "generatingSubtitle": "Generating 3 sample posts tailored to your platforms...",
+        "error": "Something went wrong generating your sample posts.",
+        "retry": "Try again",
+        "draftsNote": "These posts will be saved as drafts. Edit, schedule, or delete them anytime.",
+        "edit": "Edit",
+        "remove": "Remove",
+        "restore": "Restore",
+        "cancel": "Cancel",
+        "save": "Save",
+        "postRemoved": "Post removed",
+        "sidebarTitle": "Sample Posts"
       },
       "step5": {
         "title": "Pick a plan and start your trial",
