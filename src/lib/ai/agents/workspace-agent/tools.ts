@@ -34,31 +34,36 @@ export function createGetBrandDNATool(workspaceId: string) {
     description:
       'Retrieves the brand DNA for this workspace, including brand identity (name, website, colors, logo) and content guidelines (tone of voice, target audience, goals, key messages, themes).',
     execute: async () => {
-      const brandDna = await getWorkspaceBrandDNA(workspaceId);
-      if (!brandDna) return { error: 'No brand DNA found for this workspace.' };
+      try {
+        const brandDna = await getWorkspaceBrandDNA(workspaceId);
+        if (!brandDna) return { error: 'No brand DNA found for this workspace.' };
 
-      const identity = brandDna.brandIdentity;
-      const guidelines = brandDna.contentGuidelines;
+        const identity = brandDna.brandIdentity;
+        const guidelines = brandDna.contentGuidelines;
 
-      return {
-        brandIdentity: {
-          brandName: identity?.brandName || '',
-          website: identity?.website || '',
-          colors: identity?.branding?.colors || [],
-          logo: identity?.branding?.logo || '',
-        },
-        contentGuidelines: {
-          toneOfVoice: getStringArrayValue(guidelines?.toneOfVoice),
-          targetAudience: getStringArrayValue(guidelines?.targetAudience),
-          mainGoals: getStringArrayValue(guidelines?.mainGoals),
-          keyMessages: guidelines?.keyMessages || '',
-          contentThemes: guidelines?.contentThemes || '',
-          additionalGuidance: getStringValue(guidelines?.additionalGuidance),
-          language: guidelines?.language || '',
-          includeHashtags: guidelines?.includeHashtags || '',
-          includeEmojis: guidelines?.includeEmojis || '',
-        },
-      };
+        return {
+          brandIdentity: {
+            brandName: identity?.brandName || '',
+            website: identity?.website || '',
+            colors: identity?.branding?.colors || [],
+            logo: identity?.branding?.logo || '',
+          },
+          contentGuidelines: {
+            toneOfVoice: getStringArrayValue(guidelines?.toneOfVoice),
+            targetAudience: getStringArrayValue(guidelines?.targetAudience),
+            mainGoals: getStringArrayValue(guidelines?.mainGoals),
+            keyMessages: guidelines?.keyMessages || '',
+            contentThemes: guidelines?.contentThemes || '',
+            additionalGuidance: getStringValue(guidelines?.additionalGuidance),
+            language: guidelines?.language || '',
+            includeHashtags: guidelines?.includeHashtags || '',
+            includeEmojis: guidelines?.includeEmojis || '',
+          },
+        };
+      } catch (error) {
+        console.error('[getBrandDNA] Error:', error);
+        return { error: 'Failed to retrieve brand DNA. Please try again.' };
+      }
     },
   });
 }
@@ -69,22 +74,27 @@ export function createGetPostsTool(workspaceId: string) {
     description:
       'Retrieves recent posts from this workspace. Returns up to 50 posts with their content, platforms, status, scheduled date, and performance data.',
     execute: async () => {
-      const posts = await getWorkspacePosts(workspaceId, { limit: 50 });
-      if (posts.length === 0) return { posts: [], message: 'No posts found in this workspace.' };
+      try {
+        const posts = await getWorkspacePosts(workspaceId, { limit: 50 });
+        if (posts.length === 0) return { posts: [], message: 'No posts found in this workspace.' };
 
-      return {
-        posts: posts.map((post) => ({
-          id: post.id,
-          text: post.content?.text || '',
-          platforms: post.platforms || [],
-          status: post.status,
-          scheduledFor: post.scheduledFor,
-          goal: post.goal || '',
-          topicTitle: post.topicTitle || '',
-          hashtags: post.content?.hashtags || [],
-        })),
-        totalCount: posts.length,
-      };
+        return {
+          posts: posts.map((post) => ({
+            id: post.id,
+            text: post.content?.text || '',
+            platforms: post.platforms || [],
+            status: post.status,
+            scheduledFor: post.scheduledFor instanceof Date ? post.scheduledFor.toISOString() : (post.scheduledFor || null),
+            goal: post.goal || '',
+            topicTitle: post.topicTitle || '',
+            hashtags: post.content?.hashtags || [],
+          })),
+          totalCount: posts.length,
+        };
+      } catch (error) {
+        console.error('[getPosts] Error fetching posts:', error);
+        return { error: 'Failed to retrieve posts. Please try again.' };
+      }
     },
   });
 }
@@ -95,20 +105,25 @@ export function createGetSocialAccountsTool(workspaceId: string) {
     description:
       'Retrieves the active social media accounts connected to this workspace, including platform, account name, handle, type, and connection health status.',
     execute: async () => {
-      const accounts = await getWorkspaceSocialAccounts(workspaceId);
-      if (accounts.length === 0) return { accounts: [], message: 'No social accounts connected.' };
+      try {
+        const accounts = await getWorkspaceSocialAccounts(workspaceId);
+        if (accounts.length === 0) return { accounts: [], message: 'No social accounts connected.' };
 
-      return {
-        accounts: accounts.map((a) => ({
-          platform: a.platform,
-          accountName: a.accountName,
-          accountHandle: a.accountHandle,
-          accountType: a.accountType || 'personal',
-          tokenHealthStatus: a.tokenHealthStatus || 'healthy',
-          connectedAt: a.connectedAt,
-        })),
-        totalCount: accounts.length,
-      };
+        return {
+          accounts: accounts.map((a) => ({
+            platform: a.platform,
+            accountName: a.accountName,
+            accountHandle: a.accountHandle,
+            accountType: a.accountType || 'personal',
+            tokenHealthStatus: a.tokenHealthStatus || 'healthy',
+            connectedAt: a.connectedAt instanceof Date ? a.connectedAt.toISOString() : (a.connectedAt || null),
+          })),
+          totalCount: accounts.length,
+        };
+      } catch (error) {
+        console.error('[getSocialAccounts] Error:', error);
+        return { error: 'Failed to retrieve social accounts. Please try again.' };
+      }
     },
   });
 }
@@ -119,8 +134,13 @@ export function createGetPostStatsTool(workspaceId: string) {
     description:
       'Retrieves aggregated post statistics for this workspace: total count, breakdown by status (draft/scheduled/published/failed), and breakdown by platform.',
     execute: async () => {
-      const stats = await getWorkspacePostStats(workspaceId);
-      return stats;
+      try {
+        const stats = await getWorkspacePostStats(workspaceId);
+        return stats;
+      } catch (error) {
+        console.error('[getPostStats] Error:', error);
+        return { error: 'Failed to retrieve post statistics. Please try again.' };
+      }
     },
   });
 }
@@ -131,16 +151,21 @@ export function createGetWorkspaceSettingsTool(workspaceId: string) {
     description:
       'Retrieves workspace settings including name, default posting schedule (timezone and preferred times), enabled social platforms, and selected social account IDs.',
     execute: async () => {
-      const workspace = await getWorkspace(workspaceId);
-      if (!workspace) return { error: 'Workspace not found.' };
+      try {
+        const workspace = await getWorkspace(workspaceId);
+        if (!workspace) return { error: 'Workspace not found.' };
 
-      return {
-        name: workspace.name,
-        defaultPostingSchedule: workspace.settings?.defaultPostingSchedule || null,
-        enabledPlatforms: workspace.settings?.socialMediaConnections || {},
-        selectedSocialAccounts: workspace.settings?.selectedSocialAccounts || {},
-        hasSearchConfig: workspace.searchConfig?.status === 'active',
-      };
+        return {
+          name: workspace.name,
+          defaultPostingSchedule: workspace.settings?.defaultPostingSchedule || null,
+          enabledPlatforms: workspace.settings?.socialMediaConnections || {},
+          selectedSocialAccounts: workspace.settings?.selectedSocialAccounts || {},
+          hasSearchConfig: workspace.searchConfig?.status === 'active',
+        };
+      } catch (error) {
+        console.error('[getWorkspaceSettings] Error:', error);
+        return { error: 'Failed to retrieve workspace settings. Please try again.' };
+      }
     },
   });
 }
@@ -193,27 +218,32 @@ export function createGetCampaignsTool(workspaceId: string) {
     description:
       'Retrieves campaigns for this workspace. Returns campaign name, description, status, date range, post frequency, and settings. Use this when the user asks about their campaigns, content planning, or campaign performance.',
     execute: async () => {
-      const campaigns = await getWorkspaceCampaigns(workspaceId);
-      if (campaigns.length === 0) return { campaigns: [], message: 'No campaigns found in this workspace.' };
+      try {
+        const campaigns = await getWorkspaceCampaigns(workspaceId);
+        if (campaigns.length === 0) return { campaigns: [], message: 'No campaigns found in this workspace.' };
 
-      return {
-        campaigns: campaigns.map((c) => ({
-          id: c.id,
-          name: c.name,
-          description: c.description || '',
-          status: c.status,
-          startDate: c.startDate,
-          endDate: c.endDate,
-          postFrequency: c.postFrequency,
-          platforms: c.settings?.platforms || [],
-          goals: c.settings?.goals || [],
-          brief: c.settings?.brief || '',
-          language: c.settings?.language || '',
-          planGenerationStatus: c.planGenerationStatus || null,
-          postGenerationStatus: c.postGenerationStatus || null,
-        })),
-        totalCount: campaigns.length,
-      };
+        return {
+          campaigns: campaigns.map((c) => ({
+            id: c.id,
+            name: c.name,
+            description: c.description || '',
+            status: c.status,
+            startDate: c.startDate instanceof Date ? c.startDate.toISOString() : (c.startDate || null),
+            endDate: c.endDate instanceof Date ? c.endDate.toISOString() : (c.endDate || null),
+            postFrequency: c.postFrequency,
+            platforms: c.settings?.platforms || [],
+            goals: c.settings?.goals || [],
+            brief: c.settings?.brief || '',
+            language: c.settings?.language || '',
+            planGenerationStatus: c.planGenerationStatus || null,
+            postGenerationStatus: c.postGenerationStatus || null,
+          })),
+          totalCount: campaigns.length,
+        };
+      } catch (error) {
+        console.error('[getCampaigns] Error:', error);
+        return { error: 'Failed to retrieve campaigns. Please try again.' };
+      }
     },
   });
 }
