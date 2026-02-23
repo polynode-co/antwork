@@ -1,6 +1,6 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { firestoreCache } from '@/lib/cache/firestore-cache';
-import type { BrandDNA, Campaign, ScheduledPost, SocialAccount, Workspace, WorkspaceTopic } from '@/types/database';
+import type { BrandDNA, Campaign, ScheduledPost, SocialAccount, VoiceProfile, Workspace, WorkspaceTopic } from '@/types/database';
 
 const adminDb = getAdminDb();
 
@@ -131,6 +131,10 @@ export interface CreateDraftPostInput {
   platforms?: string[];
   hashtags?: string[];
   goal?: string;
+  voice?: string;
+  postFocus?: string;
+  topicTitle?: string;
+  scheduledFor?: Date;
 }
 
 /**
@@ -145,7 +149,7 @@ export async function createDraftPost(input: CreateDraftPostInput): Promise<{ po
       text: input.text,
       hashtags: input.hashtags || [],
     },
-    scheduledFor: admin.firestore.Timestamp.fromDate(new Date()),
+    scheduledFor: admin.firestore.Timestamp.fromDate(input.scheduledFor || new Date()),
     platforms: input.platforms || [],
     status: 'draft',
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -153,6 +157,9 @@ export async function createDraftPost(input: CreateDraftPostInput): Promise<{ po
     createdBy: input.ownerId,
     updatedBy: input.ownerId,
     ...(input.goal ? { goal: input.goal } : {}),
+    ...(input.voice ? { voice: input.voice } : {}),
+    ...(input.postFocus ? { postFocus: input.postFocus } : {}),
+    ...(input.topicTitle ? { topicTitle: input.topicTitle } : {}),
   };
 
   const ref = await adminDb.collection('posts').add(postData);
@@ -333,4 +340,25 @@ export async function verifyWorkspaceMembership(
 
   const members = workspace.members || [];
   return members.includes(userId);
+}
+
+/**
+ * Get completed voice profiles for a workspace
+ */
+export async function getWorkspaceVoiceProfiles(workspaceId: string): Promise<VoiceProfile[]> {
+  const snapshot = await adminDb.collection('voice_profiles')
+    .where('workspaceId', '==', workspaceId)
+    .where('status', '==', 'completed')
+    .get();
+
+  if (snapshot.empty) return [];
+
+  return snapshot.docs.map(doc => {
+    const data = doc.data();
+    return {
+      id: doc.id,
+      ...data,
+      analyzedAt: data.analyzedAt?.toDate?.() || data.analyzedAt,
+    } as VoiceProfile;
+  });
 }

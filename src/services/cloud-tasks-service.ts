@@ -53,6 +53,17 @@ export interface SamplePostGenerationPayload {
   language?: string;
 }
 
+/**
+ * Payload for scheduling voice profile generation
+ */
+export interface VoiceProfileTaskPayload {
+  workspaceId: string;
+  socialAccountId: string;
+  platform: string;
+  userId: string;
+  maxPosts?: number;
+}
+
 export class CloudTasksService {
   private static projectId = process.env.NEXT_PUBLIC_PROJECT_ID;
   private static location = process.env.NEXT_PUBLIC_LOCATION;
@@ -61,6 +72,7 @@ export class CloudTasksService {
   private static campaignPostsQueue = process.env.CLOUD_TASKS_CAMPAIGN_POSTS_QUEUE;
   private static datastoreQueue = process.env.CLOUD_TASKS_DATASTORE_QUEUE;
   private static brandExtractorQueue = process.env.CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE;
+  private static voiceProfileQueue = process.env.CLOUD_TASKS_VOICE_PROFILE_QUEUE;
 
   private static validateConfig() {
     if (!this.projectId) {
@@ -599,6 +611,58 @@ export class CloudTasksService {
       return taskName;
     } catch (error) {
       console.error('Error creating brand extraction task:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Schedule voice profile generation via Cloud Tasks
+   * Fetches historical posts and analyzes writing style for a social account
+   */
+  static async scheduleVoiceProfileGeneration(
+    payload: VoiceProfileTaskPayload
+  ): Promise<string> {
+    if (!this.projectId) {
+      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
+    }
+    if (!this.location) {
+      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
+    }
+    // Reuse brand extractor queue if voice profile queue not configured
+    const queue = this.voiceProfileQueue || this.brandExtractorQueue;
+    if (!queue) {
+      throw new Error('CLOUD_TASKS_VOICE_PROFILE_QUEUE or CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE environment variable is required');
+    }
+
+    const projectId = this.projectId;
+    const location = this.location;
+
+    const parent = client.queuePath(projectId, location, queue);
+    const serviceUrl = this.getServiceUrl();
+    const url = `${serviceUrl}/api/tasks/workspace/${payload.workspaceId}/voice-profile`;
+
+    const task = {
+      httpRequest: {
+        httpMethod: 'POST' as const,
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
+        oidcToken: {
+          serviceAccountEmail: this.getServiceAccountEmail(),
+          audience: url,
+        },
+      },
+    };
+
+    try {
+      const [response] = await client.createTask({ parent, task });
+      const taskName = response.name!;
+      console.log(`Voice profile task created: ${taskName} for account ${payload.socialAccountId} (${payload.platform})`);
+      return taskName;
+    } catch (error) {
+      console.error('Error creating voice profile task:', error);
       throw error;
     }
   }

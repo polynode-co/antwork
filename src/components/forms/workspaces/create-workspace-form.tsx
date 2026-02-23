@@ -314,7 +314,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       } else {
         console.log('[Create Workspace] No website provided, redirecting to dashboard')
         toast.success('Workspace created successfully!')
-        router.replace(`/workspace/${result.workspaceId}/dashboard`)
+        router.replace(`/workspace/${result.workspaceId}/analytics`)
       }
     } catch (error) {
       console.error('Error creating workspace:', error)

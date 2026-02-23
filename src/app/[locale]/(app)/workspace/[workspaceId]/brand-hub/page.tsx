@@ -48,7 +48,7 @@ export default function BrandHubPage() {
   const router = useRouter()
   const workspaceId = params.workspaceId as string
 
-  const t = useTranslations('dashboard.brandDna')
+  const t = useTranslations('analytics.brandDna')
   const tToasts = useTranslations('toasts.common')
   const tBrandHub = useTranslations('brandHub')
 
@@ -319,7 +319,7 @@ export default function BrandHubPage() {
 
       const remainingWorkspaces = workspaces.filter(w => w.id !== currentWorkspace.id)
       if (remainingWorkspaces.length > 0) {
-        router.push(`/workspace/${remainingWorkspaces[0].id}/dashboard`)
+        router.push(`/workspace/${remainingWorkspaces[0].id}/analytics`)
       } else {
         router.push('/home')
       }

@@ -1,0 +1,76 @@
+import type { SocialAccount, PlatformPost } from '@/types/database';
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function fetchHistoricalPosts(
+  account: SocialAccount,
+  options?: { maxPosts?: number; sinceDate?: Date }
+): Promise<PlatformPost[]> {
+  const maxPosts = options?.maxPosts || 50;
+
+  // Facebook uses long-lived page access tokens (no refresh needed)
+  const accessToken = account.accessToken;
+  if (!accessToken) {
+    console.error(`[Facebook Fetcher] No access token for ${account.accountName}`);
+    return [];
+  }
+
+  const posts: PlatformPost[] = [];
+  let afterCursor: string | undefined;
+
+  while (posts.length < maxPosts) {
+    const params = new URLSearchParams({
+      fields: 'id,message,created_time,permalink_url,shares',
+      limit: String(Math.min(50, maxPosts - posts.length)),
+      access_token: accessToken,
+    });
+    if (afterCursor) params.set('after', afterCursor);
+    if (options?.sinceDate) params.set('since', String(Math.floor(options.sinceDate.getTime() / 1000)));
+
+    const url = `https://graph.facebook.com/v21.0/${account.accountId}/published_posts?${params}`;
+    const res = await fetch(url);
+
+    if (res.status === 429) {
+      await sleep(60000);
+      continue;
+    }
+
+    if (!res.ok) {
+      console.error(`[Facebook Fetcher] Error ${res.status}:`, await res.text());
+      break;
+    }
+
+    const data = await res.json();
+    const items = data.data || [];
+
+    for (const item of items) {
+      const message = item.message || '';
+      if (!message.trim()) continue;
+
+      posts.push({
+        id: '',
+        workspaceId: account.workspaceId,
+        socialAccountId: account.id,
+        platform: 'facebook',
+        platformPostId: item.id,
+        text: message,
+        mediaType: 'text',
+        engagementMetrics: {
+          shares: item.shares?.count,
+        },
+        publishedAt: new Date(item.created_time),
+        fetchedAt: new Date(),
+        permalink: item.permalink_url,
+      });
+
+      if (posts.length >= maxPosts) break;
+    }
+
+    afterCursor = data.paging?.cursors?.after;
+    if (!afterCursor || items.length === 0) break;
+    await sleep(500);
+  }
+
+  console.log(`[Facebook Fetcher] Fetched ${posts.length} posts for ${account.accountName}`);
+  return posts;
+}

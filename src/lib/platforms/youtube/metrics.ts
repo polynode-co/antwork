@@ -1,0 +1,72 @@
+import type { SocialAccount, PostMetrics } from '@/types/database';
+import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
+
+/**
+ * Fetch engagement metrics for a published YouTube video.
+ * Uses YouTube Data API v3 — videos.list with statistics part.
+ */
+export async function fetchYouTubeMetrics(
+  account: SocialAccount,
+  platformPostId: string
+): Promise<PostMetrics> {
+  if (isYouTubeTokenExpired(account) && account.refreshToken) {
+    try {
+      await refreshYouTubeToken(account);
+    } catch (error) {
+      console.warn(`YouTube token refresh failed for metrics fetch:`, error);
+    }
+  }
+
+  if (!account.accessToken) {
+    throw new Error(`No YouTube access token found for account: ${account.accountName}`);
+  }
+
+  const url = `https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${platformPostId}`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${account.accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+
+    if (response.status === 401 && account.refreshToken) {
+      const newToken = await refreshYouTubeToken(account);
+      const retryResponse = await fetch(url, {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${newToken}` },
+      });
+      if (!retryResponse.ok) {
+        throw new Error(`YouTube API error (${retryResponse.status}): ${await retryResponse.text()}`);
+      }
+      return mapYouTubeMetrics(await retryResponse.json());
+    }
+
+    throw new Error(`YouTube API error (${response.status}): ${errorText}`);
+  }
+
+  return mapYouTubeMetrics(await response.json());
+}
+
+function mapYouTubeMetrics(data: {
+  items?: Array<{
+    statistics?: {
+      viewCount?: string;
+      likeCount?: string;
+      commentCount?: string;
+      favoriteCount?: string;
+    };
+  }>;
+}): PostMetrics {
+  const stats = data.items?.[0]?.statistics;
+
+  return {
+    likes: parseInt(stats?.likeCount ?? '0', 10),
+    comments: parseInt(stats?.commentCount ?? '0', 10),
+    shares: 0, // YouTube doesn't expose share count via API
+    impressions: parseInt(stats?.viewCount ?? '0', 10),
+  };
+}

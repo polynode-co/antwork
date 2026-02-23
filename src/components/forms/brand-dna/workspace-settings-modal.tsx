@@ -50,7 +50,7 @@ export function WorkspaceSettingsModal({
   const { currentWorkspace, refreshData, workspaces } = useWorkspace()
   const { user } = useAuth()
   const router = useRouter()
-  const t = useTranslations('dashboard.brandDna')
+  const t = useTranslations('analytics.brandDna')
   const tToasts = useTranslations('toasts.common')
   
   // Use prop workspace if provided, otherwise use current workspace
@@ -270,7 +270,7 @@ export function WorkspaceSettingsModal({
       if (remainingWorkspaces.length > 0) {
         // Redirect to the first remaining workspace
         const nextWorkspace = remainingWorkspaces[0]
-        router.push(`/workspace/${nextWorkspace.id}/dashboard`)
+        router.push(`/workspace/${nextWorkspace.id}/analytics`)
       } else {
         // No workspaces left, redirect to home
         router.push('/home')

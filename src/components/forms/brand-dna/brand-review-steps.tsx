@@ -89,7 +89,7 @@ export interface BrandReviewStepProps {
 
 // Combined Brand Identity Step (Logo, Name, Colors, Typography)
 export function BasicInformationStep({ data, onChange, onFileSelect }: BrandReviewStepProps) {
-  const t = useTranslations('dashboard.brandDna.forms.brandIdentity')
+  const t = useTranslations('analytics.brandDna.forms.brandIdentity')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [copiedHex, setCopiedHex] = useState<string | null>(null)
 

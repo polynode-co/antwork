@@ -274,6 +274,19 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
+    // Schedule voice profile generation (non-blocking)
+    try {
+      const { CloudTasksService } = await import('@/services/cloud-tasks-service');
+      await CloudTasksService.scheduleVoiceProfileGeneration({
+        workspaceId,
+        socialAccountId: accountDocId,
+        platform: 'pinterest',
+        userId,
+      });
+    } catch (voiceErr) {
+      console.error('[Pinterest Callback] Voice profile scheduling failed (non-blocking):', voiceErr);
+    }
+
     // Redirect based on onboarding flag
     const redirectPath = onboarding
       ? `/onboarding?success=pinterest_connected`

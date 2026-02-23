@@ -43,8 +43,10 @@ import {
   getDateDisplay,
   getCreatedDateDisplay,
   isVideoUrl,
-  getPostOverallStatus
+  getPostOverallStatus,
+  getAggregatedMetrics
 } from '../shared/table-utils'
+import { MetricsDisplay } from '../shared/metrics-display'
 import { canEditOrDeletePost, cn } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { SchedulePostModal } from '../dialogs/schedule-post-modal'
@@ -353,7 +355,7 @@ export function PostsTableView({
           <TableHeader>
             {/* Status Tabs Row */}
             <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
-              <TableHead colSpan={7} className="px-5 py-3">
+              <TableHead colSpan={8} className="px-5 py-3">
                 <div className="flex items-center justify-between gap-4">
                   <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'draft' | 'scheduled' | 'published' | 'failed' | 'all')}>
                     <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
@@ -561,6 +563,7 @@ export function PostsTableView({
               </TableHead>
               <TableHead className="px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">{t('content')}</TableHead>
               <TableHead className="w-[80px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">{t('media')}</TableHead>
+              <TableHead className="w-[180px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">{t('engagement')}</TableHead>
               {!hideActions && (
                 <TableHead className="w-[180px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider text-right">{t('actions')}</TableHead>
               )}
@@ -597,6 +600,9 @@ export function PostsTableView({
                       <Skeleton className="h-10 w-10 rounded" />
                     </div>
                   </TableCell>
+                  <TableCell className="px-5 py-2.5">
+                    <Skeleton className="h-4 w-32" />
+                  </TableCell>
                   {!hideActions && (
                     <TableCell className="px-5 py-2.5">
                       <div className="flex items-center justify-end gap-1.5">
@@ -611,7 +617,7 @@ export function PostsTableView({
             ) : rows.length === 0 ? (
               // Empty state when no rows match filters
               <TableRow>
-                <TableCell colSpan={hideActions ? 6 : 7} className="px-5 py-12 text-center">
+                <TableCell colSpan={hideActions ? 7 : 8} className="px-5 py-12 text-center">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <FileText className="h-12 w-12 text-gray-300 dark:text-palette-cream/30" />
                     <p className="text-sm font-medium text-palette-dark dark:text-palette-cream">No posts match your filters</p>
@@ -780,6 +786,15 @@ export function PostsTableView({
                       ) : (
                         <span className="text-sm text-palette-dark/50 dark:text-palette-cream/50">—</span>
                       )}
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
+                      {(() => {
+                        const aggregated = getAggregatedMetrics(post)
+                        if (!aggregated) {
+                          return <span className="text-xs text-palette-dark/40 dark:text-palette-cream/40">—</span>
+                        }
+                        return <MetricsDisplay metrics={aggregated} compact />
+                      })()}
                     </TableCell>
                     {!hideActions && (
                       <TableCell className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>

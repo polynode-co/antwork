@@ -58,10 +58,9 @@ export async function GET(request: NextRequest) {
   // - w_member_social: Create posts and upload media for personal accounts
   // - rw_organization_admin: Required to access organizationAcls endpoint (list organization pages user manages)
   // - w_organization_social: Create posts and upload media for organization accounts
-  // Note: r_organization_social is NOT needed - rw_organization_admin is sufficient for listing organizations
-  // Note: w_member_social_feed and w_organization_social_feed are NOT needed - they're only for
-  // creating comments/reactions on existing posts, not for creating new posts
-  const scope = 'r_basicprofile w_member_social rw_organization_admin w_organization_social';
+  // - r_organization_social: Retrieve organization posts, comments, reactions, and engagement data (metrics)
+  // - r_member_postAnalytics: Retrieve personal post reporting data (metrics)
+  const scope = 'r_basicprofile w_member_social rw_organization_admin w_organization_social r_organization_social r_member_postAnalytics';
   
   const authUrl = `https://www.linkedin.com/oauth/v2/authorization?` +
     `response_type=code&` +

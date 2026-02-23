@@ -59,8 +59,9 @@ export async function GET(request: NextRequest) {
   //   - Without this, /me/accounts returns 0 pages even if selected during OAuth
   //   - This permission shows a "business selection" screen during OAuth
   //   - Unfortunately unavoidable for business-owned pages
+  // read_insights: Required for post insights (impressions, engaged users)
   // All these permissions are available in Development mode for testing
-  const scope = 'pages_show_list,pages_manage_posts,business_management';
+  const scope = 'pages_show_list,pages_manage_posts,business_management,read_insights';
   
   // Force user to enter email/login instead of auto-selecting logged-in account
   // auth_type=reauthenticate forces the login screen to appear

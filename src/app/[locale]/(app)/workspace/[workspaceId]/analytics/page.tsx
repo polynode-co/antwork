@@ -10,15 +10,14 @@ import { UserInvitationsBanner } from '@/components/workspace/user-invitations-b
 import { DomainVerificationBanner } from '@/components/workspace/domain-verification-banner'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { BrandDNA, SocialAccount, ScheduledPost, SearchConfig } from '@/types/database'
+import { BrandDNA, SocialAccount, ScheduledPost, SearchConfig, PostMetrics } from '@/types/database'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { 
-  Calendar, 
-  Megaphone, 
-  TrendingUp, 
+import {
+  Calendar,
+  TrendingUp,
   Clock,
   CheckCircle,
   AlertCircle,
@@ -26,15 +25,15 @@ import {
   FileText,
   Building2,
   ArrowRight,
-  Database,
-  Share2,
-  RefreshCw
+  Heart,
+  Eye,
+  MessageCircle,
+  Repeat2,
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
-import { getCampaignStatus } from '@/lib/campaign-status'
-import { 
-  calculateBrandIdentityCompletion, 
-  calculateContentGuidelinesCompletion 
+import {
+  calculateBrandIdentityCompletion,
+  calculateContentGuidelinesCompletion
 } from '@/lib/brand-dna-completion'
 import { CampaignsPostsChart } from '@/components/workspace/campaigns-posts-chart'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -42,21 +41,20 @@ import { useTranslations } from 'next-intl'
 import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
 import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
 import { toast } from 'sonner'
-// import { useTour, TourStep } from '@/contexts/tour-context' // Temporarily disabled — tour is outdated
+import { getAggregatedMetrics, formatMetricNumber, getPlatformLogo, getPlatformDisplayName } from '@/components/posts/shared/table-utils'
 
 // Helper function to extract platforms and accounts from a post
 const getPostPlatformAccounts = (
-  post: ScheduledPost, 
+  post: ScheduledPost,
   socialAccounts: SocialAccount[]
 ): Array<{ platform: string; account: SocialAccount | null }> => {
   const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
   const result: Array<{ platform: string; account: SocialAccount | null }> = []
   const seen = new Set<string>()
-  
+
   if (!post.platforms || post.platforms.length === 0) return result
-  
+
   for (const platformOrId of post.platforms) {
-    // Check if it's already a platform name
     if (supportedPlatforms.includes(platformOrId)) {
       const key = `platform-${platformOrId}`
       if (!seen.has(key)) {
@@ -64,7 +62,6 @@ const getPostPlatformAccounts = (
         result.push({ platform: platformOrId, account: null })
       }
     } else {
-      // Otherwise, treat it as an account ID and look it up
       const account = socialAccounts.find(acc => acc.id === platformOrId)
       if (account && account.platform) {
         const key = `account-${account.id}`
@@ -75,13 +72,12 @@ const getPostPlatformAccounts = (
       }
     }
   }
-  
+
   return result
 }
 
-export default function WorkspaceDashboard() {
+export default function WorkspaceAnalytics() {
   const {
-    campaigns,
     scheduledPosts,
     currentWorkspace,
     updateWorkspaceSearchConfig
@@ -92,9 +88,6 @@ export default function WorkspaceDashboard() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const workspaceId = params.workspaceId as string
-  // Guided tour — temporarily disabled (outdated)
-  // const { startTour } = useTour()
-  // const tTour = useTranslations('onboarding.tour')
 
   const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
   const [showBrandModal, setShowBrandModal] = useState(false)
@@ -116,7 +109,6 @@ export default function WorkspaceDashboard() {
   } | null>(null)
   const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
   const [searchConfig, setSearchConfig] = useState<SearchConfig | null>(() => {
-    // Initialize from localStorage if available
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem(`datastore-status-${workspaceId}`)
@@ -127,23 +119,10 @@ export default function WorkspaceDashboard() {
     }
     return null
   })
-  const [isRefreshingDatastore, setIsRefreshingDatastore] = useState(false)
   const hasFetchedBrandData = useRef(false)
-  const getInitialFetchedStatus = (): string | null => {
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem(`datastore-fetched-${workspaceId}`)
-        return stored || null
-      } catch {
-        return null
-      }
-    }
-    return null
-  }
-  const hasFetchedStatusForWorkspace = useRef<string | null>(getInitialFetchedStatus())
   const prevWorkspaceIdRef = useRef<string | undefined>(undefined)
   const prevCurrentWorkspaceIdRef = useRef<string | undefined>(undefined)
-  
+
   // Handle from=onboarding query param (complete onboarding after payment redirect)
   const hasCompletedOnboardingRef = useRef(false)
   useEffect(() => {
@@ -151,37 +130,20 @@ export default function WorkspaceDashboard() {
 
     if (!fromOnboarding || !user || hasCompletedOnboardingRef.current) return
 
-    // Handle onboarding completion - subscription is the source of truth (set by webhook)
-    // Just show welcome message and clean up query param
     const completeOnboarding = () => {
       hasCompletedOnboardingRef.current = true
       toast.success('Welcome to Antwork!')
 
-      // Clean up query param
       const newParams = new URLSearchParams(searchParams)
       newParams.delete('from')
       const newUrl = newParams.toString()
-        ? `/workspace/${workspaceId}/dashboard?${newParams.toString()}`
-        : `/workspace/${workspaceId}/dashboard`
+        ? `/workspace/${workspaceId}/analytics?${newParams.toString()}`
+        : `/workspace/${workspaceId}/analytics`
       router.replace(newUrl, { scroll: false })
     }
 
     completeOnboarding()
   }, [searchParams, router, workspaceId, user])
-
-  // Handle showTour query param — temporarily disabled (tour is outdated)
-  // const hasTriggeredTourRef = useRef(false)
-  // useEffect(() => {
-  //   if (hasTriggeredTourRef.current) return
-  //   const showTour = searchParams.get('showTour') === 'true'
-  //   if (showTour) {
-  //     hasTriggeredTourRef.current = true
-  //     localStorage.removeItem('antwork_tour_completed')
-  //     setTimeout(() => {
-  //       startTour(tourSteps)
-  //     }, 500)
-  //   }
-  // }, [searchParams, startTour, tourSteps])
 
   // Check for showBrand query param and load brand data
   useEffect(() => {
@@ -191,23 +153,19 @@ export default function WorkspaceDashboard() {
 
     if (shouldShowBrand) {
       hasFetchedBrandData.current = true
-      
-      // Load brand DNA to check if there's extracted branding
+
       const loadBrandData = async () => {
         try {
           const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
-          
+
           if (brandDnaDoc.exists()) {
             const brandDna = brandDnaDoc.data() as BrandDNA
-            
-            // Store website for use in modal
+
             setBrandWebsite(brandDna.brandIdentity?.website)
-            
-            // Check if there's branding data
+
             if (brandDna.brandIdentity?.branding) {
               const branding = brandDna.brandIdentity.branding
-              
-              // Format for the modal
+
               const quickBranding = {
                 logo: branding.logo,
                 colors: branding.colors,
@@ -217,43 +175,43 @@ export default function WorkspaceDashboard() {
                 } : undefined,
                 brandName: brandDna.brandIdentity.brandName,
               }
-              
+
               setBrandData(quickBranding)
               setShowBrandModal(true)
             }
           }
-          
-          // Remove query param
+
           const newParams = new URLSearchParams(searchParams)
           newParams.delete('showBrand')
-          router.replace(`/workspace/${workspaceId}/dashboard?${newParams.toString()}`, { scroll: false })
+          router.replace(`/workspace/${workspaceId}/analytics?${newParams.toString()}`, { scroll: false })
         } catch (error) {
           console.error('Error loading brand data:', error)
         }
       }
-      
+
       loadBrandData()
     }
   }, [currentWorkspace, searchParams, workspaceId, router])
+
   const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
-  const tQuickStats = useTranslations('dashboard.quickStats')
-  const tScorecards = useTranslations('dashboard.scorecards')
-  const tDatastore = useTranslations('dashboard.scorecards.datastore')
-  const tPublicationStatus = useTranslations('dashboard.publicationStatus')
-  const tRecentActivity = useTranslations('dashboard.recentActivity')
-  const tPendingActions = useTranslations('dashboard.pendingActions')
-  const tBrandDna = useTranslations('dashboard.brandDna')
+  const tQuickStats = useTranslations('analytics.quickStats')
+  const tEngagement = useTranslations('analytics.engagementCards')
+  const tPlatformBreakdown = useTranslations('analytics.platformBreakdown')
+  const tPublicationStatus = useTranslations('analytics.publicationStatus')
+  const tRecentActivity = useTranslations('analytics.recentActivity')
+  const tPendingActions = useTranslations('analytics.pendingActions')
+  const tBrandDna = useTranslations('analytics.brandDna')
 
   // Calculate date range based on selection
   const dateRangeDates = useMemo(() => {
     const today = new Date()
-    today.setHours(23, 59, 59, 999) // End of today
+    today.setHours(23, 59, 59, 999)
     const daysAgo = new Date(today)
     daysAgo.setDate(daysAgo.getDate() - parseInt(dateRange))
-    daysAgo.setHours(0, 0, 0, 0) // Start of that day
+    daysAgo.setHours(0, 0, 0, 0)
     return { start: daysAgo, end: today }
   }, [dateRange])
-  
+
   // Brand DNA completion data
   const [brandDnaCompletion, setBrandDnaCompletion] = useState<{
     brandIdentity: number
@@ -263,65 +221,37 @@ export default function WorkspaceDashboard() {
     contentGuidelines: 0
   })
   const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = useState(false)
-  
+
   // Get workspace-specific data
-  const workspaceCampaigns = useMemo(() => 
-    campaigns.filter(c => c.workspaceId === workspaceId),
-    [campaigns, workspaceId]
-  )
-  const workspacePosts = useMemo(() => 
+  const workspacePosts = useMemo(() =>
     scheduledPosts.filter(p => p.workspaceId === workspaceId),
     [scheduledPosts, workspaceId]
   )
 
-  // Calculate connected social accounts stats
-  const socialAccountsStats = useMemo(() => {
-    const workspaceAccounts = allSocialAccounts.filter(
-      (account) => account.workspaceId === workspaceId && account.isActive
-    )
-    const platforms = new Set(workspaceAccounts.map(acc => acc.platform))
-    return {
-      total: workspaceAccounts.length,
-      platforms: platforms.size
-    }
-  }, [allSocialAccounts, workspaceId])
-
-  // Calculate workspace metrics (removed unused variable)
-
   // Helper to get platform-specific status
   const getPlatformStatus = useCallback((post: ScheduledPost, platform: string): 'success' | 'failed' | 'scheduled' | 'draft' => {
     const status = post.platformStatus?.[platform as keyof typeof post.platformStatus]
-    
-    // If post is draft, all platforms are draft
+
     if (post.status === 'draft') return 'draft'
-    
-    // Check if scheduled time has passed
+
     const isPastScheduledTime = post.scheduledFor <= new Date()
-    
-    // If post is scheduled and not yet published, check if platform has status
+
     if (post.status === 'scheduled' && !isPastScheduledTime) {
       if (!status) return 'scheduled'
     }
-    
-    // Handle explicit string status
+
     if (status === 'success') return 'success'
     if (status === 'failed') return 'failed'
-    
-    // Handle explicit object status
+
     if (typeof status === 'object' && status !== null && 'status' in status) {
       if (status.status === 'success') return 'success'
       if (status.status === 'failed') return 'failed'
     }
-    
-    // If there's no explicit status recorded:
-    // - If scheduled time has passed, it means publishing should have happened but didn't = failed
-    // - If scheduled time hasn't passed, it's still scheduled
+
     if (isPastScheduledTime) {
-      // Time has passed but no status recorded = failed (publishing should have happened)
       return 'failed'
     }
-    
-    // Still scheduled, no status yet
+
     return 'scheduled'
   }, [])
 
@@ -334,12 +264,11 @@ export default function WorkspaceDashboard() {
       platformStatus: 'success' | 'failed' | 'scheduled' | 'draft';
     }> = []
     workspacePosts.forEach(post => {
-      // Filter by date range
       const postDate = new Date(post.scheduledFor)
       if (postDate < dateRangeDates.start || postDate > dateRangeDates.end) {
         return
       }
-      
+
       const platformAccounts = getPostPlatformAccounts(post, allSocialAccounts)
       platformAccounts.forEach(({ platform, account }) => {
         const platformStatus = getPlatformStatus(post, platform)
@@ -354,15 +283,11 @@ export default function WorkspaceDashboard() {
     return rows
   }, [workspacePosts, allSocialAccounts, getPlatformStatus, dateRangeDates])
 
-  // Get posts by status - counting platform-specific rows
+  // Get posts by status
   const publishedPosts = expandedRows.filter(row => row.platformStatus === 'success').length
   const scheduledPostsCount = expandedRows.filter(row => row.platformStatus === 'scheduled').length
   const draftPosts = expandedRows.filter(row => row.platformStatus === 'draft').length
   const failedPosts = expandedRows.filter(row => row.platformStatus === 'failed').length
-
-  // Load social accounts from Firestore (removed unused function)
-
-  // Load logo from brand DNA (removed unused effect)
 
   // Get upcoming posts (within date range, future only)
   const upcomingPosts = useMemo(() => {
@@ -381,29 +306,85 @@ export default function WorkspaceDashboard() {
     }).length
   }, [workspacePosts, dateRangeDates])
 
-  // Get icon from name (removed unused function)
+  // Engagement metrics computation
+  const engagementMetrics = useMemo(() => {
+    const publishedInRange = workspacePosts.filter(post => {
+      const postDate = new Date(post.scheduledFor)
+      return post.status === 'published' &&
+             postDate >= dateRangeDates.start &&
+             postDate <= dateRangeDates.end
+    })
+
+    let totalLikes = 0, totalComments = 0, totalShares = 0, totalImpressions = 0
+    const platformTotals: Record<string, PostMetrics> = {}
+
+    publishedInRange.forEach(post => {
+      const aggregated = getAggregatedMetrics(post)
+      if (aggregated) {
+        totalLikes += aggregated.likes
+        totalComments += aggregated.comments
+        totalShares += aggregated.shares
+        totalImpressions += aggregated.impressions
+      }
+      // Per-platform breakdown
+      if (post.platformMetrics) {
+        for (const [platform, data] of Object.entries(post.platformMetrics)) {
+          if (data?.metrics) {
+            if (!platformTotals[platform]) {
+              platformTotals[platform] = { likes: 0, comments: 0, shares: 0, impressions: 0 }
+            }
+            platformTotals[platform].likes += data.metrics.likes ?? 0
+            platformTotals[platform].comments += data.metrics.comments ?? 0
+            platformTotals[platform].shares += data.metrics.shares ?? 0
+            platformTotals[platform].impressions += data.metrics.impressions ?? 0
+          }
+        }
+      }
+    })
+
+    // Find top platform by total engagement
+    let topPlatform: string | null = null
+    let topEngagement = 0
+    for (const [platform, metrics] of Object.entries(platformTotals)) {
+      const engagement = metrics.likes + metrics.comments + metrics.shares
+      if (engagement > topEngagement) {
+        topEngagement = engagement
+        topPlatform = platform
+      }
+    }
+
+    return {
+      totalLikes,
+      totalComments,
+      totalShares,
+      totalImpressions,
+      totalEngagement: totalLikes + totalComments + totalShares,
+      platformTotals,
+      publishedCount: publishedInRange.length,
+      topPlatform,
+    }
+  }, [workspacePosts, dateRangeDates])
 
   // Load Brand DNA completion data
   useEffect(() => {
     const loadBrandDnaCompletion = async () => {
       if (!currentWorkspace) return
-      
+
       try {
         const brandDnaDoc = await DatabaseService.getDoc(
           `brand_dna/${currentWorkspace.id}`
         )
-        
+
         if (brandDnaDoc.exists()) {
           const brandDna = brandDnaDoc.data() as BrandDNA
           const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
           const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
-          
+
           setBrandDnaCompletion({
             brandIdentity: brandIdentityCompletion,
             contentGuidelines: contentGuidelinesCompletion
           })
         } else {
-          // If no brand DNA exists, all sections are 0% complete
           setBrandDnaCompletion({
             brandIdentity: 0,
             contentGuidelines: 0
@@ -417,7 +398,7 @@ export default function WorkspaceDashboard() {
         })
       }
     }
-    
+
     loadBrandDnaCompletion()
   }, [currentWorkspace])
 
@@ -447,7 +428,7 @@ export default function WorkspaceDashboard() {
     checkPendingInvitations()
   }, [user?.email])
 
-  // Fetch fresh datastore status on dashboard load
+  // Fetch fresh datastore status on load
   const hasFetchedDatastoreRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -462,9 +443,7 @@ export default function WorkspaceDashboard() {
       return
     }
 
-    // Load from localStorage immediately for fast initial render
     if (workspaceIdChanged || currentWorkspaceIdChanged) {
-      // Reset fetch flag when workspace changes
       hasFetchedDatastoreRef.current = null
 
       if (typeof window !== 'undefined') {
@@ -483,11 +462,9 @@ export default function WorkspaceDashboard() {
       }
     }
 
-    // Then fetch fresh status from API if user is available (only once per workspace)
     const fetchFreshStatus = async () => {
       if (!user || !currentWorkspace.searchConfig) return
 
-      // Skip if we already fetched for this workspace
       if (hasFetchedDatastoreRef.current === workspaceId) return
       hasFetchedDatastoreRef.current = workspaceId
 
@@ -501,7 +478,6 @@ export default function WorkspaceDashboard() {
           const data = await response.json()
           if (data.searchConfig) {
             setSearchConfig(data.searchConfig)
-            // Update workspace context so other components (like AI chat) get the fresh status
             updateWorkspaceSearchConfig(data.searchConfig)
             if (typeof window !== 'undefined') {
               localStorage.setItem(`datastore-status-${workspaceId}`, JSON.stringify(data.searchConfig))
@@ -515,63 +491,12 @@ export default function WorkspaceDashboard() {
 
     fetchFreshStatus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentWorkspace?.id, workspaceId, user, updateWorkspaceSearchConfig]) // Re-run when workspace, workspaceId, or user changes
-
-  // Function to manually refresh datastore status
-  const handleRefreshDatastoreStatus = useCallback(async () => {
-    if (!user || !currentWorkspace) return
-
-    setIsRefreshingDatastore(true)
-
-    try {
-      const token = await user.getIdToken()
-      const response = await fetch(`/api/workspace/${workspaceId}/search/status`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        if (data.searchConfig) {
-          setSearchConfig(data.searchConfig)
-          // Update workspace context so other components (like AI chat) get the fresh status
-          updateWorkspaceSearchConfig(data.searchConfig)
-          // Persist to localStorage
-          if (typeof window !== 'undefined') {
-            try {
-              const workspaceKey = `${workspaceId}-${currentWorkspace.id || 'none'}`
-              localStorage.setItem(`datastore-status-${workspaceId}`, JSON.stringify(data.searchConfig))
-              localStorage.setItem(`datastore-fetched-${workspaceId}`, workspaceKey)
-              hasFetchedStatusForWorkspace.current = workspaceKey
-            } catch (error) {
-              console.error('Failed to save datastore status to localStorage:', error)
-            }
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Error refreshing datastore status:', error)
-    } finally {
-      setIsRefreshingDatastore(false)
-    }
-  }, [user, currentWorkspace, workspaceId, updateWorkspaceSearchConfig])
-
-  // Calculate campaign overview stats (from campaigns page)
-  const campaignOverviewStats = useMemo(() => {
-    return {
-      planning: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'planning').length,
-      inReview: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'in_review').length,
-      scheduled: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'scheduled').length,
-      running: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'running').length,
-      published: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'published').length,
-    }
-  }, [workspaceCampaigns])
+  }, [currentWorkspace?.id, workspaceId, user, updateWorkspaceSearchConfig])
 
   // Calculate incomplete brand DNA sections
   const incompleteBrandDnaSections = useMemo(() => {
     const sections: Array<{ name: string; completion: number; icon: React.ReactNode }> = []
-    
+
     if (brandDnaCompletion.brandIdentity < 100) {
       sections.push({
         name: 'Brand Identity',
@@ -579,7 +504,7 @@ export default function WorkspaceDashboard() {
         icon: <Building2 className="h-4 w-4 text-orange-600 dark:text-palette-orange" />
       })
     }
-    
+
     if (brandDnaCompletion.contentGuidelines < 100) {
       sections.push({
         name: 'Content Guidelines',
@@ -587,7 +512,7 @@ export default function WorkspaceDashboard() {
         icon: <FileText className="h-4 w-4 text-purple-600 dark:text-purple-400" />
       })
     }
-    
+
     return sections
   }, [brandDnaCompletion])
 
@@ -605,7 +530,6 @@ export default function WorkspaceDashboard() {
           website={brandWebsite}
           onSave={() => {
             setShowBrandModal(false)
-            // Refresh brand DNA completion
             const loadBrandDnaCompletion = async () => {
               try {
                 const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
@@ -626,38 +550,9 @@ export default function WorkspaceDashboard() {
           }}
         />
       )}
-      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white dark:bg-palette-dark relative">
-      {/* Decorative Background Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {/* Scattered Ants Decoration - Hidden on mobile */}
-        <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-12" />
-          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-45" />
-          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-40 dark:opacity-12 dark:brightness-0 dark:invert transform rotate-12" />
-          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-30" />
-          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-20" />
-          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-15" />
-          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-60" />
-          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-25" />
-          <Image src="/logo.svg" alt="" width={36} height={36} className="absolute top-[70%] right-[30%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-35" />
-          <Image src="/logo.svg" alt="" width={22} height={22} className="absolute bottom-[25%] left-[30%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-45" />
-          {/* Additional ants for more visibility */}
-          <Image src="/logo.svg" alt="" width={42} height={42} className="absolute top-[5%] right-[10%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-25" />
-          <Image src="/logo.svg" alt="" width={33} height={33} className="absolute top-[50%] left-[5%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-20" />
-          <Image src="/logo.svg" alt="" width={27} height={27} className="absolute bottom-[5%] left-[20%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-50" />
-          <Image src="/logo.svg" alt="" width={39} height={39} className="absolute top-[35%] left-[35%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-40" />
-          <Image src="/logo.svg" alt="" width={31} height={31} className="absolute bottom-[50%] right-[35%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-15" />
-          <Image src="/logo.svg" alt="" width={44} height={44} className="absolute top-[80%] left-[15%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-30" />
-          <Image src="/logo.svg" alt="" width={26} height={26} className="absolute bottom-[10%] right-[5%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-45" />
-          <Image src="/logo.svg" alt="" width={37} height={37} className="absolute top-[45%] right-[40%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-55" />
-          <Image src="/logo.svg" alt="" width={29} height={29} className="absolute bottom-[60%] left-[40%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-30" />
-          <Image src="/logo.svg" alt="" width={41} height={41} className="absolute top-[20%] left-[50%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-25" />
-        </div>
-
-      </div>
-
-            <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6 relative z-10">
-              {/* Scorecards Section */}
+      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white dark:bg-palette-dark">
+            <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6">
+              {/* Header + Date Range */}
               <div>
                 <div className="mb-3 sm:mb-4 flex items-center justify-between">
                   <div>
@@ -683,181 +578,121 @@ export default function WorkspaceDashboard() {
                     </Select>
                   </div>
                 </div>
-                
-                {/* Other Scorecards */}
+
+                {/* Engagement Scorecards */}
                 <div data-tour="quick-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
-                  {/* Posts Scorecard */}
+                  {/* Total Engagement */}
+                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 h-full">
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="p-2 bg-pink-100 dark:bg-pink-900/30 rounded-lg">
+                          <Heart className="h-5 w-5 text-pink-600 dark:text-pink-400" />
+                        </div>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('totalEngagement')}</span>
+                      </div>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
+                        {formatMetricNumber(engagementMetrics.totalEngagement)}
+                      </p>
+                      <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-3 gap-2 text-xs">
+                        <div className="flex items-center gap-1">
+                          <Heart className="h-3 w-3 text-pink-500" />
+                          <span className="text-gray-500 dark:text-gray-400">{formatMetricNumber(engagementMetrics.totalLikes)}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <MessageCircle className="h-3 w-3 text-blue-500" />
+                          <span className="text-gray-500 dark:text-gray-400">{formatMetricNumber(engagementMetrics.totalComments)}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Repeat2 className="h-3 w-3 text-green-500" />
+                          <span className="text-gray-500 dark:text-gray-400">{formatMetricNumber(engagementMetrics.totalShares)}</span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Total Impressions */}
+                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 h-full">
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                          <Eye className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                        </div>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('totalImpressions')}</span>
+                      </div>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
+                        {formatMetricNumber(engagementMetrics.totalImpressions)}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {engagementMetrics.publishedCount > 0
+                          ? `${formatMetricNumber(Math.round(engagementMetrics.totalImpressions / engagementMetrics.publishedCount))} avg/post`
+                          : tEngagement('noData')}
+                      </p>
+                    </CardContent>
+                  </Card>
+
+                  {/* Published Posts */}
                   <Link href={`/workspace/${workspaceId}/posts`} className="block">
                     <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                            <FileText className="h-5 w-5 text-green-600 dark:text-green-400" />
+                            <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
                           </div>
-                          <span className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('posts.label')}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('publishedPosts')}</span>
                         </div>
-                        <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{workspacePosts.length}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('posts.total')}</p>
+                        <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{publishedPosts}</p>
                         <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('posts.published')}</span>
-                            <span className="ml-1 font-semibold text-green-600 dark:text-green-400">{publishedPosts}</span>
-                          </div>
-                          <div>
-                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('posts.scheduled')}</span>
+                            <span className="text-gray-500 dark:text-gray-400">Scheduled:</span>
                             <span className="ml-1 font-semibold text-blue-600 dark:text-blue-400">{scheduledPostsCount}</span>
                           </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
-
-                  {/* Campaign Scorecard */}
-                  <Link href={`/workspace/${workspaceId}/campaigns`} className="block">
-                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                            <Megaphone className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                          </div>
-                          <span className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('campaigns.label')}</span>
-                        </div>
-                        <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{workspaceCampaigns.length}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('campaigns.total')}</p>
-                        <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('campaigns.running')}</span>
-                            <span className="ml-1 font-semibold text-orange-600 dark:text-palette-orange">{campaignOverviewStats.running}</span>
-                          </div>
-                          <div>
-                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('campaigns.inReview')}</span>
-                            <span className="ml-1 font-semibold text-purple-600 dark:text-purple-400">{campaignOverviewStats.inReview}</span>
+                            <span className="text-gray-500 dark:text-gray-400">Drafts:</span>
+                            <span className="ml-1 font-semibold text-yellow-600 dark:text-yellow-400">{draftPosts}</span>
                           </div>
                         </div>
                       </CardContent>
                     </Card>
                   </Link>
 
-                  {/* Connected Social Accounts Scorecard */}
-                  <Link href={`/workspace/${workspaceId}/brand-hub?tab=socials`} className="block" data-tour="socials-card">
-                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                            <Share2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  {/* Top Platform */}
+                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 h-full">
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                          <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                        </div>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('topPlatform')}</span>
+                      </div>
+                      {engagementMetrics.topPlatform ? (
+                        <>
+                          <div className="flex items-center gap-2 mb-1">
+                            {getPlatformLogo(engagementMetrics.topPlatform) && (
+                              <Image
+                                src={getPlatformLogo(engagementMetrics.topPlatform)!}
+                                alt={engagementMetrics.topPlatform}
+                                width={20}
+                                height={20}
+                                className="rounded"
+                              />
+                            )}
+                            <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                              {getPlatformDisplayName(engagementMetrics.topPlatform)}
+                            </p>
                           </div>
-                          <span className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('socialAccounts.label')}</span>
-                        </div>
-                        <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{socialAccountsStats.total}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('socialAccounts.total')}</p>
-                        <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-2 gap-2 text-xs">
-                          <div>
-                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('socialAccounts.platforms')}</span>
-                            <span className="ml-1 font-semibold text-blue-600 dark:text-blue-400">{socialAccountsStats.platforms}</span>
-                          </div>
-                          <div>
-                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('socialAccounts.accounts')}</span>
-                            <span className="ml-1 font-semibold text-gray-900 dark:text-white">{socialAccountsStats.total}</span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
-
-                  {/* Datastore Scorecard */}
-                  <div className="block w-full" data-tour="datastore-card">
-                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 h-full">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex-1 flex items-center gap-2">
-                            <button
-                              onClick={() => setWorkspaceSettingsModalOpen(true)}
-                              className="flex-1 flex items-center justify-between cursor-pointer"
-                            >
-                              <div className={`p-2 rounded-lg ${
-                                searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30' :
-                                searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30' :
-                                searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-palette-orange/20' :
-                                searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-blue-900/30' :
-                                searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30' :
-                                'bg-gray-100 dark:bg-palette-dark-lighter/50'
-                              }`}>
-                                <Database className={`h-5 w-5 ${
-                                  searchConfig?.status === 'active' ? 'text-green-600 dark:text-green-400' :
-                                  searchConfig?.status === 'indexing' ? 'text-blue-600 dark:text-blue-400' :
-                                  searchConfig?.status === 'verification_pending' ? 'text-amber-600 dark:text-palette-orange' :
-                                  searchConfig?.status === 'provisioning' ? 'text-yellow-600 dark:text-blue-400' :
-                                  searchConfig?.status === 'failed' ? 'text-red-600 dark:text-red-400' :
-                                  'text-gray-600 dark:text-gray-400'
-                                }`} />
-                              </div>
-                              <span className="text-xs text-gray-500 dark:text-gray-400">{tDatastore('label')}</span>
-                            </button>
-                            <TooltipProvider delayDuration={200}>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Info className="h-4 w-4 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-help" />
-                                </TooltipTrigger>
-                                <TooltipContent className="max-w-xs">
-                                  <p className="text-xs mb-2 font-semibold">How the Datastore Works</p>
-                                  <p className="text-xs mb-2">
-                                    The datastore indexes your website content to enable AI-powered brand search. When active, it allows the AI to:
-                                  </p>
-                                  <ul className="text-xs space-y-1 list-disc list-inside">
-                                    <li>Generate content grounded in your website</li>
-                                    <li>Reduce AI hallucinations with verified brand facts</li>
-                                    <li>Maintain brand voice consistency</li>
-                                    <li>Access real-time information about your products and services</li>
-                                  </ul>
-                                  <p className="text-xs mt-2 text-gray-400 dark:text-gray-500">
-                                    Once verified and indexed, the Brand Search feature in the AI chat will be enabled.
-                                  </p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleRefreshDatastoreStatus()
-                            }}
-                            disabled={isRefreshingDatastore}
-                            className="ml-2 p-1.5 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter rounded transition-colors"
-                            title="Refresh datastore status"
-                          >
-                            <RefreshCw className={`h-4 w-4 text-gray-600 dark:text-gray-400 ${isRefreshingDatastore ? 'animate-spin' : ''}`} />
-                          </button>
-                        </div>
-                        <div className="mb-1">
-                          <Badge variant="secondary" className={`${
-                            searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' :
-                            searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300' :
-                            searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300' :
-                            searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300' :
-                            searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300' :
-                            'bg-gray-100 dark:bg-palette-dark-lighter/50 text-gray-800 dark:text-gray-400'
-                          }`}>
-                            {searchConfig?.status === 'active' ? tDatastore('active') :
-                             searchConfig?.status === 'indexing' ? tDatastore('indexing') :
-                             searchConfig?.status === 'verification_pending' ? tDatastore('verificationPending') :
-                             searchConfig?.status === 'provisioning' ? tDatastore('provisioning') :
-                             searchConfig?.status === 'failed' ? tDatastore('failed') :
-                             tDatastore('notConfigured')}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{tDatastore('description')}</p>
-                        <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 text-xs text-gray-500 dark:text-gray-400">
-                          {searchConfig?.status === 'active' ? tDatastore('statusInfo.active') :
-                           searchConfig?.status === 'indexing' ? tDatastore('statusInfo.indexing') :
-                           searchConfig?.status === 'verification_pending' ? tDatastore('statusInfo.verificationPending') :
-                           searchConfig?.status === 'provisioning' ? tDatastore('statusInfo.provisioning') :
-                           searchConfig?.status === 'failed' ? tDatastore('statusInfo.failed') :
-                           tDatastore('statusInfo.notConfigured')}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
-
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {formatMetricNumber(
+                              (engagementMetrics.platformTotals[engagementMetrics.topPlatform]?.likes ?? 0) +
+                              (engagementMetrics.platformTotals[engagementMetrics.topPlatform]?.comments ?? 0) +
+                              (engagementMetrics.platformTotals[engagementMetrics.topPlatform]?.shares ?? 0)
+                            )} {tEngagement('totalEngagement').toLowerCase()}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-2xl font-bold text-gray-400 dark:text-gray-500">{tEngagement('noPlatformData')}</p>
+                      )}
+                    </CardContent>
+                  </Card>
                 </div>
               </div>
 
@@ -869,6 +704,65 @@ export default function WorkspaceDashboard() {
                   dateRange={parseInt(dateRange)}
                 />
               </div>
+
+              {/* Platform Breakdown */}
+              {Object.keys(engagementMetrics.platformTotals).length > 0 && (
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPlatformBreakdown('title')}</CardTitle>
+                    <CardDescription>{tPlatformBreakdown('description')}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-gray-200 dark:border-palette-cream/10">
+                            <th className="text-left py-2 pr-4 text-gray-500 dark:text-gray-400 font-medium">{tPlatformBreakdown('platform')}</th>
+                            <th className="text-right py-2 px-4 text-gray-500 dark:text-gray-400 font-medium">
+                              <Heart className="h-3.5 w-3.5 inline text-pink-500" />
+                            </th>
+                            <th className="text-right py-2 px-4 text-gray-500 dark:text-gray-400 font-medium">
+                              <MessageCircle className="h-3.5 w-3.5 inline text-blue-500" />
+                            </th>
+                            <th className="text-right py-2 px-4 text-gray-500 dark:text-gray-400 font-medium">
+                              <Repeat2 className="h-3.5 w-3.5 inline text-green-500" />
+                            </th>
+                            <th className="text-right py-2 pl-4 text-gray-500 dark:text-gray-400 font-medium">
+                              <Eye className="h-3.5 w-3.5 inline text-gray-500 dark:text-gray-400" />
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {Object.entries(engagementMetrics.platformTotals)
+                            .sort(([, a], [, b]) => (b.likes + b.comments + b.shares) - (a.likes + a.comments + a.shares))
+                            .map(([platform, metrics]) => (
+                            <tr key={platform} className="border-b border-gray-100 dark:border-palette-cream/5 last:border-0">
+                              <td className="py-3 pr-4">
+                                <div className="flex items-center gap-2">
+                                  {getPlatformLogo(platform) && (
+                                    <Image
+                                      src={getPlatformLogo(platform)!}
+                                      alt={platform}
+                                      width={20}
+                                      height={20}
+                                      className="rounded"
+                                    />
+                                  )}
+                                  <span className="font-medium text-gray-900 dark:text-white">{getPlatformDisplayName(platform)}</span>
+                                </div>
+                              </td>
+                              <td className="text-right py-3 px-4 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.likes)}</td>
+                              <td className="text-right py-3 px-4 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.comments)}</td>
+                              <td className="text-right py-3 px-4 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.shares)}</td>
+                              <td className="text-right py-3 pl-4 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.impressions)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Activity Overview */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-6">
@@ -956,7 +850,7 @@ export default function WorkspaceDashboard() {
                   </CardContent>
                 </Card>
 
-                {/* Workspace Invitations Card */}
+                {/* Pending Actions Card */}
                 <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 flex flex-col opacity-100">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPendingActions('title')}</CardTitle>
@@ -965,7 +859,7 @@ export default function WorkspaceDashboard() {
                   <CardContent className="space-y-4 max-h-[280px] overflow-y-auto flex-1">
                     <UserInvitationsBanner />
                     <DomainVerificationBanner searchConfig={searchConfig} workspaceId={workspaceId} />
-                    
+
                     {/* Datastore Verification Pending */}
                     {searchConfig?.status === 'verification_pending' && (
                       <Link
@@ -982,13 +876,13 @@ export default function WorkspaceDashboard() {
                         <ArrowRight className="h-4 w-4 text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-white transition-colors" />
                       </Link>
                     )}
-                    
+
                     {/* Incomplete Brand DNA Sections */}
                     {incompleteBrandDnaSections.length > 0 && (
                       <div className={`space-y-3 ${(hasPendingInvitations || searchConfig?.status === 'verification_pending') ? 'pt-4 border-t border-gray-200 dark:border-palette-cream/10' : ''}`}>
                         <div className="text-sm font-medium text-gray-900 dark:text-white mb-2">{tPendingActions('completeBrandProfile')}</div>
                         {incompleteBrandDnaSections.map((section) => {
-                          const sectionNameKey = section.name === 'Brand Identity' ? 'brandIdentity' : 
+                          const sectionNameKey = section.name === 'Brand Identity' ? 'brandIdentity' :
                                                'contentGuidelines'
                           return (
                             <button
@@ -1028,4 +922,3 @@ export default function WorkspaceDashboard() {
     </>
   )
 }
-

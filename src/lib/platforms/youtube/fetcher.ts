@@ -1,0 +1,119 @@
+import type { SocialAccount, PlatformPost } from '@/types/database';
+import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function fetchHistoricalPosts(
+  account: SocialAccount,
+  options?: { maxPosts?: number; sinceDate?: Date }
+): Promise<PlatformPost[]> {
+  const maxPosts = options?.maxPosts || 50;
+
+  let accessToken = account.accessToken!;
+  if (isYouTubeTokenExpired(account)) {
+    accessToken = await refreshYouTubeToken(account);
+  }
+
+  // Step 1: Get the uploads playlist ID
+  const channelRes = await fetch(
+    `https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+
+  if (!channelRes.ok) {
+    console.error(`[YouTube Fetcher] Channel error ${channelRes.status}:`, await channelRes.text());
+    return [];
+  }
+
+  const channelData = await channelRes.json();
+  const uploadsPlaylistId = channelData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!uploadsPlaylistId) {
+    console.log('[YouTube Fetcher] No uploads playlist found');
+    return [];
+  }
+
+  // Step 2: Get video IDs from uploads playlist
+  const videoIds: string[] = [];
+  let pageToken: string | undefined;
+
+  while (videoIds.length < maxPosts) {
+    const params = new URLSearchParams({
+      part: 'snippet',
+      playlistId: uploadsPlaylistId,
+      maxResults: String(Math.min(50, maxPosts - videoIds.length)),
+    });
+    if (pageToken) params.set('pageToken', pageToken);
+
+    const playlistRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/playlistItems?${params}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+
+    if (!playlistRes.ok) break;
+
+    const playlistData = await playlistRes.json();
+    const items = playlistData.items || [];
+
+    for (const item of items) {
+      const videoId = item.snippet?.resourceId?.videoId;
+      if (videoId) videoIds.push(videoId);
+    }
+
+    pageToken = playlistData.nextPageToken;
+    if (!pageToken || items.length === 0) break;
+    await sleep(500);
+  }
+
+  if (videoIds.length === 0) return [];
+
+  // Step 3: Get video details in batches of 50
+  const posts: PlatformPost[] = [];
+
+  for (let i = 0; i < videoIds.length; i += 50) {
+    const batch = videoIds.slice(i, i + 50);
+    const params = new URLSearchParams({
+      part: 'snippet,statistics',
+      id: batch.join(','),
+    });
+
+    const videosRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?${params}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+
+    if (!videosRes.ok) break;
+
+    const videosData = await videosRes.json();
+    for (const video of videosData.items || []) {
+      const title = video.snippet?.title || '';
+      const description = video.snippet?.description || '';
+      const text = `${title}\n\n${description}`.trim();
+      if (!text) continue;
+
+      posts.push({
+        id: '',
+        workspaceId: account.workspaceId,
+        socialAccountId: account.id,
+        platform: 'youtube',
+        platformPostId: video.id,
+        text,
+        mediaType: 'video',
+        engagementMetrics: video.statistics
+          ? {
+              likes: parseInt(video.statistics.likeCount || '0', 10),
+              comments: parseInt(video.statistics.commentCount || '0', 10),
+              views: parseInt(video.statistics.viewCount || '0', 10),
+            }
+          : undefined,
+        publishedAt: new Date(video.snippet.publishedAt),
+        fetchedAt: new Date(),
+        permalink: `https://www.youtube.com/watch?v=${video.id}`,
+      });
+    }
+
+    if (i + 50 < videoIds.length) await sleep(500);
+  }
+
+  console.log(`[YouTube Fetcher] Fetched ${posts.length} videos for ${account.accountName}`);
+  return posts;
+}

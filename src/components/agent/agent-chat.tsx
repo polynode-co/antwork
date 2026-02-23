@@ -14,6 +14,7 @@ import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-d
 import type { MediaFile } from '@/components/ui/media-upload'
 import { StorageService } from '@/services/storage-service'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { PlanPreviewCard, type ContentPlanData } from '@/components/agent/plan-preview-card'
 
 /**
  * AntHead — An ant head with antennae.
@@ -743,6 +744,7 @@ export interface Message {
     savedAction?: 'draft' | 'schedule' | 'publish_now'
   }
   imagePreview?: ImagePreviewData
+  contentPlan?: ContentPlanData
   attachments?: Array<{ url: string; name: string; mimeType: string }>
 }
 
@@ -1042,6 +1044,12 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
               const draftContext = `[Draft post created for ${m.draftPost.platforms.join(', ') || 'social media'}]\n${m.draftPost.text}`
               content = content ? `${content}\n\n${draftContext}` : draftContext
             }
+            if (m.contentPlan) {
+              const planStatus = m.contentPlan.status
+              const planSummary = m.contentPlan.plan.map((p) => `${p.date} ${p.time}: ${p.topic} (${p.goal})`).join('; ')
+              const planContext = `[Content plan ${planStatus}: ${m.contentPlan.days} days, ${m.contentPlan.plan.length} posts — ${planSummary}]`
+              content = content ? `${content}\n\n${planContext}` : planContext
+            }
             return { role: m.role, content }
           }),
           language: document.documentElement.lang || 'en',
@@ -1128,6 +1136,37 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
               if (currentEditorContent && onRefinement && draftText) {
                 onRefinement(draftText)
               }
+              continue
+            }
+
+            if (data.planPreview) {
+              const planData = data.plan
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? {
+                        ...m,
+                        contentPlan: {
+                          days: planData.days || 7,
+                          startDate: planData.startDate || new Date().toISOString(),
+                          theme: planData.theme || undefined,
+                          platforms: planData.platforms || [],
+                          plan: (planData.plan || []).map((item: { date?: string; time?: string; topic?: string; postFocus?: string; goal?: string; voice?: string; platforms?: string[] }) => ({
+                            date: item.date || '',
+                            time: item.time || '',
+                            topic: item.topic || '',
+                            postFocus: item.postFocus || '',
+                            goal: item.goal || '',
+                            voice: item.voice || '',
+                            platforms: item.platforms || [],
+                            enabled: true,
+                          })),
+                          status: 'preview' as const,
+                        },
+                      }
+                    : m
+                )
+              )
               continue
             }
 
@@ -1447,6 +1486,71 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
     inputRef.current?.focus()
   }
 
+  const acceptPlan = (messageId: string) => {
+    const msg = messages.find((m) => m.id === messageId)
+    if (!msg?.contentPlan || msg.contentPlan.status !== 'preview') return
+
+    const enabledItems = msg.contentPlan.plan.filter((p) => p.enabled)
+    if (enabledItems.length === 0) return
+
+    // Set status to executing
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.contentPlan
+          ? { ...m, contentPlan: { ...m.contentPlan, status: 'executing' as const } }
+          : m
+      )
+    )
+
+    // Build a structured approval message for the agent
+    const planJson = JSON.stringify(enabledItems.map((item) => ({
+      date: item.date,
+      time: item.time,
+      topic: item.topic,
+      postFocus: item.postFocus,
+      goal: item.goal,
+      voice: item.voice,
+      platforms: item.platforms,
+    })))
+
+    const approvalMessage = `I approve the content plan. Please execute it with these ${enabledItems.length} posts: ${planJson}`
+    sendMessage(approvalMessage)
+
+    // Mark as executed after sending (the agent will call executeContentPlan)
+    // We set it after a delay to let the agent process
+    setTimeout(() => {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.contentPlan
+            ? { ...m, contentPlan: { ...m.contentPlan, status: 'executed' as const, createdCount: enabledItems.length } }
+            : m
+        )
+      )
+      pendingRefreshRef.current = true
+    }, 2000)
+  }
+
+  const rejectPlan = (messageId: string) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.contentPlan
+          ? { ...m, contentPlan: { ...m.contentPlan, status: 'rejected' as const } }
+          : m
+      )
+    )
+  }
+
+  const togglePlanPost = (messageId: string, index: number, enabled: boolean) => {
+    setMessages((prev) =>
+      prev.map((m) => {
+        if (m.id !== messageId || !m.contentPlan) return m
+        const newPlan = [...m.contentPlan.plan]
+        newPlan[index] = { ...newPlan[index], enabled }
+        return { ...m, contentPlan: { ...m.contentPlan, plan: newPlan } }
+      })
+    )
+  }
+
   const getToolCallInfo = (toolName: string): { label: string; icon: LucideIcon } => {
     const map: Record<string, { label: string; icon: LucideIcon }> = {
       getBrandDNA: { label: t('fetchingBrandDNA'), icon: Palette },
@@ -1458,6 +1562,9 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       getCampaigns: { label: t('fetchingCampaigns'), icon: Megaphone },
       updatePost: { label: t('updatingPost'), icon: RefreshCw },
       deletePost: { label: t('deletingPost'), icon: Trash2 },
+      createContentPlan: { label: t('creatingContentPlan'), icon: Calendar },
+      planContent: { label: t('creatingContentPlan'), icon: Calendar },
+      executeContentPlan: { label: t('executingContentPlan'), icon: Calendar },
       searchWeb: { label: t('searchingWeb'), icon: Search },
       searchBrandKnowledge: { label: t('searchingBrandKnowledge'), icon: Globe },
       generateImage: { label: t('generatingImage'), icon: ImagePlus },
@@ -1642,7 +1749,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
             ) : (
               <div>
                 {/* Thinking ant — shown when no content yet (before tool calls) */}
-                {!message.content && !message.draftPost && !message.imagePreview && (
+                {!message.content && !message.draftPost && !message.imagePreview && !message.contentPlan && (
                   <ThinkingAnt />
                 )}
                 {/* Tool call indicators */}
@@ -1725,6 +1832,14 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                     compact={compact}
                     isRefinement={!!currentEditorContent && !!onRefinement}
                     hideActions={message.id !== lastDraftMessageId || (allChunksResolved && message.draftPost?.status === 'applied')}
+                  />
+                )}
+                {message.contentPlan && (
+                  <PlanPreviewCard
+                    plan={message.contentPlan}
+                    onAccept={() => acceptPlan(message.id)}
+                    onReject={() => rejectPlan(message.id)}
+                    onTogglePost={(index, enabled) => togglePlanPost(message.id, index, enabled)}
                   />
                 )}
                 {message.imagePreview && (

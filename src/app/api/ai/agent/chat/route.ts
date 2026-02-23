@@ -78,6 +78,14 @@ export async function POST(request: NextRequest) {
                 controller.enqueue(encoder.encode(`data: ${data}\n\n`));
                 break;
               }
+              case 'plan_preview': {
+                const data = JSON.stringify({
+                  planPreview: true,
+                  plan: event.plan,
+                });
+                controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+                break;
+              }
               case 'image_preview': {
                 try {
                   // Upload image to Firebase Storage server-side to avoid sending large base64 over SSE

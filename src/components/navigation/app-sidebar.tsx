@@ -338,9 +338,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button 
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/dashboard`)}
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/analytics`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/dashboard') 
+                        pathname?.includes('/analytics') 
                           ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
                           : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
@@ -349,20 +349,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>{t('dashboard')}</p>
+                    <p>{t('analytics')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
                 <button 
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/dashboard`)}
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/analytics`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/dashboard') 
+                    pathname?.includes('/analytics') 
                       ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
                       : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
                   <BarChart3 className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium text-sidebar-foreground">{t('dashboard')}</span>
+                  <span className="text-base font-medium text-sidebar-foreground">{t('analytics')}</span>
                 </button>
               )}
 

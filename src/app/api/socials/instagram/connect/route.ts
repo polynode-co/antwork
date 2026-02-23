@@ -59,7 +59,8 @@ export async function GET(request: NextRequest) {
   // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login
   // - instagram_business_basic: Required for basic Instagram account info
   // - instagram_business_content_publish: Required for publishing content to Instagram
-  const scope = 'instagram_business_basic,instagram_business_content_publish';
+  // - instagram_business_manage_insights: Required for post insights (impressions, reach, saves)
+  const scope = 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights';
   
   // Use Instagram-specific OAuth endpoint for Business Login
   // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-1--get-authorization

@@ -114,7 +114,7 @@
     "signIn": "Iniciar Sesión",
     "signOut": "Cerrar Sesión",
     "pricing": "Precios",
-    "dashboard": "Inicio",
+    "analytics": "Analítica",
     "brandDna": "ADN de Marca",
     "calendar": "Calendario",
     "campaigns": "Campañas",
@@ -1683,7 +1683,7 @@
       "failedToSendVerification": "Error al enviar el correo electrónico de verificación. Por favor verifica tu conexión e intenta de nuevo."
     }
   },
-  "dashboard": {
+  "analytics": {
     "quickStats": {
       "title": "estadísticas rápidas",
       "subtitle": "Resumen de las métricas de tu espacio de trabajo",
@@ -1692,6 +1692,21 @@
       "last30Days": "Últimos 30 días",
       "last90Days": "Últimos 90 días",
       "lastYear": "Último año"
+    },
+    "engagementCards": {
+      "totalEngagement": "Interacción Total",
+      "totalImpressions": "Impresiones Totales",
+      "publishedPosts": "Posts Publicados",
+      "topPlatform": "Plataforma Principal",
+      "vsLastPeriod": "vs período anterior",
+      "noData": "Sin datos aún",
+      "noPlatformData": "—"
+    },
+    "platformBreakdown": {
+      "title": "Desglose por Plataforma",
+      "description": "Métricas por plataforma para posts publicados",
+      "platform": "Plataforma",
+      "noMetricsYet": "No hay métricas disponibles aún. Las métricas aparecerán una vez que se publiquen los posts y se recopilen los datos."
     },
     "scorecards": {
       "posts": {
@@ -3156,6 +3171,7 @@
       "publishDate": "Programado",
       "content": "Contenido",
       "media": "Medios",
+      "engagement": "Interacción",
       "campaign": "Campaña",
       "actions": "Acciones",
       "allPlatforms": "Todas las Plataformas",
@@ -3243,7 +3259,24 @@
       "statusDraft": "Borrador",
       "statusScheduled": "Programado",
       "statusPublished": "Publicado",
-      "statusFailed": "Fallido"
+      "statusFailed": "Fallido",
+      "performance": "Rendimiento",
+      "metricsLikes": "Me gusta",
+      "metricsComments": "Comentarios",
+      "metricsShares": "Compartidos",
+      "metricsImpressions": "Impresiones",
+      "metricsSaves": "Guardados",
+      "metricsClicks": "Clics",
+      "metricsReach": "Alcance",
+      "metricsBookmarks": "Marcadores",
+      "metricsComingSoon": "Las métricas estarán disponibles pronto después de la publicación",
+      "metricsLastUpdated": "Última actualización {time}"
+    },
+    "metrics": {
+      "likes": "Me gusta",
+      "comments": "Comentarios",
+      "shares": "Compartidos",
+      "impressions": "Impresiones"
     }
   },
   "compose": {
@@ -3750,6 +3783,16 @@
     "applyAllChanges": "Aplicar Todos los Cambios",
     "addToPost": "Añadir al Post",
     "addedToPost": "Añadido al Post",
+    "creatingContentPlan": "Creando plan de contenido...",
+    "executingContentPlan": "Creando borradores...",
+    "contentPlanTitle": "Plan de Contenido — {days} días",
+    "contentPlanTheme": "Tema: {theme}",
+    "contentPlanCreateDrafts": "Crear {count} Borradores",
+    "contentPlanReject": "Rechazar",
+    "contentPlanExecuting": "Creando borradores...",
+    "contentPlanExecuted": "{count} borradores creados",
+    "contentPlanRejected": "Rechazado",
+    "contentPlanPreview": "Vista previa",
     "compactGreeting": "Pregúntame lo que quieras sobre tu marca",
     "toolCallSummary": "Usó {count, plural, one {# herramienta} other {# herramientas}} para preparar la respuesta",
     "categories": {

@@ -159,7 +159,7 @@ export async function setupWorkspace(
     return {
       workspaceId,
       shouldShowBrandModal: false,
-      redirectUrl: `/workspace/${workspaceId}/dashboard`,
+      redirectUrl: `/workspace/${workspaceId}/analytics`,
     };
   }
 }

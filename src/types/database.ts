@@ -1,5 +1,22 @@
 // Database types for Antwork hierarchy
 
+export interface PostMetrics {
+  likes: number;
+  comments: number;
+  shares: number;        // reposts/retweets/reshares
+  impressions: number;   // views
+  saves?: number;        // Instagram
+  clicks?: number;       // LinkedIn
+  bookmarks?: number;    // X
+  reach?: number;        // Facebook/Instagram
+}
+
+export interface PlatformMetrics {
+  metrics: PostMetrics;
+  fetchedAt: Date;
+  platformPostId: string;
+}
+
 export interface PlatformError {
   status: 'failed';
   statusCode?: number;
@@ -427,6 +444,18 @@ export interface ScheduledPost {
     tiktok?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     pinterest?: 'success' | 'failed' | PlatformError | PlatformSuccess;
   };
+  // Per-platform engagement metrics (likes, comments, shares, impressions)
+  platformMetrics?: {
+    x?: PlatformMetrics;
+    linkedin?: PlatformMetrics;
+    facebook?: PlatformMetrics;
+    instagram?: PlatformMetrics;
+    threads?: PlatformMetrics;
+    youtube?: PlatformMetrics;
+    tiktok?: PlatformMetrics;
+    pinterest?: PlatformMetrics;
+  };
+  metricsUpdatedAt?: Date;
   // Platform-specific metadata (e.g., Pinterest board IDs per account)
   platformMetadata?: {
     [accountId: string]: {
@@ -460,6 +489,51 @@ export interface SocialAccount {
   facebookPageName?: string; // Facebook Page name (for Instagram accounts connected via Facebook)
   mainAccessToken?: string; // Main access token (for Instagram accounts connected via Facebook Pages)
   appScopedUserId?: string; // App-scoped user ID (for Facebook/Instagram/Threads data deletion matching)
+  // Voice profile tracking
+  voiceProfileStatus?: 'pending' | 'fetching' | 'analyzing' | 'completed' | 'failed';
+  voiceProfileId?: string;
+  lastVoiceSyncAt?: Date;
+}
+
+// Temporary storage for fetched posts (deleted after voice analysis)
+export interface PlatformPost {
+  id: string;
+  workspaceId: string;
+  socialAccountId: string;
+  platform: SocialAccount['platform'];
+  platformPostId: string;
+  text: string;
+  mediaType?: 'text' | 'image' | 'video' | 'carousel' | 'reel';
+  engagementMetrics?: { likes?: number; comments?: number; shares?: number; views?: number };
+  publishedAt: Date;
+  fetchedAt: Date;
+  permalink?: string;
+}
+
+// Per-account voice analysis result
+export interface VoiceProfile {
+  id: string;
+  workspaceId: string;
+  socialAccountId: string;
+  platform: SocialAccount['platform'];
+  accountName: string;
+  accountHandle: string;
+  analysis: {
+    toneDescriptors: string[];
+    writingStyle: string;
+    vocabularyLevel: string;
+    sentenceStructure: string;
+    emojiUsage: string;
+    hashtagStyle: string;
+    ctaPatterns: string;
+    contentThemes: string[];
+    examplePhrases: string[];
+    uniqueMannerisms: string;
+  };
+  postCount: number;
+  analyzedAt: Date;
+  status: 'pending' | 'fetching' | 'analyzing' | 'completed' | 'failed';
+  error?: string;
 }
 
 // Helper types for creating new documents
@@ -573,6 +647,24 @@ export interface AgentConversationMessage {
     mimeType: string
     status: 'preview' | 'saving' | 'saved'
     savedUrl?: string
+  }
+  contentPlan?: {
+    days: number
+    startDate: string
+    theme?: string
+    platforms: string[]
+    plan: Array<{
+      date: string
+      time: string
+      topic: string
+      postFocus: string
+      goal: string
+      voice: string
+      platforms: string[]
+      enabled: boolean
+    }>
+    status: 'preview' | 'executing' | 'executed' | 'rejected'
+    createdCount?: number
   }
   attachments?: Array<{ url: string; name: string; mimeType: string }>
 }

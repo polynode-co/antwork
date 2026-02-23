@@ -57,6 +57,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Clean up voice profiles and platform posts for this account
+    const vpSnap = await db.collection('voice_profiles').where('socialAccountId', '==', socialAccount.id).get();
+    const ppSnap = await db.collection('platform_posts').where('socialAccountId', '==', socialAccount.id).get();
+    if (!vpSnap.empty || !ppSnap.empty) {
+      const cleanupBatch = db.batch();
+      vpSnap.docs.forEach(doc => cleanupBatch.delete(doc.ref));
+      ppSnap.docs.forEach(doc => cleanupBatch.delete(doc.ref));
+      await cleanupBatch.commit();
+    }
+
     // Delete the social account
     await socialAccount.ref.delete();
 
