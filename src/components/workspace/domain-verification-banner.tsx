@@ -11,7 +11,7 @@ interface DomainVerificationBannerProps {
 }
 
 export function DomainVerificationBanner({ searchConfig, workspaceId }: DomainVerificationBannerProps) {
-  const t = useTranslations('dashboard.scorecards.domainVerificationBanner');
+  const t = useTranslations('analytics.scorecards.domainVerificationBanner');
   const [dismissed, setDismissed] = useState(false);
 
   const handleDismiss = () => {

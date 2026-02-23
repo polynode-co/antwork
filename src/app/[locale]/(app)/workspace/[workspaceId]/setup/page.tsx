@@ -62,7 +62,7 @@ export default function WorkspaceSetupPage() {
       // Only redirect if we haven't received any snapshot yet
       if (!hasReceivedSnapshot.current && !isNavigatingAway.current) {
         console.log('[Workspace Setup] No extraction document found after 30 seconds, redirecting to dashboard')
-        router.replace(`/workspace/${workspaceId}/dashboard`)
+        router.replace(`/workspace/${workspaceId}/analytics`)
       }
     }, 30000)
     timeoutRef.current = timeout
@@ -135,7 +135,7 @@ export default function WorkspaceSetupPage() {
           description: 'You can manually fill in your brand information later.',
           duration: 8000,
         })
-        router.replace(`/workspace/${workspaceId}/dashboard`)
+        router.replace(`/workspace/${workspaceId}/analytics`)
       }
     }, (error) => {
       console.error('[Workspace Setup] Firestore listener error:', error)
@@ -151,7 +151,7 @@ export default function WorkspaceSetupPage() {
         })
       }
       
-      router.replace(`/workspace/${workspaceId}/dashboard`)
+      router.replace(`/workspace/${workspaceId}/analytics`)
     })
 
     // Cleanup listener
@@ -181,7 +181,7 @@ export default function WorkspaceSetupPage() {
     
     
     // Redirect immediately to prevent any component updates
-    router.replace(`/workspace/${workspaceId}/dashboard`)
+    router.replace(`/workspace/${workspaceId}/analytics`)
 
     try {
       console.log('[Workspace Setup] Saving reviewed brand data...')

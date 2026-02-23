@@ -53,15 +53,15 @@ const NAV_ITEMS = [
   { key: 'posts', path: 'posts', icon: FileText, matchPath: '/posts', dataTour: 'posts' },
   { key: 'calendar', path: 'calendar', icon: Calendar, matchPath: '/calendar', dataTour: 'calendar' },
   { key: 'media', path: 'media', icon: ImageIcon, matchPath: '/media', dataTour: 'media' },
-  { key: 'dashboard', path: 'dashboard', icon: BarChart3, matchPath: '/dashboard' },
+  { key: 'analytics', path: 'analytics', icon: BarChart3, matchPath: '/analytics' },
   { key: 'brandHub', path: 'brand-hub', icon: Building2, matchPath: '/brand-hub', dataTour: 'social-connections' },
 ] as const
 
 export function WorkspaceHeader() {
   const t = useTranslations('common')
   const tNav = useTranslations('navigation')
-  const tPendingActions = useTranslations('dashboard.pendingActions')
-  const tBrandDna = useTranslations('dashboard.brandDna')
+  const tPendingActions = useTranslations('analytics.pendingActions')
+  const tBrandDna = useTranslations('analytics.brandDna')
   const tTooltips = useTranslations('tooltips')
 
   const [searchQuery, setSearchQuery] = useState('')
@@ -447,7 +447,7 @@ export function WorkspaceHeader() {
                   <div className="space-y-2 max-h-[400px] overflow-y-auto">
                     {pendingInvitations.length > 0 && (
                       <button
-                        onClick={() => { if (currentWorkspace) router.push(`/workspace/${currentWorkspace.id}/dashboard`); setNotificationsOpen(false) }}
+                        onClick={() => { if (currentWorkspace) router.push(`/workspace/${currentWorkspace.id}/analytics`); setNotificationsOpen(false) }}
                         className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent/10 dark:hover:bg-accent text-left"
                       >
                         <Mail className="h-4 w-4 text-muted-foreground" />

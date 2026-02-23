@@ -90,7 +90,7 @@ export function UserInvitationsBanner() {
 
       // Redirect to the accepted workspace dashboard
       setTimeout(() => {
-        router.push(`/workspace/${workspaceId}/dashboard`);
+        router.push(`/workspace/${workspaceId}/analytics`);
       }, 1000); // Small delay to show the success message
     } catch (error) {
       console.error('Error accepting invitation:', error);

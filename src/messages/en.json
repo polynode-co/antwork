@@ -114,7 +114,7 @@
     "signIn": "Sign In",
     "signOut": "Sign Out",
     "pricing": "Pricing",
-    "dashboard": "Home",
+    "analytics": "Analytics",
     "brandDna": "Brand DNA",
     "calendar": "Calendar",
     "campaigns": "Campaigns",
@@ -1688,7 +1688,7 @@
       "failedToSendVerification": "Failed to send verification email. Please check your connection and try again."
     }
   },
-  "dashboard": {
+  "analytics": {
     "quickStats": {
       "title": "quick stats",
       "subtitle": "Overview of your workspace metrics",
@@ -1697,6 +1697,21 @@
       "last30Days": "Last 30 days",
       "last90Days": "Last 90 days",
       "lastYear": "Last year"
+    },
+    "engagementCards": {
+      "totalEngagement": "Total Engagement",
+      "totalImpressions": "Total Impressions",
+      "publishedPosts": "Published Posts",
+      "topPlatform": "Top Platform",
+      "vsLastPeriod": "vs last period",
+      "noData": "No data yet",
+      "noPlatformData": "—"
+    },
+    "platformBreakdown": {
+      "title": "Platform Breakdown",
+      "description": "Metrics by platform for published posts",
+      "platform": "Platform",
+      "noMetricsYet": "No metrics available yet. Metrics will appear once posts are published and data is collected."
     },
     "scorecards": {
       "posts": {
@@ -3161,6 +3176,7 @@
       "publishDate": "Scheduled",
       "content": "Content",
       "media": "Media",
+      "engagement": "Engagement",
       "campaign": "Campaign",
       "actions": "Actions",
       "allPlatforms": "All Platforms",
@@ -3248,7 +3264,24 @@
       "statusDraft": "Draft",
       "statusScheduled": "Scheduled",
       "statusPublished": "Published",
-      "statusFailed": "Failed"
+      "statusFailed": "Failed",
+      "performance": "Performance",
+      "metricsLikes": "Likes",
+      "metricsComments": "Comments",
+      "metricsShares": "Shares",
+      "metricsImpressions": "Impressions",
+      "metricsSaves": "Saves",
+      "metricsClicks": "Clicks",
+      "metricsReach": "Reach",
+      "metricsBookmarks": "Bookmarks",
+      "metricsComingSoon": "Metrics will be available soon after publishing",
+      "metricsLastUpdated": "Last updated {time}"
+    },
+    "metrics": {
+      "likes": "Likes",
+      "comments": "Comments",
+      "shares": "Shares",
+      "impressions": "Impressions"
     }
   },
   "compose": {
@@ -3755,6 +3788,16 @@
     "applyAllChanges": "Apply All Changes",
     "addToPost": "Add to Post",
     "addedToPost": "Added to Post",
+    "creatingContentPlan": "Creating content plan...",
+    "executingContentPlan": "Creating draft posts...",
+    "contentPlanTitle": "Content Plan — {days} days",
+    "contentPlanTheme": "Theme: {theme}",
+    "contentPlanCreateDrafts": "Create {count} Drafts",
+    "contentPlanReject": "Reject",
+    "contentPlanExecuting": "Creating drafts...",
+    "contentPlanExecuted": "Created {count} drafts",
+    "contentPlanRejected": "Rejected",
+    "contentPlanPreview": "Preview",
     "compactGreeting": "Ask me anything about your brand",
     "toolCallSummary": "Used {count, plural, one {# tool} other {# tools}} to prepare response",
     "categories": {

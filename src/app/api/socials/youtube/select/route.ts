@@ -255,6 +255,32 @@ export async function POST(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
+    // Schedule voice profile generation for each selected account (non-blocking)
+    try {
+      const { CloudTasksService } = await import('@/services/cloud-tasks-service');
+      for (const account of selectedAccounts) {
+        const accountId = String(account.id);
+        const accSnap = await adminDb.collection('social_accounts')
+          .where('workspaceId', '==', workspaceId)
+          .where('platform', '==', 'youtube')
+          .where('accountId', '==', accountId)
+          .where('isActive', '==', true)
+          .limit(1)
+          .get();
+        if (!accSnap.empty) {
+          await CloudTasksService.scheduleVoiceProfileGeneration({
+            workspaceId,
+            socialAccountId: accSnap.docs[0].id,
+            platform: 'youtube',
+            userId,
+          });
+          console.log(`[YouTube Select] Scheduled voice profile for account: ${accountId}`);
+        }
+      }
+    } catch (voiceErr) {
+      console.error('[YouTube Select] Voice profile scheduling failed (non-blocking):', voiceErr);
+    }
+
     // Clean up session data
     await adminDb.collection('oauth_sessions').doc(sessionId).delete();
 

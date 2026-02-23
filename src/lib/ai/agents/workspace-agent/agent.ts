@@ -19,6 +19,9 @@ import {
   createGetCampaignsTool,
   createUpdatePostTool,
   createDeletePostTool,
+  createCreateContentPlanTool,
+  createExecuteContentPlanTool,
+  createGetVoiceProfilesTool,
 } from './tools';
 import { VertexAiSearchTool } from '../campaign-plan/vertex-search-tool';
 
@@ -61,12 +64,31 @@ export interface ImagePreview {
   mimeType: string;
 }
 
+export interface ContentPlanPost {
+  date: string;
+  time: string;
+  topic: string;
+  postFocus: string;
+  goal: string;
+  voice: string;
+  platforms: string[];
+}
+
+export interface ContentPlan {
+  days: number;
+  startDate: string;
+  theme?: string;
+  platforms: string[];
+  plan: ContentPlanPost[];
+}
+
 export interface AgentStreamEvent {
-  type: 'text' | 'tool_call' | 'draft_preview' | 'image_preview' | 'done' | 'error';
+  type: 'text' | 'tool_call' | 'draft_preview' | 'image_preview' | 'plan_preview' | 'done' | 'error';
   text?: string;
   toolName?: string;
   draft?: DraftPreview;
   image?: ImagePreview;
+  plan?: ContentPlan;
   tokens?: { promptTokens: number; outputTokens: number };
   error?: string;
 }
@@ -112,7 +134,7 @@ Guidelines:
 - When asked about post performance, counts, or publishing stats, use the getPostStats tool.
 - When asked about workspace configuration, posting schedule, or defaults, use the getWorkspaceSettings tool.
 - When asked about campaigns, content planning, or campaign status, use the getCampaigns tool.
-- When the user asks you to write, create, or draft a post, use the createDraftPost tool. Always fetch getBrandDNA first to align with the brand voice, unless you already have it in context.
+- When the user asks you to write, create, or draft a post, use the createDraftPost tool. Always fetch getBrandDNA and getVoiceProfiles first to align with the brand voice, unless you already have them in context. Voice profiles describe how the user actually writes on each platform — use the platform-specific voice profile to match their authentic tone, style, emoji usage, and mannerisms. Voice profiles take precedence over generic brand tone for platform-specific content.
 - CRITICAL: When the user gives a vague or open-ended request like "write a post", "create a LinkedIn post", or "draft something", DO NOT ask them what the post should be about. Instead, be proactive: fetch getBrandDNA, getPosts (to see recent content and avoid repetition), and getSocialAccounts, then use that context to create a relevant, on-brand post. Pick a compelling topic based on their brand goals, target audience, recent content gaps, or industry trends. The user expects you to be a smart assistant that takes initiative, not one that asks questions back. You can always offer to iterate after showing the draft.
 - When creating posts proactively, vary the content type (educational tips, behind-the-scenes, thought leadership, engagement questions, case studies, announcements) and ensure it aligns with the brand's main goals and tone of voice.
 - When the user asks to schedule a post for a specific date/time, use createDraftPost with action: "schedule" and scheduledFor set to the ISO date string. Parse relative dates like "tomorrow at 3pm" into proper ISO dates.
@@ -123,6 +145,10 @@ Guidelines:
 - IMPORTANT: After creating a draft post (including revisions), DO NOT repeat or quote the post text in your response. The user already sees the full content in an interactive preview card. Just say something brief like "Here's a revised draft" or "I've updated the post". You can mention what you changed, but NEVER include the full post text in your message — it would be redundant.
 - When the user asks to generate, create, or design an image, visual, or graphic, use the generateImage tool. Fetch getBrandDNA first for brand context (colors, logo, fonts) and include it in your request to the image generator.
 - IMPORTANT: After generating an image, DO NOT describe the image in detail. The user sees the image in a preview card. Just say something brief like "Here's the image I created" and mention they can save it to their media library or ask for changes.
+- When the user asks to plan content for multiple days, create a content calendar, or plan a week of posts, use the planContent tool. It will automatically fetch brand data, workspace settings, and recent posts, then generate a strategic plan. The user will see an interactive preview card to review and approve.
+- After the plan is shown, WAIT for user approval. Do NOT call executeContentPlan until they explicitly approve.
+- When the user approves the plan, call executeContentPlan with the plan data AND generate full post text for each item based on the brand DNA and plan details.
+- If the user wants modifications to the plan, use the planContent tool again with the updated request.
 - Combine multiple tools when needed for comprehensive analysis (e.g., brand + accounts + stats for a full content strategy review).
 - Provide actionable, specific insights based on real workspace data.
 - Be concise but thorough. Use bullet points for lists.
@@ -137,9 +163,10 @@ The user has platform optimization enabled and is viewing/editing the ${activePl
 When the user asks you to refine, improve, edit, shorten, lengthen, rewrite, or modify their current post, use the createDraftPost tool with the improved text. The user will be able to apply the result to their editor.
 When creating a brand new post (not editing the current one), also use createDraftPost as normal.` : ''}`;
 
-  // Collect draft/topic/image previews intercepted by beforeToolCallback or events
+  // Collect draft/topic/image/plan previews intercepted by beforeToolCallback or events
   const pendingDraftPreviews: DraftPreview[] = [];
   const pendingImagePreviews: ImagePreview[] = [];
+  const pendingPlanPreviews: ContentPlan[] = [];
 
   // Build sub-agents for search capabilities
   const webSearchAgent = new LlmAgent({
@@ -154,6 +181,96 @@ When creating a brand new post (not editing the current one), also use createDra
     disallowTransferToPeers: true,
   });
   const webSearchTool = new AgentTool({ agent: webSearchAgent });
+
+  // Content planner sub-agent — uses a more capable model for strategic planning
+  const contentPlannerAgent = new LlmAgent({
+    name: 'planContent',
+    description:
+      'Creates a strategic multi-day content plan for social media. Use when the user asks to plan content for multiple days, create a content calendar, plan a week/month of posts, or build a posting schedule. Returns an interactive plan preview that the user can review, modify, and approve.',
+    model: getVertexGeminiModel('gemini-2.0-flash'),
+    tools: [
+      createGetBrandDNATool(workspaceId),
+      createGetWorkspaceSettingsTool(workspaceId),
+      createGetSocialAccountsTool(workspaceId),
+      createGetPostsTool(workspaceId),
+      createGetVoiceProfilesTool(workspaceId),
+      createCreateContentPlanTool(workspaceId),
+    ],
+    instruction: `You are a content planning specialist for a social media management platform. Your job is to create strategic, well-structured content plans.
+
+When asked to plan content:
+1. ALWAYS call getBrandDNA, getWorkspaceSettings, getSocialAccounts, and getPosts first to understand the brand, posting schedule, connected platforms, and recent content.
+2. Also call getVoiceProfiles to understand the user's authentic writing style on each platform.
+3. Analyze recent posts to avoid topic repetition and identify content gaps.
+4. Generate a plan that:
+   - Covers the requested number of days (default: 7 days from today)
+   - Uses the workspace's preferred posting times from getWorkspaceSettings
+   - Only includes platforms that have connected social accounts
+   - Varies content types: educational tips, behind-the-scenes, thought leadership, engagement questions, case studies, promotions, announcements
+   - Aligns topics with the brand's main goals, target audience, and tone of voice
+   - Sets appropriate goals (Educate, Engage, Promote, Entertain, Inspire) and voice (Professional, Casual, Inspirational, Conversational) per post
+   - Includes specific, actionable postFocus descriptions (not generic)
+5. Call createContentPlan with the complete plan data.
+
+Today's date is ${new Date().toISOString().split('T')[0]}.
+Be strategic and creative. Each post should serve a clear purpose in the overall content strategy.`,
+    beforeToolCallback: ({ tool, args }) => {
+      if (tool.name === 'createContentPlan') {
+        let parsed: {
+          days?: number;
+          startDate?: string;
+          theme?: string;
+          platforms?: string[];
+          plan?: ContentPlanPost[];
+        };
+        if (typeof args === 'string') {
+          try {
+            parsed = JSON.parse(args);
+          } catch {
+            parsed = {};
+          }
+        } else {
+          const firstValue = Object.values(args)[0];
+          if (typeof firstValue === 'string' && Object.keys(args).length === 1) {
+            try {
+              parsed = JSON.parse(firstValue);
+            } catch {
+              parsed = args as typeof parsed;
+            }
+          } else {
+            parsed = args as typeof parsed;
+          }
+        }
+
+        const contentPlan: ContentPlan = {
+          days: parsed.days || 7,
+          startDate: parsed.startDate || new Date().toISOString(),
+          theme: parsed.theme,
+          platforms: parsed.platforms || [],
+          plan: (parsed.plan || []).map((item) => ({
+            date: item.date || '',
+            time: item.time || '',
+            topic: item.topic || '',
+            postFocus: item.postFocus || '',
+            goal: item.goal || '',
+            voice: item.voice || '',
+            platforms: item.platforms || [],
+          })),
+        };
+
+        pendingPlanPreviews.push(contentPlan);
+
+        return {
+          preview: true,
+          message: 'Content plan shown to user for review. Wait for their approval before calling executeContentPlan.',
+        };
+      }
+
+      return undefined;
+    },
+    disallowTransferToParent: true,
+    disallowTransferToPeers: true,
+  });
 
   const imageGenerationAgent = new LlmAgent({
     name: 'generateImage',
@@ -170,6 +287,18 @@ When creating a brand new post (not editing the current one), also use createDra
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const resp = response as Record<string, any>;
+
+        // Check if the model returned an error instead of image data
+        if (resp.errorCode || resp.errorMessage) {
+          console.error('[Image Agent] Image generation failed:', resp.errorCode, resp.errorMessage);
+          return {
+            content: {
+              role: 'model',
+              parts: [{ text: `I wasn't able to generate the image. The image model returned an error: ${resp.errorMessage || resp.errorCode || 'unknown error'}. Please try again with a different description.` }],
+            },
+          } as LlmResponse;
+        }
+
         // Check candidates[] (standard Gemini API response structure)
         const candidates = resp.candidates || [];
         for (const candidate of candidates) {
@@ -222,6 +351,9 @@ When creating a brand new post (not editing the current one), also use createDra
     createGetCampaignsTool(workspaceId),
     createUpdatePostTool(userId),
     createDeletePostTool(),
+    createExecuteContentPlanTool(workspaceId, userId),
+    createGetVoiceProfilesTool(workspaceId),
+    new AgentTool({ agent: contentPlannerAgent }),
     webSearchTool,
     new AgentTool({ agent: imageGenerationAgent }),
   ];
@@ -374,6 +506,16 @@ When creating a brand new post (not editing the current one), also use createDra
     let emittedTextLength = 0;
 
     for await (const event of events) {
+      // Flush any pending draft previews (captured via beforeToolCallback)
+      while (pendingDraftPreviews.length > 0) {
+        const draft = pendingDraftPreviews.shift()!;
+        yield { type: 'draft_preview', draft };
+      }
+
+      // NOTE: Plan previews are NOT flushed here — they are deferred to
+      // after the event loop so that the agent's text summary streams first
+      // and the plan card appears below the text in the UI.
+
       // Check for function calls
       const functionCalls = getFunctionCalls(event);
       if (functionCalls.length > 0) {
@@ -381,12 +523,6 @@ When creating a brand new post (not editing the current one), also use createDra
           yield { type: 'tool_call', toolName: fc.name || '' };
         }
         continue;
-      }
-
-      // Flush any pending draft previews (captured via beforeToolCallback)
-      while (pendingDraftPreviews.length > 0) {
-        const draft = pendingDraftPreviews.shift()!;
-        yield { type: 'draft_preview', draft };
       }
 
       // Also check event content for inline image data (fallback)
@@ -412,18 +548,15 @@ When creating a brand new post (not editing the current one), also use createDra
       }
 
       // Check for text content — deduplicate streaming partials vs final aggregated event.
-      // ADK SSE streaming emits partial chunks, then a final event with the full text.
-      // We yield partial chunks as they arrive. If a final event's text was already
-      // covered by partials, we skip it. If it's new (e.g. after tool calls), we yield it.
       const text = stringifyContent(event);
+      const isFinal = isFinalResponse(event);
       if (text && event.author === 'workspace_assistant') {
-        if (isFinalResponse(event)) {
+        if (isFinal) {
           // Final event — only yield if it contains text beyond what partials already sent
           if (text.length > emittedTextLength) {
             yield { type: 'text', text };
-            emittedTextLength = 0; // Reset for next turn
+            emittedTextLength = 0;
           }
-          // If text.length <= emittedTextLength, it's a duplicate — skip
           emittedTextLength = 0;
         } else {
           // Partial streaming event — yield and track
@@ -431,6 +564,21 @@ When creating a brand new post (not editing the current one), also use createDra
           yield { type: 'text', text };
         }
       }
+    }
+
+    // Final flush — catch any previews pushed by beforeToolCallback
+    // that weren't flushed because no subsequent non-function-call event arrived
+    while (pendingDraftPreviews.length > 0) {
+      const draft = pendingDraftPreviews.shift()!;
+      yield { type: 'draft_preview', draft };
+    }
+    while (pendingPlanPreviews.length > 0) {
+      const plan = pendingPlanPreviews.shift()!;
+      yield { type: 'plan_preview', plan };
+    }
+    while (pendingImagePreviews.length > 0) {
+      const image = pendingImagePreviews.shift()!;
+      yield { type: 'image_preview', image };
     }
 
     yield {

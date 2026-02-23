@@ -22,7 +22,7 @@ interface ChartDataPoint {
 }
 
 export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30 }: CampaignsPostsChartProps) {
-  const t = useTranslations('dashboard.postsByPlatform')
+  const t = useTranslations('analytics.postsByPlatform')
   const locale = useLocale()
   const { theme } = useTheme()
   const isLightMode = theme === 'light'

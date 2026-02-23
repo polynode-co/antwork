@@ -119,8 +119,30 @@ export async function GET(request: NextRequest) {
     // Save Threads account to database
     await saveThreadsAccount(userId, workspaceId, profileResponse, tokenResponse, appScopedUserId);
 
+    // Schedule voice profile generation (non-blocking)
+    try {
+      const { CloudTasksService } = await import('@/services/cloud-tasks-service');
+      const thDb = getAdminDb();
+      const thAccounts = await thDb.collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('platform', '==', 'threads')
+        .where('isActive', '==', true)
+        .limit(1)
+        .get();
+      if (!thAccounts.empty) {
+        await CloudTasksService.scheduleVoiceProfileGeneration({
+          workspaceId,
+          socialAccountId: thAccounts.docs[0].id,
+          platform: 'threads',
+          userId,
+        });
+      }
+    } catch (voiceErr) {
+      console.error('[Threads Callback] Voice profile scheduling failed (non-blocking):', voiceErr);
+    }
+
     // Redirect based on onboarding flag
-    const redirectPath = stateData.onboarding 
+    const redirectPath = stateData.onboarding
       ? `/onboarding?success=threads_connected`
       : `/workspace/${workspaceId}/socials?success=threads_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);

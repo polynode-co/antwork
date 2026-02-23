@@ -99,7 +99,7 @@ export function BrandIdentityStep({
   disableAutosave = false,
 }: BrandIdentityStepProps) {
   const { currentWorkspace, refreshData } = useWorkspace()
-  const t = useTranslations('dashboard.brandDna.forms.brandIdentity')
+  const t = useTranslations('analytics.brandDna.forms.brandIdentity')
   
   const [logoUrl, setLogoUrl] = useState<string | undefined>(brandDna.brandIdentity?.branding?.logo)
   const [logoPreview, setLogoPreview] = useState<string | null>(brandDna.brandIdentity?.branding?.logo || null)

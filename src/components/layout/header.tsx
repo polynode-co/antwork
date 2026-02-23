@@ -180,7 +180,7 @@ function MobileMenu({
                 <div className="w-7 h-7 rounded-md bg-palette-cream/[0.06] flex items-center justify-center flex-shrink-0">
                   <Sparkles className="w-3.5 h-3.5 text-palette-cream/50" />
                 </div>
-                <span className="text-sm font-medium text-palette-cream">{t('dashboard')}</span>
+                <span className="text-sm font-medium text-palette-cream">{t('home')}</span>
               </Link>
             )}
           </div>
@@ -405,7 +405,7 @@ export function Header({
                   "hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream"
                 )}
               >
-                {t('dashboard')}
+                {t('home')}
               </Link>
             )}
             {user ? (

@@ -19,7 +19,7 @@ function generateTitle(content: string): string {
 }
 
 function toConversationMessages(messages: Message[]): AgentConversationMessage[] {
-  return messages.map(({ role, content, toolCalls, draftPost, imagePreview, attachments }) => {
+  return messages.map(({ role, content, toolCalls, draftPost, imagePreview, contentPlan, attachments }) => {
     const msg: AgentConversationMessage = { role, content }
     if (toolCalls?.length) msg.toolCalls = toolCalls
     // JSON round-trip strips undefined values which Firestore rejects
@@ -32,6 +32,7 @@ function toConversationMessages(messages: Message[]): AgentConversationMessage[]
         savedUrl: imagePreview.savedUrl,
       }))
     }
+    if (contentPlan) msg.contentPlan = JSON.parse(JSON.stringify(contentPlan))
     if (attachments?.length) msg.attachments = attachments
     return msg
   })
@@ -50,6 +51,7 @@ function fromConversationMessages(messages: AgentConversationMessage[]): Message
       status: msg.imagePreview.status as 'preview' | 'saving' | 'saved',
       savedUrl: msg.imagePreview.savedUrl,
     } : undefined,
+    contentPlan: msg.contentPlan,
     attachments: msg.attachments,
   }))
 }

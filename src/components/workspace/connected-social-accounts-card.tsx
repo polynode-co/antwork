@@ -73,7 +73,7 @@ export function ConnectedSocialAccountsCard({
   workspaceId,
   socialAccounts,
 }: ConnectedSocialAccountsCardProps) {
-  const t = useTranslations('dashboard.connectedAccounts');
+  const t = useTranslations('analytics.connectedAccounts');
 
   // Filter accounts for this workspace and group by platform
   const groupedAccounts = useMemo(() => {

@@ -332,8 +332,28 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
+    // Schedule voice profile generation for all connected Instagram accounts (non-blocking)
+    try {
+      const { CloudTasksService } = await import('@/services/cloud-tasks-service');
+      const igAccounts = await adminDb.collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('platform', '==', 'instagram')
+        .where('isActive', '==', true)
+        .get();
+      for (const doc of igAccounts.docs) {
+        await CloudTasksService.scheduleVoiceProfileGeneration({
+          workspaceId,
+          socialAccountId: doc.id,
+          platform: 'instagram',
+          userId,
+        });
+      }
+    } catch (voiceErr) {
+      console.error('[Instagram Callback] Voice profile scheduling failed (non-blocking):', voiceErr);
+    }
+
     // Redirect based on onboarding flag
-    const redirectPath = stateData.onboarding 
+    const redirectPath = stateData.onboarding
       ? `/onboarding?success=instagram_connected`
       : `/workspace/${workspaceId}/socials?success=instagram_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);

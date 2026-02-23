@@ -108,7 +108,7 @@ export function ToneOfVoiceStep({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isLast: _isLast = false
 }: Omit<ContentGuidelinesStepProps, 'step'>) {
-  const t = useTranslations('dashboard.brandDna.forms.contentGuidelines')
+  const t = useTranslations('analytics.brandDna.forms.contentGuidelines')
   const tSetup = useTranslations('brandSetup.contentSteps.tone')
 
   // Initialize with suggestions if available and data is empty (only once)
@@ -235,7 +235,7 @@ export function ContentGuidelinesStep({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isLast: _isLast = false
 }: Omit<ContentGuidelinesStepProps, 'step'>) {
-  const t = useTranslations('dashboard.brandDna.forms.contentGuidelines')
+  const t = useTranslations('analytics.brandDna.forms.contentGuidelines')
   const tSetup = useTranslations('brandSetup.contentSteps.guidelines')
 
   // Initialize with suggestions if available and data is empty

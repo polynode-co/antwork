@@ -360,6 +360,27 @@ export async function GET(request: NextRequest) {
         // Clean up session data
         await adminDb.collection('oauth_sessions').doc(sessionId).delete();
 
+        // Schedule voice profile generation (non-blocking)
+        try {
+          const { CloudTasksService } = await import('@/services/cloud-tasks-service');
+          const liAccounts = await adminDb.collection('social_accounts')
+            .where('workspaceId', '==', workspaceId)
+            .where('platform', '==', 'linkedin')
+            .where('isActive', '==', true)
+            .limit(1)
+            .get();
+          if (!liAccounts.empty) {
+            await CloudTasksService.scheduleVoiceProfileGeneration({
+              workspaceId,
+              socialAccountId: liAccounts.docs[0].id,
+              platform: 'linkedin',
+              userId,
+            });
+          }
+        } catch (voiceErr) {
+          console.error('[LinkedIn Callback] Voice profile scheduling failed (non-blocking):', voiceErr);
+        }
+
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/onboarding?success=linkedin_connected`);
       } catch (autoConnectError) {

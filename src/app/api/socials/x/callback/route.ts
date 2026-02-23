@@ -187,8 +187,21 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
 
+    // Schedule voice profile generation (non-blocking)
+    try {
+      const { CloudTasksService } = await import('@/services/cloud-tasks-service');
+      await CloudTasksService.scheduleVoiceProfileGeneration({
+        workspaceId,
+        socialAccountId: accountId,
+        platform: 'x',
+        userId,
+      });
+    } catch (voiceErr) {
+      console.error('[X Callback] Voice profile scheduling failed (non-blocking):', voiceErr);
+    }
+
     // Redirect based on onboarding flag
-    const redirectPath = stateData.onboarding 
+    const redirectPath = stateData.onboarding
       ? `/onboarding?success=x_connected`
       : `/workspace/${workspaceId}/socials?success=x_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`)

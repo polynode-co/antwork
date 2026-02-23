@@ -29,8 +29,8 @@ export interface ContentGuidelinesFormProps {
 }
 
 export function ContentGuidelinesForm({ data, onChange, showCampaignFields = false }: ContentGuidelinesFormProps) {
-  const t = useTranslations('dashboard.brandDna.forms.contentGuidelines')
-  const tGoals = useTranslations('dashboard.brandDna.forms.brandIdentity.goals')
+  const t = useTranslations('analytics.brandDna.forms.contentGuidelines')
+  const tGoals = useTranslations('analytics.brandDna.forms.brandIdentity.goals')
 
   // Ensure arrays are always defined
   const safeData = {

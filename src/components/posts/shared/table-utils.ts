@@ -1,4 +1,4 @@
-import { ScheduledPost, SocialAccount } from '@/types/database'
+import { ScheduledPost, SocialAccount, PostMetrics } from '@/types/database'
 import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor'
 
 // Helper function to detect if a media URL is a video
@@ -347,6 +347,38 @@ export const getPostOverallStatus = (
   }
   
   return 'scheduled'
+}
+
+// Aggregate metrics across all platforms for a post
+export const getAggregatedMetrics = (post: ScheduledPost): PostMetrics | null => {
+  if (!post.platformMetrics) return null
+
+  const platforms = Object.values(post.platformMetrics).filter(Boolean)
+  if (platforms.length === 0) return null
+
+  const aggregated: PostMetrics = { likes: 0, comments: 0, shares: 0, impressions: 0 }
+  for (const pm of platforms) {
+    if (!pm?.metrics) continue
+    aggregated.likes += pm.metrics.likes ?? 0
+    aggregated.comments += pm.metrics.comments ?? 0
+    aggregated.shares += pm.metrics.shares ?? 0
+    aggregated.impressions += pm.metrics.impressions ?? 0
+  }
+
+  return aggregated
+}
+
+// Format a metric number for display (e.g., 1200 → "1.2K", 1500000 → "1.5M")
+export const formatMetricNumber = (n: number): string => {
+  if (n >= 1_000_000) {
+    const val = n / 1_000_000
+    return val % 1 === 0 ? `${val}M` : `${val.toFixed(1)}M`
+  }
+  if (n >= 1_000) {
+    const val = n / 1_000
+    return val % 1 === 0 ? `${val}K` : `${val.toFixed(1)}K`
+  }
+  return String(n)
 }
 
 // Type for expanded post rows

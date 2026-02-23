@@ -9,6 +9,7 @@ import {
   getWorkspaceCampaigns,
   updatePostInWorkspace,
   deletePostFromWorkspace,
+  getWorkspaceVoiceProfiles,
 } from '@/services/admin-service';
 import type { BilingualString, BilingualStringArray } from '@/types/database';
 
@@ -294,6 +295,104 @@ export function createUpdatePostTool(userId: string) {
   });
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function createCreateContentPlanTool(workspaceId: string) {
+  return new FunctionTool({
+    name: 'createContentPlan',
+    description:
+      'Creates a content plan for multiple days. Use this when the user asks to plan content, create a content calendar, or plan a week/month of posts. Pass a JSON object with: days (number of days to plan), startDate (ISO date string), theme (optional string describing the overall theme), platforms (array of platform names), plan (array of plan items, each with: date (ISO date string), time (HH:mm string), topic (string), postFocus (string describing the post angle), goal (string e.g. "Educate", "Engage", "Promote"), voice (string e.g. "Professional", "Casual", "Inspirational"), platforms (array of platform names for this specific post)).',
+    execute: async () => {
+      // No-op fallback — intercepted by beforeToolCallback
+      return {
+        preview: true,
+        message: 'Content plan shown to user for review. Wait for their approval before executing.',
+      };
+    },
+  });
+}
+
+export function createExecuteContentPlanTool(
+  workspaceId: string,
+  userId: string
+) {
+  return new FunctionTool({
+    name: 'executeContentPlan',
+    description:
+      'Executes an approved content plan by creating draft posts for each plan item. Use this ONLY after the user has approved the plan from createContentPlan. Pass a JSON object with: plan (array of plan items, each with: date (ISO date string), time (HH:mm string), topic (string), postFocus (string), goal (string), voice (string), platforms (array of platform names), text (required string — the full post text you generated for this item)).',
+    execute: async (input: string) => {
+      let parsed: {
+        plan?: Array<{
+          date?: string;
+          time?: string;
+          topic?: string;
+          postFocus?: string;
+          goal?: string;
+          voice?: string;
+          platforms?: string[];
+          text?: string;
+        }>;
+      };
+      try {
+        parsed = typeof input === 'string' ? JSON.parse(input) : input;
+      } catch {
+        return { error: 'Invalid input. Expected a JSON object with a "plan" array.' };
+      }
+
+      const planItems = parsed.plan || [];
+      if (planItems.length === 0) {
+        return { error: 'Plan array is empty. Nothing to execute.' };
+      }
+
+      const postIds: string[] = [];
+      const errors: string[] = [];
+
+      for (const item of planItems) {
+        const text = item.text?.trim();
+        if (!text) {
+          errors.push(`Skipped item "${item.topic || 'untitled'}" — no text provided.`);
+          continue;
+        }
+
+        // Build scheduledFor from date + time
+        let scheduledFor: Date | undefined;
+        if (item.date) {
+          const d = new Date(item.date);
+          if (item.time) {
+            const [hours, minutes] = item.time.split(':').map(Number);
+            d.setHours(hours || 0, minutes || 0, 0, 0);
+          }
+          scheduledFor = d;
+        }
+
+        try {
+          const result = await createDraftPost({
+            workspaceId,
+            ownerId: userId,
+            text,
+            platforms: item.platforms,
+            goal: item.goal,
+            voice: item.voice,
+            postFocus: item.postFocus,
+            topicTitle: item.topic,
+            scheduledFor,
+          });
+          postIds.push(result.postId);
+        } catch (err) {
+          console.error(`[executeContentPlan] Failed to create post for "${item.topic}":`, err);
+          errors.push(`Failed to create post for "${item.topic || 'untitled'}".`);
+        }
+      }
+
+      return {
+        success: true,
+        created: postIds.length,
+        postIds,
+        ...(errors.length > 0 ? { errors } : {}),
+      };
+    },
+  });
+}
+
 export function createDeletePostTool() {
   return new FunctionTool({
     name: 'deletePost',
@@ -319,6 +418,35 @@ export function createDeletePostTool() {
         postId,
         message: 'Post deleted successfully.',
       };
+    },
+  });
+}
+
+export function createGetVoiceProfilesTool(workspaceId: string) {
+  return new FunctionTool({
+    name: 'getVoiceProfiles',
+    description:
+      'Retrieves per-platform voice profiles that describe how the user actually writes on each social platform. Returns writing style analysis including tone descriptors, vocabulary level, emoji usage, hashtag patterns, example phrases, and unique mannerisms. Use this alongside getBrandDNA when creating posts to match the user\'s authentic voice on each platform.',
+    execute: async () => {
+      try {
+        const profiles = await getWorkspaceVoiceProfiles(workspaceId);
+        if (profiles.length === 0) {
+          return { profiles: [], message: 'No voice profiles available yet. Posts will be created using brand DNA guidelines.' };
+        }
+
+        return {
+          profiles: profiles.map((p) => ({
+            platform: p.platform,
+            accountName: p.accountName,
+            accountHandle: p.accountHandle,
+            postCount: p.postCount,
+            analysis: p.analysis,
+          })),
+        };
+      } catch (error) {
+        console.error('[getVoiceProfiles] Error:', error);
+        return { error: 'Failed to retrieve voice profiles. Please try again.' };
+      }
     },
   });
 }
