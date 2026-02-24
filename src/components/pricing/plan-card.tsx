@@ -170,7 +170,7 @@ export function PlanCard({
             <Button
               onClick={buttonOnClick}
               disabled={disabled || isLoading}
-              className={`w-full ${buttonBg} mt-auto ${disabled || isLoading ? 'disabled:opacity-50' : ''}`}
+              className={`w-full ${buttonBg} mt-auto text-sm ${disabled || isLoading ? 'disabled:opacity-50' : ''}`}
             >
               {isLoading ? tButtons('loading') : buttonText}
             </Button>
@@ -220,7 +220,7 @@ export function PlanCard({
             <Button
               onClick={buttonOnClick}
               disabled={disabled}
-              className={`w-full ${buttonBg}`}
+              className={`w-full ${buttonBg} text-sm`}
             >
               {buttonText}
             </Button>
