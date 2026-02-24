@@ -11,12 +11,12 @@ const LINKEDIN_HEADERS = {
  * Fetch engagement metrics for a published LinkedIn post.
  *
  * For personal accounts:
- *   - socialMetadata API (w_member_social) → reactions + comments
- *   - memberCreatorPostAnalytics API (r_member_postAnalytics) → impressions, reshares
+ *   - memberCreatorPostAnalytics API (r_member_postAnalytics)
+ *     → REACTION, COMMENT, IMPRESSION, RESHARE
  *
  * For organization accounts:
- *   - socialMetadata API (r_organization_social) → reactions + comments
- *   - organizationalEntityShareStatistics (r_organization_social) → impressions, clicks
+ *   - organizationalEntityShareStatistics (r_organization_social)
+ *     → impressions, clicks, shares, likes, comments
  */
 export async function fetchLinkedInMetrics(
   account: SocialAccount,
@@ -40,106 +40,21 @@ export async function fetchLinkedInMetrics(
     ...LINKEDIN_HEADERS,
   };
 
-  // 1. Get reactions + comments via socialMetadata API
-  //    Works with w_member_social (personal) or r_organization_social (org)
-  let likes = 0;
-  let comments = 0;
-
-  try {
-    const metadataUrl = `https://api.linkedin.com/rest/socialMetadata/${encodeURIComponent(platformPostId)}`;
-    const metadataResponse = await fetch(metadataUrl, { method: 'GET', headers });
-
-    if (!metadataResponse.ok) {
-      // Retry with refreshed token on 401
-      if (metadataResponse.status === 401 && account.refreshToken) {
-        const newToken = await refreshLinkedInToken(account);
-        headers['Authorization'] = `Bearer ${newToken}`;
-        const retryResponse = await fetch(metadataUrl, { method: 'GET', headers });
-        if (retryResponse.ok) {
-          const data = parseSocialMetadata(await retryResponse.json());
-          likes = data.likes;
-          comments = data.comments;
-        }
-      } else {
-        const errorText = await metadataResponse.text();
-        console.warn(`LinkedIn socialMetadata error (${metadataResponse.status}): ${errorText}`);
-      }
-    } else {
-      const data = parseSocialMetadata(await metadataResponse.json());
-      likes = data.likes;
-      comments = data.comments;
-    }
-  } catch (error) {
-    console.warn(`LinkedIn socialMetadata failed for post ${platformPostId}:`, error);
-  }
-
-  // 2. Get impressions, reshares via analytics endpoints
-  let impressions = 0;
-  let shares = 0;
-  let clicks = 0;
-
   if (account.accountType === 'organization') {
-    // Org: use organizationalEntityShareStatistics (r_organization_social)
-    try {
-      const stats = await fetchOrgShareStatistics(account, platformPostId, headers);
-      if (stats) {
-        impressions = stats.impressions;
-        clicks = stats.clicks;
-        shares = stats.shares;
-      }
-    } catch (error) {
-      console.warn(`LinkedIn org share statistics not available for post ${platformPostId}:`, error);
-    }
-  } else {
-    // Personal: use memberCreatorPostAnalytics (r_member_postAnalytics)
-    try {
-      const stats = await fetchMemberPostAnalytics(platformPostId, headers);
-      impressions = stats.impressions;
-      shares = stats.shares;
-    } catch (error) {
-      console.warn(`LinkedIn member post analytics not available for post ${platformPostId}:`, error);
-    }
+    return fetchOrgMetrics(account, platformPostId, headers);
   }
 
-  return {
-    likes,
-    comments,
-    shares,
-    impressions,
-    clicks: clicks || 0,
-  };
+  return fetchMemberMetrics(platformPostId, headers);
 }
 
 /**
- * Parse socialMetadata response into likes + comments counts.
- */
-function parseSocialMetadata(data: {
-  reactionSummaries?: Record<string, { count?: number }>;
-  commentSummary?: { count?: number; topLevelCount?: number };
-}): { likes: number; comments: number } {
-  // Sum all reaction types (LIKE, PRAISE, EMPATHY, INTEREST, etc.)
-  let likes = 0;
-  if (data.reactionSummaries) {
-    for (const reaction of Object.values(data.reactionSummaries)) {
-      likes += reaction.count ?? 0;
-    }
-  }
-
-  return {
-    likes,
-    comments: data.commentSummary?.topLevelCount ?? data.commentSummary?.count ?? 0,
-  };
-}
-
-/**
- * Fetch post analytics for personal accounts using memberCreatorPostAnalytics.
+ * Fetch metrics for personal accounts using memberCreatorPostAnalytics.
  * Requires r_member_postAnalytics scope.
- * Makes parallel requests for IMPRESSION and RESHARE metrics.
  */
-async function fetchMemberPostAnalytics(
+async function fetchMemberMetrics(
   platformPostId: string,
   headers: Record<string, string>
-): Promise<{ impressions: number; shares: number }> {
+): Promise<PostMetrics> {
   // Determine entity parameter format based on URN type
   const entityParam = platformPostId.includes('ugcPost')
     ? `(ugc:${encodeURIComponent(platformPostId)})`
@@ -147,46 +62,55 @@ async function fetchMemberPostAnalytics(
 
   const baseUrl = `https://api.linkedin.com/rest/memberCreatorPostAnalytics?q=entity&entity=${entityParam}&aggregation=TOTAL`;
 
-  const [impressionResponse, reshareResponse] = await Promise.all([
+  // Fetch all metric types in parallel
+  const [reactionRes, commentRes, impressionRes, reshareRes] = await Promise.all([
+    fetch(`${baseUrl}&queryType=REACTION`, { method: 'GET', headers }),
+    fetch(`${baseUrl}&queryType=COMMENT`, { method: 'GET', headers }),
     fetch(`${baseUrl}&queryType=IMPRESSION`, { method: 'GET', headers }),
     fetch(`${baseUrl}&queryType=RESHARE`, { method: 'GET', headers }),
   ]);
 
-  let impressions = 0;
-  let shares = 0;
+  const parseCount = async (res: Response): Promise<number> => {
+    if (!res.ok) return 0;
+    const data = await res.json() as { elements?: Array<{ count?: number }> };
+    return data.elements?.[0]?.count ?? 0;
+  };
 
-  if (impressionResponse.ok) {
-    const data = await impressionResponse.json() as {
-      elements?: Array<{ count?: number }>;
-    };
-    impressions = data.elements?.[0]?.count ?? 0;
-  }
+  const [likes, comments, impressions, shares] = await Promise.all([
+    parseCount(reactionRes),
+    parseCount(commentRes),
+    parseCount(impressionRes),
+    parseCount(reshareRes),
+  ]);
 
-  if (reshareResponse.ok) {
-    const data = await reshareResponse.json() as {
-      elements?: Array<{ count?: number }>;
-    };
-    shares = data.elements?.[0]?.count ?? 0;
-  }
-
-  return { impressions, shares };
+  return {
+    likes,
+    comments,
+    shares,
+    impressions,
+    clicks: 0,
+  };
 }
 
 /**
- * Fetch share statistics for organization accounts.
+ * Fetch metrics for organization accounts using organizationalEntityShareStatistics.
  * Requires r_organization_social scope.
  */
-async function fetchOrgShareStatistics(
+async function fetchOrgMetrics(
   account: SocialAccount,
   platformPostId: string,
   headers: Record<string, string>
-): Promise<{ impressions: number; clicks: number; shares: number } | null> {
+): Promise<PostMetrics> {
   const encodedUrn = encodeURIComponent(platformPostId);
   const orgUrn = encodeURIComponent(`urn:li:organization:${account.accountId}`);
   const statsUrl = `https://api.linkedin.com/v2/organizationalEntityShareStatistics?q=organizationalEntity&organizationalEntity=${orgUrn}&shares[0]=${encodedUrn}`;
 
   const statsResponse = await fetch(statsUrl, { method: 'GET', headers });
-  if (!statsResponse.ok) return null;
+
+  if (!statsResponse.ok) {
+    const errorText = await statsResponse.text();
+    throw new Error(`LinkedIn org stats API error (${statsResponse.status}): ${errorText}`);
+  }
 
   const statsData = await statsResponse.json() as {
     elements?: Array<{
@@ -194,16 +118,19 @@ async function fetchOrgShareStatistics(
         impressionCount?: number;
         clickCount?: number;
         shareCount?: number;
+        likeCount?: number;
+        commentCount?: number;
       };
     }>;
   };
 
   const stats = statsData.elements?.[0]?.totalShareStatistics;
-  if (!stats) return null;
 
   return {
-    impressions: stats.impressionCount ?? 0,
-    clicks: stats.clickCount ?? 0,
-    shares: stats.shareCount ?? 0,
+    likes: stats?.likeCount ?? 0,
+    comments: stats?.commentCount ?? 0,
+    shares: stats?.shareCount ?? 0,
+    impressions: stats?.impressionCount ?? 0,
+    clicks: stats?.clickCount ?? 0,
   };
 }

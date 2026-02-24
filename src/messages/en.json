@@ -3934,6 +3934,33 @@
       "title": "Connect Accounts",
       "description": "Click on a platform to connect your account"
     },
+    "platforms": {
+      "linkedin": {
+        "description": "Connect your LinkedIn personal profile or company page"
+      },
+      "x": {
+        "description": "Connect your X (Twitter) account"
+      },
+      "facebook": {
+        "description": "Connect your Facebook business page"
+      },
+      "threads": {
+        "description": "Connect your Threads account"
+      },
+      "youtube": {
+        "description": "Connect your YouTube channel for video uploads"
+      },
+      "instagram": {
+        "description": "Connect your Instagram account"
+      },
+      "tiktok": {
+        "description": "Connect your TikTok account to post videos"
+      },
+      "pinterest": {
+        "description": "Connect your Pinterest account to create pins"
+      },
+      "accountLimitReached": "Account limit reached. Upgrade your plan to connect more accounts."
+    },
     "connectedAccounts": {
       "title": "Connected Accounts",
       "summary": "{count} account connected",
