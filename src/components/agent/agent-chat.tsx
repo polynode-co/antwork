@@ -1568,6 +1568,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       searchWeb: { label: t('searchingWeb'), icon: Search },
       searchBrandKnowledge: { label: t('searchingBrandKnowledge'), icon: Globe },
       generateImage: { label: t('generatingImage'), icon: ImagePlus },
+      getVoiceProfiles: { label: t('fetchingBrandDNA'), icon: Palette },
     }
     return map[toolName] || { label: t('thinking'), icon: Globe }
   }

@@ -22,6 +22,7 @@ import {
   createCreateContentPlanTool,
   createExecuteContentPlanTool,
   createGetVoiceProfilesTool,
+  executeContentPlanDirect,
 } from './tools';
 import { VertexAiSearchTool } from '../campaign-plan/vertex-search-tool';
 
@@ -147,7 +148,11 @@ Guidelines:
 - IMPORTANT: After generating an image, DO NOT describe the image in detail. The user sees the image in a preview card. Just say something brief like "Here's the image I created" and mention they can save it to their media library or ask for changes.
 - When the user asks to plan content for multiple days, create a content calendar, or plan a week of posts, use the planContent tool. It will automatically fetch brand data, workspace settings, and recent posts, then generate a strategic plan. The user will see an interactive preview card to review and approve.
 - After the plan is shown, WAIT for user approval. Do NOT call executeContentPlan until they explicitly approve.
-- When the user approves the plan, call executeContentPlan with the plan data AND generate full post text for each item based on the brand DNA and plan details.
+- CRITICAL PLAN EXECUTION STEPS: When the user approves a content plan, you MUST follow these steps IN ORDER:
+  1. Call getBrandDNA and getVoiceProfiles to get brand context (if not already in context).
+  2. Write the full post text for EACH plan item yourself — creative, on-brand, platform-appropriate content.
+  3. Call executeContentPlan ONCE with the complete plan array where EVERY item includes a "text" field containing the post you wrote. Items without "text" will be rejected.
+  4. After executeContentPlan returns, ALWAYS write a text summary confirming what was created — list each post with its date, topic, and platform. NEVER end your turn silently after a tool call.
 - If the user wants modifications to the plan, use the planContent tool again with the updated request.
 - Combine multiple tools when needed for comprehensive analysis (e.g., brand + accounts + stats for a full content strategy review).
 - Provide actionable, specific insights based on real workspace data.
@@ -187,7 +192,7 @@ When creating a brand new post (not editing the current one), also use createDra
     name: 'planContent',
     description:
       'Creates a strategic multi-day content plan for social media. Use when the user asks to plan content for multiple days, create a content calendar, plan a week/month of posts, or build a posting schedule. Returns an interactive plan preview that the user can review, modify, and approve.',
-    model: getVertexGeminiModel('gemini-2.0-flash'),
+    model: getVertexGeminiModel('gemini-2.5-flash'),
     tools: [
       createGetBrandDNATool(workspaceId),
       createGetWorkspaceSettingsTool(workspaceId),
@@ -504,6 +509,9 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
 
     // Track text already emitted to deduplicate partial vs final events
     let emittedTextLength = 0;
+    // Track tool calls and whether the model produced any text
+    let toolCallCount = 0;
+    let textWasEmitted = false;
 
     for await (const event of events) {
       // Flush any pending draft previews (captured via beforeToolCallback)
@@ -520,7 +528,9 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
       const functionCalls = getFunctionCalls(event);
       if (functionCalls.length > 0) {
         for (const fc of functionCalls) {
+          console.log('[Agent] Tool call:', fc.name, 'author:', event.author);
           yield { type: 'tool_call', toolName: fc.name || '' };
+          toolCallCount++;
         }
         continue;
       }
@@ -550,7 +560,11 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
       // Check for text content — deduplicate streaming partials vs final aggregated event.
       const text = stringifyContent(event);
       const isFinal = isFinalResponse(event);
+      if (text && event.author !== 'workspace_assistant') {
+        console.log('[Agent] Text from non-main author:', event.author, 'isFinal:', isFinal, 'length:', text.length);
+      }
       if (text && event.author === 'workspace_assistant') {
+        textWasEmitted = true;
         if (isFinal) {
           // Final event — only yield if it contains text beyond what partials already sent
           if (text.length > emittedTextLength) {
@@ -563,6 +577,55 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
           emittedTextLength += text.length;
           yield { type: 'text', text };
         }
+      }
+    }
+
+    // Fallback: if tools were called but the model produced no text,
+    // check if this was a plan execution attempt and handle it server-side.
+    if (toolCallCount > 0 && !textWasEmitted) {
+      console.warn('[Agent] Model produced no text after', toolCallCount, 'tool calls. Checking for plan execution fallback.');
+
+      // Check if the last user message contains a plan approval with plan items
+      const lastUserMessage = messages[messages.length - 1];
+      const lastContent = lastUserMessage?.content || '';
+      const planMatch = lastContent.match(/execute it with these \d+ posts:\s*(\[[\s\S]*\])/i);
+
+      if (planMatch) {
+        try {
+          const planItems = JSON.parse(planMatch[1]);
+          if (Array.isArray(planItems) && planItems.length > 0) {
+            console.log('[Agent] Fallback: executing content plan server-side for', planItems.length, 'items');
+            yield { type: 'tool_call', toolName: 'executeContentPlan' };
+
+            const result = await executeContentPlanDirect(workspaceId, userId, planItems);
+
+            if (result.created > 0) {
+              const summary = result.createdPosts
+                .map((p) => `- **${p.topic}** (${p.date}${p.platforms.length ? ` — ${p.platforms.join(', ')}` : ''})`)
+                .join('\n');
+              yield {
+                type: 'text',
+                text: `I've created ${result.created} draft post${result.created > 1 ? 's' : ''} from your content plan:\n\n${summary}\n\nYou can find them in your posts section, ready for review and scheduling.`,
+              };
+            } else {
+              yield {
+                type: 'text',
+                text: `I encountered issues creating the posts. ${result.errors.join(' ')} Please try again.`,
+              };
+            }
+          }
+        } catch (parseErr) {
+          console.error('[Agent] Failed to parse plan items from user message:', parseErr);
+          yield {
+            type: 'text',
+            text: "I had trouble processing your content plan. Please try approving it again.",
+          };
+        }
+      } else {
+        yield {
+          type: 'text',
+          text: "Done! I've processed your request. You can check your posts section for any new drafts.",
+        };
       }
     }
 

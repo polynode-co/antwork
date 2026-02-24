@@ -12,6 +12,7 @@ import {
   getWorkspaceVoiceProfiles,
 } from '@/services/admin-service';
 import type { BilingualString, BilingualStringArray } from '@/types/database';
+import { getVertexAI, TEXT_MODEL } from '@/lib/ai/shared-helpers';
 
 // Helpers to extract values from potentially bilingual fields
 function getStringValue(value: string | BilingualString | undefined): string {
@@ -318,7 +319,7 @@ export function createExecuteContentPlanTool(
   return new FunctionTool({
     name: 'executeContentPlan',
     description:
-      'Executes an approved content plan by creating draft posts for each plan item. Use this ONLY after the user has approved the plan from createContentPlan. Pass a JSON object with: plan (array of plan items, each with: date (ISO date string), time (HH:mm string), topic (string), postFocus (string), goal (string), voice (string), platforms (array of platform names), text (required string — the full post text you generated for this item)).',
+      'Executes an approved content plan by creating draft posts for each plan item. Use this ONLY after the user has approved the plan from createContentPlan. Pass a JSON object with: plan (array of plan items, each with: date (ISO date string), time (HH:mm string), topic (string), postFocus (string describing the post angle), goal (string e.g. "Educate", "Engage", "Promote"), voice (string e.g. "Professional", "Casual"), platforms (array of platform names), text (optional string — the full post text; if omitted, text will be auto-generated from the brand DNA and plan details)).',
     execute: async (input: string) => {
       let parsed: {
         plan?: Array<{
@@ -343,13 +344,59 @@ export function createExecuteContentPlanTool(
         return { error: 'Plan array is empty. Nothing to execute.' };
       }
 
+      // If any items are missing text, generate it server-side using brand DNA
+      const needsGeneration = planItems.some((item) => !item.text?.trim());
+      let brandContext = '';
+      if (needsGeneration) {
+        try {
+          const [brandDna, voiceProfiles] = await Promise.all([
+            getWorkspaceBrandDNA(workspaceId),
+            getWorkspaceVoiceProfiles(workspaceId),
+          ]);
+
+          const identity = brandDna?.brandIdentity;
+          const guidelines = brandDna?.contentGuidelines;
+          brandContext = `Brand: ${identity?.brandName || 'Unknown'}
+Website: ${identity?.website || ''}
+Tone of voice: ${getStringArrayValue(guidelines?.toneOfVoice).join(', ')}
+Target audience: ${getStringArrayValue(guidelines?.targetAudience).join(', ')}
+Main goals: ${getStringArrayValue(guidelines?.mainGoals).join(', ')}
+Additional guidance: ${getStringValue(guidelines?.additionalGuidance)}
+Include hashtags: ${guidelines?.includeHashtags || 'no'}
+Include emojis: ${guidelines?.includeEmojis || 'no'}`;
+
+          if (voiceProfiles && voiceProfiles.length > 0) {
+            for (const vp of voiceProfiles) {
+              if (planItems.some((item) => item.platforms?.includes(vp.platform))) {
+                brandContext += `\n\nVoice profile for ${vp.platform} (@${vp.accountHandle}): ${JSON.stringify(vp.analysis)}`;
+              }
+            }
+          }
+        } catch (err) {
+          console.error('[executeContentPlan] Failed to fetch brand context:', err);
+        }
+      }
+
       const postIds: string[] = [];
       const errors: string[] = [];
+      const createdPosts: Array<{ topic: string; date: string; platforms: string[] }> = [];
 
       for (const item of planItems) {
-        const text = item.text?.trim();
+        let text = item.text?.trim() || '';
+
+        // Generate text if missing
+        if (!text && brandContext) {
+          try {
+            text = await generatePostText(item, brandContext);
+          } catch (err) {
+            console.error(`[executeContentPlan] Failed to generate text for "${item.topic}":`, err);
+            errors.push(`Failed to generate text for "${item.topic || 'untitled'}".`);
+            continue;
+          }
+        }
+
         if (!text) {
-          errors.push(`Skipped item "${item.topic || 'untitled'}" — no text provided.`);
+          errors.push(`Skipped item "${item.topic || 'untitled'}" — no text could be generated.`);
           continue;
         }
 
@@ -377,6 +424,11 @@ export function createExecuteContentPlanTool(
             scheduledFor,
           });
           postIds.push(result.postId);
+          createdPosts.push({
+            topic: item.topic || 'Untitled',
+            date: item.date || '',
+            platforms: item.platforms || [],
+          });
         } catch (err) {
           console.error(`[executeContentPlan] Failed to create post for "${item.topic}":`, err);
           errors.push(`Failed to create post for "${item.topic || 'untitled'}".`);
@@ -387,10 +439,46 @@ export function createExecuteContentPlanTool(
         success: true,
         created: postIds.length,
         postIds,
+        createdPosts,
         ...(errors.length > 0 ? { errors } : {}),
       };
     },
   });
+}
+
+/**
+ * Generate post text for a plan item using Vertex AI directly.
+ * Used as a fallback when the agent model doesn't provide text.
+ */
+async function generatePostText(
+  item: {
+    topic?: string;
+    postFocus?: string;
+    goal?: string;
+    voice?: string;
+    platforms?: string[];
+  },
+  brandContext: string
+): Promise<string> {
+  const vertexAI = getVertexAI();
+  const model = vertexAI.getGenerativeModel({ model: TEXT_MODEL });
+
+  const platform = item.platforms?.[0] || 'linkedin';
+  const prompt = `Write a social media post for ${platform}.
+
+${brandContext}
+
+Topic: ${item.topic || 'General'}
+Focus: ${item.postFocus || item.topic || 'General content'}
+Goal: ${item.goal || 'Engage'}
+Voice/Tone: ${item.voice || 'Professional'}
+
+Write ONLY the post text — no titles, labels, explanations, or meta-commentary. The post should be ready to publish as-is. Make it compelling, on-brand, and appropriate for ${platform}. Follow the brand's guidelines for hashtags and emojis.`;
+
+  const result = await model.generateContent(prompt);
+  const response = result.response;
+  const text = response.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+  return text;
 }
 
 export function createDeletePostTool() {
@@ -449,4 +537,121 @@ export function createGetVoiceProfilesTool(workspaceId: string) {
       }
     },
   });
+}
+
+/**
+ * Execute a content plan directly (bypassing the agent).
+ * Used as a fallback when the agent model fails to call executeContentPlan.
+ */
+export async function executeContentPlanDirect(
+  workspaceId: string,
+  userId: string,
+  planItems: Array<{
+    date?: string;
+    time?: string;
+    topic?: string;
+    postFocus?: string;
+    goal?: string;
+    voice?: string;
+    platforms?: string[];
+    text?: string;
+  }>
+): Promise<{
+  success: boolean;
+  created: number;
+  createdPosts: Array<{ topic: string; date: string; platforms: string[] }>;
+  errors: string[];
+}> {
+  // Fetch brand context for text generation
+  let brandContext = '';
+  try {
+    const [brandDna, voiceProfiles] = await Promise.all([
+      getWorkspaceBrandDNA(workspaceId),
+      getWorkspaceVoiceProfiles(workspaceId),
+    ]);
+
+    const identity = brandDna?.brandIdentity;
+    const guidelines = brandDna?.contentGuidelines;
+    brandContext = `Brand: ${identity?.brandName || 'Unknown'}
+Website: ${identity?.website || ''}
+Tone of voice: ${getStringArrayValue(guidelines?.toneOfVoice).join(', ')}
+Target audience: ${getStringArrayValue(guidelines?.targetAudience).join(', ')}
+Main goals: ${getStringArrayValue(guidelines?.mainGoals).join(', ')}
+Additional guidance: ${getStringValue(guidelines?.additionalGuidance)}
+Include hashtags: ${guidelines?.includeHashtags || 'no'}
+Include emojis: ${guidelines?.includeEmojis || 'no'}`;
+
+    if (voiceProfiles && voiceProfiles.length > 0) {
+      for (const vp of voiceProfiles) {
+        if (planItems.some((item) => item.platforms?.includes(vp.platform))) {
+          brandContext += `\n\nVoice profile for ${vp.platform} (@${vp.accountHandle}): ${JSON.stringify(vp.analysis)}`;
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[executeContentPlanDirect] Failed to fetch brand context:', err);
+  }
+
+  const createdPosts: Array<{ topic: string; date: string; platforms: string[] }> = [];
+  const errors: string[] = [];
+
+  for (const item of planItems) {
+    let text = item.text?.trim() || '';
+
+    // Generate text if missing
+    if (!text && brandContext) {
+      try {
+        text = await generatePostText(item, brandContext);
+      } catch (err) {
+        console.error(`[executeContentPlanDirect] Failed to generate text for "${item.topic}":`, err);
+        errors.push(`Failed to generate text for "${item.topic || 'untitled'}".`);
+        continue;
+      }
+    }
+
+    if (!text) {
+      errors.push(`Skipped item "${item.topic || 'untitled'}" — no text could be generated.`);
+      continue;
+    }
+
+    // Build scheduledFor from date + time
+    let scheduledFor: Date | undefined;
+    if (item.date) {
+      const d = new Date(item.date);
+      if (item.time) {
+        const [hours, minutes] = item.time.split(':').map(Number);
+        d.setHours(hours || 0, minutes || 0, 0, 0);
+      }
+      scheduledFor = d;
+    }
+
+    try {
+      await createDraftPost({
+        workspaceId,
+        ownerId: userId,
+        text,
+        platforms: item.platforms,
+        goal: item.goal,
+        voice: item.voice,
+        postFocus: item.postFocus,
+        topicTitle: item.topic,
+        scheduledFor,
+      });
+      createdPosts.push({
+        topic: item.topic || 'Untitled',
+        date: item.date || '',
+        platforms: item.platforms || [],
+      });
+    } catch (err) {
+      console.error(`[executeContentPlanDirect] Failed to create post for "${item.topic}":`, err);
+      errors.push(`Failed to create post for "${item.topic || 'untitled'}".`);
+    }
+  }
+
+  return {
+    success: createdPosts.length > 0,
+    created: createdPosts.length,
+    createdPosts,
+    errors,
+  };
 }
