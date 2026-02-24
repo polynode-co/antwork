@@ -27,7 +27,7 @@ export async function fetchLinkedInMetrics(
   const headers = {
     'Authorization': `Bearer ${account.accessToken}`,
     'X-Restli-Protocol-Version': '2.0.0',
-    'LinkedIn-Version': '202401',
+    'LinkedIn-Version': '202502',
   };
 
   // Use the Posts API to get engagement counts (likes, comments, reposts)
@@ -87,7 +87,7 @@ export async function fetchLinkedInMetrics(
     comments,
     shares,
     impressions,
-    clicks: clicks || undefined,
+    clicks: clicks || 0,
   };
 }
 
@@ -153,7 +153,7 @@ async function fetchWithToken(
   const headers = {
     'Authorization': `Bearer ${accessToken}`,
     'X-Restli-Protocol-Version': '2.0.0',
-    'LinkedIn-Version': '202401',
+    'LinkedIn-Version': '202502',
   };
 
   const postResponse = await fetch(postUrl, { method: 'GET', headers });
@@ -191,6 +191,6 @@ async function fetchWithToken(
     comments: postData.commentCount ?? 0,
     shares: postData.repostCount ?? 0,
     impressions,
-    clicks: clicks || undefined,
+    clicks: clicks || 0,
   };
 }
