@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
     const profileResponse = await fetch('https://api.linkedin.com/v2/me', {
       headers: {
         Authorization: `Bearer ${access_token}`,
-        'LinkedIn-Version': '202502',
+        'LinkedIn-Version': '202601',
       },
     });
 
@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
       const emailResponse = await fetch('https://api.linkedin.com/v2/emailAddress?q=members&projection=(elements*(handle~))', {
         headers: {
           Authorization: `Bearer ${access_token}`,
-          'LinkedIn-Version': '202502',
+          'LinkedIn-Version': '202601',
         },
       });
       
@@ -129,7 +129,7 @@ export async function GET(request: NextRequest) {
         {
           headers: {
             Authorization: `Bearer ${access_token}`,
-            'LinkedIn-Version': '202502',
+            'LinkedIn-Version': '202601',
           },
         }
       );
@@ -176,7 +176,7 @@ export async function GET(request: NextRequest) {
       const orgsResponse = await fetch('https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&projection=(elements*(organization~(id,localizedName,vanityName,logoV2(original~:playableStreams))))', {
         headers: {
           Authorization: `Bearer ${access_token}`,
-          'LinkedIn-Version': '202502',
+          'LinkedIn-Version': '202601',
           'X-Restli-Protocol-Version': '2.0.0',
         },
       });

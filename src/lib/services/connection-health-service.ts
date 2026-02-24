@@ -33,7 +33,7 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         const response = await fetch('https://api.linkedin.com/v2/me', {
           headers: {
             'Authorization': `Bearer ${account.accessToken}`,
-            'LinkedIn-Version': '202502',
+            'LinkedIn-Version': '202601',
           },
         });
         
