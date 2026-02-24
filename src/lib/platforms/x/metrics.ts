@@ -79,6 +79,6 @@ function mapXMetrics(data: {
     comments: pub?.reply_count ?? 0,
     shares: (pub?.retweet_count ?? 0) + (pub?.quote_count ?? 0),
     impressions: nonPub?.impression_count ?? pub?.impression_count ?? 0,
-    bookmarks: pub?.bookmark_count,
+    bookmarks: pub?.bookmark_count ?? 0,
   };
 }

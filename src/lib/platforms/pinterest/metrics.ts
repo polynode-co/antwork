@@ -92,7 +92,7 @@ export async function fetchPinterestMetrics(
     shares: 0,
     impressions,
     saves: pinData.pin_metrics?.save_count ?? 0,
-    clicks: clicks || undefined,
+    clicks: clicks || 0,
   };
 }
 

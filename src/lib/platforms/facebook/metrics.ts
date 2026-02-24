@@ -63,6 +63,6 @@ export async function fetchFacebookMetrics(
     comments: fieldsData.comments?.summary?.total_count ?? 0,
     shares: fieldsData.shares?.count ?? 0,
     impressions,
-    reach: reach || undefined,
+    reach: reach || 0,
   };
 }

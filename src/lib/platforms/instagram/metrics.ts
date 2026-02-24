@@ -80,7 +80,7 @@ export async function fetchInstagramMetrics(
     comments: mediaData.comments_count ?? 0,
     shares,
     impressions,
-    saves: saves || undefined,
-    reach: reach || undefined,
+    saves: saves || 0,
+    reach: reach || 0,
   };
 }

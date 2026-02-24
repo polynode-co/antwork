@@ -114,7 +114,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
             'Authorization': `Bearer ${account.accessToken}`,
             'Content-Type': 'application/json',
             'X-Restli-Protocol-Version': '2.0.0',
-            'LinkedIn-Version': '202401'
+            'LinkedIn-Version': '202502'
           },
           body: JSON.stringify({
             registerUploadRequest: {
@@ -272,7 +272,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
       'Authorization': `Bearer ${account.accessToken}`,
       'Content-Type': 'application/json',
       'X-Restli-Protocol-Version': '2.0.0',
-      'LinkedIn-Version': '202401'
+      'LinkedIn-Version': '202502'
     },
     body: JSON.stringify(shareData)
   });
@@ -345,7 +345,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
                 'Authorization': `Bearer ${account.accessToken}`,
                 'Content-Type': 'application/json',
                 'X-Restli-Protocol-Version': '2.0.0',
-                'LinkedIn-Version': '202401'
+                'LinkedIn-Version': '202502'
               },
               body: JSON.stringify(shareData)
             });

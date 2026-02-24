@@ -67,6 +67,6 @@ export async function fetchThreadsMetrics(
     comments: mediaData.reply_count ?? 0,
     shares: (mediaData.repost_count ?? 0) + (mediaData.quote_count ?? 0),
     impressions,
-    reach: reach || undefined,
+    reach: reach || 0,
   };
 }
