@@ -38,40 +38,13 @@ export async function DELETE(request: NextRequest) {
 
     const postData = postDoc.data();
     
-    // Prevent deletion of published or failed posts
+    // Prevent deletion of published posts
     const postStatus = postData?.status;
-    if (postStatus === 'published' || postStatus === 'failed') {
+    if (postStatus === 'published') {
       return NextResponse.json(
-        { error: 'Cannot delete posts that have been published or failed' },
+        { error: 'Cannot delete posts that have been published' },
         { status: 403 }
       );
-    }
-
-    // Check if any platform has been published or failed
-    const platformStatus = postData?.platformStatus;
-    if (platformStatus) {
-      const platformStatuses = Object.values(platformStatus);
-      const hasPublished = platformStatuses.some((status: unknown) => {
-        if (status === 'success') return true;
-        if (typeof status === 'object' && status !== null && 'status' in status) {
-          return status.status === 'success';
-        }
-        return false;
-      });
-      const hasFailed = platformStatuses.some((status: unknown) => {
-        if (status === 'failed') return true;
-        if (typeof status === 'object' && status !== null && 'status' in status) {
-          return status.status === 'failed';
-        }
-        return false;
-      });
-
-      if (hasPublished || hasFailed) {
-        return NextResponse.json(
-          { error: 'Cannot delete posts that have been published or failed' },
-          { status: 403 }
-        );
-      }
     }
     
     // Cancel Cloud Tasks if they exist (handle both old single task and new multiple tasks)
