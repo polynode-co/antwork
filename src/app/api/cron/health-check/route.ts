@@ -1,27 +1,14 @@
 import { NextResponse } from 'next/server';
-import { headers } from 'next/headers';
 import { checkAllAccountsHealth } from '@/lib/services/connection-health-service';
 import { refreshAccountToken } from '@/lib/services/token-refresh-service';
 import { notifyConnectionLost } from '@/lib/services/notification-service';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
+import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 
 export const dynamic = 'force-dynamic';
 
 const adminDb = getAdminDb();
-
-/**
- * Verify request is from Cloud Scheduler
- */
-function verifyCloudSchedulerRequest(): boolean {
-  const headersList = headers();
-  const schedulerHeader = headersList.get('X-CloudScheduler');
-  const cronHeader = headersList.get('X-Appengine-Cron');
-  
-  // Cloud Scheduler sends X-CloudScheduler header
-  // App Engine Cron sends X-Appengine-Cron header
-  return !!(schedulerHeader || cronHeader);
-}
 
 /**
  * Platforms that support token refresh

@@ -3738,6 +3738,7 @@
     "placeholder": "How can I help you today?",
     "thinking": "Thinking...",
     "fetchingBrandDNA": "Fetching brand data...",
+    "fetchingVoiceProfiles": "Fetching voice profiles...",
     "fetchingPosts": "Fetching posts...",
     "fetchingSocialAccounts": "Fetching social accounts...",
     "fetchingPostStats": "Fetching post stats...",

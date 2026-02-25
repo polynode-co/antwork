@@ -118,14 +118,6 @@ function AntHead({
   )
 }
 
-function ThinkingAnt() {
-  return (
-    <div className="flex items-center gap-3 py-2">
-      <AntHead size="lg" animate />
-    </div>
-  )
-}
-
 const draftPlatformIcon = (platform: string): { icon: string; isImage: boolean; bgColor: string } => {
   switch (platform.toLowerCase()) {
     case 'linkedin': return { icon: 'in', isImage: false, bgColor: 'bg-[#0A66C2]' }
@@ -1568,7 +1560,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       searchWeb: { label: t('searchingWeb'), icon: Search },
       searchBrandKnowledge: { label: t('searchingBrandKnowledge'), icon: Globe },
       generateImage: { label: t('generatingImage'), icon: ImagePlus },
-      getVoiceProfiles: { label: t('fetchingBrandDNA'), icon: Palette },
+      getVoiceProfiles: { label: t('fetchingVoiceProfiles'), icon: Palette },
     }
     return map[toolName] || { label: t('thinking'), icon: Globe }
   }
@@ -1749,11 +1741,42 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
               </div>
             ) : (
               <div>
-                {/* Thinking ant — shown when no content yet (before tool calls) */}
-                {!message.content && !message.draftPost && !message.imagePreview && !message.contentPlan && (
-                  <ThinkingAnt />
-                )}
-                {/* Tool call indicators */}
+                {/* Thinking ant with integrated status — shown when no content yet */}
+                {!message.content && !message.draftPost && !message.imagePreview && !message.contentPlan && (() => {
+                  const isActiveMessage = isStreaming && message.id === lastAssistantMessageId
+                  const hasToolCalls = message.toolCalls && message.toolCalls.length > 0
+
+                  if (isActiveMessage) {
+                    // Get current active tool info
+                    const activeInfo = hasToolCalls
+                      ? getToolCallInfo(message.toolCalls![message.toolCalls!.length - 1])
+                      : null
+                    const ActiveIcon = activeInfo?.icon
+
+                    return (
+                      <div className="flex items-center gap-3 py-2 mb-3">
+                        <AntHead size="lg" animate />
+                        <div className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500`}>
+                          {activeInfo && ActiveIcon ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                              <ActiveIcon className="h-3.5 w-3.5 shrink-0" />
+                              <span>{activeInfo.label}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                              <span>{t('thinking')}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  }
+
+                  return null
+                })()}
+                {/* Tool call indicators (completed / non-streaming) */}
                 {message.toolCalls && message.toolCalls.length > 0 && (() => {
                   const isActiveMessage = isStreaming && message.id === lastAssistantMessageId
                   const toolRows = message.toolCalls.map((tool, i) => {
@@ -1773,10 +1796,13 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                     )
                   })
 
+                  // While streaming, show completed tool calls (not the active one — that's shown with AntHead above)
                   if (isActiveMessage) {
+                    const completedRows = toolRows.slice(0, -1)
+                    if (completedRows.length === 0) return null
                     return (
                       <div className="mb-3 space-y-1.5 ml-1">
-                        {toolRows}
+                        {completedRows}
                       </div>
                     )
                   }

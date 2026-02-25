@@ -3733,6 +3733,7 @@
     "placeholder": "¿En qué puedo ayudarte hoy?",
     "thinking": "Pensando...",
     "fetchingBrandDNA": "Obteniendo datos de marca...",
+    "fetchingVoiceProfiles": "Obteniendo perfiles de voz...",
     "fetchingPosts": "Obteniendo publicaciones...",
     "fetchingSocialAccounts": "Obteniendo cuentas sociales...",
     "fetchingPostStats": "Obteniendo estadísticas de posts...",
