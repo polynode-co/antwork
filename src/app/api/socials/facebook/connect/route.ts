@@ -59,13 +59,14 @@ export async function GET(request: NextRequest) {
   //   - Without this, /me/accounts returns 0 pages even if selected during OAuth
   //   - This permission shows a "business selection" screen during OAuth
   //   - Unfortunately unavoidable for business-owned pages
+  // pages_read_engagement: Required to read post reactions, comments, shares, and insights
   // read_insights: Required for post insights (impressions, engaged users)
   // All these permissions are available in Development mode for testing
-  const scope = 'pages_show_list,pages_manage_posts,business_management,read_insights';
+  const scope = 'pages_show_list,pages_manage_posts,pages_read_engagement,business_management,read_insights';
   
   // Force user to enter email/login instead of auto-selecting logged-in account
   // auth_type=reauthenticate forces the login screen to appear
-  const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
+  const authUrl = `https://www.facebook.com/v22.0/dialog/oauth?` +
     `response_type=code&` +
     `client_id=${clientId}&` +
     `redirect_uri=${encodeURIComponent(redirectUri)}&` +

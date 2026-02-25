@@ -85,7 +85,7 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
       case 'facebook': {
         // Get user info
         const response = await fetch(
-          `https://graph.facebook.com/v18.0/me?access_token=${account.accessToken}`,
+          `https://graph.facebook.com/v21.0/me?access_token=${account.accessToken}`,
         );
         return response.ok;
       }

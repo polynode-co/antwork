@@ -407,8 +407,8 @@ export function PostDetailsModal({
             </div>
           </div>
 
-          {/* Performance Section - for published posts, show all successful platforms */}
-          {computedStatus === 'published' && post.platformStatus && (() => {
+          {/* Performance Section - show for any post that has successful platforms */}
+          {(computedStatus === 'published' || computedStatus === 'failed') && post.platformStatus && (() => {
             // Collect all platforms that published successfully
             const publishedPlatforms = Object.entries(post.platformStatus).filter(([, status]) => {
               if (status === 'success') return true
@@ -431,10 +431,14 @@ export function PostDetailsModal({
                     const metrics = pm?.metrics || { likes: 0, comments: 0, shares: 0, impressions: 0 }
                     const platformLogo = getPlatformLogo(platform)
 
+                    // Pinterest only has impressions, saves, clicks — no likes/comments/shares
+                    const isPinterest = platform === 'pinterest'
                     const metricItems = [
-                      { icon: Heart, value: metrics.likes, label: tDetails('metricsLikes'), color: 'text-pink-500' },
-                      { icon: MessageCircle, value: metrics.comments, label: tDetails('metricsComments'), color: 'text-blue-500' },
-                      { icon: Repeat2, value: metrics.shares, label: tDetails('metricsShares'), color: 'text-green-500' },
+                      ...(!isPinterest ? [
+                        { icon: Heart, value: metrics.likes, label: tDetails('metricsLikes'), color: 'text-pink-500' },
+                        { icon: MessageCircle, value: metrics.comments, label: tDetails('metricsComments'), color: 'text-blue-500' },
+                        { icon: Repeat2, value: metrics.shares, label: tDetails('metricsShares'), color: 'text-green-500' },
+                      ] : []),
                       { icon: Eye, value: metrics.impressions, label: tDetails('metricsImpressions'), color: 'text-gray-500 dark:text-gray-400' },
                       ...(metrics.saves != null ? [{ icon: Bookmark, value: metrics.saves, label: tDetails('metricsSaves'), color: 'text-amber-500' }] : []),
                       ...(metrics.clicks != null ? [{ icon: MousePointerClick, value: metrics.clicks, label: tDetails('metricsClicks'), color: 'text-indigo-500' }] : []),

@@ -1,9 +1,14 @@
 import type { SocialAccount, PostMetrics } from '@/types/database';
 
+const FB_API_VERSION = 'v21.0';
+
 /**
  * Fetch engagement metrics for a published Facebook post.
- * Uses Facebook Graph API - post fields + insights endpoint.
- * Facebook uses long-lived tokens that don't need manual refresh.
+ *
+ * Two post types are handled:
+ * 1. Page posts (pageId_postId format) — use insights endpoint
+ *    Working metrics: post_impressions_unique, post_clicks, post_reactions_by_type_total
+ * 2. Photo/video objects (plain ID) — use likes.summary + comments.summary fields
  */
 export async function fetchFacebookMetrics(
   account: SocialAccount,
@@ -13,56 +18,110 @@ export async function fetchFacebookMetrics(
     throw new Error(`No Facebook access token found for account: ${account.accountName}`);
   }
 
-  // Fetch basic post fields: reactions, comments, shares
-  const fieldsUrl = `https://graph.facebook.com/v18.0/${platformPostId}?fields=reactions.summary(true),comments.summary(true),shares&access_token=${account.accessToken}`;
-  const fieldsResponse = await fetch(fieldsUrl);
+  const isPagePost = platformPostId.includes('_');
 
-  if (!fieldsResponse.ok) {
-    const errorText = await fieldsResponse.text();
-    throw new Error(`Facebook API error (${fieldsResponse.status}): ${errorText}`);
+  if (isPagePost) {
+    return fetchPagePostMetrics(account, platformPostId);
+  } else {
+    return fetchPhotoMetrics(account, platformPostId);
   }
+}
 
-  const fieldsData = await fieldsResponse.json() as {
-    reactions?: { summary?: { total_count?: number } };
-    comments?: { summary?: { total_count?: number } };
-    shares?: { count?: number };
-  };
-
-  // Fetch insights for impressions and reach
-  let impressions = 0;
+/**
+ * Fetch metrics for page posts (pageId_postId format) via insights endpoint.
+ * The engagement fields (reactions, comments, shares) require Advanced Access
+ * for pages_read_engagement, so we use insights instead which work with read_insights.
+ */
+async function fetchPagePostMetrics(
+  account: SocialAccount,
+  platformPostId: string
+): Promise<PostMetrics> {
+  let likes = 0;
   let reach = 0;
+  let clicks = 0;
 
   try {
-    const insightsUrl = `https://graph.facebook.com/v18.0/${platformPostId}/insights?metric=post_impressions,post_reactions_by_type_total,post_engaged_users&access_token=${account.accessToken}`;
-    const insightsResponse = await fetch(insightsUrl);
+    const metrics = 'post_impressions_unique,post_clicks,post_reactions_by_type_total';
+    const insightsUrl = `https://graph.facebook.com/${FB_API_VERSION}/${platformPostId}/insights?metric=${metrics}&access_token=${account.accessToken}`;
+    const response = await fetch(insightsUrl);
 
-    if (insightsResponse.ok) {
-      const insightsData = await insightsResponse.json() as {
+    if (response.ok) {
+      const data = await response.json() as {
         data?: Array<{
           name: string;
           values: Array<{ value: number | Record<string, number> }>;
         }>;
       };
 
-      for (const metric of insightsData.data || []) {
+      for (const metric of data.data || []) {
         const value = metric.values?.[0]?.value;
-        if (typeof value === 'number') {
-          switch (metric.name) {
-            case 'post_impressions': impressions = value; break;
-            case 'post_engaged_users': reach = value; break;
-          }
+        if (value == null) continue;
+
+        switch (metric.name) {
+          case 'post_impressions_unique':
+            if (typeof value === 'number') reach = value;
+            break;
+          case 'post_clicks':
+            if (typeof value === 'number') clicks = value;
+            break;
+          case 'post_reactions_by_type_total':
+            if (typeof value === 'object') {
+              likes = Object.values(value).reduce((sum, v) => sum + (v || 0), 0);
+            }
+            break;
         }
       }
+    } else {
+      console.warn(`[FB Metrics] Insights failed for ${platformPostId} (${response.status}):`, await response.text());
     }
-  } catch (error) {
-    console.warn(`Facebook insights not available for post ${platformPostId}:`, error);
+  } catch {
+    // Insights not available
   }
 
   return {
-    likes: fieldsData.reactions?.summary?.total_count ?? 0,
-    comments: fieldsData.comments?.summary?.total_count ?? 0,
-    shares: fieldsData.shares?.count ?? 0,
-    impressions,
-    reach: reach || 0,
+    likes,
+    comments: 0,
+    shares: 0,
+    impressions: reach,
+    reach,
+    clicks,
+  };
+}
+
+/**
+ * Fetch metrics for photo/video objects (plain ID format).
+ * These support likes.summary and comments.summary directly
+ * but don't have insights or reactions/shares fields.
+ */
+async function fetchPhotoMetrics(
+  account: SocialAccount,
+  platformPostId: string
+): Promise<PostMetrics> {
+  let likes = 0;
+  let comments = 0;
+
+  try {
+    const fieldsUrl = `https://graph.facebook.com/${FB_API_VERSION}/${platformPostId}?fields=likes.summary(true),comments.summary(true)&access_token=${account.accessToken}`;
+    const response = await fetch(fieldsUrl);
+
+    if (response.ok) {
+      const data = await response.json() as {
+        likes?: { summary?: { total_count?: number } };
+        comments?: { summary?: { total_count?: number } };
+      };
+      likes = data.likes?.summary?.total_count ?? 0;
+      comments = data.comments?.summary?.total_count ?? 0;
+    } else {
+      console.warn(`[FB Metrics] Photo fields failed for ${platformPostId} (${response.status}):`, await response.text());
+    }
+  } catch {
+    // Fields not available
+  }
+
+  return {
+    likes,
+    comments,
+    shares: 0,
+    impressions: 0,
   };
 }
