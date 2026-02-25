@@ -3429,6 +3429,7 @@
       "preview": "Preview",
       "ai": "AI",
       "chat": "Chat",
+      "aiEditor": "AI Editor",
       "schedule": "Schedule",
       "selectTargetPlatform": "Select a target platform",
       "choosePlatformToPreview": "Choose at least one platform to see the preview",

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState, useEffect } from 'react'
 import Image from 'next/image'
-import { Eye, MessageCircle, CalendarClock } from 'lucide-react'
+import { Eye, Sparkles, CalendarClock } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { ComposeActions } from './compose-actions'
 import { ScheduledPost, SocialAccount } from '@/types/database'
@@ -410,27 +410,27 @@ export function ComposeSidebar({
       )}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
         <div className="px-3 pt-3 pb-0 flex-shrink-0 overflow-hidden">
-          <TabsList className="grid grid-cols-3 bg-gray-100/80 dark:bg-white/5 h-10 p-1 rounded-xl gap-1">
+          <TabsList className="grid grid-cols-3 bg-gray-100 dark:bg-white/[0.08] h-11 p-1 rounded-xl gap-1 border border-gray-200/80 dark:border-white/[0.06]">
             <TabsTrigger
               value="preview"
-              className="flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/10 data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70"
+              className="flex items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/[0.12] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
             >
-              <Eye className="h-3.5 w-3.5" />
+              <Eye className="h-4 w-4" />
               <span className="truncate">{t('preview')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="ai"
-              className="flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/10 data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70"
+              className="flex items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/[0.12] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
               data-tour="compose-ai-tab"
             >
-              <MessageCircle className="h-3.5 w-3.5" />
-              <span className="truncate">{t('chat')}</span>
+              <Sparkles className="h-4 w-4" />
+              <span className="truncate">{t('aiEditor')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="schedule"
-              className="flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/10 data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70"
+              className="flex items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/[0.12] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
             >
-              <CalendarClock className="h-3.5 w-3.5" />
+              <CalendarClock className="h-4 w-4" />
               <span className="truncate">{t('schedule')}</span>
             </TabsTrigger>
           </TabsList>
