@@ -143,7 +143,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Exchange authorization code for access token
-    const tokenResponse = await fetch('https://graph.facebook.com/v18.0/oauth/access_token', {
+    const tokenResponse = await fetch('https://graph.facebook.com/v21.0/oauth/access_token', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -174,7 +174,7 @@ export async function GET(request: NextRequest) {
     let appScopedUserId: string | null = null;
     try {
       const meResponse = await fetch(
-        `https://graph.facebook.com/v18.0/me?fields=id&access_token=${access_token}`
+        `https://graph.facebook.com/v21.0/me?fields=id&access_token=${access_token}`
       );
       if (meResponse.ok) {
         const meData = await meResponse.json();
@@ -189,7 +189,7 @@ export async function GET(request: NextRequest) {
     // Get user's pages (for business accounts)
     // Request picture field with width/height to get high-quality page logo
     const pagesResponse = await fetch(
-      `https://graph.facebook.com/v18.0/me/accounts?fields=id,name,access_token,picture.width(500).height(500){url}&access_token=${access_token}`
+      `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,picture.width(500).height(500){url}&access_token=${access_token}`
     );
 
     let pages = [];
@@ -210,7 +210,7 @@ export async function GET(request: NextRequest) {
     
     try {
       const longLivedTokenResponse = await fetch(
-        `https://graph.facebook.com/v18.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${clientId}&client_secret=${clientSecret}&fb_exchange_token=${access_token}`,
+        `https://graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${clientId}&client_secret=${clientSecret}&fb_exchange_token=${access_token}`,
         {
           method: 'GET',
         }

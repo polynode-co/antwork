@@ -103,7 +103,9 @@ async function fetchOrgMetrics(
 ): Promise<PostMetrics> {
   const encodedUrn = encodeURIComponent(platformPostId);
   const orgUrn = encodeURIComponent(`urn:li:organization:${account.accountId}`);
-  const statsUrl = `https://api.linkedin.com/v2/organizationalEntityShareStatistics?q=organizationalEntity&organizationalEntity=${orgUrn}&shares[0]=${encodedUrn}`;
+
+  const paramName = platformPostId.includes('ugcPost') ? 'ugcPosts' : 'shares';
+  const statsUrl = `https://api.linkedin.com/rest/organizationalEntityShareStatistics?q=organizationalEntity&organizationalEntity=${orgUrn}&${paramName}=List(${encodedUrn})`;
 
   const statsResponse = await fetch(statsUrl, { method: 'GET', headers });
 

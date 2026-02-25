@@ -4,7 +4,11 @@ import { isTokenExpired } from '../common/token-utils';
 
 /**
  * Fetch engagement metrics for a published Pinterest pin.
- * Uses Pinterest API v5 — pin analytics endpoint.
+ * Uses Pinterest API v5 — pin details + analytics endpoint.
+ *
+ * Note: Pinterest doesn't expose likes or comments via API v5.
+ * Available metrics: impressions, saves, clicks.
+ * Analytics data takes 24-48h to populate for new pins.
  */
 export async function fetchPinterestMetrics(
   account: SocialAccount,
@@ -23,14 +27,11 @@ export async function fetchPinterestMetrics(
     throw new Error(`No Pinterest access token found for account: ${account.accountName}`);
   }
 
+  const headers = { 'Authorization': `Bearer ${account.accessToken}` };
+
   // Fetch pin details for save count
   const pinUrl = `https://api.pinterest.com/v5/pins/${platformPostId}`;
-  const pinResponse = await fetch(pinUrl, {
-    method: 'GET',
-    headers: {
-      'Authorization': `Bearer ${account.accessToken}`,
-    },
-  });
+  const pinResponse = await fetch(pinUrl, { method: 'GET', headers });
 
   if (!pinResponse.ok) {
     const errorText = await pinResponse.text();
@@ -44,26 +45,20 @@ export async function fetchPinterestMetrics(
   }
 
   const pinData = await pinResponse.json() as {
-    pin_metrics?: {
-      save_count?: number;
-    };
+    pin_metrics?: { save_count?: number };
   };
 
   // Fetch pin analytics for impressions and clicks
   let impressions = 0;
   let clicks = 0;
+  let saves = pinData.pin_metrics?.save_count ?? 0;
 
   try {
     const endDate = new Date().toISOString().split('T')[0];
     const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
     const analyticsUrl = `https://api.pinterest.com/v5/pins/${platformPostId}/analytics?start_date=${startDate}&end_date=${endDate}&metric_types=IMPRESSION,PIN_CLICK,SAVE`;
-    const analyticsResponse = await fetch(analyticsUrl, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${account.accessToken}`,
-      },
-    });
+    const analyticsResponse = await fetch(analyticsUrl, { method: 'GET', headers });
 
     if (analyticsResponse.ok) {
       const analyticsData = await analyticsResponse.json() as {
@@ -80,6 +75,8 @@ export async function fetchPinterestMetrics(
       if (summary) {
         impressions = summary.IMPRESSION ?? 0;
         clicks = summary.PIN_CLICK ?? 0;
+        // Use analytics save count if pin_metrics didn't have it
+        if (saves === 0) saves = summary.SAVE ?? 0;
       }
     }
   } catch (error) {
@@ -87,12 +84,12 @@ export async function fetchPinterestMetrics(
   }
 
   return {
-    likes: 0, // Pinterest doesn't have likes
-    comments: 0, // Comments not exposed via API v5
+    likes: 0,
+    comments: 0,
     shares: 0,
     impressions,
-    saves: pinData.pin_metrics?.save_count ?? 0,
-    clicks: clicks || 0,
+    saves,
+    clicks,
   };
 }
 

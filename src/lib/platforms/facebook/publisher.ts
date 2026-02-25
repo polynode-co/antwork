@@ -117,7 +117,7 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
 
           // Try /videos endpoint (Facebook Pages auto-convert videos to Reels)
           const videoUploadResponse = await fetch(
-            `https://graph.facebook.com/v18.0/${account.accountId}/videos`,
+            `https://graph.facebook.com/v21.0/${account.accountId}/videos`,
             {
               method: 'POST',
               body: formData
@@ -162,7 +162,7 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
           formData.append('published', 'false'); // Don't publish yet, we'll use it in the post
 
           const photoUploadResponse = await fetch(
-            `https://graph.facebook.com/v18.0/${account.accountId}/photos`,
+            `https://graph.facebook.com/v21.0/${account.accountId}/photos`,
             {
               method: 'POST',
               body: formData
@@ -207,10 +207,10 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     // Note: Facebook Stories API requires the photo to be uploaded as "temporary"
     // For simplicity, we'll use the regular feed endpoint with link_url for story-like behavior
     // True Stories API requires more complex implementation with temporary photos
-    endpoint = `https://graph.facebook.com/v18.0/${account.accountId}/feed`;
+    endpoint = `https://graph.facebook.com/v21.0/${account.accountId}/feed`;
     console.log('Publishing to Facebook feed (story-style not fully supported via API)');
   } else {
-    endpoint = `https://graph.facebook.com/v18.0/${account.accountId}/feed`;
+    endpoint = `https://graph.facebook.com/v21.0/${account.accountId}/feed`;
   }
 
   interface FacebookPayload {

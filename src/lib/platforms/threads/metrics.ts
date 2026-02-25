@@ -21,52 +21,43 @@ export async function fetchThreadsMetrics(
     throw new Error(`No Threads access token found for account: ${account.accountName}`);
   }
 
-  // Fetch basic media fields
-  const mediaUrl = `https://graph.threads.net/v1.0/${platformPostId}?fields=like_count,reply_count,repost_count,quote_count&access_token=${account.accessToken}`;
-  const mediaResponse = await fetch(mediaUrl);
+  // Fetch all metrics via insights endpoint
+  // (like_count etc. were removed as media fields)
+  let likes = 0;
+  let comments = 0;
+  let reposts = 0;
+  let quotes = 0;
+  let impressions = 0;
 
-  if (!mediaResponse.ok) {
-    const errorText = await mediaResponse.text();
-    throw new Error(`Threads API error (${mediaResponse.status}): ${errorText}`);
+  // Try core metrics first, then additional ones separately
+  const coreMetrics = 'views,likes,replies,reposts,quotes';
+  const insightsUrl = `https://graph.threads.net/v1.0/${platformPostId}/insights?metric=${coreMetrics}&access_token=${account.accessToken}`;
+  const insightsResponse = await fetch(insightsUrl);
+
+  if (!insightsResponse.ok) {
+    const errorText = await insightsResponse.text();
+    throw new Error(`Threads API error (${insightsResponse.status}): ${errorText}`);
   }
 
-  const mediaData = await mediaResponse.json() as {
-    like_count?: number;
-    reply_count?: number;
-    repost_count?: number;
-    quote_count?: number;
+  const insightsData = await insightsResponse.json() as {
+    data?: Array<{ name: string; values: Array<{ value: number }> }>;
   };
 
-  // Fetch insights for views/reach
-  let impressions = 0;
-  let reach = 0;
-
-  try {
-    const insightsUrl = `https://graph.threads.net/v1.0/${platformPostId}/insights?metric=views,reach&access_token=${account.accessToken}`;
-    const insightsResponse = await fetch(insightsUrl);
-
-    if (insightsResponse.ok) {
-      const insightsData = await insightsResponse.json() as {
-        data?: Array<{ name: string; values: Array<{ value: number }> }>;
-      };
-
-      for (const metric of insightsData.data || []) {
-        const value = metric.values?.[0]?.value ?? 0;
-        switch (metric.name) {
-          case 'views': impressions = value; break;
-          case 'reach': reach = value; break;
-        }
-      }
+  for (const metric of insightsData.data || []) {
+    const value = metric.values?.[0]?.value ?? 0;
+    switch (metric.name) {
+      case 'views': impressions = value; break;
+      case 'likes': likes = value; break;
+      case 'replies': comments = value; break;
+      case 'reposts': reposts = value; break;
+      case 'quotes': quotes = value; break;
     }
-  } catch (error) {
-    console.warn(`Threads insights not available for post ${platformPostId}:`, error);
   }
 
   return {
-    likes: mediaData.like_count ?? 0,
-    comments: mediaData.reply_count ?? 0,
-    shares: (mediaData.repost_count ?? 0) + (mediaData.quote_count ?? 0),
+    likes,
+    comments,
+    shares: reposts + quotes,
     impressions,
-    reach: reach || 0,
   };
 }
