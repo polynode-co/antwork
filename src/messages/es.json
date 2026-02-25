@@ -3461,6 +3461,7 @@
       "preview": "Vista Previa",
       "ai": "IA",
       "chat": "Chat",
+      "aiEditor": "Editor IA",
       "schedule": "Programar",
       "selectTargetPlatform": "Selecciona una plataforma objetivo",
       "choosePlatformToPreview": "Elige al menos una plataforma para ver la vista previa",
