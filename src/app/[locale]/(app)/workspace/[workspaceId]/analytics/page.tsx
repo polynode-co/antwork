@@ -6,13 +6,9 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
-import { DomainVerificationBanner } from '@/components/workspace/domain-verification-banner'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { BrandDNA, SocialAccount, ScheduledPost, SearchConfig, PostMetrics } from '@/types/database'
-import { collection, query, where, getDocs } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import {
@@ -22,24 +18,16 @@ import {
   CheckCircle,
   AlertCircle,
   Info,
-  FileText,
-  Building2,
-  ArrowRight,
   Heart,
   Eye,
   MessageCircle,
   Repeat2,
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
-import {
-  calculateBrandIdentityCompletion,
-  calculateContentGuidelinesCompletion
-} from '@/lib/brand-dna-completion'
 import { CampaignsPostsChart } from '@/components/workspace/campaigns-posts-chart'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useTranslations } from 'next-intl'
 import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
-import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
 import { toast } from 'sonner'
 import { getAggregatedMetrics, formatMetricNumber, getPlatformLogo, getPlatformDisplayName } from '@/components/posts/shared/table-utils'
 
@@ -89,7 +77,6 @@ export default function WorkspaceAnalytics() {
   const router = useRouter()
   const workspaceId = params.workspaceId as string
 
-  const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
   const [showBrandModal, setShowBrandModal] = useState(false)
   const [brandData, setBrandData] = useState<{
     logo?: string;
@@ -108,7 +95,7 @@ export default function WorkspaceAnalytics() {
     brandName?: string;
   } | null>(null)
   const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
-  const [searchConfig, setSearchConfig] = useState<SearchConfig | null>(() => {
+  const [, setSearchConfig] = useState<SearchConfig | null>(() => {
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem(`datastore-status-${workspaceId}`)
@@ -199,8 +186,6 @@ export default function WorkspaceAnalytics() {
   const tPlatformBreakdown = useTranslations('analytics.platformBreakdown')
   const tPublicationStatus = useTranslations('analytics.publicationStatus')
   const tRecentActivity = useTranslations('analytics.recentActivity')
-  const tPendingActions = useTranslations('analytics.pendingActions')
-  const tBrandDna = useTranslations('analytics.brandDna')
 
   // Calculate date range based on selection
   const dateRangeDates = useMemo(() => {
@@ -212,15 +197,6 @@ export default function WorkspaceAnalytics() {
     return { start: daysAgo, end: today }
   }, [dateRange])
 
-  // Brand DNA completion data
-  const [brandDnaCompletion, setBrandDnaCompletion] = useState<{
-    brandIdentity: number
-    contentGuidelines: number
-  }>({
-    brandIdentity: 0,
-    contentGuidelines: 0
-  })
-  const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = useState(false)
 
   // Get workspace-specific data
   const workspacePosts = useMemo(() =>
@@ -365,69 +341,6 @@ export default function WorkspaceAnalytics() {
     }
   }, [workspacePosts, dateRangeDates])
 
-  // Load Brand DNA completion data
-  useEffect(() => {
-    const loadBrandDnaCompletion = async () => {
-      if (!currentWorkspace) return
-
-      try {
-        const brandDnaDoc = await DatabaseService.getDoc(
-          `brand_dna/${currentWorkspace.id}`
-        )
-
-        if (brandDnaDoc.exists()) {
-          const brandDna = brandDnaDoc.data() as BrandDNA
-          const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
-          const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
-
-          setBrandDnaCompletion({
-            brandIdentity: brandIdentityCompletion,
-            contentGuidelines: contentGuidelinesCompletion
-          })
-        } else {
-          setBrandDnaCompletion({
-            brandIdentity: 0,
-            contentGuidelines: 0
-          })
-        }
-      } catch (error) {
-        console.error('Error loading brand DNA completion:', error)
-        setBrandDnaCompletion({
-          brandIdentity: 0,
-          contentGuidelines: 0
-        })
-      }
-    }
-
-    loadBrandDnaCompletion()
-  }, [currentWorkspace])
-
-  // Check for pending invitations
-  useEffect(() => {
-    const checkPendingInvitations = async () => {
-      if (!user?.email) {
-        setHasPendingInvitations(false)
-        return
-      }
-
-      try {
-        const invitationsRef = collection(db, 'workspace_invitations')
-        const q = query(
-          invitationsRef,
-          where('invitedEmail', '==', user.email.toLowerCase()),
-          where('status', '==', 'pending')
-        )
-        const snapshot = await getDocs(q)
-        setHasPendingInvitations(!snapshot.empty)
-      } catch (error) {
-        console.error('Error checking pending invitations:', error)
-        setHasPendingInvitations(false)
-      }
-    }
-
-    checkPendingInvitations()
-  }, [user?.email])
-
   // Fetch fresh datastore status on load
   const hasFetchedDatastoreRef = useRef<string | null>(null)
 
@@ -493,29 +406,6 @@ export default function WorkspaceAnalytics() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentWorkspace?.id, workspaceId, user, updateWorkspaceSearchConfig])
 
-  // Calculate incomplete brand DNA sections
-  const incompleteBrandDnaSections = useMemo(() => {
-    const sections: Array<{ name: string; completion: number; icon: React.ReactNode }> = []
-
-    if (brandDnaCompletion.brandIdentity < 100) {
-      sections.push({
-        name: 'Brand Identity',
-        completion: brandDnaCompletion.brandIdentity,
-        icon: <Building2 className="h-4 w-4 text-orange-600 dark:text-palette-orange" />
-      })
-    }
-
-    if (brandDnaCompletion.contentGuidelines < 100) {
-      sections.push({
-        name: 'Content Guidelines',
-        completion: brandDnaCompletion.contentGuidelines,
-        icon: <FileText className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-      })
-    }
-
-    return sections
-  }, [brandDnaCompletion])
-
   if (!currentWorkspace) return null
 
   return (
@@ -530,23 +420,6 @@ export default function WorkspaceAnalytics() {
           website={brandWebsite}
           onSave={() => {
             setShowBrandModal(false)
-            const loadBrandDnaCompletion = async () => {
-              try {
-                const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
-                if (brandDnaDoc.exists()) {
-                  const brandDna = brandDnaDoc.data() as BrandDNA
-                  const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
-                  const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
-                  setBrandDnaCompletion({
-                    brandIdentity: brandIdentityCompletion,
-                    contentGuidelines: contentGuidelinesCompletion
-                  })
-                }
-              } catch (error) {
-                console.error('Error reloading brand DNA:', error)
-              }
-            }
-            loadBrandDnaCompletion()
           }}
         />
       )}
@@ -850,74 +723,11 @@ export default function WorkspaceAnalytics() {
                   </CardContent>
                 </Card>
 
-                {/* Pending Actions Card */}
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 flex flex-col opacity-100">
-                  <CardHeader>
-                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPendingActions('title')}</CardTitle>
-                    <CardDescription>{tPendingActions('description')}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4 max-h-[280px] overflow-y-auto flex-1">
-                    <UserInvitationsBanner />
-                    <DomainVerificationBanner searchConfig={searchConfig} workspaceId={workspaceId} />
-
-                    {/* Datastore Verification Pending */}
-                    {searchConfig?.status === 'verification_pending' && (
-                      <Link
-                        href={`/workspace/${workspaceId}/support`}
-                        className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group"
-                      >
-                        <div className="flex items-center gap-3">
-                          <AlertCircle className="h-4 w-4 text-amber-600 dark:text-blue-400" />
-                          <div>
-                            <div className="text-sm font-medium text-gray-900 dark:text-white">{tPendingActions('domainVerification')}</div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">{tPendingActions('verifyDomain')} - {searchConfig.domain}</div>
-                          </div>
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-white transition-colors" />
-                      </Link>
-                    )}
-
-                    {/* Incomplete Brand DNA Sections */}
-                    {incompleteBrandDnaSections.length > 0 && (
-                      <div className={`space-y-3 ${(hasPendingInvitations || searchConfig?.status === 'verification_pending') ? 'pt-4 border-t border-gray-200 dark:border-palette-cream/10' : ''}`}>
-                        <div className="text-sm font-medium text-gray-900 dark:text-white mb-2">{tPendingActions('completeBrandProfile')}</div>
-                        {incompleteBrandDnaSections.map((section) => {
-                          const sectionNameKey = section.name === 'Brand Identity' ? 'brandIdentity' :
-                                               'contentGuidelines'
-                          return (
-                            <button
-                              key={section.name}
-                              onClick={() => setWorkspaceSettingsModalOpen(true)}
-                              className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group w-full text-left"
-                            >
-                              <div className="flex items-center gap-3">
-                                {section.icon}
-                                <div>
-                                  <div className="text-sm font-medium text-gray-900 dark:text-white">{tBrandDna(sectionNameKey)}</div>
-                                  <div className="text-xs text-gray-500 dark:text-gray-400">{section.completion} {tPendingActions('complete')}</div>
-                                </div>
-                              </div>
-                              <ArrowRight className="h-4 w-4 text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-white transition-colors" />
-                            </button>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
               </div>
 
             </div>
       </div>
 
-      {/* Workspace Settings Modal */}
-      {currentWorkspace && (
-        <WorkspaceSettingsModal
-          open={workspaceSettingsModalOpen}
-          onOpenChange={setWorkspaceSettingsModalOpen}
-          initialTab={1}
-        />
-      )}
 
     </>
   )

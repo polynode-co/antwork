@@ -127,7 +127,11 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
     processedParamsRef.current = paramsKey;
 
     if (success) {
-      window.history.replaceState({}, '', window.location.pathname + window.location.search.replace(/[?&](?:success|error)=[^&]*/g, '').replace(/^\?$/, ''));
+      const cleanParams = new URLSearchParams(window.location.search);
+      cleanParams.delete('success');
+      cleanParams.delete('error');
+      const cleanSearch = cleanParams.toString();
+      window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
 
       switch (success) {
         case 'x_connected':
@@ -236,7 +240,11 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
             }
         }
       }
-      window.history.replaceState({}, '', window.location.pathname + window.location.search.replace(/[?&](?:success|error)=[^&]*/g, '').replace(/^\?$/, ''));
+      const cleanParams = new URLSearchParams(window.location.search);
+      cleanParams.delete('success');
+      cleanParams.delete('error');
+      const cleanSearch = cleanParams.toString();
+      window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
     }
   }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid, tConnectedToasts, tFailedToasts, tConfigToasts, tErrorToasts]);
 

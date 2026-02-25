@@ -1,18 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { headers } from 'next/headers';
 import { fetchAllPostMetrics } from '@/lib/services/metrics-refresh-service';
+import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 
 export const dynamic = 'force-dynamic';
-
-/**
- * Verify request is from Cloud Scheduler
- */
-function verifyCloudSchedulerRequest(): boolean {
-  const headersList = headers();
-  const schedulerHeader = headersList.get('X-CloudScheduler');
-  const cronHeader = headersList.get('X-Appengine-Cron');
-  return !!(schedulerHeader || cronHeader);
-}
 
 /**
  * Background metrics refresh endpoint.

@@ -1,21 +1,11 @@
 import { NextResponse } from 'next/server';
-import { headers } from 'next/headers';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { hardDeleteWorkspace } from '@/lib/workspace-hard-delete';
+import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 
 export const dynamic = 'force-dynamic';
 
 const adminDb = getAdminDb();
-
-/**
- * Verify request is from Cloud Scheduler
- */
-function verifyCloudSchedulerRequest(): boolean {
-  const headersList = headers();
-  const schedulerHeader = headersList.get('X-CloudScheduler');
-  const cronHeader = headersList.get('X-Appengine-Cron');
-  return !!(schedulerHeader || cronHeader);
-}
 
 /**
  * Purge expired soft-deleted workspaces

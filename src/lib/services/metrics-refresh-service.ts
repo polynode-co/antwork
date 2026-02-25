@@ -1,5 +1,5 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import type { SocialAccount, ScheduledPost, PlatformSuccess } from '@/types/database';
+import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
 
 const adminDb = getAdminDb();
@@ -96,39 +96,50 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
     for (const [platform, status] of Object.entries(post.platformStatus)) {
       if (!isMetricsSupportedPlatform(platform)) continue;
 
-      // Extract platformPostId from the status
-      const platformPostId = extractPlatformPostId(status, workspaceAccounts);
-      if (!platformPostId) {
+      // Get all account-postId pairs for this platform
+      const accountPostIds = extractAllAccountPostIds(status, workspaceAccounts, platform);
+      if (accountPostIds.length === 0) {
         result.skipped++;
         continue;
       }
 
-      // Find a matching social account for this platform
-      const account = workspaceAccounts.find(a => a.platform === platform);
-      if (!account) {
-        result.skipped++;
-        continue;
+      // Fetch metrics for each account and aggregate
+      const aggregatedMetrics: PostMetrics = { likes: 0, comments: 0, shares: 0, impressions: 0 };
+      let anyAccountFetched = false;
+
+      for (const { account, postId } of accountPostIds) {
+        try {
+          const fetcher = METRICS_FETCHERS[platform];
+          const metrics = await fetcher(account, postId);
+
+          // Aggregate metrics across accounts
+          aggregatedMetrics.likes += metrics.likes || 0;
+          aggregatedMetrics.comments += metrics.comments || 0;
+          aggregatedMetrics.shares += metrics.shares || 0;
+          aggregatedMetrics.impressions += metrics.impressions || 0;
+          if (metrics.saves != null) aggregatedMetrics.saves = (aggregatedMetrics.saves || 0) + metrics.saves;
+          if (metrics.clicks != null) aggregatedMetrics.clicks = (aggregatedMetrics.clicks || 0) + metrics.clicks;
+          if (metrics.reach != null) aggregatedMetrics.reach = (aggregatedMetrics.reach || 0) + metrics.reach;
+          if (metrics.bookmarks != null) aggregatedMetrics.bookmarks = (aggregatedMetrics.bookmarks || 0) + metrics.bookmarks;
+          anyAccountFetched = true;
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          console.error(`Failed to fetch ${platform} metrics for post ${post.id} (account ${account.id}):`, errorMessage);
+          result.failed++;
+          result.errors.push({ postId: post.id, platform, error: errorMessage });
+        }
+
+        // Small delay between platform API calls to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 200));
       }
 
-      try {
-        const fetcher = METRICS_FETCHERS[platform];
-        const metrics = await fetcher(account, platformPostId);
-
+      if (anyAccountFetched) {
         metricsUpdate[`platformMetrics.${platform}`] = {
-          metrics,
+          metrics: aggregatedMetrics,
           fetchedAt: admin.firestore.FieldValue.serverTimestamp(),
-          platformPostId,
         };
         anyUpdated = true;
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        console.error(`Failed to fetch ${platform} metrics for post ${post.id}:`, errorMessage);
-        result.failed++;
-        result.errors.push({ postId: post.id, platform, error: errorMessage });
       }
-
-      // Small delay between platform API calls to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 200));
     }
 
     // Write metrics to Firestore
@@ -157,28 +168,38 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
 }
 
 /**
- * Extract the platform post ID from a platform status entry.
+ * Extract all account + postId pairs from a platform status entry.
+ * Handles both single-account (direct postId) and multi-account (accountResults) cases.
  */
-function extractPlatformPostId(
+function extractAllAccountPostIds(
   status: string | { status: string; postId?: string; accountResults?: Record<string, { postId?: string }> },
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  accounts: SocialAccount[]
-): string | null {
-  if (typeof status === 'string') return null;
-  if (status.status !== 'success') return null;
+  accounts: SocialAccount[],
+  platform: string
+): Array<{ account: SocialAccount; postId: string }> {
+  if (typeof status === 'string') return [];
+  if (status.status !== 'success') return [];
 
   const successStatus = status as PlatformSuccess;
+  const results: Array<{ account: SocialAccount; postId: string }> = [];
 
-  // Check direct postId first
-  if (successStatus.postId) return successStatus.postId;
-
-  // Check accountResults
+  // Check accountResults first (multi-account case)
   if (successStatus.accountResults) {
-    for (const accountId of Object.keys(successStatus.accountResults)) {
-      const accountResult = successStatus.accountResults[accountId];
-      if (accountResult.postId) return accountResult.postId;
+    for (const [accountId, accountResult] of Object.entries(successStatus.accountResults)) {
+      if (!accountResult.postId) continue;
+      const account = accounts.find(a => a.id === accountId && a.platform === platform);
+      if (account) {
+        results.push({ account, postId: accountResult.postId });
+      }
     }
   }
 
-  return null;
+  // Fallback to direct postId (single-account case)
+  if (results.length === 0 && successStatus.postId) {
+    const account = accounts.find(a => a.platform === platform);
+    if (account) {
+      results.push({ account, postId: successStatus.postId });
+    }
+  }
+
+  return results;
 }

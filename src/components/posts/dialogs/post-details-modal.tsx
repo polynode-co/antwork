@@ -407,76 +407,87 @@ export function PostDetailsModal({
             </div>
           </div>
 
-          {/* Performance Section - only for published posts with metrics */}
-          {computedStatus === 'published' && post.platformMetrics && Object.keys(post.platformMetrics).length > 0 && (
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-white/40">
-                  {tDetails('performance')}
-                </h3>
-              </div>
-              <div className="space-y-2">
-                {Object.entries(post.platformMetrics).map(([platform, pm]) => {
-                  if (!pm?.metrics) return null
-                  const platformLogo = getPlatformLogo(platform)
-                  const metrics = pm.metrics
+          {/* Performance Section - for published posts, show all successful platforms */}
+          {computedStatus === 'published' && post.platformStatus && (() => {
+            // Collect all platforms that published successfully
+            const publishedPlatforms = Object.entries(post.platformStatus).filter(([, status]) => {
+              if (status === 'success') return true
+              if (typeof status === 'object' && status !== null && 'status' in status && status.status === 'success') return true
+              return false
+            }).map(([platform]) => platform)
 
-                  const metricItems = [
-                    { icon: Heart, value: metrics.likes, label: tDetails('metricsLikes'), color: 'text-pink-500' },
-                    { icon: MessageCircle, value: metrics.comments, label: tDetails('metricsComments'), color: 'text-blue-500' },
-                    { icon: Repeat2, value: metrics.shares, label: tDetails('metricsShares'), color: 'text-green-500' },
-                    { icon: Eye, value: metrics.impressions, label: tDetails('metricsImpressions'), color: 'text-gray-500 dark:text-gray-400' },
-                    ...(metrics.saves != null ? [{ icon: Bookmark, value: metrics.saves, label: tDetails('metricsSaves'), color: 'text-amber-500' }] : []),
-                    ...(metrics.clicks != null ? [{ icon: MousePointerClick, value: metrics.clicks, label: tDetails('metricsClicks'), color: 'text-indigo-500' }] : []),
-                    ...(metrics.reach != null ? [{ icon: Users, value: metrics.reach, label: tDetails('metricsReach'), color: 'text-teal-500' }] : []),
-                    ...(metrics.bookmarks != null ? [{ icon: Bookmark, value: metrics.bookmarks, label: tDetails('metricsBookmarks'), color: 'text-purple-500' }] : []),
-                  ]
+            if (publishedPlatforms.length === 0) return null
 
-                  return (
-                    <div
-                      key={platform}
-                      className="bg-gray-50/80 dark:bg-white/[0.03] rounded-xl p-3 border border-gray-200/60 dark:border-white/[0.06]"
-                    >
-                      <div className="flex items-center gap-2 mb-2">
-                        {platformLogo && (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img src={platformLogo} alt={platform} className="w-4 h-4 object-contain" />
-                        )}
-                        <span className="text-xs font-semibold text-gray-700 dark:text-white/70">
-                          {getPlatformDisplayName(platform)}
-                        </span>
+            return (
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-white/40">
+                    {tDetails('performance')}
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {publishedPlatforms.map((platform) => {
+                    const pm = post.platformMetrics?.[platform as keyof typeof post.platformMetrics]
+                    const metrics = pm?.metrics || { likes: 0, comments: 0, shares: 0, impressions: 0 }
+                    const platformLogo = getPlatformLogo(platform)
+
+                    const metricItems = [
+                      { icon: Heart, value: metrics.likes, label: tDetails('metricsLikes'), color: 'text-pink-500' },
+                      { icon: MessageCircle, value: metrics.comments, label: tDetails('metricsComments'), color: 'text-blue-500' },
+                      { icon: Repeat2, value: metrics.shares, label: tDetails('metricsShares'), color: 'text-green-500' },
+                      { icon: Eye, value: metrics.impressions, label: tDetails('metricsImpressions'), color: 'text-gray-500 dark:text-gray-400' },
+                      ...(metrics.saves != null ? [{ icon: Bookmark, value: metrics.saves, label: tDetails('metricsSaves'), color: 'text-amber-500' }] : []),
+                      ...(metrics.clicks != null ? [{ icon: MousePointerClick, value: metrics.clicks, label: tDetails('metricsClicks'), color: 'text-indigo-500' }] : []),
+                      ...(metrics.reach != null ? [{ icon: Users, value: metrics.reach, label: tDetails('metricsReach'), color: 'text-teal-500' }] : []),
+                      ...(metrics.bookmarks != null ? [{ icon: Bookmark, value: metrics.bookmarks, label: tDetails('metricsBookmarks'), color: 'text-purple-500' }] : []),
+                    ]
+
+                    return (
+                      <div
+                        key={platform}
+                        className="bg-gray-50/80 dark:bg-white/[0.03] rounded-xl p-3 border border-gray-200/60 dark:border-white/[0.06]"
+                      >
+                        <div className="flex items-center gap-2 mb-2">
+                          {platformLogo && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={platformLogo} alt={platform} className="w-4 h-4 object-contain" />
+                          )}
+                          <span className="text-xs font-semibold text-gray-700 dark:text-white/70">
+                            {getPlatformDisplayName(platform)}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                          {metricItems.map(({ icon: Icon, value, label, color }) => (
+                            <div key={label} className="flex items-center gap-1">
+                              <Icon className={`h-3.5 w-3.5 ${color}`} />
+                              <span className="text-xs font-medium text-gray-900 dark:text-white tabular-nums">
+                                {formatMetricNumber(value)}
+                              </span>
+                              <span className="text-[10px] text-gray-400 dark:text-white/30">
+                                {label}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3">
-                        {metricItems.map(({ icon: Icon, value, label, color }) => (
-                          <div key={label} className="flex items-center gap-1">
-                            <Icon className={`h-3.5 w-3.5 ${color}`} />
-                            <span className="text-xs font-medium text-gray-900 dark:text-white tabular-nums">
-                              {formatMetricNumber(value)}
-                            </span>
-                            <span className="text-[10px] text-gray-400 dark:text-white/30">
-                              {label}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                })}
-                {post.metricsUpdatedAt && (
-                  <p className="text-[11px] text-gray-400 dark:text-white/30 mt-1">
-                    {tDetails('metricsLastUpdated', {
-                      time: toDate(post.metricsUpdatedAt).toLocaleString(dateLocale, {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })
-                    })}
-                  </p>
-                )}
+                    )
+                  })}
+                  {post.metricsUpdatedAt && (
+                    <p className="text-[11px] text-gray-400 dark:text-white/30 mt-1">
+                      {tDetails('metricsLastUpdated', {
+                        time: toDate(post.metricsUpdatedAt).toLocaleString(dateLocale, {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      })}
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )
+          })()}
 
           {/* Metrics coming soon for published posts without metrics */}
           {computedStatus === 'published' && (!post.platformMetrics || Object.keys(post.platformMetrics).length === 0) && (

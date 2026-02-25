@@ -1,21 +1,8 @@
 import { NextResponse } from 'next/server';
-import { headers } from 'next/headers';
 import { checkAndNotifyExpiringTokens } from '@/lib/services/notification-service';
+import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 
 export const dynamic = 'force-dynamic';
-
-/**
- * Verify request is from Cloud Scheduler
- */
-function verifyCloudSchedulerRequest(): boolean {
-  const headersList = headers();
-  const schedulerHeader = headersList.get('X-CloudScheduler');
-  const cronHeader = headersList.get('X-Appengine-Cron');
-  
-  // Cloud Scheduler sends X-CloudScheduler header
-  // App Engine Cron sends X-Appengine-Cron header
-  return !!(schedulerHeader || cronHeader);
-}
 
 /**
  * Notification endpoint for expiring tokens

@@ -1,21 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { headers } from 'next/headers';
 import { refreshExpiringTokens } from '@/lib/services/token-refresh-service';
+import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 
 export const dynamic = 'force-dynamic';
-
-/**
- * Verify request is from Cloud Scheduler
- */
-function verifyCloudSchedulerRequest(): boolean {
-  const headersList = headers();
-  const schedulerHeader = headersList.get('X-CloudScheduler');
-  const cronHeader = headersList.get('X-Appengine-Cron');
-  
-  // Cloud Scheduler sends X-CloudScheduler header
-  // App Engine Cron sends X-Appengine-Cron header
-  return !!(schedulerHeader || cronHeader);
-}
 
 /**
  * Background token refresh endpoint
