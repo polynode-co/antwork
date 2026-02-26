@@ -157,7 +157,8 @@ Guidelines:
 - If the user wants modifications to the plan, use the planContent tool again with the updated request.
 - Combine multiple tools when needed for comprehensive analysis (e.g., brand + accounts + stats for a full content strategy review).
 - Provide actionable, specific insights based on real workspace data.
-- Be concise but thorough. Use bullet points for lists.
+- Be concise but thorough.
+- CRITICAL: NEVER use markdown formatting in post text created via createDraftPost. No asterisks (*), no bold (**), no headers (#), no bullet points (* or -). Social media platforms display raw text — markdown symbols will appear literally. Use plain text only. For lists, use line breaks and emojis or numbers instead.
 - ${langInstruction}${currentEditorContent ? `
 
 COMPOSE EDITOR CONTEXT:

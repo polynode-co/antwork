@@ -490,7 +490,8 @@ PRIORITY RULES:
 - BRAND STRATEGY (target audience, goals, key messages) defines WHAT to communicate — always follow these.
 - VOICE & STYLE defines HOW to write — if a voice profile exists for ${platform}, match the user's authentic writing style, sentence structure, mannerisms, emoji usage, and content themes from that profile. If no voice profile exists, use the brand guidelines tone and themes as fallback.
 
-Write ONLY the post text — no titles, labels, explanations, or meta-commentary. The post should be ready to publish as-is. Make it compelling, on-brand, and appropriate for ${platform}. Follow the brand's guidelines for hashtags and emojis.`;
+Write ONLY the post text — no titles, labels, explanations, or meta-commentary. The post should be ready to publish as-is. Make it compelling, on-brand, and appropriate for ${platform}. Follow the brand's guidelines for hashtags and emojis.
+IMPORTANT: Do NOT use any markdown formatting (no *, **, #, bullet points). Social media platforms display raw text, so markdown symbols would appear literally. Use plain text only.`;
 
   const result = await model.generateContent(prompt);
   const response = result.response;
