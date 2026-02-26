@@ -119,8 +119,9 @@ export async function GET(request: NextRequest) {
     // Save Threads account to database
     await saveThreadsAccount(userId, workspaceId, profileResponse, tokenResponse, appScopedUserId);
 
-    // Schedule voice profile generation (non-blocking)
+    // Schedule voice profile generation (non-blocking) — skip if recently analyzed
     try {
+      const { hasRecentVoiceProfile } = await import('@/lib/voice-profile-helpers');
       const { CloudTasksService } = await import('@/services/cloud-tasks-service');
       const thDb = getAdminDb();
       const thAccounts = await thDb.collection('social_accounts')
@@ -129,7 +130,7 @@ export async function GET(request: NextRequest) {
         .where('isActive', '==', true)
         .limit(1)
         .get();
-      if (!thAccounts.empty) {
+      if (!thAccounts.empty && !hasRecentVoiceProfile(thAccounts.docs[0].data().lastVoiceSyncAt)) {
         await CloudTasksService.scheduleVoiceProfileGeneration({
           workspaceId,
           socialAccountId: thAccounts.docs[0].id,

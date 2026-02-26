@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
-
 const adminDb = getAdminDb();
 
 export async function POST(request: NextRequest) {
@@ -45,16 +44,6 @@ export async function POST(request: NextRequest) {
 
     const socialAccount = socialAccountQuery.docs[0];
     const accountData = socialAccount.data();
-
-    // Clean up voice profiles and platform posts for this account
-    const vpSnap = await adminDb.collection('voice_profiles').where('socialAccountId', '==', socialAccount.id).get();
-    const ppSnap = await adminDb.collection('platform_posts').where('socialAccountId', '==', socialAccount.id).get();
-    if (!vpSnap.empty || !ppSnap.empty) {
-      const cleanupBatch = adminDb.batch();
-      vpSnap.docs.forEach(doc => cleanupBatch.delete(doc.ref));
-      ppSnap.docs.forEach(doc => cleanupBatch.delete(doc.ref));
-      await cleanupBatch.commit();
-    }
 
     // Delete the social account
     await socialAccount.ref.delete();

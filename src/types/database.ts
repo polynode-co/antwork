@@ -489,13 +489,26 @@ export interface SocialAccount {
   facebookPageName?: string; // Facebook Page name (for Instagram accounts connected via Facebook)
   mainAccessToken?: string; // Main access token (for Instagram accounts connected via Facebook Pages)
   appScopedUserId?: string; // App-scoped user ID (for Facebook/Instagram/Threads data deletion matching)
-  // Voice profile tracking
+  // Voice profile (inline — lives with the account, no separate collection)
   voiceProfileStatus?: 'pending' | 'fetching' | 'analyzing' | 'completed' | 'failed';
-  voiceProfileId?: string;
+  voiceAnalysis?: {
+    toneDescriptors: string[];
+    writingStyle: string;
+    vocabularyLevel: string;
+    sentenceStructure: string;
+    emojiUsage: string;
+    hashtagStyle: string;
+    ctaPatterns: string;
+    contentThemes: string[];
+    examplePhrases: string[];
+    uniqueMannerisms: string;
+  };
+  voicePostCount?: number;
   lastVoiceSyncAt?: Date;
+  voiceGenerationStartedAt?: Date;
 }
 
-// Temporary storage for fetched posts (deleted after voice analysis)
+// In-memory type for fetched posts used during voice analysis
 export interface PlatformPost {
   id: string;
   workspaceId: string;
@@ -510,31 +523,11 @@ export interface PlatformPost {
   permalink?: string;
 }
 
-// Per-account voice analysis result
-export interface VoiceProfile {
-  id: string;
-  workspaceId: string;
-  socialAccountId: string;
-  platform: SocialAccount['platform'];
-  accountName: string;
-  accountHandle: string;
-  analysis: {
-    toneDescriptors: string[];
-    writingStyle: string;
-    vocabularyLevel: string;
-    sentenceStructure: string;
-    emojiUsage: string;
-    hashtagStyle: string;
-    ctaPatterns: string;
-    contentThemes: string[];
-    examplePhrases: string[];
-    uniqueMannerisms: string;
-  };
-  postCount: number;
-  analyzedAt: Date;
-  status: 'pending' | 'fetching' | 'analyzing' | 'completed' | 'failed';
-  error?: string;
-}
+// VoiceProfile is now stored inline on SocialAccount (voiceAnalysis field).
+// This type alias is kept for backward compatibility with code that references it.
+export type VoiceProfile = Pick<SocialAccount,
+  'platform' | 'accountName' | 'accountHandle' | 'voiceAnalysis' | 'voicePostCount' | 'lastVoiceSyncAt'
+> & { id: string };
 
 // Helper types for creating new documents
 export interface CreateWorkspaceData {

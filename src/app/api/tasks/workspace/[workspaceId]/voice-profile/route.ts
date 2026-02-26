@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp, type DocumentReference } from 'firebase-admin/firestore';
+import { Timestamp } from 'firebase-admin/firestore';
 import { VertexAI, HarmCategory, HarmBlockThreshold } from '@google-cloud/vertexai';
 import type { VoiceProfileTaskPayload } from '@/services/cloud-tasks-service';
 import type { SocialAccount, PlatformPost } from '@/types/database';
@@ -156,6 +156,23 @@ Return ONLY valid JSON with this structure:
   return JSON.parse(jsonText);
 }
 
+// Helper: safely update the social account, ignoring NOT_FOUND errors (account deleted mid-task)
+async function safeAccountUpdate(
+  socialAccountId: string,
+  data: Record<string, unknown>
+): Promise<boolean> {
+  try {
+    await adminDb.collection('social_accounts').doc(socialAccountId).update(data);
+    return true;
+  } catch (err: unknown) {
+    if ((err as { code?: number }).code === 5) {
+      console.log(`[Voice Profile] Account ${socialAccountId} was deleted, skipping update`);
+      return false;
+    }
+    throw err;
+  }
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ workspaceId: string }> }
@@ -199,66 +216,27 @@ export async function POST(
       return NextResponse.json({ error: 'No access token' }, { status: 400 });
     }
 
-    // Create or update voice profile doc
-    const profileQuery = await adminDb.collection('voice_profiles')
-      .where('socialAccountId', '==', socialAccountId)
-      .limit(1)
-      .get();
-
-    let profileRef: DocumentReference;
-    if (profileQuery.empty) {
-      profileRef = adminDb.collection('voice_profiles').doc();
-    } else {
-      profileRef = profileQuery.docs[0].ref;
-    }
-
-    await profileRef.set({
-      workspaceId,
-      socialAccountId,
-      platform,
-      accountName: account.accountName,
-      accountHandle: account.accountHandle,
-      status: 'fetching',
-      generationStartedAt,
-    }, { merge: true });
-
-    // Update social account status
-    await adminDb.collection('social_accounts').doc(socialAccountId).update({
+    // Mark as fetching and record our generation timestamp
+    await safeAccountUpdate(socialAccountId, {
       voiceProfileStatus: 'fetching',
+      voiceGenerationStartedAt: generationStartedAt,
     });
 
-    // Helper: check if this task is still the current one (no newer task has taken over)
+    // Helper: check if this task has been superseded by a newer one
     const isStaleTask = async (): Promise<boolean> => {
-      const currentProfile = await profileRef.get();
-      if (!currentProfile.exists) return true; // profile was deleted (disconnect)
-      const data = currentProfile.data();
-      const currentStart = data?.generationStartedAt?.toMillis?.() || 0;
+      const currentDoc = await adminDb.collection('social_accounts').doc(socialAccountId).get();
+      if (!currentDoc.exists) return true;
+      const data = currentDoc.data();
+      if (!data?.isActive) return true;
+      const currentStart = data?.voiceGenerationStartedAt?.toMillis?.() || 0;
       const ourStart = generationStartedAt.toMillis();
-      return currentStart > ourStart; // a newer task has claimed this profile
-    };
-
-    // Helper: safely update a doc, ignoring NOT_FOUND errors (account/profile deleted mid-task)
-    const safeUpdate = async (
-      ref: DocumentReference,
-      data: Record<string, unknown>
-    ): Promise<boolean> => {
-      try {
-        await ref.update(data);
-        return true;
-      } catch (err: unknown) {
-        if ((err as { code?: number }).code === 5) {
-          console.log(`[Voice Profile] Doc ${ref.path} was deleted, skipping update`);
-          return false;
-        }
-        throw err;
-      }
+      return currentStart > ourStart;
     };
 
     // Fetch posts
     const fetcher = await getFetcher(platform);
     if (!fetcher) {
-      await safeUpdate(profileRef, { status: 'failed', error: `No fetcher for platform: ${platform}` });
-      await safeUpdate(adminDb.collection('social_accounts').doc(socialAccountId), { voiceProfileStatus: 'failed' });
+      await safeAccountUpdate(socialAccountId, { voiceProfileStatus: 'failed' });
       return NextResponse.json({ error: `Unsupported platform: ${platform}` }, { status: 400 });
     }
 
@@ -267,43 +245,28 @@ export async function POST(
       posts = await fetcher.fetchHistoricalPosts(account, { maxPosts: maxPosts || 50 });
     } catch (fetchError) {
       console.error(`[Voice Profile] Fetch error for ${platform}:`, fetchError);
-      await safeUpdate(profileRef, {
-        status: 'failed',
-        error: fetchError instanceof Error ? fetchError.message : 'Failed to fetch posts',
-      });
-      await safeUpdate(adminDb.collection('social_accounts').doc(socialAccountId), { voiceProfileStatus: 'failed' });
-      // Return 500 for transient errors so Cloud Tasks retries
+      await safeAccountUpdate(socialAccountId, { voiceProfileStatus: 'failed' });
       return NextResponse.json({ error: 'Failed to fetch posts' }, { status: 500 });
     }
 
-    // After fetching, check if we've been superseded by a newer task or a disconnect
+    // After fetching, check if we've been superseded
     if (await isStaleTask()) {
       console.log(`[Voice Profile] Stale task detected after fetch for ${socialAccountId}, aborting`);
       return NextResponse.json({ success: false, reason: 'superseded' }, { status: 200 });
     }
 
     if (posts.length === 0) {
-      await safeUpdate(profileRef, {
-        status: 'completed',
-        postCount: 0,
-        analysis: null,
-        analyzedAt: Timestamp.now(),
-        error: 'No posts found to analyze',
-      });
-      await safeUpdate(adminDb.collection('social_accounts').doc(socialAccountId), {
+      await safeAccountUpdate(socialAccountId, {
         voiceProfileStatus: 'completed',
-        voiceProfileId: profileRef.id,
+        voiceAnalysis: null,
+        voicePostCount: 0,
         lastVoiceSyncAt: Timestamp.now(),
       });
       return NextResponse.json({ success: true, postCount: 0 });
     }
 
-    // Update status to analyzing (skip temporary platform_posts storage — we pass posts
-    // directly to Vertex AI so there's nothing to orphan if the task is interrupted)
-    await safeUpdate(profileRef, { status: 'analyzing' });
-    await safeUpdate(adminDb.collection('social_accounts').doc(socialAccountId), {
-      voiceProfileStatus: 'analyzing',
-    });
+    // Update status to analyzing
+    await safeAccountUpdate(socialAccountId, { voiceProfileStatus: 'analyzing' });
 
     // Analyze with Vertex AI
     let analysis;
@@ -311,33 +274,21 @@ export async function POST(
       analysis = await analyzePostsWithVertexAI(posts, platform);
     } catch (analysisError) {
       console.error(`[Voice Profile] Analysis error:`, analysisError);
-      await safeUpdate(profileRef, {
-        status: 'failed',
-        error: analysisError instanceof Error ? analysisError.message : 'Analysis failed',
-      });
-      await safeUpdate(adminDb.collection('social_accounts').doc(socialAccountId), { voiceProfileStatus: 'failed' });
+      await safeAccountUpdate(socialAccountId, { voiceProfileStatus: 'failed' });
       return NextResponse.json({ error: 'Analysis failed' }, { status: 500 });
     }
 
-    // Before saving results, check one more time that we haven't been superseded
+    // Before saving, check we haven't been superseded or disconnected
     if (await isStaleTask()) {
       console.log(`[Voice Profile] Stale task detected after analysis for ${socialAccountId}, aborting`);
       return NextResponse.json({ success: false, reason: 'superseded' }, { status: 200 });
     }
 
-    // Save completed profile
-    await safeUpdate(profileRef, {
-      status: 'completed',
-      analysis: analysis || null,
-      postCount: posts.length,
-      analyzedAt: Timestamp.now(),
-      error: null,
-    });
-
-    // Update social account
-    await safeUpdate(adminDb.collection('social_accounts').doc(socialAccountId), {
+    // Save completed analysis directly on the social account
+    await safeAccountUpdate(socialAccountId, {
       voiceProfileStatus: 'completed',
-      voiceProfileId: profileRef.id,
+      voiceAnalysis: analysis || null,
+      voicePostCount: posts.length,
       lastVoiceSyncAt: Timestamp.now(),
     });
 
@@ -346,7 +297,6 @@ export async function POST(
     return NextResponse.json({
       success: true,
       postCount: posts.length,
-      profileId: profileRef.id,
     });
 
   } catch (error) {

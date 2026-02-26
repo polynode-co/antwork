@@ -219,8 +219,9 @@ export async function GET(request: NextRequest) {
         // Clean up session data
         await adminDb.collection('oauth_sessions').doc(sessionId).delete();
 
-        // Schedule voice profile generation (non-blocking)
+        // Schedule voice profile generation (non-blocking) — skip if recently analyzed
         try {
+          const { hasRecentVoiceProfile } = await import('@/lib/voice-profile-helpers');
           const { CloudTasksService } = await import('@/services/cloud-tasks-service');
           const ytAccounts = await adminDb.collection('social_accounts')
             .where('workspaceId', '==', workspaceId)
@@ -228,7 +229,7 @@ export async function GET(request: NextRequest) {
             .where('isActive', '==', true)
             .limit(1)
             .get();
-          if (!ytAccounts.empty) {
+          if (!ytAccounts.empty && !hasRecentVoiceProfile(ytAccounts.docs[0].data().lastVoiceSyncAt)) {
             await CloudTasksService.scheduleVoiceProfileGeneration({
               workspaceId,
               socialAccountId: ytAccounts.docs[0].id,

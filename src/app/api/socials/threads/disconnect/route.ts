@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyIdToken } from '@/lib/firebase-admin';
 import { getAdminDb } from '@/lib/firebase-admin';
-
 /**
  * Threads account disconnect endpoint
  * Removes Threads connection from user's account
@@ -55,16 +54,6 @@ export async function POST(request: NextRequest) {
         { error: 'Unauthorized' },
         { status: 403 }
       );
-    }
-
-    // Clean up voice profiles and platform posts for this account
-    const vpSnap = await db.collection('voice_profiles').where('socialAccountId', '==', socialAccount.id).get();
-    const ppSnap = await db.collection('platform_posts').where('socialAccountId', '==', socialAccount.id).get();
-    if (!vpSnap.empty || !ppSnap.empty) {
-      const cleanupBatch = db.batch();
-      vpSnap.docs.forEach(doc => cleanupBatch.delete(doc.ref));
-      ppSnap.docs.forEach(doc => cleanupBatch.delete(doc.ref));
-      await cleanupBatch.commit();
     }
 
     // Delete the social account
