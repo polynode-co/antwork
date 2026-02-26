@@ -11,7 +11,7 @@ import {
   deletePostFromWorkspace,
   getWorkspaceVoiceProfiles,
 } from '@/services/admin-service';
-import type { BilingualString, BilingualStringArray } from '@/types/database';
+import type { BilingualString, BilingualStringArray, PostMetrics } from '@/types/database';
 import { getVertexAI, TEXT_MODEL } from '@/lib/ai/shared-helpers';
 
 // Helpers to extract values from potentially bilingual fields
@@ -74,23 +74,43 @@ export function createGetPostsTool(workspaceId: string) {
   return new FunctionTool({
     name: 'getPosts',
     description:
-      'Retrieves recent posts from this workspace. Returns up to 50 posts with their content, platforms, status, scheduled date, and performance data.',
+      'Retrieves recent posts from this workspace. Returns up to 50 posts with their content, platforms, status, scheduled date, and performance metrics (likes, comments, shares, impressions) for published posts.',
     execute: async () => {
       try {
         const posts = await getWorkspacePosts(workspaceId, { limit: 50 });
         if (posts.length === 0) return { posts: [], message: 'No posts found in this workspace.' };
 
         return {
-          posts: posts.map((post) => ({
-            id: post.id,
-            text: post.content?.text || '',
-            platforms: post.platforms || [],
-            status: post.status,
-            scheduledFor: post.scheduledFor instanceof Date ? post.scheduledFor.toISOString() : (post.scheduledFor || null),
-            goal: post.goal || '',
-            topicTitle: post.topicTitle || '',
-            hashtags: post.content?.hashtags || [],
-          })),
+          posts: posts.map((post) => {
+            // Aggregate metrics across all platforms
+            let metrics: { likes: number; comments: number; shares: number; impressions: number } | null = null;
+            if (post.platformMetrics) {
+              const platforms = Object.values(post.platformMetrics).filter(Boolean);
+              if (platforms.length > 0) {
+                const aggregated: PostMetrics = { likes: 0, comments: 0, shares: 0, impressions: 0 };
+                for (const pm of platforms) {
+                  if (!pm?.metrics) continue;
+                  aggregated.likes += pm.metrics.likes ?? 0;
+                  aggregated.comments += pm.metrics.comments ?? 0;
+                  aggregated.shares += pm.metrics.shares ?? 0;
+                  aggregated.impressions += pm.metrics.impressions ?? 0;
+                }
+                metrics = aggregated;
+              }
+            }
+
+            return {
+              id: post.id,
+              text: post.content?.text || '',
+              platforms: post.platforms || [],
+              status: post.status,
+              scheduledFor: post.scheduledFor instanceof Date ? post.scheduledFor.toISOString() : (post.scheduledFor || null),
+              goal: post.goal || '',
+              topicTitle: post.topicTitle || '',
+              hashtags: post.content?.hashtags || [],
+              metrics,
+            };
+          }),
           totalCount: posts.length,
         };
       } catch (error) {
@@ -356,19 +376,23 @@ export function createExecuteContentPlanTool(
 
           const identity = brandDna?.brandIdentity;
           const guidelines = brandDna?.contentGuidelines;
-          brandContext = `Brand: ${identity?.brandName || 'Unknown'}
-Website: ${identity?.website || ''}
-Tone of voice: ${getStringArrayValue(guidelines?.toneOfVoice).join(', ')}
-Target audience: ${getStringArrayValue(guidelines?.targetAudience).join(', ')}
-Main goals: ${getStringArrayValue(guidelines?.mainGoals).join(', ')}
-Additional guidance: ${getStringValue(guidelines?.additionalGuidance)}
-Include hashtags: ${guidelines?.includeHashtags || 'no'}
-Include emojis: ${guidelines?.includeEmojis || 'no'}`;
+          brandContext = [
+            `Brand: ${identity?.brandName || 'Unknown'}`,
+            `Website: ${identity?.website || ''}`,
+            `Tone of voice: ${getStringArrayValue(guidelines?.toneOfVoice).join(', ')}`,
+            `Target audience: ${getStringArrayValue(guidelines?.targetAudience).join(', ')}`,
+            `Main goals: ${getStringArrayValue(guidelines?.mainGoals).join(', ')}`,
+            guidelines?.keyMessages ? `Key messages: ${guidelines.keyMessages}` : '',
+            guidelines?.contentThemes ? `Content themes: ${guidelines.contentThemes}` : '',
+            `Additional guidance: ${getStringValue(guidelines?.additionalGuidance)}`,
+            `Include hashtags: ${guidelines?.includeHashtags || 'no'}`,
+            `Include emojis: ${guidelines?.includeEmojis || 'no'}`,
+          ].filter(Boolean).join('\n');
 
           if (voiceProfiles && voiceProfiles.length > 0) {
             for (const vp of voiceProfiles) {
               if (planItems.some((item) => item.platforms?.includes(vp.platform))) {
-                brandContext += `\n\nVoice profile for ${vp.platform} (@${vp.accountHandle}): ${JSON.stringify(vp.analysis)}`;
+                brandContext += `\n\nVoice profile for ${vp.platform} (@${vp.accountHandle}): ${JSON.stringify(vp.voiceAnalysis)}`;
               }
             }
           }
@@ -473,7 +497,8 @@ Focus: ${item.postFocus || item.topic || 'General content'}
 Goal: ${item.goal || 'Engage'}
 Voice/Tone: ${item.voice || 'Professional'}
 
-Write ONLY the post text — no titles, labels, explanations, or meta-commentary. The post should be ready to publish as-is. Make it compelling, on-brand, and appropriate for ${platform}. Follow the brand's guidelines for hashtags and emojis.`;
+Write ONLY the post text — no titles, labels, explanations, or meta-commentary. The post should be ready to publish as-is. Make it compelling, on-brand, and appropriate for ${platform}. Follow the brand's guidelines for hashtags and emojis.
+If a voice profile is provided for ${platform}, it takes precedence over the generic brand tone — match the user's authentic writing style, mannerisms, sentence structure, emoji usage, and content themes from that platform.`;
 
   const result = await model.generateContent(prompt);
   const response = result.response;
@@ -527,8 +552,8 @@ export function createGetVoiceProfilesTool(workspaceId: string) {
             platform: p.platform,
             accountName: p.accountName,
             accountHandle: p.accountHandle,
-            postCount: p.postCount,
-            analysis: p.analysis,
+            postCount: p.voicePostCount,
+            analysis: p.voiceAnalysis,
           })),
         };
       } catch (error) {
@@ -584,7 +609,7 @@ Include emojis: ${guidelines?.includeEmojis || 'no'}`;
     if (voiceProfiles && voiceProfiles.length > 0) {
       for (const vp of voiceProfiles) {
         if (planItems.some((item) => item.platforms?.includes(vp.platform))) {
-          brandContext += `\n\nVoice profile for ${vp.platform} (@${vp.accountHandle}): ${JSON.stringify(vp.analysis)}`;
+          brandContext += `\n\nVoice profile for ${vp.platform} (@${vp.accountHandle}): ${JSON.stringify(vp.voiceAnalysis)}`;
         }
       }
     }

@@ -30,6 +30,11 @@ export async function POST(
       return NextResponse.json({ error: 'Account does not belong to this workspace' }, { status: 403 });
     }
 
+    // LinkedIn personal accounts: r_member_social scope is closed by LinkedIn
+    if (account.platform === 'linkedin' && account.accountType !== 'organization') {
+      return NextResponse.json({ error: 'Voice analysis is not available for LinkedIn personal accounts' }, { status: 400 });
+    }
+
     // Schedule voice profile generation
     const taskName = await CloudTasksService.scheduleVoiceProfileGeneration({
       workspaceId,

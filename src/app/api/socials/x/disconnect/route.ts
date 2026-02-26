@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminDb, admin } from '@/lib/firebase-admin'
 import { verifyAuthAndSubscription } from '@/lib/api-auth'
-
 const adminDb = getAdminDb()
 
 export async function POST(request: NextRequest) {
@@ -34,26 +33,11 @@ export async function POST(request: NextRequest) {
     // Skipping direct revocation here to avoid storing app bearer; users can revoke via X settings.
 
     if (!snapshot.empty) {
-      // Collect account IDs for voice profile cleanup
-      const accountIds = snapshot.docs.map(doc => doc.id);
-
       const batch = adminDb.batch()
       snapshot.docs.forEach((docSnap) => {
         batch.delete(docSnap.ref)
       })
       await batch.commit()
-
-      // Clean up voice profiles and platform posts for disconnected accounts
-      for (const accId of accountIds) {
-        const vpSnap = await adminDb.collection('voice_profiles').where('socialAccountId', '==', accId).get();
-        const ppSnap = await adminDb.collection('platform_posts').where('socialAccountId', '==', accId).get();
-        if (!vpSnap.empty || !ppSnap.empty) {
-          const cleanupBatch = adminDb.batch();
-          vpSnap.docs.forEach(doc => cleanupBatch.delete(doc.ref));
-          ppSnap.docs.forEach(doc => cleanupBatch.delete(doc.ref));
-          await cleanupBatch.commit();
-        }
-      }
     }
 
     await adminDb.collection('workspaces').doc(workspaceId).update({

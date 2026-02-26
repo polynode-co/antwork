@@ -351,8 +351,9 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Schedule voice profile generation for all connected Facebook accounts (non-blocking)
+    // Schedule voice profile generation for all connected Facebook accounts (non-blocking) — skip if recently analyzed
     try {
+      const { hasRecentVoiceProfile } = await import('@/lib/voice-profile-helpers');
       const { CloudTasksService } = await import('@/services/cloud-tasks-service');
       const fbAccounts = await adminDb.collection('social_accounts')
         .where('workspaceId', '==', workspaceId)
@@ -360,12 +361,14 @@ export async function GET(request: NextRequest) {
         .where('isActive', '==', true)
         .get();
       for (const doc of fbAccounts.docs) {
-        await CloudTasksService.scheduleVoiceProfileGeneration({
-          workspaceId,
-          socialAccountId: doc.id,
-          platform: 'facebook',
-          userId,
-        });
+        if (!hasRecentVoiceProfile(doc.data().lastVoiceSyncAt)) {
+          await CloudTasksService.scheduleVoiceProfileGeneration({
+            workspaceId,
+            socialAccountId: doc.id,
+            platform: 'facebook',
+            userId,
+          });
+        }
       }
     } catch (voiceErr) {
       console.error('[Facebook Callback] Voice profile scheduling failed (non-blocking):', voiceErr);

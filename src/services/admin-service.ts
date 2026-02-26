@@ -343,22 +343,30 @@ export async function verifyWorkspaceMembership(
 }
 
 /**
- * Get completed voice profiles for a workspace
+ * Get completed voice profiles for a workspace.
+ * Voice data is now stored inline on social accounts (voiceAnalysis field).
  */
 export async function getWorkspaceVoiceProfiles(workspaceId: string): Promise<VoiceProfile[]> {
-  const snapshot = await adminDb.collection('voice_profiles')
+  const snapshot = await adminDb.collection('social_accounts')
     .where('workspaceId', '==', workspaceId)
-    .where('status', '==', 'completed')
+    .where('isActive', '==', true)
+    .where('voiceProfileStatus', '==', 'completed')
     .get();
 
   if (snapshot.empty) return [];
 
-  return snapshot.docs.map(doc => {
-    const data = doc.data();
-    return {
-      id: doc.id,
-      ...data,
-      analyzedAt: data.analyzedAt?.toDate?.() || data.analyzedAt,
-    } as VoiceProfile;
-  });
+  return snapshot.docs
+    .filter(doc => doc.data().voiceAnalysis)
+    .map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        platform: data.platform,
+        accountName: data.accountName,
+        accountHandle: data.accountHandle,
+        voiceAnalysis: data.voiceAnalysis,
+        voicePostCount: data.voicePostCount,
+        lastVoiceSyncAt: data.lastVoiceSyncAt?.toDate?.() || data.lastVoiceSyncAt,
+      } as VoiceProfile;
+    });
 }

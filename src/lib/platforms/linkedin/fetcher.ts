@@ -9,9 +9,9 @@ export async function fetchHistoricalPosts(
 ): Promise<PlatformPost[]> {
   const maxPosts = options?.maxPosts || 50;
 
-  // Skip org pages in v1 (may need r_organization_social scope)
-  if (account.accountType === 'organization') {
-    console.log(`[LinkedIn Fetcher] Skipping org account ${account.accountName} (v1 limitation)`);
+  // r_member_social is closed by LinkedIn — only organization accounts can be fetched
+  if (account.accountType !== 'organization') {
+    console.log(`[LinkedIn Fetcher] Skipping personal account ${account.accountName} (r_member_social scope unavailable)`);
     return [];
   }
 
@@ -26,7 +26,7 @@ export async function fetchHistoricalPosts(
   const count = 50;
 
   while (posts.length < maxPosts) {
-    const authorUrn = `urn:li:person:${account.accountId}`;
+    const authorUrn = `urn:li:organization:${account.accountId}`;
     const params = new URLSearchParams({
       q: 'author',
       author: authorUrn,
@@ -41,6 +41,7 @@ export async function fetchHistoricalPosts(
         Authorization: `Bearer ${accessToken}`,
         'LinkedIn-Version': '202601',
         'X-Restli-Protocol-Version': '2.0.0',
+        'X-RestLi-Method': 'FINDER',
       },
     });
 
