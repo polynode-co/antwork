@@ -224,14 +224,32 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
     console.log(`📊 Media upload summary: ${mediaIds.length} of ${post.content.mediaUrls.length} files uploaded successfully`);
   }
 
-  // Create tweet with optional media
-  const tweetPayload: { text: string; media?: { media_ids: string[] } } = {
+  // Check for community posting via platformMetadata
+  let communityId: string | undefined;
+  let shareWithFollowers = false;
+  if (post.platformMetadata && typeof post.platformMetadata === 'object') {
+    const metadata = post.platformMetadata as Record<string, { communityId?: string; shareWithFollowers?: boolean }>;
+    const accountMetadata = metadata[account.id];
+    if (accountMetadata?.communityId) {
+      communityId = accountMetadata.communityId;
+      shareWithFollowers = accountMetadata.shareWithFollowers ?? false;
+      console.log(`📢 Posting to X Community ${communityId} (shareWithFollowers: ${shareWithFollowers})`);
+    }
+  }
+
+  // Create tweet with optional media and community
+  const tweetPayload: { text: string; media?: { media_ids: string[] }; community_id?: string; share_with_followers?: boolean } = {
     text: tweetText
   };
 
   if (mediaIds.length > 0) {
     tweetPayload.media = { media_ids: mediaIds };
     console.log('Including media in tweet:', mediaIds);
+  }
+
+  if (communityId) {
+    tweetPayload.community_id = communityId;
+    tweetPayload.share_with_followers = shareWithFollowers;
   }
 
   // Helper function to make API request with token refresh on 401

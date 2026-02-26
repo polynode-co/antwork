@@ -17,8 +17,8 @@ const adminDb = getAdminDb();
 // See: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/provisioned-throughput/error-code-429
 const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
 
-// Use gemini-2.5-flash-image for image generation
-const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-image';
+// Use gemini-3.1-flash-image-preview for image generation
+const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-3.1-flash-image-preview';
 
 // Vertex AI instance (global region) - all image models are available globally
 const vertexAI = new VertexAI({

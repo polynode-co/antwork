@@ -12,6 +12,7 @@ export type TiktokConfig = { privacyLevel?: string; allowComments?: boolean }
 export type InstagramReelConfig = { postToGrid?: boolean }
 export type InstagramFacebookPostConfig = { publishType?: 'timeline' | 'story' }
 export type YoutubeConfig = { privacyStatus?: string }
+export type XCommunityConfig = { communityId?: string; communityName?: string; shareWithFollowers?: boolean }
 
 export interface UsePostEditorOptions {
   workspaceId: string
@@ -27,6 +28,7 @@ export interface UsePostEditorOptions {
     instagramReelConfigs?: Record<string, InstagramReelConfig>
     instagramFacebookPostConfigs?: Record<string, InstagramFacebookPostConfig>
     youtubeConfigs?: Record<string, YoutubeConfig>
+    xCommunityConfigs?: Record<string, XCommunityConfig>
   }
   /** Called when AI uploads an image — page decides where to put the URL */
   onAIImageUploaded?: (url: string) => void
@@ -59,6 +61,8 @@ export interface UsePostEditorReturn {
   handleInstagramFacebookPostConfigChange: (accountId: string, config: InstagramFacebookPostConfig) => void
   youtubeConfigs: Record<string, YoutubeConfig>
   handleYoutubeConfigChange: (accountId: string, config: YoutubeConfig) => void
+  xCommunityConfigs: Record<string, XCommunityConfig>
+  handleXCommunityConfigChange: (accountId: string, config: XCommunityConfig) => void
 
   // AI content modal
   brandDna: BrandDNA | null
@@ -138,6 +142,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const [youtubeConfigs, setYoutubeConfigs] = useState<Record<string, YoutubeConfig>>(
     initialPlatformConfigs?.youtubeConfigs || {}
   )
+  const [xCommunityConfigs, setXCommunityConfigs] = useState<Record<string, XCommunityConfig>>(
+    initialPlatformConfigs?.xCommunityConfigs || {}
+  )
 
   const handlePinterestBoardChange = useCallback((accountId: string, boardId: string) => {
     setPinterestBoardIds(prev => ({ ...prev, [accountId]: boardId }))
@@ -161,6 +168,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
   const handleYoutubeConfigChange = useCallback((accountId: string, config: YoutubeConfig) => {
     setYoutubeConfigs(prev => ({ ...prev, [accountId]: { ...prev[accountId], ...config } }))
+  }, [])
+
+  const handleXCommunityConfigChange = useCallback((accountId: string, config: XCommunityConfig) => {
+    setXCommunityConfigs(prev => ({ ...prev, [accountId]: { ...prev[accountId], ...config } }))
   }, [])
 
   // ── Brand DNA ────────────────────────────────────────────────────────
@@ -334,6 +345,13 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       } else if (platform === 'facebook') {
         const postConfig = instagramFacebookPostConfigs[accountId]
         if (postConfig?.publishType) metadata.publishType = postConfig.publishType
+      } else if (platform === 'x') {
+        const config = xCommunityConfigs[accountId]
+        if (config?.communityId) {
+          metadata.communityId = config.communityId
+          metadata.communityName = config.communityName
+          if (config.shareWithFollowers) metadata.shareWithFollowers = config.shareWithFollowers
+        }
       }
 
       if (Object.keys(metadata).length > 0) {
@@ -341,7 +359,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       }
     })
     return platformMetadata
-  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
+  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, xCommunityConfigs])
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
@@ -352,6 +370,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       const newInstagramReelConfigs: Record<string, InstagramReelConfig> = {}
       const newInstagramFacebookPostConfigs: Record<string, InstagramFacebookPostConfig> = {}
       const newYoutubeConfigs: Record<string, YoutubeConfig> = {}
+      const newXCommunityConfigs: Record<string, XCommunityConfig> = {}
 
       Object.entries(post.platformMetadata).forEach(([accountId, meta]) => {
         const m = meta as Record<string, unknown>
@@ -366,6 +385,16 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (m.postToGrid !== undefined) newInstagramReelConfigs[accountId] = { postToGrid: m.postToGrid as boolean }
         if (m.publishType !== undefined) newInstagramFacebookPostConfigs[accountId] = { publishType: m.publishType as 'timeline' | 'story' }
         if (m.privacyStatus !== undefined) newYoutubeConfigs[accountId] = { privacyStatus: m.privacyStatus as string }
+        if (m.communityId !== undefined) {
+          const account = socialAccounts.find(a => a.id === accountId)
+          if (account?.platform === 'x') {
+            newXCommunityConfigs[accountId] = {
+              communityId: m.communityId as string,
+              communityName: m.communityName as string | undefined,
+              shareWithFollowers: m.shareWithFollowers as boolean | undefined,
+            }
+          }
+        }
       })
 
       setPinterestBoardIds(newPinterestBoardIds)
@@ -374,6 +403,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setInstagramReelConfigs(newInstagramReelConfigs)
       setInstagramFacebookPostConfigs(newInstagramFacebookPostConfigs)
       setYoutubeConfigs(newYoutubeConfigs)
+      setXCommunityConfigs(newXCommunityConfigs)
     } else {
       setPinterestBoardIds({})
       setPinterestPinTitles({})
@@ -381,6 +411,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setInstagramReelConfigs({})
       setInstagramFacebookPostConfigs({})
       setYoutubeConfigs({})
+      setXCommunityConfigs({})
     }
   }, [socialAccounts])
 
@@ -395,6 +426,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setInstagramReelConfigs({})
     setInstagramFacebookPostConfigs({})
     setYoutubeConfigs({})
+    setXCommunityConfigs({})
     removedPlatformTextsRef.current = {}
   }, [])
 
@@ -425,6 +457,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handleInstagramFacebookPostConfigChange,
     youtubeConfigs,
     handleYoutubeConfigChange,
+    xCommunityConfigs,
+    handleXCommunityConfigChange,
 
     // AI content modal
     brandDna,

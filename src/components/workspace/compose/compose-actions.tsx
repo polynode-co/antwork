@@ -73,6 +73,9 @@ interface ComposeActionsProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, { privacyStatus?: string }> // accountId -> config
   onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
+  // X Community configuration props
+  xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }> // accountId -> config
+  onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
   // Callback to report which platforms are in reels section (for validation)
   onReelsPlatformsChange?: (platforms: string[]) => void
   isReadOnly?: boolean
@@ -137,6 +140,9 @@ export function ComposeActions({
   // YouTube configuration props
   youtubeConfigs = {},
   onYoutubeConfigChange,
+  // X Community configuration props
+  xCommunityConfigs = {},
+  onXCommunityConfigChange,
   // Reels platforms callback
   onReelsPlatformsChange,
   isReadOnly: isReadOnlyProp = false,
@@ -394,6 +400,66 @@ export function ComposeActions({
       return account.platform.toLowerCase() === 'youtube' && isSelected
     })
   }, [socialAccounts, selectedReelsShortsPlatforms])
+
+  // Get selected X accounts
+  const selectedXAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => {
+      const isSelected = editPlatforms.includes(account.id)
+      return account.platform.toLowerCase() === 'x' && isSelected
+    })
+  }, [socialAccounts, editPlatforms])
+
+  // X Communities search state
+  const [xCommunitySearchQuery, setXCommunitySearchQuery] = React.useState<Record<string, string>>({})
+  const [xCommunitySearchResults, setXCommunitySearchResults] = React.useState<Record<string, Array<{ id: string; name: string; description: string; memberCount: number }>>>({})
+  const [xCommunitySearchLoading, setXCommunitySearchLoading] = React.useState<Record<string, boolean>>({})
+  const xCommunitySearchTimeoutRef = React.useRef<Record<string, NodeJS.Timeout>>({})
+
+  const searchXCommunities = React.useCallback(async (accountId: string, query: string) => {
+    if (!query.trim() || !user?.uid || !workspaceId) return
+
+    setXCommunitySearchLoading(prev => ({ ...prev, [accountId]: true }))
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch(
+        `/api/socials/x/communities?accountId=${encodeURIComponent(accountId)}&workspaceId=${encodeURIComponent(workspaceId)}&query=${encodeURIComponent(query)}`,
+        { headers: { 'Authorization': `Bearer ${token}` } }
+      )
+
+      if (!response.ok) {
+        console.error(`Failed to search X communities for account ${accountId}:`, response.statusText)
+        setXCommunitySearchResults(prev => ({ ...prev, [accountId]: [] }))
+        return
+      }
+
+      const data = await response.json()
+      setXCommunitySearchResults(prev => ({ ...prev, [accountId]: data.communities || [] }))
+    } catch (error) {
+      console.error(`Error searching X communities:`, error)
+      setXCommunitySearchResults(prev => ({ ...prev, [accountId]: [] }))
+    } finally {
+      setXCommunitySearchLoading(prev => ({ ...prev, [accountId]: false }))
+    }
+  }, [user, workspaceId])
+
+  const handleXCommunitySearch = React.useCallback((accountId: string, query: string) => {
+    setXCommunitySearchQuery(prev => ({ ...prev, [accountId]: query }))
+
+    // Clear previous timeout
+    if (xCommunitySearchTimeoutRef.current[accountId]) {
+      clearTimeout(xCommunitySearchTimeoutRef.current[accountId])
+    }
+
+    if (!query.trim()) {
+      setXCommunitySearchResults(prev => ({ ...prev, [accountId]: [] }))
+      return
+    }
+
+    // Debounce search
+    xCommunitySearchTimeoutRef.current[accountId] = setTimeout(() => {
+      searchXCommunities(accountId, query)
+    }, 400)
+  }, [searchXCommunities])
 
   // Track which accounts we've attempted to fetch (to prevent infinite loops)
   // Initialize from localStorage to persist across page refreshes
@@ -1204,6 +1270,157 @@ export function ComposeActions({
                         {pinTitle.length}/100
                       </span>
                     </div>
+                  </div>
+                )
+              })}
+              </div>
+            </>
+          )}
+
+          {/* X Community Configuration - Hidden until X fixes their Communities API (503 errors) */}
+          {/* TODO: Re-enable when X Communities API is stable */}
+          {false && selectedXAccounts.length > 0 && (
+            <>
+              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="flex flex-col gap-4">
+                {selectedXAccounts.map(account => {
+                const config = xCommunityConfigs[account.id] || {}
+                const searchQuery = xCommunitySearchQuery[account.id] || ''
+                const searchResults = xCommunitySearchResults[account.id] || []
+                const isSearching = xCommunitySearchLoading[account.id] || false
+
+                return (
+                  <div key={account.id} className="flex flex-col gap-4">
+                    <div className="flex items-center gap-2">
+                      {getPlatformLogo('x') && (
+                        <div className="relative w-5 h-5 flex-shrink-0">
+                          <Image
+                            src={getPlatformLogo('x')!}
+                            alt="X"
+                            width={20}
+                            height={20}
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      )}
+                      <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                        {account.accountName || 'X'}
+                      </label>
+                    </div>
+
+                    {/* Community Selection */}
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('xCommunity')}</span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
+                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                {t('tooltips.xCommunity')}
+                              </p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+
+                      {/* Show selected community or search input */}
+                      {config.communityId ? (
+                        <div className="flex items-center justify-between p-2 border border-gray-200 dark:border-palette-cream/10 rounded-md bg-gray-50 dark:bg-palette-dark-lighter">
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-sm font-medium text-gray-900 dark:text-palette-cream truncate">{config.communityName || config.communityId}</span>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              if (onXCommunityConfigChange) {
+                                onXCommunityConfigChange(account.id, { communityId: undefined, communityName: undefined, shareWithFollowers: false })
+                              }
+                            }}
+                            disabled={isReadOnly}
+                            className="h-6 w-6 p-0 shrink-0"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="relative">
+                          <Input
+                            value={searchQuery}
+                            onChange={(e) => handleXCommunitySearch(account.id, e.target.value)}
+                            placeholder={t('searchCommunity')}
+                            disabled={isReadOnly}
+                            className={cn("w-full border-gray-300 dark:border-gray-600 bg-white dark:bg-palette-dark-lighter placeholder:text-gray-400 dark:placeholder:text-gray-500", isReadOnly && "opacity-50 cursor-not-allowed")}
+                          />
+                          {/* Search results dropdown */}
+                          {(searchResults.length > 0 || isSearching) && searchQuery.trim() && (
+                            <div className="absolute z-50 w-full mt-1 border border-gray-200 dark:border-palette-cream/10 rounded-md bg-white dark:bg-palette-dark-lighter shadow-lg max-h-48 overflow-auto">
+                              {isSearching ? (
+                                <div className="flex items-center justify-center py-3">
+                                  <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                                </div>
+                              ) : (
+                                searchResults.map(community => (
+                                  <button
+                                    key={community.id}
+                                    type="button"
+                                    className="w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-palette-dark/50 transition-colors"
+                                    onClick={() => {
+                                      if (onXCommunityConfigChange) {
+                                        onXCommunityConfigChange(account.id, {
+                                          communityId: community.id,
+                                          communityName: community.name,
+                                          shareWithFollowers: false,
+                                        })
+                                      }
+                                      setXCommunitySearchQuery(prev => ({ ...prev, [account.id]: '' }))
+                                      setXCommunitySearchResults(prev => ({ ...prev, [account.id]: [] }))
+                                    }}
+                                  >
+                                    <div className="text-sm font-medium text-gray-900 dark:text-palette-cream">{community.name}</div>
+                                    {community.description && (
+                                      <div className="text-xs text-gray-500 dark:text-palette-cream/60 truncate">{community.description}</div>
+                                    )}
+                                  </button>
+                                ))
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Share with followers toggle - only show when community is selected */}
+                    {config.communityId && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('shareWithFollowers')}</span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
+                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                {t('tooltips.xShareWithFollowers')}
+                              </p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <Switch
+                          checked={config.shareWithFollowers || false}
+                          onCheckedChange={(checked) => {
+                            if (onXCommunityConfigChange) {
+                              onXCommunityConfigChange(account.id, { shareWithFollowers: checked })
+                            }
+                          }}
+                          disabled={isReadOnly}
+                          className={cn(isReadOnly && "opacity-50 cursor-not-allowed")}
+                        />
+                      </div>
+                    )}
                   </div>
                 )
               })}

@@ -214,6 +214,7 @@ export default function ComposePage() {
     instagramReelConfigs, handleInstagramReelConfigChange,
     instagramFacebookPostConfigs, handleInstagramFacebookPostConfigChange,
     youtubeConfigs, handleYoutubeConfigChange,
+    xCommunityConfigs, handleXCommunityConfigChange,
     brandDna, showAIContentModal, setShowAIContentModal,
     handleAIGenerateContent,
   } = editor
@@ -1486,13 +1487,7 @@ export default function ComposePage() {
           userId: user.uid,
           workspaceId,
             content: {
-            text: isPlatformOptimized && Object.keys(platformTexts).length > 0
-              ? ((() => {
-                  const firstAccount = socialAccounts.find(a => a.id === selectedPlatforms[0])
-                  const firstKey = firstAccount?.platform.toLowerCase()
-                  return (firstKey && platformTexts[firstKey]) || content
-                })())
-              : content,
+            text: content,
             ...(finalMediaUrls.length > 0 && { mediaUrls: finalMediaUrls })
           },
           platforms: selectedPlatforms, // Save account IDs, not platform names
@@ -1502,6 +1497,8 @@ export default function ComposePage() {
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
           // Include platform-optimized texts if enabled
           // platformTexts is already keyed by platform name (lowercase)
+          // Base text is always saved in content.text — platforms without an entry
+          // in platformTexts will fall back to it during publishing
           ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
             platformTexts
           })
@@ -1632,13 +1629,7 @@ export default function ComposePage() {
           userId: user.uid,
           workspaceId,
             content: {
-            text: isPlatformOptimized && Object.keys(platformTexts).length > 0
-              ? ((() => {
-                  const firstAccount = socialAccounts.find(a => a.id === selectedPlatforms[0])
-                  const firstKey = firstAccount?.platform.toLowerCase()
-                  return (firstKey && platformTexts[firstKey]) || content
-                })())
-              : content,
+            text: content,
             mediaUrls: finalMediaUrls
           },
           platforms: selectedPlatforms, // Save account IDs, not platform names
@@ -1647,6 +1638,8 @@ export default function ComposePage() {
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
           // Include platform-optimized texts if enabled
           // platformTexts is already keyed by platform name (lowercase)
+          // Base text is always saved in content.text — platforms without an entry
+          // in platformTexts will fall back to it during publishing
           ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
             platformTexts
           })
@@ -1859,6 +1852,8 @@ export default function ComposePage() {
               onInstagramFacebookPostConfigChange={handleInstagramFacebookPostConfigChange}
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={handleYoutubeConfigChange}
+              xCommunityConfigs={xCommunityConfigs}
+              onXCommunityConfigChange={handleXCommunityConfigChange}
               // Platform optimization props
               platformTexts={platformTexts}
               onPlatformTextsChange={setPlatformTexts}

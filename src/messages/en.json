@@ -3400,6 +3400,9 @@
       "creating": "Creating...",
       "create": "Create",
       "cancel": "Cancel",
+      "xCommunity": "Community",
+      "searchCommunity": "Search for a community...",
+      "shareWithFollowers": "Share with followers",
       "tooltips": {
         "publishPost": "Posts are static images or text content. Use this for regular social media posts.",
         "publishReelShort": "Reels/Shorts are vertical videos optimized for mobile viewing. Use this for video content.",
@@ -3414,7 +3417,9 @@
         "youtubePrivacyPublic": "Anyone can search for and view your video. Best for maximum visibility.",
         "youtubePrivacyPrivate": "Only you can view your video. Useful for drafts or personal content.",
         "youtubePrivacyUnlisted": "Anyone with the link can view your video, but it won't appear in search results or your channel.",
-        "refreshBoards": "Refresh boards list from Pinterest"
+        "refreshBoards": "Refresh boards list from Pinterest",
+        "xCommunity": "Post to an X Community you're a member of. Search by name to find your communities. Leave empty to post to your timeline.",
+        "xShareWithFollowers": "When enabled, your community post will also appear on your main timeline for all your followers to see."
       },
       "disabledReasons": {
         "noAccountsConnected": "Connect a social account first to publish",

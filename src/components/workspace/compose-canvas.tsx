@@ -45,6 +45,7 @@ const EMPTY_TIKTOK_CONFIGS = {} as Record<string, { privacyLevel?: string; allow
 const EMPTY_REEL_CONFIGS = {} as Record<string, { postToGrid?: boolean }>
 const EMPTY_POST_CONFIGS = {} as Record<string, { publishType?: 'timeline' | 'story' }>
 const EMPTY_YOUTUBE_CONFIGS = {} as Record<string, { privacyStatus?: string }>
+const EMPTY_X_COMMUNITY_CONFIGS = {} as Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
 
 interface ComposeCanvasProps {
   workspaceId: string
@@ -106,6 +107,9 @@ interface ComposeCanvasProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, { privacyStatus?: string }>
   onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
+  // X Community configuration props
+  xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
+  onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
   // Platform optimization props
   platformTexts?: Record<string, string>
   onPlatformTextsChange?: (texts: Record<string, string>) => void
@@ -191,6 +195,9 @@ export function ComposeCanvas({
   // YouTube configuration props
   youtubeConfigs = EMPTY_YOUTUBE_CONFIGS,
   onYoutubeConfigChange,
+  // X Community configuration props
+  xCommunityConfigs = EMPTY_X_COMMUNITY_CONFIGS,
+  onXCommunityConfigChange,
   // Platform optimization props
   platformTexts = EMPTY_RECORD_STRING,
   onPlatformTextsChange,
@@ -2318,6 +2325,8 @@ export function ComposeCanvas({
           onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
           youtubeConfigs={youtubeConfigs}
           onYoutubeConfigChange={onYoutubeConfigChange}
+          xCommunityConfigs={xCommunityConfigs}
+          onXCommunityConfigChange={onXCommunityConfigChange}
           onReelsPlatformsChange={handleReelsPlatformsChange}
           isReadOnly={isReadOnly}
           onPlatformSelect={(platformId) => {
