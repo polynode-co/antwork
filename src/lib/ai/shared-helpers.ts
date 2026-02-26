@@ -111,7 +111,7 @@ const adminDb = getAdminDb();
 // Use stable model for higher rate limits. Preview models have very low quotas.
 // Options: 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'
 export const TEXT_MODEL = process.env.TEXT_MODEL || 'gemini-2.5-flash';
-export const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-imagez';
+export const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-3.1-flash-image-preview';
 
 // Initialize Vertex AI instance (singleton pattern)
 let vertexAIInstance: VertexAI | null = null;

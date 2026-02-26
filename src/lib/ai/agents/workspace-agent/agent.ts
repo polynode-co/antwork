@@ -285,7 +285,7 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
     name: 'generateImage',
     description:
       'Generates images for social media posts. Use when the user asks to create, generate, or design an image, graphic, visual, or illustration for their posts or brand.',
-    model: getVertexGeminiModel('gemini-2.5-flash-image'),
+    model: getVertexGeminiModel('gemini-3.1-flash-image-preview'),
     instruction:
       'You are an image generation assistant for a social media brand. Generate images based on the user\'s request. Always create professional, brand-appropriate visuals suitable for social media.',
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
