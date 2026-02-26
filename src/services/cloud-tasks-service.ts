@@ -3,29 +3,6 @@ import { CloudTasksClient } from '@google-cloud/tasks';
 const client = new CloudTasksClient();
 
 /**
- * Payload for scheduling campaign plan generation
- */
-export interface CampaignPlanTaskPayload {
-  campaignId: string;
-  userId: string;
-  workspaceId: string;
-  platforms?: string[];
-  userLocale?: string; // User's application language for plan content
-}
-
-/**
- * Payload for scheduling campaign post generation
- */
-export interface CampaignPostTaskPayload {
-  campaignId: string;
-  userId: string;
-  workspaceId: string;
-  postIndex: number;
-  totalPosts: number;
-  remainingIndices: number[];  // For chaining to next post
-}
-
-/**
  * Payload for scheduling datastore creation
  */
 export interface DatastoreTaskPayload {
@@ -45,15 +22,6 @@ export interface BrandExtractionTaskPayload {
 }
 
 /**
- * Payload for scheduling sample post generation (post-payment)
- */
-export interface SamplePostGenerationPayload {
-  workspaceId: string;
-  userId: string;
-  language?: string;
-}
-
-/**
  * Payload for scheduling voice profile generation
  */
 export interface VoiceProfileTaskPayload {
@@ -68,8 +36,6 @@ export class CloudTasksService {
   private static projectId = process.env.NEXT_PUBLIC_PROJECT_ID;
   private static location = process.env.NEXT_PUBLIC_LOCATION;
   private static queue = process.env.CLOUD_TASKS_POSTS_SCHEDULER_QUEUE;
-  private static campaignPlanQueue = process.env.CLOUD_TASKS_CAMPAIGN_PLAN_QUEUE;
-  private static campaignPostsQueue = process.env.CLOUD_TASKS_CAMPAIGN_POSTS_QUEUE;
   private static datastoreQueue = process.env.CLOUD_TASKS_DATASTORE_QUEUE;
   private static brandExtractorQueue = process.env.CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE;
   private static voiceProfileQueue = process.env.CLOUD_TASKS_VOICE_PROFILE_QUEUE;
@@ -315,96 +281,6 @@ export class CloudTasksService {
   }
 
   /**
-   * Schedule a single campaign post generation via Cloud Tasks
-   * @param payload - Campaign post task payload
-   * @returns Task name
-   */
-  static async scheduleCampaignPostGeneration(
-    payload: CampaignPostTaskPayload,
-    delaySeconds?: number
-  ): Promise<string> {
-    if (!this.projectId) {
-      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
-    }
-    if (!this.location) {
-      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
-    }
-    if (!this.campaignPostsQueue) {
-      throw new Error('CLOUD_TASKS_CAMPAIGN_POSTS_QUEUE environment variable is required');
-    }
-
-    const projectId = this.projectId;
-    const location = this.location;
-    const queue = this.campaignPostsQueue;
-
-    const parent = client.queuePath(projectId, location, queue);
-    const serviceUrl = this.getServiceUrl();
-    const url = `${serviceUrl}/api/tasks/campaigns/${payload.campaignId}/posts`;
-
-    const scheduleTime = delaySeconds
-      ? { seconds: Math.floor(Date.now() / 1000) + delaySeconds }
-      : undefined;
-
-    const task = {
-      httpRequest: {
-        httpMethod: 'POST' as const,
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
-        oidcToken: {
-          serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: url,
-        },
-      },
-      ...(scheduleTime && { scheduleTime }),
-    };
-
-    try {
-      const [response] = await client.createTask({ parent, task });
-      const taskName = response.name!;
-      console.log(`Campaign post generation task created: ${taskName} for campaign ${payload.campaignId}, post ${payload.totalPosts - payload.remainingIndices.length}/${payload.totalPosts}${delaySeconds ? ` (delayed ${delaySeconds}s)` : ''}`);
-      return taskName;
-    } catch (error) {
-      console.error('Error creating campaign post generation task:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Schedule batch campaign posts generation via Cloud Tasks
-   * Creates the first task which will chain to subsequent tasks
-   * @param campaignId - Campaign ID
-   * @param userId - User ID
-   * @param workspaceId - Workspace ID
-   * @param postIndices - Array of post indices to generate
-   * @returns Task name for the first task
-   */
-  static async scheduleCampaignPostsBatch(
-    campaignId: string,
-    userId: string,
-    workspaceId: string,
-    postIndices: number[]
-  ): Promise<string> {
-    if (postIndices.length === 0) {
-      throw new Error('No post indices provided for batch generation');
-    }
-
-    // Create the first task with remaining indices for chaining
-    const payload: CampaignPostTaskPayload = {
-      campaignId,
-      userId,
-      workspaceId,
-      postIndex: postIndices[0],
-      totalPosts: postIndices.length,
-      remainingIndices: postIndices.slice(1), // Remaining indices for chaining
-    };
-
-    return this.scheduleCampaignPostGeneration(payload);
-  }
-
-  /**
    * Schedule datastore creation via Cloud Tasks
    * @param payload - Datastore task payload
    * @returns Task name
@@ -452,112 +328,6 @@ export class CloudTasksService {
       return taskName;
     } catch (error) {
       console.error('Error creating datastore creation task:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Schedule campaign topic generation via Cloud Tasks (V2 pipeline)
-   * @param payload - Campaign plan task payload (reuses same structure)
-   * @returns Task name
-   */
-  static async scheduleCampaignTopicGeneration(
-    payload: CampaignPlanTaskPayload
-  ): Promise<string> {
-    if (!this.projectId) {
-      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
-    }
-    if (!this.location) {
-      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
-    }
-    if (!this.campaignPlanQueue) {
-      throw new Error('CLOUD_TASKS_CAMPAIGN_PLAN_QUEUE environment variable is required');
-    }
-
-    const projectId = this.projectId;
-    const location = this.location;
-    const queue = this.campaignPlanQueue;
-
-    const parent = client.queuePath(projectId, location, queue);
-    const serviceUrl = this.getServiceUrl();
-    const url = `${serviceUrl}/api/tasks/campaigns/${payload.campaignId}/topics`;
-
-    const task = {
-      httpRequest: {
-        httpMethod: 'POST' as const,
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
-        oidcToken: {
-          serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: url,
-        },
-      },
-    };
-
-    try {
-      const [response] = await client.createTask({ parent, task });
-      const taskName = response.name!;
-      console.log(`Campaign topic generation task created: ${taskName} for campaign ${payload.campaignId}`);
-      return taskName;
-    } catch (error) {
-      console.error('Error creating campaign topic generation task:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Schedule sample post generation via Cloud Tasks (post-payment)
-   * Generates 3 sample draft posts for text-based platforms
-   * @param payload - Sample post generation payload
-   * @returns Task name
-   */
-  static async scheduleSamplePostGeneration(
-    payload: SamplePostGenerationPayload
-  ): Promise<string> {
-    if (!this.projectId) {
-      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
-    }
-    if (!this.location) {
-      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
-    }
-    if (!this.brandExtractorQueue) {
-      throw new Error('CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE environment variable is required');
-    }
-
-    const projectId = this.projectId;
-    const location = this.location;
-    // Reuse brand extractor queue since this is also a one-off task
-    const queue = this.brandExtractorQueue;
-
-    const parent = client.queuePath(projectId, location, queue);
-    const serviceUrl = this.getServiceUrl();
-    const url = `${serviceUrl}/api/tasks/workspace/${payload.workspaceId}/generate-sample-posts`;
-
-    const task = {
-      httpRequest: {
-        httpMethod: 'POST' as const,
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
-        oidcToken: {
-          serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: url,
-        },
-      },
-    };
-
-    try {
-      const [response] = await client.createTask({ parent, task });
-      const taskName = response.name!;
-      console.log(`Sample post generation task created: ${taskName} for workspace ${payload.workspaceId}`);
-      return taskName;
-    } catch (error) {
-      console.error('Error creating sample post generation task:', error);
       throw error;
     }
   }

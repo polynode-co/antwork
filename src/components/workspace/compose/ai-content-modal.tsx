@@ -41,7 +41,7 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { useAICreditToast } from '@/hooks/use-ai-credit-toast'
 import { useGeneratePostIdea } from '@/hooks/use-generate-post-idea'
-import { BrandDNA, Campaign, resolveBilingualArray } from '@/types/database'
+import { BrandDNA, resolveBilingualArray } from '@/types/database'
 import { useParams } from 'next/navigation'
 
 export interface ImageGenerationOptions {
@@ -59,7 +59,6 @@ interface AIContentModalProps {
   onOpenChange: (open: boolean) => void
   workspaceId: string
   brandDna: BrandDNA | null
-  campaign?: Campaign | null // Campaign settings override Brand DNA when available
   selectedPlatforms: string[]
   onGenerateContent: (content: string, imageOptions?: ImageGenerationOptions) => void
   onGeneratePlatformContent: (platformTexts: Record<string, string>, imageOptions?: ImageGenerationOptions) => void
@@ -97,7 +96,6 @@ export function AIContentModal({
   onOpenChange,
   workspaceId,
   brandDna,
-  campaign,
   selectedPlatforms,
   onGenerateContent,
   onGeneratePlatformContent,
@@ -139,17 +137,9 @@ export function AIContentModal({
   // Get available options from workspace settings (brand DNA content guidelines)
   // Falls back to defaults if workspace settings are empty
   // Uses bilingual resolution to get the correct language based on current locale
-  // Priority: Campaign settings > Brand DNA > Defaults
+  // Priority: Brand DNA > Defaults
   const filterValidStrings = (arr: string[]) =>
     arr.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
-
-  // Campaign settings (override Brand DNA when a campaign is selected)
-  const campaignGoals = filterValidStrings(campaign?.settings?.contentPurpose || [])
-  const campaignVoices = filterValidStrings(campaign?.settings?.toneOfVoice || [])
-  // Campaign targetAudience is a string, convert to array if present
-  const campaignAudiences = campaign?.settings?.targetAudience
-    ? filterValidStrings([campaign.settings.targetAudience])
-    : []
 
   // Brand DNA goals: mainGoals (from settings form) or contentPurpose (legacy)
   const mainGoals = filterValidStrings(resolveBilingualArray(brandDna?.contentGuidelines?.mainGoals, locale))
@@ -159,10 +149,10 @@ export function AIContentModal({
   const brandDnaVoices = filterValidStrings(resolveBilingualArray(brandDna?.contentGuidelines?.toneOfVoice, locale))
   const brandDnaAudiences = filterValidStrings(resolveBilingualArray(brandDna?.contentGuidelines?.targetAudience, locale))
 
-  // Resolve with priority: Campaign > Brand DNA > Defaults
-  const baseGoals = campaignGoals.length > 0 ? campaignGoals : (brandDnaGoals.length > 0 ? brandDnaGoals : DEFAULT_GOALS)
-  const baseVoices = campaignVoices.length > 0 ? campaignVoices : (brandDnaVoices.length > 0 ? brandDnaVoices : DEFAULT_VOICES)
-  const baseAudiences = campaignAudiences.length > 0 ? campaignAudiences : (brandDnaAudiences.length > 0 ? brandDnaAudiences : DEFAULT_AUDIENCES)
+  // Resolve with priority: Brand DNA > Defaults
+  const baseGoals = brandDnaGoals.length > 0 ? brandDnaGoals : DEFAULT_GOALS
+  const baseVoices = brandDnaVoices.length > 0 ? brandDnaVoices : DEFAULT_VOICES
+  const baseAudiences = brandDnaAudiences.length > 0 ? brandDnaAudiences : DEFAULT_AUDIENCES
 
   // Include AI-suggested values in options so Select can display them
   // This ensures the suggested value appears even if it's not in the base options

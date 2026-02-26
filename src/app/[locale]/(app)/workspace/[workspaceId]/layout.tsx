@@ -9,8 +9,6 @@ import { WorkspaceHeader } from '@/components/workspace/workspace-header'
 import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-boundary'
 import { useParams, useRouter } from 'next/navigation'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
-import { CampaignSidebarRenderer } from '@/components/workspace/campaign-sidebar-provider'
-import { CampaignSidebarProvider, useCampaignSidebarActive } from '@/components/workspace/campaign-sidebar-provider'
 // import { GuidedTour } from '@/components/onboarding/guided-tour' // Temporarily disabled — tour is outdated
 import { TooltipProvider } from '@/components/ui/tooltip'
 
@@ -28,11 +26,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = useSafePathname()
   const workspaceId = params.workspaceId as string
 
-  // Check if campaign sidebar is active (set by pages like bulk edit, review)
-  const hasCampaignSidebar = useCampaignSidebarActive()
-
   // Check if we're on review or select page via pathname
-  const isReviewPage = pathname?.includes('/review')
   const isSelectPage = pathname?.includes('/socials/') && pathname?.includes('/select')
 
   useEffect(() => {
@@ -70,8 +64,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const isComposePage = pathname?.includes('/compose') || false
   const isChatPage = pathname?.includes('/chat') || false
 
-  const isCampaignReviewPage = pathname?.includes('/campaigns/') && pathname?.includes('/review') || false
-  const isFullWidthPage = isCalendarPage || isComposePage || isChatPage || isCampaignReviewPage || hasCampaignSidebar
+  const isFullWidthPage = isCalendarPage || isComposePage || isChatPage
 
   // Select page should render without any workspace chrome
   if (isSelectPage) {
@@ -87,11 +80,6 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   return (
     <WorkspaceErrorBoundary>
       <div className="flex flex-col min-h-svh w-full bg-white dark:bg-background">
-        {/* Campaign sidebar for review/bulk edit pages */}
-        {(hasCampaignSidebar || isReviewPage) && (
-          <CampaignSidebarRenderer />
-        )}
-
         {/* Header - shown for all pages except select */}
         {mounted && <WorkspaceHeader />}
 
@@ -115,9 +103,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider delayDuration={0}>
-      <CampaignSidebarProvider>
-        <WorkspaceLayoutInner>{children}</WorkspaceLayoutInner>
-      </CampaignSidebarProvider>
+      <WorkspaceLayoutInner>{children}</WorkspaceLayoutInner>
     </TooltipProvider>
   )
 }

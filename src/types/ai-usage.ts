@@ -48,7 +48,6 @@ export interface AICreditTransaction {
   id: string;
   userId: string;
   workspaceId?: string;
-  campaignId?: string;
   postId?: string;
   type: 'generation' | 'refund' | 'adjustment' | 'reset';
   creditsUsed: number;

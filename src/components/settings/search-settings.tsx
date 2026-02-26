@@ -298,7 +298,7 @@ export function SearchSettings({ workspaceId, initialDomain }: SearchSettingsPro
               <h4 className="font-medium text-green-900 mb-2">✓ Site Search Active</h4>
               <p className="text-sm text-green-800">
                 Your website is indexed and ready for AI-powered content generation.
-                All campaign content will now be grounded in your verified brand content.
+                All generated content will now be grounded in your verified brand content.
               </p>
             </div>
 

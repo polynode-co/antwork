@@ -289,94 +289,9 @@ export interface WorkspaceInvitation {
   declinedAt?: Date;
 }
 
-export interface Campaign {
-  id: string;
-  name: string;
-  description?: string;
-  workspaceId: string; // Reference to workspace
-  ownerId: string; // User ID who owns this campaign
-  members: string[]; // Array of user IDs who are members
-  startDate: Date; // Campaign start date
-  endDate: Date; // Campaign end date
-  postFrequency: 'daily' | 'weekly' | 'bi-weekly' | 'monthly' | 'custom'; // How often to post
-  createdAt: Date;
-  updatedAt: Date;
-  status: 'planning' | 'in_review' | 'scheduled' | 'running' | 'completed';
-  reviewCompletedAt?: Date; // Timestamp when campaign review was completed (prevents returning to review page)
-  // Plan generation status for background processing
-  planGenerationStatus?: 'pending' | 'generating' | 'completed' | 'failed';
-  planGenerationError?: string; // Error message if plan generation failed
-  // Post generation status for background processing (from plan approval)
-  postGenerationStatus?: 'idle' | 'pending' | 'generating' | 'completed' | 'failed';
-  postGenerationError?: string; // Error message if post generation failed
-  postGenerationProgress?: { current: number; total: number }; // Progress tracking
-  // Explicit context cache for batch generation (Vertex AI cached content resource name)
-  contextCacheName?: string;
-  settings: {
-    targetAudience?: string;
-    contentTheme?: string;
-    preferredHour?: number; // Preferred hour for posting (0-23)
-    preferredMinute?: number; // Preferred minute for posting (0-59)
-    customSchedule?: {
-      days: string[]; // ['monday', 'tuesday', etc.]
-      times: string[]; // ['09:00', '18:00']
-    };
-    // Content Guidelines fields
-    keyMessages?: string;
-    additionalGuidance?: string; // Catch-all for brand guidance not captured in other fields
-    doNotMention?: string; // @deprecated - Use additionalGuidance instead. Kept for backward compatibility.
-    toneOfVoice?: string[];
-    contentPurpose?: string[];
-    postStructure?: string[];
-    contentFormats?: string[];
-    contentLength?: string;
-    optimizeByPlatform?: boolean; // If true, AI will generate platform-specific guidelines
-    platformGuidelines?: Record<string, {
-      toneOfVoice?: string[];
-      postStructure?: string[];
-      contentLength?: string;
-      contentFormats?: string[];
-      includeHashtags?: string;
-      includeEmojis?: string;
-    }>; // Platform-specific guidelines keyed by platform name
-    postingFrequency?: string;
-    includeHashtags?: string;
-    includeEmojis?: string;
-    // Demographics fields
-    ageRange?: string[];
-    gender?: string;
-    location?: string[];
-    incomeLevel?: string;
-    businessType?: string;
-    // Platform settings
-    platforms?: string[];
-    // Content generation language
-    language?: string; // Language code for AI content generation (e.g., 'en', 'es', 'fr')
-    brief?: string;
-    goals?: string[];
-  };
-}
-
-// V2: Topic stored in campaign_plans document
-export interface CampaignTopic {
-  id: string;
-  title: string;
-  description: string;
-  contentType: string;
-  suggestedPlatforms: string[];
-  suggestedGoal: string;
-  suggestedVoice: string;
-  tags: string[];
-  dataSource?: string;
-  status: 'pending' | 'accepted' | 'rejected';
-  scheduledFor?: string;
-  suggestedTime?: string;
-}
-
 export interface WorkspaceTopic {
   id: string;
   workspaceId: string;
-  campaignId?: string | null;
   title: string;
   description: string;
   contentType: string;
@@ -386,7 +301,7 @@ export interface WorkspaceTopic {
   tags: string[];
   dataSource?: string;
   status: 'idea' | 'ready' | 'used' | 'archived';
-  source: 'campaign' | 'manual' | 'ai-brainstorm';
+  source: 'manual' | 'ai-brainstorm';
   postIds?: string[];
   createdBy: string;
   createdAt: Date;
@@ -396,7 +311,6 @@ export interface WorkspaceTopic {
 export interface ScheduledPost {
   id: string;
   workspaceId: string; // Reference to workspace
-  campaignId: string | null; // Reference to campaign (optional)
   ownerId: string; // User ID who owns this post
   content: {
     text: string;
@@ -420,7 +334,7 @@ export interface ScheduledPost {
   updatedBy: string; // User ID who last updated this post
   publishedAt?: Date;
   errorMessage?: string;
-  // Planning labels from campaign plan
+  // Planning labels from content plan
   primaryPurpose?: string; // e.g., "Attract more leads", "Educate", etc. (legacy)
   postStructure?: string; // e.g., "Hook → Value → CTA"
   theme?: string; // e.g., "Product Education"
@@ -428,7 +342,7 @@ export interface ScheduledPost {
   postFocus?: string; // Free text (1-2 sentences) describing the post focus
   planPostNumber?: number | null;
   topicId?: string | null;
-  topicTitle?: string | null; // Post number from campaign plan (1-based) to maintain consistency with plan page
+  topicTitle?: string | null;
   // New planning labels
   goal?: string; // e.g., "Educate", "Entertain", "Start a conversation"
   voice?: string; // e.g., "Expert", "Casual", "Bold / opinionated"
@@ -542,42 +456,17 @@ export interface CreateInvitationData {
   role: WorkspaceRole;
 }
 
-export interface CreateCampaignData {
-  name: string;
-  description?: string;
-  workspaceId: string;
-  startDate: Date;
-  endDate: Date;
-  postFrequency: Campaign['postFrequency'];
-  settings?: Partial<Campaign['settings']>;
-}
-
 export interface CreateScheduledPostData {
   workspaceId: string;
-  campaignId: string | null;
   content: ScheduledPost['content'];
   scheduledFor: Date;
   platforms: ScheduledPost['platforms'];
 }
 
-// Query result types
-export interface WorkspaceWithCampaigns extends Workspace {
-  campaigns: Campaign[];
-}
-
-export interface CampaignWithPosts extends Campaign {
-  scheduledPosts: ScheduledPost[];
-}
-
 // Hierarchy query types
 export interface UserHierarchy {
   user: User;
-  workspaces: WorkspaceWithCampaigns[];
-}
-
-export interface WorkspaceHierarchy {
-  workspace: Workspace;
-  campaigns: CampaignWithPosts[];
+  workspaces: Workspace[];
 }
 
 export interface BrandExtractionJob {

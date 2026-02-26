@@ -156,6 +156,88 @@ Return ONLY valid JSON with this structure:
   return JSON.parse(jsonText);
 }
 
+/**
+ * After a voice profile completes, check if the workspace's brand_dna has hollow
+ * contentGuidelines. If so, synthesize toneOfVoice and contentThemes from all
+ * completed voice profiles for this workspace.
+ */
+async function synthesizeBrandFromVoiceProfiles(workspaceId: string): Promise<void> {
+  try {
+    // Check if brand_dna exists and has empty content guidelines
+    const brandDnaQuery = await adminDb
+      .collection('brand_dna')
+      .where('workspaceId', '==', workspaceId)
+      .limit(1)
+      .get();
+
+    if (brandDnaQuery.empty) return;
+
+    const brandDoc = brandDnaQuery.docs[0];
+    const brandDna = brandDoc.data();
+    const guidelines = brandDna.contentGuidelines || {};
+
+    // Only synthesize if content guidelines are hollow (no tone, no themes, no goals)
+    const hasTone = Array.isArray(guidelines.toneOfVoice)
+      ? guidelines.toneOfVoice.length > 0
+      : !!(guidelines.toneOfVoice?.en?.length || guidelines.toneOfVoice?.es?.length);
+    const hasThemes = !!(guidelines.contentThemes && typeof guidelines.contentThemes === 'string' && guidelines.contentThemes.trim());
+    const hasGoals = Array.isArray(guidelines.mainGoals)
+      ? guidelines.mainGoals.length > 0
+      : !!(guidelines.mainGoals?.en?.length || guidelines.mainGoals?.es?.length);
+
+    if (hasTone && hasThemes && hasGoals) {
+      // Brand DNA already has content — no need to overwrite with voice data
+      return;
+    }
+
+    // Fetch all completed voice profiles for this workspace
+    const accountsSnap = await adminDb
+      .collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
+      .where('voiceProfileStatus', '==', 'completed')
+      .get();
+
+    if (accountsSnap.empty) return;
+
+    // Aggregate voice data
+    const allTones: string[] = [];
+    const allThemes: string[] = [];
+    for (const doc of accountsSnap.docs) {
+      const account = doc.data() as SocialAccount;
+      if (account.voiceAnalysis) {
+        if (account.voiceAnalysis.toneDescriptors) {
+          allTones.push(...account.voiceAnalysis.toneDescriptors);
+        }
+        if (account.voiceAnalysis.contentThemes) {
+          allThemes.push(...account.voiceAnalysis.contentThemes);
+        }
+      }
+    }
+
+    if (allTones.length === 0 && allThemes.length === 0) return;
+
+    // Deduplicate and take top items
+    const uniqueTones = Array.from(new Set(allTones.map(t => t.toLowerCase()))).slice(0, 5);
+    const uniqueThemes = Array.from(new Set(allThemes.map(t => t.toLowerCase()))).slice(0, 8);
+
+    // Build update — only fill in what's missing
+    const update: Record<string, unknown> = { updatedAt: Timestamp.now() };
+
+    if (!hasTone && uniqueTones.length > 0) {
+      update['contentGuidelines.toneOfVoice'] = { en: uniqueTones, es: uniqueTones };
+    }
+    if (!hasThemes && uniqueThemes.length > 0) {
+      update['contentGuidelines.contentThemes'] = uniqueThemes.join(', ');
+    }
+
+    await brandDoc.ref.update(update);
+    console.log(`[Voice Profile] Synthesized brand content guidelines from ${accountsSnap.size} voice profiles for workspace ${workspaceId}`);
+  } catch (err) {
+    // Non-critical — log and move on
+    console.error('[Voice Profile] Error synthesizing brand from voice profiles:', err);
+  }
+}
+
 // Helper: safely update the social account, ignoring NOT_FOUND errors (account deleted mid-task)
 async function safeAccountUpdate(
   socialAccountId: string,
@@ -293,6 +375,9 @@ export async function POST(
     });
 
     console.log(`[Voice Profile] Completed for ${platform} @${account.accountHandle}: ${posts.length} posts analyzed`);
+
+    // Auto-synthesize brand content guidelines from voice profiles if brand_dna is hollow
+    await synthesizeBrandFromVoiceProfiles(workspaceId);
 
     return NextResponse.json({
       success: true,

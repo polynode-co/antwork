@@ -24,11 +24,10 @@ export interface ContentGuidelinesFormData {
 export interface ContentGuidelinesFormProps {
   data: ContentGuidelinesFormData
   onChange: (data: ContentGuidelinesFormData) => void
-  showFullForm?: boolean // If false, show only basic fields (for campaign creation)
-  showCampaignFields?: boolean // When true, hides Goals and Language (already in campaign step 1)
+  showFullForm?: boolean // If false, show only basic fields
 }
 
-export function ContentGuidelinesForm({ data, onChange, showCampaignFields = false }: ContentGuidelinesFormProps) {
+export function ContentGuidelinesForm({ data, onChange }: ContentGuidelinesFormProps) {
   const t = useTranslations('analytics.brandDna.forms.contentGuidelines')
   const tGoals = useTranslations('analytics.brandDna.forms.brandIdentity.goals')
 
@@ -53,9 +52,8 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
 
   return (
     <div className="space-y-6">
-      {/* Content Defaults Row - Hidden in campaign creation */}
-      {!showCampaignFields && (
-        <div className="grid grid-cols-3 gap-4">
+      {/* Content Defaults Row */}
+      <div className="grid grid-cols-3 gap-4">
           {/* Language */}
           <div className="relative bg-white dark:bg-palette-dark-lighter rounded-xl px-4 py-4 border border-gray-200 dark:border-palette-cream/10 flex flex-col gap-2.5 shadow-sm hover:shadow-md transition-shadow">
             <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-palette-cream/60 flex items-center gap-1.5">
@@ -157,14 +155,12 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               </SelectContent>
             </Select>
           </div>
-        </div>
-      )}
+      </div>
 
       {/* Chip sections in 2-column grid */}
       <div className="grid grid-cols-2 gap-4">
-        {/* Goals Section - Hidden in campaign creation (already in step 1) */}
-        {!showCampaignFields && (
-          <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden">
+        {/* Goals Section */}
+        <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden">
             <div className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-50 to-transparent dark:from-emerald-900/20 dark:to-transparent border-b border-gray-100 dark:border-palette-cream/5">
               <div className="flex items-center justify-center h-6 w-6 rounded-md bg-emerald-100 dark:bg-emerald-900/40">
                 <Target className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -196,7 +192,6 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               />
             </div>
           </div>
-        )}
 
         {/* Tone & Voice Section */}
         <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden">

@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { getAdminDb, admin, initializeAdmin } from '@/lib/firebase-admin';
-import { Timestamp, FieldValue } from 'firebase-admin/firestore';
+import { Timestamp } from 'firebase-admin/firestore';
 import { getConfig } from '@/lib/config';
 import type { BrandExtractionTaskPayload } from '@/services/cloud-tasks-service';
 import type { ContentGuidelines } from '@/types/database';
-import { resolveBilingualArray, resolveBilingualString } from '@/types/database';
 import {
   getFirecrawl,
   withTimeout,
@@ -282,136 +281,6 @@ async function saveLogoToMediaLibrary(
   } catch (error) {
     console.error('[Brand Task] Error saving logo:', error);
     return null;
-  }
-}
-
-// ── Sample Post Generation (runs at end of brand extraction) ──
-
-const SAMPLE_POST_CONFIGS = [
-  {
-    goal: 'Introduce the brand',
-    promptTheme: 'Write a compelling introductory post. Use the brand\'s actual name, website, tagline, and mission. Explain what makes this brand unique and why the target audience should follow. Reference real brand details — do NOT be generic.',
-  },
-  {
-    goal: 'Share value & expertise',
-    promptTheme: 'Share a valuable tip, insight, or piece of expertise directly related to the brand\'s industry and offerings. Use the brand\'s content themes and key messages as inspiration. Make it actionable and demonstrate real authority in the field.',
-  },
-  {
-    goal: 'Engage the audience',
-    promptTheme: 'Write an engaging post that sparks conversation with the target audience. Reference the brand\'s industry, products, or services. Ask a relevant question or share a bold take that invites discussion. Make it feel personal and authentic to the brand voice.',
-  },
-];
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function generateSamplePosts(
-  workspaceId: string,
-  userId: string,
-  brandName: string,
-  website: string,
-  contentGuidelines: Partial<ContentGuidelines>,
-  lang: string,
-): Promise<number> {
-  try {
-    console.log(`[Brand Task] Generating sample posts for workspace ${workspaceId}`);
-
-    const mainGoals = resolveBilingualArray(contentGuidelines.mainGoals, lang);
-    const toneOfVoice = resolveBilingualArray(contentGuidelines.toneOfVoice, lang);
-    const targetAudience = resolveBilingualArray(contentGuidelines.targetAudience, lang);
-    const additionalGuidance = resolveBilingualString(contentGuidelines.additionalGuidance, lang);
-
-    const brandContext = [
-      `Brand Name: ${brandName}`,
-      website ? `Website: ${website}` : '',
-      mainGoals.length > 0 ? `Main Goals: ${mainGoals.join(', ')}` : '',
-      toneOfVoice.length > 0 ? `Tone of Voice: ${toneOfVoice.join(', ')}` : '',
-      targetAudience.length > 0 ? `Target Audience: ${targetAudience.join(', ')}` : '',
-      additionalGuidance ? `Additional Guidelines: ${additionalGuidance}` : '',
-    ].filter(Boolean).join('\n');
-
-    const vertexAI = getVertexAI();
-
-    const generatePost = async (config: typeof SAMPLE_POST_CONFIGS[number]) => {
-      const model = vertexAI.getGenerativeModel({
-        model: TEXT_MODEL,
-        safetySettings: [
-          { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
-          { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
-          { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
-          { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
-        ],
-      });
-
-      const prompt = `You are creating a sample social media post for the brand "${brandName}".
-
-=== BRAND DATA (USE ALL OF THIS) ===
-${brandContext}
-
-=== TASK ===
-Goal: ${config.goal}
-${config.promptTheme}
-
-=== RULES ===
-- You MUST use the brand's actual data above (name, goals, audience). Do NOT write generic content.
-- Match the brand's tone of voice exactly.
-- The post should work well across common social platforms (LinkedIn, X/Twitter, Instagram, Facebook).
-- CRITICAL LENGTH RULE: The ENTIRE post must be between 150 and 400 characters total. Do NOT exceed 400 characters. The post MUST end with a complete sentence and proper punctuation. NEVER cut off mid-sentence.
-- ${lang === 'es' ? 'Write the post in Spanish.' : 'Write the post in English.'}
-- Output ONLY the post text, nothing else. No markdown formatting (no *bold*, no _italic_, no **text**), no labels, no quotes, no hashtags unless the brand guidelines specify them.`;
-
-      const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 1024,
-          topP: 0.9,
-        },
-      });
-
-      let text = result.response?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-      if (text && !/[.!?]$/.test(text)) {
-        const lastSentenceEnd = Math.max(text.lastIndexOf('.'), text.lastIndexOf('!'), text.lastIndexOf('?'));
-        if (lastSentenceEnd > text.length * 0.5) {
-          text = text.substring(0, lastSentenceEnd + 1);
-        }
-      }
-      return { text, goal: config.goal };
-    };
-
-    const results = await Promise.allSettled(
-      SAMPLE_POST_CONFIGS.map((config) => generatePost(config))
-    );
-
-    const postsCollection = adminDb.collection('posts');
-    let savedCount = 0;
-
-    for (const result of results) {
-      if (result.status === 'fulfilled' && result.value.text) {
-        await postsCollection.add({
-          workspaceId,
-          ownerId: userId,
-          content: { text: result.value.text },
-          scheduledFor: null,
-          platforms: [],
-          status: 'draft',
-          platformTexts: {},
-          optimizePerPlatform: false,
-          createdAt: FieldValue.serverTimestamp(),
-          updatedAt: FieldValue.serverTimestamp(),
-          createdBy: userId,
-          updatedBy: userId,
-          goal: result.value.goal,
-          postFocus: result.value.goal,
-          source: 'onboarding_sample',
-        });
-        savedCount++;
-      }
-    }
-
-    console.log(`[Brand Task] Generated ${savedCount} sample posts for workspace ${workspaceId}`);
-    return savedCount;
-  } catch (error) {
-    console.error('[Brand Task] Error generating sample posts:', error);
-    return 0;
   }
 }
 
@@ -729,24 +598,12 @@ export async function POST(
 
     console.log(`✅ [Brand Task] Extraction completed for workspace ${workspaceId}`);
 
-    // TODO: Re-enable sample post generation once we generate after social accounts are connected
-    // so posts have proper platform assignments and reflect user-refined content guidelines.
-    // let samplePostsGenerated = 0;
-    // if (brandName && Object.keys(contentGuidelines).length > 0) {
-    //   const lang = payload.locale || contentGuidelines.language || 'en';
-    //   samplePostsGenerated = await generateSamplePosts(
-    //     workspaceId, userId, brandName, normalizedUrl, contentGuidelines, lang,
-    //   );
-    // }
-    const samplePostsGenerated = 0;
-
     return NextResponse.json({
       success: true,
       hasLogo: !!logoUrl,
       hasColors: !!branding.colors?.primary,
       hasContentGuidelines: Object.keys(contentGuidelines).length > 0,
       brandName,
-      samplePostsGenerated,
     });
 
   } catch (error) {

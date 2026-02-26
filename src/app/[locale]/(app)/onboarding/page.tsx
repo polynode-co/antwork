@@ -1242,6 +1242,21 @@ function OnboardingPageContent() {
           setWorkspaceId(prev => prev !== targetWorkspaceId ? targetWorkspaceId : prev);
         }
 
+        // Always create a brand_dna doc for the workspace
+        // For no-website users (social-first), this creates a minimal doc
+        // that AI routes can gracefully handle
+        if (!formData.website) {
+          const brandDnaRef = doc(db, 'brand_dna', targetWorkspaceId);
+          await setDoc(brandDnaRef, {
+            workspaceId: targetWorkspaceId,
+            brandIdentity: {},
+            contentGuidelines: {},
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
+          } as unknown as Record<string, unknown>, { merge: true });
+          console.log('[Onboarding] Created minimal brand DNA for social-first user');
+        }
+
         // Save website to brand DNA if provided
         if (formData.website) {
           const normalizedWebsite = normalizeWebsiteUrl(formData.website);

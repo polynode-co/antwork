@@ -4,14 +4,13 @@ import React, { useState, useRef, useEffect } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
 import Image from 'next/image'
-import { Calendar, Clock, Target, FileText } from 'lucide-react'
+import { Calendar, Clock, FileText } from 'lucide-react'
 import { getImageUrl } from '@/lib/image-utils'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
 
 interface PostHoverPreviewProps {
   post: ScheduledPost
-  campaignName?: string
   className?: string
 }
 
@@ -60,7 +59,7 @@ const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] =
   return Array.from(platformSet)
 }
 
-export function PostHoverPreview({ post, campaignName, className = '' }: PostHoverPreviewProps) {
+export function PostHoverPreview({ post, className = '' }: PostHoverPreviewProps) {
   const { socialAccounts } = useSocialAccounts()
   const [isVisible, setIsVisible] = useState(false)
   const [position, setPosition] = useState({ top: 0, left: 0, maxHeight: 384, showAbove: false })
@@ -227,13 +226,6 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                 })}
               </div>
 
-              {/* Campaign name if available */}
-              {campaignName && (
-                <div className="flex items-center gap-1.5 mt-2 text-xs text-gray-600 dark:text-palette-cream/70">
-                  <Target className="h-3 w-3" />
-                  <span className="truncate">{campaignName}</span>
-                </div>
-              )}
             </div>
 
             {/* Content */}
@@ -318,16 +310,14 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
 // Wrapper component to make it easier to use
 interface PostHoverPreviewWrapperProps {
   post: ScheduledPost
-  campaignName?: string
   children: React.ReactNode
   className?: string
 }
 
-export function PostHoverPreviewWrapper({ 
-  post, 
-  campaignName, 
-  children, 
-  className = '' 
+export function PostHoverPreviewWrapper({
+  post,
+  children,
+  className = ''
 }: PostHoverPreviewWrapperProps) {
   const { socialAccounts } = useSocialAccounts()
   const [isVisible, setIsVisible] = useState(false)
@@ -492,13 +482,6 @@ export function PostHoverPreviewWrapper({
                 })}
               </div>
 
-              {/* Campaign name if available */}
-              {campaignName && (
-                <div className="flex items-center gap-1.5 mt-2 text-xs text-gray-600 dark:text-palette-cream/70">
-                  <Target className="h-3 w-3" />
-                  <span className="truncate">{campaignName}</span>
-                </div>
-              )}
             </div>
 
             {/* Content */}

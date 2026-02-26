@@ -10,7 +10,7 @@ import { useTheme } from '@/contexts/theme-context'
 import { CheckCircle2, Clock, AlertCircle, FileText } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-interface CampaignsPostsChartProps {
+interface PostsByPlatformChartProps {
   posts: ScheduledPost[]
   socialAccounts?: SocialAccount[]
   dateRange?: number // Number of days to show (default: 30)
@@ -21,7 +21,7 @@ interface ChartDataPoint {
   [platform: string]: string | number // Dynamic platform keys
 }
 
-export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30 }: CampaignsPostsChartProps) {
+export function PostsByPlatformChart({ posts, socialAccounts = [], dateRange = 30 }: PostsByPlatformChartProps) {
   const t = useTranslations('analytics.postsByPlatform')
   const locale = useLocale()
   const { theme } = useTheme()

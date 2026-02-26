@@ -3,21 +3,18 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { DatabaseService } from '@/services/database-service';
-import { Workspace, Campaign, ScheduledPost } from '@/types/database';
+import { Workspace, ScheduledPost } from '@/types/database';
 
 interface WorkspaceContextType {
   currentWorkspace: Workspace | null;
-  currentCampaign: Campaign | null;
   workspaces: Workspace[];
-  campaigns: Campaign[];
   scheduledPosts: ScheduledPost[];
   setCurrentWorkspace: (workspace: Workspace | null) => void;
-  setCurrentCampaign: (campaign: Campaign | null) => void;
   refreshData: () => Promise<void>;
   refreshPosts: () => Promise<void>;
   updateWorkspaceSearchConfig: (searchConfig: Workspace['searchConfig']) => void;
   loading: boolean;
-  campaignsLoading: boolean;
+  postsLoading: boolean;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefined);
@@ -25,12 +22,10 @@ const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefin
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { user, updateUserProfile } = useAuth();
   const [currentWorkspace, setCurrentWorkspaceState] = useState<Workspace | null>(null);
-  const [currentCampaign, setCurrentCampaignState] = useState<Campaign | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
   const [loading, setLoading] = useState(true);
-  const [campaignsLoading, setCampaignsLoading] = useState(false);
+  const [postsLoading, setPostsLoading] = useState(false);
 
   const refreshData = useCallback(async () => {
     if (!user?.uid) {
@@ -53,20 +48,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // If we have a current workspace, also refresh its campaigns and posts
+      // If we have a current workspace, also refresh its posts
       if (currentWorkspace) {
         try {
-          setCampaignsLoading(true);
-          const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(currentWorkspace.id, user.uid);
-          setCampaigns(workspaceCampaigns);
-
-          // Fetch all posts for this workspace (including posts without campaigns)
+          setPostsLoading(true);
           const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
           setScheduledPosts(allPosts);
         } catch (error) {
-          console.error('Error refreshing campaigns:', error);
+          console.error('Error refreshing posts:', error);
         } finally {
-          setCampaignsLoading(false);
+          setPostsLoading(false);
         }
       }
 
@@ -88,20 +79,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
     console.log('[WorkspaceContext] refreshPosts called for workspace:', currentWorkspace.id);
     try {
-      setCampaignsLoading(true);
-      // Fetch all campaigns for this workspace
-      const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(currentWorkspace.id, user.uid);
-      console.log('[WorkspaceContext] Fetched campaigns:', workspaceCampaigns.length);
-      setCampaigns(workspaceCampaigns);
-
-      // Fetch all posts for this workspace (including posts without campaigns)
+      setPostsLoading(true);
       const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
       console.log('[WorkspaceContext] Fetched posts:', allPosts.length);
       setScheduledPosts(allPosts);
     } catch (error) {
       console.error('[WorkspaceContext] Error refreshing posts:', error);
     } finally {
-      setCampaignsLoading(false);
+      setPostsLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentWorkspace?.id, user?.uid]);
@@ -110,8 +95,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setCurrentWorkspaceState(workspace);
 
     // Clear previous workspace data immediately to prevent showing old data
-    setCampaigns([]);
-    setCurrentCampaignState(null);
     setScheduledPosts([]);
 
     if (workspace && user?.uid) {
@@ -124,34 +107,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           console.error('Error updating last workspace ID:', profileError);
         }
 
-        setCampaignsLoading(true);
-        const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(workspace.id, user.uid);
-        setCampaigns(workspaceCampaigns);
+        setPostsLoading(true);
 
-        // Auto-select first campaign if available
-        if (workspaceCampaigns.length > 0) {
-          setCurrentCampaignState(workspaceCampaigns[0]);
-        } else {
-          setCurrentCampaignState(null);
-        }
-
-        // Fetch all posts for this workspace (including posts without campaigns)
+        // Fetch all posts for this workspace
         const allPosts = await DatabaseService.getScheduledPostsByWorkspace(workspace.id);
         setScheduledPosts(allPosts);
       } catch (error) {
-        console.error('Error fetching campaigns:', error);
+        console.error('Error fetching posts:', error);
       } finally {
-        setCampaignsLoading(false);
+        setPostsLoading(false);
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, updateUserProfile]);
-
-  const setCurrentCampaign = useCallback(async (campaign: Campaign | null) => {
-    setCurrentCampaignState(campaign);
-    // Note: We no longer fetch posts here since setCurrentWorkspace now loads all posts
-    // This function is kept for potential future use cases where we need to track the current campaign
-  }, []);
 
   // Update searchConfig in the current workspace (used when datastore status changes)
   const updateWorkspaceSearchConfig = useCallback((searchConfig: Workspace['searchConfig']) => {
@@ -177,17 +145,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     <WorkspaceContext.Provider
       value={{
         currentWorkspace,
-        currentCampaign,
         workspaces,
-        campaigns,
         scheduledPosts,
         setCurrentWorkspace,
-        setCurrentCampaign,
         refreshData,
         refreshPosts,
         updateWorkspaceSearchConfig,
         loading,
-        campaignsLoading,
+        postsLoading,
       }}
     >
       {children}

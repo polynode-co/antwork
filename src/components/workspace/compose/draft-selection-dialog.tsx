@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
+import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useTranslations } from 'next-intl'
 import { PostsTableView } from '@/components/posts/tables/posts-table-view'
 import { PostPlatformRow, getPostPlatformAccounts, getPostOverallStatus } from '@/components/posts/shared/table-utils'
@@ -19,7 +19,6 @@ interface DraftSelectionDialogProps {
   drafts: ScheduledPost[]
   isLoading: boolean
   onSelectDraft: (draft: ScheduledPost) => void
-  campaigns?: Campaign[]
   socialAccounts?: SocialAccount[]
 }
 
@@ -29,7 +28,6 @@ export function DraftSelectionDialog({
   drafts,
   isLoading,
   onSelectDraft,
-  campaigns = [],
   socialAccounts = [],
 }: DraftSelectionDialogProps) {
   const t = useTranslations('compose.draftSelection')
@@ -129,7 +127,6 @@ export function DraftSelectionDialog({
             <div className="flex-1 overflow-auto">
               <PostsTableView
                 rows={sortedRows}
-                campaigns={campaigns}
                 loading={isLoading}
                 sortBy={sortBy}
                 sortOrder={sortOrder}

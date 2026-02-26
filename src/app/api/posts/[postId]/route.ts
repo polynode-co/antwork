@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import type { ScheduledPost, Campaign, SocialAccount } from '@/types/database';
+import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
@@ -85,23 +85,6 @@ export async function GET(
       publishedAt: postData?.publishedAt?.toDate(),
     } as ScheduledPost;
 
-    // Fetch campaign if campaignId exists
-    let campaign: Campaign | null = null;
-    if (post.campaignId) {
-      const campaignDoc = await adminDb.collection('campaigns').doc(post.campaignId).get();
-      if (campaignDoc.exists) {
-        const campaignData = campaignDoc.data();
-        campaign = {
-          id: campaignDoc.id,
-          ...campaignData,
-          startDate: campaignData?.startDate?.toDate() || new Date(),
-          endDate: campaignData?.endDate?.toDate() || new Date(),
-          createdAt: campaignData?.createdAt?.toDate() || new Date(),
-          updatedAt: campaignData?.updatedAt?.toDate() || new Date(),
-        } as Campaign;
-      }
-    }
-
     // Fetch social accounts for the post's platforms
     // Platforms can be account IDs or platform names - we need to handle both
     const socialAccounts: SocialAccount[] = [];
@@ -136,7 +119,6 @@ export async function GET(
 
     return NextResponse.json({
       post,
-      campaign,
       socialAccounts,
     });
 

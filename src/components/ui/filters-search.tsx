@@ -75,11 +75,6 @@ export interface FiltersSearchProps {
     selected: string[]
     onSelectionChange: (selected: string[]) => void
   }
-  campaignFilter?: {
-    options: FilterOption[]
-    selected: string[]
-    onSelectionChange: (selected: string[]) => void
-  }
   customFilters?: Array<{
     label: string
     allLabel?: string // Optional custom label for "All" state (e.g., "All Type" instead of "All Type")
@@ -110,7 +105,6 @@ export function FiltersSearch({
   onSearchChange,
   statusFilter,
   platformFilter,
-  campaignFilter,
   customFilters = [],
   sortOptions,
   sortValue,
@@ -129,7 +123,6 @@ export function FiltersSearch({
   const hasActiveFilters = 
     (statusFilter?.selected.length ?? 0) > 0 ||
     (platformFilter?.selected.length ?? 0) > 0 ||
-    (campaignFilter?.selected.length ?? 0) > 0 ||
     customFilters.some(f => f.selected.length > 0) ||
     searchValue.trim().length > 0
 
@@ -137,7 +130,6 @@ export function FiltersSearch({
     onSearchChange('')
     statusFilter?.onSelectionChange([])
     platformFilter?.onSelectionChange([])
-    campaignFilter?.onSelectionChange([])
     customFilters.forEach(f => f.onSelectionChange([]))
     onClearFilters?.()
   }
@@ -145,7 +137,6 @@ export function FiltersSearch({
   const allFilters = [
     statusFilter && { label: 'Status', ...statusFilter },
     platformFilter && { label: 'Platform', ...platformFilter },
-    campaignFilter && { label: 'Campaign', ...campaignFilter },
     ...customFilters,
   ].filter(Boolean) as Array<{
     label: string

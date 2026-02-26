@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUp, Trash2, Loader2, Pencil, BarChart3, Target, Palette, Lightbulb, X, Plus, ImagePlus, Check, Globe, FileText, Share2, Settings, Megaphone, PenTool, RefreshCw, Search, Download, Sparkles, Calendar, Send, ExternalLink, Clock, type LucideIcon } from 'lucide-react'
+import { ArrowUp, Trash2, Loader2, Pencil, BarChart3, Target, Palette, Lightbulb, X, Plus, ImagePlus, Check, Globe, FileText, Share2, Settings, PenTool, RefreshCw, Search, Download, Sparkles, Calendar, Send, ExternalLink, Clock, type LucideIcon } from 'lucide-react'
 import Markdown from 'react-markdown'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
@@ -1551,7 +1551,6 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       getPostStats: { label: t('fetchingPostStats'), icon: BarChart3 },
       getWorkspaceSettings: { label: t('fetchingSettings'), icon: Settings },
       createDraftPost: { label: t('creatingDraftPost'), icon: PenTool },
-      getCampaigns: { label: t('fetchingCampaigns'), icon: Megaphone },
       updatePost: { label: t('updatingPost'), icon: RefreshCw },
       deletePost: { label: t('deletingPost'), icon: Trash2 },
       createContentPlan: { label: t('creatingContentPlan'), icon: Calendar },

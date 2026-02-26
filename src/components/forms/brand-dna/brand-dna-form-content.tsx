@@ -130,7 +130,6 @@ export function BrandDnaFormContent({
           data={contentGuidelinesFormData}
           onChange={handleContentGuidelinesChange}
           showFullForm={true}
-          showCampaignFields={false}
         />
       )
     default:

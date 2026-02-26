@@ -1,4 +1,4 @@
-import { BrandDNA, isBilingualStringArray, isBilingualString } from '@/types/database'
+import { BrandDNA, SocialAccount, isBilingualStringArray, isBilingualString } from '@/types/database'
 
 /**
  * Helper to check if a bilingual or legacy array field has content
@@ -60,7 +60,7 @@ export function calculateBrandDnaCompletion(brandDna: BrandDNA): number {
   const brandIdentityProgress = Object.values(brandIdentityFields).reduce((a, b) => a + (b ? 1 : 0), 0) / Object.keys(brandIdentityFields).length
 
   // Content Guidelines Section (weight: 50%)
-  // Check all 5 fields that are used in the brand DNA page (contentPurpose and postingFrequency removed - set at campaign level)
+  // Check all 5 fields that are used in the brand DNA page
   // Use helpers that support both legacy and bilingual formats
   const contentGuidelinesFields = {
     toneOfVoice: hasArrayContent(contentGuidelines.toneOfVoice),
@@ -100,12 +100,22 @@ export function calculateBrandIdentityCompletion(brandDna: BrandDNA): number {
  * Calculate Content Guidelines completion percentage
  * Only checks fields that are actually displayed in the content guidelines form
  * Supports both legacy and bilingual content formats
+ * Voice profiles can satisfy toneOfVoice requirement as an alternative data source
  *
  * @param brandDna - The brand DNA data
+ * @param voiceProfiles - Optional array of social accounts with completed voice profiles
  * @returns Completion percentage (0-100)
  */
-export function calculateContentGuidelinesCompletion(brandDna: BrandDNA): number {
+export function calculateContentGuidelinesCompletion(
+  brandDna: BrandDNA,
+  voiceProfiles?: SocialAccount[]
+): number {
   const contentGuidelines = brandDna.contentGuidelines || {}
+
+  // Voice profiles with completed analysis can satisfy tone/themes requirements
+  const hasCompletedVoiceProfiles = voiceProfiles && voiceProfiles.some(
+    (vp) => vp.voiceProfileStatus === 'completed' && vp.voiceAnalysis
+  )
 
   // Only check the 3 required fields that are actually in the form
   // (mainGoals, toneOfVoice, targetAudience)
@@ -113,7 +123,7 @@ export function calculateContentGuidelinesCompletion(brandDna: BrandDNA): number
   // Use helpers that support both legacy and bilingual formats
   const contentGuidelinesFields = {
     mainGoals: hasArrayContent(contentGuidelines.mainGoals),
-    toneOfVoice: hasArrayContent(contentGuidelines.toneOfVoice),
+    toneOfVoice: hasArrayContent(contentGuidelines.toneOfVoice) || !!hasCompletedVoiceProfiles,
     targetAudience: hasArrayContent(contentGuidelines.targetAudience),
   }
   const contentGuidelinesProgress = Object.values(contentGuidelinesFields).reduce((a, b) => a + (b ? 1 : 0), 0) / Object.keys(contentGuidelinesFields).length

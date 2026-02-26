@@ -36,14 +36,11 @@ export default function ComposePage() {
   const tToasts = useTranslations('compose.toasts')
   const tUnsaved = useTranslations('compose.unsavedChanges')
   
-  const { campaigns, currentWorkspace, refreshPosts, scheduledPosts } = useWorkspace()
+  const { currentWorkspace, refreshPosts, scheduledPosts } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
   const isSidebarCollapsed = true // Sidebar removed - always use expanded layout
   const [showPostsSidebar, setShowPostsSidebar] = useState(true)
 
-  // Get workspace-specific campaigns
-  const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
-  
   // Get workspace-specific posts (same source as posts page)
   const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
 
@@ -80,7 +77,6 @@ export default function ComposePage() {
     publishMode: 'now' | 'schedule'
     scheduledDate: string
     scheduledTime: string
-    selectedCampaign: string
     pinterestBoardIds?: Record<string, string>
     pinterestPinTitles?: Record<string, string>
     tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
@@ -170,8 +166,6 @@ export default function ComposePage() {
   const [publishMode, setPublishMode] = useState<'now' | 'schedule'>(persistedState?.publishMode || 'now')
   const [scheduledDate, setScheduledDate] = useState(persistedState?.scheduledDate || '')
   const [scheduledTime, setScheduledTime] = useState(persistedState?.scheduledTime || '')
-  const [selectedCampaign, setSelectedCampaign] = useState(persistedState?.selectedCampaign || '')
-  
   // Track Firebase URLs from workspace media (managed by ComposeCanvas, not in mediaFiles)
   const [workspaceMediaUrls, setWorkspaceMediaUrls] = useState<string[]>(persistedState?.workspaceMediaUrls || [])
 
@@ -232,14 +226,6 @@ export default function ComposePage() {
     await editor.handleAIGeneratePlatformContent(generatedPlatformTexts, imageOptions, selectedPlatforms)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPlatforms])
-
-  // Initialize campaign from URL query parameter if present
-  useEffect(() => {
-    const campaignIdFromUrl = searchParams.get('campaignId')
-    if (campaignIdFromUrl && workspaceCampaigns.some(c => c.id === campaignIdFromUrl)) {
-      setSelectedCampaign(campaignIdFromUrl)
-    }
-  }, [searchParams, workspaceCampaigns])
 
   // Initialize from topicId URL parameter if present
   const loadedTopicIdRef = React.useRef<string | null>(null)
@@ -586,7 +572,6 @@ export default function ComposePage() {
         setPublishMode(persistedState.publishMode || 'now')
         setScheduledDate(persistedState.scheduledDate || '')
         setScheduledTime(persistedState.scheduledTime || '')
-        setSelectedCampaign(persistedState.selectedCampaign || '')
         setPlatformTexts(persistedState.platformTexts || {})
         setActiveTab(persistedState.activeTab || 'base')
       } else {
@@ -604,8 +589,6 @@ export default function ComposePage() {
         } else {
           pendingRawPlatformsRef.current = null
         }
-        
-        setSelectedCampaign(draftPost.campaignId || '')
         
         // Load media URLs if they exist
         // All media URLs in saved drafts should be Firebase URLs (blob URLs should have been uploaded when draft was saved)
@@ -662,7 +645,7 @@ export default function ComposePage() {
       console.error('Error loading post:', error)
       toast.error(tToasts('failedToLoadPost'))
     }
-  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, tToasts, setActiveTab, setPlatformTexts])
+  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, tToasts, setActiveTab, setPlatformTexts])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
@@ -790,7 +773,6 @@ export default function ComposePage() {
         },
         platforms: platformsToSave as ScheduledPost['platforms'], // Can be account IDs or platform names
         scheduledFor,
-        campaignId: selectedCampaign || null,
         ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
           platformTexts,
           optimizePerPlatform: true
@@ -827,7 +809,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, isPendingReuse, tToasts, isPlatformOptimized, platformTexts])
+  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, isPendingReuse, tToasts, isPlatformOptimized, platformTexts])
 
   // Handle discard and load
   const handleDiscardAndLoadDraft = useCallback(async () => {
@@ -868,7 +850,6 @@ export default function ComposePage() {
         publishMode,
         scheduledDate,
         scheduledTime,
-        selectedCampaign,
         pinterestBoardIds,
         pinterestPinTitles,
         tiktokConfigs,
@@ -881,7 +862,7 @@ export default function ComposePage() {
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, platformTexts, activeTab, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, platformTexts, activeTab, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -919,8 +900,7 @@ export default function ComposePage() {
                 return date
               })()
             : new Date(Date.now() + 60000),
-          campaignId: selectedCampaign || null,
-          ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+            ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
             platformTexts,
             optimizePerPlatform: true
           })
@@ -942,7 +922,7 @@ export default function ComposePage() {
 
     // Load the selected post directly — sidebar navigation is seamless, no confirmation dialog
     await performLoadDraft(post)
-  }, [workspacePosts, user?.uid, workspaceId, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, selectedCampaign, draftId, loadedPostStatus, publishMode, scheduledDate, scheduledTime, isPlatformOptimized, platformTexts, clearPersistedState, refreshPosts, performLoadDraft])
+  }, [workspacePosts, user?.uid, workspaceId, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, draftId, loadedPostStatus, publishMode, scheduledDate, scheduledTime, isPlatformOptimized, platformTexts, clearPersistedState, refreshPosts, performLoadDraft])
 
   // Clone a post as a new draft
   const handleClonePost = useCallback(async (postId: string) => {
@@ -956,7 +936,6 @@ export default function ComposePage() {
         platforms: post.platforms,
         platformTexts: post.platformTexts,
         scheduledFor: new Date(Date.now() + 60000),
-        campaignId: post.campaignId || null,
         postFocus: post.postFocus,
         platformMetadata: post.platformMetadata,
       }
@@ -983,7 +962,6 @@ export default function ComposePage() {
         setMediaFiles([])
         setWorkspaceMediaUrls([])
         setSelectedPlatforms([])
-        setSelectedCampaign('')
         setDraftId(null)
         editor.resetAllState()
         clearPersistedState()
@@ -1098,7 +1076,6 @@ export default function ComposePage() {
         },
         platforms: platformsToSave as ScheduledPost['platforms'], // Can be account IDs or platform names
         scheduledFor,
-        campaignId: selectedCampaign || null,
         ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
         ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
           platformTexts,
@@ -1135,7 +1112,6 @@ export default function ComposePage() {
       setMediaFiles([])
       setWorkspaceMediaUrls([])
       setSelectedPlatforms([])
-      setSelectedCampaign('')
       setPublishMode('now')
       setScheduledDate('')
       setScheduledTime('')
@@ -1183,7 +1159,6 @@ export default function ComposePage() {
     setMediaFiles([])
     setWorkspaceMediaUrls([])
     setSelectedPlatforms([])
-    setSelectedCampaign('')
     setPublishMode('now')
     setScheduledDate('')
     setScheduledTime('')
@@ -1224,10 +1199,6 @@ export default function ComposePage() {
   // Get workspace-specific posts for ComposeCanvas
   const workspacePostsForCanvas = scheduledPosts.filter(p => p.workspaceId === workspaceId)
   
-  // Determine selected campaign ID for canvas
-  const selectedCampaignId = selectedCampaign || undefined
-  const selectedCampaignObj = workspaceCampaigns.find(c => c.id === selectedCampaign)
-
   // Create draft post for ComposeCanvas if we have content
   // NOTE: This hook must be called before any early returns to maintain hook order
   const draftPostForCanvas: ScheduledPost | null = React.useMemo(() => {
@@ -1271,10 +1242,9 @@ export default function ComposePage() {
       platforms: selectedPlatforms as unknown as ScheduledPost['platforms'], // Store account IDs, not platform names, to preserve multiple accounts
       scheduledFor,
       status: 'draft' as const,
-      campaignId: selectedCampaign || null,
       platformStatus: {}
     }
-  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, draftId, workspaceId, user?.uid, publishMode, scheduledDate, scheduledTime, selectedCampaign])
+  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, draftId, workspaceId, user?.uid, publishMode, scheduledDate, scheduledTime])
 
   // Handle draft update callback
   const handleDraftUpdate = React.useCallback(async (updates: Partial<ScheduledPost>) => {
@@ -1412,8 +1382,7 @@ export default function ComposePage() {
                 return date
               })()
             : new Date(Date.now() + 60000), // Default: 1 minute from now
-          campaignId: selectedCampaign || null,
-          ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+            ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
             platformTexts,
             optimizePerPlatform: true
           })
@@ -1428,7 +1397,7 @@ export default function ComposePage() {
         // Don't show error to user - silent fail, changes are still in local state
       }
     }
-  }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, socialAccounts, draftId, content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, uploadMediaFiles, draftPostForCanvas, refreshPosts, isPlatformOptimized, platformTexts])
+  }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, socialAccounts, draftId, content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, uploadMediaFiles, draftPostForCanvas, refreshPosts, isPlatformOptimized, platformTexts])
 
   // Handle post now action
   const handlePostNow = useCallback(async () => {
@@ -1516,8 +1485,7 @@ export default function ComposePage() {
         body: JSON.stringify({
           userId: user.uid,
           workspaceId,
-          campaignId: selectedCampaign || null,
-          content: {
+            content: {
             text: isPlatformOptimized && Object.keys(platformTexts).length > 0
               ? ((() => {
                   const firstAccount = socialAccounts.find(a => a.id === selectedPlatforms[0])
@@ -1582,7 +1550,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
+  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -1663,8 +1631,7 @@ export default function ComposePage() {
         body: JSON.stringify({
           userId: user.uid,
           workspaceId,
-          campaignId: selectedCampaign || null,
-          content: {
+            content: {
             text: isPlatformOptimized && Object.keys(platformTexts).length > 0
               ? ((() => {
                   const firstAccount = socialAccounts.find(a => a.id === selectedPlatforms[0])
@@ -1743,7 +1710,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
+  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
 
   // Wrappers that mark the post as dirty when the user actively changes sidebar settings
   const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => { isDirtyRef.current = true; setPublishMode(mode) }, [])
@@ -1789,8 +1756,7 @@ export default function ComposePage() {
                   content: { text: content, mediaUrls: currentMediaUrls },
                   platforms: selectedPlatforms as ScheduledPost['platforms'],
                   scheduledFor,
-                  campaignId: selectedCampaign || null,
-                  ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+                            ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
                     platformTexts,
                     optimizePerPlatform: true
                   })
@@ -1811,8 +1777,7 @@ export default function ComposePage() {
             setMediaFiles([])
             setWorkspaceMediaUrls([])
             setSelectedPlatforms([])
-            setSelectedCampaign('')
-            setPublishMode('now')
+                setPublishMode('now')
             setScheduledDate('')
             setScheduledTime('')
             setDraftId(null)
@@ -1847,11 +1812,8 @@ export default function ComposePage() {
         }`}>
           <ComposeCanvas
               workspaceId={workspaceId}
-              campaignId={selectedCampaignId}
-              campaign={selectedCampaignObj || null}
-              reviewPosts={workspacePostsForCanvas.filter(p => p.campaignId === selectedCampaignId || !selectedCampaignId)}
+              reviewPosts={workspacePostsForCanvas}
               scheduledPosts={workspacePostsForCanvas}
-              campaigns={workspaceCampaigns}
               socialAccounts={socialAccounts}
               currentView="post"
               selectedPostId={draftPostForCanvas.id}
@@ -1960,7 +1922,6 @@ export default function ComposePage() {
         onOpenChange={setShowAIContentModal}
         workspaceId={workspaceId}
         brandDna={brandDna}
-        campaign={selectedCampaignObj}
         selectedPlatforms={selectedPlatforms.map(accountId => {
           const account = socialAccounts.find(a => a.id === accountId)
           return account?.platform.toLowerCase() || accountId

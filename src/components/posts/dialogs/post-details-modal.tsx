@@ -2,10 +2,9 @@
 
 import React, { useState, useMemo } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
-import { ScheduledPost, Campaign, SocialAccount, PlatformError } from '@/types/database'
+import { ScheduledPost, SocialAccount, PlatformError } from '@/types/database'
 import {
   Calendar,
   Clock,
@@ -43,7 +42,6 @@ import { translatePlatformError } from '@/lib/error-translations'
 
 interface PostDetailsModalProps {
   post: ScheduledPost | null
-  campaign?: Campaign
   socialAccounts?: SocialAccount[]
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -62,7 +60,6 @@ const toDate = (timestamp: Date | string | { toDate: () => Date; seconds?: numbe
 
 export function PostDetailsModal({
   post,
-  campaign,
   socialAccounts = [],
   open,
   onOpenChange,
@@ -235,11 +232,6 @@ export function PostDetailsModal({
                   {getStatusIcon(computedStatus)}
                   {tDetails(`status${computedStatus.charAt(0).toUpperCase() + computedStatus.slice(1)}` as 'statusDraft' | 'statusScheduled' | 'statusPublished' | 'statusFailed')}
                 </span>
-                {campaign && (
-                  <Badge variant="outline" className="text-xs bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-700 shrink-0 rounded-full">
-                    {campaign.name}
-                  </Badge>
-                )}
               </div>
               {/* Schedule info inline under the title */}
               <div className="flex items-center gap-4 text-[13px] text-gray-500 dark:text-white/50">

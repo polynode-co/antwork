@@ -106,8 +106,7 @@ export function CommandPalette({
   const filteredPosts = useMemo(() => {
     const result = !searchQuery.trim() ? posts.slice(0, 10) : posts.filter(post => 
       post.content?.text?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.campaignId?.toLowerCase().includes(searchQuery.toLowerCase())
+      post.id.toLowerCase().includes(searchQuery.toLowerCase())
     );
     return result;
   }, [posts, searchQuery])
@@ -245,7 +244,6 @@ export function CommandPalette({
 
     <PostDetailsModal
       post={selectedPost}
-      campaign={undefined}
       socialAccounts={socialAccounts}
       open={postDetailsOpen}
       onOpenChange={setPostDetailsOpen}

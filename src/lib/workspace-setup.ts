@@ -27,11 +27,6 @@ export interface WorkspaceSetupResult {
     taskName?: string;
     reason?: string;
   };
-  samplePostGeneration?: {
-    status: 'scheduled' | 'skipped';
-    taskName?: string;
-    reason?: string;
-  };
 }
 
 /**
@@ -174,10 +169,6 @@ export async function initializeWorkspaceSetup(
       }
     }
   }
-
-  // 3. Sample post generation is now handled during brand extraction (extract-brand route)
-  // so posts are ready before the user finishes onboarding and lands in the workspace.
-  result.samplePostGeneration = { status: 'skipped', reason: 'Handled during brand extraction' };
 
   console.log(`[Workspace Setup] ✅ Setup initialization complete for workspace ${workspaceId}`);
   return result;

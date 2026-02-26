@@ -39,15 +39,6 @@ export async function POST(request: NextRequest) {
       discarded: []
     };
 
-    // Capture campaignId BEFORE processing (especially before deleting posts)
-    // This is important because discarded posts are deleted and can't be queried after
-    let campaignId: string | null = null;
-    const firstPostId = toApprove?.[0] || toKeepAsDraft?.[0] || toDiscard?.[0];
-    if (firstPostId) {
-      const firstPostDoc = await adminDb.collection('posts').doc(firstPostId).get();
-      campaignId = firstPostDoc.data()?.campaignId || null;
-    }
-
     // Process approved posts: schedule them
     if (toApprove && Array.isArray(toApprove) && toApprove.length > 0) {
       for (const postId of toApprove) {
@@ -276,49 +267,6 @@ export async function POST(request: NextRequest) {
     const totalFailure = (results.approved.length - approvedCount) +
                          (results.keptAsDraft.length - keptAsDraftCount) +
                          (results.discarded.length - discardedCount);
-
-    // Mark review as completed and update campaign status if we have a campaignId and at least one decision was successfully processed
-    // Note: campaignId was captured at the start before any posts were deleted
-    if (campaignId && totalSuccess > 0) {
-      try {
-        const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
-        if (campaignDoc.exists) {
-          const campaignData = campaignDoc.data();
-          const now = new Date();
-
-          // Check if all posts were discarded (no approved, no kept-as-draft)
-          const allPostsDiscarded = approvedCount === 0 && keptAsDraftCount === 0 && discardedCount > 0;
-
-          // Determine new status based on campaign dates and whether posts remain
-          let newStatus: 'scheduled' | 'running' | 'completed' = 'scheduled';
-
-          if (allPostsDiscarded) {
-            // If all posts were discarded, campaign is effectively completed/cancelled
-            newStatus = 'completed';
-          } else if (campaignData?.startDate && campaignData?.endDate) {
-            const startDate = campaignData.startDate.toDate ? campaignData.startDate.toDate() : new Date(campaignData.startDate);
-            const endDate = campaignData.endDate.toDate ? campaignData.endDate.toDate() : new Date(campaignData.endDate);
-
-            if (now >= startDate && now <= endDate) {
-              newStatus = 'running';
-            } else if (now > endDate) {
-              newStatus = 'completed';
-            } else {
-              newStatus = 'scheduled';
-            }
-          }
-
-          await adminDb.collection('campaigns').doc(campaignId).update({
-            reviewCompletedAt: admin.firestore.FieldValue.serverTimestamp(),
-            status: newStatus,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          });
-        }
-      } catch (error) {
-        console.error(`Error updating campaign ${campaignId} review completion:`, error);
-        // Don't fail the whole request if campaign update fails
-      }
-    }
 
     const messageParts: string[] = [];
     if (approvedCount > 0) messageParts.push(`${approvedCount} approved`);

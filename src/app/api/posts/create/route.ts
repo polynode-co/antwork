@@ -18,9 +18,9 @@ export async function POST(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     const body = await request.json();
-    const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status, platformMetadata, platformTexts, publishNow, topicId, topicTitle } = body;
+    const { userId, workspaceId, content, scheduledFor, platforms, status, platformMetadata, platformTexts, publishNow, topicId, topicTitle } = body;
 
-    // Validate required fields (campaignId is optional, content can be empty for drafts)
+    // Validate required fields (content can be empty for drafts)
     // NOTE: Both "Post Now" and "Schedule" buttons use status: 'scheduled' (not 'draft')
     // So all validations below apply to both actions equally
     const isDraft = status === 'draft';
@@ -329,7 +329,6 @@ export async function POST(request: NextRequest) {
     // Create the post in Firestore - this will only execute if validation succeeded
     const postData: Record<string, unknown> = {
       workspaceId,
-      campaignId: campaignId ?? null,
       ownerId: userId,
       content: content || { text: '' },
       scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { BrandDNA, Workspace, Campaign, resolveBilingualArray } from '@/types/database';
+import { BrandDNA, Workspace, resolveBilingualArray } from '@/types/database';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
@@ -45,7 +45,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const {
       workspaceId,
-      campaignId,
       platforms,
       themeHint,
       currentIdea,
@@ -67,6 +66,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Fetch brand DNA (with in-memory cache)
+    // Social-first: gracefully handle missing brand DNA
     const brandDnaCacheKey = `brand_dna:${workspaceId}`;
     let brandDna = firestoreCache.get<BrandDNA>(brandDnaCacheKey);
     if (!brandDna) {
@@ -77,14 +77,11 @@ export async function POST(request: NextRequest) {
         .get();
 
       if (brandDnaQuery.empty) {
-        return NextResponse.json(
-          { error: getTranslatedError(locale, 'brand_dna_not_found') },
-          { status: 404 }
-        );
+        brandDna = { workspaceId, brandIdentity: { brandName: '' }, contentGuidelines: {} } as BrandDNA;
+      } else {
+        brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+        firestoreCache.set(brandDnaCacheKey, brandDna);
       }
-
-      brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
-      firestoreCache.set(brandDnaCacheKey, brandDna);
     }
 
     // Fetch workspace for Vertex AI Search configuration (with cache)
@@ -112,23 +109,6 @@ export async function POST(request: NextRequest) {
       console.error('[Generate Post Idea] Error fetching workspace:', error);
     }
 
-    // Fetch campaign context if provided
-    let campaignContext = '';
-    if (campaignId) {
-      try {
-        const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
-        if (campaignDoc.exists) {
-          const campaign = campaignDoc.data() as Campaign;
-          campaignContext = `
-=== CAMPAIGN CONTEXT ===
-- Campaign Name: ${campaign.name}
-- Campaign Description: ${campaign.description || 'Not provided'}
-`;
-        }
-      } catch (error) {
-        console.error('[Generate Post Idea] Error fetching campaign:', error);
-      }
-    }
 
     // Check AI credits
     try {
@@ -201,7 +181,6 @@ ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 ${brandDna.contentGuidelines?.toneOfVoice ? `- Brand Voice: ${resolveBilingualArray(brandDna.contentGuidelines.toneOfVoice, locale).join(', ')}` : ''}
 ${brandDna.contentGuidelines?.targetAudience ? `- Primary Audience: ${resolveBilingualArray(brandDna.contentGuidelines.targetAudience, locale).join(', ')}` : ''}
 ${brandSearchInstructions}
-${campaignContext}
 === OUTPUT FORMAT ===
 Respond with a valid JSON object:
 

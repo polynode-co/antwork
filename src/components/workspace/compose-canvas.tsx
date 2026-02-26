@@ -5,7 +5,7 @@ import { FileText, Image as ImageIcon, Clock, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
-import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
+import { ScheduledPost, SocialAccount } from '@/types/database'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { MediaFile } from '@/components/ui/media-upload'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
@@ -48,11 +48,8 @@ const EMPTY_YOUTUBE_CONFIGS = {} as Record<string, { privacyStatus?: string }>
 
 interface ComposeCanvasProps {
   workspaceId: string
-  campaignId?: string
-  campaign?: Campaign | null
   reviewPosts: ScheduledPost[]
   scheduledPosts: ScheduledPost[]
-  campaigns: Campaign[]
   socialAccounts: SocialAccount[]
   currentView: 'summary' | 'calendar' | 'post'
   selectedPostId: string | null
@@ -134,14 +131,9 @@ interface ComposeCanvasProps {
 
 export function ComposeCanvas({
   workspaceId,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  campaignId: _campaignId,
-  campaign,
   reviewPosts,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   scheduledPosts: _scheduledPosts,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  campaigns: _campaigns,
   socialAccounts,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   currentView: _currentView,
@@ -243,7 +235,6 @@ export function ComposeCanvas({
           platforms: [],
           scheduledFor: new Date(),
           status: 'draft' as const,
-          campaignId: null,
           platformStatus: {}
         } as ScheduledPost)
       : post
@@ -949,10 +940,6 @@ export function ComposeCanvas({
           body: JSON.stringify({
             workspaceId,
             brandName,
-            campaign: {
-              name: campaign?.name || 'General Content',
-              description: campaign?.description || '',
-            },
             existingContent: postText || '', // Always pass, even if empty
             refinementPrompt: prompt || 'Create engaging social media content', // Always pass prompt
             userPrompt: prompt, // User prompt takes highest priority
@@ -2556,7 +2543,6 @@ export function ComposeCanvas({
       {selectedPostForPreview && (
         <PostDetailsModal
           post={selectedPostForPreview}
-          campaign={campaign || undefined}
           socialAccounts={socialAccounts}
           open={!!selectedPostForPreview}
           onOpenChange={(open) => !open && setSelectedPostForPreview(null)}
@@ -2585,7 +2571,6 @@ export function ComposeCanvas({
               onHideDraftSelection()
             }
           }}
-          campaigns={_campaigns}
           socialAccounts={socialAccounts}
         />
       )}

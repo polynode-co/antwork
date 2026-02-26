@@ -17,7 +17,7 @@ export interface SubscriptionLimits {
   hasPrioritySupport: boolean;
   hasWhiteLabelReports: boolean;
   hasCustomIntegrations: boolean;
-  hasAICampaignGeneration: boolean;
+  hasAIContentPlan: boolean;
 }
 
 /**
@@ -29,7 +29,7 @@ const PLAN_FEATURES: Record<PlanType, {
   hasPrioritySupport: boolean;
   hasWhiteLabelReports: boolean;
   hasCustomIntegrations: boolean;
-  hasAICampaignGeneration: boolean;
+  hasAIContentPlan: boolean;
 }> = {
   starter: {
     maxWorkspaceMembers: 1,
@@ -37,7 +37,7 @@ const PLAN_FEATURES: Record<PlanType, {
     hasPrioritySupport: false,
     hasWhiteLabelReports: false,
     hasCustomIntegrations: false,
-    hasAICampaignGeneration: false,
+    hasAIContentPlan: false,
   },
   growth: {
     maxWorkspaceMembers: 5,
@@ -45,7 +45,7 @@ const PLAN_FEATURES: Record<PlanType, {
     hasPrioritySupport: true,
     hasWhiteLabelReports: false,
     hasCustomIntegrations: false,
-    hasAICampaignGeneration: true,
+    hasAIContentPlan: true,
   },
   business: {
     maxWorkspaceMembers: 15,
@@ -53,7 +53,7 @@ const PLAN_FEATURES: Record<PlanType, {
     hasPrioritySupport: true,
     hasWhiteLabelReports: false,
     hasCustomIntegrations: true,
-    hasAICampaignGeneration: true,
+    hasAIContentPlan: true,
   },
   agency: {
     maxWorkspaceMembers: 30,
@@ -61,7 +61,7 @@ const PLAN_FEATURES: Record<PlanType, {
     hasPrioritySupport: true,
     hasWhiteLabelReports: true,
     hasCustomIntegrations: true,
-    hasAICampaignGeneration: true,
+    hasAIContentPlan: true,
   },
 };
 

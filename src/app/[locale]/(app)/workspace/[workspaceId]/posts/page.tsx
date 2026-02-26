@@ -50,7 +50,7 @@ export default function PostsPage() {
   const workspaceId = params.workspaceId as string
   const t = useTranslations('posts')
   
-  const { campaigns, scheduledPosts, refreshPosts, currentWorkspace, loading, campaignsLoading } = useWorkspace()
+  const { scheduledPosts, refreshPosts, currentWorkspace, loading, postsLoading } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   
@@ -67,7 +67,6 @@ export default function PostsPage() {
     }
   }, [statusTab])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
-  const [campaignFilter, setCampaignFilter] = React.useState<string[]>([])
   const [selectedPostForDetails, setSelectedPostForDetails] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPost, setMobilePreviewPost] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPlatform, setMobilePreviewPlatform] = React.useState<string | null>(null)
@@ -87,11 +86,9 @@ export default function PostsPage() {
     setStatusTab('all')
     setStatusFilter([])
     setPlatformFilter([])
-    setCampaignFilter([])
   }, [workspaceId])
 
   // Get workspace-specific data
-  const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
   const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
 
   // Content pieces rows (one per post) - for posts view
@@ -131,7 +128,7 @@ export default function PostsPage() {
   // Filter rows
   const filteredRows = React.useMemo(() => {
     return allRows.filter(row => {
-      const { post, platformStatus } = row
+      const { platformStatus } = row
       
       // Status filter - always applied since we have tabs
       if (statusFilter.length > 0) {
@@ -165,14 +162,9 @@ export default function PostsPage() {
         if (!hasMatchingPlatform) return false
       }
 
-      // Campaign filter
-      if (campaignFilter.length > 0 && (!post.campaignId || !campaignFilter.includes(post.campaignId))) {
-        return false
-      }
-
       return true
     })
-  }, [allRows, statusFilter, platformFilter, campaignFilter])
+  }, [allRows, statusFilter, platformFilter])
 
   // Sort rows
   const sortedRows = React.useMemo(() => {
@@ -217,7 +209,7 @@ export default function PostsPage() {
   // Reset to page 1 when filters change or rows per page changes
   React.useEffect(() => {
     setCurrentPage(1)
-  }, [statusFilter, platformFilter, campaignFilter, sortBy, sortOrder, rowsPerPage])
+  }, [statusFilter, platformFilter, sortBy, sortOrder, rowsPerPage])
 
   const handlePreviewClick = (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -317,11 +309,10 @@ export default function PostsPage() {
 
         {/* Table */}
         {/* Always show table if filters are applied, even if no matches - this keeps headers visible */}
-        {(loading || campaignsLoading || sortedRows.length > 0 || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0) ? (
+        {(loading || postsLoading || sortedRows.length > 0 || statusFilter.length > 0 || platformFilter.length > 0) ? (
           <PostsTableView
             rows={paginatedRows as (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]}
-            campaigns={workspaceCampaigns}
-            loading={loading || campaignsLoading}
+            loading={loading || postsLoading}
             sortBy={sortBy}
             sortOrder={sortOrder}
             onSortChange={handleSortChange}
@@ -331,12 +322,10 @@ export default function PostsPage() {
             onReusePost={handleReusePost}
             onRowClick={handleRowClick}
             platformFilter={platformFilter}
-            campaignFilter={campaignFilter}
             statusFilter={statusFilter}
             statusTab={statusTab}
             stats={stats}
             onPlatformFilterChange={setPlatformFilter}
-            onCampaignFilterChange={setCampaignFilter}
             onStatusTabChange={setStatusTab}
             onRefresh={handleRefresh}
             isRefreshing={isRefreshing}
@@ -362,7 +351,7 @@ export default function PostsPage() {
         )}
 
         {/* Pagination */}
-        {!loading && !campaignsLoading && sortedRows.length > 0 && (
+        {!loading && !postsLoading && sortedRows.length > 0 && (
           <div className="mt-6 flex items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="text-sm text-palette-dark/70 dark:text-palette-cream/70 font-medium whitespace-nowrap">
@@ -528,7 +517,6 @@ export default function PostsPage() {
       {selectedPostForDetails && (
         <PostDetailsModal
           post={selectedPostForDetails}
-          campaign={workspaceCampaigns.find(c => c.id === selectedPostForDetails.campaignId)}
           socialAccounts={socialAccounts}
           open={!!selectedPostForDetails}
           onOpenChange={(open) => !open && setSelectedPostForDetails(null)}
