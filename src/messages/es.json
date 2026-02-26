@@ -3414,6 +3414,9 @@
       "creating": "Creando...",
       "create": "Crear",
       "cancel": "Cancelar",
+      "xCommunity": "Comunidad",
+      "searchCommunity": "Buscar una comunidad...",
+      "shareWithFollowers": "Compartir con seguidores",
       "tooltips": {
         "publishPost": "Los posts son imágenes estáticas o contenido de texto. Usa esto para publicaciones regulares en redes sociales.",
         "publishReelShort": "Los Reels/Shorts son videos verticales optimizados para visualización móvil. Usa esto para contenido de video.",
@@ -3428,7 +3431,9 @@
         "youtubePrivacyPublic": "Cualquiera puede buscar y ver tu video. Mejor para máxima visibilidad.",
         "youtubePrivacyPrivate": "Solo tú puedes ver tu video. Útil para borradores o contenido personal.",
         "youtubePrivacyUnlisted": "Cualquiera con el enlace puede ver tu video, pero no aparecerá en los resultados de búsqueda ni en tu canal.",
-        "refreshBoards": "Actualizar lista de tableros de Pinterest"
+        "refreshBoards": "Actualizar lista de tableros de Pinterest",
+        "xCommunity": "Publica en una Comunidad de X de la que eres miembro. Busca por nombre para encontrar tus comunidades. Deja vacío para publicar en tu timeline.",
+        "xShareWithFollowers": "Cuando está habilitado, tu publicación de comunidad también aparecerá en tu timeline principal para que todos tus seguidores la vean."
       },
       "disabledReasons": {
         "noAccountsConnected": "Conecta una cuenta social primero para publicar",

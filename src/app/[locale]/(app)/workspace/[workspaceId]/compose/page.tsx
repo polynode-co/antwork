@@ -214,6 +214,7 @@ export default function ComposePage() {
     instagramReelConfigs, handleInstagramReelConfigChange,
     instagramFacebookPostConfigs, handleInstagramFacebookPostConfigChange,
     youtubeConfigs, handleYoutubeConfigChange,
+    xCommunityConfigs, handleXCommunityConfigChange,
     brandDna, showAIContentModal, setShowAIContentModal,
     handleAIGenerateContent,
   } = editor
@@ -1859,6 +1860,8 @@ export default function ComposePage() {
               onInstagramFacebookPostConfigChange={handleInstagramFacebookPostConfigChange}
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={handleYoutubeConfigChange}
+              xCommunityConfigs={xCommunityConfigs}
+              onXCommunityConfigChange={handleXCommunityConfigChange}
               // Platform optimization props
               platformTexts={platformTexts}
               onPlatformTextsChange={setPlatformTexts}
