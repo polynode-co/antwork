@@ -12,7 +12,6 @@ export interface AICreditUsageRecord {
   workspaceLogo?: string; // Workspace brand logo URL
   operation?: string;
   model?: string; // AI model used (e.g., 'gemini-2.5-flash', 'gemini-3-flash-preview')
-  campaignId?: string;
   postId?: string;
   creditsUsed: number;
   isOverage?: boolean; // Whether this usage was charged as pay-as-you-go overage
@@ -112,7 +111,6 @@ export async function GET(request: NextRequest) {
         workspaceLogo,
         operation: data.operation as string | undefined,
         model: data.model as string | undefined,
-        campaignId: data.campaignId as string | undefined,
         postId: data.postId as string | undefined,
         creditsUsed: data.creditsUsed as number,
         isOverage: data.isOverage as boolean | undefined,

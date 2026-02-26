@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
-import { Campaign, BrandDNA, ScheduledPost, SocialAccount } from '@/types/database'
+import { BrandDNA, ScheduledPost, SocialAccount } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { StorageService } from '@/services/storage-service'
 import { DatabaseService } from '@/services/database-service'
@@ -59,7 +59,6 @@ import {
 } from '@/lib/platforms/client'
 
 interface SimpleComposeFormProps {
-  campaigns: Campaign[]
   onSuccess?: () => void
   content: string
   setContent: (content: string) => void
@@ -74,8 +73,6 @@ interface SimpleComposeFormProps {
   setScheduledTime: (time: string) => void
   onSaveDraft?: () => void
   isSavingDraft?: boolean
-  selectedCampaign?: string
-  setSelectedCampaign?: (campaignId: string) => void
   onPublishReady?: (publishFn: () => void, isPublishing: boolean, canPublish: boolean) => void
   hidePublishButton?: boolean
   onPublish?: () => void
@@ -94,8 +91,7 @@ interface SimpleComposeFormProps {
   showDraftSelection?: boolean
 }
 
-export function SimpleComposeForm({ 
-  campaigns, 
+export function SimpleComposeForm({
   onSuccess,
   content,
   setContent,
@@ -110,8 +106,6 @@ export function SimpleComposeForm({
   setScheduledTime,
   onSaveDraft,
   isSavingDraft = false,
-  selectedCampaign: externalSelectedCampaign,
-  setSelectedCampaign: externalSetSelectedCampaign,
   onPublishReady,
   hidePublishButton = false,
   onPublish,
@@ -151,24 +145,17 @@ export function SimpleComposeForm({
   // Track which image index is being refined (for skeleton overlay)
   const [refiningImageIndex, setRefiningImageIndex] = useState<number | null>(null)
   
-  const [internalSelectedCampaign, setInternalSelectedCampaign] = useState('')
-  
-  // Use external campaign if provided, otherwise use internal state
-  const selectedCampaign = externalSelectedCampaign !== undefined ? externalSelectedCampaign : internalSelectedCampaign
-  const setSelectedCampaign = externalSetSelectedCampaign || setInternalSelectedCampaign
-  
   // Use refs for latest values to avoid re-creating handleSubmit
   const contentRef = useRef(content)
   const selectedPlatformsRef = useRef(selectedPlatforms)
   const publishModeRef = useRef(publishMode)
   const scheduledDateRef = useRef(scheduledDate)
   const scheduledTimeRef = useRef(scheduledTime)
-  const selectedCampaignRef = useRef(selectedCampaign)
-  
+
   // Refs for textarea resizing
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaContainerRef = useRef<HTMLDivElement>(null)
-  
+
   // Keep refs in sync
   useEffect(() => {
     contentRef.current = content
@@ -176,8 +163,7 @@ export function SimpleComposeForm({
     publishModeRef.current = publishMode
     scheduledDateRef.current = scheduledDate
     scheduledTimeRef.current = scheduledTime
-    selectedCampaignRef.current = selectedCampaign
-  }, [content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign])
+  }, [content, selectedPlatforms, publishMode, scheduledDate, scheduledTime])
 
   // Auto-deselect platforms when content is removed or required media is removed
   useEffect(() => {
@@ -583,13 +569,6 @@ export function SimpleComposeForm({
     loadBrandDna()
   }, [currentWorkspace])
 
-  // Set default campaign if only one exists
-  useEffect(() => {
-    if (campaigns.length === 1 && !selectedCampaign) {
-      setSelectedCampaign(campaigns[0].id)
-    }
-  }, [campaigns, selectedCampaign, setSelectedCampaign])
-
   // Dynamic placeholder suggestions
   const generatePlaceholders = useMemo(() => [
     "Write a post about our new product...",
@@ -985,9 +964,6 @@ export function SimpleComposeForm({
           body: JSON.stringify({
             workspaceId: currentWorkspace.id,
             brandName: brandDna.brandIdentity.brandName,
-            campaign: {
-              name: 'General Content',
-            },
             userPrompt: aiPrompt, // User prompt takes highest priority
             format: generateNewImage ? ['Text+Image'] : ['Text-only'],
             mediaUrls: uploadedMediaUrls.length > 0 ? uploadedMediaUrls : undefined,
@@ -1052,8 +1028,6 @@ export function SimpleComposeForm({
     const currentPublishMode = publishModeRef.current
     const currentScheduledDate = scheduledDateRef.current
     const currentScheduledTime = scheduledTimeRef.current
-    const currentCampaign = selectedCampaignRef.current
-
     if (!currentContent.trim()) {
       toast.error('Please enter post content')
       return
@@ -1110,8 +1084,7 @@ export function SimpleComposeForm({
       return
     }
 
-    // Use selected campaign or first campaign as default, but allow posts without campaigns
-    const campaignId = currentCampaign || campaigns[0]?.id || null
+
 
     setIsSubmitting(true)
     try {
@@ -1189,7 +1162,6 @@ export function SimpleComposeForm({
         body: JSON.stringify({
           userId: user.uid,
           workspaceId: currentWorkspace.id,
-          campaignId: campaignId,
           content: postContent,
           scheduledFor: scheduledDateTime.toISOString(),
           platforms: currentPlatforms
@@ -1219,14 +1191,11 @@ export function SimpleComposeForm({
       setContent('')
       setMediaFiles([])
       setSelectedPlatforms([])
-      if (campaigns.length > 1) {
-        setSelectedCampaign('')
-      }
       if (currentPublishMode === 'schedule') {
         setScheduledDate('')
         setScheduledTime('')
       }
-      
+
       onSuccess?.()
     } catch (error) {
       console.error('Error creating post:', error)
@@ -1234,7 +1203,7 @@ export function SimpleComposeForm({
     } finally {
       setIsSubmitting(false)
     }
-  }, [user, currentWorkspace, campaigns, mediaFiles, socialAccounts, onSuccess, setContent, setMediaFiles, setScheduledDate, setScheduledTime, setSelectedCampaign, setSelectedPlatforms, tToasts])
+  }, [user, currentWorkspace, mediaFiles, socialAccounts, onSuccess, setContent, setMediaFiles, setScheduledDate, setScheduledTime, setSelectedPlatforms, tToasts])
 
   // Expose publish handler to parent - use refs to avoid infinite loops
   const onPublishReadyRef = useRef(onPublishReady)
@@ -1375,7 +1344,6 @@ export function SimpleComposeForm({
               return (
                 <PostsTableView
                   rows={sortedDraftRows}
-                  campaigns={campaigns}
                   loading={isLoadingDrafts}
                   sortBy={draftSortBy}
                   sortOrder={draftSortOrder}

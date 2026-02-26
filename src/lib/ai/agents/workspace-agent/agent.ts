@@ -16,7 +16,6 @@ import {
   createGetPostStatsTool,
   createGetWorkspaceSettingsTool,
   createCreateDraftPostTool,
-  createGetCampaignsTool,
   createUpdatePostTool,
   createDeletePostTool,
   createCreateContentPlanTool,
@@ -24,7 +23,7 @@ import {
   createGetVoiceProfilesTool,
   executeContentPlanDirect,
 } from './tools';
-import { VertexAiSearchTool } from '../campaign-plan/vertex-search-tool';
+import { VertexAiSearchTool } from './vertex-search-tool';
 
 function getVertexGeminiModel(modelName: string = 'gemini-2.5-flash'): Gemini {
   const PROJECT_ID =
@@ -123,19 +122,21 @@ export async function* runAgentChat(
 - Use searchBrandKnowledge for brand-specific facts and searchWeb for external/market data. You can use both together for comprehensive answers.` : ''}`;
 
   const systemInstruction = `You are a helpful workspace assistant for a social media management platform called Antwork.
-You have access to tools to fetch and manage the workspace's brand DNA, posts, social accounts, post statistics, workspace settings, and campaigns.
+You have access to tools to fetch and manage the workspace's brand DNA, posts, social accounts, post statistics, and workspace settings.
 You can also create draft posts, edit existing posts, delete posts, and generate images.
 You also have access to web search${hasBrandKnowledge ? ' and brand website search' : ''} and image generation capabilities.
-Use these tools when the user asks about their brand, content strategy, posts, connected platforms, performance, campaigns, needs content suggestions, or wants to create visuals.
+Use these tools when the user asks about their brand, content strategy, posts, connected platforms, performance, needs content suggestions, or wants to create visuals.
 
 Guidelines:
-- When asked about brand voice, tone, audience, or goals, use the getBrandDNA tool to get real data.
+- When asked about brand voice, tone, audience, or goals, use the getBrandDNA tool to get real data. If the brand DNA is empty or minimal (social-first workspace without a website), rely on voice profiles instead.
 - When asked about posts, content analysis, or recent activity, use the getPosts tool.
 - When asked about connected platforms or social accounts, use the getSocialAccounts tool.
 - When asked about post performance, counts, or publishing stats, use the getPostStats tool.
 - When asked about workspace configuration, posting schedule, or defaults, use the getWorkspaceSettings tool.
-- When asked about campaigns, content planning, or campaign status, use the getCampaigns tool.
-- When the user asks you to write, create, or draft a post, use the createDraftPost tool. Always fetch getBrandDNA and getVoiceProfiles first to align with the brand voice, unless you already have them in context. Voice profiles describe how the user actually writes on each platform — use the platform-specific voice profile to match their authentic tone, style, emoji usage, and mannerisms. Voice profiles take precedence over generic brand tone for platform-specific content.
+- When the user asks you to write, create, or draft a post, use the createDraftPost tool. Always fetch getBrandDNA and getVoiceProfiles first, unless you already have them in context. These serve distinct roles:
+  - getBrandDNA provides BRAND STRATEGY: target audience, main goals, key messages — defines WHAT to communicate.
+  - getVoiceProfiles provides VOICE & STYLE from actual posts: tone, writing style, mannerisms, content themes — defines HOW to write.
+  When voice profiles exist for the target platform, they take precedence over brand DNA tone/themes. Use the voice profile to match the user's authentic writing patterns. Brand DNA tone and content themes are only used as fallback when no voice profile exists for that platform.
 - CRITICAL: When the user gives a vague or open-ended request like "write a post", "create a LinkedIn post", or "draft something", DO NOT ask them what the post should be about. Instead, be proactive: fetch getBrandDNA, getPosts (to see recent content and avoid repetition), and getSocialAccounts, then use that context to create a relevant, on-brand post. Pick a compelling topic based on their brand goals, target audience, recent content gaps, or industry trends. The user expects you to be a smart assistant that takes initiative, not one that asks questions back. You can always offer to iterate after showing the draft.
 - When creating posts proactively, vary the content type (educational tips, behind-the-scenes, thought leadership, engagement questions, case studies, announcements) and ensure it aligns with the brand's main goals and tone of voice.
 - When the user asks to schedule a post for a specific date/time, use createDraftPost with action: "schedule" and scheduledFor set to the ISO date string. Parse relative dates like "tomorrow at 3pm" into proper ISO dates.
@@ -204,16 +205,19 @@ When creating a brand new post (not editing the current one), also use createDra
     instruction: `You are a content planning specialist for a social media management platform. Your job is to create strategic, well-structured content plans.
 
 When asked to plan content:
-1. ALWAYS call getBrandDNA, getWorkspaceSettings, getSocialAccounts, and getPosts first to understand the brand, posting schedule, connected platforms, and recent content.
-2. Also call getVoiceProfiles to understand the user's authentic writing style on each platform.
+1. ALWAYS call getBrandDNA, getWorkspaceSettings, getSocialAccounts, getPosts, and getVoiceProfiles first.
+2. Use two distinct data layers:
+   - BRAND STRATEGY (from getBrandDNA): target audience, main goals, key messages — drives WHAT topics and themes to cover. Note: social-first workspaces may have empty or minimal brand DNA — this is normal, not an error.
+   - VOICE & STYLE (from getVoiceProfiles): tone, content themes, writing patterns per platform — drives HOW posts should sound. When voice profiles exist, their content themes take precedence over brand DNA themes for topic selection on that platform. For social-first workspaces, voice profiles may be the primary data source — use them for both WHAT and HOW.
 3. Analyze recent posts to avoid topic repetition and identify content gaps.
 4. Generate a plan that:
    - Covers the requested number of days (default: 7 days from today)
    - Uses the workspace's preferred posting times from getWorkspaceSettings
    - Only includes platforms that have connected social accounts
    - Varies content types: educational tips, behind-the-scenes, thought leadership, engagement questions, case studies, promotions, announcements
-   - Aligns topics with the brand's main goals, target audience, and tone of voice
-   - Sets appropriate goals (Educate, Engage, Promote, Entertain, Inspire) and voice (Professional, Casual, Inspirational, Conversational) per post
+   - Aligns topics with the brand's main goals and target audience
+   - For platforms with voice profiles, prefer topics from the voice profile's contentThemes (what the user actually posts about) over generic brand themes
+   - Sets appropriate goals (Educate, Engage, Promote, Entertain, Inspire) per post
    - Includes specific, actionable postFocus descriptions (not generic)
 5. Call createContentPlan with the complete plan data.
 
@@ -281,7 +285,7 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
     name: 'generateImage',
     description:
       'Generates images for social media posts. Use when the user asks to create, generate, or design an image, graphic, visual, or illustration for their posts or brand.',
-    model: getVertexGeminiModel('gemini-2.5-flash-image'),
+    model: getVertexGeminiModel('gemini-3.1-flash-image-preview'),
     instruction:
       'You are an image generation assistant for a social media brand. Generate images based on the user\'s request. Always create professional, brand-appropriate visuals suitable for social media.',
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -353,7 +357,6 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
     createGetPostStatsTool(workspaceId),
     createGetWorkspaceSettingsTool(workspaceId),
     createCreateDraftPostTool(workspaceId, userId),
-    createGetCampaignsTool(workspaceId),
     createUpdatePostTool(userId),
     createDeletePostTool(),
     createExecuteContentPlanTool(workspaceId, userId),

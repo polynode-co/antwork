@@ -34,7 +34,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ScheduledPost, Campaign, SocialAccount, PlatformError } from '@/types/database'
+import { ScheduledPost, SocialAccount, PlatformError } from '@/types/database'
 import {
   PostPlatformRow,
   getPlatformStatus,
@@ -58,7 +58,6 @@ import { useIsMobile } from '@/hooks/use-mobile'
 
 interface PostsTableViewProps {
   rows: (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]
-  campaigns: Campaign[]
   loading?: boolean
   sortBy: 'date' | 'status' | 'platform' | 'created'
   sortOrder: 'asc' | 'desc'
@@ -71,12 +70,10 @@ interface PostsTableViewProps {
   hideActions?: boolean
   onRowClick?: (post: ScheduledPost) => void
   platformFilter?: string[]
-  campaignFilter?: string[]
   statusFilter?: string[]
   statusTab?: 'draft' | 'scheduled' | 'published' | 'failed' | 'all'
   stats?: { drafts: number; scheduled: number; published: number; failed: number }
   onPlatformFilterChange?: (selected: string[]) => void
-  onCampaignFilterChange?: (selected: string[]) => void
   onStatusTabChange?: (tab: 'draft' | 'scheduled' | 'published' | 'failed' | 'all') => void
   onRefresh?: () => void
   isRefreshing?: boolean
@@ -200,8 +197,6 @@ const getSortIcon = (column: 'date' | 'status' | 'platform' | 'created', sortBy:
 
 export function PostsTableView({
   rows,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  campaigns,
   loading = false,
   sortBy,
   sortOrder,
@@ -214,13 +209,9 @@ export function PostsTableView({
   hideActions = false,
   onRowClick,
   platformFilter = [],
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  campaignFilter = [],
   statusTab = 'all',
   stats = { drafts: 0, scheduled: 0, published: 0, failed: 0 },
   onPlatformFilterChange,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onCampaignFilterChange,
   onStatusTabChange,
   onRefresh,
   isRefreshing = false,

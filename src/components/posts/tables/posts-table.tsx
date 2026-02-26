@@ -25,7 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
+import { ScheduledPost, SocialAccount } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { renderBoldText, canEditOrDeletePost } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
@@ -101,7 +101,6 @@ const getPlatformDisplayName = (platform: string): string => {
 
 interface PostsTableProps {
   posts: ScheduledPost[]
-  campaigns?: Campaign[]
   socialAccounts?: SocialAccount[] // Social accounts to map account IDs to platforms
   selectedPosts?: Set<string>
   onSelectPost?: (postId: string, checked: boolean) => void
@@ -169,7 +168,6 @@ const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] =
 
 export function PostsTable({
   posts,
-  campaigns = [],
   socialAccounts = [],
   selectedPosts = new Set(),
   onSelectPost,
@@ -318,7 +316,6 @@ export function PostsTable({
       <CardContent className="p-0">
         <div className="divide-y divide-palette-cream/10 dark:divide-palette-cream/10">
           {posts.map((post, index) => {
-            const campaign = campaigns.find(c => c.id === post.campaignId)
             const isSelected = selectedPosts.has(post.id)
             
             return (
@@ -390,11 +387,6 @@ export function PostsTable({
                             <Badge className={`text-xs font-medium px-2.5 py-1 ${POST_STATUS_COLORS.published.full}`}>
                               <CheckCircle2 className="h-3 w-3 mr-1.5" />
                               Published
-                            </Badge>
-                          )}
-                          {campaign && (
-                            <Badge variant="outline" className="text-xs font-medium px-2.5 py-1 bg-palette-orange/10 text-palette-cream border-palette-cream/20 hover:bg-palette-orange/20 dark:bg-palette-orange/10 dark:text-palette-cream dark:border-palette-cream/20 dark:hover:bg-palette-orange/20">
-                              {campaign.name}
                             </Badge>
                           )}
                         </div>

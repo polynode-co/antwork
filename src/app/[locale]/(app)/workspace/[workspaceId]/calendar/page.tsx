@@ -20,10 +20,9 @@ import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
 import { useIsMobile } from '@/hooks/use-mobile'
 
 export default function WorkspaceCalendar() {
-  const { 
-    campaigns, 
-    scheduledPosts, 
-    refreshPosts 
+  const {
+    scheduledPosts,
+    refreshPosts
   } = useWorkspace()
   const params = useParams()
   const workspaceId = params.workspaceId as string
@@ -35,7 +34,7 @@ export default function WorkspaceCalendar() {
   
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month')
-  const [groupBy] = useState<'campaign' | 'platform'>('campaign')
+  const [groupBy] = useState<'platform'>('platform')
   const [statusFilter, setStatusFilter] = useState<Set<'scheduled' | 'published' | 'failed'>>(new Set<'scheduled' | 'published' | 'failed'>(['scheduled', 'published', 'failed'])) // eslint-disable-line @typescript-eslint/no-unused-vars
   const [platformFilter, setPlatformFilter] = useState<Set<string>>(new Set())
   const [aggregationMode, setAggregationMode] = useState<'aggregated' | 'publications'>('aggregated')
@@ -161,38 +160,33 @@ export default function WorkspaceCalendar() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [dragOverDayIndex, setDragOverDayIndex] = useState<number | null>(null)
   
-  // Track visible groups (campaignId or platform -> boolean)
+  // Track visible groups (platform -> boolean)
   const [visibleGroups, setVisibleGroups] = useState<Set<string>>(new Set())
 
-  // Get all available groups (campaigns or platforms) based on grouping mode
+  // Get all available groups (platforms) based on grouping mode
   const availableGroups = useMemo(() => {
-    if (groupBy === 'campaign') {
-      const campaignIds = Array.from(new Set(filteredPosts.map(p => p.campaignId).filter(Boolean)))
-      return campaignIds.map(id => ({ type: 'campaign' as const, id: id!, name: campaigns.find(c => c.id === id)?.name || t('unknownCampaign') }))
-    } else {
-      // Group by platform
-      const platformSet = new Set<string>()
-      filteredPosts.forEach(post => {
-        const platforms = getPostPlatforms(post)
-        platforms.forEach(p => platformSet.add(p))
-      })
-      const platformNames: Record<string, string> = {
-        'x': t('platforms.x'),
-        'linkedin': t('platforms.linkedin'),
-        'facebook': t('platforms.facebook'),
-        'threads': t('platforms.threads'),
-        'youtube': t('platforms.youtube'),
-        'instagram': t('platforms.instagram'),
-        'tiktok': t('platforms.tiktok'),
-        'pinterest': t('platforms.pinterest'),
-      }
-      return Array.from(platformSet).sort().map(platform => ({
-        type: 'platform' as const,
-        id: platform,
-        name: platformNames[platform] || platform
-      }))
+    // Group by platform
+    const platformSet = new Set<string>()
+    filteredPosts.forEach(post => {
+      const platforms = getPostPlatforms(post)
+      platforms.forEach(p => platformSet.add(p))
+    })
+    const platformNames: Record<string, string> = {
+      'x': t('platforms.x'),
+      'linkedin': t('platforms.linkedin'),
+      'facebook': t('platforms.facebook'),
+      'threads': t('platforms.threads'),
+      'youtube': t('platforms.youtube'),
+      'instagram': t('platforms.instagram'),
+      'tiktok': t('platforms.tiktok'),
+      'pinterest': t('platforms.pinterest'),
     }
-  }, [groupBy, filteredPosts, campaigns, getPostPlatforms, t])
+    return Array.from(platformSet).sort().map(platform => ({
+      type: 'platform' as const,
+      id: platform,
+      name: platformNames[platform] || platform
+    }))
+  }, [filteredPosts, getPostPlatforms, t])
 
   // Track group IDs for dependency tracking
   const groupIdsKey = useMemo(() => {
@@ -207,30 +201,25 @@ export default function WorkspaceCalendar() {
   React.useEffect(() => {
     const groupIds = groupIdsKey ? groupIdsKey.split(',').filter(Boolean) : []
     
-    // Also include 'no-campaign' or 'no-platform' if there are posts that need them
+    // Also include 'no-platform' if there are posts that need them
     const additionalGroups: string[] = []
-    if (groupBy === 'campaign' && filteredPosts.some(p => !p.campaignId)) {
-      additionalGroups.push('no-campaign')
-    }
-    if (groupBy === 'platform' && filteredPosts.some(p => getPostPlatforms(p).length === 0)) {
+    if (filteredPosts.some(p => getPostPlatforms(p).length === 0)) {
       additionalGroups.push('no-platform')
     }
-    
+
     const allGroupIds = [...groupIds, ...additionalGroups]
-    
+
     // Check if groupBy changed - if so, reset visible groups
     const groupByChanged = prevGroupByRef.current !== groupBy
     prevGroupByRef.current = groupBy
-    
+
     setVisibleGroups(prev => {
       // Reset if groupBy changed or if no groups were previously visible
       if (groupByChanged || prev.size === 0) {
         if (allGroupIds.length > 0) {
           return new Set(allGroupIds)
         } else if (filteredPosts.length > 0) {
-          // If we have posts but no groups, something is wrong, but show all posts anyway
-          // This handles edge cases where group calculation might be delayed
-          return new Set(['no-campaign', 'no-platform'])
+          return new Set(['no-platform'])
         }
         return prev
       }
@@ -244,23 +233,18 @@ export default function WorkspaceCalendar() {
       return updated
     })
   }, [groupIdsKey, workspaceId, groupBy, filteredPosts, getPostPlatforms])
-  
+
   // Filter posts based on visible groups
   const workspacePosts = useMemo(() => {
     return displayPosts.filter(post => {
-      if (groupBy === 'campaign') {
-        const campaignKey = post.campaignId || 'no-campaign'
-        return visibleGroups.has(campaignKey)
-      } else {
-        // Group by platform - post is visible if any of its platforms is visible
-        const postPlatforms = getPostPlatforms(post)
-        if (postPlatforms.length === 0) {
-          return visibleGroups.has('no-platform')
-        }
-        return postPlatforms.some(platform => visibleGroups.has(platform))
+      // Group by platform - post is visible if any of its platforms is visible
+      const postPlatforms = getPostPlatforms(post)
+      if (postPlatforms.length === 0) {
+        return visibleGroups.has('no-platform')
       }
+      return postPlatforms.some(platform => visibleGroups.has(platform))
     })
-  }, [displayPosts, visibleGroups, groupBy, getPostPlatforms])
+  }, [displayPosts, visibleGroups, getPostPlatforms])
 
   // Helper function to handle post preview selection
   const handlePostPreview = useCallback((post: ScheduledPost) => {
@@ -921,7 +905,6 @@ export default function WorkspaceCalendar() {
                     </div>
                     <div className="grid grid-cols-8 gap-x-1 gap-y-1 justify-items-center px-1.5" onClick={(e) => e.stopPropagation()}>
                       {posts.slice(0, 50).map((post) => {
-                        const campaign = campaigns.find(c => c.id === post.campaignId)
                         const postHasMedia = hasMedia(post)
                         const mediaType = getMediaType(post)
                         const postPlatforms = getPostPlatforms(post)
@@ -967,7 +950,6 @@ export default function WorkspaceCalendar() {
                           <PostHoverPreviewWrapper
                             key={post.id}
                             post={post}
-                            campaignName={campaign?.name}
                           >
                             <div className="relative flex items-center justify-center">
                               {usePlatformIcon ? (
@@ -1274,7 +1256,6 @@ export default function WorkspaceCalendar() {
                           }
                           const time = `${displayHours.toString().padStart(2, '0')}:${displayMins.toString().padStart(2, '0')}`
                         
-                          const campaign = campaigns.find(c => c.id === post.campaignId)
                           const postPlatforms = getPostPlatforms(post)
                           
                           const cardMaxHeight = Math.min(hourHeight * 0.9, 120) // Max height is 90% of hour or 120px
@@ -1348,31 +1329,22 @@ export default function WorkspaceCalendar() {
                                   </p>
                                 )}
                                 
-                                {/* Footer: Campaign and Media indicator */}
-                                <div className="flex items-center justify-between mt-1.5">
-                                  {campaign?.name && (
-                                    <span className="text-[10px] text-gray-500 dark:text-palette-cream/60 truncate flex-1 mr-2">
-                                      {campaign.name}
-                                    </span>
-                                  )}
-                                </div>
                               </button>
                             </div>
                           )
                         })}
-                        
+
                         {/* Render dragged post preview in target day column */}
                         {draggedPost && draggedPost.dayIndex === i && (() => {
                           // Find the original post
                           const originalPostId = getOriginalPostId(draggedPost.postId)
                           const draggedPostData = filteredPosts.find(p => p.id === originalPostId)
                           if (!draggedPostData) return null
-                          
+
                           // Check if this post is already rendered in this column (shouldn't happen, but safety check)
                           const alreadyRendered = posts.some(p => p.id === originalPostId)
                           if (alreadyRendered) return null
-                          
-                          const campaign = campaigns.find(c => c.id === draggedPostData.campaignId)
+
                           const postPlatforms = getPostPlatforms(draggedPostData)
                           
                           // Calculate display time from preview offset
@@ -1445,14 +1417,6 @@ export default function WorkspaceCalendar() {
                                   </p>
                                 )}
                                 
-                                {/* Footer: Campaign and Media indicator */}
-                                <div className="flex items-center justify-between mt-1.5">
-                                  {campaign?.name && (
-                                    <span className="text-[10px] text-gray-500 dark:text-palette-cream/60 truncate flex-1 mr-2">
-                                      {campaign.name}
-                                    </span>
-                                  )}
-                                </div>
                               </button>
                             </div>
                           )
@@ -1475,7 +1439,6 @@ export default function WorkspaceCalendar() {
       {selectedPostForPreview && (
         <PostDetailsModal
           post={selectedPostForPreview}
-          campaign={campaigns.find(c => c.id === selectedPostForPreview.campaignId)}
           socialAccounts={socialAccounts}
           open={!!selectedPostForPreview}
           onOpenChange={(open) => {

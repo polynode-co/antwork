@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { BrandDNA, isBilingualStringArray } from '@/types/database';
+import { BrandDNA } from '@/types/database';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
@@ -22,41 +22,15 @@ import { firestoreCache } from '@/lib/cache/firestore-cache';
 const adminDb = getAdminDb();
 
 /**
- * Validate Brand DNA completeness (simplified for new architecture)
- * Only validates required fields that user must provide
- * Brand information (mission, values, audience) will be queried dynamically from Vertex AI Search if available
- * 
- * @param brandDna - The brand DNA data
- * @param toneOfVoiceParam - Optional tone of voice parameter that can override Brand DNA
- * @returns Error message if validation fails, null otherwise
+ * Create a minimal empty BrandDNA object for workspaces without brand data.
+ * Used as fallback when no brand_dna document exists (social-first users).
  */
-function validateBrandDNA(brandDna: BrandDNA, toneOfVoiceParam?: string): string | null {
-  const missing: string[] = [];
-  
-  // Check brand identity - only brand name is required
-  if (!brandDna.brandIdentity?.brandName) {
-    missing.push('Brand Name');
-  }
-  
-  // Content Guidelines tone of voice is required UNLESS provided as parameter
-  // This allows campaigns to override the Brand DNA tone of voice
-  // Handles both legacy array format and bilingual format
-  const toneOfVoice = brandDna.contentGuidelines?.toneOfVoice;
-  const hasToneInBrandDna = toneOfVoice && (
-    (Array.isArray(toneOfVoice) && toneOfVoice.length > 0) ||
-    (isBilingualStringArray(toneOfVoice) && (toneOfVoice.en.length > 0 || toneOfVoice.es.length > 0))
-  );
-  const hasToneParam = toneOfVoiceParam && toneOfVoiceParam.trim().length > 0;
-  
-  if (!hasToneInBrandDna && !hasToneParam) {
-    missing.push('Tone of Voice in Content Guidelines');
-  }
-  
-  if (missing.length > 0) {
-    return `Brand DNA incomplete. Please complete the following fields: ${missing.join(', ')}`;
-  }
-  
-  return null;
+function createEmptyBrandDNA(workspaceId: string): BrandDNA {
+  return {
+    workspaceId,
+    brandIdentity: { brandName: '' },
+    contentGuidelines: {},
+  };
 }
 
 
@@ -96,7 +70,6 @@ export async function POST(request: NextRequest) {
     const {
       workspaceId,
       brandName,
-      campaign,
       targetAudience,
       goal,
       postFocus,
@@ -117,15 +90,16 @@ export async function POST(request: NextRequest) {
     // Extract locale from request
     const locale = getLocaleFromRequest(request)
     
-    // Validate required fields
-    if (!workspaceId || !brandName) {
+    // Validate required fields (brandName optional for social-first users)
+    if (!workspaceId) {
       return NextResponse.json(
-        { error: getTranslatedError(locale, 'missing_fields') + ': workspaceId and brandName are required' },
+        { error: getTranslatedError(locale, 'missing_fields') + ': workspaceId is required' },
         { status: 400 }
       );
     }
 
     // Fetch brand DNA (with in-memory cache to avoid redundant reads in generation chains)
+    // Social-first: gracefully handle missing brand DNA instead of returning 404
     const brandDnaCacheKey = `brand_dna:${workspaceId}`;
     let brandDna = firestoreCache.get<BrandDNA>(brandDnaCacheKey);
     if (!brandDna) {
@@ -136,29 +110,12 @@ export async function POST(request: NextRequest) {
         .get();
 
       if (brandDnaQuery.empty) {
-        return NextResponse.json(
-          { error: getTranslatedError(locale, 'brand_dna_not_found') },
-          { status: 404 }
-        );
+        // No brand DNA exists - use empty fallback (social-first user)
+        brandDna = createEmptyBrandDNA(workspaceId);
+      } else {
+        brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+        firestoreCache.set(brandDnaCacheKey, brandDna);
       }
-
-      brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
-      firestoreCache.set(brandDnaCacheKey, brandDna);
-    }
-
-    // Validate Brand DNA completeness
-    // Pass voice parameter so it can override Brand DNA requirement
-    const brandDnaValidationError = validateBrandDNA(brandDna, voice);
-    if (brandDnaValidationError) {
-      const locale = getLocaleFromRequest(request)
-      return NextResponse.json(
-        { 
-          error: getTranslatedError(locale, 'invalid_request'),
-          message: brandDnaValidationError,
-          details: brandDnaValidationError
-        },
-        { status: 400 }
-      );
     }
 
     // Check AI credits before generation
@@ -182,7 +139,7 @@ export async function POST(request: NextRequest) {
     // Build brand context from Brand DNA using shared helper
     const brandContext = buildBrandContext(brandDna, brandName);
 
-    // Target audience context (optional - from campaign settings or parameter)
+    // Target audience context (optional - from parameter)
     // In new architecture, detailed audience info should come from website via Vertex AI Search
     const targetAudienceContext = targetAudience ? {
       description: targetAudience,
@@ -239,18 +196,17 @@ Most restrictive limit: ${mostRestrictiveLimit} characters. Your post MUST fit w
       }
     }
 
-    // User prompt takes absolute highest priority - always use userPrompt if provided, otherwise fallback to campaign.description for new generation only
-    const primaryUserRequest = userPrompt || (campaign?.description && !refinementPrompt && !existingContent ? campaign.description : null);
+    // User prompt takes absolute highest priority
+    const primaryUserRequest = userPrompt || null;
 
     // === PROMPT RESTRUCTURING FOR IMPLICIT CACHING ===
     // Gemini's implicit caching gives a 90% discount on input tokens when consecutive requests
     // share a common prefix. We split the prompt into two turns:
-    //   Turn 1 (shared context): brand identity, information sources, campaign context, platform rules
+    //   Turn 1 (shared context): brand identity, information sources, platform rules
     //   Turn 2 (per-post dynamic): goal, postFocus, voice, existing content, refinement request
-    // For campaign batches (30+ posts), Turn 1 is identical across all posts → cache hits.
 
-    // --- Turn 1: Shared/static context (identical per workspace+campaign) ---
-    const sharedContext = `You are a social media content creator for ${brandContext.brandName}.
+    // --- Turn 1: Shared/static context (identical per workspace) ---
+    const sharedContext = `You are a social media content creator${brandContext.brandName ? ` for ${brandContext.brandName}` : ''}.
 
 INFORMATION SOURCES:
 ${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
@@ -267,15 +223,15 @@ ${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
 
 CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ', the website content/tool provided above' : ''}, and Google Search results. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes. Use Google Search to find current, relevant information to enhance the post.
 
-=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
+${brandContext.brandName ? `=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
-CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.
+CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.` : `=== BRAND IDENTITY ===
+No specific brand identity provided. Create content based on the user's request and any voice/style context provided.`}
 
 ${targetAudienceContext ? `=== TARGET AUDIENCE ===\n- Description: ${targetAudienceContext.description}\n\nNote: Use the website content/tool above to find additional audience insights if needed.` : `=== TARGET AUDIENCE ===\nNot specified - refer to website content for audience insights if available, or create general engaging content.`}
 
-${campaign ? `=== CAMPAIGN CONTEXT ===\n- Name: ${campaign.name}\n${campaign.description ? `- Description: ${campaign.description}` : ''}\n` : ''}
 ${platformContextSection}
 === OUTPUT RULES ===
 CRITICAL: Output ONLY the post text content as plain text. Do NOT include any markdown formatting (no asterisks *, no bold **text**, no headers #, no bullet points with *, no code blocks). Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY plain text that can be directly used in the social media post. Use regular line breaks for paragraphs, but no markdown syntax whatsoever.
@@ -334,7 +290,7 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
 
     // Multi-turn format for implicit caching:
     // Turn 1 (user): shared context → Turn 2 (model): ack → Turn 3 (user): per-post dynamic content
-    // Turns 1+2 are identical across a campaign batch → Gemini caches them automatically (90% discount)
+    // Turns 1+2 are identical across requests for the same workspace → Gemini caches them automatically (90% discount)
     const generationRequest = {
       contents: [
         { role: 'user' as const, parts: [{ text: sharedContext }] },

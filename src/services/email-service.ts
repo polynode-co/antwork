@@ -238,7 +238,7 @@ export class EmailService {
               <p><strong>Role:</strong> ${data.role.charAt(0).toUpperCase() + data.role.slice(1)}</p>
             </div>
             
-            <p>Accept this invitation to start collaborating on social media content, campaigns, and posts together.</p>
+            <p>Accept this invitation to start collaborating on social media content and posts together.</p>
             
             <div class="button-container">
               <a href="${data.acceptUrl}" class="button button-accept">Accept Invitation</a>

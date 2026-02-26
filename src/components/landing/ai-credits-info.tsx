@@ -45,9 +45,9 @@ export function AICreditsInfo() {
             <div className="w-12 h-12 rounded-lg bg-palette-blue/20 flex items-center justify-center mb-4">
               <Zap className="w-6 h-6 text-palette-blue" />
             </div>
-            <h4 className="text-lg font-bold text-palette-cream mb-2">Campaign (30 posts)</h4>
+            <h4 className="text-lg font-bold text-palette-cream mb-2">Content Plan (30 posts)</h4>
             <p className="text-sm text-palette-cream/70 mb-3">
-              Generate 30 posts at once
+              Plan and generate 30 posts at once
             </p>
             <div className="text-2xl font-bold text-palette-blue">~30 credits</div>
           </div>

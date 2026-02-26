@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Fetch brand DNA (with in-memory cache)
+    // Social-first: gracefully handle missing brand DNA
     const brandDnaCacheKey = `brand_dna:${workspaceId}`;
     let brandDna = firestoreCache.get<BrandDNA>(brandDnaCacheKey);
     if (!brandDna) {
@@ -66,14 +67,11 @@ export async function POST(request: NextRequest) {
         .get();
 
       if (brandDnaQuery.empty) {
-        return NextResponse.json(
-          { error: getTranslatedError(locale, 'brand_dna_not_found') },
-          { status: 404 }
-        );
+        brandDna = { workspaceId, brandIdentity: { brandName: '' }, contentGuidelines: {} } as BrandDNA;
+      } else {
+        brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+        firestoreCache.set(brandDnaCacheKey, brandDna);
       }
-
-      brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
-      firestoreCache.set(brandDnaCacheKey, brandDna);
     }
 
     // Fetch workspace to check for Vertex AI Search configuration (with cache)
@@ -146,7 +144,7 @@ Search the brand knowledge base BEFORE generating content to ensure accuracy and
 
     // === PROMPT RESTRUCTURING FOR IMPLICIT CACHING ===
     // Split into shared context (Turn 1) and per-request content (Turn 3).
-    // For campaign batches, Turn 1 is identical across posts → implicit cache hits.
+    // For batches, Turn 1 is identical across posts → implicit cache hits.
 
     const sharedContext = `You are an expert social media content optimizer. Your task is to adapt a single piece of content for multiple social media platforms while maintaining the brand's voice and core message.
 

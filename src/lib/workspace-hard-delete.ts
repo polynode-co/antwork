@@ -30,7 +30,7 @@ export async function cancelWorkspaceScheduledTasks(workspaceId: string): Promis
 /**
  * Permanently delete a workspace and all associated data across all collections.
  * This performs the full cascade: storage, Vertex AI, social accounts, invitations,
- * brand extractions, knowledge base, campaigns, posts, campaign plans, brand DNA,
+ * brand extractions, knowledge base, posts, brand DNA,
  * and the workspace document itself.
  */
 export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
@@ -121,17 +121,10 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
     console.warn('[Hard Delete] Error deleting knowledge base:', error);
   }
 
-  // Delete all campaigns and their associated data
-  const campaignsQuery = await adminDb.collection('campaigns')
-    .where('workspaceId', '==', workspaceId)
-    .get();
-
-  for (const campaignDoc of campaignsQuery.docs) {
-    const campaignId = campaignDoc.id;
-
-    // Delete all posts for this campaign and cancel Cloud Tasks
+  // Delete all posts for this workspace and cancel Cloud Tasks
+  try {
     const postsQuery = await adminDb.collection('posts')
-      .where('campaignId', '==', campaignId)
+      .where('workspaceId', '==', workspaceId)
       .get();
 
     for (const postDoc of postsQuery.docs) {
@@ -147,42 +140,8 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
 
       await postDoc.ref.delete();
     }
-
-    // Delete campaign plan
-    try {
-      const planDoc = await adminDb.collection('campaign_plans').doc(campaignId).get();
-      if (planDoc.exists) {
-        await planDoc.ref.delete();
-      }
-    } catch (planError) {
-      console.error(`[Hard Delete] Error deleting campaign plan ${campaignId}:`, planError);
-    }
-
-    // Delete the campaign
-    await campaignDoc.ref.delete();
-  }
-
-  // Delete orphaned posts (posts with workspaceId but no campaignId)
-  try {
-    const orphanedPostsQuery = await adminDb.collection('posts')
-      .where('workspaceId', '==', workspaceId)
-      .get();
-
-    for (const postDoc of orphanedPostsQuery.docs) {
-      const postData = postDoc.data();
-      const cloudTaskNames = postData?.cloudTaskNames;
-      const legacyCloudTaskName = postData?.cloudTaskName;
-
-      if (cloudTaskNames) {
-        await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
-      } else if (legacyCloudTaskName) {
-        await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
-      }
-
-      await postDoc.ref.delete();
-    }
   } catch (error) {
-    console.warn('[Hard Delete] Error deleting orphaned posts:', error);
+    console.warn('[Hard Delete] Error deleting posts:', error);
   }
 
   // Delete brand DNA document

@@ -156,7 +156,7 @@ async function deleteAllUserData(userId: string): Promise<void> {
     // Delete user workspaces (with Vertex AI datastore cleanup)
     await deleteUserWorkspaces(userId, db);
     
-    // Delete user campaigns
+    // Delete legacy campaigns (deprecated but may exist in old accounts)
     await deleteCollection(db, 'campaigns', 'userId', userId);
     
     // Delete user feedback

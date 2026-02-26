@@ -197,25 +197,6 @@ export class FacebookDataDeletionService {
   }
 
   /**
-   * Delete user campaigns
-   */
-  private static async deleteUserCampaigns(userId: string): Promise<void> {
-    const db = getAdminDb();
-    const campaignsQuery = await db.collection('campaigns')
-      .where('userId', '==', userId)
-      .get();
-
-    const batch = db.batch();
-    campaignsQuery.docs.forEach(doc => {
-      batch.delete(doc.ref);
-    });
-
-    if (!campaignsQuery.empty) {
-      await batch.commit();
-    }
-  }
-
-  /**
    * Delete user feedback
    */
   private static async deleteUserFeedback(userId: string): Promise<void> {

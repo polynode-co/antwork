@@ -92,6 +92,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Fetch brand DNA (with in-memory cache)
+    // Social-first: gracefully handle missing brand DNA
     const brandDnaCacheKey = `brand_dna:${workspaceId}`;
     let brandDna = firestoreCache.get<BrandDNA>(brandDnaCacheKey);
     if (!brandDna) {
@@ -102,14 +103,11 @@ export async function POST(request: NextRequest) {
         .get();
 
       if (brandDnaQuery.empty) {
-        return NextResponse.json(
-          { error: 'Brand DNA not found' },
-          { status: 404 }
-        );
+        brandDna = { workspaceId, brandIdentity: { brandName: '' }, contentGuidelines: {} } as BrandDNA;
+      } else {
+        brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+        firestoreCache.set(brandDnaCacheKey, brandDna);
       }
-
-      brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
-      firestoreCache.set(brandDnaCacheKey, brandDna);
     }
 
     // Check AI credits before generation
@@ -363,7 +361,7 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
             topP: 0.95,
             topK: 40,
             // AI chat mode (has messages) needs both text and image output
-            // Direct generation (campaign posts) only needs image output
+            // Direct generation only needs image output
             // responseModalities is a valid API parameter but not yet in SDK types
             responseModalities: messages && messages.length > 0 ? ['TEXT', 'IMAGE'] : ['IMAGE'],
             // eslint-disable-next-line @typescript-eslint/no-explicit-any

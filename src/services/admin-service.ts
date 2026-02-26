@@ -1,6 +1,6 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { firestoreCache } from '@/lib/cache/firestore-cache';
-import type { BrandDNA, Campaign, ScheduledPost, SocialAccount, VoiceProfile, Workspace, WorkspaceTopic } from '@/types/database';
+import type { BrandDNA, ScheduledPost, SocialAccount, VoiceProfile, Workspace, WorkspaceTopic } from '@/types/database';
 
 const adminDb = getAdminDb();
 
@@ -143,7 +143,6 @@ export interface CreateDraftPostInput {
 export async function createDraftPost(input: CreateDraftPostInput): Promise<{ postId: string }> {
   const postData = {
     workspaceId: input.workspaceId,
-    campaignId: null,
     ownerId: input.ownerId,
     content: {
       text: input.text,
@@ -164,39 +163,6 @@ export async function createDraftPost(input: CreateDraftPostInput): Promise<{ po
 
   const ref = await adminDb.collection('posts').add(postData);
   return { postId: ref.id };
-}
-
-/**
- * Get campaigns for a workspace
- */
-export async function getWorkspaceCampaigns(
-  workspaceId: string,
-  options?: { limit?: number; status?: string }
-): Promise<Campaign[]> {
-  const { limit = 20, status } = options || {};
-
-  let query = adminDb
-    .collection('campaigns')
-    .where('workspaceId', '==', workspaceId)
-    .orderBy('createdAt', 'desc')
-    .limit(limit);
-
-  if (status) {
-    query = query.where('status', '==', status);
-  }
-
-  const snapshot = await query.get();
-  return snapshot.docs.map((doc) => {
-    const data = doc.data();
-    return {
-      id: doc.id,
-      ...data,
-      startDate: data.startDate?.toDate?.() || data.startDate,
-      endDate: data.endDate?.toDate?.() || data.endDate,
-      createdAt: data.createdAt?.toDate?.() || data.createdAt,
-      updatedAt: data.updatedAt?.toDate?.() || data.updatedAt,
-    } as Campaign;
-  });
 }
 
 /**
@@ -255,7 +221,6 @@ export interface CreateTopicInput {
 export async function createTopicInWorkspace(input: CreateTopicInput): Promise<{ topicId: string }> {
   const topicData = {
     workspaceId: input.workspaceId,
-    campaignId: null,
     title: input.title,
     description: input.description || '',
     contentType: input.contentType || '',

@@ -95,7 +95,7 @@ export const PRICING_TIERS: PricingTier[] = [
       '20 social accounts',
       '5 workspaces',
       '500 scheduled posts',
-      'Campaign generation',
+      'Content plan generation',
       'Brand DNA',
     ],
     stripePriceId: {

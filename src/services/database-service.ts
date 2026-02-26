@@ -17,15 +17,10 @@ import {
 import { db } from '@/lib/firebase';
 import {
   Workspace,
-  Campaign,
   ScheduledPost,
   CreateWorkspaceData,
-  CreateCampaignData,
   CreateScheduledPostData,
-  WorkspaceWithCampaigns,
-  CampaignWithPosts,
   UserHierarchy,
-  WorkspaceHierarchy,
   AIChatHistory,
   ChatMessage,
   AgentConversation,
@@ -219,154 +214,6 @@ export class DatabaseService {
   }
 
 
-  // Campaigns operations
-  static async createCampaign(userId: string, data: CreateCampaignData): Promise<string> {
-    // New campaigns always start in 'planning' status
-    // Status will be updated to 'in_review' when plan is approved and posts are generated
-    const status: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' = 'planning'
-
-    // Validate that dates are within 30 days from today (same as compose page schedule functionality)
-    if (data.startDate || data.endDate) {
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const maxDate = new Date()
-      maxDate.setHours(0, 0, 0, 0)
-      maxDate.setDate(maxDate.getDate() + 30)
-
-      if (data.startDate) {
-        const startDateOnly = new Date(data.startDate)
-        startDateOnly.setHours(0, 0, 0, 0)
-        if (startDateOnly > maxDate) {
-          throw new Error('Campaign start date cannot be more than 30 days from today')
-        }
-      }
-
-      if (data.endDate) {
-        const endDateOnly = new Date(data.endDate)
-        endDateOnly.setHours(0, 0, 0, 0)
-        if (endDateOnly > maxDate) {
-          throw new Error('Campaign end date cannot be more than 30 days from today')
-        }
-      }
-    }
-
-    const campaignData = removeUndefined({
-      name: data.name,
-      description: data.description,
-      workspaceId: data.workspaceId,
-      ownerId: userId,
-      members: [userId],
-      startDate: data.startDate ? Timestamp.fromDate(data.startDate) : undefined,
-      endDate: data.endDate ? Timestamp.fromDate(data.endDate) : undefined,
-      postFrequency: data.postFrequency,
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now(),
-      status,
-      planGenerationStatus: 'pending', // Initial status for background plan generation
-      settings: {
-        ...data.settings
-      }
-    });
-    
-    const docRef = await addDoc(collection(db, 'campaigns'), campaignData);
-    return docRef.id;
-  }
-
-  static async getCampaignsByWorkspace(workspaceId: string, userId: string): Promise<Campaign[]> {
-    const q = query(
-      collection(db, 'campaigns'),
-      where('workspaceId', '==', workspaceId),
-      where('members', 'array-contains', userId),
-      orderBy('createdAt', 'desc')
-    );
-    
-    const snapshot = await getDocs(q);
-    const campaigns = snapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        startDate: parseFirestoreDate(data.startDate),
-        endDate: parseFirestoreDate(data.endDate),
-        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
-        updatedAt: parseFirestoreDate(data.updatedAt) || new Date()
-      } as Campaign;
-    });
-
-    // Update campaign statuses based on current date
-    await this.updateCampaignStatuses(campaigns);
-    
-    return campaigns;
-  }
-
-  /**
-   * Update campaign statuses based on current date
-   */
-  static async updateCampaignStatuses(campaigns: Campaign[]): Promise<void> {
-    const now = new Date()
-    const updates: Promise<void>[] = []
-
-    for (const campaign of campaigns) {
-      if (!campaign.startDate || !campaign.endDate) continue
-
-      // Don't update workflow states (planning, in_review)
-      // Only 'scheduled' and 'running' campaigns should be auto-updated based on dates
-      // 'scheduled' campaigns should transition to 'running' when start date arrives
-      if (campaign.status === 'planning' || campaign.status === 'in_review') {
-        continue
-      }
-
-      let newStatus: Campaign['status'] = campaign.status
-      
-      if (now < campaign.startDate) {
-        // Keep 'scheduled' as-is until start date arrives (don't reset to planning)
-        // No status change needed
-      } else if (now >= campaign.startDate && now <= campaign.endDate) {
-        // Transition 'scheduled' to 'running' when start date arrives
-        if (campaign.status === 'scheduled') {
-          newStatus = 'running'
-        }
-      } else if (now > campaign.endDate) {
-        // Transition 'scheduled' or 'running' to 'completed' when campaign ends
-        if (campaign.status === 'scheduled' || campaign.status === 'running') {
-          newStatus = 'completed'
-        }
-      }
-
-      // Only update if status has changed
-      if (newStatus !== campaign.status) {
-        const campaignRef = doc(db, 'campaigns', campaign.id)
-        updates.push(
-          updateDoc(campaignRef, {
-            status: newStatus,
-            updatedAt: Timestamp.now()
-          })
-        )
-      }
-    }
-
-    // Execute all updates in parallel
-    if (updates.length > 0) {
-      await Promise.all(updates)
-    }
-  }
-
-
-  static async getCampaign(campaignId: string): Promise<Campaign | null> {
-    const docRef = doc(db, 'campaigns', campaignId);
-    const docSnap = await firestoreGetDoc(docRef);
-    
-    if (!docSnap.exists()) return null;
-    
-    const data = docSnap.data();
-    return {
-      id: docSnap.id,
-      ...data,
-      createdAt: parseFirestoreDate(data.createdAt) || new Date(),
-      updatedAt: parseFirestoreDate(data.updatedAt) || new Date()
-    } as Campaign;
-  }
-
   // Scheduled Posts operations
   static async createScheduledPost(userId: string, data: CreateScheduledPostData): Promise<string> {
     const postData = {
@@ -379,27 +226,6 @@ export class DatabaseService {
     
     const docRef = await addDoc(collection(db, 'posts'), postData);
     return docRef.id;
-  }
-
-  static async getScheduledPostsByCampaign(campaignId: string): Promise<ScheduledPost[]> {
-    const q = query(
-      collection(db, 'posts'),
-      where('campaignId', '==', campaignId),
-      orderBy('scheduledFor', 'asc')
-    );
-    
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
-        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
-        updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
-        publishedAt: parseFirestoreDate(data.publishedAt)
-      } as ScheduledPost;
-    });
   }
 
   static async getScheduledPostsByWorkspace(workspaceId: string): Promise<ScheduledPost[]> {
@@ -427,67 +253,14 @@ export class DatabaseService {
     return posts;
   }
 
-  // Real-time listener for scheduled posts by campaign
-  static subscribeToScheduledPostsByCampaign(
-    campaignId: string,
-    callback: (posts: ScheduledPost[]) => void
-  ): Unsubscribe {
-    const q = query(
-      collection(db, 'posts'),
-      where('campaignId', '==', campaignId),
-      orderBy('scheduledFor', 'asc')
-    );
-
-    return onSnapshot(q, (snapshot) => {
-      const posts = snapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          ...data,
-          scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
-          createdAt: parseFirestoreDate(data.createdAt) || new Date(),
-          updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
-          publishedAt: parseFirestoreDate(data.publishedAt)
-        } as ScheduledPost;
-      });
-      callback(posts);
-    });
-  }
-
   // Hierarchy queries
   static async getUserHierarchy(userId: string): Promise<UserHierarchy> {
     const workspaces = await this.getWorkspacesByUser(userId);
-    const workspacesWithCampaigns: WorkspaceWithCampaigns[] = [];
-    
-    for (const workspace of workspaces) {
-      const campaigns = await this.getCampaignsByWorkspace(workspace.id, userId);
-      workspacesWithCampaigns.push({ ...workspace, campaigns });
-    }
-    
     return {
       user: { id: userId } as unknown as UserHierarchy['user'],
-      workspaces: workspacesWithCampaigns
+      workspaces,
     };
   }
-
-  static async getWorkspaceHierarchy(workspaceId: string, userId: string): Promise<WorkspaceHierarchy | null> {
-    const workspace = await this.getWorkspace(workspaceId);
-    if (!workspace) return null;
-    
-    const campaigns = await this.getCampaignsByWorkspace(workspaceId, userId);
-    const campaignsWithPosts: CampaignWithPosts[] = [];
-    
-    for (const campaign of campaigns) {
-      const scheduledPosts = await this.getScheduledPostsByCampaign(campaign.id);
-      campaignsWithPosts.push({ ...campaign, scheduledPosts });
-    }
-    
-    return {
-      workspace,
-      campaigns: campaignsWithPosts
-    };
-  }
-
 
   // Update operations
   static async updateWorkspace(workspaceId: string, data: Partial<Workspace>): Promise<void> {
@@ -501,39 +274,6 @@ export class DatabaseService {
   }
 
 
-  static async updateCampaign(campaignId: string, data: Partial<Campaign>): Promise<void> {
-    // Validate that dates are within 30 days from today (same as compose page schedule functionality)
-    if (data.startDate || data.endDate) {
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const maxDate = new Date()
-      maxDate.setHours(0, 0, 0, 0)
-      maxDate.setDate(maxDate.getDate() + 30)
-
-      if (data.startDate) {
-        const startDateOnly = new Date(data.startDate)
-        startDateOnly.setHours(0, 0, 0, 0)
-        if (startDateOnly > maxDate) {
-          throw new Error('Campaign start date cannot be more than 30 days from today')
-        }
-      }
-
-      if (data.endDate) {
-        const endDateOnly = new Date(data.endDate)
-        endDateOnly.setHours(0, 0, 0, 0)
-        if (endDateOnly > maxDate) {
-          throw new Error('Campaign end date cannot be more than 30 days from today')
-        }
-      }
-    }
-
-    const docRef = doc(db, 'campaigns', campaignId);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: Timestamp.now()
-    });
-  }
-
   static async updateScheduledPost(postId: string, data: Partial<ScheduledPost>): Promise<void> {
     const docRef = doc(db, 'posts', postId);
     await updateDoc(docRef, {
@@ -544,63 +284,8 @@ export class DatabaseService {
 
   // Delete operations
   static async deleteWorkspace(workspaceId: string): Promise<void> {
-    // First, get all campaigns in this workspace
-    const campaignsQuery = query(
-      collection(db, 'campaigns'),
-      where('workspaceId', '==', workspaceId)
-    );
-    const campaignsSnapshot = await getDocs(campaignsQuery);
-    
-    // Delete all posts and campaign plans for each campaign
-    for (const campaignDoc of campaignsSnapshot.docs) {
-      const campaignId = campaignDoc.id;
-      
-      // Get all posts for this campaign
-      const postsQuery = query(
-        collection(db, 'posts'),
-        where('campaignId', '==', campaignId)
-      );
-      const postsSnapshot = await getDocs(postsQuery);
-      
-      // Delete each post
-      for (const postDoc of postsSnapshot.docs) {
-        await deleteDoc(doc(db, 'posts', postDoc.id));
-      }
-      
-      // Delete the campaign plan if it exists
-      try {
-        const planDoc = await firestoreGetDoc(doc(db, 'campaign_plans', campaignId));
-        if (planDoc.exists()) {
-          await deleteDoc(doc(db, 'campaign_plans', campaignId));
-        }
-      } catch (planError) {
-        console.error(`Error deleting campaign plan ${campaignId}:`, planError);
-      }
-      
-      // Delete the campaign
-      await deleteDoc(doc(db, 'campaigns', campaignId));
-    }
-    
-    // Finally, delete the workspace itself
     const workspaceRef = doc(db, 'workspaces', workspaceId);
     await deleteDoc(workspaceRef);
-  }
-
-
-  static async deleteCampaign(campaignId: string): Promise<void> {
-    // Delete the campaign plan if it exists
-    try {
-      const planDoc = await firestoreGetDoc(doc(db, 'campaign_plans', campaignId));
-      if (planDoc.exists()) {
-        await deleteDoc(doc(db, 'campaign_plans', campaignId));
-      }
-    } catch (planError) {
-      console.error(`Error deleting campaign plan ${campaignId}:`, planError);
-    }
-    
-    // Delete the campaign itself
-    const docRef = doc(db, 'campaigns', campaignId);
-    await deleteDoc(docRef);
   }
 
   static async deleteScheduledPost(postId: string): Promise<void> {

@@ -6,7 +6,6 @@ import { PostIdeaResponse } from '@/app/api/ai/generate-post-idea/route';
 
 export interface GeneratePostIdeaParams {
   workspaceId: string;
-  campaignId?: string;
   platforms?: string[];
   themeHint?: string;
   currentIdea?: string; // For regeneration - will generate something different

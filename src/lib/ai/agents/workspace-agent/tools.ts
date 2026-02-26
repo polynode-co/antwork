@@ -6,7 +6,6 @@ import {
   getWorkspacePostStats,
   getWorkspace,
   createDraftPost,
-  getWorkspaceCampaigns,
   updatePostInWorkspace,
   deletePostFromWorkspace,
   getWorkspaceVoiceProfiles,
@@ -34,7 +33,7 @@ export function createGetBrandDNATool(workspaceId: string) {
   return new FunctionTool({
     name: 'getBrandDNA',
     description:
-      'Retrieves the brand DNA for this workspace, including brand identity (name, website, colors, logo) and content guidelines (tone of voice, target audience, goals, key messages, themes).',
+      'Retrieves the brand strategy for this workspace — brand identity (name, website, colors, logo) and strategic content guidelines (target audience, goals, key messages). This defines WHAT to communicate. For HOW to write (tone, style, mannerisms), prefer voice profiles from getVoiceProfiles when available.',
     execute: async () => {
       try {
         const brandDna = await getWorkspaceBrandDNA(workspaceId);
@@ -234,42 +233,6 @@ export function createCreateDraftPostTool(
   });
 }
 
-export function createGetCampaignsTool(workspaceId: string) {
-  return new FunctionTool({
-    name: 'getCampaigns',
-    description:
-      'Retrieves campaigns for this workspace. Returns campaign name, description, status, date range, post frequency, and settings. Use this when the user asks about their campaigns, content planning, or campaign performance.',
-    execute: async () => {
-      try {
-        const campaigns = await getWorkspaceCampaigns(workspaceId);
-        if (campaigns.length === 0) return { campaigns: [], message: 'No campaigns found in this workspace.' };
-
-        return {
-          campaigns: campaigns.map((c) => ({
-            id: c.id,
-            name: c.name,
-            description: c.description || '',
-            status: c.status,
-            startDate: c.startDate instanceof Date ? c.startDate.toISOString() : (c.startDate || null),
-            endDate: c.endDate instanceof Date ? c.endDate.toISOString() : (c.endDate || null),
-            postFrequency: c.postFrequency,
-            platforms: c.settings?.platforms || [],
-            goals: c.settings?.goals || [],
-            brief: c.settings?.brief || '',
-            language: c.settings?.language || '',
-            planGenerationStatus: c.planGenerationStatus || null,
-            postGenerationStatus: c.postGenerationStatus || null,
-          })),
-          totalCount: campaigns.length,
-        };
-      } catch (error) {
-        console.error('[getCampaigns] Error:', error);
-        return { error: 'Failed to retrieve campaigns. Please try again.' };
-      }
-    },
-  });
-}
-
 export function createUpdatePostTool(userId: string) {
   return new FunctionTool({
     name: 'updatePost',
@@ -364,7 +327,7 @@ export function createExecuteContentPlanTool(
         return { error: 'Plan array is empty. Nothing to execute.' };
       }
 
-      // If any items are missing text, generate it server-side using brand DNA
+      // If any items are missing text, generate it server-side using brand DNA + voice profiles
       const needsGeneration = planItems.some((item) => !item.text?.trim());
       let brandContext = '';
       if (needsGeneration) {
@@ -376,28 +339,55 @@ export function createExecuteContentPlanTool(
 
           const identity = brandDna?.brandIdentity;
           const guidelines = brandDna?.contentGuidelines;
+          const hasVoiceProfiles = voiceProfiles && voiceProfiles.length > 0;
+
+          // Platforms in this plan that have voice profiles
+          const planPlatforms = new Set(planItems.flatMap((item) => item.platforms || []));
+          const matchedVoiceProfiles = hasVoiceProfiles
+            ? voiceProfiles.filter((vp) => planPlatforms.has(vp.platform))
+            : [];
+
+          // === BRAND STRATEGY (from website — defines WHAT to communicate) ===
+          const brandName = identity?.brandName || '';
+          const audience = getStringArrayValue(guidelines?.targetAudience).join(', ');
+          const goals = getStringArrayValue(guidelines?.mainGoals).join(', ');
+
           brandContext = [
-            `Brand: ${identity?.brandName || 'Unknown'}`,
-            `Website: ${identity?.website || ''}`,
-            `Tone of voice: ${getStringArrayValue(guidelines?.toneOfVoice).join(', ')}`,
-            `Target audience: ${getStringArrayValue(guidelines?.targetAudience).join(', ')}`,
-            `Main goals: ${getStringArrayValue(guidelines?.mainGoals).join(', ')}`,
+            '=== BRAND STRATEGY ===',
+            brandName ? `Brand: ${brandName}` : '',
+            identity?.website ? `Website: ${identity.website}` : '',
+            audience ? `Target audience: ${audience}` : '',
+            goals ? `Main goals: ${goals}` : '',
             guidelines?.keyMessages ? `Key messages: ${guidelines.keyMessages}` : '',
-            guidelines?.contentThemes ? `Content themes: ${guidelines.contentThemes}` : '',
-            `Additional guidance: ${getStringValue(guidelines?.additionalGuidance)}`,
+            getStringValue(guidelines?.additionalGuidance) ? `Additional guidance: ${getStringValue(guidelines?.additionalGuidance)}` : '',
             `Include hashtags: ${guidelines?.includeHashtags || 'no'}`,
             `Include emojis: ${guidelines?.includeEmojis || 'no'}`,
           ].filter(Boolean).join('\n');
 
-          if (voiceProfiles && voiceProfiles.length > 0) {
-            for (const vp of voiceProfiles) {
-              if (planItems.some((item) => item.platforms?.includes(vp.platform))) {
-                brandContext += `\n\nVoice profile for ${vp.platform} (@${vp.accountHandle}): ${JSON.stringify(vp.voiceAnalysis)}`;
-              }
+          // === VOICE & STYLE (from social data — defines HOW to communicate) ===
+          if (matchedVoiceProfiles.length > 0) {
+            brandContext += '\n\n=== VOICE & STYLE (from actual posts — takes precedence) ===';
+            for (const vp of matchedVoiceProfiles) {
+              brandContext += `\nVoice profile for ${vp.platform} (@${vp.accountHandle}): ${JSON.stringify(vp.voiceAnalysis)}`;
             }
+          } else {
+            // Fallback: use website-extracted tone and themes when no voice profiles exist
+            const toneOfVoice = getStringArrayValue(guidelines?.toneOfVoice).join(', ');
+            const contentThemes = guidelines?.contentThemes || '';
+            if (toneOfVoice || contentThemes) {
+              brandContext += '\n\n=== VOICE & STYLE (from brand guidelines — no voice profiles available) ===';
+              if (toneOfVoice) brandContext += `\nTone of voice: ${toneOfVoice}`;
+              if (contentThemes) brandContext += `\nContent themes: ${contentThemes}`;
+            }
+          }
+
+          // If brand context is essentially empty, provide a minimal fallback
+          if (!brandName && !audience && !goals && matchedVoiceProfiles.length === 0) {
+            brandContext = '=== BRAND STRATEGY ===\nNo specific brand strategy provided. Write general-purpose, engaging social media content based on the topic and goal provided for each post.';
           }
         } catch (err) {
           console.error('[executeContentPlan] Failed to fetch brand context:', err);
+          brandContext = '=== BRAND STRATEGY ===\nNo brand context available. Write general-purpose, engaging social media content.';
         }
       }
 
@@ -495,10 +485,12 @@ ${brandContext}
 Topic: ${item.topic || 'General'}
 Focus: ${item.postFocus || item.topic || 'General content'}
 Goal: ${item.goal || 'Engage'}
-Voice/Tone: ${item.voice || 'Professional'}
 
-Write ONLY the post text — no titles, labels, explanations, or meta-commentary. The post should be ready to publish as-is. Make it compelling, on-brand, and appropriate for ${platform}. Follow the brand's guidelines for hashtags and emojis.
-If a voice profile is provided for ${platform}, it takes precedence over the generic brand tone — match the user's authentic writing style, mannerisms, sentence structure, emoji usage, and content themes from that platform.`;
+PRIORITY RULES:
+- BRAND STRATEGY (target audience, goals, key messages) defines WHAT to communicate — always follow these.
+- VOICE & STYLE defines HOW to write — if a voice profile exists for ${platform}, match the user's authentic writing style, sentence structure, mannerisms, emoji usage, and content themes from that profile. If no voice profile exists, use the brand guidelines tone and themes as fallback.
+
+Write ONLY the post text — no titles, labels, explanations, or meta-commentary. The post should be ready to publish as-is. Make it compelling, on-brand, and appropriate for ${platform}. Follow the brand's guidelines for hashtags and emojis.`;
 
   const result = await model.generateContent(prompt);
   const response = result.response;
@@ -539,7 +531,7 @@ export function createGetVoiceProfilesTool(workspaceId: string) {
   return new FunctionTool({
     name: 'getVoiceProfiles',
     description:
-      'Retrieves per-platform voice profiles that describe how the user actually writes on each social platform. Returns writing style analysis including tone descriptors, vocabulary level, emoji usage, hashtag patterns, example phrases, and unique mannerisms. Use this alongside getBrandDNA when creating posts to match the user\'s authentic voice on each platform.',
+      'Retrieves per-platform voice profiles derived from the user\'s actual historical posts. Returns writing style, tone, emoji usage, hashtag patterns, content themes, and unique mannerisms per platform. This defines HOW to write and takes precedence over brand DNA tone/themes for platform-specific content. Use alongside getBrandDNA (which provides strategic WHAT: audience, goals, key messages).',
     execute: async () => {
       try {
         const profiles = await getWorkspaceVoiceProfiles(workspaceId);

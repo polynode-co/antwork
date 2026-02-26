@@ -24,12 +24,12 @@ import {
   Repeat2,
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
-import { CampaignsPostsChart } from '@/components/workspace/campaigns-posts-chart'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useTranslations } from 'next-intl'
 import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
 import { toast } from 'sonner'
 import { getAggregatedMetrics, formatMetricNumber, getPlatformLogo, getPlatformDisplayName } from '@/components/posts/shared/table-utils'
+import { PostsByPlatformChart } from '@/components/workspace/posts-by-platform-chart'
 
 // Helper function to extract platforms and accounts from a post
 const getPostPlatformAccounts = (
@@ -571,7 +571,7 @@ export default function WorkspaceAnalytics() {
 
               {/* Activity Chart */}
               <div className="mb-6">
-                <CampaignsPostsChart
+                <PostsByPlatformChart
                   posts={workspacePosts}
                   socialAccounts={allSocialAccounts}
                   dateRange={parseInt(dateRange)}
