@@ -52,8 +52,12 @@ module.exports = {
     '/en/privacy',
     '/en/terms',
     '/en/data-deletion-request',
+    '/en/verify-email',
     '/en/blog',
     '/en/blog/*',
+    // Exclude verify-email from all locales
+    '/verify-email',
+    '/es/verify-email',
   ],
   robotsTxtOptions: {
     policies: [
@@ -78,6 +82,7 @@ module.exports = {
           '/settings/*',
           '/usage',
           '/data-deletion-status',
+          '/verify-email',
         ],
       }] : []),
       {
@@ -106,6 +111,7 @@ module.exports = {
             '/settings/*',
             '/usage',
             '/data-deletion-status',
+            '/verify-email',
           ],
         }),
       },
@@ -184,6 +190,7 @@ module.exports = {
         const excludedRoutes = [
           '/data-deletion-status',
           '/reset-password',
+          '/verify-email',
         ];
         
         // Add all public routes for each locale
