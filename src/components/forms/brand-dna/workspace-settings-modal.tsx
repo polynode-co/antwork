@@ -270,7 +270,7 @@ export function WorkspaceSettingsModal({
       if (remainingWorkspaces.length > 0) {
         // Redirect to the first remaining workspace
         const nextWorkspace = remainingWorkspaces[0]
-        router.push(`/workspace/${nextWorkspace.id}/analytics`)
+        router.push(`/workspace/${nextWorkspace.id}/chat`)
       } else {
         // No workspaces left, redirect to home
         router.push('/home')

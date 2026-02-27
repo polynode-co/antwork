@@ -212,7 +212,7 @@ export default function AgentPage() {
   }, [flushSave])
 
   return (
-    <div className="flex w-full h-[calc(100svh-3.5rem)] overflow-hidden">
+    <div data-tour="chat-page" className="flex w-full h-[calc(100svh-3.5rem)] overflow-hidden">
       <ChatConversationSidebar
         conversations={conversations}
         activeId={activeId}

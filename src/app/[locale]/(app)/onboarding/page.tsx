@@ -268,7 +268,7 @@ function OnboardingPageContent() {
       // Brand data was already saved before checkout in handleStartTrial
       // Always redirect to dashboard (brand setup was done pre-payment)
       // Trigger guided tour for new users
-      window.location.href = `/workspace/${workspaceId}/analytics?showTour=true`;
+      window.location.href = `/workspace/${workspaceId}/chat?showTour=true`;
     } catch (error) {
       console.error('[Onboarding] Error during payment success handling:', error);
       toast.error('Setup complete, but something went wrong. Please refresh.');
@@ -1479,7 +1479,7 @@ function OnboardingPageContent() {
       }
 
       // Always redirect to dashboard after payment (brand setup was done pre-payment)
-      const successRedirectUrl = `${window.location.origin}/workspace/${workspaceId}/analytics?from=onboarding&showTour=true`;
+      const successRedirectUrl = `${window.location.origin}/workspace/${workspaceId}/chat?from=onboarding&showTour=true`;
 
       // Create Stripe Checkout session
       const response = await fetch('/api/stripe/create-checkout-session', {

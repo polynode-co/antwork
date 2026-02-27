@@ -1,21 +1,140 @@
 "use client"
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useTour } from '@/contexts/tour-context';
+import { useRouter, useParams } from 'next/navigation';
+import type { TourStep } from '@/contexts/tour-context';
 
 export type { TourStep } from '@/contexts/tour-context';
 
+const TOUR_COMPLETED_KEY = 'antwork_tour_completed';
+
 export function GuidedTour() {
   const t = useTranslations('onboarding.tour');
-  const { shouldShowTour, currentStep, tourSteps: steps, setCurrentStep, completeTour, skipTour } = useTour();
+  const tSteps = useTranslations('onboarding.tour.steps');
+  const router = useRouter();
+  const params = useParams();
+  const workspaceId = params.workspaceId as string;
+
+  const [shouldShowTour, setShouldShowTour] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
   const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 });
   const [tooltipStyle, setTooltipStyle] = useState<'top' | 'bottom' | 'left' | 'right'>('bottom');
   const [arrowOffset, setArrowOffset] = useState(20);
   const [waitingForTarget, setWaitingForTarget] = useState(false);
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const hasTriggeredRef = useRef(false);
+
+  // Define tour steps
+  const steps: TourStep[] = useMemo(() => [
+    {
+      id: 'navChat',
+      target: '[data-tour="nav-chat"]',
+      title: tSteps('navChat.title'),
+      description: tSteps('navChat.description'),
+      position: 'bottom',
+    },
+    {
+      id: 'navCompose',
+      target: '[data-tour="nav-compose"]',
+      title: tSteps('navCompose.title'),
+      description: tSteps('navCompose.description'),
+      position: 'bottom',
+      action: () => router.push(`/workspace/${workspaceId}/compose`),
+    },
+    {
+      id: 'composeScheduleTab',
+      target: '[data-tour="compose-schedule-tab"]',
+      title: tSteps('composeScheduleTab.title'),
+      description: tSteps('composeScheduleTab.description'),
+      position: 'bottom',
+    },
+    {
+      id: 'composeAiTab',
+      target: '[data-tour="compose-ai-tab"]',
+      title: tSteps('composeAiTab.title'),
+      description: tSteps('composeAiTab.description'),
+      position: 'bottom',
+    },
+    {
+      id: 'composePreviewTab',
+      target: '[data-tour="compose-preview-tab"]',
+      title: tSteps('composePreviewTab.title'),
+      description: tSteps('composePreviewTab.description'),
+      position: 'bottom',
+    },
+    {
+      id: 'navPosts',
+      target: '[data-tour="nav-posts"]',
+      title: tSteps('navPosts.title'),
+      description: tSteps('navPosts.description'),
+      position: 'bottom',
+      action: () => router.push(`/workspace/${workspaceId}/posts`),
+    },
+    {
+      id: 'navCalendar',
+      target: '[data-tour="nav-calendar"]',
+      title: tSteps('navCalendar.title'),
+      description: tSteps('navCalendar.description'),
+      position: 'bottom',
+      action: () => router.push(`/workspace/${workspaceId}/calendar`),
+    },
+    {
+      id: 'navSocials',
+      target: '[data-tour="nav-socials"]',
+      title: tSteps('navSocials.title'),
+      description: tSteps('navSocials.description'),
+      position: 'bottom',
+      action: () => router.push(`/workspace/${workspaceId}/socials`),
+    },
+    {
+      id: 'navAnalytics',
+      target: '[data-tour="nav-analytics"]',
+      title: tSteps('navAnalytics.title'),
+      description: tSteps('navAnalytics.description'),
+      position: 'bottom',
+      action: () => router.push(`/workspace/${workspaceId}/analytics`),
+    },
+  ], [tSteps, router, workspaceId]);
+
+  // Auto-trigger from URL param — use window.location directly to avoid
+  // Next.js useSearchParams issues across layout/page boundaries
+  useEffect(() => {
+    if (hasTriggeredRef.current || typeof window === 'undefined') return;
+
+    const check = () => {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('showTour') === 'true') {
+        const tourCompleted = localStorage.getItem(TOUR_COMPLETED_KEY);
+        if (tourCompleted === 'true') return;
+
+        hasTriggeredRef.current = true;
+        setCurrentStep(0);
+        setShouldShowTour(true);
+      }
+    };
+
+    // Check after a delay to let the page render
+    const timer = setTimeout(check, 600);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const completeTour = useCallback(() => {
+    setShouldShowTour(false);
+    setCurrentStep(0);
+    localStorage.setItem(TOUR_COMPLETED_KEY, 'true');
+    if (typeof window !== 'undefined' && window.location.search.includes('showTour=true')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('showTour');
+      window.history.replaceState({}, '', url.pathname);
+    }
+  }, []);
+
+  const skipTour = useCallback(() => {
+    completeTour();
+  }, [completeTour]);
 
   // Clean up polling on unmount
   useEffect(() => {
@@ -122,7 +241,7 @@ export function GuidedTour() {
     };
 
     poll();
-  }, [steps, updateTooltipPosition, setCurrentStep, completeTour]);
+  }, [steps, updateTooltipPosition, completeTour]);
 
   // When step changes, execute action and wait for target
   useEffect(() => {
@@ -171,10 +290,6 @@ export function GuidedTour() {
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
     }
-  };
-
-  const handleSkip = () => {
-    skipTour();
   };
 
   if (!shouldShowTour || currentStep >= steps.length || steps.length === 0) {
@@ -253,7 +368,7 @@ export function GuidedTour() {
         <div className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/20 rounded-lg shadow-xl p-4 max-w-sm">
           {/* Close button */}
           <button
-            onClick={handleSkip}
+            onClick={skipTour}
             className="absolute top-2 right-2 p-1 hover:bg-gray-100 dark:hover:bg-palette-dark rounded-full transition-colors"
           >
             <X className="h-4 w-4 text-gray-500 dark:text-gray-400" />
@@ -297,7 +412,7 @@ export function GuidedTour() {
 
           {/* Skip button */}
           <button
-            onClick={handleSkip}
+            onClick={skipTour}
             className="mt-3 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 underline w-full text-center"
           >
             {t('skipTour')}

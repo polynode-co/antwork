@@ -9,7 +9,7 @@ import { WorkspaceHeader } from '@/components/workspace/workspace-header'
 import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-boundary'
 import { useParams, useRouter } from 'next/navigation'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
-// import { GuidedTour } from '@/components/onboarding/guided-tour' // Temporarily disabled — tour is outdated
+import { GuidedTour } from '@/components/onboarding/guided-tour'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
@@ -94,7 +94,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
         </div>
 
         <MobileBottomNav />
-        {/* <GuidedTour /> — Temporarily disabled — tour is outdated */}
+        <GuidedTour />
       </div>
     </WorkspaceErrorBoundary>
   )

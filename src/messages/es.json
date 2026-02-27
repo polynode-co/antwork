@@ -1699,8 +1699,11 @@
     "engagementCards": {
       "totalEngagement": "Interacción Total",
       "totalImpressions": "Impresiones Totales",
+      "engagementRate": "Tasa de Interacción",
+      "avgEngagement": "Promedio por Post",
       "publishedPosts": "Posts Publicados",
-      "topPlatform": "Plataforma Principal",
+      "avgPerPost": "prom/post",
+      "engRateFormula": "interacción / impresiones",
       "vsLastPeriod": "vs período anterior",
       "noData": "Sin datos aún",
       "noPlatformData": "—"
@@ -1780,6 +1783,44 @@
       "description": "Actividad en el rango de tiempo seleccionado",
       "postsCreated": "Posts Creados Esta Semana",
       "upcomingPublications": "Posts Próximos"
+    },
+    "engagementTrend": {
+      "title": "Tendencia de Interacción",
+      "description": "Interacción diaria (likes + comentarios + compartidos) a lo largo del tiempo",
+      "noData": "Sin datos de interacción aún",
+      "impressions": "Impresiones"
+    },
+    "bestTimes": {
+      "title": "Mejores Horarios",
+      "description": "Cuándo tus publicaciones obtienen más interacción",
+      "noData": "Sin publicaciones con métricas aún",
+      "days": {
+        "sun": "Dom",
+        "mon": "Lun",
+        "tue": "Mar",
+        "wed": "Mié",
+        "thu": "Jue",
+        "fri": "Vie",
+        "sat": "Sáb"
+      },
+      "avgEngagement": "Interacción promedio",
+      "posts": "Posts",
+      "less": "Menos",
+      "more": "Más"
+    },
+    "topPosts": {
+      "title": "Posts con Mejor Rendimiento",
+      "description": "Posts con mayor interacción en este período",
+      "noPosts": "Sin posts publicados con métricas aún",
+      "post": "Post",
+      "platforms": "Plataformas",
+      "total": "Total"
+    },
+    "platformDistribution": {
+      "title": "Posts por Plataforma",
+      "description": "Cómo se distribuyen tus posts entre plataformas",
+      "noPosts": "Sin posts en este período",
+      "posts": "posts"
     },
     "pendingActions": {
       "title": "Acciones Pendientes",
@@ -4822,53 +4863,41 @@
       "finish": "¡Entendido!",
       "skipTour": "Omitir tour",
       "steps": {
-        "dashboard": {
-          "title": "Tu Panel de Control",
-          "description": "Este es tu centro de mando. Rastrea publicaciones, campañas, cuentas conectadas y el datastore de IA de tu marca — todo en un solo lugar."
+        "navChat": {
+          "title": "Asistente de IA",
+          "description": "Chatea con tu agente de IA para generar ideas de contenido, redactar publicaciones, sugerir hashtags o preguntar sobre tu estrategia de marca. Conoce la voz de tu marca y te ayuda a crear contenido alineado en segundos."
         },
-        "datastore": {
-          "title": "Datastore de Marca con IA",
-          "description": "Pronto recibirás un correo para conectar tu cuenta de Google Search Console a Antwork. Esto permite que nuestra IA indexe el contenido de tu sitio web para generar publicaciones basadas en la información real de tu marca — reduciendo alucinaciones y manteniendo cada publicación alineada con tu marca."
+        "navCompose": {
+          "title": "Compositor",
+          "description": "Escribe, edita y publica tus publicaciones aquí. El editor soporta texto multiplataforma con límites de caracteres por plataforma. Escribe una vez y publica en todas tus cuentas sociales conectadas simultáneamente."
         },
-        "socialConnections": {
-          "title": "Conexiones Sociales",
-          "description": "Ven aquí para gestionar todas tus cuentas de redes sociales conectadas."
-        },
-        "socialsPage": {
-          "title": "Conecta tus Cuentas",
-          "description": "Conecta tus cuentas de redes sociales — LinkedIn, X, Instagram, Facebook y más. Las publicaciones se enviarán directamente a las plataformas que conectes."
-        },
-        "compose": {
-          "title": "El Compositor",
-          "description": "Usa el Compositor para escribir, previsualizar y publicar en todas las plataformas."
-        },
-        "composeEditor": {
-          "title": "Escribe tu Publicación",
-          "description": "Escribe tu contenido aquí. El editor soporta texto multiplataforma con límites de caracteres por plataforma."
-        },
-        "composeMedia": {
-          "title": "Agregar Medios",
-          "description": "Arrastra y suelta imágenes o videos, o haz clic para explorar tu biblioteca de medios."
-        },
-        "composeSidebar": {
+        "composeScheduleTab": {
           "title": "Programar y Publicar",
-          "description": "Elige tus plataformas objetivo, luego publica de inmediato o programa para una fecha y hora específica. Tu publicación se publicará automáticamente en todas las cuentas seleccionadas."
+          "description": "Selecciona en qué cuentas sociales publicar, elige fecha y hora, luego publica de inmediato o programa para después. Tu publicación se enviará automáticamente a todas las plataformas seleccionadas."
         },
-        "composeAiChat": {
-          "title": "Chat de IA",
+        "composeAiTab": {
+          "title": "Escritor de IA",
           "description": "Escribe un prompt para generar, reescribir o refinar tu publicación. La IA conoce la voz de tu marca y optimiza el texto según las mejores prácticas y límites de caracteres de cada plataforma."
         },
-        "composeAiImage": {
-          "title": "Crear Imagen",
-          "description": "Haz clic aquí para cambiar al modo de generación de imágenes. Describe la imagen que quieres y la IA la creará para tu publicación."
+        "composePreviewTab": {
+          "title": "Vista Previa",
+          "description": "Ve exactamente cómo se verá tu publicación en cada plataforma antes de publicar. Revisa el formato, límites de caracteres y diseño de medios en LinkedIn, X, Instagram y más."
         },
-        "campaigns": {
-          "title": "Planificación de Campañas",
-          "description": "Define los objetivos, audiencia y frecuencia de tu campaña. La IA generará automáticamente todas las publicaciones, listas para que las revises, edites y programes — ahorrándote horas de creación de contenido."
+        "navPosts": {
+          "title": "Publicaciones",
+          "description": "Ve y gestiona todas tus publicaciones en un solo lugar — borradores, programadas, publicadas y fallidas. Filtra por estado o plataforma, y haz clic en cualquier publicación para editarla o reprogramarla."
         },
-        "calendar": {
+        "navCalendar": {
           "title": "Calendario de Contenido",
-          "description": "Ve todo tu contenido programado en el calendario visual."
+          "description": "Ve todo tu contenido programado y publicado en un calendario visual. Haz clic en cualquier día para programar una nueva publicación, o arrastra publicaciones para reprogramarlas."
+        },
+        "navAnalytics": {
+          "title": "Analíticas",
+          "description": "Rastrea engagement, impresiones, publicaciones y plataformas con mejor rendimiento — todo de un vistazo. Monitorea el rendimiento de tus redes sociales a lo largo del tiempo."
+        },
+        "navSocials": {
+          "title": "Cuentas Sociales",
+          "description": "Conecta y gestiona tus cuentas de redes sociales — LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok y Pinterest. Las publicaciones se enviarán directamente a las plataformas que conectes."
         }
       }
     }
@@ -5168,6 +5197,9 @@
   },
   "tooltips": {
     "notifications": "Notificaciones",
+    "brandHub": "Centro de Marca",
+    "team": "Equipo",
+    "settings": "Ajustes",
     "textMode": "Modo texto",
     "imageMode": "Modo imagen"
   },

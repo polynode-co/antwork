@@ -16,6 +16,7 @@ import AgentSection from '@/components/landing/agent-section';
 import AllFeaturesGrid from '@/components/landing/all-features-grid';
 import { RotatingText } from '@/components/ui/rotating-text';
 import dynamicImport from 'next/dynamic';
+import { AuthRedirect } from '@/components/auth/auth-redirect';
 
 // Only lazy load the pricing section (furthest below fold)
 const PricingSection = dynamicImport(() => import('@/components/landing/pricing-section').then(mod => ({ default: mod.PricingSection })), {
@@ -86,6 +87,7 @@ export default async function LandingPage({
 
   return (
     <>
+      <AuthRedirect />
       <div className="relative bg-palette-dark overflow-hidden">
         <Hero
           title={

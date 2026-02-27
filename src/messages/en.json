@@ -1704,8 +1704,11 @@
     "engagementCards": {
       "totalEngagement": "Total Engagement",
       "totalImpressions": "Total Impressions",
+      "engagementRate": "Engagement Rate",
+      "avgEngagement": "Avg per Post",
       "publishedPosts": "Published Posts",
-      "topPlatform": "Top Platform",
+      "avgPerPost": "avg/post",
+      "engRateFormula": "engagement / impressions",
       "vsLastPeriod": "vs last period",
       "noData": "No data yet",
       "noPlatformData": "—"
@@ -1785,6 +1788,44 @@
       "description": "Activity in the selected time range",
       "postsCreated": "Posts Created This Week",
       "upcomingPublications": "Upcoming Publications"
+    },
+    "engagementTrend": {
+      "title": "Engagement Trend",
+      "description": "Daily engagement (likes + comments + shares) over time",
+      "noData": "No engagement data yet",
+      "impressions": "Impressions"
+    },
+    "bestTimes": {
+      "title": "Best Posting Times",
+      "description": "When your posts get the highest engagement",
+      "noData": "No published posts with metrics yet",
+      "days": {
+        "sun": "Sun",
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat"
+      },
+      "avgEngagement": "Avg engagement",
+      "posts": "Posts",
+      "less": "Less",
+      "more": "More"
+    },
+    "topPosts": {
+      "title": "Top Performing Posts",
+      "description": "Posts with the highest engagement in this period",
+      "noPosts": "No published posts with metrics yet",
+      "post": "Post",
+      "platforms": "Platforms",
+      "total": "Total"
+    },
+    "platformDistribution": {
+      "title": "Posts by Platform",
+      "description": "How your posts are distributed across platforms",
+      "noPosts": "No posts in this period",
+      "posts": "posts"
     },
     "pendingActions": {
       "title": "Pending Actions",
@@ -4533,53 +4574,41 @@
       "finish": "Got it!",
       "skipTour": "Skip tour",
       "steps": {
-        "dashboard": {
-          "title": "Your Dashboard",
-          "description": "This is your command center. Track posts, campaigns, connected accounts, and your brand's AI datastore — all in one place."
+        "navChat": {
+          "title": "AI Chat Assistant",
+          "description": "Chat with your AI agent to brainstorm content ideas, draft posts, suggest hashtags, or ask about your brand strategy. It knows your brand voice and helps you create on-brand content in seconds."
         },
-        "datastore": {
-          "title": "AI Brand Datastore",
-          "description": "You'll shortly receive an email to connect your Google Search Console account to Antwork. This lets our AI index your website content so it can generate posts grounded in your real brand information — reducing hallucinations and keeping every post on-brand."
+        "navCompose": {
+          "title": "Compose",
+          "description": "Write, edit, and publish your posts here. The editor supports multi-platform text with character limits per platform. Write once and publish to all your connected social accounts simultaneously."
         },
-        "socialConnections": {
-          "title": "Social Connections",
-          "description": "Head here to manage all your connected social media accounts."
-        },
-        "socialsPage": {
-          "title": "Connect Your Accounts",
-          "description": "Connect your social media accounts — LinkedIn, X, Instagram, Facebook, and more. Posts will be published directly to the platforms you connect."
-        },
-        "compose": {
-          "title": "The Composer",
-          "description": "Use the Composer to write, preview, and publish across all platforms."
-        },
-        "composeEditor": {
-          "title": "Write Your Post",
-          "description": "Type your content here. The editor supports multi-platform text with character limits per platform."
-        },
-        "composeMedia": {
-          "title": "Add Media",
-          "description": "Drag and drop images or videos, or click to browse your media library."
-        },
-        "composeSidebar": {
+        "composeScheduleTab": {
           "title": "Schedule & Publish",
-          "description": "Choose your target platforms, then publish immediately or schedule for a specific date and time. Your post will be automatically published to all selected accounts."
+          "description": "Select which social accounts to post to, pick a date and time, then publish immediately or schedule for later. Your post will be automatically sent to all selected platforms."
         },
-        "composeAiChat": {
-          "title": "AI Chat",
+        "composeAiTab": {
+          "title": "AI Post Writer",
           "description": "Type a prompt to generate, rewrite, or refine your post. The AI knows your brand voice and optimizes text for each platform's best practices and character limits."
         },
-        "composeAiImage": {
-          "title": "Create Image",
-          "description": "Click here to switch to image generation mode. Describe the image you want and the AI will create it for your post."
+        "composePreviewTab": {
+          "title": "Preview",
+          "description": "See exactly how your post will look on each platform before publishing. Check formatting, character limits, and media layout across LinkedIn, X, Instagram, and more."
         },
-        "campaigns": {
-          "title": "Campaign Planning",
-          "description": "Define your campaign goals, target audience, and posting frequency. The AI will auto-generate all the posts, ready for you to review, edit, and schedule — saving you hours of content creation."
+        "navPosts": {
+          "title": "Posts",
+          "description": "View and manage all your posts in one place — drafts, scheduled, published, and failed. Filter by status or platform, and click any post to edit or reschedule it."
         },
-        "calendar": {
+        "navCalendar": {
           "title": "Content Calendar",
-          "description": "See all your scheduled content on the visual calendar."
+          "description": "See all your scheduled and published content on a visual calendar. Click on any day to schedule a new post, or drag posts to reschedule them."
+        },
+        "navAnalytics": {
+          "title": "Analytics",
+          "description": "Track engagement, impressions, published posts, and top-performing platforms — all at a glance. Monitor your social media performance over time."
+        },
+        "navSocials": {
+          "title": "Social Accounts",
+          "description": "Connect and manage your social media accounts — LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, and Pinterest. Posts will be published directly to the platforms you connect."
         }
       }
     }
@@ -4873,6 +4902,9 @@
   },
   "tooltips": {
     "notifications": "Notifications",
+    "brandHub": "Brand Hub",
+    "team": "Team",
+    "settings": "Settings",
     "textMode": "Text mode",
     "imageMode": "Image mode"
   },
