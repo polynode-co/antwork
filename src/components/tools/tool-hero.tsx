@@ -16,10 +16,10 @@ export default function ToolHero({ title, description, badge }: ToolHeroProps) {
     <section className="relative bg-palette-dark overflow-hidden py-16 md:py-24">
       {/* Scattered Ants Decoration - Hidden on mobile */}
       <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-        <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />
-        <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" loading="lazy" />
-        <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" loading="lazy" />
-        <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" loading="lazy" />
+        <Image src="/logo.svg" alt="Antwork" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />
+        <Image src="/logo.svg" alt="Antwork" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" loading="lazy" />
+        <Image src="/logo.svg" alt="Antwork" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" loading="lazy" />
+        <Image src="/logo.svg" alt="Antwork" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" loading="lazy" />
       </div>
 
       <Container>

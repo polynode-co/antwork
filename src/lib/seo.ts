@@ -14,8 +14,8 @@ export const siteConfig = {
     github: "https://github.com/antwork"
   },
   en: {
-    title: "AI Social Media Post Generator & Content Automation | Antwork",
-    description: "Generate on-brand social media posts with AI. Automated content creation for LinkedIn, X, Instagram, Facebook & 4 more platforms. AI learns your brand voice from your website. Try free for 7 days.",
+    title: "AI Social Media Post Generator | Antwork",
+    description: "Generate on-brand social media posts with AI. Automated content creation for LinkedIn, X, Instagram, Facebook & more. AI learns your brand voice from your website. Try free.",
     keywords: [
       "ai social media post generator",
       "social media automation tools",
@@ -34,8 +34,8 @@ export const siteConfig = {
     ],
   },
   es: {
-    title: "Herramienta de Gestión de Redes Sociales con IA para Community Managers | Antwork",
-    description: "Crea contenido para redes sociales con IA que aprende tu identidad de marca. Calendario de contenido, creación y publicación automática en LinkedIn, X, Instagram, Facebook y 4 más. Ideal para community managers. Prueba gratis 7 días.",
+    title: "Gestión de Redes Sociales con IA | Antwork",
+    description: "Crea contenido para redes sociales con IA que aprende tu marca. Calendario, creación y publicación automática en LinkedIn, X, Instagram, Facebook y más. Prueba gratis.",
     keywords: [
       "community manager",
       "gestión de redes sociales",

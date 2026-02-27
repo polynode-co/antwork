@@ -76,7 +76,7 @@ export default function HowItWorksSection() {
                   transition={{ delay: 0.25, type: "spring", stiffness: 200 }}
                   className="w-8 h-8 rounded-lg bg-palette-cream/10 flex items-center justify-center"
                 >
-                  <Image src="/logo.svg" alt="Logo" width={20} height={20} className="brightness-0 invert opacity-90" />
+                  <Image src="/logo.svg" alt="Antwork" width={20} height={20} className="brightness-0 invert opacity-90" />
                 </motion.div>
                 <span className="text-xs font-semibold text-palette-cream/70">{t('identity.title')}</span>
               </div>

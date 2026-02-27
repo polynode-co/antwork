@@ -20,8 +20,8 @@ export async function generateMetadata({
   const t = createTranslator(messages, 'terms');
   
   const descriptions = {
-    en: 'Please read these terms carefully before using Antwork. Understand your rights, responsibilities, and our service usage policies for AI-powered social media automation.',
-    es: 'Por favor lee estos términos cuidadosamente antes de usar Antwork. Entiende tus derechos, responsabilidades y nuestras políticas de uso del servicio para automatización de redes sociales con IA.',
+    en: 'Read our terms of service before using Antwork. Understand your rights, responsibilities, and our AI social media automation policies.',
+    es: 'Lee nuestros términos de servicio antes de usar Antwork. Conoce tus derechos, responsabilidades y nuestras políticas de automatización.',
   };
   
   return generatePageMetadata({

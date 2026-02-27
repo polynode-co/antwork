@@ -300,11 +300,20 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
 
         // Check if the model returned an error instead of image data
         if (resp.errorCode || resp.errorMessage) {
+          const errorMsg = (resp.errorMessage || resp.errorCode || '').toLowerCase();
           console.error('[Image Agent] Image generation failed:', resp.errorCode, resp.errorMessage);
+
+          // User-friendly message for rate limiting / resource exhaustion
+          const isRateLimited = errorMsg.includes('429') || errorMsg.includes('resource exhausted') || errorMsg.includes('rate limit') || errorMsg.includes('quota') || errorMsg.includes('too many requests');
+
+          const userMessage = isRateLimited
+            ? "The image generation service is temporarily busy. I'll try again in a moment — just resend your last message or click Regenerate."
+            : "I wasn't able to generate the image. Please try again with a different description.";
+
           return {
             content: {
               role: 'model',
-              parts: [{ text: `I wasn't able to generate the image. The image model returned an error: ${resp.errorMessage || resp.errorCode || 'unknown error'}. Please try again with a different description.` }],
+              parts: [{ text: userMessage }],
             },
           } as LlmResponse;
         }

@@ -52,12 +52,12 @@ export function PricingSection() {
 
       {/* Scattered Ants Decoration - Hidden on mobile */}
       <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-        <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[15%] left-[12%] opacity-10 transform -rotate-12 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[30%] right-[18%] opacity-8 transform rotate-45 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={35} height={35} className="absolute top-[50%] left-[8%] opacity-12 transform rotate-12 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[25%] right-[12%] opacity-10 transform -rotate-30 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={45} height={45} className="absolute top-[70%] right-[22%] opacity-8 transform rotate-20 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[65%] left-[20%] opacity-10 transform -rotate-15 brightness-0 invert" />
+        <Image src="/logo.svg" alt="Antwork" width={40} height={40} className="absolute top-[15%] left-[12%] opacity-10 transform -rotate-12 brightness-0 invert" />
+        <Image src="/logo.svg" alt="Antwork" width={30} height={30} className="absolute top-[30%] right-[18%] opacity-8 transform rotate-45 brightness-0 invert" />
+        <Image src="/logo.svg" alt="Antwork" width={35} height={35} className="absolute top-[50%] left-[8%] opacity-12 transform rotate-12 brightness-0 invert" />
+        <Image src="/logo.svg" alt="Antwork" width={25} height={25} className="absolute top-[25%] right-[12%] opacity-10 transform -rotate-30 brightness-0 invert" />
+        <Image src="/logo.svg" alt="Antwork" width={45} height={45} className="absolute top-[70%] right-[22%] opacity-8 transform rotate-20 brightness-0 invert" />
+        <Image src="/logo.svg" alt="Antwork" width={28} height={28} className="absolute top-[65%] left-[20%] opacity-10 transform -rotate-15 brightness-0 invert" />
       </div>
 
       <Container className="relative z-10">

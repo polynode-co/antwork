@@ -71,14 +71,14 @@ export function SocialPageTemplate({
       <section className="min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-palette-dark relative overflow-hidden">
         {/* Scattered Ants Decoration - Hidden on mobile */}
         <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-8 transform rotate-20 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-10 transform -rotate-15 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-8 transform rotate-60 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-12 transform -rotate-25 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="Antwork" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="Antwork" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="Antwork" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="Antwork" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="Antwork" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-8 transform rotate-20 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="Antwork" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-10 transform -rotate-15 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="Antwork" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-8 transform rotate-60 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="Antwork" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-12 transform -rotate-25 brightness-0 invert" loading="lazy" />
         </div>
 
         <Container className="relative z-10">
@@ -228,9 +228,9 @@ export function SocialPageTemplate({
 
         {/* Scattered platform icons in background */}
         <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden opacity-5">
-          <Image src={platformIcon} alt="" width={120} height={120} className="absolute top-[15%] left-[8%] transform -rotate-12" loading="lazy" />
-          <Image src={platformIcon} alt="" width={100} height={100} className="absolute top-[60%] right-[12%] transform rotate-20" loading="lazy" />
-          <Image src={platformIcon} alt="" width={90} height={90} className="absolute bottom-[20%] left-[15%] transform -rotate-6" loading="lazy" />
+          <Image src={platformIcon} alt={platformName} width={120} height={120} className="absolute top-[15%] left-[8%] transform -rotate-12" loading="lazy" />
+          <Image src={platformIcon} alt={platformName} width={100} height={100} className="absolute top-[60%] right-[12%] transform rotate-20" loading="lazy" />
+          <Image src={platformIcon} alt={platformName} width={90} height={90} className="absolute bottom-[20%] left-[15%] transform -rotate-6" loading="lazy" />
         </div>
 
         <Container className="relative z-10">
@@ -272,11 +272,11 @@ export function SocialPageTemplate({
 
                     {/* Platform icon watermark */}
                     <div className="absolute top-4 right-4 opacity-10 group-hover:opacity-20 transition-opacity duration-500">
-                      <Image 
-                        src={platformIcon} 
-                        alt="" 
-                        width={32} 
-                        height={32} 
+                      <Image
+                        src={platformIcon}
+                        alt={platformName}
+                        width={32}
+                        height={32}
                         className="object-contain transform rotate-12"
                         loading="lazy"
                       />
