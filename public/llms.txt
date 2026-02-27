@@ -1,0 +1,57 @@
+# Antwork
+
+> AI-powered social media management platform that learns your brand voice from your website and automates content creation across 8+ platforms.
+
+Antwork is a social media management tool that extracts your brand identity (voice, tone, colors, target audience) directly from your website URL in ~30 seconds. It then generates on-brand content, schedules posts, and manages publishing across LinkedIn, X (Twitter), Instagram, Facebook, YouTube, TikTok, Pinterest, and Threads. Available in English and Spanish at [antwork.io](https://antwork.io).
+
+## Product
+
+- [Features Overview](https://antwork.io/features): All AI-powered social media management features
+- [Brand DNA](https://antwork.io/features/brand-dna): AI brand kit generator — extracts brand voice, style guidelines, and identity from your website
+- [AI Content Generation](https://antwork.io/features/ai-content): AI social media post generator — creates on-brand content for every platform
+- [Scheduling](https://antwork.io/features/scheduling): Social media scheduler — content calendar and automated publishing
+- [AI Agent](https://antwork.io/features/ai-agent): Chat-based AI brand assistant for social media
+
+## Solutions
+
+- [Agencies](https://antwork.io/solutions/agencies): Multi-client social media management for agencies
+- [Businesses](https://antwork.io/solutions/businesses): AI brand voice tool for small businesses
+- [Startups](https://antwork.io/solutions/startups): AI-powered content marketing for startups
+- [Content Creators](https://antwork.io/solutions/content-creators): AI content creation tools for creators
+- [Community Managers](https://antwork.io/solutions/community-managers): AI post generator and community management tools
+
+## Pricing
+
+- [Pricing](https://antwork.io/pricing): Plans from €19/mo (Starter) to €199/mo (Agency). Includes Starter, Growth, Business, and Agency tiers.
+
+## Platforms
+
+- [All Platforms](https://antwork.io/socials): Manage 8 social media networks from one dashboard
+- [LinkedIn](https://antwork.io/socials/linkedin): LinkedIn scheduler and content manager
+- [Instagram](https://antwork.io/socials/instagram): Instagram post scheduler with AI
+- [X (Twitter)](https://antwork.io/socials/x): X scheduler and thread manager
+- [Facebook](https://antwork.io/socials/facebook): Facebook post scheduler and page manager
+- [YouTube](https://antwork.io/socials/youtube): YouTube video scheduler and description generator
+- [TikTok](https://antwork.io/socials/tiktok): TikTok scheduler and caption generator
+- [Pinterest](https://antwork.io/socials/pinterest): Pinterest pin scheduler and board manager
+- [Threads](https://antwork.io/socials/threads): Threads post scheduler
+
+## Free Tools
+
+- [All Free Tools](https://antwork.io/tools): Free social media utilities
+- [Engagement Calculator](https://antwork.io/tools/engagement-calculator): Free engagement rate calculator for Instagram, TikTok, LinkedIn, X
+- [Character Counter](https://antwork.io/tools/character-counter): Free Twitter/X character counter and thread splitter
+- [Caption Generator](https://antwork.io/tools/caption-generator): Free AI-powered Instagram caption generator with hashtags
+- [Font Generator](https://antwork.io/tools/font-generator): Free fancy text font generator for Instagram bios and posts
+- [Image Size Guide](https://antwork.io/tools/image-size-guide): Social media image sizes 2026 — complete guide and resizer
+
+## Resources
+
+- [Blog](https://antwork.io/blog): Social media marketing tips, guides, and product updates
+- [Contact](https://antwork.io/contact): Get in touch with the Antwork team
+- [Privacy Policy](https://antwork.io/privacy): Privacy policy
+- [Terms of Service](https://antwork.io/terms): Terms of service
+
+## Optional
+
+- [Login](https://antwork.io/login): Sign in to your Antwork account

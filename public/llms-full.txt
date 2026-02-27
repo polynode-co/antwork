@@ -1,0 +1,186 @@
+# Antwork
+
+> AI-powered social media management platform that learns your brand voice from your website and automates content creation across 8+ platforms.
+
+## Overview
+
+Antwork (https://antwork.io) is an AI social media management platform that extracts your brand identity directly from your website URL. In approximately 30 seconds, it analyzes your site to determine your brand voice, tone of voice, colors, target audience, and content guidelines. It then uses this "Brand DNA" to generate on-brand social media content, schedule posts, and manage publishing across all major platforms.
+
+Antwork is available in English and Spanish.
+
+### How It Works
+
+1. **Enter your website URL** — Antwork scans your site
+2. **AI extracts your brand** — Voice, tone, colors, audience, and content guidelines are identified automatically
+3. **Connect your social accounts** — Link LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest, and/or Threads
+4. **Create content** — Use AI to generate on-brand posts tailored to each platform
+5. **Review and schedule** — Use the content calendar to plan and schedule posts
+6. **Auto-post** — Antwork publishes automatically at your scheduled times
+
+### Key Differentiators
+
+- **Brand DNA extraction**: Unlike generic AI content tools, Antwork learns your specific brand identity from your website — no lengthy questionnaires or manual setup
+- **Multi-platform native content**: Generates content optimized for each platform's format and audience, not one-size-fits-all
+- **Multi-workspace architecture**: Manage multiple brands/clients from a single account with isolated workspaces
+- **Bilingual platform**: Full English and Spanish support for both the interface and content generation
+
+---
+
+## Features
+
+### Brand DNA (https://antwork.io/features/brand-dna)
+
+AI brand kit generator that extracts and maintains your brand identity:
+- Automatic brand voice and tone extraction from your website
+- Visual identity detection (colors, style)
+- Target audience identification
+- Content guidelines generation (main goals, tone of voice, additional guidance)
+- Bilingual brand profiles (English/Spanish)
+- Editable brand profile that improves over time
+
+### AI Content Generation (https://antwork.io/features/ai-content)
+
+AI social media post generator that creates on-brand content:
+- Platform-specific content generation (optimized for each network's format, character limits, and best practices)
+- Brand-voice-aligned writing using your Brand DNA
+- Multi-format support: text posts, threads, captions, descriptions
+- AI credits system for content generation
+- Built-in editor for refining AI-generated content
+
+### Scheduling (https://antwork.io/features/scheduling)
+
+Social media scheduler and content calendar:
+- Visual content calendar for planning posts
+- Automated publishing at scheduled times
+- Multi-platform simultaneous scheduling
+- Post queue management
+- Scheduled post limits based on plan tier
+
+### AI Agent (https://antwork.io/features/ai-agent)
+
+Chat-based AI brand assistant:
+- Conversational interface for content creation
+- Brand-aware responses based on your Brand DNA
+- Social media strategy suggestions
+- Content ideation and brainstorming
+
+---
+
+## Supported Platforms
+
+Antwork supports scheduling and publishing to 8 social media networks:
+
+| Platform | URL | Capabilities |
+|----------|-----|-------------|
+| LinkedIn | https://antwork.io/socials/linkedin | Post scheduling, content management |
+| Instagram | https://antwork.io/socials/instagram | Post scheduling with AI |
+| X (Twitter) | https://antwork.io/socials/x | Post scheduling, thread management |
+| Facebook | https://antwork.io/socials/facebook | Post scheduling, page management |
+| YouTube | https://antwork.io/socials/youtube | Video scheduling, description generation |
+| TikTok | https://antwork.io/socials/tiktok | Video scheduling, caption generation |
+| Pinterest | https://antwork.io/socials/pinterest | Pin scheduling, board management |
+| Threads | https://antwork.io/socials/threads | Post scheduling |
+
+All platforms: https://antwork.io/socials
+
+---
+
+## Pricing
+
+All prices are per month (EUR). Visit https://antwork.io/pricing for current pricing.
+
+### Starter — €19/month
+Best for: Individual content creators and solo founders
+- 5 social accounts
+- 1 workspace
+- 100 scheduled posts
+- 200 AI credits/month
+- Brand DNA
+- AI assistant
+
+### Growth — €39/month
+Best for: Startups and small brands
+- 20 social accounts
+- 5 workspaces
+- 500 scheduled posts
+- 800 AI credits/month
+- Brand DNA
+- AI assistant
+- Team members
+
+### Business — €79/month (Most Popular)
+Best for: Multi-brand organizations
+- 75 social accounts
+- 15 workspaces
+- 5,000 scheduled posts
+- 3,000 AI credits/month
+- Brand DNA
+- AI assistant
+- Team members
+- Team collaboration
+- Priority support
+
+### Agency — €199/month
+Best for: Agencies with multiple clients
+- 250 social accounts
+- 50 workspaces
+- Unlimited scheduled posts
+- 8,000 AI credits/month
+- Brand DNA
+- AI assistant
+- Team members
+- Team collaboration
+- Priority support
+- White label
+- Client approvals
+
+---
+
+## Target Audiences
+
+### Agencies (https://antwork.io/solutions/agencies)
+Social media management software for agencies managing multiple clients. Multi-workspace architecture allows isolated brand management per client with team collaboration features.
+
+### Small Businesses (https://antwork.io/solutions/businesses)
+AI brand voice tool for small businesses that automates social media content creation while maintaining brand consistency. No social media expertise required.
+
+### Startups (https://antwork.io/solutions/startups)
+AI-powered content marketing for startups. Fast brand setup, automated content generation, and multi-platform publishing to maximize reach with minimal resources.
+
+### Content Creators (https://antwork.io/solutions/content-creators)
+AI content creation tools for creators. Generate platform-specific content that matches your personal brand voice across all your social channels.
+
+### Community Managers (https://antwork.io/solutions/community-managers)
+AI post generator and community management tools. Streamline content creation and scheduling across multiple platforms and communities.
+
+---
+
+## Free Tools
+
+Antwork offers free social media utilities (no account required):
+
+- **Engagement Rate Calculator** (https://antwork.io/tools/engagement-calculator): Calculate engagement rates for Instagram, TikTok, LinkedIn, and X
+- **Character Counter** (https://antwork.io/tools/character-counter): Twitter/X character counter with thread splitter
+- **Caption Generator** (https://antwork.io/tools/caption-generator): AI-powered Instagram caption generator with hashtag suggestions
+- **Font Generator** (https://antwork.io/tools/font-generator): Fancy text font generator for Instagram bios and posts
+- **Image Size Guide** (https://antwork.io/tools/image-size-guide): Complete social media image size reference and resizer for 2026
+
+All free tools: https://antwork.io/tools
+
+---
+
+## Resources
+
+- **Blog**: https://antwork.io/blog — Social media marketing tips, AI content strategy guides, and product updates
+- **Contact**: https://antwork.io/contact — Get in touch with the Antwork team
+- **Privacy Policy**: https://antwork.io/privacy
+- **Terms of Service**: https://antwork.io/terms
+
+---
+
+## Company
+
+Antwork is built by a founder for founders. The platform is designed to make AI-powered social media management accessible to businesses of all sizes, from solo creators to large agencies.
+
+Website: https://antwork.io
+Login: https://antwork.io/login
