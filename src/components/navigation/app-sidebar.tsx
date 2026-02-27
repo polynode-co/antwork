@@ -18,7 +18,6 @@ import {
   Image as ImageIcon,
   RotateCcw,
   MessageSquare,
-  Building2,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -542,50 +541,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 >
                   <ImageIcon className="h-5 w-5 flex-shrink-0" />
                   <span className="text-base font-medium text-sidebar-foreground">{t('media')}</span>
-                </button>
-              )}
-
-            </div>
-          </div>
-        )}
-
-        {/* Configuration Section */}
-        {currentWorkspace && (
-          <div className="mb-6">
-            {!isCollapsed && <h3 className="text-base font-semibold text-sidebar-foreground mb-3">{t('configuration')}</h3>}
-            <div className="space-y-1">
-              {/* Brand Hub */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      data-tour="social-connections"
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/brand-hub`)}
-                      className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/brand-hub')
-                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
-                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
-                      }`}
-                    >
-                      <Building2 className="h-5 w-5 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>{t('brandHub')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  data-tour="social-connections"
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/brand-hub`)}
-                  className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/brand-hub')
-                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
-                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
-                  }`}
-                >
-                  <Building2 className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium text-sidebar-foreground">{t('brandHub')}</span>
                 </button>
               )}
 

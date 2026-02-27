@@ -3,8 +3,8 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import {
   Search, HelpCircle, Bell, Plus, FileText, Mail, Building2, ArrowRight, Globe,
-  ChevronDown, Settings, RotateCcw, BarChart3, Calendar, PenTool,
-  Image as ImageIcon, MessageSquare, LogOut, TrendingUp, CreditCard,
+  ChevronDown, Settings, RotateCcw, BarChart3, Calendar, PenTool, Share2,
+  Image as ImageIcon, MessageSquare, LogOut, TrendingUp, CreditCard, Users,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,6 +40,8 @@ import {
 import { useTranslations } from 'next-intl'
 import { CommandPalette } from '@/components/workspace/command-palette'
 import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
+import { TeamModal } from '@/components/workspace/team-modal'
+import { SupportModal } from '@/components/workspace/support-modal'
 import { CreateWorkspaceDialog } from '@/components/forms/workspaces/create-workspace-form'
 import { RestoreWorkspaceDialog } from '@/components/workspaces/restore-workspace-dialog'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -48,13 +50,13 @@ import { cn } from '@/components/ui/utils'
 
 // Navigation items for the horizontal nav bar
 const NAV_ITEMS = [
-  { key: 'agent', path: 'chat', icon: MessageSquare, matchPath: '/chat' },
-  { key: 'compose', path: 'compose', icon: PenTool, matchPath: '/compose', dataTour: 'compose' },
-  { key: 'posts', path: 'posts', icon: FileText, matchPath: '/posts', dataTour: 'posts' },
-  { key: 'calendar', path: 'calendar', icon: Calendar, matchPath: '/calendar', dataTour: 'calendar' },
-  { key: 'media', path: 'media', icon: ImageIcon, matchPath: '/media', dataTour: 'media' },
-  { key: 'analytics', path: 'analytics', icon: BarChart3, matchPath: '/analytics' },
-  { key: 'brandHub', path: 'brand-hub', icon: Building2, matchPath: '/brand-hub', dataTour: 'social-connections' },
+  { key: 'agent', path: 'chat', icon: MessageSquare, matchPath: '/chat', dataTour: 'nav-chat' },
+  { key: 'compose', path: 'compose', icon: PenTool, matchPath: '/compose', dataTour: 'nav-compose' },
+  { key: 'posts', path: 'posts', icon: FileText, matchPath: '/posts', dataTour: 'nav-posts' },
+  { key: 'calendar', path: 'calendar', icon: Calendar, matchPath: '/calendar', dataTour: 'nav-calendar' },
+  { key: 'media', path: 'media', icon: ImageIcon, matchPath: '/media', dataTour: 'nav-media' },
+  { key: 'socials', path: 'socials', icon: Share2, matchPath: '/socials', dataTour: 'nav-socials' },
+  { key: 'analytics', path: 'analytics', icon: BarChart3, matchPath: '/analytics', dataTour: 'nav-analytics' },
 ] as const
 
 export function WorkspaceHeader() {
@@ -73,6 +75,8 @@ export function WorkspaceHeader() {
   const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = useState(false)
   const [selectedWorkspaceForSettings, setSelectedWorkspaceForSettings] = useState<typeof workspaces[0] | null>(null)
   const [workspaceSettingsModalTab, setWorkspaceSettingsModalTab] = useState(1)
+  const [teamModalOpen, setTeamModalOpen] = useState(false)
+  const [supportModalOpen, setSupportModalOpen] = useState(false)
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
   const [hasDeletedWorkspaces, setHasDeletedWorkspaces] = useState(false)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
@@ -414,15 +418,67 @@ export function WorkspaceHeader() {
             <ThemeToggle />
 
             {/* Support */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-gray-500 dark:text-palette-cream/50 hover:text-gray-900 dark:hover:text-palette-cream hover:bg-accent/10 dark:hover:bg-accent"
-              title="Support"
-              onClick={() => { if (currentWorkspace) router.push(`/workspace/${currentWorkspace.id}/support`) }}
-            >
-              <HelpCircle className="h-4 w-4" />
-            </Button>
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-gray-500 dark:text-palette-cream/50 hover:text-gray-900 dark:hover:text-palette-cream hover:bg-accent/10 dark:hover:bg-accent"
+                    onClick={() => setSupportModalOpen(true)}
+                  >
+                    <HelpCircle className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="bg-palette-navy text-white border-palette-navy">
+                  <p>Support</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+
+            {/* Team */}
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-gray-500 dark:text-palette-cream/50 hover:text-gray-900 dark:hover:text-palette-cream hover:bg-accent/10 dark:hover:bg-accent"
+                    onClick={() => setTeamModalOpen(true)}
+                  >
+                    <Users className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="bg-palette-navy text-white border-palette-navy">
+                  <p>{tTooltips('team')}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+
+            {/* Settings */}
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-gray-500 dark:text-palette-cream/50 hover:text-gray-900 dark:hover:text-palette-cream hover:bg-accent/10 dark:hover:bg-accent"
+                    onClick={() => {
+                      if (currentWorkspace) {
+                        setSelectedWorkspaceForSettings(currentWorkspace)
+                        setWorkspaceSettingsModalTab(3)
+                        setWorkspaceSettingsModalOpen(true)
+                      }
+                    }}
+                  >
+                    <Settings className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="bg-palette-navy text-white border-palette-navy">
+                  <p>{tTooltips('settings')}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
 
             {/* Notifications */}
             <Popover open={notificationsOpen} onOpenChange={setNotificationsOpen}>
@@ -447,7 +503,7 @@ export function WorkspaceHeader() {
                   <div className="space-y-2 max-h-[400px] overflow-y-auto">
                     {pendingInvitations.length > 0 && (
                       <button
-                        onClick={() => { if (currentWorkspace) router.push(`/workspace/${currentWorkspace.id}/analytics`); setNotificationsOpen(false) }}
+                        onClick={() => { if (currentWorkspace) router.push(`/workspace/${currentWorkspace.id}/chat`); setNotificationsOpen(false) }}
                         className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent/10 dark:hover:bg-accent text-left"
                       >
                         <Mail className="h-4 w-4 text-muted-foreground" />
@@ -481,8 +537,10 @@ export function WorkspaceHeader() {
                             key={section.nameKey}
                             onClick={() => {
                               if (currentWorkspace) {
-                                const tab = section.nameKey === 'brandIdentity' ? 'brand-identity' : 'content-guidelines'
-                                router.push(`/workspace/${currentWorkspace.id}/brand-hub?tab=${tab}`)
+                                const tab = section.nameKey === 'brandIdentity' ? 1 : 2
+                                setSelectedWorkspaceForSettings(currentWorkspace)
+                                setWorkspaceSettingsModalTab(tab)
+                                setWorkspaceSettingsModalOpen(true)
                               }
                               setNotificationsOpen(false)
                             }}
@@ -509,17 +567,6 @@ export function WorkspaceHeader() {
                 </div>
               </PopoverContent>
             </Popover>
-
-            {/* Compose / New Post */}
-            <Button
-              data-tour="new-post"
-              size="icon"
-              className="hidden md:flex h-8 w-8 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/90 text-white rounded-full"
-              title="Compose"
-              onClick={() => { if (currentWorkspace) router.push(`/workspace/${currentWorkspace.id}/compose`) }}
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
 
             {/* User Menu */}
             <DropdownMenu>
@@ -588,6 +635,18 @@ export function WorkspaceHeader() {
           initialTab={1}
         />
       )}
+
+      {/* Team Modal */}
+      <TeamModal
+        open={teamModalOpen}
+        onOpenChange={setTeamModalOpen}
+      />
+
+      {/* Support Modal */}
+      <SupportModal
+        open={supportModalOpen}
+        onOpenChange={setSupportModalOpen}
+      />
 
       {/* Restore Workspace Dialog */}
       <RestoreWorkspaceDialog

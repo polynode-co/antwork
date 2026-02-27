@@ -797,7 +797,7 @@ export function ComposeActions({
         <div className="flex flex-col items-center gap-3 py-6 px-4 text-center border border-dashed border-gray-300 dark:border-palette-cream/20 rounded-lg">
           <p className="text-sm text-gray-600 dark:text-palette-cream/70">{t('noAccountsConnected')}</p>
           <Link
-            href={`/workspace/${workspaceId}/brand-hub?tab=socials`}
+            href={`/workspace/${workspaceId}/socials`}
             className="text-sm font-medium text-palette-orange hover:text-palette-orange/80 underline underline-offset-2 transition-colors"
           >
             {t('goToSocials')}
@@ -855,7 +855,8 @@ export function ComposeActions({
                     disabled={isReadOnly}
                     className={cn(
                       "relative transition-all rounded-full p-0.5",
-                      isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+                      isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
+                      !isReadOnly && !isSelected && "opacity-40"
                     )}
                   >
                     <ConnectedSocialAccount
@@ -941,7 +942,8 @@ export function ComposeActions({
                     disabled={isReadOnly}
                     className={cn(
                       "relative transition-all rounded-full p-0.5",
-                      isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+                      isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
+                      !isReadOnly && !isSelected && "opacity-40"
                     )}
                   >
                     <ConnectedSocialAccount

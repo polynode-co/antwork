@@ -418,6 +418,7 @@ export function ComposeSidebar({
           <TabsList className="grid grid-cols-3 bg-gray-100 dark:bg-white/[0.08] h-11 p-1 rounded-xl gap-1 border border-gray-200/80 dark:border-white/[0.06]">
             <TabsTrigger
               value="preview"
+              data-tour="compose-preview-tab"
               className="flex items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/[0.12] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
             >
               <Eye className="h-4 w-4" />
@@ -433,6 +434,7 @@ export function ComposeSidebar({
             </TabsTrigger>
             <TabsTrigger
               value="schedule"
+              data-tour="compose-schedule-tab"
               className="flex items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/[0.12] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
             >
               <CalendarClock className="h-4 w-4" />
