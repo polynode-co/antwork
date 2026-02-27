@@ -15,14 +15,14 @@ export async function generateMetadata({
   const { locale } = await params;
   
   const titles = {
-    en: 'Social Media Marketing Blog - Antwork | AI Automation Insights',
-    es: 'Blog de Marketing en Redes Sociales - Antwork | Insights de Automatización con IA',
+    en: 'Social Media Marketing Blog | Antwork',
+    es: 'Blog de Marketing en Redes Sociales | Antwork',
   };
   
   return generatePageMetadata({
     locale,
     title: titles[locale as keyof typeof titles] || titles.en,
-    description: 'Discover insights on social media automation, AI-powered content creation, and building in public. Learn best practices for managing multiple platforms, scheduling posts, and growing your online presence.',
+    description: 'Insights on social media automation, AI content creation, and building in public. Best practices for managing platforms and growing your presence.',
     path: '/blog',
   });
 }

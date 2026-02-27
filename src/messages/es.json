@@ -4111,7 +4111,7 @@
   "publicSocials": {
     "meta": {
       "title": "Todas las Plataformas - Gestiona 8 Redes Sociales | Antwork",
-      "description": "Gestiona LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest y Threads desde un solo panel. Programación de contenido con IA para todas las plataformas principales."
+      "description": "Gestiona LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest y Threads desde un solo panel. Programación de contenido con IA."
     },
     "hero": {
       "title": "Gestiona Todas tus Plataformas de Redes Sociales en un Solo Lugar",
@@ -4156,7 +4156,7 @@
     "linkedin": {
       "meta": {
         "title": "Programador de LinkedIn y Gestor de Contenido | Antwork",
-        "description": "Programa publicaciones de LinkedIn con generación de contenido impulsada por IA. Gestiona perfiles personales y páginas de empresa. Redes profesionales simplificadas."
+        "description": "Programa publicaciones de LinkedIn con contenido generado por IA. Gestiona perfiles personales y páginas de empresa fácilmente."
       },
       "tagline": "Programador de LinkedIn Diseñado para Profesionales",
       "description": "Programa publicaciones en perfiles personales y páginas de empresa con contenido impulsado por IA que coincide con tu marca profesional.",
@@ -4248,7 +4248,7 @@
     },
     "facebook": {
       "meta": {
-        "title": "Programador de Publicaciones de Facebook y Gestor de Páginas | Antwork",
+        "title": "Programador de Facebook y Gestor de Páginas | Antwork",
         "description": "Programa publicaciones de Facebook en páginas y grupos. Contenido impulsado por IA para compromiso comunitario y crecimiento empresarial."
       },
       "tagline": "Programador de Facebook para Crecimiento Comunitario",
@@ -4279,7 +4279,7 @@
     },
     "youtube": {
       "meta": {
-        "title": "Programador de Vídeos de YouTube y Generador de Descripciones | Antwork",
+        "title": "Programador de YouTube y Descripciones con IA | Antwork",
         "description": "Programa vídeos de YouTube con descripciones y etiquetas generadas por IA. Gestiona múltiples canales con metadatos de vídeo optimizados."
       },
       "tagline": "Programador de YouTube para Creadores de Contenido",
@@ -4341,7 +4341,7 @@
     },
     "pinterest": {
       "meta": {
-        "title": "Programador de Pines de Pinterest y Gestor de Tableros | Antwork",
+        "title": "Programador de Pinterest y Gestor de Tableros | Antwork",
         "description": "Programa pines de Pinterest con descripciones generadas por IA. Gestiona múltiples cuentas y tableros de Pinterest para descubrimiento visual."
       },
       "tagline": "Programador de Pinterest para Descubrimiento Visual",
@@ -5328,7 +5328,7 @@
     },
     "meta": {
       "title": "Soluciones para Agencias, SaaS y Marcas | Antwork",
-      "description": "Soluciones de gestión de redes sociales adaptadas para agencias, empresas SaaS y marcas. Gestión de múltiples espacios de trabajo con generación de contenido impulsada por IA."
+      "description": "Soluciones de gestión de redes sociales para agencias, empresas SaaS y marcas. Espacios de trabajo múltiples con contenido generado por IA."
     },
     "hero": {
       "title": "Soluciones Construidas para Tu Equipo",
@@ -5381,7 +5381,7 @@
     "agencies": {
       "meta": {
         "title": "Gestión de Redes Sociales para Agencias | Antwork",
-        "description": "Gestiona clientes ilimitados con voces de marca individuales, colaboración en equipo y generación de contenido automatizada. Construido para agencias que escalan.",
+        "description": "Gestiona clientes ilimitados con voces de marca individuales, colaboración en equipo y contenido automatizado. Para agencias que escalan.",
         "keywords": "gestión de redes sociales para agencias, herramienta de redes sociales para agencias, software de gestión de redes sociales, community manager agencia"
       },
       "tagline": "Construido para Agencias que Gestionan Múltiples Clientes",
@@ -5453,8 +5453,8 @@
     },
     "communityManagers": {
       "meta": {
-        "title": "Herramientas para Community Manager — Gestión de Redes Sociales con IA | Antwork",
-        "description": "Las herramientas para community manager que automatizan tu gestión de redes sociales. Crea contenido para redes sociales con IA, calendario de contenido, programar publicaciones en 8+ plataformas. Ideal para community manager freelance. Prueba gratis 7 días.",
+        "title": "Herramientas para Community Manager con IA | Antwork",
+        "description": "Herramientas para community manager con IA: crea contenido, calendario editorial y publica en 8+ plataformas. Ideal para freelance. Prueba gratis 7 días.",
         "keywords": "community manager, herramientas community manager, gestión de redes sociales, contenido para redes sociales, crear contenido para redes sociales, calendario de contenido, marketing en redes sociales, programar publicaciones, community manager freelance, identidad de marca, estrategia de redes sociales, herramientas para community manager, creación de contenido para redes sociales"
       },
       "tagline": "Herramientas de Gestión de Redes Sociales con IA para Community Managers",
@@ -5526,8 +5526,8 @@
     },
     "startups": {
       "meta": {
-        "title": "Gestión de Redes Sociales para Startups y Emprendedores con IA | Antwork",
-        "description": "Gestión de redes sociales para startups y emprendedores. La IA aprende tu identidad de marca, genera campañas de marketing digital y publica en 8+ plataformas. Ahorra 15+ horas por semana. Prueba gratis 7 días.",
+        "title": "Redes Sociales para Startups con IA | Antwork",
+        "description": "Gestión de redes sociales para startups. La IA aprende tu marca, genera campañas y publica en 8+ plataformas. Ahorra 15h/semana. Prueba gratis.",
         "keywords": "redes sociales para emprendedores, marketing digital para startups, gestión de redes sociales para pymes, redes sociales para pymes, marketing en redes sociales para startups, contenido para redes sociales startups, estrategia de redes sociales para emprendedores, community manager para startups, identidad de marca startup, herramienta redes sociales emprendedores"
       },
       "tagline": "Gestión de Redes Sociales para Startups y Emprendedores",
@@ -5599,8 +5599,8 @@
     },
     "contentCreators": {
       "meta": {
-        "title": "Herramientas para Creadores de Contenido | Creación de Contenido para Redes Sociales con IA | Antwork",
-        "description": "Herramientas para creadores de contenido que aprenden tu voz y generan contenido para redes sociales en 8+ plataformas. Software de gestión de redes sociales con IA — posts, campañas y programación en un solo lugar. Prueba gratis 7 días.",
+        "title": "Herramientas para Creadores de Contenido | Antwork",
+        "description": "Herramientas para creadores de contenido con IA: genera posts para 8+ redes sociales, campañas y programación en un solo lugar. Prueba gratis 7 días.",
         "keywords": "herramientas para creadores de contenido, creación de contenido para redes sociales, creador de contenido redes sociales, herramientas de gestión de redes sociales, software de gestión de redes sociales, herramientas para crear contenido en redes sociales, creación de contenido digital para redes sociales, herramientas redes sociales, programar publicaciones en redes sociales, herramientas de ia para redes sociales"
       },
       "tagline": "Herramientas para Creadores de Contenido en Redes Sociales",
@@ -5672,8 +5672,8 @@
     },
     "businesses": {
       "meta": {
-        "title": "Gestión de Redes Sociales para Empresas y Negocios con IA | Antwork",
-        "description": "Gestión de redes sociales para empresas y pequeños negocios. La IA aprende tu identidad de marca, crea contenido y publica en 8+ plataformas. Manejo de redes sociales para empresas simplificado. Prueba gratis 7 días.",
+        "title": "Redes Sociales para Empresas y Negocios | Antwork",
+        "description": "Gestión de redes sociales para empresas. La IA aprende tu marca, crea contenido y publica en 8+ plataformas. Simplificado. Prueba gratis 7 días.",
         "keywords": "gestión de redes sociales para empresas, manejo de redes sociales para empresas, redes sociales para negocios, gestión redes sociales, marketing en redes sociales para empresas, herramienta de redes sociales para empresas, redes sociales para pequeños negocios, publicidad en redes sociales, manejo de redes sociales para negocios, identidad de marca redes sociales"
       },
       "tagline": "Gestión de Redes Sociales para Empresas",
@@ -5816,7 +5816,7 @@
   },
   "features": {
     "meta": {
-      "title": "Funciones - Gestión de Redes Sociales Impulsada por IA | Antwork",
+      "title": "Funciones - Gestión de Redes Sociales con IA | Antwork",
       "description": "Explora las funciones de Antwork: Extracción de ADN de marca, generación de contenido con IA, programación multiplataforma y colaboración en equipo."
     },
     "hero": {
@@ -5870,8 +5870,8 @@
     },
     "brandDna": {
       "meta": {
-        "title": "Identidad de Marca con IA - Identidad Corporativa, Manual de Marca y Posicionamiento | Antwork",
-        "description": "Crea tu identidad corporativa con IA: extrae automáticamente tu identidad corporativa, identidad visual, manual de marca, posicionamiento de marca y propuesta de valor desde tu sitio web. Define tu imagen de marca y público objetivo en segundos."
+        "title": "Identidad de Marca con IA - Identidad Corporativa | Antwork",
+        "description": "Crea tu identidad corporativa con IA: extrae identidad visual, manual de marca, posicionamiento y propuesta de valor desde tu web en segundos."
       },
       "hero": {
         "title": "Tu Identidad Corporativa en segundos con IA",
@@ -6019,8 +6019,8 @@
     },
     "aiContent": {
       "meta": {
-        "title": "Generador de Posts con IA para Redes Sociales — Crear Contenido con IA | Antwork",
-        "description": "Generador de posts con IA gratis para crear contenido para redes sociales en Instagram, LinkedIn, Facebook, X, TikTok y más. Redactor IA que genera textos para redes sociales acordes a tu marca en minutos."
+        "title": "Generador de Posts con IA para Redes Sociales | Antwork",
+        "description": "Generador de posts con IA para redes sociales: Instagram, LinkedIn, Facebook, X, TikTok y más. Textos acordes a tu marca en minutos."
       },
       "hero": {
         "title": "Generador de Posts con IA para Redes Sociales",
@@ -6160,8 +6160,8 @@
     },
     "scheduling": {
       "meta": {
-        "title": "Calendario de Contenido para Redes Sociales — Planificador y Gestor | Antwork",
-        "description": "Calendario de publicaciones para redes sociales con los mejores horarios para publicar, automatización multiplataforma y gestión de contenido con IA. Programa en Instagram, LinkedIn, X, TikTok y más."
+        "title": "Calendario de Contenido para Redes Sociales | Antwork",
+        "description": "Calendario de publicaciones para redes sociales con mejores horarios, automatización multiplataforma y gestión con IA. Programa en todas tus redes."
       },
       "hero": {
         "title": "Tu Calendario de Contenido para Redes Sociales",
@@ -6301,8 +6301,8 @@
     },
     "campaigns": {
       "meta": {
-        "title": "Gestión de Redes Sociales con IA - Campañas de Marketing Digital y Automatización | Antwork",
-        "description": "Herramienta de gestión de redes sociales con IA para planificar campañas de marketing digital, crear contenido para redes sociales y automatizar publicaciones. Genera tu calendario de contenido para redes sociales en minutos con automatización de marketing integrada."
+        "title": "Campañas de Marketing Digital con IA | Antwork",
+        "description": "Gestión de redes sociales con IA: planifica campañas de marketing digital, crea contenido y automatiza publicaciones. Calendario en minutos."
       },
       "hero": {
         "title": "Campañas de Marketing Digital con IA",
@@ -6569,8 +6569,8 @@
     },
     "aiAgent": {
       "meta": {
-        "title": "Agente IA para Redes Sociales - Asistente de Marca por Chat | Antwork",
-        "description": "Chatea con un agente IA que conoce tu marca. Crea contenido, analiza publicaciones, busca en la web, genera imágenes y planifica estrategia — todo en lenguaje natural."
+        "title": "Agente IA para Redes Sociales y Tu Marca | Antwork",
+        "description": "Chatea con un agente IA que conoce tu marca. Crea contenido, analiza posts, busca en la web y planifica estrategia en lenguaje natural."
       },
       "hero": {
         "title": "Un Agente IA Que Conoce Tu Marca",
@@ -6740,7 +6740,7 @@
   "tools": {
     "meta": {
       "title": "Herramientas Gratis para Redes Sociales | Antwork",
-      "description": "Herramientas gratis para gestores de redes sociales: calculadora de engagement, generador de captions, contador de caracteres, generador de fuentes y guía de tamaños de imágenes."
+      "description": "Herramientas gratis para redes sociales: calculadora de engagement, generador de captions, contador de caracteres, fuentes y tamaños de imagen."
     },
     "index": {
       "hero": {
@@ -6784,8 +6784,8 @@
       "badge": "Más Popular",
       "searches": "18.1K/mes",
       "meta": {
-        "title": "Calculadora Gratis de Tasa de Engagement | Instagram, TikTok, LinkedIn, X | Antwork",
-        "description": "Calcula tu tasa de engagement en redes sociales en segundos. Compara con benchmarks de la industria. Herramienta gratis para Instagram, TikTok, LinkedIn y X (Twitter)."
+        "title": "Calculadora de Engagement Gratis | Antwork",
+        "description": "Calcula tu tasa de engagement en redes sociales en segundos. Compara con benchmarks del sector. Gratis para Instagram, TikTok, LinkedIn y X."
       },
       "hero": {
         "badge": "Herramienta Gratis",
@@ -6907,7 +6907,7 @@
       "description": "Cuenta caracteres y divide hilos para X, LinkedIn e Instagram. Conteo de caracteres en tiempo real.",
       "searches": "3.6K/mes",
       "meta": {
-        "title": "Contador Gratis de Caracteres Twitter/X y Divisor de Hilos | Antwork",
+        "title": "Contador de Caracteres y Divisor de Hilos | Antwork",
         "description": "Cuenta caracteres en tiempo real para X (Twitter), LinkedIn e Instagram. Divide posts largos en hilos automáticamente. Herramienta gratis, sin registro."
       },
       "hero": {
@@ -7025,8 +7025,8 @@
       "badge": "Con IA",
       "searches": "22.2K/mes",
       "meta": {
-        "title": "Generador Gratis de Captions para Instagram | Captions con IA y Hashtags",
-        "description": "Genera captions atractivos para Instagram con IA. Incluye hashtags y emojis. Perfecto para empresas, creadores e influencers. Regístrate para 3 captions gratis por día."
+        "title": "Generador de Captions para Instagram con IA | Antwork",
+        "description": "Genera captions para Instagram con IA. Incluye hashtags y emojis. Para empresas, creadores e influencers. 3 captions gratis por día."
       },
       "hero": {
         "title": "Generador de Captions para Instagram",
@@ -7167,8 +7167,8 @@
       "description": "Convierte texto a fuentes Unicode elegantes para bios y posts de Instagram. Más de 20 estilos de fuente disponibles.",
       "searches": "60.5K/mes",
       "meta": {
-        "title": "Generador Gratis de Fuentes para Instagram | Texto Elegante para Bios y Posts",
-        "description": "Genera fuentes Unicode elegantes para bios, posts e historias de Instagram. Más de 20 estilos de fuente. Copia y pega en cualquier lugar. Herramienta gratis, sin registro."
+        "title": "Generador de Fuentes para Instagram Gratis | Antwork",
+        "description": "Genera fuentes Unicode elegantes para bios, posts e historias de Instagram. Más de 20 estilos. Copia y pega en cualquier lugar. Gratis."
       },
       "hero": {
         "badge": "Herramienta Gratis",
@@ -7288,7 +7288,7 @@
       "description": "Referencia completa y redimensionador para todas las dimensiones de imágenes de plataformas. Incluye Instagram, LinkedIn, X, Facebook, TikTok.",
       "searches": "1.9K/mes",
       "meta": {
-        "title": "Tamaños de Imágenes para Redes Sociales 2026 | Guía Completa y Redimensionador | Antwork",
+        "title": "Tamaños de Imágenes para Redes Sociales 2026 | Antwork",
         "description": "Guía completa de tamaños de imágenes para redes sociales para 2026. Incluye Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Pinterest y Threads."
       },
       "hero": {

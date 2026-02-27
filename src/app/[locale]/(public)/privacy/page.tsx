@@ -20,8 +20,8 @@ export async function generateMetadata({
   const t = createTranslator(messages, 'privacy');
   
   const descriptions = {
-    en: 'Your privacy is our priority. Learn how Antwork protects your data, handles social media integrations, and ensures GDPR compliance. Understand your rights and how we use AI to generate personalized content.',
-    es: 'Tu privacidad es nuestra prioridad. Aprende cómo Antwork protege tus datos, gestiona integraciones de redes sociales y garantiza el cumplimiento del RGPD. Entiende tus derechos y cómo usamos IA para generar contenido personalizado.',
+    en: 'Learn how Antwork protects your data, handles social media integrations, and ensures GDPR compliance. Understand your rights and our AI data practices.',
+    es: 'Aprende cómo Antwork protege tus datos, gestiona integraciones de redes sociales y garantiza el cumplimiento del RGPD. Conoce tus derechos.',
   };
   
   return generatePageMetadata({

@@ -4911,7 +4911,7 @@
   "publicSocials": {
     "meta": {
       "title": "All Socials - Manage 8 Social Media Networks | Antwork",
-      "description": "Manage LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest, and Threads from one dashboard. AI-powered content scheduling for all major social platforms."
+      "description": "Manage LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest, and Threads from one dashboard. AI-powered scheduling for all platforms."
     },
     "hero": {
       "title": "Manage All Your Social Media in One Place",
@@ -5379,8 +5379,8 @@
     },
     "agencies": {
       "meta": {
-        "title": "Social Media Management Software for Agencies — Multi-Client Tool | Antwork",
-        "description": "The social media management tool for agencies that manages unlimited clients with individual brand voices. White label ready, AI content generation, team collaboration, and social media scheduling tool built for agencies that scale.",
+        "title": "Social Media Management for Agencies | Antwork",
+        "description": "Social media management tool for agencies. Manage unlimited clients with individual brand voices, AI content generation, and team collaboration.",
         "keywords": "social media management for agencies, social media management software for agencies, social media management tools for agencies, white label social media management, social media scheduling tool, best social media management tool for agencies, social media agency software, multi client social media tool, agency social media management"
       },
       "tagline": "Social Media Management Software Built for Agencies",
@@ -5452,8 +5452,8 @@
     },
     "communityManagers": {
       "meta": {
-        "title": "AI Social Media Post Generator & Community Management Tools | Antwork",
-        "description": "The AI social media post generator built for community managers. Create on-brand social media content, schedule posts across 8+ platforms, and manage community engagement — all from one tool. Free 7-day trial.",
+        "title": "AI Post Generator for Community Managers | Antwork",
+        "description": "AI social media post generator for community managers. Create on-brand content, schedule across 8+ platforms, and manage engagement.",
         "keywords": "community manager tools, ai social media post generator, social media content creation tools, community management software, social media scheduling tool, community management social media, social media management tool, best ai social media post generator, social media community management tools"
       },
       "tagline": "The AI Social Media Post Generator for Community Managers",
@@ -5525,8 +5525,8 @@
     },
     "startups": {
       "meta": {
-        "title": "Social Media Management for Startups — AI-Powered Content Marketing | Antwork",
-        "description": "Social media management for startups that scales with you. AI learns your brand voice, generates content marketing campaigns, and publishes across 8+ platforms. Save 15+ hours per week. Free 7-day trial.",
+        "title": "Social Media Management for Startups | Antwork",
+        "description": "Social media management for startups that scales with you. AI learns your brand voice and publishes across 8+ platforms. Free 7-day trial.",
         "keywords": "social media management for startups, social media marketing for startups, content marketing for startup, social media for startups, social media strategy for startups, startup social media management, social media management for small business, startup content marketing, ai social media for startups, startup brand voice"
       },
       "tagline": "Social Media Management Built for Startups",
@@ -5598,8 +5598,8 @@
     },
     "contentCreators": {
       "meta": {
-        "title": "Content Creator Tools for Social Media — AI Content Creation | Antwork",
-        "description": "Content creator tools that learn your brand voice and generate social media content across 8+ platforms. AI-powered content creation tools for social media — posts, campaigns, and scheduling in one place. Free 7-day trial.",
+        "title": "Content Creator Tools for Social Media | Antwork",
+        "description": "Content creator tools that learn your voice and generate social media content across 8+ platforms. Posts, campaigns, and scheduling in one place.",
         "keywords": "content creator tools, content creation tools for social media, social media content creator tools, best content creator tools, digital content creator tools, ai content creation for social media, best ai for social media content creation, free content creation tools for social media, best tools for social media content creation, ai content creator tools"
       },
       "tagline": "Content Creator Tools for Social Media",
@@ -5671,8 +5671,8 @@
     },
     "businesses": {
       "meta": {
-        "title": "Social Media Management for Small Business — AI Brand Voice Tool | Antwork",
-        "description": "Social media management for small business that learns your brand voice. AI creates content, manages your content calendar, and publishes across 8+ platforms. Brand management on social media made simple. Free 7-day trial.",
+        "title": "Social Media for Small Business | Antwork",
+        "description": "Social media management for small business. AI learns your brand voice, creates content, and publishes across 8+ platforms. Free 7-day trial.",
         "keywords": "social media management for small business, social media management tools for small business, social media tools for business, social media marketing tools for small business, brand management social media, social media management services for small business, best social media management tools for small business, social media management for business, social media tools for small business, brand management on social media"
       },
       "tagline": "Social Media Management for Small Business",
@@ -5869,8 +5869,8 @@
     },
     "brandDna": {
       "meta": {
-        "title": "AI Brand Kit Generator - Brand Voice, Style Guidelines & Identity | Antwork",
-        "description": "Generate your brand guidelines template automatically with AI. Extract brand voice, tone of voice, colors, and typography from your website in seconds. The AI-powered brand kit generator for consistent brand identity."
+        "title": "AI Brand Kit Generator | Antwork",
+        "description": "Generate your brand guidelines automatically with AI. Extract brand voice, colors, and typography from your website in seconds."
       },
       "hero": {
         "title": "AI Brand Kit Generator",
@@ -6010,8 +6010,8 @@
     },
     "aiContent": {
       "meta": {
-        "title": "AI Social Media Post Generator - Create Content for Every Platform | Antwork",
-        "description": "Free AI social media post generator for Instagram, Facebook, LinkedIn, X, TikTok and more. The best social media content creation tool that generates on-brand posts in minutes."
+        "title": "AI Social Media Post Generator | Antwork",
+        "description": "Free AI social media post generator for Instagram, Facebook, LinkedIn, X, TikTok and more. Generate on-brand posts in minutes."
       },
       "hero": {
         "title": "AI Social Media Post Generator",
@@ -6151,8 +6151,8 @@
     },
     "scheduling": {
       "meta": {
-        "title": "Social Media Scheduler - Content Calendar & Scheduling Tool | Antwork",
-        "description": "Free social media scheduling tool to schedule posts across Instagram, LinkedIn, X, Facebook, TikTok, YouTube, and more. Built-in content calendar, best time to post suggestions, and social media automation for every platform."
+        "title": "Social Media Scheduler & Calendar | Antwork",
+        "description": "Free social media scheduling tool for Instagram, LinkedIn, X, Facebook, TikTok, YouTube, and more. Built-in content calendar and automation."
       },
       "hero": {
         "title": "Social Media Scheduler & Content Calendar",
@@ -6292,8 +6292,8 @@
     },
     "campaigns": {
       "meta": {
-        "title": "AI Social Media Campaign Planner - Auto-Generate & Schedule Campaigns | Antwork",
-        "description": "AI social media campaign planner that auto-generates your content calendar and schedules bulk posts across all platforms. The best social media marketing automation tool for batch content creation and campaign management."
+        "title": "AI Social Media Campaign Planner | Antwork",
+        "description": "AI campaign planner that auto-generates your content calendar and schedules bulk posts across all platforms. Batch content creation made easy."
       },
       "hero": {
         "title": "AI Social Media Campaign Planner",
@@ -6552,7 +6552,7 @@
     },
     "aiAgent": {
       "meta": {
-        "title": "AI Agent for Social Media - Chat-Based Brand Assistant | Antwork",
+        "title": "AI Agent for Social Media | Antwork",
         "description": "Chat with an AI agent that knows your brand. Create content, analyze posts, search the web, generate images, and plan strategy — all in natural language."
       },
       "hero": {
@@ -6723,7 +6723,7 @@
   "tools": {
     "meta": {
       "title": "Free Social Media Tools | Antwork",
-      "description": "Free tools for social media managers: engagement calculator, caption generator, character counter, font generator, and image size guide. Sign up for AI-powered tools."
+      "description": "Free tools for social media managers: engagement calculator, caption generator, character counter, font generator, and image size guide."
     },
     "index": {
       "hero": {
@@ -6767,7 +6767,7 @@
       "badge": "Most Popular",
       "searches": "18.1K/mo",
       "meta": {
-        "title": "Free Engagement Rate Calculator | Instagram, TikTok, LinkedIn, X | Antwork",
+        "title": "Free Engagement Rate Calculator | Antwork",
         "description": "Calculate your social media engagement rate in seconds. Compare against industry benchmarks. Free tool for Instagram, TikTok, LinkedIn, and X (Twitter)."
       },
       "hero": {
@@ -7008,8 +7008,8 @@
       "badge": "AI-Powered",
       "searches": "22.2K/mo",
       "meta": {
-        "title": "Free Instagram Caption Generator | AI-Powered Captions with Hashtags",
-        "description": "Generate engaging Instagram captions with AI. Includes hashtags and emojis. Perfect for businesses, creators, and influencers. Sign up for 3 free captions per day."
+        "title": "Free Instagram Caption Generator | Antwork",
+        "description": "Generate engaging Instagram captions with AI. Includes hashtags and emojis. Perfect for businesses, creators, and influencers."
       },
       "hero": {
         "title": "Instagram Caption Generator",
@@ -7150,7 +7150,7 @@
       "description": "Convert text to fancy Unicode fonts for Instagram bios and posts. 20+ font styles available.",
       "searches": "60.5K/mo",
       "meta": {
-        "title": "Free Instagram Font Generator | Fancy Text Fonts for Bios & Posts",
+        "title": "Free Instagram Font Generator | Antwork",
         "description": "Generate fancy Unicode fonts for Instagram bios, posts, and stories. 20+ font styles. Copy and paste anywhere. Free tool, no signup required."
       },
       "hero": {
@@ -7271,7 +7271,7 @@
       "description": "Complete reference and resizer for all platform image dimensions. Includes Instagram, LinkedIn, X, Facebook, TikTok.",
       "searches": "1.9K/mo",
       "meta": {
-        "title": "Social Media Image Sizes 2026 | Complete Guide & Resizer | Antwork",
+        "title": "Social Media Image Sizes 2026 | Antwork",
         "description": "Complete guide to social media image sizes for 2026. Includes Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Pinterest, and Threads."
       },
       "hero": {

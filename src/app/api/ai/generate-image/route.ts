@@ -475,12 +475,16 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
 
   } catch (error) {
     console.error('Error generating image:', error);
+    const errorMsg = error instanceof Error ? error.message.toLowerCase() : '';
+    const isRateLimited = errorMsg.includes('429') || errorMsg.includes('resource exhausted') || errorMsg.includes('rate limit') || errorMsg.includes('quota') || errorMsg.includes('too many requests');
+
     return NextResponse.json(
-      { 
-        error: 'Failed to generate image',
-        details: error instanceof Error ? error.message : 'Unknown error'
+      {
+        error: isRateLimited
+          ? 'The image generation service is temporarily busy. Please try again in a moment.'
+          : 'Failed to generate image. Please try again with a different description.',
       },
-      { status: 500 }
+      { status: isRateLimited ? 429 : 500 }
     );
   }
 }
