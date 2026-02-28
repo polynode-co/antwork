@@ -303,7 +303,36 @@
     },
     "agentFlow": {
       "title": "Cómo Antwork Aprende y Crea",
-      "subtitle": "Antwork aprende tu marca desde tu web, cuentas sociales conectadas y datos de rendimiento de tus posts para crear contenido alineado que genera engagement."
+      "subtitle": "Antwork aprende tu marca desde tu web, cuentas sociales conectadas y datos de rendimiento de tus posts para crear contenido alineado que genera engagement.",
+      "dataSources": "Fuentes de Datos",
+      "sources": {
+        "website": {
+          "title": "Web",
+          "desc": "Voz e identidad de marca"
+        },
+        "socials": {
+          "title": "Redes",
+          "desc": "Patrones de tono y estilo"
+        },
+        "performance": {
+          "title": "Analíticas",
+          "desc": "Lo que mejor funciona"
+        }
+      },
+      "centerLabel": "Motor de Marca IA",
+      "results": "Resultados",
+      "outputs": {
+        "onBrand": {
+          "title": "Contenido de Marca"
+        },
+        "targeted": {
+          "title": "Multiplataforma"
+        },
+        "learning": {
+          "title": "Mejora Continua"
+        }
+      },
+      "tagline": "Tu marca, amplificada por IA"
     },
     "brandDnaDemo": {
       "badge": "Extracción de Marca",
@@ -1122,6 +1151,25 @@
           "aiChatAssistant": "Chat impulsado por IA con búsqueda de marca (usando los datos de tu sitio web) y capacidades de búsqueda web para refinamiento y creación de contenido.",
           "aiImageGeneration": "Genera imágenes usando IA para complementar tus publicaciones en redes sociales.",
           "contentVariety": "Mecanismos avanzados de variedad de contenido que incluyen 8 ángulos de contenido y 8 estilos de gancho para garantizar publicaciones únicas y atractivas."
+        }
+      }
+    },
+    "brandedVisuals": {
+      "title": "Crea Impactantes",
+      "titleHighlight": "Visuales de Marca",
+      "subtitle": "Genera imágenes y gráficos alineados con tu marca que reflejen tu identidad en todas tus plataformas sociales.",
+      "cards": {
+        "minimalist": {
+          "label": "Minimalista",
+          "brand": "Limpio y Elegante"
+        },
+        "bold": {
+          "label": "Llamativo",
+          "brand": "Impactante y Vibrante"
+        },
+        "playful": {
+          "label": "Divertido",
+          "brand": "Creativo y Original"
         }
       }
     }

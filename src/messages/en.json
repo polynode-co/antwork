@@ -303,7 +303,36 @@
     },
     "agentFlow": {
       "title": "How Antwork Learns & Creates",
-      "subtitle": "Antwork learns your brand from your website, connected social accounts, and post performance data to craft on-brand content that drives engagement."
+      "subtitle": "Antwork learns your brand from your website, connected social accounts, and post performance data to craft on-brand content that drives engagement.",
+      "dataSources": "Data Sources",
+      "sources": {
+        "website": {
+          "title": "Website",
+          "desc": "Brand voice & identity"
+        },
+        "socials": {
+          "title": "Socials",
+          "desc": "Tone & style patterns"
+        },
+        "performance": {
+          "title": "Analytics",
+          "desc": "What works best"
+        }
+      },
+      "centerLabel": "AI Brand Engine",
+      "results": "Results",
+      "outputs": {
+        "onBrand": {
+          "title": "On-Brand Content"
+        },
+        "targeted": {
+          "title": "Multi-Platform"
+        },
+        "learning": {
+          "title": "Always Improving"
+        }
+      },
+      "tagline": "Your brand, amplified by AI"
     },
     "brandDnaDemo": {
       "badge": "Brand Extraction",
@@ -1127,6 +1156,25 @@
           "aiChatAssistant": "AI-powered chat with brand search (using your website data) and web search capabilities for content refinement and creation.",
           "aiImageGeneration": "Generate images using AI to complement your social media posts.",
           "contentVariety": "Advanced content variety mechanisms including 8 content angles and 8 hook styles to ensure unique and engaging posts."
+        }
+      }
+    },
+    "brandedVisuals": {
+      "title": "Create Stunning",
+      "titleHighlight": "Branded Visuals",
+      "subtitle": "Generate on-brand images and graphics that match your brand identity across all your social platforms.",
+      "cards": {
+        "minimalist": {
+          "label": "Minimalist",
+          "brand": "Clean & Elegant"
+        },
+        "bold": {
+          "label": "Bold",
+          "brand": "Eye-Catching & Vibrant"
+        },
+        "playful": {
+          "label": "Playful",
+          "brand": "Fun & Creative"
         }
       }
     }
