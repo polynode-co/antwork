@@ -288,7 +288,7 @@
   },
   "landing": {
     "hero": {
-      "title": "AI Social Media Management for",
+      "title": "Your Social Media Agent for",
       "titleAudiences": [
         "Community Managers",
         "Content Creators",
@@ -296,16 +296,35 @@
         "Businesses",
         "Startups"
       ],
-      "subtitle": "AI social media post generator that learns your brand voice from your website. Automated content creation for 8+ platforms.",
+      "subtitle": "Antwork learns your brand voice, drafts on-brand content, and helps you manage your social media across 8+ platforms.",
       "platforms": "Publish to all major platforms",
       "watchDemo": "Watch 60-Second Demo",
       "poweredBy": "Built with Google Gemini"
     },
+    "agentFlow": {
+      "title": "How Antwork Learns & Creates",
+      "subtitle": "Antwork learns your brand from your website, connected social accounts, and post performance data to craft on-brand content that drives engagement."
+    },
     "brandDnaDemo": {
       "badge": "Brand Extraction",
-      "title": "Enter Your URL, Get Your Brand Voice",
-      "subtitle": "Our AI content creation tool extracts your brand colors, writing style, and target audience from your website in 30 seconds.",
-      "tryYourWebsite": "Try with your website",
+      "title": "Multiple Signals, One Brand Voice",
+      "subtitle": "Our AI analyzes your website, social profiles, and performance data to build a complete brand voice profile.",
+      "signalsTitle": "Data Signals",
+      "signals": {
+        "website": {
+          "title": "Website",
+          "description": "Extract brand colors, voice, and identity from your site"
+        },
+        "socials": {
+          "title": "Social Profiles",
+          "description": "Analyze your posting style, tone, and engagement patterns"
+        },
+        "performance": {
+          "title": "Performance Data",
+          "description": "Learn from what works and optimize future content"
+        }
+      },
+      "signalsConverge": "All signals feed into your brand voice",
       "demoSteps": {
         "colors": "Extracting brand colors...",
         "voice": "Analyzing brand voice...",
@@ -346,15 +365,21 @@
     "howItWorks": {
       "badge": "How It Works",
       "title": "Social Media Automation Tool in 6 Steps",
-      "subtitle": "From your website URL to automated social media posting in minutes.",
+      "subtitle": "From signup to automated social media posting in minutes.",
+      "step1Visual": {
+        "createAccount": "Create Account",
+        "freeSignup": "Free 7-day trial",
+        "website": "Website",
+        "socials": "Socials"
+      },
       "steps": {
         "step1": {
-          "title": "Enter Your Website URL",
-          "description": "Paste your website URL. No forms or setup required."
+          "title": "Sign Up & Connect",
+          "description": "Create your account and optionally add your website URL or connect your social accounts."
         },
         "step2": {
-          "title": "AI Extracts Your Brand",
-          "description": "AI analyzes your site and extracts brand colors, voice, tone, and target audience in 30 seconds."
+          "title": "AI Learns Your Brand",
+          "description": "AI analyzes your website, social profiles, and posting history to extract your brand voice, colors, and audience."
         },
         "step3": {
           "title": "Connect Your Socials",
@@ -683,11 +708,10 @@
       ]
     },
     "websiteInputCta": {
-      "button": "Extract Brand DNA",
-      "placeholder": "website.com",
+      "button": "Get Started Free",
       "noSignup": "7-day free trial",
-      "takesSeconds": "Takes ~30 seconds",
-      "noCreditCard": "Cancel anytime"
+      "noCreditCard": "Set up in minutes",
+      "cancelAnytime": "Cancel anytime"
     },
     "comparison": {
       "badge": "Comparison",
@@ -787,8 +811,8 @@
       "role": "Founder",
       "story": {
         "paragraph1": "I've spent years building systems for big companies and startups. The kind that need to scale, be reliable, and actually work. Along the way, I worked with a lot of founders and marketing teams.",
-        "paragraph2": "I kept seeing the same problem everywhere: teams using generic AI tools for social media content that all sounds the same. The output doesn't match their brand voice. It doesn't feel authentic.",
-        "paragraph3": "So I built Antwork — an AI social media post generator that learns your brand voice from your website and creates content that matches how you actually communicate. The goal was simple: make social media marketing automation accessible to everyone."
+        "paragraph2": "I kept seeing the same problem everywhere: teams juggling disconnected tools, copy-pasting between platforms, and getting generic AI output that sounds nothing like their brand. No tool was truly learning from them.",
+        "paragraph3": "So I built Antwork, an AI social media agent that learns your brand voice from your website, your connected social accounts, and your performance data. It doesn't just generate posts. It understands your brand and helps you manage your entire social media presence across 8+ platforms."
       }
     },
     "aiContentDemo": {
@@ -833,10 +857,10 @@
       }
     },
     "agent": {
-      "badge": "AI Agent",
+      "badge": "Meet Antwork",
       "title": "Your Brand's",
-      "titleHighlight": "AI Assistant",
-      "subtitle": "Chat with an agent that knows your brand inside out. Ask for anything in plain language — it handles the rest.",
+      "titleHighlight": "AI Agent",
+      "subtitle": "Chat with Antwork. It knows your brand inside out. Ask for anything in plain language, it handles the rest.",
       "capabilities": {
         "contentCreation": {
           "title": "\"Write a LinkedIn post about our new feature\"",
@@ -866,86 +890,50 @@
     },
     "allFeatures": {
       "badge": "Features",
-      "title": "All the AI tools for social media",
-      "titleHighlight": "you need.",
+      "title": "Everything your social media",
+      "titleHighlight": "needs.",
       "titleSuffix": "",
-      "subtitle": "AI content creation, social media scheduling, and automated publishing across 8+ platforms.",
+      "subtitle": "One agent. All platforms. From brand learning to publishing.",
       "cta": {
         "note": "New features are being added regularly based on user feedback.",
         "button": "Start Free Trial"
       },
       "features": {
-        "brandDnaExtraction": {
-          "title": "Brand DNA Extraction",
-          "description": "Automatically extract your brand voice, colors, and identity from your website in seconds."
+        "brandLearning": {
+          "title": "Brand Voice Learning",
+          "description": "Antwork learns your brand from your website, social accounts, and performance data. Not a one-time setup, it keeps learning."
         },
-        "aiContentGeneration": {
-          "title": "AI Content Generator",
-          "description": "AI content generator that creates authentic, on-brand posts that sound like you, not generic AI."
+        "agentChat": {
+          "title": "Chat with Antwork",
+          "description": "Ask anything in plain language. Draft posts, analyze performance, research trends, or plan your content strategy."
         },
-        "aiAgent": {
-          "title": "AI Agent",
-          "description": "Chat with an agent that knows your brand. Create content, analyze posts, and plan strategy in natural language."
+        "contentCreation": {
+          "title": "On-Brand Content",
+          "description": "Every post sounds like you, not generic AI. Antwork writes in your voice with your tone, style, and terminology."
         },
-        "intelligentScheduling": {
-          "title": "Social Media Scheduling",
-          "description": "Social media scheduling that posts at optimal times across 8+ platforms automatically."
+        "crossPlatform": {
+          "title": "8+ Platforms",
+          "description": "LinkedIn, X, Facebook, Instagram, YouTube, TikTok, Pinterest, and Threads. One post, adapted per platform."
         },
-        "aiChatAssistant": {
-          "title": "AI Chat Assistant",
-          "description": "Refine content with conversational AI that understands your brand and goals."
+        "scheduling": {
+          "title": "Smart Scheduling",
+          "description": "Schedule and publish across all platforms. Antwork suggests optimal times based on your audience."
         },
-        "smartHashtagGeneration": {
-          "title": "Smart Hashtag Generation",
-          "description": "Generate relevant, trending hashtags for each platform and post automatically."
+        "imageGeneration": {
+          "title": "AI Image Generation",
+          "description": "Generate on-brand visuals directly in the conversation. No need to switch to a separate design tool."
         },
-        "multiMediaPosts": {
-          "title": "Multi-Media Posts",
-          "description": "Create and schedule posts with multiple images or videos (carousels supported on Instagram)."
+        "webResearch": {
+          "title": "Web Research",
+          "description": "Antwork searches the web for trending topics, competitor insights, and industry news to inform your content."
         },
-        "mediaLibrary": {
-          "title": "Media Library",
-          "description": "Centralized media storage for organizing and managing your images and videos."
+        "teamWorkspaces": {
+          "title": "Teams & Workspaces",
+          "description": "Manage multiple brands with separate workspaces. Invite team members with role-based permissions."
         },
-        "postApprovalWorkflow": {
-          "title": "Post Approval Workflow",
-          "description": "Built-in review and approval system for team collaboration and client sign-off."
-        },
-        "teamCollaboration": {
-          "title": "Team Collaboration",
-          "description": "Invite team members with role-based permissions and workspace access controls."
-        },
-        "multiWorkspaceManagement": {
-          "title": "Multi-Workspace Management",
-          "description": "Manage unlimited brands or clients with separate workspaces and brand identities."
-        },
-        "platformSupport": {
-          "title": "8+ Platform Support",
-          "description": "LinkedIn, X (Twitter), Facebook, Instagram, YouTube, TikTok, Pinterest, and Threads."
-        },
-        "crossPlatformPublishing": {
-          "title": "Cross-Platform Publishing",
-          "description": "Automated social media posting to multiple platforms simultaneously with platform-specific optimizations."
-        },
-        "ragPoweredAi": {
-          "title": "RAG-Powered AI",
-          "description": "AI social media content generator using your website and brand knowledge base for accurate, on-brand posts."
-        },
-        "platformSpecificOptimization": {
-          "title": "Platform-Specific Optimization",
-          "description": "AI adapts content for each platform's character limits, best practices, and audience."
-        },
-        "contentCalendarView": {
-          "title": "Social Media Calendar",
-          "description": "Social media calendar to visualize your entire content strategy across all platforms."
-        },
-        "postManagement": {
-          "title": "Post Management",
-          "description": "Access all published, scheduled, and draft posts with powerful search and filters."
-        },
-        "enterpriseSecurity": {
-          "title": "Enterprise Security",
-          "description": "Built on Google Cloud with Firebase Auth, encryption, and compliance-ready infrastructure."
+        "analytics": {
+          "title": "Performance Analytics",
+          "description": "Track what works across all platforms. Antwork learns from your results to improve future content."
         }
       }
     },

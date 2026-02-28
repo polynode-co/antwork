@@ -9,12 +9,12 @@ import { organizationStructuredData, softwareApplicationStructuredData, faqStruc
 import FounderSection from '@/components/landing/founder-section';
 import WebsiteInputCta from '@/components/landing/website-input-cta';
 import { FAQAccordion } from '@/components/landing/faq-accordion';
-import BrandDnaDemo from '@/components/landing/brand-dna-demo';
-import HowItWorksSection from '@/components/landing/how-it-works-section';
 import CrossPostingSection from '@/components/landing/cross-posting-section';
 import AgentSection from '@/components/landing/agent-section';
 import AllFeaturesGrid from '@/components/landing/all-features-grid';
+import AgentFlowSection from '@/components/landing/agent-flow-section';
 import { RotatingText } from '@/components/ui/rotating-text';
+import { AntHead } from '@/components/ui/ant-head';
 import dynamicImport from 'next/dynamic';
 
 // Only lazy load the pricing section (furthest below fold)
@@ -102,6 +102,13 @@ export default async function LandingPage({
                 <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-12 transform -rotate-25 brightness-0 invert" loading="lazy" />
               </div>
               
+              {/* Agent identity — AntHead */}
+              <div className="flex justify-center mb-2 md:mb-4 relative z-10 animate-fadeIn">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-palette-orange/15 rounded-full blur-2xl scale-150" />
+                  <AntHead size="xl" animate className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 text-palette-orange relative z-10" />
+                </div>
+              </div>
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-palette-cream leading-tight animate-fadeIn relative z-10 px-4 max-w-4xl mx-auto">
                 {t('hero.title')}
                 <RotatingText words={heroAudiences} className="text-palette-orange" />
@@ -182,17 +189,14 @@ export default async function LandingPage({
         </Hero>
       </div>
 
-      {/* How It Works Section */}
-      <HowItWorksSection />
+      {/* AI Agent Flow Diagram */}
+      <AgentFlowSection />
 
       {/* Cross-Posting Section */}
       <CrossPostingSection />
 
       {/* AI Agent Section */}
       <AgentSection />
-
-      {/* Brand DNA Demo Section */}
-      <BrandDnaDemo />
 
       {/* All Features Grid */}
       <AllFeaturesGrid />

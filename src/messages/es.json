@@ -288,7 +288,7 @@
   },
   "landing": {
     "hero": {
-      "title": "Gestión de Redes Sociales con IA para",
+      "title": "Tu Agente de Redes Sociales para",
       "titleAudiences": [
         "Community Managers",
         "Creadores Contenido",
@@ -296,16 +296,35 @@
         "Empresas",
         "Startups"
       ],
-      "subtitle": "Crea contenido para redes sociales con IA que aprende tu identidad de marca. Calendario de contenido y publicación automática en 8+ plataformas.",
+      "subtitle": "Antwork aprende tu voz de marca, redacta contenido alineado y te ayuda a gestionar tus redes sociales en 8+ plataformas.",
       "platforms": "Publica en todas las plataformas principales",
       "watchDemo": "Ver Demo de 60 Segundos",
       "poweredBy": "Construido con Google Gemini"
     },
+    "agentFlow": {
+      "title": "Cómo Antwork Aprende y Crea",
+      "subtitle": "Antwork aprende tu marca desde tu web, cuentas sociales conectadas y datos de rendimiento de tus posts para crear contenido alineado que genera engagement."
+    },
     "brandDnaDemo": {
       "badge": "Extracción de Marca",
-      "title": "Extracción de Identidad de Marca con IA",
-      "subtitle": "La IA extrae tu identidad de marca — colores, estilo de escritura y audiencia objetivo — desde tu sitio web en 30 segundos.",
-      "tryYourWebsite": "Prueba con tu sitio web",
+      "title": "Múltiples Señales, Una Voz de Marca",
+      "subtitle": "Nuestra IA analiza tu sitio web, perfiles sociales y datos de rendimiento para construir un perfil completo de voz de marca.",
+      "signalsTitle": "Señales de Datos",
+      "signals": {
+        "website": {
+          "title": "Sitio Web",
+          "description": "Extrae colores de marca, voz e identidad de tu sitio"
+        },
+        "socials": {
+          "title": "Perfiles Sociales",
+          "description": "Analiza tu estilo de publicación, tono y patrones de engagement"
+        },
+        "performance": {
+          "title": "Datos de Rendimiento",
+          "description": "Aprende de lo que funciona y optimiza contenido futuro"
+        }
+      },
+      "signalsConverge": "Todas las señales alimentan tu voz de marca",
       "demoSteps": {
         "colors": "Extrayendo colores de marca...",
         "voice": "Analizando la voz de marca...",
@@ -345,16 +364,22 @@
     },
     "howItWorks": {
       "badge": "Cómo Funciona",
-      "title": "De Tu Sitio Web a Contenido para Redes Sociales en 6 Pasos",
-      "subtitle": "Automatiza tu estrategia de redes sociales. De la URL de tu web a posts programados en minutos.",
+      "title": "Automatización de Redes Sociales en 6 Pasos",
+      "subtitle": "Del registro a la publicación automatizada en redes sociales en minutos.",
+      "step1Visual": {
+        "createAccount": "Crear Cuenta",
+        "freeSignup": "Prueba gratis de 7 días",
+        "website": "Sitio Web",
+        "socials": "Redes"
+      },
       "steps": {
         "step1": {
-          "title": "Ingresa la URL de Tu Sitio Web",
-          "description": "Pega la URL de tu sitio web. Sin formularios ni configuración."
+          "title": "Regístrate y Conecta",
+          "description": "Crea tu cuenta y opcionalmente añade la URL de tu web o conecta tus cuentas sociales."
         },
         "step2": {
-          "title": "La IA Extrae Tu Marca",
-          "description": "La IA analiza tu web y extrae colores de marca, voz, tono y audiencia objetivo en 30 segundos."
+          "title": "La IA Aprende Tu Marca",
+          "description": "La IA analiza tu sitio web, perfiles sociales e historial de publicaciones para extraer tu voz de marca, colores y audiencia."
         },
         "step3": {
           "title": "Conecta Tus Redes Sociales",
@@ -645,11 +670,10 @@
       ]
     },
     "websiteInputCta": {
-      "button": "Extraer Identidad de Marca",
-      "placeholder": "tu-sitio.com",
+      "button": "Empieza Gratis",
       "noSignup": "Prueba gratis de 7 días",
-      "takesSeconds": "Tarda ~30 segundos",
-      "noCreditCard": "Cancela cuando quieras"
+      "noCreditCard": "Configúralo en minutos",
+      "cancelAnytime": "Cancela cuando quieras"
     },
     "comparison": {
       "badge": "Comparación",
@@ -749,8 +773,8 @@
       "role": "Fundador",
       "story": {
         "paragraph1": "He pasado años construyendo sistemas para grandes empresas y startups. Del tipo que necesitan escalar, ser confiables y funcionar de verdad. En el camino, trabajé con muchos fundadores y equipos de marketing.",
-        "paragraph2": "Seguía viendo el mismo problema en todas partes: equipos usando herramientas genéricas de IA para contenido de redes sociales que suena igual. El resultado no coincide con la voz de su marca. No se siente auténtico.",
-        "paragraph3": "Así que construí Antwork. Aprende la voz de tu marca desde tu sitio web y genera contenido que coincide con cómo realmente comunicas. El objetivo era simple: hacer que el contenido de marca para redes sociales sea fácil de producir a escala."
+        "paragraph2": "Seguía viendo el mismo problema en todas partes: equipos haciendo malabares con herramientas desconectadas, copiando y pegando entre plataformas, y obteniendo contenido genérico de IA que no suena nada a su marca. Ninguna herramienta realmente aprendía de ellos.",
+        "paragraph3": "Así que construí Antwork, un agente IA que aprende tu voz de marca desde tu web, tus cuentas sociales conectadas y tus datos de rendimiento. No solo genera posts. Entiende tu marca y te ayuda a gestionar toda tu presencia en redes sociales en 8+ plataformas."
       }
     },
     "socialProof": {
@@ -828,10 +852,10 @@
       }
     },
     "agent": {
-      "badge": "Agente IA",
-      "title": "El Asistente IA",
+      "badge": "Conoce a Antwork",
+      "title": "El Agente IA",
       "titleHighlight": "de Tu Marca",
-      "subtitle": "Chatea con un agente que conoce tu marca a fondo. Pide lo que necesites en lenguaje natural — él se encarga del resto.",
+      "subtitle": "Chatea con Antwork. Conoce tu marca a fondo. Pide lo que necesites en lenguaje natural, se encarga del resto.",
       "capabilities": {
         "contentCreation": {
           "title": "\"Escribe un post de LinkedIn sobre nuestra nueva función\"",
@@ -861,86 +885,50 @@
     },
     "allFeatures": {
       "badge": "Características",
-      "title": "Todas las herramientas de gestión de redes sociales",
-      "titleHighlight": "que necesitas.",
+      "title": "Todo lo que tus redes sociales",
+      "titleHighlight": "necesitan.",
       "titleSuffix": "",
-      "subtitle": "Crea, programa y publica contenido para redes sociales con tu identidad de marca en todas las plataformas.",
+      "subtitle": "Un agente. Todas las plataformas. Desde aprender tu marca hasta publicar.",
       "cta": {
         "note": "Nuevas funciones se agregan regularmente según los comentarios de los usuarios.",
         "button": "Comenzar Prueba Gratuita"
       },
       "features": {
-        "brandDnaExtraction": {
-          "title": "Extracción de ADN de Marca",
-          "description": "Extrae automáticamente la voz de tu marca, colores e identidad de tu sitio web en segundos."
+        "brandLearning": {
+          "title": "Aprende Tu Voz de Marca",
+          "description": "Antwork aprende tu marca desde tu web, cuentas sociales y datos de rendimiento. No es una configuración única, sigue aprendiendo."
         },
-        "aiContentGeneration": {
-          "title": "Generación de Contenido con IA",
-          "description": "Crea contenido auténtico y acorde a tu marca que suena como tú, no como una IA genérica."
+        "agentChat": {
+          "title": "Chatea con Antwork",
+          "description": "Pide lo que necesites en lenguaje natural. Redacta posts, analiza rendimiento, investiga tendencias o planifica tu estrategia."
         },
-        "aiAgent": {
-          "title": "Agente IA",
-          "description": "Chatea con un agente que conoce tu marca. Crea contenido, analiza posts y planifica estrategia en lenguaje natural."
+        "contentCreation": {
+          "title": "Contenido On-Brand",
+          "description": "Cada post suena como tú, no como IA genérica. Antwork escribe con tu voz, tono, estilo y terminología."
         },
-        "intelligentScheduling": {
+        "crossPlatform": {
+          "title": "8+ Plataformas",
+          "description": "LinkedIn, X, Facebook, Instagram, YouTube, TikTok, Pinterest y Threads. Un post, adaptado por plataforma."
+        },
+        "scheduling": {
           "title": "Programación Inteligente",
-          "description": "Programa publicaciones en los momentos óptimos en 8+ plataformas con Programación Inteligente."
+          "description": "Programa y publica en todas las plataformas. Antwork sugiere horarios óptimos según tu audiencia."
         },
-        "aiChatAssistant": {
-          "title": "Asistente de Chat con IA",
-          "description": "Refina contenido con IA conversacional que entiende tu marca y objetivos."
+        "imageGeneration": {
+          "title": "Generación de Imágenes IA",
+          "description": "Genera imágenes alineadas con tu marca directamente en la conversación. Sin cambiar de herramienta."
         },
-        "smartHashtagGeneration": {
-          "title": "Generación Inteligente de Hashtags",
-          "description": "Genera hashtags relevantes y tendencias para cada plataforma y publicación automáticamente."
+        "webResearch": {
+          "title": "Investigación Web",
+          "description": "Antwork busca en la web temas tendencia, análisis de competidores y noticias de tu industria para informar tu contenido."
         },
-        "multiMediaPosts": {
-          "title": "Publicaciones Multi-Media",
-          "description": "Crea y programa publicaciones con múltiples imágenes o videos (carruseles compatibles en Instagram)."
+        "teamWorkspaces": {
+          "title": "Equipos y Workspaces",
+          "description": "Gestiona múltiples marcas con workspaces separados. Invita miembros del equipo con permisos por rol."
         },
-        "mediaLibrary": {
-          "title": "Biblioteca de Medios",
-          "description": "Almacenamiento centralizado de medios para organizar y gestionar tus imágenes y videos."
-        },
-        "postApprovalWorkflow": {
-          "title": "Flujo de Aprobación de Publicaciones",
-          "description": "Sistema integrado de revisión y aprobación para colaboración en equipo y autorización del cliente."
-        },
-        "teamCollaboration": {
-          "title": "Colaboración en Equipo",
-          "description": "Invita miembros del equipo con permisos basados en roles y controles de acceso al espacio de trabajo."
-        },
-        "multiWorkspaceManagement": {
-          "title": "Gestión Multi-Espacio de Trabajo",
-          "description": "Gestiona marcas o clientes ilimitados con espacios de trabajo separados e identidades de marca."
-        },
-        "platformSupport": {
-          "title": "Soporte para 8+ Plataformas",
-          "description": "LinkedIn, X (Twitter), Facebook, Instagram, YouTube, TikTok, Pinterest y Threads."
-        },
-        "crossPlatformPublishing": {
-          "title": "Publicación Multi-Plataforma",
-          "description": "Publica el mismo contenido en múltiples plataformas simultáneamente con optimizaciones específicas por plataforma."
-        },
-        "ragPoweredAi": {
-          "title": "IA con RAG",
-          "description": "Generación de contenido con IA usando tu sitio web y base de conocimientos de marca para contenido preciso y acorde a tu marca."
-        },
-        "platformSpecificOptimization": {
-          "title": "Optimización Específica por Plataforma",
-          "description": "La IA adapta el contenido para los límites de caracteres, mejores prácticas y audiencia de cada plataforma."
-        },
-        "contentCalendarView": {
-          "title": "Calendario de Contenido para Redes Sociales",
-          "description": "Visualiza toda tu estrategia de redes sociales y calendario de contenido en todas las plataformas."
-        },
-        "postManagement": {
-          "title": "Gestión de Publicaciones",
-          "description": "Accede a todas las publicaciones publicadas, programadas y borradores con búsqueda y filtros potentes."
-        },
-        "enterpriseSecurity": {
-          "title": "Seguridad Empresarial",
-          "description": "Construido en Google Cloud con Firebase Auth, cifrado e infraestructura lista para cumplimiento."
+        "analytics": {
+          "title": "Analítica de Rendimiento",
+          "description": "Mide qué funciona en todas las plataformas. Antwork aprende de tus resultados para mejorar contenido futuro."
         }
       }
     },

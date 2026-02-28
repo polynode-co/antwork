@@ -1,17 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { useTranslations } from 'next-intl';
-import { useRouter } from '@/i18n/routing';
-import { useAuth } from '@/components/auth/auth-context';
 import Image from "next/image";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Sparkles, Palette, Users, Target, ArrowRight } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import WebsiteInputField from "./website-input-field";
+import { Sparkles, Palette, Users, Target, ArrowRight, Globe, BarChart3, Share2 } from "lucide-react";
+import { motion } from "framer-motion";
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -19,34 +15,30 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 
 export default function BrandDnaDemo() {
   const t = useTranslations('landing.brandDnaDemo');
-  const router = useRouter();
-  const { user } = useAuth();
-  const [websiteUrl, setWebsiteUrl] = useState('');
-  const [isExtracting] = useState(false);
-  const [progress] = useState(0);
 
-  const handleWebsiteSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Use demo data if no website entered
-    const urlToUse = websiteUrl.trim() || 'antwork.io';
-    
-    // Normalize the URL
-    const normalizedUrl = urlToUse.startsWith('http') 
-      ? urlToUse.replace(/^https?:\/\//, '')
-      : urlToUse;
-    
-    // Store website URL in localStorage so it persists across login/signup
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('antwork_pending_website', normalizedUrl);
-    }
-    
-    if (user) {
-      router.push(`/onboarding?website=${encodeURIComponent(normalizedUrl)}`);
-    } else {
-      router.push(`/login?redirect=/onboarding&website=${encodeURIComponent(normalizedUrl)}`);
-    }
-  };
+  const signals = [
+    {
+      icon: Globe,
+      color: "#4A9EFF",
+      title: t('signals.website.title'),
+      description: t('signals.website.description'),
+      delay: 0.2,
+    },
+    {
+      icon: Share2,
+      color: "#9333EA",
+      title: t('signals.socials.title'),
+      description: t('signals.socials.description'),
+      delay: 0.4,
+    },
+    {
+      icon: BarChart3,
+      color: "#10B981",
+      title: t('signals.performance.title'),
+      description: t('signals.performance.description'),
+      delay: 0.6,
+    },
+  ];
 
   // Sample extracted data for demo
   const extractedData = {
@@ -73,13 +65,6 @@ export default function BrandDnaDemo() {
     ]
   };
 
-  const demoSteps = [
-    { icon: Palette, text: t('demoSteps.colors'), delay: 0.6 },
-    { icon: Target, text: t('demoSteps.voice'), delay: 0.9 },
-    { icon: Users, text: t('demoSteps.audience'), delay: 1.2 },
-    { icon: Sparkles, text: t('demoSteps.profile'), delay: 1.5 }
-  ];
-
   return (
     <section id="brand-dna-demo" className="py-24 md:py-32 bg-palette-dark relative overflow-hidden">
       {/* Background decoration */}
@@ -90,7 +75,7 @@ export default function BrandDnaDemo() {
 
       <Container className="relative z-10">
         <div className="text-center mb-16 md:mb-20 max-w-3xl mx-auto">
-          <motion.h2 
+          <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -99,8 +84,8 @@ export default function BrandDnaDemo() {
           >
             {t('title')}
           </motion.h2>
-          
-          <motion.p 
+
+          <motion.p
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -113,7 +98,7 @@ export default function BrandDnaDemo() {
 
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch relative">
-            {/* Left: Input/Progress */}
+            {/* Left: Data Signals */}
             <motion.div
               initial={{ opacity: 0, x: -50 }}
               whileInView={{ opacity: 1, x: 0 }}
@@ -123,109 +108,85 @@ export default function BrandDnaDemo() {
             >
               <Card className="bg-palette-dark-lighter border-palette-cream/10 p-8 shadow-xl flex-1 flex flex-col h-full">
                 <h3 className="text-2xl font-bold text-palette-cream mb-6">
-                  {t('tryYourWebsite')}
+                  {t('signalsTitle')}
                 </h3>
-                
-                {/* Demo extraction visualization */}
-                <form onSubmit={handleWebsiteSubmit} className="space-y-4">
-                  <div className="relative">
-                    <WebsiteInputField
-                      value={websiteUrl}
-                      onChange={setWebsiteUrl}
-                      placeholder="antwork.io"
-                      showHttpsPrefix={true}
-                      className="h-14 w-full rounded-xl border-2 border-palette-orange/30 bg-white pl-24 pr-12 text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-palette-orange focus:ring-2 focus:ring-palette-orange/20 transition-all"
-                    />
-                    
-                    {/* Animated sparkles around input */}
+
+                <div className="space-y-4 flex-1">
+                  {signals.map((signal, idx) => (
                     <motion.div
-                      animate={{ 
-                        scale: [1, 1.2, 1],
-                        opacity: [0.5, 1, 0.5]
-                      }}
-                      transition={{ 
-                        duration: 2,
-                        repeat: Infinity,
-                        ease: "easeInOut"
-                      }}
-                      className="absolute -top-2 -right-2 w-4 h-4"
+                      key={idx}
+                      initial={{ opacity: 0, x: -30 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.5, delay: signal.delay }}
+                      className="group"
                     >
-                      <Sparkles className="w-4 h-4 text-palette-orange" />
-                    </motion.div>
-                  </div>
-
-                  {/* Visual extraction animation - Always show for demo */}
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.5, delay: 0.5 }}
-                    className="space-y-4 p-6 bg-[#1a1a1a] rounded-xl border border-palette-cream/5"
-                  >
-                    {/* Animated data points flying in */}
-                    <div className="space-y-3">
-                      {demoSteps.map((item, idx) => (
-                        <motion.div
-                          key={idx}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ duration: 0.4, delay: item.delay }}
-                          className="flex items-center gap-3"
-                        >
-                          <item.icon className="w-5 h-5 text-palette-orange" />
-                          <span className="text-sm text-palette-cream/70">{item.text}</span>
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: "100%" }}
-                            transition={{ duration: 1.5, delay: item.delay }}
-                            className="ml-auto h-1 bg-palette-orange/20 rounded-full overflow-hidden"
-                          >
-                            <motion.div
-                              initial={{ x: "-100%" }}
-                              animate={{ x: "100%" }}
-                              transition={{ 
-                                duration: 1,
-                                repeat: Infinity,
-                                ease: "linear",
-                                delay: item.delay
-                              }}
-                              className="h-full w-1/2 bg-gradient-to-r from-transparent via-palette-orange to-transparent"
-                            />
-                          </motion.div>
-                        </motion.div>
-                      ))}
-                    </div>
-                  </motion.div>
-
-                  <AnimatePresence mode="wait">
-                    {isExtracting && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="space-y-4"
+                      <div
+                        className="p-5 rounded-xl border transition-all duration-300 hover:scale-[1.02]"
+                        style={{
+                          borderColor: `${signal.color}30`,
+                          backgroundColor: `${signal.color}08`
+                        }}
                       >
-                        <Progress value={progress} className="h-2" />
-                        <div className="space-y-2 text-sm text-palette-cream/70">
-                          <p>{t('analyzing')}</p>
-                          <p>{t('extracting')}</p>
-                          <p>{t('understanding')}</p>
-                          <p>{t('building')}</p>
+                        <div className="flex items-start gap-4">
+                          <motion.div
+                            animate={{
+                              scale: [1, 1.1, 1],
+                              opacity: [0.7, 1, 0.7]
+                            }}
+                            transition={{
+                              duration: 3,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                              delay: idx * 0.5
+                            }}
+                            className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center"
+                            style={{ backgroundColor: `${signal.color}20` }}
+                          >
+                            <signal.icon className="w-5 h-5" style={{ color: signal.color }} />
+                          </motion.div>
+                          <div className="flex-1">
+                            <h4 className="text-base font-semibold text-palette-cream mb-1">
+                              {signal.title}
+                            </h4>
+                            <p className="text-sm text-palette-cream/60 leading-relaxed">
+                              {signal.description}
+                            </p>
+                          </div>
                         </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                        {/* Animated data flow line */}
+                        <div className="mt-3 h-1 bg-palette-cream/5 rounded-full overflow-hidden">
+                          <motion.div
+                            initial={{ x: "-100%" }}
+                            animate={{ x: "100%" }}
+                            transition={{
+                              duration: 2,
+                              repeat: Infinity,
+                              ease: "linear",
+                              delay: idx * 0.3
+                            }}
+                            className="h-full w-1/3 rounded-full"
+                            style={{
+                              background: `linear-gradient(to right, transparent, ${signal.color}, transparent)`
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
 
-                  <div className="pt-4">
-                    <motion.button
-                      type="submit"
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="w-full bg-palette-orange hover:bg-palette-orange/90 text-white font-bold px-8 h-14 text-base rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
-                    >
-                      {t('tryYourWebsite')} →
-                    </motion.button>
-                  </div>
-                </form>
+                {/* Convergence indicator */}
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: 0.8 }}
+                  className="mt-6 pt-4 border-t border-palette-cream/10 flex items-center justify-center gap-2 text-sm text-palette-cream/50"
+                >
+                  <Sparkles className="w-4 h-4 text-palette-orange" />
+                  <span>{t('signalsConverge')}</span>
+                </motion.div>
               </Card>
             </motion.div>
 
@@ -239,7 +200,7 @@ export default function BrandDnaDemo() {
             >
               <motion.div
                 animate={{ x: [0, 8, 0] }}
-                transition={{ 
+                transition={{
                   duration: 2,
                   repeat: Infinity,
                   ease: "easeInOut"
@@ -265,22 +226,22 @@ export default function BrandDnaDemo() {
 
                 <Tabs defaultValue="identity" className="w-full">
                   <TabsList className="grid w-full grid-cols-3 mb-6 bg-[#1a1a1a] p-1 rounded-lg">
-                    <TabsTrigger 
-                      value="identity" 
+                    <TabsTrigger
+                      value="identity"
                       className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream/70 rounded-md"
                     >
                       <Palette className="w-5 h-5 sm:w-4 sm:h-4 sm:mr-2 flex-shrink-0" />
                       <span className="hidden sm:inline truncate">{t('extracted.identity')}</span>
                     </TabsTrigger>
-                    <TabsTrigger 
-                      value="voice" 
+                    <TabsTrigger
+                      value="voice"
                       className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream/70 rounded-md"
                     >
                       <Target className="w-5 h-5 sm:w-4 sm:h-4 sm:mr-2 flex-shrink-0" />
                       <span className="hidden sm:inline truncate">{t('extracted.voice')}</span>
                     </TabsTrigger>
-                    <TabsTrigger 
-                      value="audience" 
+                    <TabsTrigger
+                      value="audience"
                       className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream/70 rounded-md"
                     >
                       <Users className="w-5 h-5 sm:w-4 sm:h-4 sm:mr-2 flex-shrink-0" />
@@ -293,10 +254,10 @@ export default function BrandDnaDemo() {
                     <div>
                       <p className="text-sm text-palette-cream/60 mb-3">{t('identitySection.logoDetected')}</p>
                       <div className="flex justify-start">
-                        <Image 
-                          src={extractedData.identity.logo} 
-                          alt="Brand Logo" 
-                          width={60} 
+                        <Image
+                          src={extractedData.identity.logo}
+                          alt="Brand Logo"
+                          width={60}
                           height={60}
                           className="brightness-0 invert opacity-80"
                         />
@@ -326,17 +287,17 @@ export default function BrandDnaDemo() {
                             key={idx}
                             initial={{ opacity: 0, scale: 0.8, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            transition={{ 
+                            transition={{
                               delay: 0.4 + idx * 0.15,
                               type: "spring",
                               stiffness: 200
                             }}
                             className="relative group"
                           >
-                            <motion.div 
+                            <motion.div
                               className="w-16 h-16 rounded-lg shadow-lg border-2 border-palette-cream/20 group-hover:scale-110 transition-transform cursor-pointer relative overflow-hidden"
                               style={{ backgroundColor: color }}
-                              whileHover={{ 
+                              whileHover={{
                                 rotate: [0, -5, 5, -5, 0],
                                 transition: { duration: 0.5 }
                               }}
@@ -346,7 +307,7 @@ export default function BrandDnaDemo() {
                                 className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent"
                                 initial={{ x: "-100%" }}
                                 animate={{ x: "200%" }}
-                                transition={{ 
+                                transition={{
                                   duration: 2,
                                   repeat: Infinity,
                                   repeatDelay: 1,
