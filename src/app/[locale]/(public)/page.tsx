@@ -12,6 +12,7 @@ import { FAQAccordion } from '@/components/landing/faq-accordion';
 import CrossPostingSection from '@/components/landing/cross-posting-section';
 import AgentSection from '@/components/landing/agent-section';
 import AllFeaturesGrid from '@/components/landing/all-features-grid';
+import BrandedVisualsSection from '@/components/landing/branded-visuals-section';
 import AgentFlowSection from '@/components/landing/agent-flow-section';
 import { RotatingText } from '@/components/ui/rotating-text';
 import { AntHead } from '@/components/ui/ant-head';
@@ -197,6 +198,9 @@ export default async function LandingPage({
 
       {/* AI Agent Section */}
       <AgentSection />
+
+      {/* Branded Visuals Showcase */}
+      <BrandedVisualsSection />
 
       {/* All Features Grid */}
       <AllFeaturesGrid />
