@@ -32,49 +32,8 @@ const capabilities = [
   { icon: BarChart3, key: "postAnalytics" },
 ] as const;
 
-function AntHeadIcon({ className }: { className?: string }) {
-  return (
-    <>
-      <style>{`
-        .agent-ant-head .agent-antenna-l {
-          animation: agent-ant-antenna-left 0.6s ease-in-out infinite;
-          transform-origin: 52% 48%;
-        }
-        .agent-ant-head .agent-antenna-r {
-          animation: agent-ant-antenna-right 0.6s ease-in-out infinite 0.1s;
-          transform-origin: 48% 48%;
-        }
-        @keyframes agent-ant-antenna-left {
-          0%, 100% { transform: rotate(0deg); }
-          50% { transform: rotate(-8deg); }
-        }
-        @keyframes agent-ant-antenna-right {
-          0%, 100% { transform: rotate(0deg); }
-          50% { transform: rotate(8deg); }
-        }
-      `}</style>
-      <svg viewBox="0 0 100 100" className={className} fill="currentColor">
-        <g className="agent-ant-head">
-          <g className="agent-antenna-l">
-            <path d="M38 42 Q30 20 18 10" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-            <circle cx="17" cy="9" r="4" />
-          </g>
-          <g className="agent-antenna-r">
-            <path d="M62 42 Q70 20 82 10" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-            <circle cx="83" cy="9" r="4" />
-          </g>
-          <ellipse cx="50" cy="60" rx="30" ry="32" />
-          <ellipse cx="39" cy="54" rx="5.5" ry="6" fill="white" />
-          <ellipse cx="61" cy="54" rx="5.5" ry="6" fill="white" />
-          <ellipse cx="40" cy="55" rx="2.5" ry="3" fill="#1a1a1a" />
-          <ellipse cx="62" cy="55" rx="2.5" ry="3" fill="#1a1a1a" />
-          <path d="M40 82 Q38 92 32 95" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-          <path d="M60 82 Q62 92 68 95" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-        </g>
-      </svg>
-    </>
-  );
-}
+// AntHead imported from shared component
+import { AntHead } from '@/components/ui/ant-head';
 
 export default function AgentSection() {
   const t = useTranslations("landing.agent");
@@ -113,7 +72,7 @@ export default function AgentSection() {
               >
                 <div className="w-64 h-64 rounded-full border-2 border-palette-orange/30" />
               </motion.div>
-              <AntHeadIcon className="w-64 h-64 text-palette-orange relative z-10" />
+              <AntHead className="w-64 h-64 text-palette-orange relative z-10" />
             </div>
           </motion.div>
 
@@ -183,7 +142,7 @@ export default function AgentSection() {
                 >
                   <div className="w-28 h-28 rounded-full border-2 border-palette-orange/30" />
                 </motion.div>
-                <AntHeadIcon className="w-28 h-28 text-palette-orange relative z-10" />
+                <AntHead className="w-28 h-28 text-palette-orange relative z-10" />
               </div>
             </motion.div>
 

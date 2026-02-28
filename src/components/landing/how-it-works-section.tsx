@@ -3,7 +3,7 @@
 import React from "react";
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { Globe, Sparkles, Wand2, Calendar, Rocket, ArrowRight, CheckCircle2, X, Edit3, Link2, Target, Users, MessageCircle } from "lucide-react";
+import { Globe, Sparkles, Wand2, Calendar, Rocket, ArrowRight, CheckCircle2, X, Edit3, Link2, Target, Users, MessageCircle, UserPlus, Share2 } from "lucide-react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 
@@ -18,7 +18,7 @@ export default function HowItWorksSection() {
   const steps = [
     {
       number: 1,
-      icon: Globe,
+      icon: UserPlus,
       title: t('steps.step1.title'),
       description: t('steps.step1.description'),
       color: "#4A9EFF", // Blue
@@ -28,26 +28,46 @@ export default function HowItWorksSection() {
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="relative"
+          className="space-y-3"
         >
-          <div className="h-14 w-full rounded-xl border-2 border-palette-blue/30 bg-white/90 px-4 flex items-center text-gray-700 font-medium shadow-lg">
-            <Globe className="w-5 h-5 mr-3 text-palette-blue" />
-            antwork.io
+          {/* Account creation visual */}
+          <div className="flex items-center gap-3 p-3 rounded-xl border border-palette-blue/20 bg-palette-blue/5">
+            <div className="w-10 h-10 rounded-full bg-palette-blue/20 flex items-center justify-center">
+              <UserPlus className="w-5 h-5 text-palette-blue" />
+            </div>
+            <div className="flex-1">
+              <div className="text-sm font-medium text-palette-cream/80">{t('step1Visual.createAccount')}</div>
+              <div className="text-xs text-palette-cream/50">{t('step1Visual.freeSignup')}</div>
+            </div>
+            <motion.div
+              initial={{ scale: 0 }}
+              whileInView={{ scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.4, type: "spring" }}
+            >
+              <CheckCircle2 className="w-5 h-5 text-green-500" />
+            </motion.div>
           </div>
-          <motion.div
-            animate={{ 
-              scale: [1, 1.2, 1],
-              opacity: [0.5, 1, 0.5]
-            }}
-            transition={{ 
-              duration: 2,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-            className="absolute -top-2 -right-2"
-          >
-            <Sparkles className="w-6 h-6 text-palette-blue" />
-          </motion.div>
+          {/* Connect signals */}
+          <div className="flex gap-2">
+            {[
+              { icon: Globe, label: t('step1Visual.website'), color: "#4A9EFF" },
+              { icon: Share2, label: t('step1Visual.socials'), color: "#9333EA" },
+            ].map((item, idx) => (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.5 + idx * 0.15 }}
+                className="flex-1 flex items-center gap-2 p-2.5 rounded-lg border transition-colors"
+                style={{ borderColor: `${item.color}25`, backgroundColor: `${item.color}08` }}
+              >
+                <item.icon className="w-4 h-4 flex-shrink-0" style={{ color: item.color }} />
+                <span className="text-xs text-palette-cream/70">{item.label}</span>
+              </motion.div>
+            ))}
+          </div>
         </motion.div>
       )
     },

@@ -2,12 +2,15 @@
 
 import React from "react";
 import {
-  Sparkles,
-  Calendar,
-  Users,
-  Bot,
+  Brain,
+  MessageCircle,
+  PenTool,
   Globe,
-  Cpu,
+  Calendar,
+  ImageIcon,
+  Search,
+  Users,
+  BarChart3,
 } from 'lucide-react';
 import { motion } from "framer-motion";
 import { useTranslations } from 'next-intl';
@@ -20,12 +23,15 @@ interface Feature {
 }
 
 const features: Feature[] = [
-  { icon: Sparkles, titleKey: 'brandDnaExtraction', descKey: 'brandDnaExtraction', accent: 'text-palette-orange' },
-  { icon: Cpu, titleKey: 'aiContentGeneration', descKey: 'aiContentGeneration', accent: 'text-purple-400' },
-  { icon: Bot, titleKey: 'aiAgent', descKey: 'aiAgent', accent: 'text-emerald-400' },
-  { icon: Calendar, titleKey: 'intelligentScheduling', descKey: 'intelligentScheduling', accent: 'text-blue-400' },
-  { icon: Globe, titleKey: 'platformSupport', descKey: 'platformSupport', accent: 'text-sky-400' },
-  { icon: Users, titleKey: 'teamCollaboration', descKey: 'teamCollaboration', accent: 'text-indigo-400' },
+  { icon: Brain, titleKey: 'brandLearning', descKey: 'brandLearning', accent: 'text-palette-orange' },
+  { icon: MessageCircle, titleKey: 'agentChat', descKey: 'agentChat', accent: 'text-purple-400' },
+  { icon: PenTool, titleKey: 'contentCreation', descKey: 'contentCreation', accent: 'text-emerald-400' },
+  { icon: Globe, titleKey: 'crossPlatform', descKey: 'crossPlatform', accent: 'text-sky-400' },
+  { icon: Calendar, titleKey: 'scheduling', descKey: 'scheduling', accent: 'text-blue-400' },
+  { icon: ImageIcon, titleKey: 'imageGeneration', descKey: 'imageGeneration', accent: 'text-pink-400' },
+  { icon: Search, titleKey: 'webResearch', descKey: 'webResearch', accent: 'text-teal-400' },
+  { icon: Users, titleKey: 'teamWorkspaces', descKey: 'teamWorkspaces', accent: 'text-indigo-400' },
+  { icon: BarChart3, titleKey: 'analytics', descKey: 'analytics', accent: 'text-green-400' },
 ];
 
 export default function AllFeaturesGrid() {
