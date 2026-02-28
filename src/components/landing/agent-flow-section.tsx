@@ -10,7 +10,6 @@ import { Globe, Share2, BarChart3 } from "lucide-react";
 const sourceIcons = [Globe, Share2, BarChart3] as const;
 const sourceKeys = ["website", "socials", "performance"] as const;
 const sourceColors = ["text-blue-400", "text-purple-400", "text-emerald-400"] as const;
-const sourceDotColors = ["bg-blue-400", "bg-purple-400", "bg-emerald-400"] as const;
 const sourceGlows = ["shadow-blue-400/40", "shadow-purple-400/40", "shadow-emerald-400/40"] as const;
 
 const outputKeys = ["onBrand", "targeted", "learning"] as const;
