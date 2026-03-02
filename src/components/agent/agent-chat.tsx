@@ -34,13 +34,14 @@ const draftPlatformIcon = (platform: string): { icon: string; isImage: boolean; 
   }
 }
 
-function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlatforms, onApplyToEditor, compact, isRefinement, hideActions }: {
+function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlatforms, onApplyToEditor, onDiscard, compact, isRefinement, hideActions }: {
   draft: NonNullable<Message['draftPost']>
   onSave?: (action: 'draft' | 'schedule' | 'publish_now', scheduledFor?: string) => void
   onEdit?: () => void
   onPlatformsChange?: (platforms: string[]) => void
   connectedPlatforms: { platform: string; label: string }[]
   onApplyToEditor?: () => void
+  onDiscard?: () => void
   compact?: boolean
   isRefinement?: boolean
   hideActions?: boolean
@@ -176,8 +177,8 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
         </p>
       </div>
 
-      {/* Toggleable platform icons — only show when user has connected platforms */}
-      {connectedPlatforms.length > 0 && allPlatforms.length > 0 && (
+      {/* Toggleable platform icons — only show when user has connected platforms and not in editor mode */}
+      {!onApplyToEditor && connectedPlatforms.length > 0 && allPlatforms.length > 0 && (
         <div className="px-5 pb-4 flex flex-wrap items-center gap-2">
           {allPlatforms.map((p) => {
             const isSelected = draft.platforms.includes(p)
@@ -278,19 +279,31 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
               </button>
             </>
           )}
-          {/* Save Draft */}
-          <button
-            onClick={() => onSave?.('draft')}
-            disabled={isSaving || noPlatformsSelected}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
-          >
-            {isSaving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Pencil className="h-3.5 w-3.5" />
-            )}
-            {isSaving ? t('savingDraft') : t('saveDraft')}
-          </button>
+          {/* Save Draft — hidden in editor mode */}
+          {!onApplyToEditor && (
+            <button
+              onClick={() => onSave?.('draft')}
+              disabled={isSaving || noPlatformsSelected}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
+            >
+              {isSaving ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Pencil className="h-3.5 w-3.5" />
+              )}
+              {isSaving ? t('savingDraft') : t('saveDraft')}
+            </button>
+          )}
+          {/* Discard Changes — only shown for refinements in compact/sidebar mode */}
+          {onDiscard && isRefinement && (
+            <button
+              onClick={onDiscard}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-red-200 dark:border-red-800/50 text-red-600 dark:text-red-400 text-[13px] font-medium hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+            >
+              <X className="h-3.5 w-3.5" />
+              {t('discardChanges')}
+            </button>
+          )}
           {!compact && (
             <>
               {/* Schedule — requires connected platforms */}
@@ -653,6 +666,7 @@ interface AgentChatProps {
   storageKeySuffix?: string
   onDraftCreated?: (text: string, platforms: string[], hashtags: string[]) => void
   onRefinement?: (text: string) => void
+  onDiscardChanges?: () => void
   currentEditorContent?: string
   activePlatformName?: string
   onImageGenerated?: (url: string) => void
@@ -664,7 +678,7 @@ interface AgentChatProps {
   isReadOnly?: boolean
 }
 
-export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, onRefinement, currentEditorContent, activePlatformName, onImageGenerated, allChunksResolved = false, conversationId, externalMessages, onMessagesChange, onFirstUserMessage, isReadOnly = false }: AgentChatProps = {}) { // eslint-disable-line @typescript-eslint/no-unused-vars
+export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, onRefinement, onDiscardChanges, currentEditorContent, activePlatformName, onImageGenerated, allChunksResolved = false, conversationId, externalMessages, onMessagesChange, onFirstUserMessage, isReadOnly = false }: AgentChatProps = {}) { // eslint-disable-line @typescript-eslint/no-unused-vars
   const t = useTranslations('agent')
   const router = useRouter()
   const locale = useLocale()
@@ -1756,6 +1770,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                         )
                       )
                     } : undefined}
+                    onDiscard={onDiscardChanges}
                     compact={compact}
                     isRefinement={!!currentEditorContent && !!onRefinement}
                     hideActions={message.id !== lastDraftMessageId || (allChunksResolved && message.draftPost?.status === 'applied')}

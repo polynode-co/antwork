@@ -194,7 +194,7 @@ export function ComposeSidebar({
   onDirectTextApply,
   onMediaUpdate,
   onAcceptAllSuggestions,
-  onDiscardAllSuggestions, // eslint-disable-line @typescript-eslint/no-unused-vars
+  onDiscardAllSuggestions,
   allChunksResolved = false,
   // Platform optimization context for AI chat
   isPlatformOptimized = false,
@@ -602,6 +602,7 @@ export function ComposeSidebar({
               }
             } : undefined}
             onRefinement={isReadOnly ? undefined : onAcceptAISuggestion}
+            onDiscardChanges={isReadOnly ? undefined : onDiscardAllSuggestions ? () => onDiscardAllSuggestions(postId) : undefined}
             currentEditorContent={
               isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
                 ? optimizedPlatformTexts[activePlatformKey]
