@@ -6,6 +6,186 @@ import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } f
 import { adaptImageForPlatform } from '../common/image-processor';
 
 /**
+ * Upload video to X using chunked upload flow (INIT → APPEND → FINALIZE → STATUS)
+ * Required because X API v2 simple upload only supports images.
+ * Docs: https://docs.x.com/x-api/media/quickstart/media-upload-chunked
+ */
+async function uploadVideoChunked(
+  accessToken: string,
+  arrayBuffer: ArrayBuffer,
+  contentType: string,
+  totalBytes: number,
+  account: SocialAccount
+): Promise<string> {
+  const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB chunks
+  const MAX_STATUS_POLLS = 60; // Max polling attempts for processing
+
+  // Helper to make authenticated requests with token refresh
+  const makeRequest = async (
+    url: string,
+    options: RequestInit,
+    currentToken: string
+  ): Promise<{ response: Response; token: string }> => {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        ...options.headers as Record<string, string>,
+        'Authorization': `Bearer ${currentToken}`,
+      },
+    });
+
+    if (response.status === 401 && account.refreshToken) {
+      console.log('X token expired during chunked upload, refreshing...');
+      const newToken = await refreshXToken(account);
+      const retryResponse = await fetch(url, {
+        ...options,
+        headers: {
+          ...options.headers as Record<string, string>,
+          'Authorization': `Bearer ${newToken}`,
+        },
+      });
+      return { response: retryResponse, token: newToken };
+    }
+
+    return { response, token: currentToken };
+  };
+
+  let token = accessToken;
+
+  // Step 1: INITIALIZE — start the upload session
+  // Docs: https://docs.x.com/x-api/media/initialize-media-upload
+  console.log('📤 [Chunked] INITIALIZE: Starting video upload...', { contentType, totalBytes });
+
+  const initResult = await makeRequest('https://api.x.com/2/media/upload/initialize', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      media_type: contentType,
+      total_bytes: totalBytes,
+      media_category: 'tweet_video',
+    }),
+  }, token);
+  token = initResult.token;
+
+  if (!initResult.response.ok) {
+    const errorText = await initResult.response.text();
+    console.error('❌ [Chunked] INITIALIZE failed:', errorText);
+    if (initResult.response.status === 401 || initResult.response.status === 403) {
+      throw new Error(`X Media upload auth error: ${errorText}`);
+    }
+    throw new Error(`X chunked upload INITIALIZE failed (${initResult.response.status}): ${errorText}`);
+  }
+
+  const initData = await initResult.response.json();
+  const mediaId = initData.data?.id;
+  if (!mediaId) {
+    throw new Error('X chunked upload INITIALIZE did not return a media id');
+  }
+  console.log('✓ [Chunked] INITIALIZE complete, media_id:', mediaId);
+
+  // Step 2: APPEND — upload chunks
+  // Docs: https://docs.x.com/x-api/media/append-media-upload
+  const totalChunks = Math.ceil(totalBytes / CHUNK_SIZE);
+  console.log(`📤 [Chunked] APPEND: Uploading ${totalChunks} chunk(s)...`);
+
+  for (let segmentIndex = 0; segmentIndex < totalChunks; segmentIndex++) {
+    const start = segmentIndex * CHUNK_SIZE;
+    const end = Math.min(start + CHUNK_SIZE, totalBytes);
+    const chunk = arrayBuffer.slice(start, end);
+
+    console.log(`  Chunk ${segmentIndex + 1}/${totalChunks}: ${chunk.byteLength} bytes`);
+
+    const appendForm = new FormData();
+    appendForm.append('media', new Blob([chunk], { type: contentType }));
+    appendForm.append('segment_index', String(segmentIndex));
+
+    const appendResult = await makeRequest(
+      `https://api.x.com/2/media/upload/${mediaId}/append`,
+      { method: 'POST', body: appendForm },
+      token
+    );
+    token = appendResult.token;
+
+    if (!appendResult.response.ok) {
+      const errorText = await appendResult.response.text();
+      console.error(`❌ [Chunked] APPEND segment ${segmentIndex} failed:`, errorText);
+      throw new Error(`X chunked upload APPEND failed (${appendResult.response.status}): ${errorText}`);
+    }
+    console.log(`  ✓ Chunk ${segmentIndex + 1} uploaded`);
+  }
+
+  // Step 3: FINALIZE — complete the upload
+  // Docs: https://docs.x.com/x-api/media/media-upload-finalize
+  console.log('📤 [Chunked] FINALIZE: Completing upload...');
+
+  const finalizeResult = await makeRequest(
+    `https://api.x.com/2/media/upload/${mediaId}/finalize`,
+    { method: 'POST' },
+    token
+  );
+  token = finalizeResult.token;
+
+  if (!finalizeResult.response.ok) {
+    const errorText = await finalizeResult.response.text();
+    console.error('❌ [Chunked] FINALIZE failed:', errorText);
+    throw new Error(`X chunked upload FINALIZE failed (${finalizeResult.response.status}): ${errorText}`);
+  }
+
+  const finalizeData = await finalizeResult.response.json();
+  console.log('✓ [Chunked] FINALIZE response:', JSON.stringify(finalizeData));
+
+  // Step 4: STATUS — poll for video processing completion
+  // Docs: https://docs.x.com/x-api/media/get-media-upload-status
+  const processingInfo = finalizeData.data?.processing_info;
+  if (processingInfo && processingInfo.state !== 'succeeded') {
+    console.log('⏳ [Chunked] STATUS: Waiting for video processing...');
+
+    let checkAfterSecs = processingInfo.check_after_secs || 5;
+
+    for (let poll = 0; poll < MAX_STATUS_POLLS; poll++) {
+      console.log(`  Polling in ${checkAfterSecs}s (attempt ${poll + 1}/${MAX_STATUS_POLLS})...`);
+      await new Promise(resolve => setTimeout(resolve, checkAfterSecs * 1000));
+
+      const statusResult = await makeRequest(
+        `https://api.x.com/2/media/upload?command=STATUS&media_id=${mediaId}`,
+        { method: 'GET' },
+        token
+      );
+      token = statusResult.token;
+
+      if (!statusResult.response.ok) {
+        const errorText = await statusResult.response.text();
+        console.error('❌ [Chunked] STATUS check failed:', errorText);
+        throw new Error(`X chunked upload STATUS failed (${statusResult.response.status}): ${errorText}`);
+      }
+
+      const statusData = await statusResult.response.json();
+      const info = statusData.data?.processing_info;
+      console.log(`  Processing state: ${info?.state || 'unknown'}, progress: ${info?.progress_percent ?? '?'}%`);
+
+      if (!info || info.state === 'succeeded') {
+        console.log('✓ [Chunked] Video processing complete');
+        return mediaId;
+      }
+
+      if (info.state === 'failed') {
+        const errorMsg = info.error?.message || 'Video processing failed';
+        console.error('❌ [Chunked] Video processing failed:', errorMsg);
+        throw new Error(`X video processing failed: ${errorMsg}`);
+      }
+
+      // Update wait time from server response
+      checkAfterSecs = info.check_after_secs || 5;
+    }
+
+    throw new Error('X video processing timed out after max polling attempts');
+  }
+
+  console.log('✓ [Chunked] Video upload complete (no processing wait needed)');
+  return mediaId;
+}
+
+/**
  * Publish to X via API v2 using user-context OAuth 2.0 token
  */
 export async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
@@ -112,101 +292,118 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           }
         }
 
-        // Upload to X Media API v2 (designed for OAuth 2.0)
-        // Docs: https://docs.x.com/x-api/media/upload-media
-        // Convert Buffer to ArrayBuffer for Blob
+        // Convert Buffer to ArrayBuffer for upload
         const arrayBuffer = fileBuffer.buffer.slice(
           fileBuffer.byteOffset,
           fileBuffer.byteOffset + fileBuffer.byteLength
         ) as ArrayBuffer;
-        
-        // Use appropriate media category based on file type
-        // Per X API v2 docs: https://docs.x.com/x-api/media/upload-media
-        // tweet_video for videos, tweet_image for images/GIFs
-        const mediaCategory = isVideo ? 'tweet_video' : 'tweet_image';
-        
-        const formData = new FormData();
-        formData.append('media', new Blob([arrayBuffer], { type: contentType }));
-        formData.append('media_category', mediaCategory);
-        if (contentType) {
-          formData.append('media_type', contentType);
-        }
-        
-        console.log('📤 Uploading to X Media API v2...', {
-          mediaCategory,
-          contentType,
-          size: fileBuffer.length
-        });
-        
-        // Helper function to upload media with token refresh on 401
-        const uploadMedia = async (accessToken: string, formDataToUse: FormData): Promise<Response> => {
-          const uploadResponse = await fetch('https://api.x.com/2/media/upload', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${accessToken}`,
-            },
-            body: formDataToUse
+
+        let mediaId: string | undefined;
+
+        if (isVideo) {
+          // Videos require chunked upload: INIT → APPEND → FINALIZE → STATUS
+          // Docs: https://docs.x.com/x-api/media/quickstart/media-upload-chunked
+          console.log('📤 Uploading video to X via chunked upload...', {
+            contentType,
+            size: fileBuffer.length
           });
 
-          console.log('X Media API response status:', uploadResponse.status, uploadResponse.statusText);
+          try {
+            mediaId = await uploadVideoChunked(
+              account.accessToken,
+              arrayBuffer,
+              contentType,
+              fileBuffer.length,
+              account
+            );
+          } catch (error) {
+            if (error instanceof Error && error.message.includes('auth error')) {
+              break;
+            }
+            const errorMsg = error instanceof Error ? error.message : String(error);
+            mediaErrors.push(errorMsg);
+            continue;
+          }
+        } else {
+          // Images/GIFs use simple upload
+          // Docs: https://docs.x.com/x-api/media/upload-media
+          console.log('📤 Uploading image to X Media API v2...', {
+            contentType,
+            size: fileBuffer.length
+          });
 
-          if (!uploadResponse.ok) {
-            const errorText = await uploadResponse.text();
-            console.error('❌ X Media upload error:', {
-              status: uploadResponse.status,
-              statusText: uploadResponse.statusText,
-              error: errorText
+          const formData = new FormData();
+          formData.append('media', new Blob([arrayBuffer], { type: contentType }));
+          formData.append('media_category', 'tweet_image');
+          if (contentType) {
+            formData.append('media_type', contentType);
+          }
+
+          // Helper function to upload media with token refresh on 401
+          const uploadMedia = async (accessToken: string, formDataToUse: FormData): Promise<Response> => {
+            const uploadResponse = await fetch('https://api.x.com/2/media/upload', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${accessToken}`,
+              },
+              body: formDataToUse
             });
-            
-            // Try token refresh on 401 errors
-            if (uploadResponse.status === 401 && account.refreshToken) {
-              console.log('X token expired during media upload, attempting refresh...');
-              const newToken = await refreshXToken(account);
-              // Retry with new token (need to recreate formData as it's been consumed)
-              const retryFormData = new FormData();
-              retryFormData.append('media', new Blob([arrayBuffer], { type: contentType }));
-              retryFormData.append('media_category', mediaCategory);
-              if (contentType) {
-                retryFormData.append('media_type', contentType);
+
+            console.log('X Media API response status:', uploadResponse.status, uploadResponse.statusText);
+
+            if (!uploadResponse.ok) {
+              const errorText = await uploadResponse.text();
+              console.error('❌ X Media upload error:', {
+                status: uploadResponse.status,
+                statusText: uploadResponse.statusText,
+                error: errorText
+              });
+
+              // Try token refresh on 401 errors
+              if (uploadResponse.status === 401 && account.refreshToken) {
+                console.log('X token expired during media upload, attempting refresh...');
+                const newToken = await refreshXToken(account);
+                const retryFormData = new FormData();
+                retryFormData.append('media', new Blob([arrayBuffer], { type: contentType }));
+                retryFormData.append('media_category', 'tweet_image');
+                if (contentType) {
+                  retryFormData.append('media_type', contentType);
+                }
+                return await uploadMedia(newToken, retryFormData);
               }
-              return await uploadMedia(newToken, retryFormData);
+
+              mediaErrors.push(`Failed to upload media to X (${uploadResponse.status}): ${errorText}`);
+
+              if (uploadResponse.status === 401 || uploadResponse.status === 403) {
+                console.error('⚠️  Authentication error - X OAuth token may be missing media upload scope');
+                throw new Error(`X Media upload auth error: ${errorText}`);
+              }
+              throw new Error(`X Media upload error: ${errorText}`);
             }
-            
-            mediaErrors.push(`Failed to upload media to X (${uploadResponse.status}): ${errorText}`);
-            
-            // If it's an auth error, don't continue trying to upload more media
-            if (uploadResponse.status === 401 || uploadResponse.status === 403) {
-              console.error('⚠️  Authentication error - X OAuth token may be missing media upload scope');
-              throw new Error(`X Media upload auth error: ${errorText}`);
+
+            return uploadResponse;
+          };
+
+          let uploadResponse: Response;
+          try {
+            uploadResponse = await uploadMedia(account.accessToken, formData);
+          } catch (error) {
+            if (error instanceof Error && error.message.includes('auth error')) {
+              break;
             }
-            throw new Error(`X Media upload error: ${errorText}`);
+            continue;
           }
 
-          return uploadResponse;
-        };
-
-        let uploadResponse: Response;
-        try {
-          uploadResponse = await uploadMedia(account.accessToken, formData);
-        } catch (error) {
-          // If it's an auth error that couldn't be refreshed, break the loop
-          if (error instanceof Error && error.message.includes('auth error')) {
-            break;
-          }
-          // Otherwise continue with other media files
-          continue;
+          const mediaData = await uploadResponse.json();
+          console.log('X Media API response data:', mediaData);
+          mediaId = mediaData.data?.id || mediaData.media_id_string;
         }
 
-        const mediaData = await uploadResponse.json();
-        console.log('X Media API response data:', mediaData);
-        
-        // v2 API returns data.id instead of media_id_string
-        const mediaId = mediaData.data?.id || mediaData.media_id_string;
         if (mediaId) {
           mediaIds.push(mediaId);
           console.log('✅ Media uploaded to X successfully:', mediaId);
         } else {
-          console.error('❌ No media ID in response:', mediaData);
+          console.error('❌ No media ID in response');
           mediaErrors.push('No media ID returned from X API');
         }
       } catch (error) {
