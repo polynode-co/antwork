@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useLocale } from 'next-intl'
 import { useRouter, usePathname } from '@/i18n/routing'
@@ -16,14 +16,16 @@ export function LocaleRedirect() {
   const currentLocale = useLocale()
   const router = useRouter()
   const pathname = usePathname()
+  const hasRedirected = useRef(false)
 
   useEffect(() => {
     // Don't redirect if:
+    // - Already redirected this session (prevents loops)
     // - Auth is still loading
     // - User is not logged in
     // - User profile is not loaded
     // - User doesn't have a preferred locale set
-    if (loading || !user || !userProfile || !userProfile.preferredLocale) {
+    if (hasRedirected.current || loading || !user || !userProfile || !userProfile.preferredLocale) {
       return
     }
 
@@ -36,8 +38,15 @@ export function LocaleRedirect() {
 
     // Only redirect if current locale doesn't match preferred locale
     if (currentLocale !== preferredLocale) {
+      hasRedirected.current = true
+
+      // For blog post pages, redirect to the blog listing instead of the
+      // same slug, since posts don't have 1:1 translations across locales
+      const blogPostMatch = pathname.match(/^\/blog\/([^\/]+)$/)
+      const targetPath = blogPostMatch ? '/blog' : pathname
+
       // Use replace to avoid adding to history
-      router.replace(pathname, { locale: preferredLocale })
+      router.replace(targetPath, { locale: preferredLocale })
     }
   }, [loading, user, userProfile, currentLocale, router, pathname])
 

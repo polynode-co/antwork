@@ -647,54 +647,53 @@
       "subtitle": "Todo lo que necesitas saber sobre Antwork",
       "questions": [
         {
-          "question": "¿Qué es Antwork y cómo ayuda a los community managers?",
-          "answer": "Antwork es una herramienta de gestión de redes sociales con IA diseñada para community managers. Automatiza la creación de contenido para redes sociales, programa publicaciones y mantiene la voz de tu marca en 8+ plataformas. Ideal para profesionales que necesitan gestionar múltiples cuentas de forma eficiente.",
+          "question": "¿Qué es un agente de IA para redes sociales?",
+          "answer": "A diferencia de las herramientas de programación simples, Antwork es un agente de IA que aprende tu marca desde tres fuentes: tu sitio web, tus cuentas sociales conectadas y los datos de rendimiento de tus publicaciones. Usa este conocimiento para crear contenido on-brand, adaptarlo por plataforma y mejorar continuamente según lo que mejor funciona.",
           "popular": true
         },
         {
-          "question": "¿Cómo funciona el calendario de contenido para redes sociales?",
-          "answer": "El calendario de contenido te permite visualizar y organizar toda tu estrategia de redes sociales en un solo lugar. Programa posts en múltiples plataformas, arrastra y suelta para reorganizar, y mantén una visión completa de tu calendario de contenido semanal o mensual."
-        },
-        {
-          "question": "¿Realmente sonará como mi marca?",
-          "answer": "Sí. La IA analiza tu sitio web para aprender tu estilo de escritura, temas y audiencia. El contenido se genera con la voz de tu marca. Puedes revisar y editar todo antes de publicar.",
+          "question": "¿Cómo aprende Antwork la voz de mi marca?",
+          "answer": "Al ingresar la URL de tu web y conectar tus cuentas sociales, Antwork extrae tu identidad de marca — colores, tono, audiencia y temas clave — en menos de 30 segundos. También analiza tus publicaciones existentes para detectar patrones de estilo. Cuantos más datos tenga, más preciso se vuelve el perfil de voz.",
           "popular": true
         },
         {
-          "question": "¿Puedo editar los posts antes de que se publiquen?",
-          "answer": "Sí. Tienes control total. Revisa, edita o rechaza cualquier post antes de publicarlo. También puedes activar la auto-publicación.",
+          "question": "¿El contenido realmente sonará como mi marca?",
+          "answer": "Sí. Antwork no genera posts genéricos. Construye un perfil de voz único a partir de tu web y tu historial social, y lo usa para cada contenido. Puedes revisar, editar o refinar cualquier cosa antes de publicar — y cada edición hace al agente más inteligente.",
           "popular": true
         },
         {
-          "question": "¿Qué pasa si mi sitio web no tiene mucho contenido?",
-          "answer": "Funciona con contenido mínimo. La IA puede extraer desde una landing page simple, y puedes añadir información de marca manualmente. Cuanto más contenido haya disponible, mejores resultados.",
+          "question": "¿Qué plataformas soporta Antwork?",
+          "answer": "LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok y Pinterest. El agente adapta cada post al formato, límites de caracteres y mejores prácticas de cada plataforma — una sola idea se convierte en 8 posts optimizados.",
           "popular": true
         },
         {
-          "question": "¿Necesito conectar cuentas inmediatamente?",
-          "answer": "No. Empieza ingresando la URL de tu sitio web para ver posts de ejemplo generados desde tu marca. Conecta las cuentas sociales cuando quieras publicar."
+          "question": "¿Cómo mejora con el tiempo?",
+          "answer": "Antwork analiza el engagement, alcance y patrones de interacción en todas tus cuentas conectadas. Aprende qué contenido conecta con tu audiencia y ajusta sus recomendaciones de tono, temas y horarios — mejorando con cada publicación.",
+          "popular": true
+        },
+        {
+          "question": "¿Mantengo el control total sobre lo que se publica?",
+          "answer": "Siempre. Revisa, edita o rechaza cualquier post antes de publicarlo. También puedes chatear con el agente de IA para refinar contenido en tiempo real. La auto-publicación está disponible pero es completamente opcional.",
+          "popular": true
+        },
+        {
+          "question": "¿Qué pasa si mi web es simple o tiene poco contenido?",
+          "answer": "Antwork puede extraer un perfil de marca incluso de una sola landing page. También puedes añadir información manualmente durante la configuración. Una vez conectadas las cuentas sociales, el agente usa tu historial de publicaciones para completar lo que falta."
+        },
+        {
+          "question": "¿Es Antwork adecuado para agencias con múltiples marcas?",
+          "answer": "Sí. Cada marca tiene su propio espacio de trabajo con un perfil de voz de IA separado. Puedes gestionar múltiples clientes desde una sola cuenta, cada uno con su propio ADN de marca, cuentas conectadas y estrategia de contenido.",
+          "popular": true
         },
         {
           "question": "¿Hay una prueba gratuita?",
-          "answer": "Sí, 7 días gratis con acceso completo a todas las funciones. Conecta cuentas, genera posts y programa contenido. Cancela cuando quieras.",
+          "answer": "Sí — 7 días gratis con acceso completo al agente de IA, todas las plataformas y generación de contenido ilimitada. No se necesita tarjeta de crédito. Cancela cuando quieras.",
           "popular": true
         },
         {
-          "question": "¿Puedo cancelar mi suscripción en cualquier momento?",
-          "answer": "Sí. Sin contratos anuales. Cancela desde ajustes en cualquier momento. Mantienes acceso hasta que termine tu período de facturación.",
+          "question": "¿Qué tan rápido puedo empezar?",
+          "answer": "En menos de 5 minutos. Ingresa tu web, conecta al menos una cuenta social y el agente extrae tu marca y genera tus primeros posts. Puedes estar publicando el mismo día.",
           "popular": true
-        },
-        {
-          "question": "¿Cómo funciona el aprendizaje de marca con IA?",
-          "answer": "La IA analiza tu sitio web y extrae tu identidad de marca — colores, estilo de escritura, audiencia objetivo y temas clave. Esto se usa para generar contenido de marca. Cada marca o cliente tiene su propio perfil de voz."
-        },
-        {
-          "question": "¿Qué plataformas de redes sociales son compatibles?",
-          "answer": "Antwork es compatible con más de 8 plataformas principales, incluyendo LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok y Pinterest. La gestión de redes sociales se centraliza en un solo dashboard, facilitando mantener una presencia consistente en todos tus canales."
-        },
-        {
-          "question": "¿Es Antwork adecuado para agencias que gestionan múltiples clientes o startups que ejecutan múltiples productos SaaS?",
-          "answer": "Sí. Cada marca tiene su propio espacio de trabajo con una voz de marca separada. Diseñado para agencias con múltiples clientes y fundadores SaaS con múltiples productos."
         }
       ]
     },

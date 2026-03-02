@@ -680,59 +680,53 @@
       "subtitle": "Common questions about Antwork",
       "questions": [
         {
-          "question": "Will this actually sound like my brand?",
-          "answer": "Yes. AI analyzes your website to learn your writing style, topics, and audience. Content is generated in your brand voice. You can review and edit everything before publishing.",
+          "question": "What is an AI social media agent?",
+          "answer": "Unlike simple scheduling tools, Antwork is an AI agent that learns your brand from three sources: your website, your connected social accounts, and your post performance data. It uses this knowledge to draft on-brand content, adapt it per platform, and continuously improve based on what performs best.",
           "popular": true
         },
         {
-          "question": "Can I edit posts before they're published?",
-          "answer": "Yes. You have full control. Review, edit, or reject any post before it goes live. You can also enable auto-posting.",
+          "question": "How does Antwork learn my brand voice?",
+          "answer": "When you enter your website URL and connect your social accounts, Antwork extracts your brand identity — colors, tone, audience, and key topics — in under 30 seconds. It also analyzes your existing social posts for style patterns. The more data it has, the more accurate the voice profile becomes over time.",
           "popular": true
         },
         {
-          "question": "Can I generate social media posts with AI for free?",
-          "answer": "Yes. Antwork offers a 7-day free trial with full access to the AI social media post generator. Create posts for LinkedIn, X, Instagram, and 5 more platforms. No credit card required to start.",
+          "question": "Will the content actually sound like my brand?",
+          "answer": "Yes. Antwork doesn't generate generic posts. It builds a unique voice profile from your website and social history, then uses it for every piece of content. You can review, edit, or refine anything before publishing — and every edit makes the agent smarter.",
           "popular": true
         },
         {
-          "question": "What if my website isn't content-heavy?",
-          "answer": "It works with minimal content. AI can extract from a simple landing page, and you can add brand information manually. The more content available, the better the results.",
+          "question": "Which platforms does Antwork support?",
+          "answer": "LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok, and Pinterest. The agent adapts each post to the platform's format, character limits, and best practices — so a single idea becomes 8 platform-optimized posts.",
           "popular": true
         },
         {
-          "question": "How does AI automated content creation work?",
-          "answer": "Enter your website URL and our AI content creation tool extracts your brand voice, colors, and audience in 30 seconds. Then it generates on-brand social media posts tailored to each platform. You review, edit, and schedule—or enable auto-posting.",
+          "question": "How does it improve over time?",
+          "answer": "Antwork tracks engagement, reach, and interaction patterns across all your connected accounts. It learns which content resonates with your audience and adjusts its tone, topics, and timing recommendations accordingly — getting better with every post you publish.",
           "popular": true
         },
         {
-          "question": "Do I need to connect accounts immediately?",
-          "answer": "No. Start by entering your website URL to see sample posts generated from your brand. Connect social accounts when you're ready to publish."
+          "question": "Do I keep full control over what gets published?",
+          "answer": "Always. Review, edit, or reject any post before it goes live. You can also chat with the AI agent to refine content in real time. Auto-posting is available but entirely optional.",
+          "popular": true
+        },
+        {
+          "question": "What if my website is simple or has little content?",
+          "answer": "Antwork can extract a brand profile from even a single landing page. You can also add brand information manually during setup. Once social accounts are connected, the agent uses your posting history to fill in the gaps."
+        },
+        {
+          "question": "Is Antwork good for agencies managing multiple brands?",
+          "answer": "Yes. Each brand gets its own workspace with a separate AI voice profile. You can manage multiple clients from one account, each with their own brand DNA, connected accounts, and content strategy.",
+          "popular": true
         },
         {
           "question": "Is there a free trial?",
-          "answer": "Yes, 7 days free with full access to all features. Connect accounts, generate posts, and schedule content. Cancel anytime.",
+          "answer": "Yes — 7 days free with full access to the AI agent, all platforms, and unlimited content generation. No credit card required to start. Cancel anytime.",
           "popular": true
         },
         {
-          "question": "Can I cancel my subscription anytime?",
-          "answer": "Yes. No annual contracts. Cancel from settings anytime. You keep access until your billing period ends.",
+          "question": "How fast can I get started?",
+          "answer": "Under 5 minutes. Enter your website, connect at least one social account, and the agent extracts your brand and generates your first posts. You can be publishing on the same day.",
           "popular": true
-        },
-        {
-          "question": "How does AI brand learning work?",
-          "answer": "AI analyzes your website and extracts brand colors, writing style, target audience, and key topics. This is used to generate on-brand content. Each brand or client gets a separate voice profile."
-        },
-        {
-          "question": "Which social media platforms are supported?",
-          "answer": "LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok, Pinterest. Our social media automation tools let you publish everywhere from one dashboard."
-        },
-        {
-          "question": "Is this good for agencies or if I have multiple brands?",
-          "answer": "Yes. Each brand gets its own workspace with a separate brand voice. Designed for agencies managing multiple clients and SaaS founders with multiple products."
-        },
-        {
-          "question": "What makes Antwork different from other social media management tools?",
-          "answer": "Antwork is the only tool that learns your brand voice directly from your website. Other tools require manual setup. Just paste your URL and the AI extracts your brand identity, tone, and audience automatically—then generates content that actually sounds like you."
         }
       ]
     },
