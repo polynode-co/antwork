@@ -3648,6 +3648,7 @@
         "title": "Medios",
         "subtitle": "Añade imágenes o vídeos a tu post",
         "addMedia": "Añadir medios",
+        "pasteHint": "o ⌘V para pegar",
         "scheduledReadOnly": "Este post está programado. Desprograma para hacer cambios.",
         "unscheduleToEdit": "Desprogramar para editar"
       },
