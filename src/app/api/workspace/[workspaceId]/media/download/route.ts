@@ -127,6 +127,8 @@ export async function GET(
     if (!fileName) {
       fileName = path.split('/').pop() || 'download';
     }
+    // Strip any query params that might have leaked into the filename
+    fileName = fileName.split('?')[0];
     
     // Download file from Firebase Storage
     const bucket = admin.storage().bucket();

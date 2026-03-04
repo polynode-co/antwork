@@ -178,9 +178,11 @@ export default function MediaPage() {
       for (const [url, data] of remainingMedia) {
         try {
           // Extract filename from URL
-          const pathMatch = url.match(/\/o\/(.+?)\?/)
-          const path = pathMatch ? decodeURIComponent(pathMatch[1]) : ''
-          const fileName = path.split('/').pop() || 'unknown'
+          const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+          const decodedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : ''
+          let fileName = decodedPath.split('/').pop() || 'unknown'
+          // Strip any remaining query params from filename
+          fileName = fileName.split('?')[0]
           
           // Determine file type from URL or extension
           let fileType: 'image' | 'video' | 'other' = 'other'

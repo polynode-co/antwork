@@ -102,12 +102,34 @@ export interface RunAgentChatOptions {
   currentEditorContent?: string;
   activePlatformName?: string;
   attachments?: Array<{ base64?: string; url?: string; mimeType: string; name: string }>;
+  lastGeneratedImage?: { base64?: string; url?: string; mimeType: string };
 }
 
 export async function* runAgentChat(
   options: RunAgentChatOptions
 ): AsyncGenerator<AgentStreamEvent> {
-  const { workspaceId, userId, messages, language = 'en', dataStoreId, currentEditorContent, activePlatformName, attachments } = options;
+  const { workspaceId, userId, messages, language = 'en', dataStoreId, currentEditorContent, activePlatformName, attachments, lastGeneratedImage } = options;
+
+  // Resolve last generated image to base64 for iterative refinement
+  let referenceImageData: { base64: string; mimeType: string } | null = null;
+  if (lastGeneratedImage) {
+    if (lastGeneratedImage.base64) {
+      referenceImageData = { base64: lastGeneratedImage.base64, mimeType: lastGeneratedImage.mimeType };
+    } else if (lastGeneratedImage.url) {
+      try {
+        const resp = await fetch(lastGeneratedImage.url);
+        if (resp.ok) {
+          const buffer = await resp.arrayBuffer();
+          referenceImageData = {
+            base64: Buffer.from(buffer).toString('base64'),
+            mimeType: resp.headers.get('content-type') || lastGeneratedImage.mimeType,
+          };
+        }
+      } catch (e) {
+        console.error('[Agent] Failed to fetch last generated image:', e);
+      }
+    }
+  }
 
   const langInstruction =
     language === 'es'
@@ -146,6 +168,7 @@ Guidelines:
 - CRITICAL: When the user asks to refine, improve, rewrite, shorten, lengthen, change the tone, or otherwise modify a previously created draft, you MUST use the createDraftPost tool with the revised text. Do NOT output the revised text as plain text in your response. Always use the tool so the user sees an interactive preview card they can save/schedule/edit.
 - IMPORTANT: After creating a draft post (including revisions), DO NOT repeat or quote the post text in your response. The user already sees the full content in an interactive preview card. Just say something brief like "Here's a revised draft" or "I've updated the post". You can mention what you changed, but NEVER include the full post text in your message — it would be redundant.
 - When the user asks to generate, create, or design an image, visual, or graphic, use the generateImage tool. Fetch getBrandDNA first for brand context (colors, logo, fonts) and include it in your request to the image generator.
+- When the user asks to modify, update, or iterate on a previously generated image (e.g. "add X to it", "make it more Y", "change the background"), use the generateImage tool. The previous image is automatically provided as a reference — just describe the desired changes clearly in your request to the image generator. Be specific about what to keep and what to change.
 - IMPORTANT: After generating an image, DO NOT describe the image in detail. The user sees the image in a preview card. Just say something brief like "Here's the image I created" and mention they can save it to their media library or ask for changes.
 - When the user asks to plan content for multiple days, create a content calendar, or plan a week of posts, use the planContent tool. It will automatically fetch brand data, workspace settings, and recent posts, then generate a strategic plan. The user will see an interactive preview card to review and approve.
 - After the plan is shown, WAIT for user approval. Do NOT call executeContentPlan until they explicitly approve.
@@ -287,12 +310,38 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
     description:
       'Generates images for social media posts. Use when the user asks to create, generate, or design an image, graphic, visual, or illustration for their posts or brand.',
     model: getVertexGeminiModel('gemini-3.1-flash-image-preview'),
-    instruction:
-      'You are an image generation assistant for a social media brand. Generate images based on the user\'s request. Always create professional, brand-appropriate visuals suitable for social media.',
+    instruction: referenceImageData
+      ? 'You are an image generation assistant for a social media brand. A reference image from the previous conversation is included. When the user asks to modify, update, or iterate on the image, use the reference image as a base and apply the requested changes while preserving the overall style and composition. Always create professional, brand-appropriate visuals suitable for social media.'
+      : 'You are an image generation assistant for a social media brand. Generate images based on the user\'s request. Always create professional, brand-appropriate visuals suitable for social media.',
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     generateContentConfig: { responseModalities: ['TEXT', 'IMAGE'] } as any,
     disallowTransferToParent: true,
     disallowTransferToPeers: true,
+    // Inject the previous image into the model request for iterative refinement
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    beforeModelCallback: ({ request }: { request: any }) => {
+      if (referenceImageData && request?.contents?.length > 0) {
+        // Find the last user message and prepend the reference image
+        for (let i = request.contents.length - 1; i >= 0; i--) {
+          if (request.contents[i].role === 'user') {
+            const imagePart = {
+              inlineData: {
+                data: referenceImageData.base64,
+                mimeType: referenceImageData.mimeType,
+              },
+            };
+            request.contents[i].parts = [
+              imagePart,
+              { text: 'Reference image from the previous conversation — modify it based on the request:' },
+              ...request.contents[i].parts,
+            ];
+            console.log('[Image Agent] Injected reference image into model request');
+            break;
+          }
+        }
+      }
+      return undefined;
+    },
     afterModelCallback: ({ response }: { response: LlmResponse }) => {
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -345,7 +394,11 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
             }
           }
         }
-        if (!pendingImagePreviews.length) {
+        if (pendingImagePreviews.length > 0) {
+          // Update reference image for potential multi-turn refinement within same session
+          const latest = pendingImagePreviews[pendingImagePreviews.length - 1];
+          referenceImageData = { base64: latest.base64Data, mimeType: latest.mimeType };
+        } else {
           console.log('[Image Agent] afterModelCallback: No image found. Response keys:', Object.keys(resp));
           if (candidates.length > 0) {
             const parts = candidates[0]?.content?.parts || [];
