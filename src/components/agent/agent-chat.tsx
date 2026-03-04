@@ -878,7 +878,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
   ], [t])
 
   const sendMessage = async (content: string) => {
-    if (!content.trim() || isStreaming || !currentWorkspace?.id) return
+    if ((!content.trim() && attachedFiles.length === 0) || isStreaming || !currentWorkspace?.id) return
 
     // Convert attached files to base64 (local) or URL references (workspace media) for sending to API
     const fileAttachments: Array<{ base64?: string; url?: string; mimeType: string; name: string }> = []
@@ -1158,6 +1158,32 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       sendMessage(input)
+    }
+  }
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items
+    if (!items) return
+    const imageFiles: MediaFile[] = []
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile()
+        if (file) {
+          const ext = file.type.split('/')[1] || 'png'
+          const name = `pasted-image-${Date.now()}.${ext}`
+          const namedFile = new File([file], name, { type: file.type })
+          imageFiles.push({
+            file: namedFile,
+            preview: URL.createObjectURL(file),
+            type: 'image',
+          })
+        }
+      }
+    }
+    if (imageFiles.length > 0) {
+      e.preventDefault()
+      setAttachedFiles((prev) => [...prev, ...imageFiles])
     }
   }
 
@@ -1570,6 +1596,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
+              onPaste={handlePaste}
               placeholder={t('placeholder')}
               disabled={isStreaming || isReadOnly}
               rows={compact ? 1 : 2}
@@ -1613,7 +1640,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
             </div>
             <button
               onClick={() => sendMessage(input)}
-              disabled={!input.trim() || isStreaming || isReadOnly}
+              disabled={(!input.trim() && attachedFiles.length === 0) || isStreaming || isReadOnly}
               className={`flex-shrink-0 ${compact ? 'w-8 h-8 rounded-lg' : 'w-9 h-9 rounded-xl'} bg-palette-orange text-white flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-palette-orange/90 transition-colors`}
             >
               {isStreaming ? (

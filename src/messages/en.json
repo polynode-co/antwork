@@ -3632,6 +3632,7 @@
         "title": "Media",
         "subtitle": "Add images or videos to your post",
         "addMedia": "Add Media",
+        "pasteHint": "or ⌘V to paste",
         "scheduledReadOnly": "This post is scheduled. Unschedule it to make changes.",
         "unscheduleToEdit": "Unschedule to Edit"
       },

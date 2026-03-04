@@ -369,6 +369,75 @@ export function ComposeCanvas({
     setReelsPlatforms(platforms)
   }, [])
 
+  // Document-level paste listener — intercept pasted images from anywhere on the compose page
+  const handleDocumentPaste = React.useCallback(async (e: ClipboardEvent) => {
+    if (isReadOnly || !user?.uid || !workspaceId) return
+    const items = e.clipboardData?.items
+    if (!items) return
+    const imageFiles: MediaFile[] = []
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile()
+        if (file) {
+          const ext = file.type.split('/')[1] || 'png'
+          const name = `pasted-image-${Date.now()}-${i}.${ext}`
+          const namedFile = new File([file], name, { type: file.type })
+          imageFiles.push({
+            file: namedFile,
+            preview: URL.createObjectURL(file),
+            type: 'image',
+          })
+        }
+      }
+    }
+    if (imageFiles.length === 0) return
+    e.preventDefault()
+    try {
+      toast.info(`Uploading ${imageFiles.length} pasted image(s)...`)
+      const { getAuth: getAuthForUpload } = await import('firebase/auth')
+      const authForUpload = getAuthForUpload()
+      const uploadToken = await authForUpload.currentUser?.getIdToken()
+      const uploadPromises = imageFiles.map(async (mediaFile) => {
+        const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
+        await fetch(`/api/workspace/${workspaceId}/media`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${uploadToken}`,
+          },
+          body: JSON.stringify({
+            url: firebaseUrl,
+            name: mediaFile.file.name,
+            type: 'image',
+            size: mediaFile.file.size,
+            userId: user.uid,
+            tags: ['compose'],
+          })
+        })
+        URL.revokeObjectURL(mediaFile.preview)
+        return firebaseUrl
+      })
+      const uploadedUrls = await Promise.all(uploadPromises)
+      setKeptMediaUrls(prev => {
+        const updated = [...prev, ...uploadedUrls]
+        if (mode === 'compose' && onDraftUpdate && draftPost) {
+          onDraftUpdate({ content: { ...draftPost.content, mediaUrls: updated } })
+        }
+        return updated
+      })
+      toast.success(`Uploaded ${uploadedUrls.length} pasted image(s)`)
+    } catch (error) {
+      console.error('Error uploading pasted images:', error)
+      toast.error(tToasts('failedUploadMedia'))
+    }
+  }, [isReadOnly, user?.uid, workspaceId, mode, onDraftUpdate, draftPost, tToasts])
+
+  React.useEffect(() => {
+    document.addEventListener('paste', handleDocumentPaste)
+    return () => document.removeEventListener('paste', handleDocumentPaste)
+  }, [handleDocumentPaste])
+
   // Compute validation context for AI chat tab
   const aiChatValidationContext = React.useMemo(() => {
     // Determine which text to validate based on platform optimization mode
@@ -2214,12 +2283,53 @@ export function ComposeCanvas({
                     onMediaUrlsChange={(urls) => {
                       setKeptMediaUrls(urls)
                       if (mode === 'compose' && onDraftUpdate && draftPost) {
-                        onDraftUpdate({ 
+                        onDraftUpdate({
                           content: { ...draftPost.content, mediaUrls: urls }
                         })
                       }
                     }}
                     onNewMediaFilesChange={() => {}}
+                    onPasteFiles={async (pastedFiles) => {
+                      if (!user?.uid || !workspaceId || pastedFiles.length === 0) return
+                      try {
+                        toast.info(`Uploading ${pastedFiles.length} pasted image(s)...`)
+                        const { getAuth: getAuthForUpload } = await import('firebase/auth')
+                        const authForUpload = getAuthForUpload()
+                        const uploadToken = await authForUpload.currentUser?.getIdToken()
+                        const uploadPromises = pastedFiles.map(async (mediaFile) => {
+                          const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
+                          await fetch(`/api/workspace/${workspaceId}/media`, {
+                            method: 'POST',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              'Authorization': `Bearer ${uploadToken}`,
+                            },
+                            body: JSON.stringify({
+                              url: firebaseUrl,
+                              name: mediaFile.file.name,
+                              type: 'image',
+                              size: mediaFile.file.size,
+                              userId: user.uid,
+                              tags: ['compose'],
+                            })
+                          })
+                          URL.revokeObjectURL(mediaFile.preview)
+                          return firebaseUrl
+                        })
+                        const uploadedUrls = await Promise.all(uploadPromises)
+                        setKeptMediaUrls(prev => {
+                          const updated = [...prev, ...uploadedUrls]
+                          if (mode === 'compose' && onDraftUpdate && draftPost) {
+                            onDraftUpdate({ content: { ...draftPost.content, mediaUrls: updated } })
+                          }
+                          return updated
+                        })
+                        toast.success(`Uploaded ${uploadedUrls.length} pasted image(s)`)
+                      } catch (error) {
+                        console.error('Error uploading pasted images:', error)
+                        toast.error(tToasts('failedUploadMedia'))
+                      }
+                    }}
                     onMediaClick={(urls, index) => {
                       setSelectedMediaUrls(urls)
                       setSelectedMediaIndex(index)

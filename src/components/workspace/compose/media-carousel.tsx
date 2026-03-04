@@ -34,6 +34,7 @@ interface MediaCarouselProps {
   onNewMediaFilesChange: (files: MediaFile[]) => void
   onMediaClick?: (urls: string[], index: number) => void
   onAddMedia: () => void
+  onPasteFiles?: (files: MediaFile[]) => void // Called when images are pasted from clipboard
   isEditing?: boolean
   isReadOnly?: boolean
   alwaysShow?: boolean // If true, always show the carousel even when empty (for compose mode)
@@ -52,6 +53,7 @@ export function MediaCarousel({
   onNewMediaFilesChange,
   onMediaClick,
   onAddMedia,
+  onPasteFiles,
   isEditing = true,
   isReadOnly = false,
   alwaysShow = false,
@@ -190,6 +192,37 @@ export function MediaCarousel({
     return unifiedMedia.map(item => item.url).filter(Boolean) as string[]
   }, [unifiedMedia])
 
+  const handlePaste = React.useCallback((e: React.ClipboardEvent) => {
+    if (isReadOnly) return
+    const items = e.clipboardData?.items
+    if (!items) return
+    const imageFiles: MediaFile[] = []
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile()
+        if (file) {
+          const ext = file.type.split('/')[1] || 'png'
+          const name = `pasted-image-${Date.now()}-${i}.${ext}`
+          const namedFile = new File([file], name, { type: file.type })
+          imageFiles.push({
+            file: namedFile,
+            preview: URL.createObjectURL(file),
+            type: 'image',
+          })
+        }
+      }
+    }
+    if (imageFiles.length > 0) {
+      e.preventDefault()
+      if (onPasteFiles) {
+        onPasteFiles(imageFiles)
+      } else {
+        onNewMediaFilesChange([...newMediaFiles, ...imageFiles])
+      }
+    }
+  }, [isReadOnly, newMediaFiles, onNewMediaFilesChange, onPasteFiles])
+
   // Only return null if alwaysShow is false and there's no media
   if (!alwaysShow && mediaUrls.length === 0 && newMediaFiles.length === 0) {
     return null
@@ -202,9 +235,12 @@ export function MediaCarousel({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={getAllMediaIds} strategy={horizontalListSortingStrategy}>
+        {/* tabIndex makes div focusable so it can receive paste events */}
         <div
-          className="flex gap-2 items-center overflow-x-auto overflow-y-visible py-2 px-3 media-carousel-scrollbar max-w-full"
+          className="flex gap-2 items-center overflow-x-auto overflow-y-visible py-2 px-3 media-carousel-scrollbar max-w-full outline-none"
           style={{ scrollPaddingLeft: '0.75rem', scrollPaddingRight: '0.75rem' }}
+          onPaste={handlePaste}
+          tabIndex={0}
         >
           {unifiedMedia.map((item, unifiedIndex) => {
             // Get URL and determine media type
@@ -285,10 +321,11 @@ export function MediaCarousel({
           <button
             onClick={onAddMedia}
             disabled={isReadOnly}
-            className="w-40 h-40 rounded-lg border-2 border-dashed border-gray-300 dark:border-palette-cream/10 bg-gray-50/50 dark:bg-[#3a3a3a]/50 hover:border-palette-orange dark:hover:border-palette-orange hover:bg-palette-orange/5 dark:hover:bg-palette-orange/10 flex flex-col items-center justify-center gap-1 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
+            className="w-40 h-40 rounded-lg border-2 border-dashed border-gray-300 dark:border-palette-cream/10 bg-gray-50/50 dark:bg-[#3a3a3a]/50 hover:border-palette-orange dark:hover:border-palette-orange hover:bg-palette-orange/5 dark:hover:bg-palette-orange/10 flex flex-col items-center justify-center gap-1.5 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
             >
             <Upload className="w-6 h-6 text-gray-400 dark:text-palette-cream/50 group-hover:text-palette-orange transition-colors" />
             <span className="text-[10px] text-gray-500 dark:text-palette-cream/70 group-hover:text-palette-orange font-medium transition-colors">{t('addMedia')}</span>
+            <span className="text-[9px] text-gray-400 dark:text-palette-cream/40 font-normal">{t('pasteHint')}</span>
           </button>
         </div>
       </SortableContext>
