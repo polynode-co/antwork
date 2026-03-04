@@ -5,9 +5,12 @@ import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale } from 
 import { siteConfig } from '@/lib/seo';
 import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
+import rehypeSlug from 'rehype-slug';
 import { RelatedPosts } from '@/components/blog/related-posts';
 import { BlogCta } from '@/components/blog/blog-cta';
 import { BlogBackLink } from '@/components/blog/blog-back-link';
+import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
+import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
 
 // Allow dynamic params so that non-existent locale+slug combos get a proper 404
 // instead of a hard crash (blog posts don't have 1:1 locale translations)
@@ -135,12 +138,12 @@ export default async function BlogPostPage({
 
   return (
     <article className="pt-32 pb-20 bg-palette-dark min-h-screen">
-      <div className="container mx-auto px-4 max-w-4xl">
+      <div className="container mx-auto px-4 max-w-7xl">
         {/* Back link */}
         <BlogBackLink />
 
         {/* Post Header */}
-        <header className="mb-12">
+        <header className="mb-12 max-w-5xl mx-auto lg:mx-0 lg:max-w-none lg:pl-[312px]">
           {/* Tags */}
           {post.tags.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-4">
@@ -176,13 +179,27 @@ export default async function BlogPostPage({
           </div>
         </header>
 
-        {/* Post Content */}
-        <div className="prose prose-lg max-w-none">
-          <MDXRemote source={post.content} components={mdxComponents} />
+        {/* Two-column layout */}
+        <div className="flex gap-8">
+          {/* Left sidebar - hidden on mobile */}
+          <aside className="hidden lg:block w-[280px] shrink-0">
+            <div className="sticky top-32 space-y-6">
+              <CtaSidebar />
+              <BlogTableOfContents />
+            </div>
+          </aside>
+
+          {/* Right content */}
+          <div className="flex-1 min-w-0 max-w-5xl">
+            {/* Post Content */}
+            <div className="prose prose-xl max-w-none">
+              <MDXRemote source={post.content} components={mdxComponents} options={{ mdxOptions: { rehypePlugins: [rehypeSlug] } }} />
+            </div>
+          </div>
         </div>
 
         {/* Related Posts */}
-        <RelatedPosts posts={relatedPosts} />
+        <RelatedPosts posts={relatedPosts} locale={locale} />
 
         {/* Footer CTA */}
         <BlogCta />
