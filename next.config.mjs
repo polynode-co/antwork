@@ -223,17 +223,55 @@ const nextConfig = {
       },
       {
         source: '/blog/free-ai-social-media-post-generators-the-hidden-costs-of',
-        destination: '/blog/free-ai-social-media-post-generators-the-hidden-costs',
+        destination: '/blog/beyond-generic-how-to-generate-on-brand-social-media-content',
         permanent: true,
       },
       {
         source: '/:locale/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con',
-        destination: '/:locale/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con-ia',
+        destination: '/:locale/blog/software-de-gestion-de-redes-sociales-e-ia-multiplataforma',
         permanent: true,
       },
       {
         source: '/:locale/blog/las-redes-sociales-mas-utilizadas-en-20242025-guia-para',
         destination: '/:locale/blog/las-redes-sociales-mas-utilizadas-en-20242025-guia',
+        permanent: true,
+      },
+      // Content consolidation redirects (2026-03-04)
+      // Spanish merges
+      {
+        source: '/:locale/blog/gestion-redes-sociales-ia-empresas-automatizacion',
+        destination: '/:locale/blog/gestion-de-redes-sociales-para-empresas-con-ia',
+        permanent: true,
+      },
+      {
+        source: '/:locale/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con-ia',
+        destination: '/:locale/blog/software-de-gestion-de-redes-sociales-e-ia-multiplataforma',
+        permanent: true,
+      },
+      {
+        source: '/:locale/blog/ia-y-voz-de-marca-en-la-gestion-redes-sociales',
+        destination: '/:locale/blog/ia-para-crear-contenido-de-redes-sociales-on-brand-guia',
+        permanent: true,
+      },
+      // English merges
+      {
+        source: '/blog/ai-social-media-content-generators-for-on-brand-posts',
+        destination: '/blog/ai-social-media-content-generator-for-your-brand',
+        permanent: true,
+      },
+      {
+        source: '/blog/ai-powered-social-media-management-tips',
+        destination: '/blog/ai-social-media-management-for-small-business-antwork',
+        permanent: true,
+      },
+      {
+        source: '/blog/free-ai-social-media-post-generators-the-hidden-costs',
+        destination: '/blog/beyond-generic-how-to-generate-on-brand-social-media-content',
+        permanent: true,
+      },
+      {
+        source: '/blog/ai-social-media-content-editor-on-brand',
+        destination: '/blog/best-ai-social-media-content-management-tools-2026',
         permanent: true,
       },
     ];
