@@ -9,7 +9,7 @@ import { admin, initializeAdmin } from '@/lib/firebase-admin';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { messages, language, currentEditorContent, activePlatformName, attachments } = body;
+    const { messages, language, currentEditorContent, activePlatformName, attachments, lastGeneratedImage } = body;
 
     if (!messages || !Array.isArray(messages)) {
       return new Response(
@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
             currentEditorContent,
             activePlatformName,
             attachments,
+            lastGeneratedImage,
           });
 
           let totalPromptTokens = 0;

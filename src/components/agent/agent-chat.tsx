@@ -963,6 +963,23 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
           ...(compact && currentEditorContent ? { currentEditorContent } : {}),
           ...(compact && activePlatformName ? { activePlatformName } : {}),
           ...(fileAttachments.length > 0 ? { attachments: fileAttachments } : {}),
+          // Pass last generated image for iterative refinement
+          ...(() => {
+            // Find the last assistant message with an image preview (search from newest)
+            for (let i = newMessages.length - 1; i >= 0; i--) {
+              const msg = newMessages[i]
+              if (msg.imagePreview) {
+                if (msg.imagePreview.base64Data) {
+                  return { lastGeneratedImage: { base64: msg.imagePreview.base64Data, mimeType: msg.imagePreview.mimeType } }
+                }
+                const imageUrl = msg.imagePreview.savedUrl || msg.imagePreview.url
+                if (imageUrl) {
+                  return { lastGeneratedImage: { url: imageUrl, mimeType: msg.imagePreview.mimeType } }
+                }
+              }
+            }
+            return {}
+          })(),
         }),
       })
 
