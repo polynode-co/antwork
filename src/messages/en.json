@@ -7462,7 +7462,12 @@
     "relatedPosts": "Related Posts",
     "ctaTitle": "Try Antwork Today",
     "ctaDescription": "Automate your social media content with AI-powered brand learning",
-    "ctaButton": "Get Started Free"
+    "ctaButton": "Get Started Free",
+    "keyTakeaways": "Key Takeaways",
+    "tableOfContents": "Table of Contents",
+    "sidebarTitle": "Try Antwork Free",
+    "sidebarDescription": "AI-powered social media content that stays on-brand, every time.",
+    "sidebarButton": "Get Started"
   },
   "verifyEmailPage": {
     "verifying": "Verifying your email...",

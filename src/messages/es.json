@@ -7484,7 +7484,12 @@
     "relatedPosts": "Artículos Relacionados",
     "ctaTitle": "Prueba Antwork Hoy",
     "ctaDescription": "Automatiza tu contenido en redes sociales con IA que aprende tu marca",
-    "ctaButton": "Empieza Gratis"
+    "ctaButton": "Empieza Gratis",
+    "keyTakeaways": "Puntos Clave",
+    "tableOfContents": "Tabla de Contenidos",
+    "sidebarTitle": "Prueba Antwork Gratis",
+    "sidebarDescription": "Contenido para redes sociales con IA que siempre mantiene tu marca.",
+    "sidebarButton": "Empezar"
   },
   "verifyEmailPage": {
     "verifying": "Verificando tu correo electrónico...",

@@ -121,6 +121,14 @@ export function Footer({ className }: FooterProps) {
                   Antwork vs Buffer
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/compare/antwork-vs-sprout-social"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  Antwork vs Sprout Social
+                </Link>
+              </li>
             </ul>
           </div>
 

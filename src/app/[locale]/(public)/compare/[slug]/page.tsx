@@ -13,6 +13,7 @@ import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
 import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
 import { Link } from '@/i18n/routing';
 import { BlogTldr } from '@/components/blog/blog-tldr';
+import { RelatedComparisons } from '@/components/compare/related-comparisons';
 
 export const dynamicParams = true;
 
@@ -112,6 +113,8 @@ export default async function ComparePostPage({
   }
 
   const post = getComparePostBySlug(slug, locale);
+  const allPosts = await getAllComparePosts(locale);
+  const otherComparisons = allPosts.filter(p => p.slug !== slug);
 
   return (
     <article className="pt-24 pb-20 bg-palette-dark min-h-screen">
@@ -222,6 +225,8 @@ export default async function ComparePostPage({
             </div>
           </div>
         </div>
+
+        <RelatedComparisons posts={otherComparisons} locale={locale} />
 
         <BlogCta />
       </div>

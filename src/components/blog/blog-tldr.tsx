@@ -1,6 +1,11 @@
+'use client';
+
 import { Zap, CheckCircle2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 export function BlogTldr({ items }: { items: string[] }) {
+  const t = useTranslations('blogPost');
+
   if (!items || items.length === 0) return null;
 
   return (
@@ -10,7 +15,7 @@ export function BlogTldr({ items }: { items: string[] }) {
         <div className="w-8 h-8 rounded-lg bg-palette-orange/20 flex items-center justify-center">
           <Zap className="w-4 h-4 text-palette-orange" />
         </div>
-        <h2 className="text-base font-bold text-palette-orange uppercase tracking-wider">Key Takeaways</h2>
+        <h2 className="text-base font-bold text-palette-orange uppercase tracking-wider">{t('keyTakeaways')}</h2>
       </div>
 
       {/* Items */}
