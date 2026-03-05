@@ -39,14 +39,42 @@ export const mdxComponents = {
     <ol className="list-decimal list-inside mb-4 space-y-2 text-palette-cream/80" {...props} />
   ),
   
-  // Links with your orange accent
-  a: (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
-    <Link
-      className="text-palette-orange hover:underline font-medium"
-      href={props.href || '#'}
-      {...props}
-    />
-  ),
+  // Links — external links get native <a> with auto-nofollow on competitor domains
+  a: ({ href: rawHref, children, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
+    const href = rawHref || '#';
+    const isExternal = href.startsWith('http://') || href.startsWith('https://');
+
+    if (isExternal) {
+      const NOFOLLOW_DOMAINS = [
+        'hootsuite.com', 'buffer.com', 'sproutsocial.com', 'later.com',
+        'socialbee.com', 'sendible.com', 'agorapulse.com', 'iconosquare.com',
+      ];
+      const isCompetitor = NOFOLLOW_DOMAINS.some(d => href.includes(d));
+      const rel = isCompetitor ? 'nofollow noopener' : 'noopener';
+
+      return (
+        <a
+          className="text-palette-orange hover:underline font-medium"
+          href={href}
+          target="_blank"
+          rel={rel}
+          {...rest}
+        >
+          {children}
+        </a>
+      );
+    }
+
+    return (
+      <Link
+        className="text-palette-orange hover:underline font-medium"
+        href={href}
+        {...rest}
+      >
+        {children}
+      </Link>
+    );
+  },
   
   // Code blocks with custom styling
   code: (props: React.HTMLAttributes<HTMLElement>) => {

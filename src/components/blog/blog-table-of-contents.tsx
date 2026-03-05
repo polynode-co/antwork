@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface TocHeading {
   text: string;
@@ -8,6 +9,7 @@ interface TocHeading {
 }
 
 export function BlogTableOfContents() {
+  const t = useTranslations('blogPost');
   const [headings, setHeadings] = useState<TocHeading[]>([]);
   const [activeId, setActiveId] = useState<string>('');
   const observerRef = useRef<IntersectionObserver | null>(null);
@@ -56,7 +58,7 @@ export function BlogTableOfContents() {
   return (
     <div className="rounded-xl border border-palette-cream/10 bg-palette-dark-lighter p-5">
       <h4 className="text-sm font-bold text-palette-cream tracking-wide uppercase mb-4">
-        Table of Contents
+        {t('tableOfContents')}
       </h4>
       <nav>
         <ul className="space-y-2">

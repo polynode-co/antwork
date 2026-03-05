@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Link } from '@/i18n/routing';
 import { Linkedin, Instagram, LinkIcon, Check, Sparkles } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 export function ShareSidebar({ title }: { title: string }) {
   const [copied, setCopied] = useState(false);
@@ -69,6 +70,7 @@ export function ShareSidebar({ title }: { title: string }) {
 }
 
 export function CtaSidebar() {
+  const t = useTranslations('blogPost');
   return (
     <div>
       <div className="relative overflow-hidden rounded-2xl border border-palette-orange/20 bg-gradient-to-b from-palette-orange/10 via-palette-dark-lighter to-palette-dark-lighter p-6">
@@ -92,17 +94,17 @@ export function CtaSidebar() {
         </div>
 
         <h3 className="relative text-lg font-bold text-palette-cream mb-2">
-          Try Antwork Free
+          {t('sidebarTitle')}
         </h3>
         <p className="relative text-sm text-palette-cream/60 mb-5">
-          AI-powered social media content that stays on-brand, every time.
+          {t('sidebarDescription')}
         </p>
         <Link
           href="/login"
           className="relative flex items-center justify-center gap-2 w-full bg-palette-orange text-white px-4 py-2.5 rounded-lg font-semibold text-sm hover:brightness-110 transition-all"
         >
           <Sparkles className="w-4 h-4" />
-          Get Started
+          {t('sidebarButton')}
         </Link>
       </div>
     </div>

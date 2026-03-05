@@ -25,7 +25,7 @@ export function RelatedPosts({ posts, locale = 'en' }: { posts: BlogPost[]; loca
       <Carousel opts={{ align: 'start', loop: false }}>
         <CarouselContent>
           {posts.map((post) => (
-            <CarouselItem key={post.slug} className="basis-full md:basis-1/3">
+            <CarouselItem key={post.slug} className="basis-full sm:basis-1/2 lg:basis-1/4">
               <Link
                 href={`/blog/${post.slug}`}
                 className="group flex flex-col bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl overflow-hidden hover:shadow-xl hover:border-palette-cream/20 transition-all duration-300 h-full"

@@ -27,7 +27,7 @@ export function Footer({ className }: FooterProps) {
     <footer className={`bg-palette-navy border-t border-palette-gold/20 text-palette-cream ${className || ''}`}>
       <div className="container mx-auto px-6">
         {/* Main Footer Content */}
-        <div className="py-12 grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-6 md:gap-8 lg:gap-8">
+        <div className="py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 md:gap-8 lg:gap-8">
           {/* Brand Section */}
           <div className="space-y-4 col-span-2 md:col-span-1">
             <Logo 
@@ -94,6 +94,39 @@ export function Footer({ className }: FooterProps) {
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.blog')}
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Compare Links */}
+          <div>
+            <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
+              {t('sections.compare')}
+            </h3>
+            <ul className="space-y-3">
+              <li>
+                <Link
+                  href="/compare/antwork-vs-hootsuite"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  Antwork vs Hootsuite
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/compare/antwork-vs-buffer"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  Antwork vs Buffer
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/compare/antwork-vs-sprout-social"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  Antwork vs Sprout Social
                 </Link>
               </li>
             </ul>
