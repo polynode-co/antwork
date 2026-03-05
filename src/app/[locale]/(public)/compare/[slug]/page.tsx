@@ -54,6 +54,10 @@ export async function generateMetadata({
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const canonicalUrl = `${siteConfig.url}${localePath}/compare/${slug}`;
   const ogLocale = locale === 'es' ? 'es_ES' : 'en_US';
+  const otherLocale = locale === 'en' ? 'es' : 'en';
+  const otherLocalePath = otherLocale === 'en' ? '' : `/${otherLocale}`;
+  const hasOtherLocale = comparePostExistsInLocale(slug, otherLocale);
+
   const metaTitle = post.seoTitle || post.title;
   const fullMetaTitle = `${metaTitle} - Antwork`;
 
@@ -63,7 +67,12 @@ export async function generateMetadata({
     keywords: post.tags.join(', '),
     authors: [{ name: post.author }],
     metadataBase: new URL(siteConfig.url),
-    alternates: { canonical: canonicalUrl },
+    alternates: {
+      canonical: canonicalUrl,
+      languages: hasOtherLocale
+        ? { [otherLocale]: `${siteConfig.url}${otherLocalePath}/compare/${slug}` }
+        : undefined,
+    },
     openGraph: {
       type: 'article',
       locale: ogLocale,
@@ -137,7 +146,7 @@ export default async function ComparePostPage({
                   height={36}
                   className="rounded-full object-cover object-top w-9 h-9"
                 />
-                <a href="/#founder" className="font-semibold text-palette-cream hover:text-palette-gold transition-colors">Iker G.</a>
+                <Link href="/#founder" className="font-semibold text-palette-cream hover:text-palette-gold transition-colors">Iker G.</Link>
                 <span className="text-palette-cream/30">|</span>
                 <time dateTime={post.date} className="text-palette-cream/60">
                   {new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {

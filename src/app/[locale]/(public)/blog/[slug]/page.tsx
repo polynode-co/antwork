@@ -14,6 +14,7 @@ import { BlogBackLink } from '@/components/blog/blog-back-link';
 import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
 import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
 import { BlogTldr } from '@/components/blog/blog-tldr';
+import { Link } from '@/i18n/routing';
 
 // Allow dynamic params so that non-existent locale+slug combos get a proper 404
 // instead of a hard crash (blog posts don't have 1:1 locale translations)
@@ -175,7 +176,7 @@ export default async function BlogPostPage({
                   height={36}
                   className="rounded-full object-cover object-top w-9 h-9"
                 />
-                <a href="/#founder" className="font-semibold text-palette-cream hover:text-palette-gold transition-colors">Iker G.</a>
+                <Link href="/#founder" className="font-semibold text-palette-cream hover:text-palette-gold transition-colors">Iker G.</Link>
                 <span className="text-palette-cream/30">|</span>
                 <time dateTime={post.date} className="text-palette-cream/60">
                   {new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
