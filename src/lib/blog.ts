@@ -12,6 +12,7 @@ export interface BlogPost {
   author: string;
   tags: string[];
   image?: string;
+  tldr?: string[];
   published: boolean;
   readingTime: string;
   content: string;
@@ -116,6 +117,7 @@ export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
     author: data.author,
     tags: data.tags || [],
     image: data.image,
+    tldr: data.tldr || [],
     published: data.published ?? true,
     readingTime: stats.text,
     content,

@@ -6,11 +6,14 @@ import { siteConfig } from '@/lib/seo';
 import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import rehypeSlug from 'rehype-slug';
+import remarkGfm from 'remark-gfm';
+import Image from 'next/image';
 import { RelatedPosts } from '@/components/blog/related-posts';
 import { BlogCta } from '@/components/blog/blog-cta';
 import { BlogBackLink } from '@/components/blog/blog-back-link';
 import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
 import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
+import { BlogTldr } from '@/components/blog/blog-tldr';
 
 // Allow dynamic params so that non-existent locale+slug combos get a proper 404
 // instead of a hard crash (blog posts don't have 1:1 locale translations)
@@ -134,48 +137,70 @@ export default async function BlogPostPage({
   }
 
   const post = getPostBySlug(slug, locale);
-  const relatedPosts = await getRelatedPosts(slug, locale);
+  const relatedPosts = await getRelatedPosts(slug, locale, 8);
 
   return (
-    <article className="pt-32 pb-20 bg-palette-dark min-h-screen">
-      <div className="container mx-auto px-4 max-w-7xl">
+    <article className="pt-24 pb-20 bg-palette-dark min-h-screen">
+      <div className="container mx-auto px-4">
         {/* Back link */}
         <BlogBackLink />
 
-        {/* Post Header */}
-        <header className="mb-12 max-w-5xl mx-auto lg:mx-0 lg:max-w-none lg:pl-[312px]">
-          {/* Tags */}
-          {post.tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-4">
-              {post.tags.map(tag => (
-                <span
-                  key={tag}
-                  className="text-sm font-medium px-3 py-1 bg-palette-orange/10 text-palette-orange rounded-full"
-                >
-                  {tag}
-                </span>
-              ))}
+        {/* Cover Section */}
+        <header className="mb-12 rounded-2xl overflow-hidden bg-palette-dark-lighter border border-palette-cream/10">
+          <div className="flex flex-col lg:flex-row">
+            {/* Left: Title + Meta */}
+            <div className="flex-1 p-8 lg:p-12 flex flex-col justify-center">
+              {post.tags.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {post.tags.map(tag => (
+                    <span
+                      key={tag}
+                      className="text-sm font-medium px-3 py-1 bg-palette-orange/10 text-palette-orange rounded-full"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <h1 className="text-4xl lg:text-5xl font-black text-palette-cream mb-6">
+                {post.title}
+              </h1>
+
+              <div className="flex items-center gap-4 text-palette-cream/60">
+                <Image
+                  src="/profile-croped.jpg"
+                  alt="Iker G."
+                  width={36}
+                  height={36}
+                  className="rounded-full object-cover object-top w-9 h-9"
+                />
+                <a href="/#founder" className="font-semibold text-palette-cream hover:text-palette-gold transition-colors">Iker G.</a>
+                <span className="text-palette-cream/30">|</span>
+                <time dateTime={post.date} className="text-palette-cream/60">
+                  {new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
+                </time>
+                <span className="text-palette-cream/30">|</span>
+                <span className="text-palette-cream/60">{post.readingTime}</span>
+              </div>
             </div>
-          )}
 
-          {/* Title */}
-          <h1 className="text-5xl font-black text-palette-cream mb-6">
-            {post.title}
-          </h1>
-
-          {/* Meta */}
-          <div className="flex items-center gap-4 text-palette-cream/60">
-            <span>{post.author}</span>
-            <span>•</span>
-            <time dateTime={post.date}>
-              {new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </time>
-            <span>•</span>
-            <span>{post.readingTime}</span>
+            {/* Right: Cover Image */}
+            {post.image && (
+              <div className="relative lg:w-[45%] min-h-[250px] lg:min-h-[350px]">
+                <Image
+                  src={post.image}
+                  alt={post.title}
+                  fill
+                  className="object-cover"
+                  priority
+                />
+              </div>
+            )}
           </div>
         </header>
 
@@ -190,10 +215,13 @@ export default async function BlogPostPage({
           </aside>
 
           {/* Right content */}
-          <div className="flex-1 min-w-0 max-w-5xl">
+          <div className="flex-1 min-w-0">
+            {/* TL;DR */}
+            {post.tldr && post.tldr.length > 0 && <BlogTldr items={post.tldr} />}
+
             {/* Post Content */}
             <div className="prose prose-xl max-w-none">
-              <MDXRemote source={post.content} components={mdxComponents} options={{ mdxOptions: { rehypePlugins: [rehypeSlug] } }} />
+              <MDXRemote source={post.content} components={mdxComponents} options={{ mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] } }} />
             </div>
           </div>
         </div>

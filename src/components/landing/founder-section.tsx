@@ -12,7 +12,7 @@ export default function FounderSection() {
   const t = useTranslations('landing.founder');
 
   return (
-    <section className="py-20 bg-palette-dark text-palette-cream">
+    <section id="founder" className="py-20 bg-palette-dark text-palette-cream">
       <Container>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Founder Image */}
