@@ -24,6 +24,7 @@ const PUBLIC_ROUTE_PATTERNS = [
   '/solutions', // and all sub-routes (e.g., /solutions/agencies, /solutions/brands)
   '/socials', // and all sub-routes (public social platform pages)
   '/tools', // and all sub-routes (free tools pages)
+  '/compare', // and all sub-routes (comparison pages)
 ] as const;
 
 /**
