@@ -3499,7 +3499,8 @@
         "contentValidationFailed": "Fix content errors before publishing",
         "noDateTimeSelected": "Select a date and time to schedule",
         "currentlySavingDraft": "Please wait while draft is being saved",
-        "currentlyPosting": "Please wait while post is being published"
+        "currentlyPosting": "Please wait while post is being published",
+        "postIsScheduled": "Unschedule the post first to make changes"
       }
     },
     "sidebar": {

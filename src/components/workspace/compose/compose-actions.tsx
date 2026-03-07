@@ -1672,11 +1672,15 @@ export function ComposeActions({
           
           {/* Publish Mode Toggle */}
           {onPublishModeChange && (
-            <div className="relative flex items-center gap-0 border border-gray-200 dark:border-palette-cream/10 rounded-lg p-1 bg-gray-100 dark:bg-palette-dark-lighter w-full min-w-0 overflow-hidden shadow-inner">
+            <div className={cn(
+              "relative flex items-center gap-0 border border-gray-200 dark:border-palette-cream/10 rounded-lg p-1 bg-gray-100 dark:bg-palette-dark-lighter w-full min-w-0 overflow-hidden shadow-inner",
+              isReadOnly && "opacity-50 cursor-not-allowed"
+            )}>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => onPublishModeChange('schedule')}
+                disabled={isReadOnly}
                 className={cn(
                   "h-10 px-4 text-sm font-medium transition-all duration-200 flex-1 min-w-0 rounded-md relative z-10",
                   publishMode === 'schedule'
@@ -1690,6 +1694,7 @@ export function ComposeActions({
                 variant="ghost"
                 size="sm"
                 onClick={() => onPublishModeChange('now')}
+                disabled={isReadOnly}
                 className={cn(
                   "h-10 px-4 text-sm font-medium transition-all duration-200 flex-1 min-w-0 rounded-md relative z-10",
                   publishMode === 'now'
@@ -1704,7 +1709,7 @@ export function ComposeActions({
 
           {/* Date and Time Picker - Only visible when Schedule mode is selected */}
           {publishMode === 'schedule' && scheduledDate !== undefined && scheduledTime !== undefined && (
-            <div className="flex flex-col gap-4 w-full min-w-0">
+            <div className={cn("flex flex-col gap-4 w-full min-w-0", isReadOnly && "opacity-50 cursor-not-allowed [&_*]:pointer-events-none")}>
               <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('chooseDateTime')}</span>
               <div className="w-full min-w-0">
                 <DateTimePicker
@@ -1721,8 +1726,9 @@ export function ComposeActions({
           {/* Schedule Button */}
           {onSchedule && publishMode === 'schedule' && (() => {
             const noAccounts = socialAccounts.length === 0
-            const isDisabled = noAccounts || !scheduledDate || !scheduledTime || isSavingDraft || !isContentValid
+            const isDisabled = isReadOnly || noAccounts || !scheduledDate || !scheduledTime || isSavingDraft || !isContentValid
             const getDisabledReason = () => {
+              if (isReadOnly) return t('disabledReasons.postIsScheduled')
               if (noAccounts) return t('disabledReasons.noAccountsConnected')
               if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
               if (!isContentValid) {
@@ -1769,8 +1775,9 @@ export function ComposeActions({
           {/* Post Now Button */}
           {onPostNow && publishMode === 'now' && (() => {
             const noAccounts = socialAccounts.length === 0
-            const isDisabled = noAccounts || isPosting || isSavingDraft || !isContentValid
+            const isDisabled = isReadOnly || noAccounts || isPosting || isSavingDraft || !isContentValid
             const getDisabledReason = () => {
+              if (isReadOnly) return t('disabledReasons.postIsScheduled')
               if (noAccounts) return t('disabledReasons.noAccountsConnected')
               if (isPosting) return t('disabledReasons.currentlyPosting')
               if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
