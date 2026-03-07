@@ -3518,7 +3518,8 @@
         "contentValidationFailed": "Corrige los errores de contenido antes de publicar",
         "noDateTimeSelected": "Selecciona una fecha y hora para programar",
         "currentlySavingDraft": "Por favor espera mientras se guarda el borrador",
-        "currentlyPosting": "Por favor espera mientras se publica el post"
+        "currentlyPosting": "Por favor espera mientras se publica el post",
+        "postIsScheduled": "Desprograma el post primero para hacer cambios"
       },
       "markedForApproval": "Marcado para Aprobación",
       "saveAsDraft": "Borrador",
