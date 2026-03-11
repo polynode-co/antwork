@@ -16,7 +16,7 @@ export async function middleware(request: NextRequest) {
   
   if (isLikelyStatic) {
     const lowerPath = pathname.toLowerCase();
-    const staticExtensions = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.eot', '.xml', '.txt'];
+    const staticExtensions = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.eot', '.xml', '.txt', '.mp4', '.webm'];
     const isStaticFile = staticExtensions.some(ext => lowerPath.endsWith(ext));
     
     if (isStaticFile) {

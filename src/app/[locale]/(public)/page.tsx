@@ -13,7 +13,8 @@ import CrossPostingSection from '@/components/landing/cross-posting-section';
 import AgentSection from '@/components/landing/agent-section';
 import AllFeaturesGrid from '@/components/landing/all-features-grid';
 import BrandedVisualsSection from '@/components/landing/branded-visuals-section';
-import AgentFlowSection from '@/components/landing/agent-flow-section';
+import CoreFeaturesSection from '@/components/landing/core-features-section';
+import HeroVideoShowcase from '@/components/landing/hero-video-showcase';
 import dynamicImport from 'next/dynamic';
 
 // Only lazy load the pricing section (furthest below fold)
@@ -26,13 +27,14 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
 );
 
-const Hero = ({ title, subtitle, children, className }: { title: React.ReactNode, subtitle?: string, children?: React.ReactNode, className?: string }) => (
-  <section className={`min-h-screen flex flex-col items-center justify-start text-center pt-32 md:pt-40 ${className || ''}`}>
+const Hero = ({ title, subtitle, children, after, className }: { title: React.ReactNode, subtitle?: string, children?: React.ReactNode, after?: React.ReactNode, className?: string }) => (
+  <section className={`flex flex-col items-center justify-start text-center pt-32 md:pt-40 ${className || ''}`}>
     <div className="w-full flex flex-col items-center justify-center px-4">
       <div className="mb-3 md:mb-4">{title}</div>
       {subtitle && <p className="text-lg md:text-xl mt-4">{subtitle}</p>}
       <div className="mt-2 md:mt-4">{children}</div>
     </div>
+    {after}
   </section>
 );
 
@@ -177,14 +179,20 @@ export default async function LandingPage({
         </Hero>
       </div>
 
-      {/* AI Agent Flow Diagram */}
-      <AgentFlowSection />
+      {/* Hero Video Showcase */}
+      <div className="bg-palette-dark">
+        <HeroVideoShowcase />
+      </div>
+
 
       {/* Cross-Posting Section */}
       <CrossPostingSection />
 
       {/* AI Agent Section */}
       <AgentSection />
+
+      {/* Core Features Section */}
+      <CoreFeaturesSection />
 
       {/* Branded Visuals Showcase */}
       <BrandedVisualsSection />

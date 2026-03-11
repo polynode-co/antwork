@@ -14,28 +14,29 @@ export const siteConfig = {
     github: "https://github.com/antwork"
   },
   en: {
-    title: "Antwork | AI Social Media Agent",
-    description: "Antwork is an AI social media agent that learns your brand voice and helps you create on-brand content for LinkedIn, X, Instagram, Facebook & more. Try free.",
+    title: "Antwork | Generate, Schedule & Publish Social Media Content with AI",
+    description: "Antwork learns your brand voice and generates on-brand social media content for 8+ platforms. Cross-post to LinkedIn, X, Instagram, TikTok & more. Unified analytics. Try free for 7 days.",
     keywords: [
       "ai social media post generator",
       "social media automation tools",
       "ai content creation tool",
-      "automated content creation",
+      "cross-platform social media posting",
       "social media marketing automation",
       "ai social media content generator",
       "social media management tools",
       "ai tools for social media",
       "social media post generator ai",
-      "ai marketing automation",
+      "unified social media analytics",
       "social media scheduling",
       "social media calendar",
-      "automated social media posting",
-      "ai content generator"
+      "brand voice ai",
+      "ai content generator",
+      "social media cross-posting"
     ],
   },
   es: {
-    title: "Gestión de Redes Sociales con IA | Antwork",
-    description: "Antwork es un agente IA de redes sociales que aprende tu voz de marca y te ayuda a crear contenido alineado para LinkedIn, X, Instagram, Facebook y más. Prueba gratis.",
+    title: "Genera, Programa y Publica Contenido en Redes Sociales con IA | Antwork",
+    description: "Antwork aprende tu voz de marca y genera contenido para redes sociales alineado con tu marca en más de 8 plataformas. Publica en LinkedIn, X, Instagram, TikTok y más. Analíticas unificadas. Prueba gratis 7 días.",
     keywords: [
       "community manager",
       "gestión de redes sociales",
@@ -44,12 +45,12 @@ export const siteConfig = {
       "contenido para redes sociales",
       "calendario de contenido para redes sociales",
       "crear contenido para redes sociales",
-      "creación de contenido para redes sociales",
+      "publicar en múltiples redes sociales",
       "manejo de redes sociales",
-      "administración de redes sociales",
+      "analíticas de redes sociales",
       "estrategia de redes sociales",
       "herramienta de redes sociales IA",
-      "social media manager",
+      "voz de marca IA",
       "ia para redes sociales"
     ],
   }
@@ -177,9 +178,9 @@ export const softwareApplicationStructuredData = (locale: string = 'en') => {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "Antwork - AI Social Media Post Generator",
+    "name": "Antwork - AI Social Media Content Generator & Scheduler",
     "applicationCategory": "BusinessApplication",
-    "applicationSubCategory": "Social Media Automation Tools",
+    "applicationSubCategory": "Social Media Management & Automation",
     "operatingSystem": "Web",
     "offers": {
       "@type": "Offer",

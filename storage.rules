@@ -57,6 +57,12 @@ service firebase.storage {
       allow write, delete: if isOwner(userId);
     }
     
+    // Landing page assets (videos, images) - public read
+    match /landing/{fileName} {
+      allow read: if true;
+      allow write, delete: if false;
+    }
+
     // Default deny all other paths
     match /{allPaths=**} {
       allow read, write: if false;

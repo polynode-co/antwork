@@ -704,6 +704,26 @@
       "noCreditCard": "Configúralo en minutos",
       "cancelAnytime": "Cancela cuando quieras"
     },
+    "coreFeatures": {
+      "label": "FUNCIONALIDADES",
+      "headline": "Todo lo que necesitas para dominar las redes sociales",
+      "feat1": {
+        "title": "Agente de IA que Conoce tu Marca",
+        "description": "Solo dile a Antwork lo que necesitas. Crea publicaciones, planifica campañas, investiga tendencias — todo en una conversación natural. La IA entiende el contexto de tu marca, así que el resultado siempre está alineado."
+      },
+      "feat2": {
+        "title": "Una Publicación, Todas las Plataformas",
+        "description": "Escribe una vez, publica en LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest y Threads. El contenido se adapta automáticamente al formato, tono y límites de cada plataforma."
+      },
+      "feat3": {
+        "title": "Voz de Marca que Realmente Aprende",
+        "description": "Antwork analiza tu sitio web, publicaciones existentes y datos de rendimiento. Extrae el ADN de tu marca — tono, temas, audiencia — y lo usa para escribir contenido que suena como tú, no como un robot."
+      },
+      "feat4": {
+        "title": "Analíticas Unificadas de Todas las Plataformas",
+        "description": "Visualiza el rendimiento de tu contenido en todas las plataformas desde un solo panel. Monitorea engagement, alcance y tendencias de crecimiento — sin cambiar entre 8 pestañas diferentes."
+      }
+    },
     "comparison": {
       "badge": "Comparación",
       "title": "Antwork vs.",
