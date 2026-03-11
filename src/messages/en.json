@@ -288,15 +288,16 @@
   },
   "landing": {
     "hero": {
-      "title": "Your Social Media Agent for",
+      "title": "Generate, Schedule & Publish Social Media Content with",
       "titleAudiences": [
+        "AI",
         "Community Managers",
         "Content Creators",
         "Agencies",
         "Businesses",
         "Startups"
       ],
-      "subtitle": "Antwork learns your brand voice, drafts on-brand content, and helps you manage your social media across 8+ platforms.",
+      "subtitle": "Antwork helps you create on-brand social content that sounds like you, not generic ChatGPT-like copy. Generate posts for 8+ platforms, review them, and publish on schedule.",
       "platforms": "Publish to all major platforms",
       "watchDemo": "Watch 60-Second Demo",
       "poweredBy": "Built with Google Gemini"
@@ -731,7 +732,7 @@
       ]
     },
     "websiteInputCta": {
-      "button": "Get Started Free",
+      "button": "Try Free for 7 Days",
       "noSignup": "7-day free trial",
       "noCreditCard": "Set up in minutes",
       "cancelAnytime": "Cancel anytime"
