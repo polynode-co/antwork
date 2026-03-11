@@ -288,15 +288,16 @@
   },
   "landing": {
     "hero": {
-      "title": "Tu Agente de Redes Sociales para",
+      "title": "Genera, Programa y Publica Contenido en Redes Sociales con",
       "titleAudiences": [
+        "IA",
         "Community Managers",
         "Creadores Contenido",
         "Agencias",
         "Empresas",
         "Startups"
       ],
-      "subtitle": "Antwork aprende tu voz de marca, redacta contenido alineado y te ayuda a gestionar tus redes sociales en 8+ plataformas.",
+      "subtitle": "Antwork te ayuda a crear contenido para redes sociales alineado con tu marca que suena como tú, no como texto genérico de ChatGPT. Genera publicaciones para más de 8 plataformas, revísalas y prográmalas.",
       "platforms": "Publica en todas las plataformas principales",
       "watchDemo": "Ver Demo de 60 Segundos",
       "poweredBy": "Construido con Google Gemini"
@@ -508,7 +509,7 @@
         "addOpening": "Añadir apertura:",
         "openingExample": "Las redes sociales consistentes son difíciles.",
         "addCta": "Añadir CTA:",
-        "ctaExample": "Prueba gratis por 7 días",
+        "ctaExample": "Prueba gratis 7 días",
         "applyButton": "Aplicar",
         "ignoreButton": "Ignorar"
       }
@@ -640,7 +641,7 @@
           "item3": "Espacios de trabajo multi-marca"
         }
       },
-      "cta": "Prueba Gratis por 7 Días"
+      "cta": "Prueba Gratis 7 Días"
     },
     "faq": {
       "title": "Preguntas Frecuentes",
@@ -698,7 +699,7 @@
       ]
     },
     "websiteInputCta": {
-      "button": "Empieza Gratis",
+      "button": "Prueba Gratis 7 Días",
       "noSignup": "Prueba gratis de 7 días",
       "noCreditCard": "Configúralo en minutos",
       "cancelAnytime": "Cancela cuando quieras"
