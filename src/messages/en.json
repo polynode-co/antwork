@@ -737,6 +737,26 @@
       "noCreditCard": "Set up in minutes",
       "cancelAnytime": "Cancel anytime"
     },
+    "coreFeatures": {
+      "label": "FEATURES",
+      "headline": "Everything you need to own social media",
+      "feat1": {
+        "title": "AI Chat Agent That Knows Your Brand",
+        "description": "Just tell Antwork what you need. Draft posts, plan campaigns, research trends — all in a natural conversation. The AI understands your brand context, so output is always on-brand."
+      },
+      "feat2": {
+        "title": "One Post, Every Platform",
+        "description": "Write once, publish to LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest, and Threads. Content auto-adapts to each platform's format, tone, and character limits."
+      },
+      "feat3": {
+        "title": "Brand Voice That Actually Learns",
+        "description": "Antwork analyzes your website, existing social posts, and performance data. It extracts your brand DNA — tone, themes, audience — and uses it to write content that sounds like you, not a robot."
+      },
+      "feat4": {
+        "title": "Unified Analytics Across All Platforms",
+        "description": "See how your content performs across every platform in one dashboard. Track engagement, reach, and growth trends — no more switching between 8 different analytics tabs."
+      }
+    },
     "comparison": {
       "badge": "Comparison",
       "title": "Antwork vs.",
