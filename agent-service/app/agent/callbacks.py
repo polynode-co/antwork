@@ -86,11 +86,11 @@ def make_main_after_model_callback(state: CallbackState):
 
     async def after_model_callback(
         callback_context: CallbackContext,
-        response: LlmResponse,
+        llm_response: LlmResponse,
     ) -> LlmResponse | None:
-        if response and response.usage_metadata:
-            state.prompt_tokens += response.usage_metadata.prompt_token_count or 0
-            state.output_tokens += response.usage_metadata.candidates_token_count or 0
+        if llm_response and llm_response.usage_metadata:
+            state.prompt_tokens += llm_response.usage_metadata.prompt_token_count or 0
+            state.output_tokens += llm_response.usage_metadata.candidates_token_count or 0
         return None
 
     return after_model_callback
@@ -151,12 +151,12 @@ def make_image_before_model_callback(state: CallbackState):
 
     async def before_model_callback(
         callback_context: CallbackContext,
-        request: LlmRequest,
+        llm_request: LlmRequest,
     ) -> LlmResponse | None:
-        if state.reference_image and request.contents:
+        if state.reference_image and llm_request.contents:
             # Find the last user message and prepend the reference image
-            for i in range(len(request.contents) - 1, -1, -1):
-                if request.contents[i].role == "user":
+            for i in range(len(llm_request.contents) - 1, -1, -1):
+                if llm_request.contents[i].role == "user":
                     image_part = genai_types.Part(
                         inline_data=genai_types.Blob(
                             data=state.reference_image.base64,
@@ -166,7 +166,7 @@ def make_image_before_model_callback(state: CallbackState):
                     text_part = genai_types.Part(
                         text="Reference image from the previous conversation — modify it based on the request:"
                     )
-                    request.contents[i].parts = [image_part, text_part] + list(request.contents[i].parts or [])
+                    llm_request.contents[i].parts = [image_part, text_part] + list(llm_request.contents[i].parts or [])
                     logger.info("[Image Agent] Injected reference image into model request")
                     break
         return None
@@ -179,12 +179,12 @@ def make_image_after_model_callback(state: CallbackState):
 
     async def after_model_callback(
         callback_context: CallbackContext,
-        response: LlmResponse,
+        llm_response: LlmResponse,
     ) -> LlmResponse | None:
         try:
             # Check for error responses
-            if hasattr(response, "error_code") and response.error_code:
-                error_msg = str(getattr(response, "error_message", "") or response.error_code).lower()
+            if hasattr(llm_response, "error_code") and llm_response.error_code:
+                error_msg = str(getattr(llm_response, "error_message", "") or llm_response.error_code).lower()
                 logger.error("[Image Agent] Image generation failed: %s", error_msg)
 
                 is_rate_limited = any(
@@ -205,7 +205,7 @@ def make_image_after_model_callback(state: CallbackState):
 
             # Extract images from candidates
             found = False
-            candidates = getattr(response, "candidates", None) or []
+            candidates = getattr(llm_response, "candidates", None) or []
             for candidate in candidates:
                 content = getattr(candidate, "content", None)
                 if not content:
@@ -230,8 +230,8 @@ def make_image_after_model_callback(state: CallbackState):
                             found = True
 
             # Also check content.parts directly (ADK may normalize)
-            if not found and hasattr(response, "content") and response.content:
-                for part in response.content.parts or []:
+            if not found and hasattr(llm_response, "content") and llm_response.content:
+                for part in llm_response.content.parts or []:
                     inline_data = getattr(part, "inline_data", None)
                     if inline_data and inline_data.data:
                         mime_type = inline_data.mime_type or "image/png"

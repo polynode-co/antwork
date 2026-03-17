@@ -250,3 +250,6 @@ scripts/review-test-accounts-credentials.json
 assets/*
 
 .cursor/*
+
+#ADK
+sessions.db
