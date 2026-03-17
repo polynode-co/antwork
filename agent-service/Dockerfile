@@ -2,14 +2,18 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install dependencies only (not the project itself)
+# Copy dependency spec and install dependencies only
 COPY pyproject.toml .
-RUN pip install --no-cache-dir $(python3 -c "
-import tomllib
-with open('pyproject.toml', 'rb') as f:
-    deps = tomllib.load(f)['project']['dependencies']
-print(' '.join(deps))
-")
+RUN pip install --no-cache-dir \
+    "google-adk>=1.5.0" \
+    "fastapi>=0.115.0" \
+    "uvicorn[standard]>=0.34.0" \
+    "firebase-admin>=6.6.0" \
+    "google-cloud-aiplatform>=1.80.0" \
+    "sse-starlette>=2.2.0" \
+    "pydantic>=2.10.0" \
+    "cachetools>=5.5.0" \
+    "httpx>=0.28.0"
 
 # Copy application code
 COPY app/ ./app/
