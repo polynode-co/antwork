@@ -92,12 +92,26 @@ async function proxyToAgentService(payload: {
 }) {
   const { userId, workspaceId } = payload;
 
-  // Internal VPC traffic — no auth headers needed.
-  // Cloud Run IAM (roles/run.invoker on app SA) handles authorization.
+  // Fetch an identity token from the metadata server to authenticate
+  // as the app SA (which has roles/run.invoker on the agent service)
+  let idToken = '';
+  try {
+    const tokenUrl = `http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=${AGENT_SERVICE_URL}`;
+    const tokenRes = await fetch(tokenUrl, {
+      headers: { 'Metadata-Flavor': 'Google' },
+    });
+    if (tokenRes.ok) {
+      idToken = await tokenRes.text();
+    }
+  } catch (e) {
+    console.warn('Failed to fetch identity token (expected in local dev):', e);
+  }
+
   const upstream = await fetch(`${AGENT_SERVICE_URL}/chat`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
     },
     body: JSON.stringify(payload),
   });
