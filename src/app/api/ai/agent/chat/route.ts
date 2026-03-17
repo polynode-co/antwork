@@ -52,7 +52,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Fallback: run in-process TS agent (to be removed after full migration)
-    const { runAgentChat } = await import('@/lib/ai/agents/workspace-agent/agent');
     return await runInProcessAgent({
       workspaceId,
       userId,
@@ -152,14 +151,8 @@ async function proxyToAgentService(payload: {
                 const outputTokens = parsed.tokens?.output || 0;
                 const credits = calculateCreditsFromTokens(promptTokens, outputTokens);
 
-                // Re-emit with calculated credits
-                const finalData = JSON.stringify({
-                  done: true,
-                  tokens: { input: promptTokens, output: outputTokens },
-                  credits,
-                });
-                // The original done event was already enqueued above,
-                // but we need to record credits asynchronously
+                // The original done event was already enqueued above —
+                // just record credits asynchronously
                 recordAICreditUsage(userId, credits, {
                   workspaceId,
                   operation: 'agent-chat',
@@ -210,7 +203,7 @@ async function proxyToAgentService(payload: {
 async function runInProcessAgent(options: {
   workspaceId: string;
   userId: string;
-  messages: Array<{ role: string; content: string }>;
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
   language: string;
   dataStoreId?: string;
   currentEditorContent?: string;
