@@ -163,8 +163,8 @@ def make_image_before_model_callback(state: CallbackState):
                             mime_type=state.reference_image.mimeType,
                         )
                     )
-                    text_part = genai_types.Part.from_text(
-                        "Reference image from the previous conversation — modify it based on the request:"
+                    text_part = genai_types.Part(
+                        text="Reference image from the previous conversation — modify it based on the request:"
                     )
                     request.contents[i].parts = [image_part, text_part] + list(request.contents[i].parts or [])
                     logger.info("[Image Agent] Injected reference image into model request")
@@ -199,7 +199,7 @@ def make_image_after_model_callback(state: CallbackState):
                 return LlmResponse(
                     content=genai_types.Content(
                         role="model",
-                        parts=[genai_types.Part.from_text(user_message)],
+                        parts=[genai_types.Part(text=user_message)],
                     )
                 )
 

@@ -132,7 +132,7 @@ async def stream_agent_chat(req: ChatRequest) -> AsyncGenerator[str, None]:
         )
 
         # Build message parts
-        message_parts: list[genai_types.Part] = [genai_types.Part.from_text(conversation_text)]
+        message_parts: list[genai_types.Part] = [genai_types.Part(text=conversation_text)]
 
         # Add attachments
         attachment_parts = await _resolve_attachments(req.attachments)
@@ -147,7 +147,7 @@ async def stream_agent_chat(req: ChatRequest) -> AsyncGenerator[str, None]:
                     )
                 )
             elif "text" in ap:
-                message_parts.append(genai_types.Part.from_text(ap["text"]))
+                message_parts.append(genai_types.Part(text=ap["text"]))
 
         # Run the agent
         emitted_text_length = 0
