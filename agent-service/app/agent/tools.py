@@ -122,17 +122,19 @@ async def create_draft_post_tool(
     goal: str | None,
     action: str | None,
     scheduledFor: str | None,  # noqa: N803
+    versions: list[dict] | None,
     tool_context: ToolContext,
 ) -> dict:
-    """Creates a draft post in the workspace. Use this when the user asks you to write, create, draft, schedule, or publish a post. The post is shown as a preview card so the user can review before saving.
+    """Creates a draft post in the workspace. Use this when the user asks you to write, create, draft, schedule, or publish a post. The post is shown as a preview card so the user can review before saving. ALWAYS provide 2-3 alternative versions with different styles so the user can choose their preferred one.
 
     Args:
-        text: The post text content (required).
+        text: The primary post text content (required).
         platforms: Target platforms e.g. ["linkedin","x"].
         hashtags: Hashtags without # prefix.
         goal: Post goal e.g. "Educate", "Entertain", "Promote".
         action: One of "draft", "schedule", or "publish_now". Defaults to "draft".
         scheduledFor: ISO date string, required when action is "schedule".
+        versions: Array of 2-3 alternative versions, each with "label" (style name like "Concise", "Storytelling", "Bold") and "text" (the full post text). The primary text should also be included as the first version.
     """
     # No-op — intercepted by before_tool_callback in callbacks.py
     return {

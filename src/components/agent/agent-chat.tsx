@@ -36,11 +36,11 @@ const draftPlatformIcon = (platform: string): { icon: string; isImage: boolean; 
 
 function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlatforms, onApplyToEditor, onDiscard, compact, isRefinement, hideActions }: {
   draft: NonNullable<Message['draftPost']>
-  onSave?: (action: 'draft' | 'schedule' | 'publish_now', scheduledFor?: string) => void
+  onSave?: (action: 'draft' | 'schedule' | 'publish_now', scheduledFor?: string, activeText?: string) => void
   onEdit?: () => void
   onPlatformsChange?: (platforms: string[]) => void
   connectedPlatforms: { platform: string; label: string }[]
-  onApplyToEditor?: () => void
+  onApplyToEditor?: (activeText?: string) => void
   onDiscard?: () => void
   compact?: boolean
   isRefinement?: boolean
@@ -50,6 +50,12 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
   const [showSchedulePicker, setShowSchedulePicker] = useState(false)
   const [scheduleDate, setScheduleDate] = useState('')
   const [scheduleTime, setScheduleTime] = useState('')
+  const [selectedVersionIndex, setSelectedVersionIndex] = useState(0)
+
+  // The text of the currently selected version (or primary text if no versions)
+  const activeText = draft.versions && draft.versions.length > 1
+    ? draft.versions[selectedVersionIndex]?.text || draft.text
+    : draft.text
 
   const platformLabels: Record<string, string> = {
     linkedin: 'LinkedIn',
@@ -137,7 +143,7 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
     const [hours, minutes] = scheduleTime.split(':').map(Number)
     const d = new Date(scheduleDate)
     d.setHours(hours, minutes, 0, 0)
-    onSave?.('schedule', d.toISOString())
+    onSave?.('schedule', d.toISOString(), activeText)
   }
 
   return (
@@ -151,11 +157,6 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
           <span className="text-sm font-medium text-gray-700 dark:text-gray-300 flex-shrink-0">
             {t('draftCreated')}
           </span>
-          {draft.goal && (
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium">
-              {draft.goal}
-            </span>
-          )}
           {draft.hashtags.map((h) => (
             <span
               key={h}
@@ -170,10 +171,30 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
         </div>
       </div>
 
-      {/* Post content */}
+      {/* Version selector — shown when multiple versions exist */}
+      {draft.versions && draft.versions.length > 1 && !isSaved && !isApplied && (
+        <div className="px-5 pt-3 pb-0 flex items-center gap-1.5 flex-wrap">
+          {draft.versions.map((v, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => setSelectedVersionIndex(i)}
+              className={`text-[11px] px-2.5 py-1 rounded-full font-medium transition-all ${
+                selectedVersionIndex === i
+                  ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
+                  : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+              }`}
+            >
+              {v.label || `Version ${i + 1}`}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Post content — shows selected version text */}
       <div className="px-5 py-4">
         <p className="text-[15px] leading-[1.7] text-gray-900 dark:text-gray-100 whitespace-pre-wrap">
-          {draft.text}
+          {activeText}
         </p>
       </div>
 
@@ -259,7 +280,7 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
           {/* Apply to Editor — compact sidebar mode */}
           {onApplyToEditor && (
             <button
-              onClick={onApplyToEditor}
+              onClick={() => onApplyToEditor?.(activeText)}
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-palette-orange text-white text-[13px] font-medium hover:bg-palette-orange/90 transition-colors"
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -282,7 +303,7 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
           {/* Save Draft — hidden in editor mode */}
           {!onApplyToEditor && (
             <button
-              onClick={() => onSave?.('draft')}
+              onClick={() => onSave?.('draft', undefined, activeText)}
               disabled={isSaving || noPlatformsSelected}
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
             >
@@ -334,7 +355,7 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
                   <TooltipTrigger asChild>
                     <span className={!canPublish ? 'cursor-not-allowed' : ''}>
                       <button
-                        onClick={() => onSave?.('publish_now')}
+                        onClick={() => onSave?.('publish_now', undefined, activeText)}
                         disabled={isSaving || !canPublish}
                         className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:pointer-events-none transition-colors"
                       >
@@ -648,6 +669,7 @@ export interface Message {
     scheduledFor?: string
     savedPostId?: string
     savedAction?: 'draft' | 'schedule' | 'publish_now'
+    versions?: Array<{ label: string; text: string }>
   }
   imagePreview?: ImagePreviewData
   contentPlan?: ContentPlanData
@@ -1062,13 +1084,16 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                           status: 'preview' as const,
                           action: draft.action || 'draft',
                           scheduledFor: draft.scheduledFor || undefined,
+                          versions: draft.versions || undefined,
                         },
                       }
                     : m
                 )
               )
               // Auto-show diff chunks in editor when refining existing content
-              if (currentEditorContent && onRefinement && draftText) {
+              // Skip auto-refinement when versions exist — let the user pick first
+              const hasVersions = draft.versions && draft.versions.length > 1
+              if (currentEditorContent && onRefinement && draftText && !hasVersions) {
                 onRefinement(draftText)
               }
               continue
@@ -1208,7 +1233,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
     setInput('')
   }
 
-  const savePost = async (messageId: string, action: 'draft' | 'schedule' | 'publish_now', scheduledForOverride?: string) => {
+  const savePost = async (messageId: string, action: 'draft' | 'schedule' | 'publish_now', scheduledForOverride?: string, selectedText?: string) => {
     const msg = messages.find((m) => m.id === messageId)
     if (!msg?.draftPost || msg.draftPost.status !== 'preview' || !currentWorkspace?.id || !user?.uid) return
 
@@ -1250,7 +1275,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
           userId: user.uid,
           workspaceId: currentWorkspace.id,
           content: {
-            text: msg.draftPost.text,
+            text: selectedText || msg.draftPost.text,
             hashtags: msg.draftPost.hashtags || [],
           },
           platforms: msg.draftPost.platforms || [],
@@ -1823,22 +1848,24 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                 {message.draftPost && (
                   <DraftPostCard
                     draft={message.draftPost}
-                    onSave={(action, scheduledFor) => savePost(message.id, action, scheduledFor)}
+                    onSave={(action, scheduledFor, activeText) => savePost(message.id, action, scheduledFor, activeText)}
                     onEdit={() => handleEdit(message.id)}
                     onPlatformsChange={(platforms) => handlePlatformsChange(message.id, platforms)}
                     connectedPlatforms={connectedPlatforms}
-                    onApplyToEditor={(onDraftCreated || onRefinement) ? () => {
+                    onApplyToEditor={(onDraftCreated || onRefinement) ? (selectedText) => {
                       const draft = message.draftPost!
-                      // Direct-apply: sets content on empty editor,
-                      // or replaces all content when diff chunks are already showing
-                      if (onDraftCreated) {
-                        onDraftCreated(draft.text, draft.platforms, draft.hashtags)
+                      const textToApply = selectedText || draft.text
+                      // When refining existing content, show inline diff
+                      if (currentEditorContent && onRefinement) {
+                        onRefinement(textToApply)
+                      } else if (onDraftCreated) {
+                        onDraftCreated(textToApply, draft.platforms, draft.hashtags)
                       }
-                      // Mark as applied
+                      // Mark as applied and commit the selected version text
                       setMessages((prev) =>
                         prev.map((m) =>
                           m.id === message.id && m.draftPost
-                            ? { ...m, draftPost: { ...m.draftPost, status: 'applied' as const } }
+                            ? { ...m, draftPost: { ...m.draftPost, text: textToApply, status: 'applied' as const } }
                             : m
                         )
                       )
@@ -1846,7 +1873,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                     onDiscard={onDiscardChanges}
                     compact={compact}
                     isRefinement={!!currentEditorContent && !!onRefinement}
-                    hideActions={message.id !== lastDraftMessageId || (allChunksResolved && message.draftPost?.status === 'applied')}
+                    hideActions={message.id !== lastDraftMessageId || allChunksResolved}
                   />
                 )}
                 {message.contentPlan && (

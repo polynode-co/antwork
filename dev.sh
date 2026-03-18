@@ -1,18 +1,27 @@
 #!/bin/bash
 # Run both Next.js frontend and Python agent service locally.
-# Usage: ./dev.sh
+# Usage: ./dev.sh [--ngrok]
 
 set -e
+
+USE_NGROK=false
+for arg in "$@"; do
+  case $arg in
+    --ngrok) USE_NGROK=true ;;
+  esac
+done
 
 # Load env vars
 set -a
 source .env
 set +a
 
+PIDS=()
+
 cleanup() {
   echo "Stopping..."
-  kill $FRONTEND_PID $AGENT_PID 2>/dev/null
-  wait $FRONTEND_PID $AGENT_PID 2>/dev/null
+  kill "${PIDS[@]}" 2>/dev/null
+  wait "${PIDS[@]}" 2>/dev/null
   exit 0
 }
 trap cleanup INT TERM
@@ -29,16 +38,44 @@ echo "Starting agent service on :8081..."
   export GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION:-global}"
   uvicorn app.main:app --host 0.0.0.0 --port 8081 --reload
 ) &
-AGENT_PID=$!
+PIDS+=($!)
 
 # Frontend (Next.js on port 3000)
 echo "Starting frontend on :3000..."
 AGENT_SERVICE_URL=http://localhost:8081 npm run dev &
-FRONTEND_PID=$!
+PIDS+=($!)
 
 echo ""
 echo "Frontend:      http://localhost:3000"
 echo "Agent service: http://localhost:8081"
-echo ""
 
+# Ngrok tunnel (optional)
+if [ "$USE_NGROK" = true ]; then
+  if ! command -v ngrok &>/dev/null; then
+    echo "Error: ngrok is not installed. Install it from https://ngrok.com/download"
+    exit 1
+  fi
+  echo ""
+  echo "Starting ngrok tunnel on :3000..."
+  ngrok http 3000 --log=stdout > /tmp/ngrok.log 2>&1 &
+  PIDS+=($!)
+
+  # Wait for ngrok to start and extract the public URL
+  for i in {1..10}; do
+    sleep 1
+    NGROK_URL=$(curl -s http://localhost:4040/api/tunnels 2>/dev/null | grep -o '"public_url":"https://[^"]*"' | head -1 | cut -d'"' -f4)
+    if [ -n "$NGROK_URL" ]; then
+      echo ""
+      echo "Ngrok URL:     $NGROK_URL"
+      echo ""
+      break
+    fi
+  done
+
+  if [ -z "$NGROK_URL" ]; then
+    echo "Warning: Could not retrieve ngrok URL. Check http://localhost:4040"
+  fi
+fi
+
+echo ""
 wait

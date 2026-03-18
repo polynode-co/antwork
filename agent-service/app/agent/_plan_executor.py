@@ -76,6 +76,18 @@ async def _generate_post_text(item: dict, brand_context: str) -> str:
     client = genai.Client(vertexai=True, project=GOOGLE_CLOUD_PROJECT, location=GOOGLE_CLOUD_LOCATION)
 
     platform = (item.get("platforms") or ["linkedin"])[0]
+    platform_guidelines = {
+        "x": "Max 280 characters. Punchy, conversational, hook-first. Hashtags sparingly (1-3).",
+        "linkedin": "Professional but human. Hook in first 2 lines. Use line breaks. Strategic hashtags (3-5).",
+        "instagram": "Visual-first caption. Engaging opening. Emojis welcome. Hashtags at the end (up to 30).",
+        "facebook": "Conversational, community-oriented. Questions drive engagement. Minimal hashtags (0-2).",
+        "tiktok": "Ultra-casual, trend-aware. Short and punchy. Hook in first line. Emoji-heavy OK.",
+        "threads": "Conversational, opinion-driven. Similar to X but can be longer. Minimal hashtags.",
+        "pinterest": "Descriptive, keyword-rich for search. Actionable (how-to, tips). No hashtags needed.",
+        "youtube": "Title-optimized, keyword-rich description. Call-to-action for subscribe/like.",
+    }
+    guidelines = platform_guidelines.get(platform.lower(), "Write engaging, platform-appropriate content.")
+
     prompt = f"""Write a social media post for {platform}.
 
 {brand_context}
@@ -84,9 +96,12 @@ Topic: {item.get('topic', 'General')}
 Focus: {item.get('postFocus', item.get('topic', 'General content'))}
 Goal: {item.get('goal', 'Engage')}
 
+PLATFORM GUIDELINES for {platform}: {guidelines}
+
 PRIORITY RULES:
 - BRAND STRATEGY defines WHAT to communicate — always follow these.
 - VOICE & STYLE defines HOW to write — match the user's authentic style if a voice profile exists for {platform}.
+- PLATFORM GUIDELINES define the FORMAT — respect character limits, tone, and conventions.
 
 Write ONLY the post text — no titles, labels, explanations. Ready to publish as-is.
 IMPORTANT: Do NOT use any markdown formatting. Use plain text only."""

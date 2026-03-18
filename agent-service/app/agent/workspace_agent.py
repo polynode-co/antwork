@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import logging
+import pathlib
 
 from google.adk.agents import Agent
 from google.adk.agents.callback_context import CallbackContext
+from google.adk.skills import load_skill_from_dir
 from google.adk.tools import AgentTool, VertexAiSearchTool, google_search
+from google.adk.tools.skill_toolset import SkillToolset
 from google.genai import types as genai_types
 
 from app.config import GOOGLE_CLOUD_LOCATION, GOOGLE_CLOUD_PROJECT
@@ -47,6 +50,32 @@ logger = logging.getLogger(__name__)
 FLASH_MODEL = "gemini-3-flash-preview"
 IMAGE_MODEL = "gemini-3.1-flash-image-preview"
 
+# Skills directory (co-located with this module)
+_SKILLS_DIR = pathlib.Path(__file__).parent / "skills"
+
+# Skill directory names to load
+_SKILL_NAMES = [
+    "post-creation",
+    "post-refinement",
+    "content-planning",
+    "image-generation",
+    "analytics-insights",
+    "post-management",
+    "research",
+]
+
+
+def _load_skills() -> list:
+    """Load all skill definitions from the skills directory."""
+    skills = []
+    for name in _SKILL_NAMES:
+        skill_path = _SKILLS_DIR / name
+        try:
+            skills.append(load_skill_from_dir(skill_path))
+        except (FileNotFoundError, ValueError) as e:
+            logger.warning("Failed to load skill '%s': %s", name, e)
+    return skills
+
 
 # ---------------------------------------------------------------------------
 # State initialization callback
@@ -63,10 +92,9 @@ async def _initialize_state(callback_context: CallbackContext) -> None:
     state.setdefault("user_id", "")
     # Instruction template placeholders
     state.setdefault("lang_instruction", "Respond in the same language the user writes in.")
-    state.setdefault("search_guidelines", "")
-    state.setdefault("brand_capabilities", "")
     state.setdefault("editor_context", "")
     state.setdefault("workspace_context", "")
+    state.setdefault("today_date", "")
 
 
 # ---------------------------------------------------------------------------
@@ -85,8 +113,6 @@ def build_agent(
     """
     callback_state = CallbackState(reference_image=reference_image)
     token_counter = TokenCounter()
-
-    has_brand_knowledge = bool(data_store_id)
 
     # --- Sub-agents ---
 
@@ -146,8 +172,8 @@ def build_agent(
         disallow_transfer_to_peers=True,
     )
 
-    # Main agent tools
-    tools = [
+    # Main agent tools — always available (data + write tools)
+    tools: list = [
         get_brand_dna,
         get_posts,
         get_social_accounts,
@@ -184,7 +210,13 @@ def build_agent(
         )
         tools.append(AgentTool(agent=brand_knowledge_agent))
 
-    # --- Main agent (uses static MAIN_INSTRUCTION with state placeholders) ---
+    # --- Skills: progressive disclosure of domain-specific instructions ---
+    skills = _load_skills()
+    if skills:
+        skill_toolset = SkillToolset(skills=skills)
+        tools.append(skill_toolset)
+
+    # --- Main agent (uses slim MAIN_INSTRUCTION + skills for detailed guidance) ---
     root_agent = Agent(
         name="workspace_assistant",
         model=FLASH_MODEL,

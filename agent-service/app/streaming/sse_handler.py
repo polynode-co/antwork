@@ -9,7 +9,6 @@ import logging
 from typing import AsyncGenerator
 
 import httpx
-from google.adk.agents.context_cache_config import ContextCacheConfig
 from google.adk.apps.app import App
 from google.adk.runners import Runner
 from google.genai import types as genai_types
@@ -173,7 +172,6 @@ async def stream_agent_chat(req: ChatRequest) -> AsyncGenerator[str, None]:
         # Build dynamic instruction state (resolved from session.state at render time)
         instruction_state = build_instruction_state(
             language=req.language,
-            has_brand_knowledge=bool(req.dataStoreId),
             current_editor_content=req.currentEditorContent,
             active_platform_name=req.activePlatformName,
         )
@@ -185,15 +183,14 @@ async def stream_agent_chat(req: ChatRequest) -> AsyncGenerator[str, None]:
             else ""
         )
 
-        # Create App with token tracking plugin and context caching
+        # Create App with token tracking plugin
+        # NOTE: Context caching is disabled because instruction state changes
+        # per-request (editor content, platform, language) and the cache serves
+        # stale instructions when state values differ from the cached version.
         app = App(
             name=APP_NAME,
             root_agent=agent,
             plugins=[TokenTrackingPlugin(counter=token_counter)],
-            context_cache_config=ContextCacheConfig(
-                min_tokens=2048,
-                ttl_seconds=1800,
-            ),
         )
 
         # Get shared Firestore session service

@@ -15,7 +15,9 @@ import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
+import { doc, updateDoc, setDoc, getFirestore } from 'firebase/firestore'
 import { AgentChat } from '@/components/agent/agent-chat'
+import { DatabaseService } from '@/services/database-service'
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -94,6 +96,7 @@ interface ComposeSidebarProps {
   onDiscard?: () => void
   onClearDecision?: () => void
   // AI Chat props
+  chatResetKey?: number
   workspaceId?: string
   onAcceptAISuggestion?: (text: string) => void
   onDirectTextApply?: (text: string, platforms?: string[]) => void
@@ -189,6 +192,7 @@ export function ComposeSidebar({
   onDiscard,
   onClearDecision,
   // AI Chat props
+  chatResetKey = 0,
   workspaceId, // eslint-disable-line @typescript-eslint/no-unused-vars
   onAcceptAISuggestion,
   onDirectTextApply,
@@ -248,12 +252,10 @@ export function ComposeSidebar({
   // Load agentSessionId from Firestore on mount / postId change
   useEffect(() => {
     if (!workspaceId || postId === 'draft-preview') return
-    import('@/services/database-service').then(({ DatabaseService }) => {
-      DatabaseService.getChatHistory(workspaceId, postId).then((hist) => {
-        const sessionId = (hist as Record<string, unknown> | null)?.agentSessionId as string | undefined
-        setComposeAgentSessionId(sessionId || null)
-      }).catch(() => setComposeAgentSessionId(null))
-    })
+    DatabaseService.getChatHistory(workspaceId, postId).then((hist) => {
+      const sessionId = (hist as Record<string, unknown> | null)?.agentSessionId as string | undefined
+      setComposeAgentSessionId(sessionId || null)
+    }).catch(() => setComposeAgentSessionId(null))
   }, [workspaceId, postId])
 
   // Save agentSessionId to Firestore when it changes
@@ -261,12 +263,10 @@ export function ComposeSidebar({
     setComposeAgentSessionId(sessionId)
     if (!workspaceId || postId === 'draft-preview') return
     const docId = `${workspaceId}_${postId}`
-    import('firebase/firestore').then(({ doc, updateDoc, setDoc, getFirestore }) => {
-      const docRef = doc(getFirestore(), 'ai_chat_history', docId)
-      updateDoc(docRef, { agentSessionId: sessionId }).catch(() => {
-        // Doc may not exist yet — create with merge
-        setDoc(docRef, { workspaceId, postId, agentSessionId: sessionId, messages: [], createdAt: new Date(), updatedAt: new Date() }, { merge: true }).catch(console.error)
-      })
+    const docRef = doc(getFirestore(), 'ai_chat_history', docId)
+    updateDoc(docRef, { agentSessionId: sessionId }).catch(() => {
+      // Doc may not exist yet — create with merge
+      setDoc(docRef, { workspaceId, postId, agentSessionId: sessionId, messages: [], createdAt: new Date(), updatedAt: new Date() }, { merge: true }).catch(console.error)
     })
   }, [workspaceId, postId])
 
@@ -618,7 +618,7 @@ export function ComposeSidebar({
         
         <TabsContent value="ai" className="flex-1 overflow-hidden m-0 mt-0 p-0">
           <AgentChat
-            key={postId}
+            key={`${postId}-${chatResetKey}`}
             compact
             storageKeySuffix={`compose:${postId}`}
             initialAgentSessionId={composeAgentSessionId}
@@ -634,9 +634,11 @@ export function ComposeSidebar({
             onRefinement={isReadOnly ? undefined : onAcceptAISuggestion}
             onDiscardChanges={isReadOnly ? undefined : onDiscardAllSuggestions ? () => onDiscardAllSuggestions(postId) : undefined}
             currentEditorContent={
-              isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
-                ? optimizedPlatformTexts[activePlatformKey]
-                : editContent
+              suggestions?.refined
+                ? suggestions.refined
+                : isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
+                  ? optimizedPlatformTexts[activePlatformKey]
+                  : editContent
             }
             activePlatformName={isPlatformOptimized && activePlatformKey ? activePlatformKey : undefined}
             onImageGenerated={isReadOnly ? undefined : onMediaUpdate ? (url) => {
