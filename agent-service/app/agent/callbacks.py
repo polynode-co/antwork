@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.models.llm_request import LlmRequest
 from google.adk.models.llm_response import LlmResponse
+from google.adk.tools.base_tool import BaseTool
+from google.adk.tools.tool_context import ToolContext
 from google.genai import types as genai_types
 
 from .types import ContentPlan, ContentPlanPost, DraftPreview, ImageData, ImagePreview
@@ -56,11 +58,11 @@ def make_main_before_tool_callback(state: CallbackState):
     """Create the before_tool_callback for the main workspace_assistant agent."""
 
     async def before_tool_callback(
-        callback_context: CallbackContext,
-        tool_name: str,
+        tool: BaseTool,
         args: dict,
+        tool_context: ToolContext,
     ) -> dict | None:
-        if tool_name == "create_draft_post_tool":
+        if tool.name == "create_draft_post_tool":
             text = _decode_unicode_surrogates((args.get("text") or "").strip())
             draft = DraftPreview(
                 text=text,
@@ -105,11 +107,11 @@ def make_planner_before_tool_callback(state: CallbackState):
     """Create the before_tool_callback for the content planner sub-agent."""
 
     async def before_tool_callback(
-        callback_context: CallbackContext,
-        tool_name: str,
+        tool: BaseTool,
         args: dict,
+        tool_context: ToolContext,
     ) -> dict | None:
-        if tool_name == "create_content_plan_tool":
+        if tool.name == "create_content_plan_tool":
             plan_items = []
             for item in args.get("plan") or []:
                 plan_items.append(
