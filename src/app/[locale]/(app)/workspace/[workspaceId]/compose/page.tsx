@@ -213,7 +213,6 @@ export default function ComposePage() {
     instagramFacebookPostConfigs, handleInstagramFacebookPostConfigChange,
     youtubeConfigs, handleYoutubeConfigChange,
     xCommunityConfigs, handleXCommunityConfigChange,
-    brandDna,
   } = editor
 
   // Derive isPlatformOptimized from platformTexts

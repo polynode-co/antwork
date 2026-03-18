@@ -228,6 +228,13 @@ export default function AgentPage() {
           externalMessages={messages}
           onMessagesChange={handleMessagesChange}
           onFirstUserMessage={handleFirstUserMessage}
+          initialAgentSessionId={conversations.find(c => c.id === activeId)?.agentSessionId}
+          onAgentSessionIdChange={(sessionId) => {
+            const id = activeIdRef.current
+            if (id) {
+              DatabaseService.updateAgentConversation(id, { agentSessionId: sessionId }).catch(console.error)
+            }
+          }}
         />
       </div>
     </div>

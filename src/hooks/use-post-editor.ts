@@ -3,7 +3,6 @@
 import { useState, useCallback, useRef, useEffect, Dispatch, SetStateAction } from 'react'
 import { ScheduledPost, SocialAccount, BrandDNA } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
-import { toast } from 'sonner'
 
 // Platform-specific config types (matching compose-canvas props)
 export type TiktokConfig = { privacyLevel?: string; allowComments?: boolean }
@@ -72,7 +71,6 @@ export interface UsePostEditorReturn {
 export function usePostEditor(options: UsePostEditorOptions): UsePostEditorReturn {
   const {
     workspaceId,
-    userId,
     socialAccounts,
     initialContent = '',
     initialPlatformTexts = {},

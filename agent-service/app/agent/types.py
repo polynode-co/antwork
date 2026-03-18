@@ -59,3 +59,5 @@ class ChatRequest(BaseModel):
     activePlatformName: str | None = None
     attachments: list[Attachment] | None = None
     lastGeneratedImage: dict | None = None
+    planData: list[dict] | None = None  # Structured plan for execution (avoids regex parsing)
+    sessionId: str | None = None  # ADK session ID for multi-turn persistence

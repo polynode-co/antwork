@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from google.adk.agents import Agent
+from google.adk.agents.callback_context import CallbackContext
 from google.adk.tools import AgentTool, VertexAiSearchTool, google_search
 from google.genai import types as genai_types
 
@@ -14,16 +15,16 @@ from .callbacks import (
     CallbackState,
     make_image_after_model_callback,
     make_image_before_model_callback,
-    make_main_after_model_callback,
     make_main_before_tool_callback,
     make_planner_before_tool_callback,
 )
+from .plugins import TokenCounter
 from .prompts import (
     BRAND_KNOWLEDGE_INSTRUCTION,
     IMAGE_GEN_INSTRUCTION_NO_REF,
     IMAGE_GEN_INSTRUCTION_WITH_REF,
+    MAIN_INSTRUCTION,
     SEARCH_WEB_INSTRUCTION,
-    build_main_instruction,
     build_planner_instruction,
 )
 from .tools import (
@@ -43,24 +44,47 @@ from .types import ImageData
 
 logger = logging.getLogger(__name__)
 
-FLASH_MODEL = "gemini-2.5-flash"
+FLASH_MODEL = "gemini-3-flash-preview"
 IMAGE_MODEL = "gemini-3.1-flash-image-preview"
 
 
+# ---------------------------------------------------------------------------
+# State initialization callback
+# ---------------------------------------------------------------------------
+
+async def _initialize_state(callback_context: CallbackContext) -> None:
+    """Ensure all required state keys exist with safe defaults.
+
+    Prevents KeyError crashes if state is incomplete (e.g. during evals
+    or when a placeholder is missing from the session).
+    """
+    state = callback_context.state
+    state.setdefault("workspace_id", "")
+    state.setdefault("user_id", "")
+    # Instruction template placeholders
+    state.setdefault("lang_instruction", "Respond in the same language the user writes in.")
+    state.setdefault("search_guidelines", "")
+    state.setdefault("brand_capabilities", "")
+    state.setdefault("editor_context", "")
+    state.setdefault("workspace_context", "")
+
+
+# ---------------------------------------------------------------------------
+# Agent factory
+# ---------------------------------------------------------------------------
+
 def build_agent(
     *,
-    language: str = "en",
     data_store_id: str | None = None,
-    current_editor_content: str | None = None,
-    active_platform_name: str | None = None,
     reference_image: ImageData | None = None,
-) -> tuple[Agent, CallbackState]:
+) -> tuple[Agent, CallbackState, TokenCounter]:
     """Build the full agent tree for a single chat request.
 
-    Returns the root agent and the shared CallbackState for capturing
-    previews and token counts during execution.
+    Returns the root agent, the shared CallbackState for capturing
+    previews during execution, and a TokenCounter for billing.
     """
     callback_state = CallbackState(reference_image=reference_image)
+    token_counter = TokenCounter()
 
     has_brand_knowledge = bool(data_store_id)
 
@@ -160,21 +184,14 @@ def build_agent(
         )
         tools.append(AgentTool(agent=brand_knowledge_agent))
 
-    # --- Main agent ---
-    main_instruction = build_main_instruction(
-        language=language,
-        has_brand_knowledge=has_brand_knowledge,
-        current_editor_content=current_editor_content,
-        active_platform_name=active_platform_name,
-    )
-
+    # --- Main agent (uses static MAIN_INSTRUCTION with state placeholders) ---
     root_agent = Agent(
         name="workspace_assistant",
         model=FLASH_MODEL,
-        instruction=main_instruction,
+        instruction=MAIN_INSTRUCTION,
         tools=tools,
+        before_agent_callback=_initialize_state,
         before_tool_callback=make_main_before_tool_callback(callback_state),
-        after_model_callback=make_main_after_model_callback(callback_state),
     )
 
-    return root_agent, callback_state
+    return root_agent, callback_state, token_counter

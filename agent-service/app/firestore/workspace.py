@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from cachetools import TTLCache
+from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
 
@@ -85,7 +86,7 @@ def get_workspace_settings(workspace_id: str) -> dict[str, Any]:
 def get_workspace_post_stats(workspace_id: str) -> dict[str, Any]:
     """Aggregate post statistics for a workspace."""
     db = get_db()
-    docs = db.collection("posts").where("workspaceId", "==", workspace_id).stream()
+    docs = db.collection("posts").where(filter=FieldFilter("workspaceId", "==", workspace_id)).stream()
 
     total = 0
     by_status: dict[str, int] = {}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -10,10 +11,51 @@ from fastapi.responses import StreamingResponse
 from app.agent.types import ChatRequest
 from app.streaming.sse_handler import stream_agent_chat
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+import os
+
+_log_level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
+logging.basicConfig(level=_log_level, format="%(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Antwork Agent Service", version="0.1.0")
+# Enable ADK internal logging (agent execution, tool calls, LLM requests)
+# Set LOG_LEVEL=DEBUG locally to see full ADK traces
+logging.getLogger("google.adk").setLevel(_log_level)
+logging.getLogger("google.genai").setLevel(_log_level)
+
+
+def _setup_cloud_trace() -> None:
+    """Configure OpenTelemetry with Cloud Trace exporter.
+
+    ADK emits spans internally via OpenTelemetry. By setting a TracerProvider
+    with the Cloud Trace exporter, all agent/tool/LLM spans are automatically
+    exported for distributed tracing in Cloud Console.
+
+    Gracefully skips if dependencies are unavailable (e.g. local dev).
+    """
+    try:
+        from opentelemetry import trace
+        from opentelemetry.exporter.cloud_trace import CloudTraceSpanExporter
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+        provider = TracerProvider()
+        provider.add_span_processor(BatchSpanProcessor(CloudTraceSpanExporter()))
+        trace.set_tracer_provider(provider)
+        logger.info("Cloud Trace exporter configured")
+    except ImportError:
+        logger.info("Cloud Trace dependencies not available, tracing disabled")
+    except Exception as e:
+        logger.warning("Failed to configure Cloud Trace: %s", e)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application startup/shutdown lifecycle."""
+    _setup_cloud_trace()
+    yield
+
+
+app = FastAPI(title="Antwork Agent Service", version="0.1.0", lifespan=lifespan)
 
 
 @app.get("/health")

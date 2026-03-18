@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from google.cloud.firestore_v1.base_query import FieldFilter
+
 from .client import get_db
 from .posts import _timestamp_to_iso
 
@@ -13,8 +15,8 @@ def get_workspace_social_accounts(workspace_id: str) -> list[dict[str, Any]]:
     db = get_db()
     docs = (
         db.collection("social_accounts")
-        .where("workspaceId", "==", workspace_id)
-        .where("isActive", "==", True)
+        .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+        .where(filter=FieldFilter("isActive", "==", True))
         .stream()
     )
 

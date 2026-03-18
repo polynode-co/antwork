@@ -92,7 +92,7 @@ Write ONLY the post text — no titles, labels, explanations. Ready to publish a
 IMPORTANT: Do NOT use any markdown formatting. Use plain text only."""
 
     response = await client.aio.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3-flash-preview",
         contents=prompt,
     )
     return (response.text or "").strip()

@@ -1,0 +1,138 @@
+{
+  "eval_set_id": "core_capabilities",
+  "name": "Core Agent Capabilities",
+  "description": "Validates the agent calls the correct tools for the 4 core user intents: write post, plan content, edit post, generate image. Uses IN_ORDER matching to tolerate extra proactive tool calls.",
+  "eval_cases": [
+    {
+      "eval_id": "write_post",
+      "conversation": [
+        {
+          "invocation_id": "inv_1",
+          "user_content": {
+            "parts": [{ "text": "Write me a LinkedIn post about our latest product update" }]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [{ "text": "Here's a draft post for your review." }]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              { "name": "get_brand_dna", "args": {} },
+              { "name": "get_voice_profiles", "args": {} },
+              { "name": "create_draft_post_tool", "args": {} }
+            ]
+          }
+        }
+      ],
+      "session_input": {
+        "app_name": "workspace_agent",
+        "user_id": "eval_user",
+        "state": {
+          "workspace_id": "eval-workspace",
+          "user_id": "eval-user",
+          "lang_instruction": "Respond in English.",
+          "search_guidelines": "",
+          "brand_capabilities": "",
+          "editor_context": ""
+        }
+      }
+    },
+    {
+      "eval_id": "plan_content",
+      "conversation": [
+        {
+          "invocation_id": "inv_1",
+          "user_content": {
+            "parts": [{ "text": "Plan a week of content for my social media accounts" }]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [{ "text": "Here's your content plan for the week." }]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              { "name": "planContent", "args": {} }
+            ]
+          }
+        }
+      ],
+      "session_input": {
+        "app_name": "workspace_agent",
+        "user_id": "eval_user",
+        "state": {
+          "workspace_id": "eval-workspace",
+          "user_id": "eval-user",
+          "lang_instruction": "Respond in English.",
+          "search_guidelines": "",
+          "brand_capabilities": "",
+          "editor_context": ""
+        }
+      }
+    },
+    {
+      "eval_id": "edit_post",
+      "conversation": [
+        {
+          "invocation_id": "inv_1",
+          "user_content": {
+            "parts": [{ "text": "Make my most recent draft post shorter and punchier" }]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [{ "text": "Here's a shorter version of your post." }]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              { "name": "get_posts", "args": {} },
+              { "name": "create_draft_post_tool", "args": {} }
+            ]
+          }
+        }
+      ],
+      "session_input": {
+        "app_name": "workspace_agent",
+        "user_id": "eval_user",
+        "state": {
+          "workspace_id": "eval-workspace",
+          "user_id": "eval-user",
+          "lang_instruction": "Respond in English.",
+          "search_guidelines": "",
+          "brand_capabilities": "",
+          "editor_context": ""
+        }
+      }
+    },
+    {
+      "eval_id": "generate_image",
+      "conversation": [
+        {
+          "invocation_id": "inv_1",
+          "user_content": {
+            "parts": [{ "text": "Create an image for a post about our summer sale" }]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [{ "text": "Here's the image I created." }]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              { "name": "generateImage", "args": {} }
+            ]
+          }
+        }
+      ],
+      "session_input": {
+        "app_name": "workspace_agent",
+        "user_id": "eval_user",
+        "state": {
+          "workspace_id": "eval-workspace",
+          "user_id": "eval-user",
+          "lang_instruction": "Respond in English.",
+          "search_guidelines": "",
+          "brand_capabilities": "",
+          "editor_context": ""
+        }
+      }
+    }
+  ]
+}

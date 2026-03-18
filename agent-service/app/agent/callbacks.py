@@ -6,6 +6,7 @@ and mutated by callbacks during execution.
 
 from __future__ import annotations
 
+import base64
 import logging
 import re
 from dataclasses import dataclass, field
@@ -29,8 +30,7 @@ class CallbackState:
     pending_drafts: list[DraftPreview] = field(default_factory=list)
     pending_images: list[ImagePreview] = field(default_factory=list)
     pending_plans: list[ContentPlan] = field(default_factory=list)
-    prompt_tokens: int = 0
-    output_tokens: int = 0
+    last_created_plan: list[dict] | None = None  # For fallback plan execution
     reference_image: ImageData | None = None
 
 
@@ -83,21 +83,6 @@ def make_main_before_tool_callback(state: CallbackState):
     return before_tool_callback
 
 
-def make_main_after_model_callback(state: CallbackState):
-    """Create the after_model_callback for token accumulation."""
-
-    async def after_model_callback(
-        callback_context: CallbackContext,
-        llm_response: LlmResponse,
-    ) -> LlmResponse | None:
-        if llm_response and llm_response.usage_metadata:
-            state.prompt_tokens += llm_response.usage_metadata.prompt_token_count or 0
-            state.output_tokens += llm_response.usage_metadata.candidates_token_count or 0
-        return None
-
-    return after_model_callback
-
-
 # ---------------------------------------------------------------------------
 # Content planner callbacks
 # ---------------------------------------------------------------------------
@@ -113,7 +98,8 @@ def make_planner_before_tool_callback(state: CallbackState):
     ) -> dict | None:
         if tool.name == "create_content_plan_tool":
             plan_items = []
-            for item in args.get("plan") or []:
+            raw_plan = args.get("plan") or []
+            for item in raw_plan:
                 plan_items.append(
                     ContentPlanPost(
                         date=item.get("date", ""),
@@ -134,6 +120,10 @@ def make_planner_before_tool_callback(state: CallbackState):
                 plan=plan_items,
             )
             state.pending_plans.append(content_plan)
+
+            # Store raw plan for fallback execution
+            state.last_created_plan = raw_plan
+
             return {
                 "preview": True,
                 "message": "Content plan shown to user for review. Wait for their approval before calling executeContentPlan.",
@@ -218,10 +208,7 @@ def make_image_after_model_callback(state: CallbackState):
                         mime_type = inline_data.mime_type or "image/png"
                         if mime_type.startswith("image/"):
                             data = inline_data.data
-                            # Handle bytes or base64 string
                             if isinstance(data, bytes):
-                                import base64
-
                                 data = base64.b64encode(data).decode("utf-8")
                             logger.info(
                                 "[Image Agent] Captured image, mimeType: %s, data length: %d",
@@ -240,8 +227,6 @@ def make_image_after_model_callback(state: CallbackState):
                         if mime_type.startswith("image/"):
                             data = inline_data.data
                             if isinstance(data, bytes):
-                                import base64
-
                                 data = base64.b64encode(data).decode("utf-8")
                             state.pending_images.append(ImagePreview(base64Data=data, mimeType=mime_type))
                             found = True

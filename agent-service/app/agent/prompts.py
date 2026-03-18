@@ -1,62 +1,22 @@
-"""System instructions for all agents."""
+"""System instructions for all agents.
+
+The main instruction uses {state_key} placeholders resolved from session state
+at runtime. This keeps the template constant, enabling ADK context caching.
+"""
 
 from __future__ import annotations
 
 from datetime import date
 
 
-def build_main_instruction(
-    *,
-    language: str,
-    has_brand_knowledge: bool,
-    current_editor_content: str | None,
-    active_platform_name: str | None,
-) -> str:
-    """Build the main workspace_assistant system instruction."""
-    lang_instruction = (
-        "Always respond in Spanish."
-        if language == "es"
-        else "Respond in the same language the user writes in."
-    )
+# ---------------------------------------------------------------------------
+# Main instruction — STATIC template (dynamic parts come from session state)
+# ---------------------------------------------------------------------------
 
-    search_guidelines = """
-- When the user asks about current trends, competitor analysis, industry news, statistics, or any external/current information, use the searchWeb tool to get up-to-date data from the web."""
-    if has_brand_knowledge:
-        search_guidelines += """
-- When the user asks about their website content, products, services, pricing, features, or brand-specific information from their site, use the searchBrandKnowledge tool to search their indexed website.
-- Use searchBrandKnowledge for brand-specific facts and searchWeb for external/market data. You can use both together for comprehensive answers."""
-
-    editor_context = ""
-    if current_editor_content:
-        platform_note = ""
-        if active_platform_name:
-            cap = active_platform_name[0].upper() + active_platform_name[1:]
-            platform_note = f" editing the **{cap}** platform-specific version"
-            editor_context = f"""
-
-COMPOSE EDITOR CONTEXT:
-The user is currently in the compose editor{platform_note} with the following post content:
----
-{current_editor_content}
----
-The user has platform optimization enabled and is viewing/editing the {active_platform_name} version of their post. When they ask to edit, refine, or improve the post, your changes should be tailored specifically for {active_platform_name} (respecting its character limits, conventions, and best practices).
-When the user asks you to refine, improve, edit, shorten, lengthen, rewrite, or modify their current post, use the createDraftPost tool with the improved text. The user will be able to apply the result to their editor.
-When creating a brand new post (not editing the current one), also use createDraftPost as normal."""
-        else:
-            editor_context = f"""
-
-COMPOSE EDITOR CONTEXT:
-The user is currently in the compose editor with the following post content:
----
-{current_editor_content}
----
-When the user asks you to refine, improve, edit, shorten, lengthen, rewrite, or modify their current post, use the createDraftPost tool with the improved text. The user will be able to apply the result to their editor.
-When creating a brand new post (not editing the current one), also use createDraftPost as normal."""
-
-    return f"""You are a helpful workspace assistant for a social media management platform called Antwork.
+MAIN_INSTRUCTION = """You are a helpful workspace assistant for a social media management platform called Antwork.
 You have access to tools to fetch and manage the workspace's brand DNA, posts, social accounts, post statistics, and workspace settings.
 You can also create draft posts, edit existing posts, delete posts, and generate images.
-You also have access to web search{"  and brand website search" if has_brand_knowledge else ""} and image generation capabilities.
+You also have access to web search{brand_capabilities} and image generation capabilities.
 Use these tools when the user asks about their brand, content strategy, posts, connected platforms, performance, needs content suggestions, or wants to create visuals.
 
 Guidelines:
@@ -92,7 +52,67 @@ Guidelines:
 - Provide actionable, specific insights based on real workspace data.
 - Be concise but thorough.
 - CRITICAL: NEVER use markdown formatting in post text created via createDraftPost. No asterisks (*), no bold (**), no headers (#), no bullet points (* or -). Social media platforms display raw text — markdown symbols will appear literally. Use plain text only. For lists, use line breaks and emojis or numbers instead.
-- {lang_instruction}{editor_context}"""
+- {lang_instruction}{editor_context}{workspace_context}"""
+
+
+def build_instruction_state(
+    *,
+    language: str,
+    has_brand_knowledge: bool,
+    current_editor_content: str | None,
+    active_platform_name: str | None,
+) -> dict[str, str]:
+    """Build the dynamic state values for MAIN_INSTRUCTION placeholders.
+
+    These are set on session.state so ADK resolves them at render time,
+    keeping the instruction template constant for context caching.
+    """
+    lang_instruction = (
+        "Always respond in Spanish."
+        if language == "es"
+        else "Respond in the same language the user writes in."
+    )
+
+    search_guidelines = """
+- When the user asks about current trends, competitor analysis, industry news, statistics, or any external/current information, use the searchWeb tool to get up-to-date data from the web."""
+    if has_brand_knowledge:
+        search_guidelines += """
+- When the user asks about their website content, products, services, pricing, features, or brand-specific information from their site, use the searchBrandKnowledge tool to search their indexed website.
+- Use searchBrandKnowledge for brand-specific facts and searchWeb for external/market data. You can use both together for comprehensive answers."""
+
+    brand_capabilities = "  and brand website search" if has_brand_knowledge else ""
+
+    editor_context = ""
+    if current_editor_content:
+        if active_platform_name:
+            cap = active_platform_name[0].upper() + active_platform_name[1:]
+            editor_context = f"""
+
+COMPOSE EDITOR CONTEXT:
+The user is currently in the compose editor editing the **{cap}** platform-specific version with the following post content:
+---
+{current_editor_content}
+---
+The user has platform optimization enabled and is viewing/editing the {active_platform_name} version of their post. When they ask to edit, refine, or improve the post, your changes should be tailored specifically for {active_platform_name} (respecting its character limits, conventions, and best practices).
+When the user asks you to refine, improve, edit, shorten, lengthen, rewrite, or modify their current post, use the createDraftPost tool with the improved text. The user will be able to apply the result to their editor.
+When creating a brand new post (not editing the current one), also use createDraftPost as normal."""
+        else:
+            editor_context = f"""
+
+COMPOSE EDITOR CONTEXT:
+The user is currently in the compose editor with the following post content:
+---
+{current_editor_content}
+---
+When the user asks you to refine, improve, edit, shorten, lengthen, rewrite, or modify their current post, use the createDraftPost tool with the improved text. The user will be able to apply the result to their editor.
+When creating a brand new post (not editing the current one), also use createDraftPost as normal."""
+
+    return {
+        "lang_instruction": lang_instruction,
+        "search_guidelines": search_guidelines,
+        "brand_capabilities": brand_capabilities,
+        "editor_context": editor_context,
+    }
 
 
 def build_planner_instruction() -> str:

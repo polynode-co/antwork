@@ -2,11 +2,14 @@
 
 All tools read workspace_id/user_id from ToolContext.state
 instead of closures (Python ADK pattern).
+
+Tools are async to avoid blocking the event loop with synchronous
+Firestore I/O — sync calls are offloaded via asyncio.to_thread().
 """
 
 from __future__ import annotations
 
-import json
+import asyncio
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -32,11 +35,11 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
-def get_brand_dna(tool_context: ToolContext) -> dict:
+async def get_brand_dna(tool_context: ToolContext) -> dict:
     """Retrieves the brand strategy for this workspace — brand identity (name, website, colors, logo) and strategic content guidelines (target audience, goals, key messages). This defines WHAT to communicate. For HOW to write (tone, style, mannerisms), prefer voice profiles from getVoiceProfiles when available."""
     workspace_id = tool_context.state["workspace_id"]
     try:
-        result = get_workspace_brand_dna(workspace_id)
+        result = await asyncio.to_thread(get_workspace_brand_dna, workspace_id)
         if not result:
             return {"error": "No brand DNA found for this workspace."}
         return result
@@ -45,11 +48,11 @@ def get_brand_dna(tool_context: ToolContext) -> dict:
         return {"error": "Failed to retrieve brand DNA. Please try again."}
 
 
-def get_posts(tool_context: ToolContext) -> dict:
+async def get_posts(tool_context: ToolContext) -> dict:
     """Retrieves recent posts from this workspace. Returns up to 50 posts with their content, platforms, status, scheduled date, and performance metrics (likes, comments, shares, impressions) for published posts."""
     workspace_id = tool_context.state["workspace_id"]
     try:
-        posts = get_workspace_posts(workspace_id, limit=50)
+        posts = await asyncio.to_thread(get_workspace_posts, workspace_id, limit=50)
         if not posts:
             return {"posts": [], "message": "No posts found in this workspace."}
         return {"posts": posts, "totalCount": len(posts)}
@@ -58,11 +61,11 @@ def get_posts(tool_context: ToolContext) -> dict:
         return {"error": "Failed to retrieve posts. Please try again."}
 
 
-def get_social_accounts(tool_context: ToolContext) -> dict:
+async def get_social_accounts(tool_context: ToolContext) -> dict:
     """Retrieves the active social media accounts connected to this workspace, including platform, account name, handle, type, and connection health status."""
     workspace_id = tool_context.state["workspace_id"]
     try:
-        accounts = get_workspace_social_accounts(workspace_id)
+        accounts = await asyncio.to_thread(get_workspace_social_accounts, workspace_id)
         if not accounts:
             return {"accounts": [], "message": "No social accounts connected."}
         return {"accounts": accounts, "totalCount": len(accounts)}
@@ -71,31 +74,31 @@ def get_social_accounts(tool_context: ToolContext) -> dict:
         return {"error": "Failed to retrieve social accounts. Please try again."}
 
 
-def get_post_stats(tool_context: ToolContext) -> dict:
+async def get_post_stats(tool_context: ToolContext) -> dict:
     """Retrieves aggregated post statistics for this workspace: total count, breakdown by status (draft/scheduled/published/failed), and breakdown by platform."""
     workspace_id = tool_context.state["workspace_id"]
     try:
-        return get_workspace_post_stats(workspace_id)
+        return await asyncio.to_thread(get_workspace_post_stats, workspace_id)
     except Exception as e:
         logger.error("[getPostStats] Error: %s", e)
         return {"error": "Failed to retrieve post statistics. Please try again."}
 
 
-def get_workspace_settings_tool(tool_context: ToolContext) -> dict:
+async def get_workspace_settings_tool(tool_context: ToolContext) -> dict:
     """Retrieves workspace settings including name, default posting schedule (timezone and preferred times), enabled social platforms, and selected social account IDs."""
     workspace_id = tool_context.state["workspace_id"]
     try:
-        return get_workspace_settings(workspace_id)
+        return await asyncio.to_thread(get_workspace_settings, workspace_id)
     except Exception as e:
         logger.error("[getWorkspaceSettings] Error: %s", e)
         return {"error": "Failed to retrieve workspace settings. Please try again."}
 
 
-def get_voice_profiles(tool_context: ToolContext) -> dict:
+async def get_voice_profiles(tool_context: ToolContext) -> dict:
     """Retrieves per-platform voice profiles derived from the user's actual historical posts. Returns writing style, tone, emoji usage, hashtag patterns, content themes, and unique mannerisms per platform. This defines HOW to write and takes precedence over brand DNA tone/themes for platform-specific content. Use alongside getBrandDNA (which provides strategic WHAT: audience, goals, key messages)."""
     workspace_id = tool_context.state["workspace_id"]
     try:
-        profiles = get_workspace_voice_profiles(workspace_id)
+        profiles = await asyncio.to_thread(get_workspace_voice_profiles, workspace_id)
         if not profiles:
             return {
                 "profiles": [],
@@ -112,7 +115,7 @@ def get_voice_profiles(tool_context: ToolContext) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def create_draft_post_tool(
+async def create_draft_post_tool(
     text: str,
     platforms: list[str] | None,
     hashtags: list[str] | None,
@@ -139,7 +142,7 @@ def create_draft_post_tool(
     }
 
 
-def update_post_tool(
+async def update_post_tool(
     postId: str,  # noqa: N803
     text: str | None,
     platforms: list[str] | None,
@@ -165,7 +168,8 @@ def update_post_tool(
         return {"error": "Post ID is required."}
 
     try:
-        update_post(
+        await asyncio.to_thread(
+            update_post,
             post_id=postId.strip(),
             updated_by=user_id,
             text=text,
@@ -184,7 +188,7 @@ def update_post_tool(
         return {"error": f"Failed to update post: {e}"}
 
 
-def delete_post_tool(postId: str, tool_context: ToolContext) -> dict:  # noqa: N803
+async def delete_post_tool(postId: str, tool_context: ToolContext) -> dict:  # noqa: N803
     """Deletes a post from the workspace. Use this ONLY when the user explicitly asks to delete a specific post. You must know the post ID (get it from getPosts first). Always confirm with the user before deleting.
 
     Args:
@@ -194,7 +198,7 @@ def delete_post_tool(postId: str, tool_context: ToolContext) -> dict:  # noqa: N
         return {"error": "Post ID is required."}
 
     try:
-        delete_post(postId.strip())
+        await asyncio.to_thread(delete_post, postId.strip())
         return {"success": True, "postId": postId, "message": "Post deleted successfully."}
     except Exception as e:
         logger.error("[deletePost] Error: %s", e)
@@ -206,7 +210,7 @@ def delete_post_tool(postId: str, tool_context: ToolContext) -> dict:  # noqa: N
 # ---------------------------------------------------------------------------
 
 
-def create_content_plan_tool(
+async def create_content_plan_tool(
     days: int,
     startDate: str,  # noqa: N803
     platforms: list[str],
@@ -230,7 +234,7 @@ def create_content_plan_tool(
     }
 
 
-def execute_content_plan_tool(
+async def execute_content_plan_tool(
     plan: list[dict],
     tool_context: ToolContext,
 ) -> dict:
@@ -267,7 +271,8 @@ def execute_content_plan_tool(
                 pass
 
         try:
-            post_id = create_draft_post(
+            post_id = await asyncio.to_thread(
+                create_draft_post,
                 workspace_id=workspace_id,
                 owner_id=user_id,
                 text=text,

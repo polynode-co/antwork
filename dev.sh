@@ -22,6 +22,8 @@ echo "Starting agent service on :8081..."
 (
   cd agent-service
   source .venv/bin/activate
+  # Load agent-service .env (FIREBASE_STORAGE_BUCKET, LOG_LEVEL, etc.)
+  set -a; source .env 2>/dev/null; set +a
   export GOOGLE_GENAI_USE_VERTEXAI=True
   export GOOGLE_CLOUD_PROJECT="${NEXT_PUBLIC_PROJECT_ID:-antwork-app-dev-01}"
   export GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION:-global}"

@@ -9,7 +9,7 @@ const AGENT_SERVICE_URL = process.env.AGENT_SERVICE_URL || '';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { messages, language, currentEditorContent, activePlatformName, attachments, lastGeneratedImage } = body;
+    const { messages, language, currentEditorContent, activePlatformName, attachments, lastGeneratedImage, planData, sessionId } = body;
 
     if (!messages || !Array.isArray(messages)) {
       return new Response(
@@ -53,6 +53,8 @@ export async function POST(request: NextRequest) {
       activePlatformName,
       attachments,
       lastGeneratedImage,
+      planData,
+      sessionId,
     });
   } catch (error) {
     console.error('Agent chat route error:', error);
@@ -80,6 +82,8 @@ async function proxyToAgentService(payload: {
   activePlatformName?: string;
   attachments?: Array<{ base64?: string; url?: string; mimeType: string; name: string }>;
   lastGeneratedImage?: { base64?: string; url?: string; mimeType: string };
+  planData?: Array<Record<string, unknown>>;
+  sessionId?: string;
 }) {
   const { userId, workspaceId } = payload;
 

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
 
@@ -30,10 +31,10 @@ def get_workspace_posts(
 ) -> list[dict[str, Any]]:
     """Retrieve recent posts for a workspace."""
     db = get_db()
-    query = db.collection("posts").where("workspaceId", "==", workspace_id)
+    query = db.collection("posts").where(filter=FieldFilter("workspaceId", "==", workspace_id))
 
     if status:
-        query = query.where("status", "==", status)
+        query = query.where(filter=FieldFilter("status", "==", status))
 
     query = query.order_by("scheduledFor", direction="DESCENDING").limit(limit)
     docs = query.stream()
