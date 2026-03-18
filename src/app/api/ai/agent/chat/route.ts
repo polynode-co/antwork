@@ -36,23 +36,14 @@ export async function POST(request: NextRequest) {
         ? workspace.searchConfig.dataStoreId
         : undefined;
 
-    // Proxy to the Python agent service
-    if (AGENT_SERVICE_URL) {
-      return await proxyToAgentService({
-        workspaceId,
-        userId,
-        messages,
-        language: language || 'en',
-        dataStoreId,
-        currentEditorContent,
-        activePlatformName,
-        attachments,
-        lastGeneratedImage,
-      });
+    if (!AGENT_SERVICE_URL) {
+      return new Response(
+        JSON.stringify({ error: 'Agent service is not configured' }),
+        { status: 503, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
-    // Fallback: run in-process TS agent (to be removed after full migration)
-    return await runInProcessAgent({
+    return await proxyToAgentService({
       workspaceId,
       userId,
       messages,
@@ -194,165 +185,6 @@ async function proxyToAgentService(payload: {
         console.error('Proxy stream error:', error);
         const errorData = JSON.stringify({
           error: error instanceof Error ? error.message : 'Stream error',
-        });
-        controller.enqueue(encoder.encode(`data: ${errorData}\n\n`));
-        controller.close();
-      }
-    },
-  });
-
-  return new Response(stream, {
-    headers: {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      Connection: 'keep-alive',
-    },
-  });
-}
-
-/**
- * Fallback: run the TS agent in-process (original behavior).
- * This will be removed once the Python service is fully validated.
- */
-async function runInProcessAgent(options: {
-  workspaceId: string;
-  userId: string;
-  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
-  language: string;
-  dataStoreId?: string;
-  currentEditorContent?: string;
-  activePlatformName?: string;
-  attachments?: Array<{ base64?: string; url?: string; mimeType: string; name: string }>;
-  lastGeneratedImage?: { base64?: string; url?: string; mimeType: string };
-}) {
-  const { runAgentChat } = await import('@/lib/ai/agents/workspace-agent/agent');
-  const { initializeAdmin, admin } = await import('@/lib/firebase-admin');
-  const { workspaceId, userId } = options;
-
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream({
-    async start(controller) {
-      try {
-        const events = runAgentChat(options);
-
-        let totalPromptTokens = 0;
-        let totalOutputTokens = 0;
-
-        for await (const event of events) {
-          switch (event.type) {
-            case 'text': {
-              const data = JSON.stringify({ text: event.text });
-              controller.enqueue(encoder.encode(`data: ${data}\n\n`));
-              break;
-            }
-            case 'tool_call': {
-              const data = JSON.stringify({
-                toolCall: true,
-                toolName: event.toolName,
-              });
-              controller.enqueue(encoder.encode(`data: ${data}\n\n`));
-              break;
-            }
-            case 'draft_preview': {
-              const data = JSON.stringify({
-                draftPreview: true,
-                draft: event.draft,
-              });
-              controller.enqueue(encoder.encode(`data: ${data}\n\n`));
-              break;
-            }
-            case 'plan_preview': {
-              const data = JSON.stringify({
-                planPreview: true,
-                plan: event.plan,
-              });
-              controller.enqueue(encoder.encode(`data: ${data}\n\n`));
-              break;
-            }
-            case 'image_preview': {
-              try {
-                const imageData = event.image!;
-                const ext = imageData.mimeType.split('/')[1] || 'png';
-                const fileName = `ai-generated-${Date.now()}.${ext}`;
-                const storagePath = `workspaces/${workspaceId}/media/${fileName}`;
-
-                initializeAdmin();
-                const bucket = admin.storage().bucket();
-                const file = bucket.file(storagePath);
-                const buffer = Buffer.from(imageData.base64Data, 'base64');
-
-                await file.save(buffer, {
-                  metadata: { contentType: imageData.mimeType },
-                });
-
-                const encodedPath = encodeURIComponent(storagePath);
-                const publicUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
-
-                const data = JSON.stringify({
-                  imagePreview: true,
-                  image: {
-                    url: publicUrl,
-                    mimeType: imageData.mimeType,
-                  },
-                });
-                controller.enqueue(encoder.encode(`data: ${data}\n\n`));
-              } catch (uploadError) {
-                console.error('[SSE] Failed to upload image:', uploadError);
-                const errorData = JSON.stringify({
-                  error: 'Failed to process generated image. Please try again.',
-                });
-                controller.enqueue(encoder.encode(`data: ${errorData}\n\n`));
-              }
-              break;
-            }
-            case 'done': {
-              totalPromptTokens = event.tokens?.promptTokens || 0;
-              totalOutputTokens = event.tokens?.outputTokens || 0;
-              const credits = calculateCreditsFromTokens(
-                totalPromptTokens,
-                totalOutputTokens
-              );
-
-              const finalData = JSON.stringify({
-                done: true,
-                tokens: {
-                  input: totalPromptTokens,
-                  output: totalOutputTokens,
-                },
-                credits,
-              });
-              controller.enqueue(encoder.encode(`data: ${finalData}\n\n`));
-              controller.close();
-
-              await recordAICreditUsage(userId, credits, {
-                workspaceId,
-                operation: 'agent-chat',
-                model: 'gemini-2.5-flash',
-                tokenUsage: {
-                  promptTokens: totalPromptTokens,
-                  outputTokens: totalOutputTokens,
-                  totalTokens: totalPromptTokens + totalOutputTokens,
-                },
-              });
-              break;
-            }
-            case 'error': {
-              const errorData = JSON.stringify({ error: event.error });
-              controller.enqueue(
-                encoder.encode(`data: ${errorData}\n\n`)
-              );
-              controller.close();
-              break;
-            }
-          }
-        }
-      } catch (error) {
-        console.error('Agent chat error:', error);
-        const errorData = JSON.stringify({
-          error:
-            error instanceof Error
-              ? error.message
-              : 'Unknown error occurred',
         });
         controller.enqueue(encoder.encode(`data: ${errorData}\n\n`));
         controller.close();
