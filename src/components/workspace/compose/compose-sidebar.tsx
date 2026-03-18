@@ -96,6 +96,7 @@ interface ComposeSidebarProps {
   onDiscard?: () => void
   onClearDecision?: () => void
   // AI Chat props
+  chatResetKey?: number
   workspaceId?: string
   onAcceptAISuggestion?: (text: string) => void
   onDirectTextApply?: (text: string, platforms?: string[]) => void
@@ -191,6 +192,7 @@ export function ComposeSidebar({
   onDiscard,
   onClearDecision,
   // AI Chat props
+  chatResetKey = 0,
   workspaceId, // eslint-disable-line @typescript-eslint/no-unused-vars
   onAcceptAISuggestion,
   onDirectTextApply,
@@ -616,7 +618,7 @@ export function ComposeSidebar({
         
         <TabsContent value="ai" className="flex-1 overflow-hidden m-0 mt-0 p-0">
           <AgentChat
-            key={postId}
+            key={`${postId}-${chatResetKey}`}
             compact
             storageKeySuffix={`compose:${postId}`}
             initialAgentSessionId={composeAgentSessionId}
@@ -632,9 +634,11 @@ export function ComposeSidebar({
             onRefinement={isReadOnly ? undefined : onAcceptAISuggestion}
             onDiscardChanges={isReadOnly ? undefined : onDiscardAllSuggestions ? () => onDiscardAllSuggestions(postId) : undefined}
             currentEditorContent={
-              isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
-                ? optimizedPlatformTexts[activePlatformKey]
-                : editContent
+              suggestions?.refined
+                ? suggestions.refined
+                : isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
+                  ? optimizedPlatformTexts[activePlatformKey]
+                  : editContent
             }
             activePlatformName={isPlatformOptimized && activePlatformKey ? activePlatformKey : undefined}
             onImageGenerated={isReadOnly ? undefined : onMediaUpdate ? (url) => {

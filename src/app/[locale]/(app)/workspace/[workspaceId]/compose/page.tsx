@@ -337,14 +337,10 @@ export default function ComposePage() {
       } else {
         // Only load if post is draft or scheduled (can be edited)
         if (post.status === 'draft' || post.status === 'scheduled') {
-          // Check if there's unsaved content before loading
-          if (hasUnsavedContent()) {
-            // Show confirmation dialog
-            setPendingDraftToLoad(post)
-            setShowUnsavedChangesDialog(true)
-          } else {
-            performLoadDraft(post)
-          }
+          // When navigating via URL (e.g. from chat page "edit post"),
+          // skip the unsaved changes dialog — the user's intent is clear.
+          // For sidebar clicks, the dialog is handled in handleSelectDraft.
+          performLoadDraft(post)
         } else {
           toast.error(tToasts('onlyDraftScheduledEditable'))
         }
@@ -403,6 +399,7 @@ export default function ComposePage() {
 
   const [isSaving, setIsSaving] = useState(false)
   const [draftId, setDraftId] = useState<string | null>(null)
+  const [chatResetKey, setChatResetKey] = useState(0)
   const [isPublishing, setIsPublishing] = useState(false)
   // Tracks whether the loaded post is scheduled (read-only until unscheduled)
   const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | null>(null)
@@ -1768,6 +1765,7 @@ export default function ComposePage() {
             editor.resetAllState()
             clearPersistedState()
             isDirtyRef.current = false
+            setChatResetKey(k => k + 1)
           }}
           onClose={() => setShowPostsSidebar(false)}
           onClonePost={handleClonePost}
@@ -1855,6 +1853,7 @@ export default function ComposePage() {
               leftSidebarCollapsed={!showPostsSidebar}
               forceReadOnly={loadedPostStatus === 'scheduled'}
               onUnschedule={handleUnschedule}
+              chatResetKey={chatResetKey}
             />
         </div>
       </div>

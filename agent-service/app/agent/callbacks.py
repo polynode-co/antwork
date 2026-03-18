@@ -75,6 +75,40 @@ def make_main_before_tool_callback(state: CallbackState):
                         text=_decode_unicode_surrogates(v["text"].strip()),
                     ))
 
+            # Platform character limits for validation
+            platform_limits = {
+                "x": 280, "threads": 500, "pinterest": 500,
+                "instagram": 2200, "linkedin": 3000, "tiktok": 4000,
+            }
+            platforms = args.get("platforms") or []
+            limit_warnings: list[str] = []
+            for platform in platforms:
+                limit = platform_limits.get(platform.lower())
+                if limit:
+                    # Check primary text
+                    if len(text) > limit:
+                        limit_warnings.append(
+                            f"⚠ Primary text is {len(text)} chars but {platform} limit is {limit}. "
+                            f"MUST be shortened by {len(text) - limit} chars."
+                        )
+                    # Check versions
+                    for v in versions:
+                        if len(v.text) > limit:
+                            limit_warnings.append(
+                                f"⚠ Version '{v.label}' is {len(v.text)} chars but {platform} limit is {limit}. "
+                                f"MUST be shortened by {len(v.text) - limit} chars."
+                            )
+
+            if limit_warnings:
+                # Don't show the draft — send back for rewrite
+                logger.warning("[Callback] Draft exceeds platform limits: %s", limit_warnings)
+                return {
+                    "error": True,
+                    "message": "CONTENT EXCEEDS PLATFORM CHARACTER LIMITS. You MUST rewrite the text to fit within the limit. "
+                    + " ".join(limit_warnings)
+                    + " Rewrite ALL versions to be within the character limit, then call createDraftPost again.",
+                }
+
             draft = DraftPreview(
                 text=text,
                 platforms=args.get("platforms") or [],

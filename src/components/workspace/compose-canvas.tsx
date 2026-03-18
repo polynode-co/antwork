@@ -131,6 +131,8 @@ interface ComposeCanvasProps {
   // Force read-only mode (e.g. for scheduled posts in compose page)
   forceReadOnly?: boolean
   onUnschedule?: () => void
+  // Incremented to force AI chat reset (e.g. on "New Post")
+  chatResetKey?: number
 }
 
 export function ComposeCanvas({
@@ -213,6 +215,7 @@ export function ComposeCanvas({
   leftSidebarCollapsed = false,
   forceReadOnly = false,
   onUnschedule,
+  chatResetKey = 0,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
@@ -2377,6 +2380,7 @@ export function ComposeCanvas({
         <ComposeSidebar
           collapsed={composeSidebarCollapsed}
           onToggleCollapse={() => setComposeSidebarCollapsed(prev => !prev)}
+          chatResetKey={chatResetKey}
           mode={mode}
           displayPost={displayPost}
           draftPost={draftPost || null}

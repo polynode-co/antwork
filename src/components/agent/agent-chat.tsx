@@ -157,11 +157,6 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
           <span className="text-sm font-medium text-gray-700 dark:text-gray-300 flex-shrink-0">
             {t('draftCreated')}
           </span>
-          {draft.goal && (
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium">
-              {draft.goal}
-            </span>
-          )}
           {draft.hashtags.map((h) => (
             <span
               key={h}
@@ -1096,7 +1091,9 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                 )
               )
               // Auto-show diff chunks in editor when refining existing content
-              if (currentEditorContent && onRefinement && draftText) {
+              // Skip auto-refinement when versions exist — let the user pick first
+              const hasVersions = draft.versions && draft.versions.length > 1
+              if (currentEditorContent && onRefinement && draftText && !hasVersions) {
                 onRefinement(draftText)
               }
               continue
@@ -1858,7 +1855,10 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                     onApplyToEditor={(onDraftCreated || onRefinement) ? (selectedText) => {
                       const draft = message.draftPost!
                       const textToApply = selectedText || draft.text
-                      if (onDraftCreated) {
+                      // When refining existing content, show inline diff
+                      if (currentEditorContent && onRefinement) {
+                        onRefinement(textToApply)
+                      } else if (onDraftCreated) {
                         onDraftCreated(textToApply, draft.platforms, draft.hashtags)
                       }
                       // Mark as applied and commit the selected version text
@@ -1873,7 +1873,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                     onDiscard={onDiscardChanges}
                     compact={compact}
                     isRefinement={!!currentEditorContent && !!onRefinement}
-                    hideActions={message.id !== lastDraftMessageId || (allChunksResolved && message.draftPost?.status === 'applied')}
+                    hideActions={message.id !== lastDraftMessageId || allChunksResolved}
                   />
                 )}
                 {message.contentPlan && (
