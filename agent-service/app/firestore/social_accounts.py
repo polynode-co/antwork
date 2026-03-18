@@ -31,3 +31,22 @@ def get_workspace_social_accounts(workspace_id: str) -> list[dict[str, Any]]:
         })
 
     return accounts
+
+
+def get_social_accounts_by_ids(account_ids: list[str]) -> dict[str, dict[str, Any]]:
+    """Look up social accounts by document IDs. Returns {id: account_data}."""
+    if not account_ids:
+        return {}
+
+    db = get_db()
+    result: dict[str, dict[str, Any]] = {}
+    for aid in account_ids:
+        doc = db.collection("social_accounts").document(aid).get()
+        if doc.exists:
+            data = doc.to_dict() or {}
+            result[aid] = {
+                "platform": data.get("platform", ""),
+                "accountName": data.get("accountName", ""),
+                "accountHandle": data.get("accountHandle", ""),
+            }
+    return result

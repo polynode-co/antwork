@@ -42,11 +42,42 @@ def get_workspace_settings(workspace_id: str) -> dict[str, Any]:
     settings = workspace.get("settings") or {}
     search_config = workspace.get("searchConfig") or {}
 
+    # Resolve selectedSocialAccounts IDs to human-readable info
+    connections = settings.get("socialMediaConnections", {})
+    selected_raw = settings.get("selectedSocialAccounts", {})
+    connected_platforms = [
+        platform for platform, enabled in connections.items() if enabled
+    ]
+
+    # Resolve account doc IDs to names via social_accounts collection
+    selected_accounts: dict[str, list[dict[str, str]]] = {}
+    all_account_ids = [
+        aid for ids in selected_raw.values() for aid in (ids if isinstance(ids, list) else [])
+    ]
+    if all_account_ids:
+        from .social_accounts import get_social_accounts_by_ids
+
+        accounts_map = get_social_accounts_by_ids(all_account_ids)
+        for platform, ids in selected_raw.items():
+            if not isinstance(ids, list):
+                continue
+            resolved = []
+            for aid in ids:
+                acc = accounts_map.get(aid)
+                if acc:
+                    resolved.append({
+                        "platform": acc.get("platform", platform),
+                        "accountName": acc.get("accountName", ""),
+                        "accountHandle": acc.get("accountHandle", ""),
+                    })
+            if resolved:
+                selected_accounts[platform] = resolved
+
     return {
         "name": workspace.get("name", ""),
         "defaultPostingSchedule": settings.get("defaultPostingSchedule"),
-        "enabledPlatforms": settings.get("socialMediaConnections", {}),
-        "selectedSocialAccounts": settings.get("selectedSocialAccounts", {}),
+        "connectedPlatforms": connected_platforms,
+        "selectedAccounts": selected_accounts,
         "hasSearchConfig": search_config.get("status") == "active",
     }
 
