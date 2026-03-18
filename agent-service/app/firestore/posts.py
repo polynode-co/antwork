@@ -1,0 +1,162 @@
+"""Posts Firestore operations."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any
+
+from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+from google.cloud.firestore_v1.base_query import FieldFilter
+
+from .client import get_db
+
+
+def _timestamp_to_iso(value: Any) -> str | None:
+    """Convert a Firestore Timestamp or datetime to ISO string, or return None."""
+    if value is None:
+        return None
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    if hasattr(value, "timestamp"):
+        # Firestore Timestamp
+        return value.timestamp().isoformat() if hasattr(value.timestamp(), "isoformat") else str(value)
+    return str(value)
+
+
+def get_workspace_posts(
+    workspace_id: str,
+    *,
+    limit: int = 50,
+    status: str | None = None,
+) -> list[dict[str, Any]]:
+    """Retrieve recent posts for a workspace."""
+    db = get_db()
+    query = db.collection("posts").where(filter=FieldFilter("workspaceId", "==", workspace_id))
+
+    if status:
+        query = query.where(filter=FieldFilter("status", "==", status))
+
+    query = query.order_by("scheduledFor", direction="DESCENDING").limit(limit)
+    docs = query.stream()
+
+    posts = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        content = data.get("content") or {}
+        platform_metrics = data.get("platformMetrics") or {}
+
+        # Aggregate metrics across platforms
+        metrics = None
+        if platform_metrics:
+            agg = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0}
+            has_metrics = False
+            for pm in platform_metrics.values():
+                if not pm or not isinstance(pm, dict):
+                    continue
+                m = pm.get("metrics")
+                if not m:
+                    continue
+                has_metrics = True
+                agg["likes"] += m.get("likes", 0) or 0
+                agg["comments"] += m.get("comments", 0) or 0
+                agg["shares"] += m.get("shares", 0) or 0
+                agg["impressions"] += m.get("impressions", 0) or 0
+            if has_metrics:
+                metrics = agg
+
+        posts.append({
+            "id": doc.id,
+            "text": content.get("text", ""),
+            "platforms": data.get("platforms", []),
+            "status": data.get("status", ""),
+            "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
+            "goal": data.get("goal", ""),
+            "topicTitle": data.get("topicTitle", ""),
+            "hashtags": content.get("hashtags", []),
+            "metrics": metrics,
+        })
+
+    return posts
+
+
+def create_draft_post(
+    *,
+    workspace_id: str,
+    owner_id: str,
+    text: str,
+    platforms: list[str] | None = None,
+    hashtags: list[str] | None = None,
+    goal: str | None = None,
+    voice: str | None = None,
+    post_focus: str | None = None,
+    topic_title: str | None = None,
+    scheduled_for: datetime | None = None,
+) -> str:
+    """Create a draft post in Firestore. Returns the new document ID."""
+    db = get_db()
+    doc_data: dict[str, Any] = {
+        "workspaceId": workspace_id,
+        "ownerId": owner_id,
+        "createdBy": owner_id,
+        "updatedBy": owner_id,
+        "content": {
+            "text": text,
+            "hashtags": hashtags or [],
+        },
+        "platforms": platforms or [],
+        "status": "draft",
+        "scheduledFor": scheduled_for or datetime.now(timezone.utc),
+        "createdAt": SERVER_TIMESTAMP,
+        "updatedAt": SERVER_TIMESTAMP,
+    }
+
+    if goal:
+        doc_data["goal"] = goal
+    if voice:
+        doc_data["voice"] = voice
+    if post_focus:
+        doc_data["postFocus"] = post_focus
+    if topic_title:
+        doc_data["topicTitle"] = topic_title
+
+    _, doc_ref = db.collection("posts").add(doc_data)
+    return doc_ref.id
+
+
+def update_post(
+    *,
+    post_id: str,
+    updated_by: str,
+    text: str | None = None,
+    platforms: list[str] | None = None,
+    hashtags: list[str] | None = None,
+    goal: str | None = None,
+    status: str | None = None,
+    scheduled_for: str | None = None,
+) -> None:
+    """Update an existing post."""
+    db = get_db()
+    update_data: dict[str, Any] = {
+        "updatedAt": SERVER_TIMESTAMP,
+        "updatedBy": updated_by,
+    }
+
+    if text is not None:
+        update_data["content.text"] = text
+    if hashtags is not None:
+        update_data["content.hashtags"] = hashtags
+    if platforms is not None:
+        update_data["platforms"] = platforms
+    if goal is not None:
+        update_data["goal"] = goal
+    if status is not None:
+        update_data["status"] = status
+    if scheduled_for is not None:
+        update_data["scheduledFor"] = datetime.fromisoformat(scheduled_for)
+
+    db.collection("posts").document(post_id).update(update_data)
+
+
+def delete_post(post_id: str) -> None:
+    """Delete a post by ID."""
+    get_db().collection("posts").document(post_id).delete()

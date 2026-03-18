@@ -557,6 +557,7 @@ export interface AgentConversation {
   userId: string
   title: string
   messages: AgentConversationMessage[]
+  agentSessionId?: string // Backend ADK session ID for multi-turn persistence
   createdAt: Date
   updatedAt: Date
 }

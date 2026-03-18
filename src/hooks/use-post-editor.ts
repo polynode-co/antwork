@@ -3,9 +3,6 @@
 import { useState, useCallback, useRef, useEffect, Dispatch, SetStateAction } from 'react'
 import { ScheduledPost, SocialAccount, BrandDNA } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
-import { StorageService } from '@/services/storage-service'
-import { ImageGenerationOptions } from '@/components/workspace/compose/ai-content-modal'
-import { toast } from 'sonner'
 
 // Platform-specific config types (matching compose-canvas props)
 export type TiktokConfig = { privacyLevel?: string; allowComments?: boolean }
@@ -30,8 +27,6 @@ export interface UsePostEditorOptions {
     youtubeConfigs?: Record<string, YoutubeConfig>
     xCommunityConfigs?: Record<string, XCommunityConfig>
   }
-  /** Called when AI uploads an image — page decides where to put the URL */
-  onAIImageUploaded?: (url: string) => void
 }
 
 export interface UsePostEditorReturn {
@@ -64,12 +59,8 @@ export interface UsePostEditorReturn {
   xCommunityConfigs: Record<string, XCommunityConfig>
   handleXCommunityConfigChange: (accountId: string, config: XCommunityConfig) => void
 
-  // AI content modal
+  // AI / Brand
   brandDna: BrandDNA | null
-  showAIContentModal: boolean
-  setShowAIContentModal: (show: boolean) => void
-  handleAIGenerateContent: (content: string, imageOptions?: ImageGenerationOptions) => Promise<void>
-  handleAIGeneratePlatformContent: (platformContents: Record<string, string>, imageOptions?: ImageGenerationOptions, selectedPlatforms?: string[]) => Promise<void>
 
   // Utilities
   buildPlatformMetadata: (selectedPlatforms: string[]) => Record<string, Record<string, unknown>>
@@ -80,13 +71,11 @@ export interface UsePostEditorReturn {
 export function usePostEditor(options: UsePostEditorOptions): UsePostEditorReturn {
   const {
     workspaceId,
-    userId,
     socialAccounts,
     initialContent = '',
     initialPlatformTexts = {},
     initialActiveTab = 'base',
     initialPlatformConfigs,
-    onAIImageUploaded,
   } = options
 
   // ── Content ──────────────────────────────────────────────────────────
@@ -191,132 +180,6 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     }
     fetchBrandDna()
   }, [workspaceId])
-
-  // ── AI Content Modal ─────────────────────────────────────────────────
-  const [showAIContentModal, setShowAIContentModal] = useState(false)
-
-  // Helper: upload AI-generated image to Firebase
-  const uploadAIImage = useCallback(async (base64Data: string, mimeType: string): Promise<string | null> => {
-    if (!userId) throw new Error('Not authenticated')
-
-    const byteCharacters = atob(base64Data)
-    const byteNumbers = new Array(byteCharacters.length)
-    for (let i = 0; i < byteCharacters.length; i++) {
-      byteNumbers[i] = byteCharacters.charCodeAt(i)
-    }
-    const byteArray = new Uint8Array(byteNumbers)
-    const blob = new Blob([byteArray], { type: mimeType })
-    const extension = mimeType.split('/')[1] || 'png'
-    const file = new File([blob], `ai-generated-${Date.now()}.${extension}`, { type: mimeType })
-
-    const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
-
-    // Save metadata to Firestore
-    const { getAuth } = await import('firebase/auth')
-    const auth = getAuth()
-    const token = await auth.currentUser?.getIdToken()
-
-    await fetch(`/api/workspace/${workspaceId}/media`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        url: firebaseUrl,
-        name: file.name,
-        type: 'image',
-        size: file.size,
-        userId,
-        tags: ['ai-generated', 'compose']
-      })
-    })
-
-    return firebaseUrl
-  }, [userId, workspaceId])
-
-  const handleAIGenerateContent = useCallback(async (generatedContent: string, imageOptions?: ImageGenerationOptions) => {
-    setContent(generatedContent)
-
-    if (imageOptions?.generatedImage) {
-      try {
-        const { base64Data, mimeType } = imageOptions.generatedImage
-        toast.info('Uploading image...')
-        const firebaseUrl = await uploadAIImage(base64Data, mimeType)
-        if (firebaseUrl) {
-          onAIImageUploaded?.(firebaseUrl)
-        }
-        toast.success('Content and image generated')
-      } catch (error) {
-        console.error('Error uploading generated image:', error)
-        toast.success('Content optimized successfully')
-        toast.error('Failed to upload generated image')
-      }
-    } else {
-      toast.success('Content optimized successfully')
-    }
-  }, [uploadAIImage, onAIImageUploaded])
-
-  const handleAIGeneratePlatformContent = useCallback(async (
-    generatedPlatformTexts: Record<string, string>,
-    imageOptions?: ImageGenerationOptions,
-    selectedPlatforms?: string[]
-  ) => {
-    // If selectedPlatforms provided, filter to matching platform keys
-    if (selectedPlatforms && selectedPlatforms.length > 0) {
-      const newPlatformTexts: Record<string, string> = {}
-      selectedPlatforms.forEach(accountId => {
-        const account = socialAccounts.find(a => a.id === accountId)
-        if (account) {
-          const platformKey = account.platform.toLowerCase()
-          if (generatedPlatformTexts[platformKey]) {
-            newPlatformTexts[platformKey] = generatedPlatformTexts[platformKey]
-          }
-        }
-      })
-      setPlatformTexts(newPlatformTexts)
-      const firstPlatformKey = Object.keys(newPlatformTexts)[0]
-      if (firstPlatformKey) {
-        setActiveTab(firstPlatformKey)
-      }
-      // Set base content to first platform's content if empty
-      if (!content.trim() && Object.values(newPlatformTexts).length > 0) {
-        setContent(Object.values(newPlatformTexts)[0])
-      }
-    } else {
-      // Edit page style: set base content + platform-specific texts
-      if (generatedPlatformTexts['base']) {
-        setContent(generatedPlatformTexts['base'])
-      }
-      const platformTextsUpdate: Record<string, string> = {}
-      Object.entries(generatedPlatformTexts).forEach(([key, value]) => {
-        if (key !== 'base') {
-          platformTextsUpdate[key] = value
-        }
-      })
-      if (Object.keys(platformTextsUpdate).length > 0) {
-        setPlatformTexts(prev => ({ ...prev, ...platformTextsUpdate }))
-      }
-    }
-
-    if (imageOptions?.generatedImage) {
-      try {
-        const { base64Data, mimeType } = imageOptions.generatedImage
-        toast.info('Uploading image...')
-        const firebaseUrl = await uploadAIImage(base64Data, mimeType)
-        if (firebaseUrl) {
-          onAIImageUploaded?.(firebaseUrl)
-        }
-        toast.success('Platform-optimized content and image generated')
-      } catch (error) {
-        console.error('Error uploading generated image:', error)
-        toast.success('Platform-optimized content generated')
-        toast.error('Failed to upload generated image')
-      }
-    } else {
-      toast.success('Content optimized for each platform')
-    }
-  }, [socialAccounts, content, uploadAIImage, onAIImageUploaded])
 
   // ── buildPlatformMetadata ────────────────────────────────────────────
   const buildPlatformMetadata = useCallback((selectedPlatforms: string[]): Record<string, Record<string, unknown>> => {
@@ -460,12 +323,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     xCommunityConfigs,
     handleXCommunityConfigChange,
 
-    // AI content modal
+    // Brand
     brandDna,
-    showAIContentModal,
-    setShowAIContentModal,
-    handleAIGenerateContent,
-    handleAIGeneratePlatformContent,
 
     // Utilities
     buildPlatformMetadata,

@@ -14,7 +14,6 @@ import { toast } from 'sonner'
 import { Save } from 'lucide-react'
 import { ComposePostsSidebar } from '@/components/workspace/compose/compose-posts-sidebar'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
-import { AIContentModal } from '@/components/workspace/compose/ai-content-modal'
 import { usePostEditor } from '@/hooks/use-post-editor'
 import {
   AlertDialog,
@@ -185,7 +184,6 @@ export default function ComposePage() {
       instagramFacebookPostConfigs: persistedState?.instagramFacebookPostConfigs || {},
       youtubeConfigs: persistedState?.youtubeConfigs || {},
     },
-    onAIImageUploaded: (url) => setWorkspaceMediaUrls(prev => [...prev, url]),
   })
 
   // Keep compose-page content in sync with editor hook
@@ -215,18 +213,10 @@ export default function ComposePage() {
     instagramFacebookPostConfigs, handleInstagramFacebookPostConfigChange,
     youtubeConfigs, handleYoutubeConfigChange,
     xCommunityConfigs, handleXCommunityConfigChange,
-    brandDna, showAIContentModal, setShowAIContentModal,
-    handleAIGenerateContent,
   } = editor
 
   // Derive isPlatformOptimized from platformTexts
   const isPlatformOptimized = Object.keys(platformTexts).length > 0
-
-  // Wrap handleAIGeneratePlatformContent to pass selectedPlatforms
-  const handleAIGeneratePlatformContent = useCallback(async (generatedPlatformTexts: Record<string, string>, imageOptions?: import('@/components/workspace/compose/ai-content-modal').ImageGenerationOptions) => {
-    await editor.handleAIGeneratePlatformContent(generatedPlatformTexts, imageOptions, selectedPlatforms)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPlatforms])
 
   // Initialize from topicId URL parameter if present
   const loadedTopicIdRef = React.useRef<string | null>(null)
@@ -1911,19 +1901,6 @@ export default function ComposePage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* AI Content Generation Modal */}
-      <AIContentModal
-        open={showAIContentModal}
-        onOpenChange={setShowAIContentModal}
-        workspaceId={workspaceId}
-        brandDna={brandDna}
-        selectedPlatforms={selectedPlatforms.map(accountId => {
-          const account = socialAccounts.find(a => a.id === accountId)
-          return account?.platform.toLowerCase() || accountId
-        })}
-        onGenerateContent={handleAIGenerateContent}
-        onGeneratePlatformContent={handleAIGeneratePlatformContent}
-      />
     </div>
   )
 }

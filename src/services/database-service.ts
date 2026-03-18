@@ -592,6 +592,7 @@ export class DatabaseService {
         userId: data.userId,
         title: data.title,
         messages: data.messages || [],
+        agentSessionId: data.agentSessionId,
         createdAt: parseFirestoreDate(data.createdAt) || new Date(),
         updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
       } as AgentConversation;
@@ -609,6 +610,7 @@ export class DatabaseService {
       userId: data.userId,
       title: data.title,
       messages: data.messages || [],
+      agentSessionId: data.agentSessionId,
       createdAt: parseFirestoreDate(data.createdAt) || new Date(),
       updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
     } as AgentConversation;
@@ -635,7 +637,7 @@ export class DatabaseService {
 
   static async updateAgentConversation(
     conversationId: string,
-    updates: { messages?: AgentConversationMessage[]; title?: string }
+    updates: { messages?: AgentConversationMessage[]; title?: string; agentSessionId?: string }
   ): Promise<void> {
     const docRef = doc(db, 'agent_conversations', conversationId);
     await updateDoc(docRef, removeUndefined({
@@ -667,6 +669,7 @@ export class DatabaseService {
           userId: data.userId,
           title: data.title,
           messages: data.messages || [],
+          agentSessionId: data.agentSessionId,
           createdAt: parseFirestoreDate(data.createdAt) || new Date(),
           updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
         } as AgentConversation;

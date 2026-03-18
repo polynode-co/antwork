@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo, useState, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 import { Eye, Sparkles, CalendarClock } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -241,6 +241,34 @@ export function ComposeSidebar({
   // Build preview text from suggestions if available
   const postId = post?.id || draftPost?.id || 'draft-preview'
   const suggestions = textSuggestions.get(postId)
+
+  // Backend ADK session ID — persisted to Firestore for multi-turn context
+  const [composeAgentSessionId, setComposeAgentSessionId] = useState<string | null>(null)
+
+  // Load agentSessionId from Firestore on mount / postId change
+  useEffect(() => {
+    if (!workspaceId || postId === 'draft-preview') return
+    import('@/services/database-service').then(({ DatabaseService }) => {
+      DatabaseService.getChatHistory(workspaceId, postId).then((hist) => {
+        const sessionId = (hist as Record<string, unknown> | null)?.agentSessionId as string | undefined
+        setComposeAgentSessionId(sessionId || null)
+      }).catch(() => setComposeAgentSessionId(null))
+    })
+  }, [workspaceId, postId])
+
+  // Save agentSessionId to Firestore when it changes
+  const handleComposeAgentSessionIdChange = useCallback((sessionId: string) => {
+    setComposeAgentSessionId(sessionId)
+    if (!workspaceId || postId === 'draft-preview') return
+    const docId = `${workspaceId}_${postId}`
+    import('firebase/firestore').then(({ doc, updateDoc, setDoc, getFirestore }) => {
+      const docRef = doc(getFirestore(), 'ai_chat_history', docId)
+      updateDoc(docRef, { agentSessionId: sessionId }).catch(() => {
+        // Doc may not exist yet — create with merge
+        setDoc(docRef, { workspaceId, postId, agentSessionId: sessionId, messages: [], createdAt: new Date(), updatedAt: new Date() }, { merge: true }).catch(console.error)
+      })
+    })
+  }, [workspaceId, postId])
 
   // Convert activePlatformTab (account ID) to platform name for optimizedPlatformTexts lookup
   const activePlatformKey = React.useMemo(() => {
@@ -593,6 +621,8 @@ export function ComposeSidebar({
             key={postId}
             compact
             storageKeySuffix={`compose:${postId}`}
+            initialAgentSessionId={composeAgentSessionId}
+            onAgentSessionIdChange={handleComposeAgentSessionIdChange}
             onDraftCreated={isReadOnly ? undefined : onDirectTextApply ? (text, platforms) => {
               // If suggestions/chunks are showing, accept all to consolidate and clear them
               if (suggestions && onAcceptAllSuggestions) {

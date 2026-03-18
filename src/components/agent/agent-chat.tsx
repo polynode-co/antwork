@@ -676,9 +676,13 @@ interface AgentChatProps {
   onMessagesChange?: (messages: Message[]) => void
   onFirstUserMessage?: (content: string) => void
   isReadOnly?: boolean
+  /** Backend ADK session ID — restored from Firestore on resume */
+  initialAgentSessionId?: string | null
+  /** Called when the backend returns a new/updated session ID */
+  onAgentSessionIdChange?: (sessionId: string) => void
 }
 
-export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, onRefinement, onDiscardChanges, currentEditorContent, activePlatformName, onImageGenerated, allChunksResolved = false, conversationId, externalMessages, onMessagesChange, onFirstUserMessage, isReadOnly = false }: AgentChatProps = {}) { // eslint-disable-line @typescript-eslint/no-unused-vars
+export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, onRefinement, onDiscardChanges, currentEditorContent, activePlatformName, onImageGenerated, allChunksResolved = false, conversationId, externalMessages, onMessagesChange, onFirstUserMessage, isReadOnly = false, initialAgentSessionId, onAgentSessionIdChange }: AgentChatProps = {}) { // eslint-disable-line @typescript-eslint/no-unused-vars
   const t = useTranslations('agent')
   const router = useRouter()
   const locale = useLocale()
@@ -711,6 +715,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
   }, [isControlled])
   const [input, setInput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
+  const [agentSessionId, setAgentSessionId] = useState<string | null>(initialAgentSessionId ?? null)
   const [activeToolCall, setActiveToolCall] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -747,6 +752,11 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       setMessages([])
     }
   }, [storageKey, isControlled, setMessages])
+
+  // Sync backend session ID from prop (e.g., when switching conversations)
+  useEffect(() => {
+    setAgentSessionId(initialAgentSessionId ?? null)
+  }, [initialAgentSessionId, conversationId])
 
   // Persist messages to localStorage (only after hydration)
   // Strip base64Data from image previews to avoid exceeding localStorage quota
@@ -960,6 +970,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
             return { role: m.role, content }
           }),
           language: document.documentElement.lang || 'en',
+          ...(agentSessionId ? { sessionId: agentSessionId } : {}),
           ...(compact && currentEditorContent ? { currentEditorContent } : {}),
           ...(compact && activePlatformName ? { activePlatformName } : {}),
           ...(fileAttachments.length > 0 ? { attachments: fileAttachments } : {}),
@@ -1127,6 +1138,11 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
 
             if (data.done) {
               setActiveToolCall(null)
+              // Capture the backend session ID for multi-turn persistence
+              if (data.sessionId) {
+                setAgentSessionId(data.sessionId)
+                onAgentSessionIdChange?.(data.sessionId)
+              }
             }
           } catch {
             // Skip malformed JSON
@@ -1502,7 +1518,26 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
   }
 
   const getToolCallInfo = (toolName: string): { label: string; icon: LucideIcon } => {
+    // Map supports both Python snake_case (from ADK agent) and legacy camelCase names
     const map: Record<string, { label: string; icon: LucideIcon }> = {
+      // Python ADK tool names (snake_case)
+      get_brand_dna: { label: t('fetchingBrandDNA'), icon: Palette },
+      get_posts: { label: t('fetchingPosts'), icon: FileText },
+      get_social_accounts: { label: t('fetchingSocialAccounts'), icon: Share2 },
+      get_post_stats: { label: t('fetchingPostStats'), icon: BarChart3 },
+      get_workspace_settings_tool: { label: t('fetchingSettings'), icon: Settings },
+      create_draft_post_tool: { label: t('creatingDraftPost'), icon: PenTool },
+      update_post_tool: { label: t('updatingPost'), icon: RefreshCw },
+      delete_post_tool: { label: t('deletingPost'), icon: Trash2 },
+      create_content_plan_tool: { label: t('creatingContentPlan'), icon: Calendar },
+      execute_content_plan_tool: { label: t('executingContentPlan'), icon: Calendar },
+      get_voice_profiles: { label: t('fetchingVoiceProfiles'), icon: Palette },
+      // Sub-agent names (used via AgentTool)
+      planContent: { label: t('creatingContentPlan'), icon: Calendar },
+      searchWeb: { label: t('searchingWeb'), icon: Search },
+      searchBrandKnowledge: { label: t('searchingBrandKnowledge'), icon: Globe },
+      generateImage: { label: t('generatingImage'), icon: ImagePlus },
+      // Legacy camelCase (kept for compatibility)
       getBrandDNA: { label: t('fetchingBrandDNA'), icon: Palette },
       getPosts: { label: t('fetchingPosts'), icon: FileText },
       getSocialAccounts: { label: t('fetchingSocialAccounts'), icon: Share2 },
@@ -1512,11 +1547,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       updatePost: { label: t('updatingPost'), icon: RefreshCw },
       deletePost: { label: t('deletingPost'), icon: Trash2 },
       createContentPlan: { label: t('creatingContentPlan'), icon: Calendar },
-      planContent: { label: t('creatingContentPlan'), icon: Calendar },
       executeContentPlan: { label: t('executingContentPlan'), icon: Calendar },
-      searchWeb: { label: t('searchingWeb'), icon: Search },
-      searchBrandKnowledge: { label: t('searchingBrandKnowledge'), icon: Globe },
-      generateImage: { label: t('generatingImage'), icon: ImagePlus },
       getVoiceProfiles: { label: t('fetchingVoiceProfiles'), icon: Palette },
     }
     return map[toolName] || { label: t('thinking'), icon: Globe }
@@ -1699,80 +1730,78 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
               </div>
             ) : (
               <div>
-                {/* Thinking ant with integrated status — shown when no content yet */}
-                {!message.content && !message.draftPost && !message.imagePreview && !message.contentPlan && (() => {
+                {/* Tool activity — unified display for streaming + completed states */}
+                {(() => {
                   const isActiveMessage = isStreaming && message.id === lastAssistantMessageId
                   const hasToolCalls = message.toolCalls && message.toolCalls.length > 0
+                  const hasContent = !!(message.content || message.draftPost || message.imagePreview || message.contentPlan)
 
-                  if (isActiveMessage) {
-                    // Get current active tool info
-                    const activeInfo = hasToolCalls
-                      ? getToolCallInfo(message.toolCalls![message.toolCalls!.length - 1])
-                      : null
-                    const ActiveIcon = activeInfo?.icon
-
+                  // During streaming with no content yet: show ant + single active step
+                  if (isActiveMessage && !hasContent && !hasToolCalls) {
                     return (
                       <div className="flex items-center gap-3 py-2 mb-3">
                         <AntHead size="lg" animate />
                         <div className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500`}>
-                          {activeInfo && ActiveIcon ? (
-                            <>
-                              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                              <ActiveIcon className="h-3.5 w-3.5 shrink-0" />
-                              <span>{activeInfo.label}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                              <span>{t('thinking')}</span>
-                            </>
-                          )}
+                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                          <span>{t('thinking')}</span>
                         </div>
                       </div>
                     )
                   }
 
-                  return null
-                })()}
-                {/* Tool call indicators (completed / non-streaming) */}
-                {message.toolCalls && message.toolCalls.length > 0 && (() => {
-                  const isActiveMessage = isStreaming && message.id === lastAssistantMessageId
-                  const toolRows = message.toolCalls.map((tool, i) => {
+                  if (!hasToolCalls) return null
+
+                  // Deduplicate consecutive identical tool calls
+                  const uniqueTools: string[] = []
+                  for (const tool of message.toolCalls!) {
+                    if (uniqueTools[uniqueTools.length - 1] !== tool) {
+                      uniqueTools.push(tool)
+                    }
+                  }
+
+                  // Build rows
+                  const toolRows = uniqueTools.map((tool, i) => {
                     const { label, icon: Icon } = getToolCallInfo(tool)
-                    const completedLabel = label.replace(/\.{3}$/, '')
-                    const isActive = isActiveMessage && i === message.toolCalls!.length - 1 && activeToolCall === tool
+                    const displayLabel = label.replace(/\.{3}$/, '')
+                    const isLast = i === uniqueTools.length - 1
+                    const isActive = isActiveMessage && isLast
+
                     return (
-                      <div key={i} className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500`}>
+                      <div key={`${tool}-${i}`} className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500`}>
                         {isActive ? (
-                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-gray-400" />
                         ) : (
                           <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                         )}
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
-                        <span>{completedLabel}</span>
+                        <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                        <span>{isActive ? label : displayLabel}</span>
                       </div>
                     )
                   })
 
-                  // While streaming, show completed tool calls (not the active one — that's shown with AntHead above)
+                  // During streaming: show ant + inline tool list
                   if (isActiveMessage) {
-                    const completedRows = toolRows.slice(0, -1)
-                    if (completedRows.length === 0) return null
                     return (
-                      <div className="mb-3 space-y-1.5 ml-1">
-                        {completedRows}
+                      <div className="mb-3">
+                        <div className="flex items-start gap-3 py-2">
+                          <AntHead size="lg" animate />
+                          <div className="space-y-1 pt-0.5">
+                            {toolRows}
+                          </div>
+                        </div>
                       </div>
                     )
                   }
 
+                  // After streaming: collapsible summary
                   return (
                     <Accordion type="single" collapsible className="mb-3">
                       <AccordionItem value="tools" className="border-0">
-                        <AccordionTrigger className={`py-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500 hover:no-underline font-normal`}>
-                          <span>{t('toolCallSummary', { count: message.toolCalls!.length })}</span>
+                        <AccordionTrigger className={`py-1.5 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500 hover:no-underline font-normal`}>
+                          <span>{t('toolCallSummary', { count: uniqueTools.length })}</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          <div className="space-y-1.5 ml-1">
+                          <div className="space-y-1 ml-1">
                             {toolRows}
                           </div>
                         </AccordionContent>
