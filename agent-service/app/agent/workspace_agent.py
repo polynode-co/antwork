@@ -67,6 +67,7 @@ async def _initialize_state(callback_context: CallbackContext) -> None:
     state.setdefault("brand_capabilities", "")
     state.setdefault("editor_context", "")
     state.setdefault("workspace_context", "")
+    state.setdefault("today_date", "")
 
 
 # ---------------------------------------------------------------------------

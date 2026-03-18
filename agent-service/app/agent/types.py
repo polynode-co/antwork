@@ -5,13 +5,19 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 
-class DraftPreview(BaseModel):
+class DraftVersion(BaseModel):
+    label: str = ""  # e.g. "Concise", "Storytelling", "Bold"
     text: str
+
+
+class DraftPreview(BaseModel):
+    text: str  # Primary version text
     platforms: list[str] = Field(default_factory=list)
     hashtags: list[str] = Field(default_factory=list)
     goal: str | None = None
     action: str = "draft"  # "draft" | "schedule" | "publish_now"
     scheduledFor: str | None = None
+    versions: list[DraftVersion] = Field(default_factory=list)  # Alternative versions
 
 
 class ImagePreview(BaseModel):

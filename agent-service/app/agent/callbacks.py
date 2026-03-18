@@ -64,6 +64,17 @@ def make_main_before_tool_callback(state: CallbackState):
     ) -> dict | None:
         if tool.name == "create_draft_post_tool":
             text = _decode_unicode_surrogates((args.get("text") or "").strip())
+
+            # Parse alternative versions
+            from .types import DraftVersion
+            versions: list[DraftVersion] = []
+            for v in args.get("versions") or []:
+                if isinstance(v, dict) and v.get("text"):
+                    versions.append(DraftVersion(
+                        label=v.get("label", ""),
+                        text=_decode_unicode_surrogates(v["text"].strip()),
+                    ))
+
             draft = DraftPreview(
                 text=text,
                 platforms=args.get("platforms") or [],
@@ -71,12 +82,13 @@ def make_main_before_tool_callback(state: CallbackState):
                 goal=args.get("goal"),
                 action=args.get("action") or "draft",
                 scheduledFor=args.get("scheduledFor"),
+                versions=versions,
             )
             state.pending_drafts.append(draft)
             return {
                 "preview": True,
                 "text": text,
-                "message": "Draft shown to user for review. They will either save it or ask for changes.",
+                "message": "Draft shown to user for review with version alternatives. They will choose one and either save it or ask for changes.",
             }
         return None
 

@@ -15,7 +15,9 @@ import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
+import { doc, updateDoc, setDoc, getFirestore } from 'firebase/firestore'
 import { AgentChat } from '@/components/agent/agent-chat'
+import { DatabaseService } from '@/services/database-service'
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -248,12 +250,10 @@ export function ComposeSidebar({
   // Load agentSessionId from Firestore on mount / postId change
   useEffect(() => {
     if (!workspaceId || postId === 'draft-preview') return
-    import('@/services/database-service').then(({ DatabaseService }) => {
-      DatabaseService.getChatHistory(workspaceId, postId).then((hist) => {
-        const sessionId = (hist as Record<string, unknown> | null)?.agentSessionId as string | undefined
-        setComposeAgentSessionId(sessionId || null)
-      }).catch(() => setComposeAgentSessionId(null))
-    })
+    DatabaseService.getChatHistory(workspaceId, postId).then((hist) => {
+      const sessionId = (hist as Record<string, unknown> | null)?.agentSessionId as string | undefined
+      setComposeAgentSessionId(sessionId || null)
+    }).catch(() => setComposeAgentSessionId(null))
   }, [workspaceId, postId])
 
   // Save agentSessionId to Firestore when it changes
@@ -261,12 +261,10 @@ export function ComposeSidebar({
     setComposeAgentSessionId(sessionId)
     if (!workspaceId || postId === 'draft-preview') return
     const docId = `${workspaceId}_${postId}`
-    import('firebase/firestore').then(({ doc, updateDoc, setDoc, getFirestore }) => {
-      const docRef = doc(getFirestore(), 'ai_chat_history', docId)
-      updateDoc(docRef, { agentSessionId: sessionId }).catch(() => {
-        // Doc may not exist yet — create with merge
-        setDoc(docRef, { workspaceId, postId, agentSessionId: sessionId, messages: [], createdAt: new Date(), updatedAt: new Date() }, { merge: true }).catch(console.error)
-      })
+    const docRef = doc(getFirestore(), 'ai_chat_history', docId)
+    updateDoc(docRef, { agentSessionId: sessionId }).catch(() => {
+      // Doc may not exist yet — create with merge
+      setDoc(docRef, { workspaceId, postId, agentSessionId: sessionId, messages: [], createdAt: new Date(), updatedAt: new Date() }, { merge: true }).catch(console.error)
     })
   }, [workspaceId, postId])
 
