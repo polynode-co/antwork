@@ -843,10 +843,6 @@ export function ComposeActions({
                 isSelected = selectedPostPlatforms.includes(account.id)
               }
               
-              // All platforms are always selectable - validation bar handles all validation
-              // Check validation status for this account
-              const isValid = platformValidations[account.id] !== false // Default to valid if not in map
-
               return (
                 <div key={account.id} className="flex flex-col items-center gap-2">
                   <button
@@ -868,19 +864,6 @@ export function ComposeActions({
                       borderColor={isSelected ? 'border-palette-gold' : undefined}
                       hideSelectedIndicator={true}
                     />
-                    {/* Validation indicator - shows check or X based on validation status */}
-                    {isSelected && (
-                      <div className={cn(
-                        "absolute top-0 right-0 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-md z-20",
-                        isValid ? "bg-green-500" : "bg-red-500"
-                      )}>
-                        {isValid ? (
-                          <Check className="h-3 w-3 text-white" />
-                        ) : (
-                          <X className="h-3 w-3 text-white" />
-                        )}
-                      </div>
-                    )}
                   </button>
                   <span className="text-xs text-center max-w-[60px] truncate text-gray-700 dark:text-palette-cream">
                     {account.accountName || account.platform}
@@ -929,10 +912,7 @@ export function ComposeActions({
                 // For other platforms, check if selected in REELS section
                 isSelected = selectedReelsShortsPlatforms.includes(account.id)
               }
-              
-              // All platforms are always selectable - validation bar handles all validation
-              // Check validation status for this account
-              const isValid = platformValidations[account.id] !== false // Default to valid if not in map
+              const isValid = platformValidations[account.id] !== false
 
               return (
                 <div key={account.id} className="flex flex-col items-center gap-2">

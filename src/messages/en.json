@@ -4059,7 +4059,8 @@
       "connected": "Connected",
       "lastSync": "Last Sync",
       "connectionExpiration": "Connection Expiration",
-      "actions": "Actions"
+      "actions": "Actions",
+      "voiceProfile": "Voice Profile"
     },
     "accountTypes": {
       "personal": "Personal",

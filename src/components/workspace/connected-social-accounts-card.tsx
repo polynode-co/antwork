@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Plus, Loader2 } from 'lucide-react';
 import type { SocialAccount } from '@/types/database';
 import { useTranslations } from 'next-intl';
 import { getImageUrl } from '@/lib/image-utils';
@@ -261,9 +261,27 @@ export function ConnectedSocialAccountsCard({
                               </AvatarFallback>
                             </Avatar>
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs font-medium text-gray-900 truncate">
-                                {account.accountName}
-                              </p>
+                              <div className="flex items-center gap-1.5">
+                                <p className="text-xs font-medium text-gray-900 truncate">
+                                  {account.accountName}
+                                </p>
+                                {/* Voice profile status dot */}
+                                {account.voiceProfileStatus === 'completed' && (
+                                  <div
+                                    className="w-2 h-2 rounded-full bg-green-500 flex-shrink-0"
+                                    title={`Voice profile ready${account.voicePostCount ? ` · ${account.voicePostCount} posts` : ''}`}
+                                  />
+                                )}
+                                {(account.voiceProfileStatus === 'fetching' || account.voiceProfileStatus === 'analyzing') && (
+                                  <Loader2 className="w-3 h-3 text-blue-500 animate-spin flex-shrink-0" />
+                                )}
+                                {account.voiceProfileStatus === 'failed' && (
+                                  <div
+                                    className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0"
+                                    title="Voice profile failed"
+                                  />
+                                )}
+                              </div>
                               {account.accountHandle &&
                                 account.accountHandle !== account.accountName && (
                                   <p className="text-[10px] text-gray-500 truncate">
