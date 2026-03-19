@@ -4137,6 +4137,49 @@
         "profileFetchFailed": "Failed to fetch profile information. Please try again.",
         "default": "An error occurred while connecting your account."
       }
+    },
+    "accountDetail": {
+      "backToSocials": "Social Accounts",
+      "manage": "Manage",
+      "resyncVoice": "Resync Voice",
+      "resyncingVoice": "Resyncing...",
+      "resyncSuccess": "Voice profile resync started",
+      "resyncError": "Failed to resync voice profile",
+      "stats": {
+        "totalPosts": "Total Posts",
+        "published": "Published",
+        "scheduled": "Scheduled",
+        "drafts": "Drafts",
+        "failed": "Failed"
+      },
+      "voiceProfile": {
+        "title": "Voice Profile",
+        "tone": "Tone",
+        "writingStyle": "Writing Style",
+        "vocabulary": "Vocabulary",
+        "emojiUsage": "Emoji Usage",
+        "hashtags": "Hashtags",
+        "contentThemes": "Content Themes",
+        "examplePhrases": "Example Phrases",
+        "ctaPatterns": "CTA Patterns",
+        "uniqueMannerisms": "Unique Mannerisms",
+        "empty": "No voice profile available yet.",
+        "notAvailable": "Voice profiles are not available for LinkedIn personal accounts."
+      },
+      "recentPosts": {
+        "title": "Recent Posts",
+        "viewAll": "View all",
+        "empty": "No posts yet for this account.",
+        "draft": "Draft",
+        "scheduled": "Scheduled",
+        "published": "Published",
+        "failed": "Failed"
+      },
+      "error": {
+        "notFound": "Social account not found.",
+        "loadFailed": "Failed to load account details.",
+        "goBack": "Go Back"
+      }
     }
   },
   "brandHub": {

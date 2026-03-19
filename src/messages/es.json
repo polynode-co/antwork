@@ -4137,6 +4137,49 @@
         "profileFetchFailed": "Error al obtener la información del perfil. Por favor, inténtalo de nuevo.",
         "default": "Ocurrió un error al conectar tu cuenta."
       }
+    },
+    "accountDetail": {
+      "backToSocials": "Cuentas Sociales",
+      "manage": "Gestionar",
+      "resyncVoice": "Resincronizar Voz",
+      "resyncingVoice": "Resincronizando...",
+      "resyncSuccess": "Resincronización de perfil de voz iniciada",
+      "resyncError": "Error al resincronizar el perfil de voz",
+      "stats": {
+        "totalPosts": "Total",
+        "published": "Publicados",
+        "scheduled": "Programados",
+        "drafts": "Borradores",
+        "failed": "Fallidos"
+      },
+      "voiceProfile": {
+        "title": "Perfil de Voz",
+        "tone": "Tono",
+        "writingStyle": "Estilo de Escritura",
+        "vocabulary": "Vocabulario",
+        "emojiUsage": "Uso de Emojis",
+        "hashtags": "Hashtags",
+        "contentThemes": "Temas de Contenido",
+        "examplePhrases": "Frases de Ejemplo",
+        "ctaPatterns": "Patrones de CTA",
+        "uniqueMannerisms": "Manías Únicas",
+        "empty": "Aún no hay perfil de voz disponible.",
+        "notAvailable": "Los perfiles de voz no están disponibles para cuentas personales de LinkedIn."
+      },
+      "recentPosts": {
+        "title": "Publicaciones Recientes",
+        "viewAll": "Ver todo",
+        "empty": "Aún no hay publicaciones para esta cuenta.",
+        "draft": "Borrador",
+        "scheduled": "Programado",
+        "published": "Publicado",
+        "failed": "Fallido"
+      },
+      "error": {
+        "notFound": "Cuenta social no encontrada.",
+        "loadFailed": "Error al cargar los detalles de la cuenta.",
+        "goBack": "Volver"
+      }
     }
   },
   "publicSocials": {

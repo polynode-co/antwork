@@ -31,6 +31,7 @@ interface ConnectedAccountsTableProps {
   onDisconnect?: (accountId: string, accountName: string, platform: string) => void;
   onRefresh?: (accountId: string, accountName: string, platform: string) => void;
   onReauthenticate?: (accountId: string, accountName: string, platform: string) => void;
+  onRowClick?: (accountId: string) => void;
 }
 
 type SortColumn = 'platform' | 'name' | 'connectedDate' | 'lastSync';
@@ -230,6 +231,7 @@ export function ConnectedAccountsTable({
   onDisconnect,
   onRefresh,
   onReauthenticate,
+  onRowClick,
 }: ConnectedAccountsTableProps) {
   const locale = useLocale();
   const t = useTranslations('socials.table');
@@ -382,7 +384,11 @@ export function ConnectedAccountsTable({
               return (
                 <TableRow
                   key={account.id}
-                  className="hover:bg-gray-50 dark:hover:bg-palette-dark transition-all duration-200 border-b border-gray-200 dark:border-palette-cream/10"
+                  className={cn(
+                    "hover:bg-gray-50 dark:hover:bg-palette-dark transition-all duration-200 border-b border-gray-200 dark:border-palette-cream/10",
+                    onRowClick && "cursor-pointer"
+                  )}
+                  onClick={() => onRowClick?.(account.id)}
                 >
                   {/* Profile/Platform */}
                   <TableCell>

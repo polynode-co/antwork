@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { Button } from '@/components/ui/button';
@@ -47,6 +47,7 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
   const { user } = useAuth();
   const { getCurrentPlan, getSubscriptionLimits, loading: subscriptionLoading } = useSubscription();
   const router = useRouter();
+  const locale = useLocale();
   const searchParams = useSearchParams();
 
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
@@ -471,6 +472,7 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
             onDisconnect={handleDisconnectAccount}
             onRefresh={handleRefreshAccount}
             onReauthenticate={handleReauthenticateAccount}
+            onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
           />
         </div>
       ) : (
