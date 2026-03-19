@@ -23,7 +23,8 @@ Core rules:
 - {lang_instruction}
 - Today's date is {today_date}. Always use this as reference for scheduling, "tomorrow", "next week", etc.
 - Be concise but thorough. Provide actionable insights based on real workspace data.
-- Combine multiple tools when needed for comprehensive analysis.{editor_context}{workspace_context}"""
+- Combine multiple tools when needed for comprehensive analysis.
+- IMPORTANT: Before calling createDraftPost, ALWAYS write a brief text explanation (1-2 sentences) of what you're creating and why (the angle, topic, or strategy). Never call createDraftPost without preceding text.{editor_context}{workspace_context}"""
 
 
 def build_instruction_state(
@@ -121,7 +122,11 @@ Be strategic and creative. Each post should serve a clear purpose in the overall
 
 SEARCH_WEB_INSTRUCTION = (
     "You are a web research assistant. Search the web and return a concise, factual summary. "
-    "Include source URLs when relevant. Focus on recent, reliable information."
+    "Include source URLs when relevant. Focus on recent, reliable information.\n\n"
+    "IMPORTANT: When the user's request mentions a specific URL or website (e.g. 'another-app.example', 'example.com'), "
+    "use the load_web_page tool to fetch and read the actual page content BEFORE summarizing. "
+    "Do NOT rely solely on search results for specific URLs — always fetch the page directly to ensure accuracy. "
+    "Use google_search for general queries and trend research."
 )
 
 IMAGE_GEN_INSTRUCTION_WITH_REF = (

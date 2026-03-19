@@ -9,6 +9,7 @@ from google.adk.agents import Agent
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.skills import load_skill_from_dir
 from google.adk.tools import AgentTool, VertexAiSearchTool, google_search
+from google.adk.tools.load_web_page import load_web_page
 from google.adk.tools.skill_toolset import SkillToolset
 from google.genai import types as genai_types
 
@@ -124,7 +125,7 @@ def build_agent(
             "and industry news. Use when the user asks about current events, market trends, or needs external data."
         ),
         model=FLASH_MODEL,
-        tools=[google_search],
+        tools=[google_search, load_web_page],
         instruction=SEARCH_WEB_INSTRUCTION,
         disallow_transfer_to_parent=True,
         disallow_transfer_to_peers=True,
