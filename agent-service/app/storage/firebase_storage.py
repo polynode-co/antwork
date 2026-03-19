@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import base64
+import logging
+import re
 import time
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
+import httpx
 from firebase_admin import storage
 
 from app.config import FIREBASE_STORAGE_BUCKET
+
+logger = logging.getLogger(__name__)
 
 
 def upload_image_to_storage(
@@ -29,3 +34,45 @@ def upload_image_to_storage(
 
     encoded_path = quote(storage_path, safe="")
     return f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media"
+
+
+def upload_from_url(
+    workspace_id: str,
+    source_url: str,
+    *,
+    prefix: str = "logo",
+) -> str | None:
+    """Download an image from *source_url* and upload it to Firebase Storage.
+
+    Returns the public download URL, or None on failure.
+    """
+    try:
+        resp = httpx.get(source_url, timeout=15, follow_redirects=True)
+        resp.raise_for_status()
+        data = resp.content
+
+        # Validate size: 100 B – 10 MB
+        if len(data) < 100 or len(data) > 10 * 1024 * 1024:
+            logger.warning("Invalid image size from %s: %d bytes", source_url, len(data))
+            return None
+
+        content_type = resp.headers.get("content-type", "image/png").split(";")[0].strip()
+        url_path = urlparse(source_url).path
+        ext_match = re.search(r"\.(jpg|jpeg|png|gif|webp|svg)$", url_path, re.IGNORECASE)
+        ext = ext_match.group(1).lower() if ext_match else "png"
+
+        file_name = f"{prefix}-{int(time.time() * 1000)}.{ext}"
+        storage_path = f"workspaces/{workspace_id}/media/{file_name}"
+
+        bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
+        blob = bucket.blob(storage_path)
+        blob.upload_from_string(data, content_type=content_type)
+
+        encoded_path = quote(storage_path, safe="")
+        download_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media"
+
+        logger.info("Uploaded %s to Storage: %s", source_url, download_url)
+        return download_url
+    except Exception:
+        logger.exception("Failed to upload image from %s", source_url)
+        return None

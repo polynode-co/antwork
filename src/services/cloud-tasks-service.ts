@@ -271,8 +271,19 @@ export class CloudTasksService {
   }
 
   /**
+   * Get the agent service URL for AI-heavy Cloud Tasks (brand extraction, voice profile).
+   * Falls back to the app service URL if AGENT_SERVICE_URL is not set.
+   */
+  private static getAgentServiceUrl(): string {
+    const agentUrl = process.env.AGENT_SERVICE_URL;
+    if (agentUrl) return agentUrl;
+    // Fallback to app service URL (pre-migration or local dev)
+    return this.getServiceUrl();
+  }
+
+  /**
    * Schedule brand extraction via Cloud Tasks
-   * Used during workspace creation for reliable brand data extraction
+   * Routed to the Python agent service for AI-heavy processing.
    * @param payload - Brand extraction task payload
    * @returns Task name
    */
@@ -294,8 +305,8 @@ export class CloudTasksService {
     const queue = this.brandExtractorQueue;
 
     const parent = client.queuePath(projectId, location, queue);
-    const serviceUrl = this.getServiceUrl();
-    const url = `${serviceUrl}/api/tasks/workspace/${payload.workspaceId}/extract-brand`;
+    const agentServiceUrl = this.getAgentServiceUrl();
+    const url = `${agentServiceUrl}/tasks/workspace/${payload.workspaceId}/extract-brand`;
 
     const task = {
       httpRequest: {
@@ -307,7 +318,7 @@ export class CloudTasksService {
         body: Buffer.from(JSON.stringify(payload)).toString('base64'),
         oidcToken: {
           serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: url,
+          audience: agentServiceUrl,
         },
       },
     };
@@ -325,7 +336,7 @@ export class CloudTasksService {
 
   /**
    * Schedule voice profile generation via Cloud Tasks
-   * Fetches historical posts and analyzes writing style for a social account
+   * Routed to the Python agent service for AI-heavy processing.
    */
   static async scheduleVoiceProfileGeneration(
     payload: VoiceProfileTaskPayload
@@ -346,8 +357,8 @@ export class CloudTasksService {
     const location = this.location;
 
     const parent = client.queuePath(projectId, location, queue);
-    const serviceUrl = this.getServiceUrl();
-    const url = `${serviceUrl}/api/tasks/workspace/${payload.workspaceId}/voice-profile`;
+    const agentServiceUrl = this.getAgentServiceUrl();
+    const url = `${agentServiceUrl}/tasks/workspace/${payload.workspaceId}/voice-profile`;
 
     const task = {
       httpRequest: {
@@ -359,7 +370,7 @@ export class CloudTasksService {
         body: Buffer.from(JSON.stringify(payload)).toString('base64'),
         oidcToken: {
           serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: url,
+          audience: agentServiceUrl,
         },
       },
     };

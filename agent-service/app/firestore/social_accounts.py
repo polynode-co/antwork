@@ -52,3 +52,30 @@ def get_social_accounts_by_ids(account_ids: list[str]) -> dict[str, dict[str, An
                 "accountHandle": data.get("accountHandle", ""),
             }
     return result
+
+
+def get_social_account(account_id: str) -> dict[str, Any] | None:
+    """Retrieve the full social account document by ID."""
+    doc = get_db().collection("social_accounts").document(account_id).get()
+    if not doc.exists:
+        return None
+    data = doc.to_dict() or {}
+    data["id"] = doc.id
+    return data
+
+
+def update_social_account(account_id: str, data: dict[str, Any]) -> None:
+    """Partial update on a social account document."""
+    get_db().collection("social_accounts").document(account_id).update(data)
+
+
+def safe_update_social_account(account_id: str, data: dict[str, Any]) -> bool:
+    """Update social account, returning False (instead of raising) if doc is not found."""
+    try:
+        update_social_account(account_id, data)
+        return True
+    except Exception as exc:
+        from google.api_core.exceptions import NotFound
+        if isinstance(exc, NotFound):
+            return False
+        raise

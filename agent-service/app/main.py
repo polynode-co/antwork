@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 
 from app.agent.types import ChatRequest
 from app.streaming.sse_handler import stream_agent_chat
+from app.tasks.router import router as tasks_router
 
 import os
 
@@ -56,6 +57,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Antwork Agent Service", version="0.1.0", lifespan=lifespan)
+app.include_router(tasks_router)
 
 
 @app.get("/health")
