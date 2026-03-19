@@ -4,7 +4,7 @@
  * Handles the complete workspace creation and setup flow:
  * 1. Creates workspace
  * 2. Saves website to brand_dna (if provided)
- * 3. Triggers setup tasks via unified endpoint (brand extraction + datastore creation)
+ * 3. Triggers setup tasks via unified endpoint (brand extraction)
  * 4. Determines redirect URL
  *
  * Used by workspace creation dialog.
@@ -69,7 +69,7 @@ async function saveWebsiteToBrandDna(workspaceId: string, website: string): Prom
 
 /**
  * Trigger workspace setup tasks via unified endpoint
- * Schedules both brand extraction and datastore creation in one call
+ * Schedules brand extraction in one call
  */
 async function triggerWorkspaceSetup(
   workspaceId: string,
@@ -100,9 +100,6 @@ async function triggerWorkspaceSetup(
     if (result.brandExtraction) {
       console.log(`[Workspace Setup]   - Brand extraction: ${result.brandExtraction.status}`);
     }
-    if (result.datastoreCreation) {
-      console.log(`[Workspace Setup]   - Datastore creation: ${result.datastoreCreation.status}`);
-    }
   } catch (error) {
     console.error('[Workspace Setup] ⚠️ Error triggering setup tasks:', error);
     const errorMessage = error instanceof Error ? error.message : 'Failed to initialize workspace setup';
@@ -116,7 +113,7 @@ async function triggerWorkspaceSetup(
  * This function handles:
  * 1. Creating the workspace
  * 2. Saving website to brand_dna (if provided)
- * 3. Triggering setup tasks in background (brand extraction + datastore creation)
+ * 3. Triggering setup tasks in background (brand extraction)
  * 4. Determining redirect URL
  *
  * @returns WorkspaceSetupResult with workspaceId, shouldShowBrandModal flag, and redirectUrl
@@ -141,7 +138,7 @@ export async function setupWorkspace(
     // Save website to brand_dna first
     await saveWebsiteToBrandDna(workspaceId, normalizedWebsite);
 
-    // Trigger unified setup endpoint (brand extraction + datastore creation)
+    // Trigger unified setup endpoint (brand extraction)
     // Don't await - let it run in background
     triggerWorkspaceSetup(workspaceId, userToken, locale).catch((error) => {
       console.error('[Workspace Setup] Error triggering setup tasks:', error);

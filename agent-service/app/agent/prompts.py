@@ -142,8 +142,3 @@ IMAGE_GEN_INSTRUCTION_NO_REF = (
     "Generate images based on the user's request. "
     "Always create professional, brand-appropriate visuals suitable for social media."
 )
-
-BRAND_KNOWLEDGE_INSTRUCTION = (
-    "You are a brand knowledge assistant. Search the brand website and return specific, "
-    "accurate information. Quote relevant details from the website content."
-)

@@ -1795,35 +1795,6 @@
         "total": "Total de cuentas",
         "platforms": "Plataformas:",
         "accounts": "Cuentas:"
-      },
-      "datastore": {
-        "label": "Datastore",
-        "title": "Estado del Datastore",
-        "description": "Estado de indexación del contenido de tu sitio web",
-        "notConfigured": "No Configurado",
-        "provisioning": "Aprovisionando",
-        "verificationPending": "Verificación Pendiente",
-        "indexing": "Indexando",
-        "active": "Activo",
-        "failed": "Fallido",
-        "domain": "Dominio:",
-        "indexedPages": "Páginas:",
-        "setupDatastore": "Configura el datastore para habilitar la generación de contenido impulsado por IA desde tu sitio web",
-        "statusInfo": {
-          "active": "Tu datastore está listo. La IA ahora puede generar contenido usando los datos de tu sitio web.",
-          "indexing": "Las páginas de tu sitio web se están indexando. Esto generalmente tarda 24-48 horas.",
-          "verificationPending": "Google enviará un correo electrónico de verificación al propietario del dominio. Revisa tu correo electrónico y sigue las instrucciones.",
-          "provisioning": "Configurando tu datastore. Esto puede tomar unos minutos.",
-          "failed": "La configuración del datastore encontró un error. Por favor intenta configurarlo nuevamente.",
-          "notConfigured": "Configura el datastore para habilitar la generación de contenido impulsado por IA desde tu sitio web"
-        }
-      },
-      "domainVerificationBanner": {
-        "title": "Verificación de dominio requerida",
-        "important": "Importante:",
-        "bodyBefore": "La indexación de tu sitio web no puede comenzar hasta que verifiques la propiedad de ",
-        "bodyAfter": ". Revisa tu correo electrónico para las instrucciones de verificación de Google. Una vez verificado, las páginas se indexan en 24-48 horas.",
-        "dismissTitle": "Ocultar durante esta sesión"
       }
     },
     "publicationStatus": {
@@ -3851,7 +3822,6 @@
     "updatingPost": "Actualizando post...",
     "deletingPost": "Eliminando post...",
     "searchingWeb": "Buscando en la web...",
-    "searchingBrandKnowledge": "Buscando en el sitio web de la marca...",
     "generatingImage": "Generando imagen...",
     "clearChat": "Limpiar chat",
     "newChat": "Nuevo Chat",

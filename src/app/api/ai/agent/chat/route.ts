@@ -2,7 +2,6 @@ import { NextRequest } from 'next/server';
 import { verifyAuthAndWorkspace, verifyAICredits } from '@/lib/ai-chat-helpers';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
-import { getWorkspace } from '@/services/admin-service';
 
 const AGENT_SERVICE_URL = process.env.AGENT_SERVICE_URL || '';
 
@@ -29,13 +28,6 @@ export async function POST(request: NextRequest) {
     const creditsError = await verifyAICredits(userId, 2);
     if (creditsError) return creditsError;
 
-    // Fetch workspace to check for active datastore
-    const workspace = await getWorkspace(workspaceId);
-    const dataStoreId =
-      workspace?.searchConfig?.status === 'active'
-        ? workspace.searchConfig.dataStoreId
-        : undefined;
-
     if (!AGENT_SERVICE_URL) {
       return new Response(
         JSON.stringify({ error: 'Agent service is not configured' }),
@@ -48,7 +40,6 @@ export async function POST(request: NextRequest) {
       userId,
       messages,
       language: language || 'en',
-      dataStoreId,
       currentEditorContent,
       activePlatformName,
       attachments,
@@ -77,7 +68,6 @@ async function proxyToAgentService(payload: {
   userId: string;
   messages: Array<{ role: string; content: string }>;
   language: string;
-  dataStoreId?: string;
   currentEditorContent?: string;
   activePlatformName?: string;
   attachments?: Array<{ base64?: string; url?: string; mimeType: string; name: string }>;

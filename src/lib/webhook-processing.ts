@@ -6,7 +6,6 @@
 
 import Stripe from 'stripe';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
-import { DatastoreLimitService } from '@/services/datastore-limit-service';
 import { initializeWorkspaceSetup } from '@/lib/workspace-setup';
 import { SUBSCRIPTION_LIMITS } from './stripe-config';
 import { getPlanFromProductId } from '@/lib/stripe-price-ids';
@@ -344,29 +343,13 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
         } as Partial<UserSubscription> & { subscriptionPastDueSince?: Date | null }
       );
       
-      // Check if plan changed or trial status changed - if so, update page limits for all workspaces
+      // Check if plan changed or trial status changed
       const previousPlan = previousSubscription?.plan;
       const previousTrialing = previousSubscription?.subscriptionStatus === 'trialing';
       const isTrialing = subscription.status === 'trialing';
       const trialEnded = previousTrialing && !isTrialing && subscription.status === 'active';
-      
-      // Update limits if: plan changed, trial started, or trial ended
-      // Only update if we have a valid plan
+
       if (plan && (previousPlan !== plan || previousTrialing !== isTrialing || trialEnded)) {
-        console.log(`[Webhook] Subscription status changed for user ${userId}:`);
-        console.log(`  - Plan: ${previousPlan} → ${plan}`);
-        console.log(`  - Trialing: ${previousTrialing} → ${isTrialing}`);
-        console.log(`  - Trial ended: ${trialEnded}`);
-        console.log(`  - Updating page limits...`);
-
-        try {
-          await DatastoreLimitService.updatePageLimitsForUser(userId, plan, isTrialing);
-          console.log(`✅ [Webhook] Updated page limits for user ${userId}`);
-        } catch (error) {
-          console.error('❌ [Webhook] Error updating page limits:', error);
-          // Don't fail the webhook - just log the error
-        }
-
         // Reset AI credits when trial ends - trial usage doesn't count against paid subscription
         if (trialEnded) {
           console.log(`🔄 [Webhook] Trial ended for user ${userId}, resetting AI credits`);

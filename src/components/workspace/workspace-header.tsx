@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react'
 import {
-  Search, HelpCircle, Bell, Plus, FileText, Mail, Building2, ArrowRight, Globe,
+  Search, HelpCircle, Bell, Plus, FileText, Mail, Building2, ArrowRight,
   ChevronDown, Settings, RotateCcw, BarChart3, Calendar, PenTool, Share2,
   Image as ImageIcon, MessageSquare, LogOut, TrendingUp, CreditCard, Users,
 } from 'lucide-react'
@@ -232,8 +232,7 @@ export function WorkspaceHeader() {
     return sections
   }, [brandDnaCompletion, tBrandDna])
 
-  const isDomainVerificationPending = useMemo(() => currentWorkspace?.searchConfig?.status === 'verification_pending', [currentWorkspace?.searchConfig?.status])
-  const pendingActionsCount = useMemo(() => pendingInvitations.length + incompleteBrandDnaSections.length + (isDomainVerificationPending ? 1 : 0), [pendingInvitations.length, incompleteBrandDnaSections.length, isDomainVerificationPending])
+  const pendingActionsCount = useMemo(() => pendingInvitations.length + incompleteBrandDnaSections.length, [pendingInvitations.length, incompleteBrandDnaSections.length])
 
   // --- User menu ---
   const handleLogout = async () => {
@@ -515,23 +514,8 @@ export function WorkspaceHeader() {
                         </div>
                       </button>
                     )}
-                    {isDomainVerificationPending && (
-                      <button
-                        onClick={() => { setWorkspaceSettingsModalOpen(true); setNotificationsOpen(false) }}
-                        className={`w-full flex items-center justify-between p-2 rounded-md hover:bg-accent/10 dark:hover:bg-accent text-left group ${pendingInvitations.length > 0 ? 'pt-2 border-t border-border' : ''}`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <Globe className="h-4 w-4 text-blue-600" />
-                          <div>
-                            <div className="text-sm font-medium text-gray-900 dark:text-palette-cream">{tPendingActions('domainVerification')}</div>
-                            <div className="text-xs text-muted-foreground">{tPendingActions('verifyDomain')}</div>
-                          </div>
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-gray-900 dark:group-hover:text-palette-cream transition-colors" />
-                      </button>
-                    )}
                     {incompleteBrandDnaSections.length > 0 && (
-                      <div className={`space-y-2 ${(pendingInvitations.length > 0 || isDomainVerificationPending) ? 'pt-2 border-t border-border' : ''}`}>
+                      <div className={`space-y-2 ${pendingInvitations.length > 0 ? 'pt-2 border-t border-border' : ''}`}>
                         {incompleteBrandDnaSections.map((section) => (
                           <button
                             key={section.nameKey}

@@ -600,7 +600,7 @@ function OnboardingPageContent() {
           { merge: true }
         );
 
-        // Trigger extraction with skipDatastore=true (pre-payment)
+        // Trigger brand extraction (pre-payment)
         const token = await user.getIdToken();
         await fetch(`/api/workspace/${workspaceId}/setup`, {
           method: 'POST',
@@ -608,7 +608,7 @@ function OnboardingPageContent() {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,
           },
-          body: JSON.stringify({ locale, skipDatastore: true }),
+          body: JSON.stringify({ locale }),
         });
 
         extractionTriggeredRef.current = true;
@@ -1273,7 +1273,7 @@ function OnboardingPageContent() {
           await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
           console.log('[Onboarding] Brand DNA data saved successfully');
 
-          // Trigger brand extraction (skipDatastore=true, pre-payment)
+          // Trigger brand extraction (pre-payment)
           if (!extractionTriggeredRef.current) {
             try {
               const token = await user.getIdToken();
@@ -1283,7 +1283,7 @@ function OnboardingPageContent() {
                   'Content-Type': 'application/json',
                   'Authorization': `Bearer ${token}`,
                 },
-                body: JSON.stringify({ locale, skipDatastore: true }),
+                body: JSON.stringify({ locale }),
               });
               extractionTriggeredRef.current = true;
               console.log('[Onboarding] Brand extraction triggered');

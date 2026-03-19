@@ -8,7 +8,6 @@ import { getAdminDb } from '@/lib/firebase-admin';
  *
  * Unified endpoint to initialize workspace setup tasks:
  * - Brand extraction via Cloud Tasks
- * - Datastore creation via Cloud Tasks
  *
  * Called by:
  * - Workspace creation flow (from workspace-setup-service.ts)
@@ -36,17 +35,15 @@ export async function POST(
       return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
     }
 
-    // Get optional locale and skipDatastore from request body
+    // Get optional locale from request body
     const body = await request.json().catch(() => ({}));
     const locale = body.locale;
-    const skipDatastore = body.skipDatastore === true;
 
     // Run the unified setup logic
     const result = await initializeWorkspaceSetup({
       workspaceId,
       userId,
       locale,
-      skipDatastore,
     });
 
     return NextResponse.json(result);

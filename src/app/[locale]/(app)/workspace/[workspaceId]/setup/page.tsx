@@ -231,10 +231,6 @@ export default function WorkspaceSetupPage() {
       // Refresh workspace context in background
       refreshData().catch(console.error)
       
-      // Note: Datastore creation now starts automatically in the background
-      // immediately after workspace creation (if website was provided)
-      // See workspace-setup-service.ts for the datastore creation trigger
-      
       toast.success('Brand information saved successfully!')
     } catch (error) {
       console.error('[Workspace Setup] Error saving brand data:', error)

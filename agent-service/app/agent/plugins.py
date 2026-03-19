@@ -24,7 +24,7 @@ class TokenTrackingPlugin(BasePlugin):
     """Tracks token usage for every LLM call across the entire agent tree.
 
     Unlike a per-agent after_model_callback, this fires for sub-agent
-    calls too (searchWeb, planContent, generateImage, searchBrandKnowledge).
+    calls too (searchWeb, planContent, generateImage).
     """
 
     def __init__(self, counter: TokenCounter) -> None:

@@ -28,7 +28,6 @@ def get_workspace(workspace_id: str) -> dict[str, Any] | None:
         "id": doc.id,
         "name": data.get("name", ""),
         "settings": data.get("settings"),
-        "searchConfig": data.get("searchConfig"),
     }
     _cache[cache_key] = result
     return result
@@ -41,7 +40,6 @@ def get_workspace_settings(workspace_id: str) -> dict[str, Any]:
         return {"error": "Workspace not found."}
 
     settings = workspace.get("settings") or {}
-    search_config = workspace.get("searchConfig") or {}
 
     # Resolve selectedSocialAccounts IDs to human-readable info
     connections = settings.get("socialMediaConnections", {})
@@ -79,7 +77,6 @@ def get_workspace_settings(workspace_id: str) -> dict[str, Any]:
         "defaultPostingSchedule": settings.get("defaultPostingSchedule"),
         "connectedPlatforms": connected_platforms,
         "selectedAccounts": selected_accounts,
-        "hasSearchConfig": search_config.get("status") == "active",
     }
 
 

@@ -1562,7 +1562,6 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       // Sub-agent names (used via AgentTool)
       planContent: { label: t('creatingContentPlan'), icon: Calendar },
       searchWeb: { label: t('searchingWeb'), icon: Search },
-      searchBrandKnowledge: { label: t('searchingBrandKnowledge'), icon: Globe },
       generateImage: { label: t('generatingImage'), icon: ImagePlus },
       // Legacy camelCase (kept for compatibility)
       getBrandDNA: { label: t('fetchingBrandDNA'), icon: Palette },

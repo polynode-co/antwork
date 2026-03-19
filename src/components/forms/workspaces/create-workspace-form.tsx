@@ -269,7 +269,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       const websiteToSave = !noWebsite && website.trim() ? website.trim() : undefined;
       
       // Use the centralized workspace setup service
-      // This handles: workspace creation, brand DNA saving, brand extraction, and datastore creation
+      // This handles: workspace creation, brand DNA saving, and brand extraction
       const result = await setupWorkspace({
         userId: user.uid,
         workspaceName: finalWorkspaceName,
