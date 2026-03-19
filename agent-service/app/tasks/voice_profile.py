@@ -115,18 +115,23 @@ def _analyze_posts(posts: list[dict[str, Any]], platform: str) -> dict[str, Any]
         f"You are a writing style analyst. Analyze these {len(posts)} social media posts "
         f"from a {platform} account and extract the author's voice profile.\n\n"
         f"POSTS:\n{posts_text}\n\n"
+        "IMPORTANT: Every text field must be bilingual, with both English (\"en\") and Spanish (\"es\") versions.\n"
+        "For string arrays (toneDescriptors, contentThemes, examplePhrases), use {\"en\": [...], \"es\": [...]}.\n"
+        "For plain strings, use {\"en\": \"...\", \"es\": \"...\"}.\n"
+        "Translate the analysis itself — do NOT translate the example phrases from the original posts; "
+        "keep examplePhrases in their original language for both en and es.\n\n"
         "Return ONLY valid JSON with this structure:\n"
         "{\n"
-        '  "toneDescriptors": ["3-5 descriptors like conversational, witty, direct, professional, etc."],\n'
-        '  "writingStyle": "2-3 sentence description of overall writing style",\n'
-        '  "vocabularyLevel": "casual | professional | technical | mixed",\n'
-        '  "sentenceStructure": "Description of typical sentence patterns",\n'
-        '  "emojiUsage": "never | rare | moderate | frequent",\n'
-        '  "hashtagStyle": "Description of hashtag usage patterns",\n'
-        '  "ctaPatterns": "How they typically end posts or drive action",\n'
-        '  "contentThemes": ["3-5 recurring topics or themes"],\n'
-        '  "examplePhrases": ["3-5 representative phrases that capture their voice"],\n'
-        '  "uniqueMannerisms": "Distinctive writing habits, catchphrases, or patterns"\n'
+        '  "toneDescriptors": {"en": ["3-5 descriptors like conversational, witty, direct"], "es": ["3-5 descriptores como conversacional, ingenioso, directo"]},\n'
+        '  "writingStyle": {"en": "2-3 sentence description of overall writing style", "es": "Descripción de 2-3 oraciones del estilo de escritura"},\n'
+        '  "vocabularyLevel": {"en": "casual | professional | technical | mixed", "es": "casual | profesional | técnico | mixto"},\n'
+        '  "sentenceStructure": {"en": "Description of typical sentence patterns", "es": "Descripción de patrones de oraciones típicos"},\n'
+        '  "emojiUsage": {"en": "never | rare | moderate | frequent", "es": "nunca | raro | moderado | frecuente"},\n'
+        '  "hashtagStyle": {"en": "Description of hashtag usage patterns", "es": "Descripción de patrones de uso de hashtags"},\n'
+        '  "ctaPatterns": {"en": "How they typically end posts or drive action", "es": "Cómo suelen terminar los posts o impulsar la acción"},\n'
+        '  "contentThemes": {"en": ["3-5 recurring topics or themes"], "es": ["3-5 temas recurrentes"]},\n'
+        '  "examplePhrases": {"en": ["3-5 representative phrases in original language"], "es": ["same 3-5 phrases in original language"]},\n'
+        '  "uniqueMannerisms": {"en": "Distinctive writing habits, catchphrases, or patterns", "es": "Hábitos de escritura distintivos, frases célebres o patrones"}\n'
         "}"
     )
 

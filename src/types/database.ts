@@ -380,16 +380,16 @@ export interface SocialAccount {
   // Voice profile (inline — lives with the account, no separate collection)
   voiceProfileStatus?: 'pending' | 'fetching' | 'analyzing' | 'completed' | 'failed';
   voiceAnalysis?: {
-    toneDescriptors: string[];
-    writingStyle: string;
-    vocabularyLevel: string;
-    sentenceStructure: string;
-    emojiUsage: string;
-    hashtagStyle: string;
-    ctaPatterns: string;
-    contentThemes: string[];
-    examplePhrases: string[];
-    uniqueMannerisms: string;
+    toneDescriptors: string[] | BilingualStringArray;
+    writingStyle: string | BilingualString;
+    vocabularyLevel: string | BilingualString;
+    sentenceStructure: string | BilingualString;
+    emojiUsage: string | BilingualString;
+    hashtagStyle: string | BilingualString;
+    ctaPatterns: string | BilingualString;
+    contentThemes: string[] | BilingualStringArray;
+    examplePhrases: string[] | BilingualStringArray;
+    uniqueMannerisms: string | BilingualString;
   };
   voicePostCount?: number;
   lastVoiceSyncAt?: Date;
