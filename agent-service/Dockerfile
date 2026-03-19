@@ -2,18 +2,12 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Copy dependency spec and install dependencies only
+# Install dependencies from pyproject.toml (cached layer)
+# Create a minimal package so pip install . works without app code
 COPY pyproject.toml .
-RUN pip install --no-cache-dir \
-    "google-adk>=1.5.0" \
-    "fastapi>=0.115.0" \
-    "uvicorn[standard]>=0.34.0" \
-    "firebase-admin>=6.6.0" \
-    "google-cloud-aiplatform>=1.80.0" \
-    "sse-starlette>=2.2.0" \
-    "pydantic>=2.10.0" \
-    "cachetools>=5.5.0" \
-    "httpx>=0.28.0"
+RUN mkdir -p app && touch app/__init__.py && \
+    pip install --no-cache-dir . && \
+    rm -rf app
 
 # Copy application code
 COPY app/ ./app/
