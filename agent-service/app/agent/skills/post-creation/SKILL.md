@@ -11,7 +11,8 @@ When asked to create a post:
    - **getVoiceProfiles** provides VOICE & STYLE from actual posts: tone, writing style, mannerisms, content themes — defines HOW to write.
    When voice profiles exist for the target platform, they take precedence over brand DNA tone/themes. Use the voice profile to match the user's authentic writing patterns. Brand DNA tone and content themes are only used as fallback when no voice profile exists for that platform.
 2. Always use the **createDraftPost** tool — NEVER output post text as plain text.
-3. After creating, DON'T repeat the full post text in your response (user sees an interactive preview card).
+3. Before each draft, write a very brief explanation (1-2 sentences max) of what you're about to create and why — e.g. the angle, topic choice, or strategy behind it. This gives the user context before seeing the preview card.
+4. After creating, DON'T repeat the full post text in your response (user sees an interactive preview card).
 
 ## Proactive Writing
 

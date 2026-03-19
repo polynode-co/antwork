@@ -548,10 +548,12 @@ function StreamingMarkdown({
   targetText,
   isLatest,
   markdownComponents,
+  compact = false,
 }: {
   targetText: string
   isLatest: boolean
   markdownComponents: Record<string, React.ComponentType<Record<string, unknown>>>
+  compact?: boolean
 }) {
   const [displayedText, setDisplayedText] = useState('')
   const revealRef = useRef<number | null>(null)
@@ -638,7 +640,7 @@ function StreamingMarkdown({
   if (!textToRender) return null
 
   return (
-    <div className="text-[15px] leading-[1.75] text-gray-900 dark:text-gray-100">
+    <div className={`${compact ? 'text-sm' : 'text-[15px]'} leading-[1.75] text-gray-900 dark:text-gray-100`}>
       <Markdown components={markdownComponents}>
         {textToRender}
       </Markdown>
@@ -1834,12 +1836,13 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                     </Accordion>
                   )
                 })()}
-                {/* Assistant text — hidden when draft exists */}
-                {message.content && !message.draftPost ? (
+                {/* Assistant text */}
+                {message.content ? (
                   <StreamingMarkdown
                     targetText={message.content}
                     isLatest={isStreaming && message.id === lastAssistantMessageId}
                     markdownComponents={mdComponents}
+                    compact={compact}
                   />
                 ) : null}
                 {isStreaming && message.id === lastAssistantMessageId && activeToolCall === 'generateImage' && !message.imagePreview && (
