@@ -9,7 +9,6 @@ export interface AuthResult {
   userId: string;
   workspaceId: string;
   workspaceData: Workspace;
-  datastoreId?: string;
 }
 
 const adminDb = getAdminDb();
@@ -62,22 +61,12 @@ export async function verifyAuthAndWorkspace(
 
   const workspaceData = workspaceDoc.data() as Workspace;
 
-  // Get datastore ID if available
-  const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
-  const searchConfig = workspaceData?.searchConfig;
-  let datastoreId: string | undefined = undefined;
-
-  if (searchConfig?.dataStoreId && searchConfig.status === 'active') {
-    datastoreId = `projects/${PROJECT_ID}/locations/global/collections/default_collection/dataStores/${searchConfig.dataStoreId}`;
-  }
-
   return {
     success: true,
     data: {
       userId,
       workspaceId,
       workspaceData,
-      datastoreId,
     },
   };
 }

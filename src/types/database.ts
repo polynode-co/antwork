@@ -142,14 +142,6 @@ export interface ContentGuidelines {
   language?: string; // Language code from SUPPORTED_LANGUAGES (e.g., 'en', 'es', 'fr')
 }
 
-// Page indexing status for Vertex AI datastore
-export interface PageStatus {
-  url: string;
-  status: 'indexed' | 'not_in_index' | 'error';
-  lastUpdated?: Date;
-  error?: string;
-}
-
 // Brand Identity block - simplified to only extracted fields
 export interface BrandIdentity {
   website?: string;
@@ -208,22 +200,6 @@ export interface WorkspaceMember {
   addedBy: string; // User ID who added this member
 }
 
-// Vertex AI Search configuration for brand website indexing and RAG
-export interface SearchConfig {
-  dataStoreId: string;          // Discovery Engine Data Store ID
-  engineId?: string;             // Search Engine/App ID (optional - not created by default)
-  status: 'not_configured' | 'provisioning' | 'verification_pending' | 'indexing' | 'active' | 'failed';
-  domain: string;                // The verified domain
-  pageLimit?: number;            // Maximum number of pages that can be indexed based on subscription plan
-  indexedPagesCount?: number;    // Current number of indexed pages
-  createdAt: Date;
-  updatedAt: Date;
-  error?: string;                // Error message if status is 'failed'
-  lastVerificationCheck?: Date;  // Last time we checked verification status
-  // Track sitemaps added via UI (backup for GCP API listing issues)
-  sitemaps?: string[];           // Array of sitemap URIs
-}
-
 export interface Workspace {
   id: string;
   name: string;
@@ -266,8 +242,6 @@ export interface Workspace {
       preferredTimes: string[]; // Array of time strings like "09:00", "18:00"
     };
   };
-  // Vertex AI Search configuration for RAG-powered content generation
-  searchConfig?: SearchConfig;
 }
 
 export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'expired';

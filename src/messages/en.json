@@ -1795,35 +1795,6 @@
         "total": "Total accounts",
         "platforms": "Platforms:",
         "accounts": "Accounts:"
-      },
-      "datastore": {
-        "label": "Datastore",
-        "title": "Datastore Status",
-        "description": "Your website content indexing status",
-        "notConfigured": "Not Configured",
-        "provisioning": "Provisioning",
-        "verificationPending": "Verification Pending",
-        "indexing": "Indexing",
-        "active": "Active",
-        "failed": "Failed",
-        "domain": "Domain:",
-        "indexedPages": "Pages:",
-        "setupDatastore": "Set up datastore to enable AI-powered content generation from your website",
-        "statusInfo": {
-          "active": "Your datastore is ready. AI can now generate content using your website data.",
-          "indexing": "Your website pages are being indexed. This usually takes 24-48 hours.",
-          "verificationPending": "Google will send a verification email to the domain owner. Check your email and follow the instructions.",
-          "provisioning": "Setting up your datastore. This may take a few minutes.",
-          "failed": "Datastore setup encountered an error. Please try setting it up again.",
-          "notConfigured": "Set up datastore to enable AI-powered content generation from your website"
-        }
-      },
-      "domainVerificationBanner": {
-        "title": "Domain Verification Required",
-        "important": "Important:",
-        "bodyBefore": "Your website indexing cannot start until you verify ownership of ",
-        "bodyAfter": ". Please check your email for verification instructions from Google. Once verified, it takes 24-48 hours for pages to be indexed.",
-        "dismissTitle": "Dismiss for this session"
       }
     },
     "publicationStatus": {
@@ -3851,7 +3822,6 @@
     "updatingPost": "Updating post...",
     "deletingPost": "Deleting post...",
     "searchingWeb": "Searching the web...",
-    "searchingBrandKnowledge": "Searching brand website...",
     "generatingImage": "Generating image...",
     "clearChat": "Clear chat",
     "newChat": "New Chat",

@@ -60,7 +60,6 @@ class ChatRequest(BaseModel):
     userId: str
     messages: list[dict]
     language: str = "en"
-    dataStoreId: str | None = None
     currentEditorContent: str | None = None
     activePlatformName: str | None = None
     attachments: list[Attachment] | None = None

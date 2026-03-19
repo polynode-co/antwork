@@ -26,7 +26,7 @@ import {
   type ContentGuidelinesStepData
 } from '@/components/forms/brand-dna/content-guidelines-steps';
 import { useTranslations } from 'next-intl';
-// Note: Brand extraction and datastore creation are now triggered server-side
+// Note: Brand extraction is triggered server-side
 // in the Stripe webhook (checkout.session.completed) for onboarding flows
 
 // No longer need ExtractedBrandData - using BrandDNA interface from database types
@@ -788,8 +788,6 @@ export default function BrandSetupPage() {
 
   // Removed: All page selection handlers (no longer needed - AI handles this automatically in background)
 
-  // Removed: Check datastore useEffect (page-selection step no longer exists)
-
   const handleComplete = async () => {
     // Set navigation flag in sessionStorage to prevent useEffect from running during navigation
     // This persists across component remounts unlike refs. Also store timestamp to detect stale flags.
@@ -1011,8 +1009,6 @@ export default function BrandSetupPage() {
           </div>
         </div>
       )}
-
-      {/* Removed: Datastore Creation Loading Step - now happens in background */}
 
       {/* Brand Review Step */}
       {currentStep === 'brand-review' && brandDna && (

@@ -8,12 +8,10 @@ import pathlib
 from google.adk.agents import Agent
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.skills import load_skill_from_dir
-from google.adk.tools import AgentTool, VertexAiSearchTool, google_search
+from google.adk.tools import AgentTool, google_search
 from google.adk.tools.load_web_page import load_web_page
 from google.adk.tools.skill_toolset import SkillToolset
 from google.genai import types as genai_types
-
-from app.config import GOOGLE_CLOUD_LOCATION, GOOGLE_CLOUD_PROJECT
 
 from .callbacks import (
     CallbackState,
@@ -24,7 +22,6 @@ from .callbacks import (
 )
 from .plugins import TokenCounter
 from .prompts import (
-    BRAND_KNOWLEDGE_INSTRUCTION,
     IMAGE_GEN_INSTRUCTION_NO_REF,
     IMAGE_GEN_INSTRUCTION_WITH_REF,
     MAIN_INSTRUCTION,
@@ -104,7 +101,6 @@ async def _initialize_state(callback_context: CallbackContext) -> None:
 
 def build_agent(
     *,
-    data_store_id: str | None = None,
     reference_image: ImageData | None = None,
 ) -> tuple[Agent, CallbackState, TokenCounter]:
     """Build the full agent tree for a single chat request.
@@ -189,27 +185,6 @@ def build_agent(
         AgentTool(agent=web_search_agent),
         AgentTool(agent=image_agent),
     ]
-
-    # Conditionally add brand knowledge search
-    if data_store_id:
-        datastore_path = (
-            f"projects/{GOOGLE_CLOUD_PROJECT}/locations/{GOOGLE_CLOUD_LOCATION}"
-            f"/collections/default_collection/dataStores/{data_store_id}"
-        )
-        brand_knowledge_agent = Agent(
-            name="searchBrandKnowledge",
-            description=(
-                "Searches the brand website content for specific product details, services, pricing, "
-                "features, and brand messaging. Use when the user asks about their website content "
-                "or needs brand-specific facts."
-            ),
-            model=FLASH_MODEL,
-            tools=[VertexAiSearchTool(data_store_id=datastore_path)],
-            instruction=BRAND_KNOWLEDGE_INSTRUCTION,
-            disallow_transfer_to_parent=True,
-            disallow_transfer_to_peers=True,
-        )
-        tools.append(AgentTool(agent=brand_knowledge_agent))
 
     # --- Skills: progressive disclosure of domain-specific instructions ---
     skills = _load_skills()

@@ -1,8 +1,5 @@
 import { VertexAI, HarmCategory, HarmBlockThreshold, GenerativeModel } from '@google-cloud/vertexai';
-import { getAdminDb } from '@/lib/firebase-admin';
-import { BrandDNA, Workspace } from '@/types/database';
-import { getConfig } from '@/lib/config';
-import { firestoreCache } from '@/lib/cache/firestore-cache';
+import { BrandDNA } from '@/types/database';
 
 /**
  * Retry configuration for API calls
@@ -105,8 +102,6 @@ export async function generateContentStreamWithRetry(
   );
 }
 
-const adminDb = getAdminDb();
-
 // Standardized model names
 // Use stable model for higher rate limits. Preview models have very low quotas.
 // Options: 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'
@@ -187,107 +182,11 @@ export function buildBrandContext(brandDna: BrandDNA, brandNameOverride?: string
 }
 
 /**
- * Fetch website content configuration for a workspace
- * Returns Vertex AI Search datastore ID if available
- */
-export async function fetchWebsiteContent(workspaceId: string): Promise<{
-  content: string;
-  source: 'vertex_search';
-  dataStoreId?: string;
-} | null> {
-  try {
-    // Use in-memory cache for workspace data
-    const workspaceCacheKey = `workspace:${workspaceId}`;
-    let workspace = firestoreCache.get<Workspace>(workspaceCacheKey);
-    if (!workspace) {
-      const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
-      if (!workspaceDoc.exists) {
-        console.log('[Website Content] Workspace not found');
-        return null;
-      }
-      workspace = workspaceDoc.data() as Workspace;
-      firestoreCache.set(workspaceCacheKey, workspace);
-    }
-
-    const searchConfig = workspace?.searchConfig;
-
-    // Use Vertex AI Search RAG (if active)
-    if (searchConfig?.dataStoreId && searchConfig.status === 'active') {
-      console.log('[Website Content] ✓ Vertex AI Search available (will use RAG tool)');
-      return {
-        content: '', // Empty - will use RAG tool instead
-        source: 'vertex_search',
-        dataStoreId: searchConfig.dataStoreId,
-      };
-    }
-
-    // No website content available
-    console.log('[Website Content] Vertex AI Search not ready (status: ' + searchConfig?.status + ')');
-    return null;
-  } catch (error) {
-    console.error('[Website Content] Error fetching website content:', error);
-    return null;
-  }
-}
-
-/**
- * Build tool configuration for generation
- * Supports Google Search and Vertex AI Search (RAG)
- */
-export interface ToolConfig {
-  enableGoogleSearch?: boolean;
-  enableVertexAISearch?: boolean;
-  vertexAISearchDataStoreId?: string;
-}
-
-export function buildToolsForGeneration(config: ToolConfig): Array<{
-  google_search?: Record<string, never>;
-  retrieval?: {
-    vertexAiSearch?: {
-      datastore: string;
-    };
-  };
-}> | undefined {
-  const tools: Array<{
-    google_search?: Record<string, never>;
-    retrieval?: {
-      vertexAiSearch?: {
-        datastore: string;
-      };
-    };
-  }> = [];
-
-  // Add Google Search tool if enabled
-  if (config.enableGoogleSearch) {
-    tools.push({
-      google_search: {},
-    });
-  }
-
-  // Add Vertex AI Search tool if enabled and datastore ID provided
-  if (config.enableVertexAISearch && config.vertexAISearchDataStoreId) {
-    const configObj = getConfig();
-    const dataStorePath = `projects/${configObj.projectId}/locations/${process.env.VERTEX_AI_SEARCH_LOCATION || 'global'}/collections/default_collection/dataStores/${config.vertexAISearchDataStoreId}`;
-    
-    tools.push({
-      retrieval: {
-        vertexAiSearch: {
-          datastore: dataStorePath,
-        },
-      },
-    });
-  }
-
-  return tools.length > 0 ? tools : undefined;
-}
-
-/**
  * Build base system instruction with shared writing style guidelines
  */
 export function buildBaseSystemInstruction(options?: {
   includeKnowledgeApproach?: boolean;
   includeWebSearch?: boolean;
-  includeBrandSearch?: boolean;
   customInstructions?: string;
 }): { role: string; parts: Array<{ text: string }> } {
   const parts: string[] = [];
@@ -358,43 +257,6 @@ export function buildBaseSystemInstruction(options?: {
     parts.push(`</web_search_usage>`);
   }
 
-  // Brand search instructions
-  if (options?.includeBrandSearch) {
-    parts.push(`<brand_knowledge_retrieval>`);
-    parts.push(``);
-    parts.push(`CRITICAL - RETRIEVAL TOOL USAGE:`);
-    parts.push(`- You HAVE a retrieval tool that searches the brand's knowledge base`);
-    parts.push(`- ALWAYS use it to find brand-specific information before responding`);
-    parts.push(`- Search for concrete facts about the brand/company:`);
-    parts.push(`  * Company name and what they do`);
-    parts.push(`  * Products, services, features`);
-    parts.push(`  * Target audience and customer benefits`);
-    parts.push(`  * Achievements, metrics, case studies`);
-    parts.push(`  * Pricing, plans, or capabilities`);
-    parts.push(`  * Brand voice, values, and positioning`);
-    parts.push(``);
-    parts.push(`COMPANY REFERENCES:`);
-    parts.push(`- When the user says "create a post about our company", "talk about our products", "mention our services", etc.`);
-    parts.push(`- They are referring to the CURRENT WORKSPACE'S company whose website is in the knowledge base`);
-    parts.push(`- Use the retrieval tool to get accurate, specific information from the brand's website`);
-    parts.push(`- Never make assumptions or use generic descriptions - always retrieve actual brand data`);
-    parts.push(``);
-    parts.push(`SOURCE HANDLING:`);
-    parts.push(`- Do NOT add inline citations like [cite: 1] in the post text`);
-    parts.push(`- Do NOT add a "Sources:" section at the end`);
-    parts.push(`- Sources are tracked automatically through the retrieval tool's grounding metadata`);
-    parts.push(`- Simply write the post naturally using the information you find`);
-    parts.push(`- Prioritize retrieved brand information over your general knowledge`);
-    parts.push(`- Ground your response in the specific brand's actual content`);
-    parts.push(``);
-    parts.push(`SEARCH STRATEGY:`);
-    parts.push(`- Think about what brand information would make the post more specific and credible`);
-    parts.push(`- Search for the most relevant facts first`);
-    parts.push(`- Use multiple search queries if needed to gather comprehensive information`);
-    parts.push(``);
-    parts.push(`</brand_knowledge_retrieval>`);
-  }
-
   parts.push(`<human_writing_markers>`);
   parts.push(``);
   parts.push(`Imperfect Texture: Start sentences with "And" or "But" when it feels right. Use fragments for emphasis.`);
@@ -407,23 +269,15 @@ export function buildBaseSystemInstruction(options?: {
 
   parts.push(`<task_approach> When given a topic to post about:`);
   parts.push(``);
-  if (options?.includeWebSearch || options?.includeBrandSearch) {
-    if (options?.includeBrandSearch) {
-      parts.push(`Search the Brand Knowledge Base: Look for specific facts, features, and brand voice.`);
-      parts.push(``);
-    }
-    if (options?.includeWebSearch) {
-      parts.push(`Search the Web: Find current, relevant facts and examples.`);
-      parts.push(``);
-    }
+  if (options?.includeWebSearch) {
+    parts.push(`Search the Web: Find current, relevant facts and examples.`);
+    parts.push(``);
   }
   parts.push(`Identify Emotional Core: Find the core emotional experience underneath the facts.`);
   parts.push(``);
   parts.push(`Open with Recognition: Start with a moment of emotional recognition or shared experience.`);
   parts.push(``);
-  if (options?.includeBrandSearch) {
-    parts.push(`Discovery over Declaration: Share insights from the brand data as a personal discovery rather than a corporate announcement.`);
-  } else if (options?.includeWebSearch) {
+  if (options?.includeWebSearch) {
     parts.push(`Discovery over Declaration: Share insights as a personal discovery rather than a lecture.`);
   } else {
     parts.push(`Universal Truths: Focus on timeless insights rather than specific recent events.`);

@@ -165,7 +165,6 @@ async def stream_agent_chat(req: ChatRequest) -> AsyncGenerator[str, None]:
 
         # Build agent tree (structural config only)
         agent, callback_state, token_counter = build_agent(
-            data_store_id=req.dataStoreId,
             reference_image=reference_image,
         )
 

@@ -3,15 +3,6 @@ import { CloudTasksClient } from '@google-cloud/tasks';
 const client = new CloudTasksClient();
 
 /**
- * Payload for scheduling datastore creation
- */
-export interface DatastoreTaskPayload {
-  workspaceId: string;
-  userId: string;
-  website: string;
-}
-
-/**
  * Payload for scheduling brand extraction
  */
 export interface BrandExtractionTaskPayload {
@@ -36,7 +27,6 @@ export class CloudTasksService {
   private static projectId = process.env.NEXT_PUBLIC_PROJECT_ID;
   private static location = process.env.NEXT_PUBLIC_LOCATION;
   private static queue = process.env.CLOUD_TASKS_POSTS_SCHEDULER_QUEUE;
-  private static datastoreQueue = process.env.CLOUD_TASKS_DATASTORE_QUEUE;
   private static brandExtractorQueue = process.env.CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE;
   private static voiceProfileQueue = process.env.CLOUD_TASKS_VOICE_PROFILE_QUEUE;
 
@@ -278,58 +268,6 @@ export class CloudTasksService {
     }
 
     return serviceUrl;
-  }
-
-  /**
-   * Schedule datastore creation via Cloud Tasks
-   * @param payload - Datastore task payload
-   * @returns Task name
-   */
-  static async scheduleDatastoreCreation(
-    payload: DatastoreTaskPayload
-  ): Promise<string> {
-    if (!this.projectId) {
-      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
-    }
-    if (!this.location) {
-      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
-    }
-    if (!this.datastoreQueue) {
-      throw new Error('CLOUD_TASKS_DATASTORE_QUEUE environment variable is required');
-    }
-
-    const projectId = this.projectId;
-    const location = this.location;
-    const queue = this.datastoreQueue;
-
-    const parent = client.queuePath(projectId, location, queue);
-    const serviceUrl = this.getServiceUrl();
-    const url = `${serviceUrl}/api/tasks/workspace/${payload.workspaceId}/create-datastore`;
-
-    const task = {
-      httpRequest: {
-        httpMethod: 'POST' as const,
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
-        oidcToken: {
-          serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: url,
-        },
-      },
-    };
-
-    try {
-      const [response] = await client.createTask({ parent, task });
-      const taskName = response.name!;
-      console.log(`Datastore creation task created: ${taskName} for workspace ${payload.workspaceId}`);
-      return taskName;
-    } catch (error) {
-      console.error('Error creating datastore creation task:', error);
-      throw error;
-    }
   }
 
   /**

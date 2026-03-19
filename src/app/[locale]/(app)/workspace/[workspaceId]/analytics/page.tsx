@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
-import { BrandDNA, SocialAccount, ScheduledPost, SearchConfig, PostMetrics } from '@/types/database'
+import { BrandDNA, SocialAccount, ScheduledPost, PostMetrics } from '@/types/database'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import {
@@ -75,7 +75,6 @@ export default function WorkspaceAnalytics() {
   const {
     scheduledPosts,
     currentWorkspace,
-    updateWorkspaceSearchConfig
   } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts: allSocialAccounts } = useSocialAccounts()
@@ -102,20 +101,7 @@ export default function WorkspaceAnalytics() {
     brandName?: string;
   } | null>(null)
   const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
-  const [, setSearchConfig] = useState<SearchConfig | null>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem(`datastore-status-${workspaceId}`)
-        return stored ? JSON.parse(stored) : null
-      } catch {
-        return null
-      }
-    }
-    return null
-  })
   const hasFetchedBrandData = useRef(false)
-  const prevWorkspaceIdRef = useRef<string | undefined>(undefined)
-  const prevCurrentWorkspaceIdRef = useRef<string | undefined>(undefined)
 
   // Handle from=onboarding query param (complete onboarding after payment redirect)
   const hasCompletedOnboardingRef = useRef(false)
@@ -351,71 +337,6 @@ export default function WorkspaceAnalytics() {
       topPlatform,
     }
   }, [workspacePosts, dateRangeDates])
-
-  // Fetch fresh datastore status on load
-  const hasFetchedDatastoreRef = useRef<string | null>(null)
-
-  useEffect(() => {
-    const workspaceIdChanged = prevWorkspaceIdRef.current !== workspaceId
-    const currentWorkspaceIdChanged = prevCurrentWorkspaceIdRef.current !== currentWorkspace?.id
-
-    prevWorkspaceIdRef.current = workspaceId
-    prevCurrentWorkspaceIdRef.current = currentWorkspace?.id
-
-    if (!currentWorkspace) {
-      setSearchConfig(null)
-      return
-    }
-
-    if (workspaceIdChanged || currentWorkspaceIdChanged) {
-      hasFetchedDatastoreRef.current = null
-
-      if (typeof window !== 'undefined') {
-        try {
-          const stored = localStorage.getItem(`datastore-status-${workspaceId}`)
-          if (stored) {
-            setSearchConfig(JSON.parse(stored))
-          } else {
-            setSearchConfig(currentWorkspace.searchConfig || null)
-          }
-        } catch {
-          setSearchConfig(currentWorkspace.searchConfig || null)
-        }
-      } else {
-        setSearchConfig(currentWorkspace.searchConfig || null)
-      }
-    }
-
-    const fetchFreshStatus = async () => {
-      if (!user || !currentWorkspace.searchConfig) return
-
-      if (hasFetchedDatastoreRef.current === workspaceId) return
-      hasFetchedDatastoreRef.current = workspaceId
-
-      try {
-        const token = await user.getIdToken()
-        const response = await fetch(`/api/workspace/${workspaceId}/search/status`, {
-          headers: { 'Authorization': `Bearer ${token}` },
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-          if (data.searchConfig) {
-            setSearchConfig(data.searchConfig)
-            updateWorkspaceSearchConfig(data.searchConfig)
-            if (typeof window !== 'undefined') {
-              localStorage.setItem(`datastore-status-${workspaceId}`, JSON.stringify(data.searchConfig))
-            }
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching datastore status:', error)
-      }
-    }
-
-    fetchFreshStatus()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentWorkspace?.id, workspaceId, user, updateWorkspaceSearchConfig])
 
   if (!currentWorkspace) return null
 

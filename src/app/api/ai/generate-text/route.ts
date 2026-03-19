@@ -11,8 +11,6 @@ import { getLocaleFromRequest, getTranslatedError } from '@/lib/api-i18n';
 import {
   getVertexAIModel,
   buildBrandContext,
-  fetchWebsiteContent,
-  buildToolsForGeneration,
   TEXT_MODEL,
 } from '@/lib/ai/shared-helpers';
 import { PLATFORM_TEXT_LIMITS, Platform } from '@/lib/platforms/common/text-validations';
@@ -130,9 +128,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Try to fetch website content for additional brand context
-    const websiteContent = await fetchWebsiteContent(workspaceId);
-
     // Determine effective language using fallback chain: param > brandDNA > 'en'
     const effectiveLanguage = language || brandDna.contentGuidelines?.language || 'en';
 
@@ -140,17 +135,9 @@ export async function POST(request: NextRequest) {
     const brandContext = buildBrandContext(brandDna, brandName);
 
     // Target audience context (optional - from parameter)
-    // In new architecture, detailed audience info should come from website via Vertex AI Search
     const targetAudienceContext = targetAudience ? {
       description: targetAudience,
     } : null;
-
-    // Log which source we're using for additional context
-    if (websiteContent?.source === 'vertex_search') {
-      console.log('[Generation] ✓ Vertex AI Search available (will use RAG tool with datastore)');
-    } else {
-      console.log('[Generation] Using only Brand DNA (no website content available)');
-    }
 
     // Build platform context section if platforms are specified
     let platformContextSection = '';
@@ -209,11 +196,6 @@ Most restrictive limit: ${mostRestrictiveLimit} characters. Your post MUST fit w
     const sharedContext = `You are a social media content creator${brandContext.brandName ? ` for ${brandContext.brandName}` : ''}.
 
 INFORMATION SOURCES:
-${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
-- Vertex AI Search: You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}).
-  Use it to find relevant brand information, products, services, or any details that help fulfill the user's request.
-  Query the website whenever you need specific information not provided in the sections below.
-` : ''}
 - Google Search: You have access to Google Search to find current, up-to-date information about:
   * Recent trends and developments in the industry
   * Current statistics and market data
@@ -221,7 +203,7 @@ ${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
   * Real-world examples and case studies
   Use Google Search to enhance the post with timely, relevant information.
 
-CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ', the website content/tool provided above' : ''}, and Google Search results. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes. Use Google Search to find current, relevant information to enhance the post.
+CRITICAL RULE: You MUST ONLY use information from the sections below and Google Search results. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes. Use Google Search to find current, relevant information to enhance the post.
 
 ${brandContext.brandName ? `=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
@@ -281,12 +263,8 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
     // Generate content with Vertex AI using shared helper
     const model = getVertexAIModel(TEXT_MODEL);
 
-    // Build tools using shared helper - enable both Google Search and Vertex AI Search
-    const tools = buildToolsForGeneration({
-      enableGoogleSearch: true,
-      enableVertexAISearch: websiteContent?.source === 'vertex_search' && !!websiteContent.dataStoreId,
-      vertexAISearchDataStoreId: websiteContent?.dataStoreId,
-    });
+    // Build tools - enable Google Search for current information
+    const tools = [{ google_search: {} }];
 
     // Multi-turn format for implicit caching:
     // Turn 1 (user): shared context → Turn 2 (model): ack → Turn 3 (user): per-post dynamic content
@@ -311,7 +289,7 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
     } as any;
 
     if (tools && tools.length > 0) {
-      console.log('[Generation] Enabling tools:', tools.map(t => t.retrieval ? 'Vertex AI Search' : 'Google Search').join(', '));
+      console.log('[Generation] Enabling tools: Google Search');
     }
 
     // Use rate limiter + retry with truncated exponential backoff as per Google's recommendations

@@ -1,8 +1,6 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { StorageAdminService } from '@/services/storage-admin-service';
-import { vertexSearchService } from '@/services/vertex-search-service';
-
 const adminDb = getAdminDb();
 
 /**
@@ -37,8 +35,6 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
   // Get workspace data for cleanup references
   const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
   const workspaceDoc = await workspaceRef.get();
-  const workspaceData = workspaceDoc.exists ? workspaceDoc.data() : null;
-
   // Delete workspace logo from storage if it exists in brand DNA
   try {
     const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
@@ -59,16 +55,6 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
     await StorageAdminService.deleteWorkspaceMedia(workspaceId);
   } catch (error) {
     console.warn('[Hard Delete] Error deleting workspace media:', error);
-  }
-
-  // Delete Vertex AI Search datastore if it exists
-  try {
-    const dataStoreId = workspaceData?.searchConfig?.dataStoreId;
-    if (dataStoreId) {
-      await vertexSearchService.deleteDataStore(dataStoreId);
-    }
-  } catch (error) {
-    console.warn('[Hard Delete] Error deleting Vertex AI datastore:', error);
   }
 
   // Delete all social accounts
