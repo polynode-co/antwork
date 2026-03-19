@@ -130,7 +130,15 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
   }
 };
 
-const getVoiceProfileBadge = (status?: string, postCount?: number) => {
+const getVoiceProfileBadge = (status?: string, postCount?: number, options?: { notAvailable?: boolean }) => {
+  if (options?.notAvailable && !status) {
+    return (
+      <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-400 dark:text-palette-cream/40 border-gray-200 dark:border-palette-cream/20">
+        <MicOff className="w-3 h-3 mr-1" />
+        Not available
+      </Badge>
+    );
+  }
   switch (status) {
     case 'fetching':
       return (
@@ -484,7 +492,9 @@ export function ConnectedAccountsTable({
 
                   {/* Voice Profile */}
                   <TableCell>
-                    {getVoiceProfileBadge(account.voiceProfileStatus, account.voicePostCount)}
+                    {getVoiceProfileBadge(account.voiceProfileStatus, account.voicePostCount, {
+                      notAvailable: account.platform.toLowerCase() === 'linkedin' && account.accountType === 'personal',
+                    })}
                   </TableCell>
 
                   {/* Connected Date */}
