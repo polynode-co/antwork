@@ -275,10 +275,21 @@ export class CloudTasksService {
    * Falls back to the app service URL if AGENT_SERVICE_URL is not set.
    */
   private static getAgentServiceUrl(): string {
-    const agentUrl = process.env.AGENT_SERVICE_URL;
-    if (agentUrl) return agentUrl;
-    // Fallback to app service URL (pre-migration or local dev)
-    return this.getServiceUrl();
+    let agentUrl = process.env.AGENT_SERVICE_URL || '';
+
+    if (!agentUrl) {
+      // Fallback to app service URL (pre-migration)
+      return this.getServiceUrl();
+    }
+
+    // Cloud Tasks cannot reach localhost — use deployed agent service
+    if (agentUrl.includes('localhost') || agentUrl.includes('127.0.0.1')) {
+      // Use the deployed dev agent service for local Cloud Tasks
+      agentUrl = 'https://antwork-agent-run-dev-01-000000000000.europe-west1.run.app';
+      console.log('Local development detected: Using deployed agent service for Cloud Tasks:', agentUrl);
+    }
+
+    return agentUrl;
   }
 
   /**

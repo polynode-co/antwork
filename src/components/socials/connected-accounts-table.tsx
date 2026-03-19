@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { ArrowUp, ArrowDown, ArrowUpDown, MoreVertical, RefreshCw, KeyRound, Unlink } from 'lucide-react';
+import { ArrowUp, ArrowDown, ArrowUpDown, MoreVertical, RefreshCw, KeyRound, Unlink, Loader2, Mic, MicOff, AlertCircle } from 'lucide-react';
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { getImageUrl } from '@/lib/image-utils';
@@ -65,31 +65,31 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
     switch (status) {
       case 'healthy':
         return (
-          <Badge className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700 ">
+          <Badge className="bg-green-100 hover:bg-green-100 dark:bg-green-900/30 dark:hover:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700">
             Healthy
           </Badge>
         );
       case 'expiring_soon':
         return (
-          <Badge className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700 ">
+          <Badge className="bg-yellow-100 hover:bg-yellow-100 dark:bg-yellow-900/30 dark:hover:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700">
             Expiring Soon
           </Badge>
         );
       case 'expired':
         return (
-          <Badge className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700 ">
+          <Badge className="bg-red-100 hover:bg-red-100 dark:bg-red-900/30 dark:hover:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700">
             Expired
           </Badge>
         );
       case 'needs_reconnection':
         return (
-          <Badge className="bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700 ">
+          <Badge className="bg-orange-100 hover:bg-orange-100 dark:bg-orange-900/30 dark:hover:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700">
             Needs Reconnection
           </Badge>
         );
       default:
         return (
-          <Badge variant="outline" className="bg-gray-50 dark:bg-palette-dark text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
+          <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
             Unknown
           </Badge>
         );
@@ -99,85 +99,81 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
   switch (status) {
     case 'healthy':
       return (
-        <Badge className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700 ">
+        <Badge className="bg-green-100 hover:bg-green-100 dark:bg-green-900/30 dark:hover:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700">
           {tHealth('healthy')}
         </Badge>
       );
     case 'expiring_soon':
       return (
-        <Badge className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700 ">
+        <Badge className="bg-yellow-100 hover:bg-yellow-100 dark:bg-yellow-900/30 dark:hover:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700">
           {tHealth('expiringSoon')}
         </Badge>
       );
     case 'expired':
       return (
-        <Badge className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700 ">
+        <Badge className="bg-red-100 hover:bg-red-100 dark:bg-red-900/30 dark:hover:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700">
           {tHealth('expired')}
         </Badge>
       );
     case 'needs_reconnection':
       return (
-        <Badge className="bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700 ">
+        <Badge className="bg-orange-100 hover:bg-orange-100 dark:bg-orange-900/30 dark:hover:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700">
           {tHealth('needsReconnection')}
         </Badge>
       );
     default:
       return (
-        <Badge variant="outline" className="bg-gray-50 dark:bg-palette-dark text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
+        <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
           {tHealth('unknown')}
         </Badge>
       );
   }
 };
 
-const getAccountTypeBadge = (type?: string, tTypes?: ReturnType<typeof useTranslations<'socials.accountTypes'>>) => {
-  if (!tTypes) {
-    // Fallback for when translations aren't available
-    switch (type) {
-      case 'personal':
-        return (
-          <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
-            Personal
-          </Badge>
-        );
-      case 'organization':
-        return (
-          <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
-            Organization
-          </Badge>
-        );
-      case 'page':
-        return (
-          <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
-            Page
-          </Badge>
-        );
-      default:
-        return null;
-    }
-  }
-  
-  switch (type) {
-    case 'personal':
+const getVoiceProfileBadge = (status?: string, postCount?: number) => {
+  switch (status) {
+    case 'fetching':
       return (
-        <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
-          {tTypes('personal')}
+        <Badge className="bg-blue-100 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700">
+          <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+          Fetching posts
         </Badge>
       );
-    case 'organization':
+    case 'analyzing':
       return (
-        <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
-          {tTypes('organization')}
+        <Badge className="bg-blue-100 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700">
+          <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+          Analyzing voice
         </Badge>
       );
-    case 'page':
+    case 'completed':
       return (
-        <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
-          {tTypes('page')}
+        <Badge className="bg-green-100 hover:bg-green-100 dark:bg-green-900/30 dark:hover:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700">
+          <Mic className="w-3 h-3 mr-1" />
+          {postCount ? `Ready · ${postCount} posts` : 'Ready'}
+        </Badge>
+      );
+    case 'failed':
+      return (
+        <Badge className="bg-red-100 hover:bg-red-100 dark:bg-red-900/30 dark:hover:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700">
+          <AlertCircle className="w-3 h-3 mr-1" />
+          Failed
+        </Badge>
+      );
+    case 'pending':
+      return (
+        <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-500 dark:text-palette-cream/50 border-gray-200 dark:border-palette-cream/20">
+          <MicOff className="w-3 h-3 mr-1" />
+          Pending
         </Badge>
       );
     default:
-      return null;
+      return (
+        <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-500 dark:text-palette-cream/50 border-gray-200 dark:border-palette-cream/20">
+          <MicOff className="w-3 h-3 mr-1" />
+          Not started
+        </Badge>
+      );
   }
 };
 
@@ -221,29 +217,6 @@ const getIcon = (name: string) => {
   return name.substring(0, 1).toUpperCase();
 };
 
-const getPlatformDisplayName = (platform: string): string => {
-  switch (platform) {
-    case 'x':
-      return 'X';
-    case 'linkedin':
-      return 'LinkedIn';
-    case 'facebook':
-      return 'Facebook';
-    case 'threads':
-      return 'Threads';
-    case 'youtube':
-      return 'YouTube';
-    case 'instagram':
-      return 'Instagram';
-    case 'tiktok':
-      return 'TikTok';
-    case 'pinterest':
-      return 'Pinterest';
-    default:
-      return platform.charAt(0).toUpperCase() + platform.slice(1);
-  }
-};
-
 export function ConnectedAccountsTable({
   accounts,
   onDisconnect,
@@ -252,7 +225,6 @@ export function ConnectedAccountsTable({
 }: ConnectedAccountsTableProps) {
   const locale = useLocale();
   const t = useTranslations('socials.table');
-  const tTypes = useTranslations('socials.accountTypes');
   const tHealth = useTranslations('socials.healthStatus');
   const tActions = useTranslations('socials.actions');
   const tEmpty = useTranslations('socials.connectedAccounts');
@@ -326,19 +298,6 @@ export function ConnectedAccountsTable({
                 variant="ghost"
                 size="sm"
                 className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-transparent"
-                onClick={() => handleSort('platform')}
-              >
-                <div className="flex items-center gap-1">
-                  {t('platform')}
-                  {getSortIcon('platform', sortBy, sortOrder)}
-                </div>
-              </Button>
-            </TableHead>
-            <TableHead>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-transparent"
                 onClick={() => handleSort('name')}
               >
                 <div className="flex items-center gap-1">
@@ -347,11 +306,11 @@ export function ConnectedAccountsTable({
                 </div>
               </Button>
             </TableHead>
-            <TableHead className="hidden lg:table-cell">
-              <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('accountType')}</span>
-            </TableHead>
             <TableHead>
               <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('connectionHealth')}</span>
+            </TableHead>
+            <TableHead>
+              <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('voiceProfile')}</span>
             </TableHead>
             <TableHead>
               <Button
@@ -390,7 +349,7 @@ export function ConnectedAccountsTable({
         <TableBody>
           {sortedAccounts.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={9} className="text-center py-8 text-gray-500 dark:text-palette-cream/70">
+              <TableCell colSpan={8} className="text-center py-8 text-gray-500 dark:text-palette-cream/70">
                 {tEmpty('noAccounts')}
               </TableCell>
             </TableRow>
@@ -506,58 +465,6 @@ export function ConnectedAccountsTable({
                     </div>
                   </TableCell>
 
-                  {/* Platform */}
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={cn(
-                          'rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-sm',
-                          'w-6 h-6',
-                          platformIcon.isImage
-                            ? account.platform === 'youtube' || account.platform === 'pinterest'
-                              ? 'bg-white dark:bg-white p-0.5'
-                              : 'p-0.5'
-                            : ''
-                        )}
-                        style={{
-                          backgroundColor: account.platform === 'linkedin' ? '#0A66C2' :
-                                         account.platform === 'youtube' ? '#FFFFFF' :
-                                         account.platform === 'facebook' ? '#1877F2' :
-                                         account.platform === 'x' ? '#000000' :
-                                         account.platform === 'threads' ? '#000000' :
-                                         account.platform === 'tiktok' ? '#000000' :
-                                         account.platform === 'pinterest' ? '#FFFFFF' :
-                                         account.platform === 'instagram' ? undefined :
-                                         '#6B7280',
-                          ...(account.platform === 'instagram' ? {
-                            backgroundImage: 'linear-gradient(to right, #E4405F, #FCAF45)'
-                          } : {})
-                        }}
-                      >
-                        {platformIcon.isImage ? (
-                          <Image
-                            src={platformIcon.icon}
-                            alt={account.platform}
-                            width={16}
-                            height={16}
-                            className={cn(
-                              'object-contain w-full h-full',
-                              account.platform === 'tiktok' ? 'brightness-0 invert' : '',
-                              ''
-                            )}
-                          />
-                        ) : (
-                          <span className="text-white font-bold text-[10px]">
-                            {platformIcon.icon}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-sm font-medium text-gray-900 dark:text-palette-cream">
-                        {getPlatformDisplayName(account.platform)}
-                      </span>
-                    </div>
-                  </TableCell>
-
                   {/* Username (Account Name + Handle) */}
                   <TableCell>
                     <div className="flex flex-col">
@@ -570,14 +477,14 @@ export function ConnectedAccountsTable({
                     </div>
                   </TableCell>
 
-                  {/* Account Type */}
-                  <TableCell className="hidden lg:table-cell">
-                    {getAccountTypeBadge(account.accountType, tTypes)}
-                  </TableCell>
-
                   {/* Connection Health */}
                   <TableCell>
                     {getTokenHealthBadge(account.tokenHealthStatus, tHealth)}
+                  </TableCell>
+
+                  {/* Voice Profile */}
+                  <TableCell>
+                    {getVoiceProfileBadge(account.voiceProfileStatus, account.voicePostCount)}
                   </TableCell>
 
                   {/* Connected Date */}

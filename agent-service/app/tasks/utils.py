@@ -52,8 +52,11 @@ def parse_json_from_llm(text: str) -> dict | None:
 
 
 def is_valid_logo(logo_url: str | None) -> bool:
-    """Check if logo URL is a valid brand logo (not a social media logo)."""
+    """Check if logo URL is a valid brand logo (not a social media logo or data URI)."""
     if not logo_url:
+        return False
+    # Reject data URIs — can't be downloaded via HTTP
+    if logo_url.startswith("data:"):
         return False
     try:
         lower = logo_url.lower()

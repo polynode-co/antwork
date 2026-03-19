@@ -85,6 +85,8 @@ export function PlatformSelector({
               accessToken: data.accessToken,
               refreshToken: data.refreshToken,
               expiresAt: data.expiresAt?.toDate(),
+              voiceProfileStatus: data.voiceProfileStatus,
+              voicePostCount: data.voicePostCount,
             } as SocialAccount)
           }
         })
@@ -283,6 +285,8 @@ export function useSocialAccounts() {
               accessToken: data.accessToken,
               refreshToken: data.refreshToken,
               expiresAt: data.expiresAt?.toDate(),
+              voiceProfileStatus: data.voiceProfileStatus,
+              voicePostCount: data.voicePostCount,
             } as SocialAccount)
           }
         })

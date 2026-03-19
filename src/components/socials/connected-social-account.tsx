@@ -3,7 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Check, MoreVertical, RefreshCw, KeyRound, Unlink } from 'lucide-react';
+import { Check, MoreVertical, RefreshCw, KeyRound, Unlink, Loader2 } from 'lucide-react';
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { getImageUrl } from '@/lib/image-utils';
@@ -242,6 +242,29 @@ export function ConnectedSocialAccount({
             <Check className="w-3 h-3 text-white" />
           </div>
         ) : null}
+        {/* Voice profile status indicator */}
+        {account.voiceProfileStatus && account.voiceProfileStatus !== 'pending' && !selectable && (
+          <div
+            className={cn(
+              "absolute top-0 left-0 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-sm z-10",
+              "w-4 h-4",
+              account.voiceProfileStatus === 'completed' && "bg-green-500",
+              account.voiceProfileStatus === 'failed' && "bg-red-500",
+              (account.voiceProfileStatus === 'fetching' || account.voiceProfileStatus === 'analyzing') && "bg-blue-500",
+            )}
+            title={
+              account.voiceProfileStatus === 'completed'
+                ? `Voice profile ready${account.voicePostCount ? ` · ${account.voicePostCount} posts` : ''}`
+                : account.voiceProfileStatus === 'failed'
+                ? 'Voice profile failed'
+                : 'Analyzing voice...'
+            }
+          >
+            {(account.voiceProfileStatus === 'fetching' || account.voiceProfileStatus === 'analyzing') ? (
+              <Loader2 className="w-2.5 h-2.5 text-white animate-spin" />
+            ) : null}
+          </div>
+        )}
       </div>
 
       {/* Account Info */}
