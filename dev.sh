@@ -42,7 +42,12 @@ PIDS+=($!)
 
 # Frontend (Next.js on port 3000)
 echo "Starting frontend on :3000..."
-AGENT_SERVICE_URL=http://localhost:8081 npm run dev &
+if [ "$USE_NGROK" = true ]; then
+  # When using ngrok, run Next.js without the auto-open script (we'll open the ngrok URL instead)
+  AGENT_SERVICE_URL=http://localhost:8081 npx next dev --turbo &
+else
+  AGENT_SERVICE_URL=http://localhost:8081 npm run dev &
+fi
 PIDS+=($!)
 
 echo ""
@@ -68,6 +73,16 @@ if [ "$USE_NGROK" = true ]; then
       echo ""
       echo "Ngrok URL:     $NGROK_URL"
       echo ""
+      # Open ngrok URL in browser once Next.js is ready
+      (
+        for j in {1..30}; do
+          if curl -s -o /dev/null http://localhost:3000 2>/dev/null; then
+            open "$NGROK_URL"
+            break
+          fi
+          sleep 1
+        done
+      ) &
       break
     fi
   done
@@ -75,6 +90,11 @@ if [ "$USE_NGROK" = true ]; then
   if [ -z "$NGROK_URL" ]; then
     echo "Warning: Could not retrieve ngrok URL. Check http://localhost:4040"
   fi
+
+  # Start Stripe webhook listener
+  echo "Starting Stripe webhook listener..."
+  node scripts/stripe-listener.js &
+  PIDS+=($!)
 fi
 
 echo ""

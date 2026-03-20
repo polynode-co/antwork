@@ -93,6 +93,9 @@ export function StripeCheckoutButton({
 
       const { sessionId, url } = response;
 
+      // Mark that payment is in progress so the trial banner can poll after return
+      localStorage.setItem('antwork_payment_completed', 'true');
+
       // Redirect to Stripe checkout
       if (url) {
         window.location.href = url;

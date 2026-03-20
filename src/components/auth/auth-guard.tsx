@@ -133,16 +133,6 @@ export function AuthGuard({ children }: AuthGuardProps) {
       return { status: 'payment_required' };
     }
 
-    // Check if free trial has expired (synthetic subscription with free_trial_ prefix)
-    if (
-      subscription.subscriptionStatus === 'trialing' &&
-      subscription.subscriptionId?.startsWith('free_trial_') &&
-      subscription.trialEnd &&
-      new Date(subscription.trialEnd) < new Date()
-    ) {
-      return { status: 'subscription_expired' };
-    }
-
     // Check subscription status using memoized values
     if (subscriptionStatus.isExpired) {
       return { status: 'subscription_expired' };

@@ -62,49 +62,41 @@ export async function POST(request: NextRequest) {
         const existingSubscription = await SubscriptionService.getUserSubscription(customerId);
 
         if (existingSubscription && ['active', 'trialing'].includes(existingSubscription.subscriptionStatus)) {
-          // Allow free trial users to upgrade to a real Stripe subscription
-          const isFreeTrial = existingSubscription.subscriptionId?.startsWith('free_trial_');
-          if (isFreeTrial) {
-            console.log('✅ Free trial user starting real subscription, allowing checkout');
-            // Fall through to create checkout session
-          } else {
-            // Get the plan they're trying to subscribe to
-            const targetPlan = getPlanFromPriceId(priceId);
-            const currentPlan = existingSubscription.plan;
+          const targetPlan = getPlanFromPriceId(priceId);
+          const currentPlan = existingSubscription.plan;
 
-            console.log('🔍 Current plan:', currentPlan, 'Target plan:', targetPlan);
+          console.log('🔍 Current plan:', currentPlan, 'Target plan:', targetPlan);
 
-            // If they're trying to subscribe to the same plan, block it
-            if (targetPlan && targetPlan === currentPlan) {
-              console.log('⚠️ User already has an active subscription for the same plan:', existingSubscription);
-              return NextResponse.json(
-                {
-                  error: `You already have an active ${currentPlan} subscription. Please manage your existing subscription instead of creating a new one.`,
-                  existingSubscription: {
-                    plan: existingSubscription.plan,
-                    status: existingSubscription.subscriptionStatus,
-                    subscriptionId: existingSubscription.subscriptionId
-                  }
-                },
-                { status: 409 } // Conflict status code
-              );
-            }
+          // If they're trying to subscribe to the same plan, block it
+          if (targetPlan && targetPlan === currentPlan) {
+            console.log('⚠️ User already has an active subscription for the same plan:', existingSubscription);
+            return NextResponse.json(
+              {
+                error: `You already have an active ${currentPlan} subscription. Please manage your existing subscription instead of creating a new one.`,
+                existingSubscription: {
+                  plan: existingSubscription.plan,
+                  status: existingSubscription.subscriptionStatus,
+                  subscriptionId: existingSubscription.subscriptionId
+                }
+              },
+              { status: 409 }
+            );
+          }
 
-            // If it's a different plan, redirect to Customer Portal for subscription changes
-            if (targetPlan && targetPlan !== currentPlan) {
-              console.log(`🔄 Plan change detected: ${currentPlan} → ${targetPlan}`);
-              console.log(`   Redirecting to Customer Portal for subscription management`);
+          // If it's a different plan, redirect to Customer Portal for subscription changes
+          if (targetPlan && targetPlan !== currentPlan) {
+            console.log(`🔄 Plan change detected: ${currentPlan} → ${targetPlan}`);
+            console.log(`   Redirecting to Customer Portal for subscription management`);
 
-              return NextResponse.json(
-                {
-                  error: 'Please use the billing portal to upgrade or downgrade your subscription.',
-                  redirectToPortal: true,
-                  currentPlan: currentPlan,
-                  targetPlan: targetPlan
-                },
-                { status: 400 }
-              );
-            }
+            return NextResponse.json(
+              {
+                error: 'Please use the billing portal to upgrade or downgrade your subscription.',
+                redirectToPortal: true,
+                currentPlan: currentPlan,
+                targetPlan: targetPlan
+              },
+              { status: 400 }
+            );
           }
         }
       } catch (error) {
@@ -242,38 +234,37 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Check if this is a new customer (no previous subscriptions) to determine if trial should apply
-    // Trial should only apply on first subscription, not on upgrades
-    let hasPreviousSubscription = false;
+    // Determine trial days:
+    // - New customers: apply full trial period
+    // - Returning customers (any previous subscription): no trial
+    let trialDays = 0;
+
     if (stripeCustomerId) {
+      // Check Stripe subscription history for non-free-trial users
       try {
-        // Check for any subscriptions (past or present) for this customer
-        // This includes canceled, incomplete, and past_due subscriptions
-        // Wrap Stripe API call with retry logic for rate limits
         const allSubscriptions = await retryStripeCall(async () =>
           stripe.subscriptions.list({
             customer: stripeCustomerId,
-            limit: 100,  // Increased from 10 to handle users with many canceled subscriptions
-            status: 'all' // Include all statuses: active, past_due, canceled, incomplete, trialing, etc.
+            limit: 100,
+            status: 'all'
           })
         );
-        
-        hasPreviousSubscription = allSubscriptions.data.length > 0;
-        
-        if (hasPreviousSubscription) {
+
+        if (allSubscriptions.data.length > 0) {
           console.log('🔍 Customer has previous subscription history, skipping trial period');
+          trialDays = 0;
         } else {
-          console.log('✅ New customer - no previous subscriptions, will apply 7-day trial');
+          console.log('✅ New customer - no previous subscriptions, will apply full trial');
+          trialDays = TRIAL_PERIOD_DAYS;
         }
       } catch (error) {
         console.error('❌ Error checking subscription history:', error);
-        // If we can't check, assume they might have history to be safe (no trial)
-        hasPreviousSubscription = true;
+        trialDays = 0;
       }
     } else {
-      // No customer ID means this is likely a brand new customer - apply trial
-      console.log('✅ No Stripe customer ID - new customer, will apply 7-day trial');
-      hasPreviousSubscription = false;
+      // No customer ID means this is likely a brand new customer - apply full trial
+      console.log('✅ No Stripe customer ID - new customer, will apply full trial');
+      trialDays = TRIAL_PERIOD_DAYS;
     }
 
     // Create checkout session
@@ -311,7 +302,7 @@ export async function POST(request: NextRequest) {
       payment_method_collection: 'always',
       subscription_data: {
         // Only apply trial for new customers (no previous subscription history)
-        ...(hasPreviousSubscription ? {} : { trial_period_days: TRIAL_PERIOD_DAYS }),
+        ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
         metadata: {
           firebase_uid: customerId,
           ...metadata

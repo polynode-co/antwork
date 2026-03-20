@@ -1481,11 +1481,15 @@ function OnboardingPageContent() {
       hasCompletedRef.current = true;
       toast.success('Welcome! Your free trial has started.');
 
-      // Clean up localStorage
+      // Clean up localStorage and subscription cache so the workspace loads fresh data
       if (typeof window !== 'undefined') {
         localStorage.removeItem('antwork_pending_website');
         localStorage.removeItem('antwork_onboarding_return_step');
         if (workspaceId) localStorage.removeItem(`antwork_onboarding_visited_${workspaceId}`);
+        // Clear subscription cache so workspace picks up the new trialing subscription
+        if (user.uid) {
+          sessionStorage.removeItem(`antwork_sub_${user.uid}`);
+        }
       }
 
       // Redirect to workspace

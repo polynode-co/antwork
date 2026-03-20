@@ -166,7 +166,6 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
         }
         
         if (existingSubscription && ['active', 'trialing'].includes(existingSubscription.subscriptionStatus)) {
-          // If the subscription IDs are different, this is a duplicate
           if (existingSubscription.subscriptionId !== subscription.id) {
             // CRITICAL: Check if this is a race condition from parallel webhook processing
             // If the subscriptions were created within 10 seconds of each other, this is likely

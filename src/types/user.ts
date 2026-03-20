@@ -28,6 +28,9 @@ export interface UserProfile {
   
   // Language preference
   preferredLocale?: string; // User's preferred language (e.g., 'en', 'es')
+
+  // Guided tour
+  tourCompleted?: boolean;
   
   // Metadata
   createdAt?: Date;

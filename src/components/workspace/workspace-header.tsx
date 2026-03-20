@@ -47,7 +47,6 @@ import { RestoreWorkspaceDialog } from '@/components/workspaces/restore-workspac
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { getImageUrl } from '@/lib/image-utils'
 import { cn } from '@/components/ui/utils'
-import { useSubscription } from '@/hooks/use-subscription'
 import { Crown } from 'lucide-react'
 
 // Navigation items for the horizontal nav bar
@@ -61,16 +60,43 @@ const NAV_ITEMS = [
   { key: 'analytics', path: 'analytics', icon: BarChart3, matchPath: '/analytics', dataTour: 'nav-analytics' },
 ] as const
 
-// Compact trial banner for the top navbar
+// Compact trial banner for the top navbar — fetches directly from API to avoid stale cache
 function TrialPill() {
-  const { subscription } = useSubscription()
+  const { user } = useAuth()
   const router = useRouter()
+  const [trialData, setTrialData] = React.useState<{ isTrialing: boolean; trialEnd: string | null } | null>(null)
 
-  const isFreeTrial = subscription?.subscriptionId?.startsWith('free_trial_')
-  if (!isFreeTrial || !subscription?.trialEnd) return null
+  React.useEffect(() => {
+    if (!user) return
+    let cancelled = false
+
+    const fetchStatus = async () => {
+      try {
+        const token = await user.getIdToken()
+        const res = await fetch('/api/user/subscription', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!res.ok) return
+        const data = await res.json()
+        if (!cancelled && data) {
+          setTrialData({
+            isTrialing: data.subscriptionStatus === 'trialing',
+            trialEnd: data.trialEnd || null,
+          })
+        }
+      } catch {
+        // Silently fail
+      }
+    }
+
+    fetchStatus()
+    return () => { cancelled = true }
+  }, [user])
+
+  if (!trialData?.isTrialing || !trialData.trialEnd) return null
 
   const now = new Date()
-  const trialEnd = new Date(subscription.trialEnd)
+  const trialEnd = new Date(trialData.trialEnd)
   const daysLeft = Math.max(0, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)))
   const isExpired = daysLeft === 0
 

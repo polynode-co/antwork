@@ -56,11 +56,11 @@ import { Crown } from "lucide-react"
 
 // Trial banner component for free trial users
 function TrialBanner({ isCollapsed }: { isCollapsed: boolean }) {
-  const { subscription } = useSubscription()
+  const { subscription, subscriptionStatus } = useSubscription()
   const router = useRouter()
 
-  const isFreeTrial = subscription?.subscriptionId?.startsWith('free_trial_')
-  if (!isFreeTrial || !subscription?.trialEnd) return null
+  const justPaid = typeof window !== 'undefined' && localStorage.getItem('antwork_payment_completed') === 'true'
+  if (justPaid || !subscriptionStatus.isTrialing || !subscription?.trialEnd) return null
 
   const now = new Date()
   const trialEnd = new Date(subscription.trialEnd)
