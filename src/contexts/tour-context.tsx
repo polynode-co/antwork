@@ -1,6 +1,9 @@
 "use client"
 
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { useAuth } from '@/components/auth/auth-context';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 export interface TourStep {
   id: string;
@@ -23,51 +26,52 @@ interface TourContextType {
 
 const TourContext = createContext<TourContextType | undefined>(undefined);
 
-const TOUR_COMPLETED_KEY = 'antwork_tour_completed';
-
 export function TourProvider({ children }: { children: ReactNode }) {
+  const { userProfile } = useAuth();
   const [shouldShowTour, setShouldShowTour] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [tourSteps, setTourSteps] = useState<TourStep[]>([]);
 
   const startTour = useCallback((steps: TourStep[]) => {
-    const tourCompleted = localStorage.getItem(TOUR_COMPLETED_KEY);
-
-    // Check if tour was already completed
-    if (tourCompleted === 'true') {
+    // Check if tour was already completed (from Firestore user profile)
+    if (userProfile?.tourCompleted) {
       return;
     }
 
     setTourSteps(steps);
     setCurrentStep(0);
     setShouldShowTour(true);
-  }, []);
+  }, [userProfile?.tourCompleted]);
+
+  const markTourCompleted = useCallback(async () => {
+    setShouldShowTour(false);
+    setCurrentStep(0);
+    setTourSteps([]);
+
+    // Save to Firestore
+    if (userProfile?.uid) {
+      try {
+        await updateDoc(doc(db, 'users', userProfile.uid), { tourCompleted: true });
+      } catch (error) {
+        console.error('Error saving tour completion:', error);
+      }
+    }
+
+    // Clean up URL parameters
+    if (typeof window !== 'undefined' && window.location.search.includes('showTour=true')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('showTour');
+      window.history.replaceState({}, '', url.pathname);
+    }
+  }, [userProfile?.uid]);
 
   const completeTour = useCallback(() => {
-    setShouldShowTour(false);
-    setCurrentStep(0);
-    setTourSteps([]);
-    localStorage.setItem(TOUR_COMPLETED_KEY, 'true');
-    // Clean up URL parameters after tour completion
-    if (typeof window !== 'undefined' && window.location.search.includes('showTour=true')) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('showTour');
-      window.history.replaceState({}, '', url.pathname);
-    }
-  }, []);
+    markTourCompleted();
+  }, [markTourCompleted]);
 
   const skipTour = useCallback(() => {
-    setShouldShowTour(false);
-    setCurrentStep(0);
-    setTourSteps([]);
-    localStorage.setItem(TOUR_COMPLETED_KEY, 'true');
-    // Clean up URL parameters after tour skip
-    if (typeof window !== 'undefined' && window.location.search.includes('showTour=true')) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('showTour');
-      window.history.replaceState({}, '', url.pathname);
-    }
-  }, []);
+    markTourCompleted();
+  }, [markTourCompleted]);
 
   const value: TourContextType = {
     shouldShowTour,

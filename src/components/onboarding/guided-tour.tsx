@@ -5,11 +5,12 @@ import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter, useParams } from 'next/navigation';
+import { useAuth } from '@/components/auth/auth-context';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import type { TourStep } from '@/contexts/tour-context';
 
 export type { TourStep } from '@/contexts/tour-context';
-
-const TOUR_COMPLETED_KEY = 'antwork_tour_completed';
 
 export function GuidedTour() {
   const t = useTranslations('onboarding.tour');
@@ -17,6 +18,7 @@ export function GuidedTour() {
   const router = useRouter();
   const params = useParams();
   const workspaceId = params.workspaceId as string;
+  const { userProfile } = useAuth();
 
   const [shouldShowTour, setShouldShowTour] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
@@ -103,12 +105,13 @@ export function GuidedTour() {
   // Next.js useSearchParams issues across layout/page boundaries
   useEffect(() => {
     if (hasTriggeredRef.current || typeof window === 'undefined') return;
+    // Wait for userProfile to load before checking
+    if (userProfile === undefined) return;
 
     const check = () => {
       const url = new URL(window.location.href);
       if (url.searchParams.get('showTour') === 'true') {
-        const tourCompleted = localStorage.getItem(TOUR_COMPLETED_KEY);
-        if (tourCompleted === 'true') return;
+        if (userProfile?.tourCompleted) return;
 
         hasTriggeredRef.current = true;
         setCurrentStep(0);
@@ -119,18 +122,23 @@ export function GuidedTour() {
     // Check after a delay to let the page render
     const timer = setTimeout(check, 600);
     return () => clearTimeout(timer);
-  }, []);
+  }, [userProfile]);
 
   const completeTour = useCallback(() => {
     setShouldShowTour(false);
     setCurrentStep(0);
-    localStorage.setItem(TOUR_COMPLETED_KEY, 'true');
+    // Save to Firestore
+    if (userProfile?.uid) {
+      updateDoc(doc(db, 'users', userProfile.uid), { tourCompleted: true }).catch(
+        (error) => console.error('Error saving tour completion:', error)
+      );
+    }
     if (typeof window !== 'undefined' && window.location.search.includes('showTour=true')) {
       const url = new URL(window.location.href);
       url.searchParams.delete('showTour');
       window.history.replaceState({}, '', url.pathname);
     }
-  }, []);
+  }, [userProfile?.uid]);
 
   const skipTour = useCallback(() => {
     completeTour();

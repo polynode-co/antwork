@@ -32,8 +32,10 @@ export default function PricingPage() {
   const tGrowth = useTranslations('landing.pricing.plans.growth');
   const tBusiness = useTranslations('landing.pricing.plans.business');
   const tAgency = useTranslations('landing.pricing.plans.agency');
-  // Show current plan if user has a plan set, even if subscription isn't active
-  const hasPlan = user && subscription && subscription.plan;
+  // Only show current plan when subscription is actually active or trialing
+  // Canceled/expired users should be able to re-subscribe to any plan including their previous one
+  const isSubscriptionActive = subscription?.subscriptionStatus === 'active' || subscription?.subscriptionStatus === 'trialing';
+  const hasPlan = user && subscription && subscription.plan && isSubscriptionActive;
   const [loadingPortal, setLoadingPortal] = useState<string | null>(null);
 
   const handleOpenCustomerPortal = async (planId: string) => {

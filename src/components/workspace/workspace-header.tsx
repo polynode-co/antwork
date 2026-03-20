@@ -47,6 +47,7 @@ import { RestoreWorkspaceDialog } from '@/components/workspaces/restore-workspac
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { getImageUrl } from '@/lib/image-utils'
 import { cn } from '@/components/ui/utils'
+import { Crown } from 'lucide-react'
 
 // Navigation items for the horizontal nav bar
 const NAV_ITEMS = [
@@ -58,6 +59,63 @@ const NAV_ITEMS = [
   { key: 'socials', path: 'socials', icon: Share2, matchPath: '/socials', dataTour: 'nav-socials' },
   { key: 'analytics', path: 'analytics', icon: BarChart3, matchPath: '/analytics', dataTour: 'nav-analytics' },
 ] as const
+
+// Compact trial banner for the top navbar — fetches directly from API to avoid stale cache
+function TrialPill() {
+  const { user } = useAuth()
+  const router = useRouter()
+  const [trialData, setTrialData] = React.useState<{ isTrialing: boolean; trialEnd: string | null } | null>(null)
+
+  React.useEffect(() => {
+    if (!user) return
+    let cancelled = false
+
+    const fetchStatus = async () => {
+      try {
+        const token = await user.getIdToken()
+        const res = await fetch('/api/user/subscription', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!res.ok) return
+        const data = await res.json()
+        if (!cancelled && data) {
+          setTrialData({
+            isTrialing: data.subscriptionStatus === 'trialing',
+            trialEnd: data.trialEnd || null,
+          })
+        }
+      } catch {
+        // Silently fail
+      }
+    }
+
+    fetchStatus()
+    return () => { cancelled = true }
+  }, [user])
+
+  if (!trialData?.isTrialing || !trialData.trialEnd) return null
+
+  const now = new Date()
+  const trialEnd = new Date(trialData.trialEnd)
+  const daysLeft = Math.max(0, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)))
+  const isExpired = daysLeft === 0
+
+  return (
+    <button
+      onClick={() => router.push('/billing')}
+      className={cn(
+        'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all',
+        isExpired
+          ? 'bg-red-500/10 text-red-500 hover:bg-red-500/20 border border-red-500/20'
+          : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 border border-amber-500/20'
+      )}
+    >
+      <Crown className="h-3 w-3" />
+      <span>{isExpired ? 'Trial expired' : `${daysLeft}d left`}</span>
+      <span className="text-[10px] opacity-60">Upgrade</span>
+    </button>
+  )
+}
 
 export function WorkspaceHeader() {
   const t = useTranslations('common')
@@ -387,6 +445,9 @@ export function WorkspaceHeader() {
 
           {/* Right: Search + Actions + User */}
           <div className="flex items-center gap-1 md:gap-1.5 ml-auto flex-shrink-0">
+            {/* Free trial upgrade banner */}
+            <TrialPill />
+
             {/* Search - Desktop */}
             <div className="hidden md:flex items-center relative">
               <CommandPalette
