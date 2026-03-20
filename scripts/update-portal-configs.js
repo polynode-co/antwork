@@ -68,7 +68,7 @@ async function updatePortalConfig(configId, configName, trialBehavior, priceIds)
     
     // Build the products array from price IDs (excluding aiCredits)
     const products = [];
-    const subscriptionPlans = ['starter', 'growth', 'business', 'agency'];
+    const subscriptionPlans = ['starter', 'pro', 'business'];
     
     subscriptionPlans.forEach(planName => {
       if (priceIds[planName]) {

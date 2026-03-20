@@ -1614,8 +1614,8 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       <div className={isEmptyState && !compact ? 'w-full max-w-2xl mx-auto' : 'w-full'}>
         <div className={`relative ${borderRadius} border transition-colors ${
           isEmptyState
-            ? 'border-gray-200/60 dark:border-gray-700/60 bg-gray-50/80 dark:bg-[#2a2a2a] shadow-sm'
-            : 'border-gray-200/60 dark:border-gray-700/60 bg-gray-50/80 dark:bg-[#2a2a2a]'
+            ? 'border-gray-200/60 dark:border-palette-cream/10 bg-gray-50/80 dark:bg-[#2a2a2a] shadow-sm'
+            : 'border-gray-200/60 dark:border-palette-cream/10 bg-gray-50/80 dark:bg-[#2a2a2a]'
         } ${isReadOnly ? 'cursor-not-allowed opacity-60' : ''}`}>
           {/* Attached file previews */}
           {attachedFiles.length > 0 && (
@@ -1748,28 +1748,33 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                     ))}
                   </div>
                 )}
-                <div className={`max-w-[85%] bg-gray-100 dark:bg-[#2a2a2a] text-gray-900 dark:text-gray-100 rounded-2xl rounded-br-md ${compact ? 'px-3 py-2' : 'px-5 py-3'}`}>
+                <div className={`max-w-[85%] bg-palette-orange text-white rounded-2xl rounded-br-md ${compact ? 'px-3 py-2' : 'px-5 py-3'}`}>
                   <div className={`whitespace-pre-wrap ${compact ? 'text-sm' : 'text-[15px]'} leading-relaxed`}>
                     {message.content}
                   </div>
                 </div>
               </div>
             ) : (
-              <div>
+              <div className="flex gap-2 items-start">
+                <div className="flex-shrink-0 mt-0.5">
+                  <AntHead size={compact ? 'sm' : 'md'} />
+                </div>
+                <div className="flex-1 min-w-0">
                 {/* Tool activity — unified display for streaming + completed states */}
                 {(() => {
                   const isActiveMessage = isStreaming && message.id === lastAssistantMessageId
                   const hasToolCalls = message.toolCalls && message.toolCalls.length > 0
                   const hasContent = !!(message.content || message.draftPost || message.imagePreview || message.contentPlan)
 
-                  // During streaming with no content yet: show ant + single active step
+                  // During streaming with no content yet: show ant + thinking bubble
                   if (isActiveMessage && !hasContent && !hasToolCalls) {
                     return (
-                      <div className="flex items-center gap-3 py-2 mb-3">
-                        <AntHead size="lg" animate />
-                        <div className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500`}>
-                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                          <span>{t('thinking')}</span>
+                      <div className="mb-3">
+                        <div className={`bg-gray-100 dark:bg-[#2a2a2a] ${compact ? 'rounded-lg p-3' : 'rounded-xl p-4'}`}>
+                          <div className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-500 dark:text-gray-400`}>
+                            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-palette-orange" />
+                            <span>{t('thinking')}</span>
+                          </div>
                         </div>
                       </div>
                     )
@@ -1785,41 +1790,46 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                     }
                   }
 
-                  // Build rows
+                  // Build tool step rows
                   const toolRows = uniqueTools.map((tool, i) => {
-                    const { label, icon: Icon } = getToolCallInfo(tool)
+                    const { label } = getToolCallInfo(tool)
                     const displayLabel = label.replace(/\.{3}$/, '')
                     const isLast = i === uniqueTools.length - 1
                     const isActive = isActiveMessage && isLast
 
                     return (
-                      <div key={`${tool}-${i}`} className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500`}>
+                      <div key={`${tool}-${i}`} className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'}`}>
                         {isActive ? (
-                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-gray-400" />
+                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-palette-orange" />
                         ) : (
                           <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                         )}
-                        <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
-                        <span>{isActive ? label : displayLabel}</span>
+                        <span className={isActive ? 'text-gray-300 dark:text-gray-200' : 'text-gray-400 dark:text-gray-500'}>
+                          {isActive ? label : displayLabel}
+                        </span>
                       </div>
                     )
                   })
 
-                  // During streaming: show ant + inline tool list
+                  // During streaming: ant + tool steps inside bubble
                   if (isActiveMessage) {
                     return (
                       <div className="mb-3">
-                        <div className="flex items-start gap-3 py-2">
-                          <AntHead size="lg" animate />
-                          <div className="space-y-1 pt-0.5">
+                        <div className={`bg-gray-100 dark:bg-[#2a2a2a] ${compact ? 'rounded-lg p-3' : 'rounded-xl p-4'}`}>
+                          <div className="space-y-1.5">
                             {toolRows}
+                            <div className="flex gap-1 pt-1">
+                              <span className="w-1 h-1 rounded-full bg-palette-orange animate-pulse" />
+                              <span className="w-1 h-1 rounded-full bg-palette-orange/50 animate-pulse [animation-delay:150ms]" />
+                              <span className="w-1 h-1 rounded-full bg-palette-orange/25 animate-pulse [animation-delay:300ms]" />
+                            </div>
                           </div>
                         </div>
                       </div>
                     )
                   }
 
-                  // After streaming: collapsible summary
+                  // After streaming: collapsible summary in bubble
                   return (
                     <Accordion type="single" collapsible className="mb-3">
                       <AccordionItem value="tools" className="border-0">
@@ -1827,8 +1837,10 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                           <span>{t('toolCallSummary', { count: uniqueTools.length })}</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          <div className="space-y-1 ml-1">
-                            {toolRows}
+                          <div className={`bg-gray-100 dark:bg-[#2a2a2a] ${compact ? 'rounded-lg p-3' : 'rounded-xl p-4'}`}>
+                            <div className="space-y-1.5">
+                              {toolRows}
+                            </div>
                           </div>
                         </AccordionContent>
                       </AccordionItem>
@@ -1899,6 +1911,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                   />
                 )}
               </div>
+              </div>
             )}
           </div>
         ))}
@@ -1911,15 +1924,43 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
     <div className="flex flex-col h-full min-h-0 bg-white dark:bg-background">
       {isEmpty ? (
         compact ? (
-          /* ─── Compact empty state: simple message + input ─── */
+          /* ─── Compact empty state: welcome bubble + quick actions + input ─── */
           <div className="flex-1 flex flex-col h-full">
-            <div className="flex-1 flex flex-col items-center justify-center px-3">
-              <div className="flex items-center gap-2 mb-4">
-                <AntHead size="sm" hoverAnimate />
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {t('compactGreeting')}
-                </p>
+            <div className="flex-1 overflow-y-auto px-4 pt-4 pb-2 compose-sidebar-scrollbar">
+              {/* AI Welcome message */}
+              <div className="flex gap-2 items-start">
+                <div className="flex-shrink-0 mt-0.5">
+                  <AntHead size={compact ? 'sm' : 'md'} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="bg-gray-100 dark:bg-[#2a2a2a] rounded-tl-none rounded-tr-xl rounded-br-xl rounded-bl-xl p-3">
+                    <p className="text-[13px] text-gray-700 dark:text-gray-300 leading-relaxed mb-3">
+                      {t('compactGreeting')}
+                    </p>
+                    <div className="space-y-1.5">
+                      {[
+                        { icon: PenTool, label: t('quickActions.writePost'), prompt: t('prompts.draftPost') },
+                        { icon: RefreshCw, label: t('quickActions.improveText'), prompt: t('prompts.craftCTA') },
+                        { icon: ImagePlus, label: t('quickActions.generateImage'), prompt: t('prompts.contentIdeas') },
+                        { icon: Globe, label: t('quickActions.translate'), prompt: t('prompts.repurposeContent') },
+                      ].map((action, i) => (
+                        <button
+                          key={i}
+                          onClick={() => sendMessage(action.prompt)}
+                          disabled={isStreaming || isReadOnly}
+                          className="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg border border-gray-200/60 dark:border-gray-600/50 hover:bg-gray-50 dark:hover:bg-[#333] transition-colors text-left disabled:opacity-50"
+                        >
+                          <action.icon className="h-3.5 w-3.5 text-palette-orange flex-shrink-0" />
+                          <span className="text-xs text-gray-600 dark:text-gray-400">{action.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
+            </div>
+            {/* Input pinned at bottom */}
+            <div className="flex-shrink-0 px-3 py-3 border-t border-gray-200 dark:border-palette-cream/10">
               {renderInput('empty')}
             </div>
           </div>
@@ -2005,15 +2046,21 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       ) : (
         /* ─── Conversation view ─── */
         <>
-          {/* Minimal top bar — hidden in controlled mode (page handles it) */}
+          {/* Top bar: message count + new chat */}
           {!isControlled && (
-            <div className={`flex items-center justify-end ${compact ? 'px-3 py-1' : 'px-4 py-2'}`}>
+            <div className={`flex items-center justify-between border-b border-gray-200 dark:border-palette-cream/10 ${compact ? 'px-3 py-1.5' : 'px-4 py-2'}`}>
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className={`${compact ? 'text-[11px]' : 'text-xs'} text-gray-400 dark:text-gray-500`}>
+                  {messages.length} {messages.length === 1 ? t('message') : t('messages')}
+                </span>
+              </div>
               <button
                 onClick={clearChat}
-                className="p-2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
-                title={t('clearChat')}
+                className={`flex items-center gap-1.5 ${compact ? 'px-2 py-1' : 'px-2.5 py-1'} rounded text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors`}
               >
-                <Trash2 className="h-4 w-4" />
+                <RefreshCw className={`${compact ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+                <span className={`${compact ? 'text-[11px]' : 'text-xs'}`}>{t('newChat')}</span>
               </button>
             </div>
           )}

@@ -99,16 +99,16 @@ describe('SubscriptionService', () => {
       expect(plan).toBe('starter');
     });
 
-    it('should map growth monthly price ID to growth plan', () => {
-      const priceId = 'price_1ScObhAwwjzkYRxR4DT2Lmgk'; // Growth monthly from config
+    it('should map pro monthly price ID to pro plan', () => {
+      const priceId = 'price_1ScObhAwwjzkYRxR4DT2Lmgk'; // Pro monthly from config
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('growth');
+      expect(plan).toBe('pro');
     });
 
-    it('should map growth yearly price ID to growth plan', () => {
-      const priceId = 'price_1ScObhAwwjzkYRxRFXGJyJK9'; // Growth yearly from config
+    it('should map pro yearly price ID to pro plan', () => {
+      const priceId = 'price_1ScObhAwwjzkYRxRFXGJyJK9'; // Pro yearly from config
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('growth');
+      expect(plan).toBe('pro');
     });
 
     it('should map business monthly price ID to business plan', () => {
@@ -117,11 +117,6 @@ describe('SubscriptionService', () => {
       expect(plan).toBe('business');
     });
 
-    it('should map agency monthly price ID to agency plan', () => {
-      const priceId = 'price_1ScObhAwwjzkYRxRN1CWV6U0'; // Agency monthly from config
-      const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('agency');
-    });
 
     it('should default to starter for unknown price ID', () => {
       const priceId = 'price_unknown';
@@ -133,26 +128,18 @@ describe('SubscriptionService', () => {
   describe('getSubscriptionLimits', () => {
     it('should return correct limits for starter plan', () => {
       const limits = SubscriptionService.getSubscriptionLimits('starter');
-      expect(limits.maxWorkspaces).toBeGreaterThanOrEqual(0);
       expect(limits.maxAICredits).toBeGreaterThanOrEqual(0);
     });
 
-    it('should return correct limits for growth plan', () => {
-      const limits = SubscriptionService.getSubscriptionLimits('growth');
-      expect(limits.maxWorkspaces).toBeGreaterThanOrEqual(0);
+    it('should return correct limits for pro plan', () => {
+      const limits = SubscriptionService.getSubscriptionLimits('pro');
       expect(limits.maxAICredits).toBeGreaterThanOrEqual(0);
     });
 
     it('should return correct limits for business plan', () => {
       const limits = SubscriptionService.getSubscriptionLimits('business');
-      expect(limits.maxWorkspaces).toBeGreaterThanOrEqual(0);
       expect(limits.maxAICredits).toBeGreaterThanOrEqual(0);
     });
 
-    it('should return correct limits for agency plan', () => {
-      const limits = SubscriptionService.getSubscriptionLimits('agency');
-      expect(limits.maxWorkspaces).toBeGreaterThanOrEqual(0);
-      expect(limits.maxAICredits).toBeGreaterThanOrEqual(0);
-    });
   });
 });

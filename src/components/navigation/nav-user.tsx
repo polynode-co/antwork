@@ -14,6 +14,7 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar"
 import { useAuth } from "@/components/auth/auth-context"
+import { useWorkspace } from "@/contexts/workspace-context"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
@@ -37,6 +38,7 @@ export function NavUser() {
   const t = useTranslations('navigation')
   const { isMobile } = useSidebar()
   const { user: authUser, userProfile, logout } = useAuth()
+  const { currentWorkspace } = useWorkspace()
   const router = useRouter()
   const [logoutLoading, setLogoutLoading] = useState(false)
 
@@ -137,7 +139,7 @@ export function NavUser() {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem 
-                onClick={() => router.push('/usage')}
+                onClick={() => router.push(currentWorkspace ? `/workspace/${currentWorkspace.id}/usage` : '/usage')}
                 className="hover:bg-black/5 dark:hover:!bg-palette-dark-lighter/50 focus:bg-black/5 dark:focus:!bg-palette-dark-lighter/50"
               >
                 <TrendingUp />
@@ -151,7 +153,7 @@ export function NavUser() {
                 {t('billing')}
               </DropdownMenuItem>
               <DropdownMenuItem 
-                onClick={() => router.push('/settings')}
+                onClick={() => router.push(currentWorkspace ? `/workspace/${currentWorkspace.id}/settings` : '/settings')}
                 className="hover:bg-black/5 dark:hover:!bg-palette-dark-lighter/50 focus:bg-black/5 dark:focus:!bg-palette-dark-lighter/50"
               >
                 <Settings />

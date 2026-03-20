@@ -1,9 +1,387 @@
-export default function SettingsPage() {
-  return (
-    <div className="container mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-4 dark:text-gray-100">Settings</h1>
-      <p className="dark:text-gray-400">Settings page coming soon...</p>
-    </div>
-  )
-}
+'use client';
 
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/components/auth/auth-context';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { User, Trash2, AlertTriangle, Download, Bell, Mail, Smartphone, Globe, Info } from 'lucide-react';
+import { toast } from 'sonner';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { CorporateButton } from '@/components/ui/corporate-button';
+import { useRouter, usePathname } from '@/i18n/routing';
+import { useLocale } from 'next-intl';
+import { localeConfig, locales } from '@/i18n/config';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useTranslations } from 'next-intl';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
+
+type SettingsTab = 'account' | 'language' | 'privacy' | 'notifications' | 'delete';
+
+const NAV_ITEMS: { id: SettingsTab; icon: typeof User; labelKey: string; danger?: boolean }[] = [
+  { id: 'account', icon: User, labelKey: 'tabs.account' },
+  { id: 'language', icon: Globe, labelKey: 'tabs.language' },
+  { id: 'privacy', icon: Download, labelKey: 'tabs.privacy' },
+  { id: 'notifications', icon: Bell, labelKey: 'tabs.notifications' },
+  { id: 'delete', icon: Trash2, labelKey: 'tabs.deleteAccount', danger: true },
+];
+
+export default function SettingsPage() {
+  const { user, userProfile, updateUserProfile, logout } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const locale = useLocale();
+  const t = useTranslations('settings');
+  const tAccount = useTranslations('settings.account');
+  const tBasicInfo = useTranslations('settings.account.basicInfo');
+  const tProfessionalInfo = useTranslations('settings.account.professionalInfo');
+  const tPrivacy = useTranslations('settings.privacy');
+  const tNotifications = useTranslations('settings.notifications');
+  const tDeleteAccount = useTranslations('settings.deleteAccount');
+  const [activeTab, setActiveTab] = useState<SettingsTab>('account');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSavingLanguage, setIsSavingLanguage] = useState(false);
+  const [formData, setFormData] = useState({
+    displayName: userProfile?.displayName || user?.displayName || '',
+    firstName: userProfile?.firstName || '',
+    lastName: userProfile?.lastName || '',
+    company: userProfile?.company || '',
+    role: userProfile?.role || '',
+  });
+  const [selectedLocale, setSelectedLocale] = useState<string>(userProfile?.preferredLocale || locale || 'en');
+
+  useEffect(() => {
+    if (userProfile?.preferredLocale) {
+      setSelectedLocale(userProfile.preferredLocale);
+    } else {
+      setSelectedLocale(locale || 'en');
+    }
+  }, [userProfile?.preferredLocale, locale]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      await updateUserProfile(formData);
+      toast.success(tAccount('saveSuccess'));
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      toast.error(tAccount('saveError'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleInputChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleLanguageChange = async (newLocale: string) => {
+    if (!user || newLocale === selectedLocale) return;
+    setIsSavingLanguage(true);
+    try {
+      await updateUserProfile({ preferredLocale: newLocale });
+      router.replace(pathname, { locale: newLocale });
+      toast.success(t('language.saveSuccess'));
+    } catch (error) {
+      console.error('Error updating language preference:', error);
+      toast.error(t('language.saveError'));
+    } finally {
+      setIsSavingLanguage(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!user?.uid) {
+      toast.error(tDeleteAccount('unableToDelete'));
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch('/api/user/delete-account', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ userId: user.uid }),
+      });
+      if (!response.ok) throw new Error('Failed to delete account');
+      toast.success(tDeleteAccount('deleteSuccess'));
+      await logout();
+    } catch (error) {
+      console.error('Error deleting account:', error);
+      toast.error(tDeleteAccount('deleteError'));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const inputClass = "h-10 border-gray-200 dark:border-palette-cream/15 dark:bg-palette-dark dark:text-palette-cream focus:border-gray-400 dark:focus:border-palette-cream/30 placeholder:text-gray-400 dark:placeholder:text-palette-cream/40 rounded-sm";
+
+  return (
+    <div className="flex-1 overflow-auto bg-white dark:bg-palette-dark">
+      <div className="max-w-5xl mx-auto px-6 py-6 md:px-8 md:py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-palette-cream tracking-tight">
+            {t('title')}
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-palette-cream/60 mt-1">
+            {t('subtitle')}
+          </p>
+        </div>
+
+        {/* Settings Body: Sidebar + Content */}
+        <div className="flex border border-gray-200 dark:border-palette-cream/10 rounded-md overflow-hidden min-h-[500px]">
+          {/* Sidebar Nav */}
+          <nav className="w-[200px] flex-shrink-0 border-r border-gray-200 dark:border-palette-cream/10 py-3">
+            {NAV_ITEMS.map((item, index) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              const showDivider = item.danger && index > 0;
+              return (
+                <div key={item.id}>
+                  {showDivider && (
+                    <div className="mx-3 my-1.5 border-t border-gray-200 dark:border-palette-cream/10" />
+                  )}
+                  <button
+                    onClick={() => setActiveTab(item.id)}
+                    className={cn(
+                      "flex items-center gap-2.5 w-full px-4 py-2.5 text-[13px] transition-colors",
+                      isActive && !item.danger && "bg-gray-50 dark:bg-palette-cream/5 text-gray-900 dark:text-palette-cream font-medium",
+                      !isActive && !item.danger && "text-gray-500 dark:text-palette-cream/50 hover:bg-gray-50 dark:hover:bg-palette-cream/5 hover:text-gray-700 dark:hover:text-palette-cream/70",
+                      item.danger && "text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20",
+                      item.danger && isActive && "bg-red-50 dark:bg-red-950/20 font-medium"
+                    )}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {t(item.labelKey)}
+                  </button>
+                </div>
+              );
+            })}
+          </nav>
+
+          {/* Content Area */}
+          <div className="flex-1 p-8">
+            {/* Account Tab */}
+            {activeTab === 'account' && (
+              <form onSubmit={handleSubmit} className="space-y-7">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{tAccount('title')}</h2>
+
+                <div className="grid grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="firstName" className="text-[13px] font-medium text-gray-900 dark:text-palette-cream">{tBasicInfo('firstName')}</Label>
+                    <Input id="firstName" value={formData.firstName} onChange={(e) => handleInputChange('firstName', e.target.value)} placeholder={tBasicInfo('firstNamePlaceholder')} className={inputClass} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="lastName" className="text-[13px] font-medium text-gray-900 dark:text-palette-cream">{tBasicInfo('lastName')}</Label>
+                    <Input id="lastName" value={formData.lastName} onChange={(e) => handleInputChange('lastName', e.target.value)} placeholder={tBasicInfo('lastNamePlaceholder')} className={inputClass} />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="displayName" className="text-[13px] font-medium text-gray-900 dark:text-palette-cream flex items-center gap-1.5">
+                    {tBasicInfo('displayName')}
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild><Info className="h-3.5 w-3.5 text-gray-300 dark:text-palette-cream/30 cursor-help" /></TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs"><p className="text-sm">{tBasicInfo('tooltips.displayName')}</p></TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </Label>
+                  <Input id="displayName" value={formData.displayName} onChange={(e) => handleInputChange('displayName', e.target.value)} placeholder={tBasicInfo('displayNamePlaceholder')} className={inputClass} />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="email" className="text-[13px] font-medium text-gray-900 dark:text-palette-cream">{tBasicInfo('email')}</Label>
+                  <Input id="email" type="email" value={user?.email || ''} disabled className={cn(inputClass, "bg-gray-50 dark:bg-palette-cream/5 text-gray-400 dark:text-palette-cream/40 cursor-not-allowed")} />
+                  <p className="text-xs text-gray-400 dark:text-palette-cream/40">{tBasicInfo('emailCannotChange')}</p>
+                </div>
+
+                <div className="border-t border-gray-200 dark:border-palette-cream/10 pt-7">
+                  <h3 className="text-[15px] font-semibold text-gray-900 dark:text-palette-cream mb-5">{tProfessionalInfo('title')}</h3>
+                  <div className="grid grid-cols-2 gap-5">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="company" className="text-[13px] font-medium text-gray-900 dark:text-palette-cream">{tProfessionalInfo('company')}</Label>
+                      <Input id="company" value={formData.company} onChange={(e) => handleInputChange('company', e.target.value)} placeholder={tProfessionalInfo('companyPlaceholder')} className={inputClass} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="role" className="text-[13px] font-medium text-gray-900 dark:text-palette-cream">{tProfessionalInfo('role')}</Label>
+                      <Input id="role" value={formData.role} onChange={(e) => handleInputChange('role', e.target.value)} placeholder={tProfessionalInfo('rolePlaceholder')} className={inputClass} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <CorporateButton type="submit" disabled={isLoading} loading={isLoading}>
+                    {isLoading ? tAccount('savingChanges') : tAccount('saveChanges')}
+                  </CorporateButton>
+                </div>
+              </form>
+            )}
+
+            {/* Language Tab */}
+            {activeTab === 'language' && (
+              <div className="space-y-7">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{t('language.title')}</h2>
+                <div className="space-y-1.5 max-w-sm">
+                  <Label htmlFor="language" className="text-[13px] font-medium text-gray-900 dark:text-palette-cream">{t('language.label')}</Label>
+                  <Select value={selectedLocale} onValueChange={handleLanguageChange} disabled={isSavingLanguage}>
+                    <SelectTrigger id="language" className={inputClass}>
+                      <SelectValue>
+                        {selectedLocale && localeConfig[selectedLocale as keyof typeof localeConfig] ? (
+                          <span className="flex items-center gap-2">
+                            <span>{localeConfig[selectedLocale as keyof typeof localeConfig].flag}</span>
+                            <span>{localeConfig[selectedLocale as keyof typeof localeConfig].label}</span>
+                          </span>
+                        ) : selectedLocale}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {locales.map((loc) => {
+                        const config = localeConfig[loc as keyof typeof localeConfig];
+                        return (
+                          <SelectItem key={loc} value={loc} className="cursor-pointer">
+                            <span className="flex items-center gap-2">
+                              <span>{config.flag}</span>
+                              <span>{config.label}</span>
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-400 dark:text-palette-cream/40">{t('language.help')}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Privacy & Data Tab */}
+            {activeTab === 'privacy' && (
+              <div className="space-y-7">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{tPrivacy('title')}</h2>
+                <p className="text-sm text-gray-500 dark:text-palette-cream/60 leading-relaxed">{tPrivacy('exportDescription')}</p>
+                <div className="bg-gray-50 dark:bg-palette-cream/5 border-l-2 border-gray-300 dark:border-palette-cream/20 rounded-r-sm p-4">
+                  <h4 className="font-medium text-sm text-gray-900 dark:text-palette-cream mb-2">{tPrivacy('exportTitle')}</h4>
+                  <ul className="text-sm text-gray-500 dark:text-palette-cream/60 space-y-1.5">
+                    {['profile', 'workspaces', 'posts', 'socialMedia', 'billing'].map((item) => (
+                      <li key={item} className="flex items-center gap-2">
+                        <span className="w-1 h-1 rounded-full bg-gray-400 dark:bg-palette-cream/40" />
+                        {tPrivacy(`exportItems.${item}`)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <Button variant="outline" className="border-gray-200 dark:border-palette-cream/15 dark:text-palette-cream text-sm h-9 px-5 rounded-sm">
+                  <Download className="w-4 h-4 mr-2" />
+                  {tPrivacy('requestExport')}
+                </Button>
+              </div>
+            )}
+
+            {/* Notifications Tab */}
+            {activeTab === 'notifications' && (
+              <div className="space-y-7">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{tNotifications('title')}</h2>
+
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-gray-500 dark:text-palette-cream/50" />
+                    <h3 className="text-[15px] font-medium text-gray-900 dark:text-palette-cream">{tNotifications('email.title')}</h3>
+                  </div>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/60">{tNotifications('email.comingSoon')}</p>
+                  <ul className="text-sm text-gray-500 dark:text-palette-cream/60 space-y-1.5 ml-1">
+                    {['publishing', 'performance', 'security', 'updates'].map((item) => (
+                      <li key={item} className="flex items-center gap-2">
+                        <span className="w-1 h-1 rounded-full bg-gray-400 dark:bg-palette-cream/40" />
+                        {tNotifications(`email.items.${item}`)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="border-t border-gray-200 dark:border-palette-cream/10 pt-6 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Smartphone className="w-4 h-4 text-gray-500 dark:text-palette-cream/50" />
+                    <h3 className="text-[15px] font-medium text-gray-900 dark:text-palette-cream">{tNotifications('push.title')}</h3>
+                  </div>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/60">{tNotifications('push.comingSoon')}</p>
+                  <ul className="text-sm text-gray-500 dark:text-palette-cream/60 space-y-1.5 ml-1">
+                    {['publishing', 'milestones', 'maintenance', 'features'].map((item) => (
+                      <li key={item} className="flex items-center gap-2">
+                        <span className="w-1 h-1 rounded-full bg-gray-400 dark:bg-palette-cream/40" />
+                        {tNotifications(`push.items.${item}`)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {/* Delete Account Tab */}
+            {activeTab === 'delete' && (
+              <div className="space-y-7">
+                <h2 className="text-lg font-semibold text-red-600 dark:text-red-400">{tDeleteAccount('title')}</h2>
+
+                <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-950/20 border-l-2 border-red-500 dark:border-red-600 rounded-r-sm">
+                  <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-medium text-red-900 dark:text-red-300">{tDeleteAccount('warning')}</p>
+                    <p className="text-sm text-red-800/80 dark:text-red-400/80 leading-relaxed">{tDeleteAccount('warningDescription')}</p>
+                  </div>
+                </div>
+
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" className="bg-red-600 dark:bg-red-700 text-white text-sm h-9 px-5 rounded-sm" disabled={isDeleting}>
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      {isDeleting ? tDeleteAccount('deleting') : tDeleteAccount('delete')}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="bg-white dark:bg-palette-dark border-gray-200 dark:border-palette-cream/10 max-w-lg">
+                    <AlertDialogHeader className="space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-md bg-red-100 dark:bg-red-900/30">
+                          <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
+                        </div>
+                        <AlertDialogTitle className="text-xl text-red-600 dark:text-red-400">{tDeleteAccount('confirmTitle')}</AlertDialogTitle>
+                      </div>
+                      <AlertDialogDescription className="space-y-4 text-left">
+                        <p className="text-sm text-gray-700 dark:text-palette-cream/80">{tDeleteAccount('confirmQuestion')}</p>
+                        <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30 rounded-sm p-4">
+                          <p className="font-medium text-sm text-red-900 dark:text-red-300 mb-2">{tDeleteAccount('confirmDescription')}</p>
+                          <ul className="space-y-1.5 text-sm text-red-800 dark:text-red-400/80">
+                            {['account', 'workspaces', 'subscription', 'settings'].map((item) => (
+                              <li key={item} className="flex items-center gap-2">
+                                <span className="w-1 h-1 rounded-full bg-red-500" />
+                                {tDeleteAccount(`confirmItems.${item}`)}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <p className="font-medium text-sm text-red-600 dark:text-red-400 text-center py-2 bg-red-50 dark:bg-red-950/20 rounded-sm border border-red-200 dark:border-red-900/30">
+                          {tDeleteAccount('cannotUndone')}
+                        </p>
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="gap-3 mt-4">
+                      <AlertDialogCancel className="text-sm h-9 px-5 rounded-sm">{tDeleteAccount('cancel')}</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleDeleteAccount} className="bg-red-600 dark:bg-red-700 text-white text-sm h-9 px-5 rounded-sm" disabled={isDeleting}>
+                        {isDeleting ? tDeleteAccount('deletingConfirm') : tDeleteAccount('deleteConfirm')}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

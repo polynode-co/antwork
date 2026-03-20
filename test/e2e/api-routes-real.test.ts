@@ -158,7 +158,7 @@ describeE2E('API Routes Real E2E Tests', () => {
       console.log(`✅ Blocked duplicate subscription`);
     }, 15000);
 
-    it('should allow upgrade from starter to growth', async () => {
+    it('should allow upgrade from starter to pro', async () => {
       await createTestUser(testUserId);
 
       // Create customer with starter subscription
@@ -181,7 +181,7 @@ describeE2E('API Routes Real E2E Tests', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          priceId: STRIPE_PRICE_IDS.growth.monthly,
+          priceId: STRIPE_PRICE_IDS.pro.monthly,
           customerId: testUserId,
           userEmail: `${testUserId}@example.com`,
         }),
@@ -191,7 +191,7 @@ describeE2E('API Routes Real E2E Tests', () => {
       const data = await response.json();
       expect(data.sessionId).toBeDefined();
 
-      console.log(`✅ Allowed upgrade to growth plan`);
+      console.log(`✅ Allowed upgrade to pro plan`);
     }, 15000);
   });
 

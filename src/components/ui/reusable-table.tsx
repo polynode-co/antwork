@@ -41,6 +41,7 @@ export interface ReusableTableProps<T extends TableRowData> {
   rowClassName?: (row: T, index: number) => string
   headers?: TableHeaderColumn[]
   customHeaders?: React.ReactNode
+  footer?: React.ReactNode
 }
 
 export function ReusableTable<T extends TableRowData>({
@@ -59,14 +60,15 @@ export function ReusableTable<T extends TableRowData>({
   rowClassName,
   headers,
   customHeaders,
+  footer,
 }: ReusableTableProps<T>) {
   const allSelected = data.length > 0 && selectedItems.size === data.length
 
   if (isLoading) {
     return (
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm">
+      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm">
         {(title || showCheckboxes) && (
-          <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+          <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
             <div className="flex items-center justify-between">
               {title && (
                 <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">
@@ -104,9 +106,9 @@ export function ReusableTable<T extends TableRowData>({
 
   if (data.length === 0 && emptyState) {
     return (
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm">
+      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm">
         {(title || showCheckboxes) && (
-          <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+          <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
             <div className="flex items-center justify-between">
               {title && (
                 <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">
@@ -139,9 +141,9 @@ export function ReusableTable<T extends TableRowData>({
   }
 
   return (
-    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm">
+    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm">
       {(title || showCheckboxes) && (
-        <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+        <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
           <div className="flex items-center justify-between">
             {title && (
               <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">
@@ -169,7 +171,7 @@ export function ReusableTable<T extends TableRowData>({
         {customHeaders ? (
           customHeaders
         ) : headers && headers.length > 0 ? (
-          <div className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+          <div className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
             <div className="px-5 py-3 flex items-center gap-4">
               {headers.map((header, index) => (
                 <div
@@ -236,6 +238,7 @@ export function ReusableTable<T extends TableRowData>({
           })}
         </div>
       </CardContent>
+      {footer}
     </Card>
   )
 }

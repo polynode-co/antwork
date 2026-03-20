@@ -46,6 +46,8 @@ interface AICreditUsageTableProps {
   // End trial props
   isEndingTrial?: boolean
   onEndTrialEarly?: () => void
+  // Footer slot (rendered inside the table card)
+  footer?: React.ReactNode
 }
 
 const formatDate = (date: Date, locale: string) => {
@@ -103,6 +105,7 @@ export function AICreditUsageTable({
   onPayAsYouGoChange,
   isEndingTrial = false,
   onEndTrialEarly,
+  footer,
 }: AICreditUsageTableProps) {
   const t = useTranslations('usage.aiCreditHistory')
   const tCredits = useTranslations('usage.aiCredits')
@@ -203,7 +206,7 @@ export function AICreditUsageTable({
   }
 
   const rowClassName = (record: AICreditUsageRecord, index: number) => {
-    return `group relative py-5 transition-all duration-200 bg-white dark:bg-palette-dark-lighter hover:bg-gray-50 dark:hover:bg-palette-dark border-l-4 border-transparent ${
+    return `group relative py-5 transition-all duration-200 bg-white dark:bg-palette-dark hover:bg-gray-50 dark:hover:bg-palette-dark border-l-4 border-transparent ${
       index === 0 ? 'rounded-t-lg' : ''
     } ${index === records.length - 1 ? 'rounded-b-lg' : ''}`
   }
@@ -314,7 +317,7 @@ export function AICreditUsageTable({
                           <TooltipTrigger asChild>
                             <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/40 cursor-help" />
                           </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10 shadow-xl">
+                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10 shadow-xl">
                             <p className="text-sm text-gray-600 dark:text-palette-cream/80">
                               {isTrialing ? tPayAsYouGo('trialTooltip') : tPayAsYouGo('tooltip')}
                             </p>
@@ -414,7 +417,7 @@ export function AICreditUsageTable({
   // Custom headers with filter dropdowns
   const renderHeaders = () => {
     return (
-      <div className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+      <div className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
         {renderCreditsSummary()}
         <div className="px-5 py-3 flex items-center gap-4">
           {/* Date & Time */}
@@ -443,7 +446,7 @@ export function AICreditUsageTable({
                   <DropdownMenuContent 
                     align="end" 
                     className={cn(
-                      "bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
+                      "bg-white dark:bg-palette-dark border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
                       "shadow-lg shadow-palette-navy/5"
                     )}
                   >
@@ -513,7 +516,7 @@ export function AICreditUsageTable({
                   <DropdownMenuContent
                     align="end"
                     className={cn(
-                      "bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
+                      "bg-white dark:bg-palette-dark border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
                       "shadow-lg shadow-palette-navy/5"
                     )}
                   >
@@ -604,6 +607,7 @@ export function AICreditUsageTable({
         message: t('noRecords') || 'No AI credit usage recorded yet',
       }}
       customHeaders={renderHeaders()}
+      footer={footer}
     />
   )
 }

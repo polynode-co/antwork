@@ -61,8 +61,8 @@ export function AICreditsInfo() {
               Add credits anytime
             </p>
             <div className="text-sm text-palette-cream/60">
-              +1,000 for €15<br />
-              +5,000 for €59
+              +1,000 for $15<br />
+              +5,000 for $59
             </div>
           </div>
         </div>

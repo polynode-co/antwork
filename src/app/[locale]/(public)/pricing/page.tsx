@@ -20,7 +20,7 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
 );
 
-const planOrder: ('starter' | 'growth' | 'business' | 'agency')[] = ['starter', 'growth', 'business', 'agency'];
+const planOrder: ('starter' | 'pro' | 'business')[] = ['starter', 'pro', 'business'];
 
 export default function PricingPage() {
   const router = useRouter();
@@ -29,9 +29,8 @@ export default function PricingPage() {
   const currentPlan = user ? getCurrentPlan() : null;
   const t = useTranslations('landing.pricing');
   const tStarter = useTranslations('landing.pricing.plans.starter');
-  const tGrowth = useTranslations('landing.pricing.plans.growth');
+  const tPro = useTranslations('landing.pricing.plans.pro');
   const tBusiness = useTranslations('landing.pricing.plans.business');
-  const tAgency = useTranslations('landing.pricing.plans.agency');
   // Only show current plan when subscription is actually active or trialing
   // Canceled/expired users should be able to re-subscribe to any plan including their previous one
   const isSubscriptionActive = subscription?.subscriptionStatus === 'active' || subscription?.subscriptionStatus === 'trialing';
@@ -66,8 +65,8 @@ export default function PricingPage() {
 
   const tTooltips = useTranslations('landing.pricing.planCard.featureTooltips');
 
-  const getTranslatedPlanData = (planId: 'starter' | 'growth' | 'business' | 'agency') => {
-    const tPlan = planId === 'starter' ? tStarter : planId === 'growth' ? tGrowth : planId === 'business' ? tBusiness : tAgency;
+  const getTranslatedPlanData = (planId: 'starter' | 'pro' | 'business') => {
+    const tPlan = planId === 'starter' ? tStarter : planId === 'pro' ? tPro : tBusiness;
     const featuresRaw = tPlan.raw('features') as Record<string, string>;
     const features = Object.entries(featuresRaw).map(([key, label]) => ({
       label,
@@ -82,7 +81,7 @@ export default function PricingPage() {
     };
   };
 
-  const getPlanStatus = (planId: 'starter' | 'growth' | 'business' | 'agency') => {
+  const getPlanStatus = (planId: 'starter' | 'pro' | 'business') => {
     // Don't show status while loading
     if (loading) return 'choose';
     // If user has a plan set (even without active subscription), show it as current
@@ -94,7 +93,7 @@ export default function PricingPage() {
     return planIndex > currentIndex ? 'upgrade' : 'downgrade';
   };
 
-  const getButtonForPlan = (planId: 'starter' | 'growth' | 'business' | 'agency') => {
+  const getButtonForPlan = (planId: 'starter' | 'pro' | 'business') => {
     const status = getPlanStatus(planId);
     const planData = getTranslatedPlanData(planId);
     
@@ -131,11 +130,9 @@ export default function PricingPage() {
             <Button
               onClick={() => handleOpenCustomerPortal(planId)}
               disabled={isLoading}
-              className={`w-full ${planData.isPopular 
+              className={`w-full ${planData.isPopular
                 ? "bg-palette-dark text-[#f3e7d0] hover:bg-palette-dark/90 font-semibold"
-                : planId === 'business'
-                  ? "bg-white text-palette-orange hover:bg-white/90 font-semibold"
-                  : "bg-palette-orange text-white hover:bg-palette-orange/90"}`}
+                : "bg-palette-orange text-white hover:bg-palette-orange/90"}`}
             >
               {isLoading ? (
                 <>
@@ -171,7 +168,7 @@ export default function PricingPage() {
               className={planData.isPopular 
                 ? "w-full bg-palette-dark text-[#f3e7d0] hover:bg-palette-dark/90 font-semibold"
                 : "w-full bg-palette-orange text-white hover:bg-palette-orange/90"}
-              isBusiness={planId === 'business'}
+              isBusiness={planData.isPopular}
               onError={(error) => toast.error(error)}
             >
               {t('buttons.choosePlan')}
@@ -196,11 +193,9 @@ export default function PricingPage() {
             <Button
               onClick={() => handleOpenCustomerPortal(planId)}
               disabled={isLoading}
-              className={`w-full ${planData.isPopular 
+              className={`w-full ${planData.isPopular
                 ? "bg-palette-dark text-[#f3e7d0] hover:bg-palette-dark/90 font-semibold"
-                : planId === 'business'
-                  ? "bg-white text-palette-orange hover:bg-white/90 font-semibold"
-                  : "bg-palette-orange text-white hover:bg-palette-orange/90"}`}
+                : "bg-palette-orange text-white hover:bg-palette-orange/90"}`}
             >
               {isLoading ? (
                 <>
@@ -271,11 +266,10 @@ export default function PricingPage() {
             </div>
 
             {/* Pricing Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-20 ">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto mb-20 ">
               {getButtonForPlan('starter')}
-              {getButtonForPlan('growth')}
+              {getButtonForPlan('pro')}
               {getButtonForPlan('business')}
-              {getButtonForPlan('agency')}
             </div>
 
             {/* Plan Comparison Table */}

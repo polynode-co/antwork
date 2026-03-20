@@ -387,7 +387,7 @@ export default function WorkspaceAnalytics() {
                 {/* Engagement Scorecards */}
                 <div data-tour="quick-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
                   {/* Total Engagement */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 h-full">
+                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-2">
                         <div className="p-2 bg-pink-100 dark:bg-pink-900/30 rounded-lg">
@@ -416,7 +416,7 @@ export default function WorkspaceAnalytics() {
                   </Card>
 
                   {/* Total Impressions */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 h-full">
+                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-2">
                         <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
@@ -436,7 +436,7 @@ export default function WorkspaceAnalytics() {
                   </Card>
 
                   {/* Engagement Rate */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 h-full">
+                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-2">
                         <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
@@ -458,7 +458,7 @@ export default function WorkspaceAnalytics() {
                   </Card>
 
                   {/* Avg Engagement per Post */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 h-full">
+                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-2">
                         <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
@@ -509,7 +509,7 @@ export default function WorkspaceAnalytics() {
                   const hasBookmarks = totals.some(m => (m.bookmarks ?? 0) > 0)
                   const hasReach = totals.some(m => (m.reach ?? 0) > 0)
                   return (
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
                     <CardHeader>
                       <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPlatformBreakdown('title')}</CardTitle>
                       <CardDescription>{tPlatformBreakdown('description')}</CardDescription>
@@ -606,7 +606,7 @@ export default function WorkspaceAnalytics() {
                   </Card>
                   )
                 })() : (
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
                     <CardHeader>
                       <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPlatformBreakdown('title')}</CardTitle>
                       <CardDescription>{tPlatformBreakdown('description')}</CardDescription>
@@ -622,7 +622,7 @@ export default function WorkspaceAnalytics() {
 
               {/* Activity Overview (3-col) */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-6">
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300">
+                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <div className="flex items-center gap-2">
                       <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPublicationStatus('title')}</CardTitle>
@@ -685,7 +685,7 @@ export default function WorkspaceAnalytics() {
                   dateRange={dateRangeDates}
                 />
 
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300">
+                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tRecentActivity('title')}</CardTitle>
                     <CardDescription>{tRecentActivity('description')}</CardDescription>

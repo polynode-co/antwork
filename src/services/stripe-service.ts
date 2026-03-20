@@ -71,12 +71,11 @@ export const PRICING_TIERS: PricingTier[] = [
     name: 'Starter',
     price: {
       monthly: 19,
-      yearly: 182.40, // €19/month × 12 months × 0.8 (20% discount) = €182.40
+      yearly: 182.40, // $19/month × 12 months × 0.8 (20% discount) = $182.40
     },
     features: [
       '5 social accounts',
-      '1 workspace',
-      '50 scheduled posts',
+      '100 scheduled posts',
       'AI assistant',
     ],
     stripePriceId: {
@@ -85,22 +84,21 @@ export const PRICING_TIERS: PricingTier[] = [
     },
   },
   {
-    id: 'growth',
-    name: 'Growth',
+    id: 'pro',
+    name: 'Pro',
     price: {
       monthly: 39,
-      yearly: 374.40, // €39/month × 12 months × 0.8 (20% discount) = €374.40
+      yearly: 374.40, // $39/month × 12 months × 0.8 (20% discount) = $374.40
     },
     features: [
       '20 social accounts',
-      '5 workspaces',
-      '500 scheduled posts',
+      'Unlimited scheduled posts',
       'Content plan generation',
       'Brand DNA',
     ],
     stripePriceId: {
-      monthly: STRIPE_PRICE_IDS.growth.monthly,
-      yearly: STRIPE_PRICE_IDS.growth.yearly,
+      monthly: STRIPE_PRICE_IDS.pro.monthly,
+      yearly: STRIPE_PRICE_IDS.pro.yearly,
     },
   },
   {
@@ -108,37 +106,17 @@ export const PRICING_TIERS: PricingTier[] = [
     name: 'Business',
     price: {
       monthly: 79,
-      yearly: 758.40, // €79/month × 12 months × 0.8 (20% discount) = €758.40
+      yearly: 758.40, // $79/month × 12 months × 0.8 (20% discount) = $758.40
     },
     features: [
       '75 social accounts',
-      '15 workspaces',
-      '5,000 scheduled posts',
+      'Unlimited scheduled posts',
       'Team collaboration',
       'Priority support',
     ],
     stripePriceId: {
       monthly: STRIPE_PRICE_IDS.business.monthly,
       yearly: STRIPE_PRICE_IDS.business.yearly,
-    },
-  },
-  {
-    id: 'agency',
-    name: 'Agency',
-    price: {
-      monthly: 199,
-      yearly: 1910.40, // €199/month × 12 months × 0.8 (20% discount) = €1910.40
-    },
-    features: [
-      '250 social accounts',
-      '50 workspaces',
-      'Unlimited scheduled posts',
-      'White label',
-      'Client approvals',
-    ],
-    stripePriceId: {
-      monthly: STRIPE_PRICE_IDS.agency.monthly,
-      yearly: STRIPE_PRICE_IDS.agency.yearly,
     },
   },
 ]; 

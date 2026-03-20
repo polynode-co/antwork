@@ -28,8 +28,6 @@ interface ComposePostsSidebarProps {
 
 function StatusGroup({
   label,
-  icon: Icon,
-  iconClassName,
   posts,
   selectedPostId,
   onPostSelect,
@@ -41,8 +39,8 @@ function StatusGroup({
   selectedPostPlatforms,
 }: {
   label: string
-  icon: React.ElementType
-  iconClassName: string
+  icon?: React.ElementType
+  iconClassName?: string
   posts: ScheduledPost[]
   selectedPostId: string | null
   onPostSelect: (postId: string) => void
@@ -68,49 +66,40 @@ function StatusGroup({
     <div>
       <button
         onClick={() => setOpen(prev => !prev)}
-        className="flex items-center gap-2 w-full px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50 hover:text-sidebar-foreground/70 transition-colors"
+        className="flex items-center gap-2 w-full px-4 py-1.5 text-[11px] font-medium uppercase tracking-wider text-gray-400 dark:text-palette-cream/40 hover:text-gray-600 dark:hover:text-palette-cream/60 transition-colors"
       >
         {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-        <Icon className={`h-3.5 w-3.5 ${iconClassName}`} />
         <span>{label}</span>
-        <span className="ml-auto text-[10px] font-medium tabular-nums bg-black/5 dark:bg-white/5 rounded-full px-1.5 py-0.5">
-          {posts.length}
-        </span>
+        <span className="ml-auto text-[10px] tabular-nums">{posts.length}</span>
       </button>
       {open && (
-        <div className="mt-1 space-y-0.5 pl-1">
+        <div className="space-y-px px-1">
           {posts.map(post => {
             const isSelected = selectedPostId === post.id
             const displayText = post.postFocus || post.content?.text || 'No content'
-            const truncated = displayText.length > 72 ? displayText.slice(0, 72) + '...' : displayText
+            const truncated = displayText.length > 40 ? displayText.slice(0, 40) + '...' : displayText
 
             return (
               <div
                 key={post.id}
                 onClick={() => onPostSelect(post.id)}
-                className={`group flex items-start gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer transition-all duration-150 ${isSelected
-                  ? 'bg-palette-navy/10 dark:bg-palette-orange/10'
-                  : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.04]'
+                className={`group flex items-center gap-2 px-3 py-2 cursor-pointer transition-all ${isSelected
+                  ? 'bg-gray-50 dark:bg-palette-cream/5'
+                  : 'hover:bg-gray-50 dark:hover:bg-palette-cream/5'
                   }`}
               >
-                {/* Selection indicator */}
                 <div
-                  className={`mt-1 w-1 h-4 rounded-full flex-shrink-0 transition-all duration-150 ${isSelected
-                    ? 'bg-palette-navy dark:bg-palette-orange'
-                    : 'bg-transparent group-hover:bg-black/10 dark:group-hover:bg-white/10'
+                  className={`w-[3px] h-5 rounded-full flex-shrink-0 transition-all ${isSelected
+                    ? 'bg-palette-orange'
+                    : 'bg-transparent'
                     }`}
                 />
                 <div className="flex-1 min-w-0">
-                  <p
-                    className={`text-xs leading-relaxed transition-colors ${isSelected
-                      ? 'text-sidebar-foreground font-medium'
-                      : 'text-sidebar-foreground/75 group-hover:text-sidebar-foreground'
-                      }`}
-                  >
+                  <p className={`text-[13px] truncate ${isSelected ? 'text-gray-900 dark:text-palette-cream font-medium' : 'text-gray-500 dark:text-palette-cream/60'}`}>
                     {truncated}
                   </p>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-[10px] text-sidebar-foreground/40">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-gray-400 dark:text-palette-cream/30">
                       {formatDate(post.scheduledFor)}
                     </span>
                     {(() => {
@@ -232,7 +221,7 @@ export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onNew
   )
 
   return (
-    <div className="hidden md:flex fixed top-[3.5rem] left-0 z-30 w-[20rem] h-[calc(100vh-3.5rem)] bg-sidebar border-r border-gray-200 dark:border-palette-cream/10 text-sidebar-foreground flex-col overflow-hidden">
+    <div className="hidden md:flex fixed top-[3.5rem] left-0 z-30 w-[13rem] h-[calc(100vh-3.5rem)] bg-white dark:bg-palette-dark border-r border-gray-200 dark:border-palette-cream/10 text-gray-900 dark:text-palette-cream flex-col overflow-hidden">
       {/* Rail toggle on right edge */}
       {onClose && (
         <button
@@ -242,20 +231,18 @@ export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onNew
         />
       )}
 
-      <div className="relative z-10 flex flex-col h-full min-h-0 pl-5 pt-5 pb-5 pr-1">
+      <div className="relative z-10 flex flex-col h-full min-h-0 px-0 pt-4 pb-4">
         {/* Header */}
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-sidebar-foreground">{t('title')}</h2>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-sidebar-foreground/40 tabular-nums">{posts.length + (selectedPostId ? 0 : 1)}</span>
-          </div>
+        <div className="mb-3 px-4 flex items-center justify-between">
+          <h2 className="text-[13px] font-semibold text-gray-900 dark:text-palette-cream">{t('title')}</h2>
+          <span className="text-[11px] text-gray-400 dark:text-palette-cream/40 tabular-nums">{posts.length + (selectedPostId ? 0 : 1)}</span>
         </div>
 
         {/* New Post button */}
         {onNewPost && (
           <button
             onClick={onNewPost}
-            className="mb-3 flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm font-medium bg-palette-navy dark:bg-palette-orange text-white hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90 transition-colors"
+            className="mb-3 mx-3 flex items-center justify-center gap-1.5 w-[calc(100%-1.5rem)] px-3 py-2 text-[13px] font-medium bg-palette-orange text-white hover:bg-palette-orange/90 transition-colors"
           >
             <Plus className="h-4 w-4" />
             {t('newPost')}
@@ -263,31 +250,21 @@ export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onNew
         )}
 
         {/* Posts grouped by status */}
-        <div className="flex-1 overflow-y-auto min-h-0 space-y-4 compose-sidebar-scrollbar">
+        <div className="flex-1 overflow-y-auto min-h-0 space-y-2 compose-sidebar-scrollbar">
           {/* Current unsaved post entry — always visible when editing a new post */}
           {!selectedPostId && (
-            <div>
-              <button
-                className="flex items-center gap-2 w-full px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50"
-              >
-                <ChevronDown className="h-3 w-3" />
-                <FileEdit className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400" />
-                <span>{t('currentPost')}</span>
-              </button>
-              <div className="mt-1 space-y-0.5 pl-1">
-                <div
-                  className="group flex items-start gap-2.5 rounded-lg px-2.5 py-2 transition-all duration-150 bg-palette-navy/10 dark:bg-palette-orange/10"
-                >
-                  <div className="mt-1 w-1 h-4 rounded-full flex-shrink-0 bg-palette-navy dark:bg-palette-orange" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs leading-relaxed text-sidebar-foreground font-medium">
-                      {currentPostContent && currentPostContent.length > 0
-                        ? currentPostContent.length > 72
-                          ? currentPostContent.slice(0, 72) + '...'
-                          : currentPostContent
-                        : t('newPost')}
-                    </p>
-                  </div>
+            <div className="px-1">
+              <div className="flex items-center gap-2 px-3 py-2.5 bg-gray-50 dark:bg-palette-cream/5 transition-all">
+                <div className="w-[3px] h-5 rounded-full flex-shrink-0 bg-palette-orange" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13px] font-medium text-gray-900 dark:text-palette-cream truncate">
+                    {currentPostContent && currentPostContent.length > 0
+                      ? currentPostContent.length > 40
+                        ? currentPostContent.slice(0, 40) + '...'
+                        : currentPostContent
+                      : t('newPost')}
+                  </p>
+                  <p className="text-[11px] text-gray-400 dark:text-palette-cream/40">{t('currentPost')}</p>
                 </div>
               </div>
             </div>
@@ -323,16 +300,10 @@ export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onNew
         </div>
 
         {/* Footer summary */}
-        <div className="mt-auto pt-3 border-t border-gray-200/60 dark:border-sidebar-border/60 flex-shrink-0">
-          <div className="flex items-center gap-4 text-[11px] text-sidebar-foreground/45">
-            <span className="flex items-center gap-1">
-              <FileEdit className="h-3 w-3 text-blue-500/60" />
-              {drafts.length} {t('drafts').toLowerCase()}
-            </span>
-            <span className="flex items-center gap-1">
-              <Clock className="h-3 w-3 text-amber-500/60" />
-              {scheduled.length} {t('scheduled').toLowerCase()}
-            </span>
+        <div className="mt-auto pt-2 border-t border-gray-200 dark:border-palette-cream/10 flex-shrink-0 px-4">
+          <div className="flex items-center gap-3 text-[11px] text-gray-400 dark:text-palette-cream/40">
+            <span>{drafts.length} {t('drafts').toLowerCase()}</span>
+            <span>{scheduled.length} {t('scheduled').toLowerCase()}</span>
           </div>
         </div>
       </div>

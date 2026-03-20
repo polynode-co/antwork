@@ -600,9 +600,9 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
         const billingReason = (invoice as unknown as { billing_reason?: string }).billing_reason;
         console.log(`[Webhook] Invoice billing_reason: ${billingReason}`);
 
-        if (billingReason === 'subscription_cycle') {
-          // This is a renewal payment - reset AI credits for the new billing cycle
-          console.log(`🔄 [Webhook] New billing cycle payment for user ${userId}, resetting AI credits`);
+        if (billingReason === 'subscription_cycle' || billingReason === 'subscription_create') {
+          // Reset AI credits on new billing cycle OR new subscription (e.g. trial → paid)
+          console.log(`🔄 [Webhook] ${billingReason === 'subscription_create' ? 'New subscription' : 'New billing cycle'} payment for user ${userId}, resetting AI credits`);
           await SubscriptionService.resetAICredits(userId);
           console.log(`✅ [Webhook] AI credits reset for user ${userId}`);
         }

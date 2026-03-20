@@ -44,7 +44,7 @@ jest.mock('@/services/subscription-service', () => ({
     mapStripePriceToPlan: jest.fn((priceId: string) => {
       const priceMap: Record<string, string> = {
         'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter',
-        'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'growth',
+        'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',
       };
       return priceMap[priceId] || 'starter';
     }),
@@ -65,7 +65,7 @@ jest.mock('@/lib/stripe-price-ids', () => ({
   getPlanFromPriceId: jest.fn((priceId: string) => {
     const priceMap: Record<string, string> = {
       'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter',
-      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'growth',
+      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',
     };
     return priceMap[priceId] || null;
   }),
@@ -87,7 +87,7 @@ describe('Workspace Limits Updates', () => {
     jest.clearAllMocks();
   });
 
-  it('should update limits when upgrading from starter to growth', async () => {
+  it('should update limits when upgrading from starter to pro', async () => {
     const { SubscriptionService } = require('@/services/subscription-service');
     const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
@@ -103,7 +103,7 @@ describe('Workspace Limits Updates', () => {
       subscriptionStatus: 'active',
     });
 
-    // Updated subscription: Growth
+    // Updated subscription: Pro
     const subscription = createMockSubscription({
       id: 'sub_test_123',
       customer: 'cus_test_123',
@@ -115,7 +115,7 @@ describe('Workspace Limits Updates', () => {
             id: 'si_test_123',
             object: 'subscription_item',
             price: {
-              id: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Growth monthly
+              id: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Pro monthly
             },
           } as Stripe.SubscriptionItem,
         ],
@@ -140,15 +140,15 @@ describe('Workspace Limits Updates', () => {
 
     await POST(request);
 
-    // Verify limits updated for Growth plan
+    // Verify limits updated for Pro plan
     expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
       'test_user_123',
-      'growth',
+      'pro',
       false // Not trialing
     );
   });
 
-  it('should update limits when downgrading from growth to starter', async () => {
+  it('should update limits when downgrading from pro to starter', async () => {
     const { SubscriptionService } = require('@/services/subscription-service');
     const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
@@ -157,10 +157,10 @@ describe('Workspace Limits Updates', () => {
       metadata: { firebase_uid: 'test_user_123' },
     });
 
-    // Previous subscription: Growth
+    // Previous subscription: Pro
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
-      plan: 'growth',
+      plan: 'pro',
       subscriptionStatus: 'active',
     });
 

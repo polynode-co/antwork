@@ -1786,7 +1786,7 @@ export default function ComposePage() {
       <div className="flex-1 min-w-0 overflow-hidden relative">
         <div className={`w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-4 sm:pl-6 md:pl-8 overflow-hidden transition-all duration-200 ${
           showPostsSidebar
-            ? 'md:pl-[21.5rem]'
+            ? 'md:pl-[15rem]'
             : isSidebarCollapsed
               ? 'ml-4 xl:ml-6 2xl:ml-8'
               : 'ml-8 xl:ml-12 2xl:ml-16'

@@ -5,10 +5,9 @@
 
 import { PLAN_LIMITS, type PlanType } from './plan-limits';
 
-export type SubscriptionPlan = 'starter' | 'growth' | 'business' | 'agency';
+export type SubscriptionPlan = 'starter' | 'pro' | 'business';
 
 export interface SubscriptionLimits {
-  maxWorkspaces: number;
   maxSocialAccounts: number;
   maxScheduledPosts: number | null; // null means unlimited
   maxAICredits: number;
@@ -39,7 +38,7 @@ const PLAN_FEATURES: Record<PlanType, {
     hasCustomIntegrations: false,
     hasAIContentPlan: false,
   },
-  growth: {
+  pro: {
     maxWorkspaceMembers: 5,
     hasAdvancedAnalytics: true,
     hasPrioritySupport: true,
@@ -55,14 +54,6 @@ const PLAN_FEATURES: Record<PlanType, {
     hasCustomIntegrations: true,
     hasAIContentPlan: true,
   },
-  agency: {
-    maxWorkspaceMembers: 30,
-    hasAdvancedAnalytics: true,
-    hasPrioritySupport: true,
-    hasWhiteLabelReports: true,
-    hasCustomIntegrations: true,
-    hasAIContentPlan: true,
-  },
 };
 
 /**
@@ -75,7 +66,6 @@ export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimit
   const features = PLAN_FEATURES[plan];
   
   return {
-    maxWorkspaces: limits.workspaces,
     maxSocialAccounts: limits.socialAccounts,
     maxScheduledPosts: limits.scheduledPosts,
     maxAICredits: limits.aiCredits,

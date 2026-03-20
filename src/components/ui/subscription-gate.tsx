@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl';
 
 interface SubscriptionGateProps {
   children: React.ReactNode;
-  feature: 'maxWorkspaces' | 'hasAdvancedAnalytics' | 'hasPrioritySupport' | 'hasWhiteLabelReports' | 'hasCustomIntegrations';
+  feature: 'hasAdvancedAnalytics' | 'hasPrioritySupport' | 'hasWhiteLabelReports' | 'hasCustomIntegrations';
   fallback?: React.ReactNode;
   showUpgradePrompt?: boolean;
   className?: string;
@@ -39,12 +39,6 @@ export function SubscriptionGate({
 
   const getFeatureInfo = () => {
     switch (feature) {
-      case 'maxWorkspaces':
-        return {
-          title: t('maxWorkspaces.title'),
-          description: t('maxWorkspaces.description'),
-          icon: Star,
-        };
       case 'hasAdvancedAnalytics':
         return {
           title: t('hasAdvancedAnalytics.title'),
@@ -112,21 +106,6 @@ export function SubscriptionGate({
         )}
       </CardContent>
     </Card>
-  );
-}
-
-// Convenience components for common features
-export function WorkspaceLimitGate({ children }: { children: React.ReactNode }) {
-  const { canCreateWorkspace } = useSubscription();
-  
-  if (canCreateWorkspace()) {
-    return <>{children}</>;
-  }
-
-  return (
-    <SubscriptionGate feature="maxWorkspaces">
-      {children}
-    </SubscriptionGate>
   );
 }
 

@@ -255,13 +255,12 @@ export function PlatformOptimizationTabs({
           className="rounded-b-none border-b-0"
         />
       )}
-      {/* Tab Bar - Above the text box but visually connected */}
+      {/* Tab Bar - Underline style tabs */}
       <div className={cn(
-        "flex items-center gap-1.5 px-3 py-2 border border-b-0",
-        "bg-gray-50 dark:bg-[#2a2a2a]",
-        // Only round top corners if validation bar is not showing
+        "flex items-center gap-1 px-3 py-0 border border-b-0",
+        "bg-transparent",
         !showValidationBar && "rounded-t-lg",
-        "border-gray-300 dark:border-palette-cream/10"
+        "border-gray-200 dark:border-palette-cream/10"
       )}>
         <TooltipProvider delayDuration={300}>
           {/* Base Tab - Only visible when some platforms use base content */}
@@ -272,10 +271,10 @@ export function PlatformOptimizationTabs({
                 type="button"
                 onClick={() => onActiveTabChange('base')}
                 className={cn(
-                  "relative flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all cursor-pointer",
+                  "relative flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium transition-all cursor-pointer border-b-2",
                   isBaseTab
-                    ? "bg-black dark:bg-black text-white shadow-sm"
-                    : "bg-white dark:bg-gray-700 text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-gray-600 border border-gray-200 dark:border-gray-600"
+                    ? "border-palette-orange text-palette-orange"
+                    : "border-transparent text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70"
                 )}
               >
                 {/* Platform icons that use base content - replaces Globe icon */}
@@ -290,7 +289,7 @@ export function PlatformOptimizationTabs({
                           className={cn(
                             "w-5 h-5 rounded-md flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 ring-1",
                             platformIcon.bgColor,
-                            isBaseTab ? "ring-black dark:ring-palette-orange" : "ring-white dark:ring-gray-700"
+                            isBaseTab ? "ring-palette-orange/30" : "ring-gray-200 dark:ring-gray-600"
                           )}
                         >
                           {platformIcon.isImage ? (
@@ -311,7 +310,7 @@ export function PlatformOptimizationTabs({
                     {addablePlatforms.length > 3 && (
                       <div className={cn(
                         "w-5 h-5 rounded flex items-center justify-center text-[9px] font-medium bg-gray-500 text-white flex-shrink-0 ring-1",
-                        isBaseTab ? "ring-palette-orange" : "ring-white dark:ring-gray-700"
+                        isBaseTab ? "ring-palette-orange/30" : "ring-gray-200 dark:ring-gray-600"
                       )}>
                         +{addablePlatforms.length - 3}
                       </div>
@@ -350,18 +349,17 @@ export function PlatformOptimizationTabs({
             return (
               <Tooltip key={platformKey}>
                 <TooltipTrigger asChild>
-                  <div className="relative group">
+                  <div className="relative group flex items-center">
                     <button
                       type="button"
                       onClick={() => onActiveTabChange(platformKey)}
                       className={cn(
-                        "relative flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all cursor-pointer",
+                        "flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium transition-all cursor-pointer border-b-2",
                         isActive
-                          ? "bg-black dark:bg-black text-white shadow-sm"
-                          : "bg-white dark:bg-gray-700 text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-gray-600 border border-gray-200 dark:border-gray-600"
+                          ? "border-palette-orange text-palette-orange"
+                          : "border-transparent text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70"
                       )}
                     >
-                      {/* Platform Icon */}
                       <div className={cn(
                         "w-5 h-5 rounded-md flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0",
                         platformIcon.bgColor
@@ -383,7 +381,6 @@ export function PlatformOptimizationTabs({
                         {displayName}
                       </span>
                     </button>
-                    {/* Remove button - hidden when read-only */}
                     {!isReadOnly && (
                       <button
                         type="button"
@@ -391,12 +388,9 @@ export function PlatformOptimizationTabs({
                           e.stopPropagation()
                           onRemovePlatformTab(platformKey)
                         }}
-                        className={cn(
-                          "absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-gray-400 hover:bg-red-500 flex items-center justify-center z-30 transition-all shadow-sm",
-                          "opacity-0 group-hover:opacity-100"
-                        )}
+                        className="w-4 h-4 -ml-1.5 mr-1 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 hover:bg-red-500/10 transition-all"
                       >
-                        <X className="h-2.5 w-2.5 text-white" />
+                        <X className="h-3 w-3" />
                       </button>
                     )}
                   </div>
@@ -415,9 +409,9 @@ export function PlatformOptimizationTabs({
                 <button
                   type="button"
                   className={cn(
-                    "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-all cursor-pointer",
-                    "bg-transparent text-palette-dark/50 dark:text-palette-cream/50 hover:text-palette-dark dark:hover:text-palette-cream",
-                    "border border-dashed border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
+                    "flex items-center gap-1 px-3 py-2 text-[13px] font-medium transition-all cursor-pointer border-b-2 border-transparent",
+                    "text-gray-400 dark:text-palette-cream/30 hover:text-gray-600 dark:hover:text-palette-cream/50",
+                    ""
                   )}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -472,12 +466,12 @@ export function PlatformOptimizationTabs({
         </TooltipProvider>
       </div>
 
-      {/* Content Container - Connected to tabs above */}
+      {/* Content Container */}
       <div
         className={cn(
-          "rounded-b-lg border shadow-sm transition-colors duration-200 relative overflow-visible flex flex-col",
-          "bg-gray-100 dark:bg-[#3a3a3a]",
-          "border-gray-300 dark:border-palette-cream/10"
+          "border border-t-0 transition-colors duration-200 relative overflow-visible flex flex-col",
+          "bg-white dark:bg-palette-dark",
+          "border-gray-200 dark:border-palette-cream/10"
         )}
         style={{ minHeight: '180px' }}
       >
@@ -510,7 +504,7 @@ export function PlatformOptimizationTabs({
 
             {/* Loading Overlay */}
             {isOptimizing && (
-              <div className="absolute inset-0 bg-gray-200/80 dark:bg-[#3a3a3a]/80 backdrop-blur-sm rounded-b-lg flex items-center justify-center z-10">
+              <div className="absolute inset-0 bg-white/80 dark:bg-palette-dark/80 backdrop-blur-sm flex items-center justify-center z-10">
                 <div className="flex flex-col items-center gap-3">
                   <div className="relative">
                     <Loader2 className="h-8 w-8 animate-spin text-palette-orange" />

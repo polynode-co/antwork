@@ -297,7 +297,7 @@ export function MediaCarousel({
                   fileType={item.type === 'file' ? item.file.type : undefined}
                 />
                 {isGeneratingImage && isSelectedForRefinement && unifiedIndex === selectedImageIndex && (
-                  <div className="w-40 h-40 rounded-lg border-2 border-dashed border-accent/30 dark:border-palette-cream/10 bg-accent/10 dark:bg-accent/20 flex items-center justify-center animate-pulse">
+                  <div className="w-[100px] h-[100px] border border-dashed border-accent/30 dark:border-palette-cream/10 bg-accent/10 dark:bg-accent/20 flex items-center justify-center animate-pulse">
                     <div className="flex flex-col items-center gap-2">
                       <Loader2 className="h-6 w-6 text-gray-400 dark:text-palette-cream/50 animate-spin" />
                       <span className="text-xs text-gray-500 dark:text-palette-cream/70">Refining...</span>
@@ -310,7 +310,7 @@ export function MediaCarousel({
           
           {/* Show prerender placeholder when generating a new image (without reference) */}
           {isGeneratingNewImage && (
-            <div className="w-40 h-40 rounded-lg border-2 border-dashed border-gray-300 dark:border-palette-cream/10 bg-gray-50 dark:bg-[#3a3a3a]/50 flex items-center justify-center animate-pulse">
+            <div className="w-[100px] h-[100px] border border-dashed border-gray-300 dark:border-palette-cream/10 flex items-center justify-center animate-pulse">
               <div className="flex flex-col items-center gap-2">
                 <Loader2 className="h-6 w-6 text-gray-400 dark:text-palette-cream/50 animate-spin" />
                 <span className="text-xs text-gray-500 dark:text-palette-cream/70">Generating...</span>
@@ -321,11 +321,10 @@ export function MediaCarousel({
           <button
             onClick={onAddMedia}
             disabled={isReadOnly}
-            className="w-40 h-40 rounded-lg border-2 border-dashed border-gray-300 dark:border-palette-cream/10 bg-gray-50/50 dark:bg-[#3a3a3a]/50 hover:border-palette-orange dark:hover:border-palette-orange hover:bg-palette-orange/5 dark:hover:bg-palette-orange/10 flex flex-col items-center justify-center gap-1.5 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
+            className="w-[100px] h-[100px] border border-dashed border-gray-300 dark:border-palette-cream/15 hover:border-palette-orange dark:hover:border-palette-orange hover:bg-palette-orange/5 dark:hover:bg-palette-orange/10 flex flex-col items-center justify-center gap-1.5 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
             >
-            <Upload className="w-6 h-6 text-gray-400 dark:text-palette-cream/50 group-hover:text-palette-orange transition-colors" />
-            <span className="text-[10px] text-gray-500 dark:text-palette-cream/70 group-hover:text-palette-orange font-medium transition-colors">{t('addMedia')}</span>
-            <span className="text-[9px] text-gray-400 dark:text-palette-cream/40 font-normal">{t('pasteHint')}</span>
+            <Upload className="w-5 h-5 text-gray-400 dark:text-palette-cream/40 group-hover:text-palette-orange transition-colors" />
+            <span className="text-[11px] text-gray-400 dark:text-palette-cream/40 group-hover:text-palette-orange transition-colors">{t('addMedia')}</span>
           </button>
         </div>
       </SortableContext>
