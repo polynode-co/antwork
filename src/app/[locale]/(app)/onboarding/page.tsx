@@ -162,11 +162,14 @@ function OnboardingPageContent() {
 
   // Dynamic step calculation
   const hasWebsite = !!formData.website?.trim();
-  const totalSteps = hasWebsite ? 10 : 3;
+  // TEMPORARY: Skip payment step when env var is set (to allow free trial onboarding)
+  const skipPayment = process.env.NEXT_PUBLIC_SKIP_PAYMENT_STEP === 'true';
+  const totalSteps = hasWebsite ? (skipPayment ? 9 : 10) : (skipPayment ? 2 : 3);
 
   // Map logical step numbers to step content
   // With website (10 steps): 1=website, 2=extraction, 3=brandReview, 4=goals, 5=tone, 6=audience, 7=guidelines, 8=language, 9=social, 10=payment
   // Without website (3 steps): 1=website, 2=social, 3=payment
+  // When skipPayment: payment step is removed, last step is social
   const getStepType = (step: number): string => {
     if (hasWebsite) {
       switch (step) {
@@ -179,14 +182,14 @@ function OnboardingPageContent() {
         case 7: return 'guidelines';
         case 8: return 'language';
         case 9: return 'social';
-        case 10: return 'payment';
+        case 10: return skipPayment ? 'social' : 'payment';
         default: return 'website';
       }
     } else {
       switch (step) {
         case 1: return 'website';
         case 2: return 'social';
-        case 3: return 'payment';
+        case 3: return skipPayment ? 'social' : 'payment';
         default: return 'website';
       }
     }
@@ -1374,6 +1377,127 @@ function OnboardingPageContent() {
   const noopNext = () => {};
   const noopBack = () => {};
 
+  // TEMPORARY: Complete onboarding with free trial (no payment)
+  const handleCompleteFreeTrial = async () => {
+    if (!user || !workspaceId) return;
+
+    setIsLoadingPayment(true);
+    isCompletingOnboarding.current = true;
+
+    try {
+      // Save brand data before completing (same logic as handleStartTrial)
+      if (brandDna && hasWebsite) {
+        try {
+          console.log('[Onboarding] Saving brand data before free trial activation...');
+          let finalLogoUrl = brandDna.brandIdentity?.branding?.logo;
+          if (selectedFile) {
+            try {
+              if (finalLogoUrl) {
+                const { StorageService } = await import('@/services/storage-service');
+                await StorageService.deleteWorkspaceLogo(finalLogoUrl);
+              }
+              const { StorageService } = await import('@/services/storage-service');
+              finalLogoUrl = await StorageService.uploadWorkspaceLogo(workspaceId, selectedFile);
+            } catch (uploadError) {
+              console.error('[Onboarding] Logo upload failed:', uploadError);
+            }
+          }
+
+          const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {};
+          const currentLang = locale === 'es' ? 'es' : 'en';
+          const otherLang = currentLang === 'en' ? 'es' : 'en';
+
+          const toBilingualArray = (values: string[], rawField: 'mainGoals' | 'toneOfVoice' | 'targetAudience') => {
+            const rawValue = rawBilingualSuggestions?.[rawField];
+            const otherLangValues = rawValue && isBilingualStringArray(rawValue)
+              ? rawValue[otherLang] || []
+              : values;
+            return { [currentLang]: values, [otherLang]: otherLangValues } as { en: string[]; es: string[] };
+          };
+
+          const toBilingualString = (value: string) => {
+            const rawValue = rawBilingualSuggestions?.additionalGuidance;
+            const otherLangValue = rawValue && isBilingualString(rawValue)
+              ? rawValue[otherLang] || ''
+              : value;
+            return { [currentLang]: value, [otherLang]: otherLangValue } as { en: string; es: string };
+          };
+
+          if (contentGuidelinesData.mainGoals?.length > 0) {
+            contentGuidelines.mainGoals = toBilingualArray(contentGuidelinesData.mainGoals, 'mainGoals');
+          }
+          if (contentGuidelinesData.toneOfVoice?.length > 0) {
+            contentGuidelines.toneOfVoice = toBilingualArray(contentGuidelinesData.toneOfVoice, 'toneOfVoice');
+          }
+          if (contentGuidelinesData.targetAudience?.length > 0) {
+            contentGuidelines.targetAudience = toBilingualArray(contentGuidelinesData.targetAudience, 'targetAudience');
+          }
+          if (contentGuidelinesData.additionalGuidance?.trim()) {
+            contentGuidelines.additionalGuidance = toBilingualString(contentGuidelinesData.additionalGuidance.trim());
+          }
+          contentGuidelines.language = contentGuidelinesData.language || 'en';
+
+          const branding = { ...brandDna.brandIdentity?.branding };
+          if (finalLogoUrl !== undefined) branding.logo = finalLogoUrl;
+
+          const completeBrandDna = {
+            ...brandDna,
+            brandIdentity: { ...brandDna.brandIdentity, branding },
+            contentGuidelines: Object.fromEntries(
+              Object.entries(contentGuidelines).filter(([, value]) => value !== undefined)
+            ),
+            updatedAt: Timestamp.now(),
+          };
+
+          const workspaceName = brandDna.brandIdentity?.brandName || 'My Workspace';
+          await DatabaseService.updateWorkspace(workspaceId, {
+            name: workspaceName,
+            ...(finalLogoUrl ? { logoUrl: finalLogoUrl } : {}),
+          });
+
+          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+          await setDoc(brandDnaRef, completeBrandDna as unknown as Record<string, unknown>, { merge: true });
+          console.log('[Onboarding] Brand data saved before free trial');
+        } catch (error) {
+          console.error('[Onboarding] Error saving brand data:', error);
+        }
+      }
+
+      // Activate free trial
+      const token = await user.getIdToken();
+      const response = await fetch('/api/user/activate-free-trial', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to activate free trial');
+      }
+
+      hasCompletedRef.current = true;
+      toast.success('Welcome! Your free trial has started.');
+
+      // Clean up localStorage
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('antwork_pending_website');
+        localStorage.removeItem('antwork_onboarding_return_step');
+        if (workspaceId) localStorage.removeItem(`antwork_onboarding_visited_${workspaceId}`);
+      }
+
+      // Redirect to workspace
+      window.location.href = `/workspace/${workspaceId}/chat?from=onboarding&showTour=true`;
+    } catch (error) {
+      console.error('[Onboarding] Free trial activation error:', error);
+      toast.error('Something went wrong. Please try again.');
+      isCompletingOnboarding.current = false;
+      setIsLoadingPayment(false);
+    }
+  };
+
   const handleStartTrial = async (plan: string) => {
     if (!user) {
       toast.error(tToasts('mustSignIn'));
@@ -2208,7 +2332,7 @@ function OnboardingPageContent() {
         </div>
 
         {/* Footer Navigation - hidden when no buttons to show */}
-        {(!hideBackButton || (showContinueButton && currentStep < paymentStep)) && (
+        {(!hideBackButton || (showContinueButton && currentStep < paymentStep) || (skipPayment && currentStep === totalSteps)) && (
           <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-4 z-40 safe-area-bottom">
             <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
               {!hideBackButton && (
@@ -2223,7 +2347,16 @@ function OnboardingPageContent() {
                 </Button>
               )}
 
-              {showContinueButton && currentStep < paymentStep && (
+              {/* TEMPORARY: "Start Free Trial" button when payment is skipped and on last step */}
+              {skipPayment && currentStep === totalSteps ? (
+                <Button
+                  onClick={handleCompleteFreeTrial}
+                  disabled={isLoadingPayment || connectedAccounts.length === 0}
+                  className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90 font-semibold disabled:opacity-50 disabled:cursor-not-allowed h-11 md:h-10 text-sm"
+                >
+                  {isLoadingPayment ? t('navigation.validating') : 'Start Free Trial'}
+                </Button>
+              ) : showContinueButton && currentStep < paymentStep ? (
                 <Button
                   onClick={handleNext}
                   disabled={!canProceedStep() || isValidatingWebsite || isCreatingWorkspace}
@@ -2231,7 +2364,7 @@ function OnboardingPageContent() {
                 >
                   {isValidatingWebsite ? t('navigation.validating') : t('navigation.continue')}
                 </Button>
-              )}
+              ) : null}
             </div>
           </div>
         )}

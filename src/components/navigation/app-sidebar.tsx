@@ -46,11 +46,66 @@ import { WorkspaceSettingsModal } from "@/components/forms/brand-dna/workspace-s
 import { RestoreWorkspaceDialog } from "@/components/workspaces/restore-workspace-dialog"
 import { useAuth } from "@/components/auth/auth-context"
 import { useWorkspace } from "@/contexts/workspace-context"
+import { useSubscription } from "@/hooks/use-subscription"
 import { DatabaseService } from "@/services/database-service"
 import { getImageUrl } from "@/lib/image-utils"
 import { BrandDNA } from "@/types/database"
 import { getDocFromServer, getDoc, doc } from "firebase/firestore"
 import { db } from "@/lib/firebase"
+import { Crown } from "lucide-react"
+
+// Trial banner component for free trial users
+function TrialBanner({ isCollapsed }: { isCollapsed: boolean }) {
+  const { subscription } = useSubscription()
+  const router = useRouter()
+
+  const isFreeTrial = subscription?.subscriptionId?.startsWith('free_trial_')
+  if (!isFreeTrial || !subscription?.trialEnd) return null
+
+  const now = new Date()
+  const trialEnd = new Date(subscription.trialEnd)
+  const daysLeft = Math.max(0, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)))
+  const isExpired = daysLeft === 0
+
+  if (isCollapsed) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            onClick={() => router.push('/billing')}
+            className={`flex items-center justify-center w-full p-2 rounded-lg transition-all ${
+              isExpired
+                ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
+                : 'bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20'
+            }`}
+          >
+            <Crown className="h-4 w-4" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+          <p>{isExpired ? 'Trial expired — Subscribe now' : `Free trial — ${daysLeft} days left`}</p>
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  return (
+    <button
+      onClick={() => router.push('/billing')}
+      className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+        isExpired
+          ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20'
+          : 'bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 border border-palette-orange/20'
+      }`}
+    >
+      <Crown className="h-3.5 w-3.5 flex-shrink-0" />
+      <span className="truncate">
+        {isExpired ? 'Trial expired' : `Free trial — ${daysLeft} day${daysLeft !== 1 ? 's' : ''} left`}
+      </span>
+      <span className="ml-auto text-[10px] opacity-70">Upgrade</span>
+    </button>
+  )
+}
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
@@ -554,7 +609,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarFooter className="p-4 pt-0">
         {/* Horizontal separator */}
         <div className="border-t border-gray-200 dark:border-sidebar-border mb-4" style={{ borderTopWidth: '0.5px' }}></div>
-        
+
+        {/* Free trial upgrade banner */}
+        <TrialBanner isCollapsed={isCollapsed} />
+
         <NavUser />
       </SidebarFooter>
       

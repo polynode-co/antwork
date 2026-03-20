@@ -60,46 +60,51 @@ export async function POST(request: NextRequest) {
       console.log('🔍 Checking for existing subscriptions for user:', customerId);
       try {
         const existingSubscription = await SubscriptionService.getUserSubscription(customerId);
-        
+
         if (existingSubscription && ['active', 'trialing'].includes(existingSubscription.subscriptionStatus)) {
-          // Get the plan they're trying to subscribe to
-          const targetPlan = getPlanFromPriceId(priceId);
-          const currentPlan = existingSubscription.plan;
-          
-          console.log('🔍 Current plan:', currentPlan, 'Target plan:', targetPlan);
-          
-          // If they're trying to subscribe to the same plan, block it
-          if (targetPlan && targetPlan === currentPlan) {
-            console.log('⚠️ User already has an active subscription for the same plan:', existingSubscription);
-            return NextResponse.json(
-              { 
-                error: `You already have an active ${currentPlan} subscription. Please manage your existing subscription instead of creating a new one.`,
-                existingSubscription: {
-                  plan: existingSubscription.plan,
-                  status: existingSubscription.subscriptionStatus,
-                  subscriptionId: existingSubscription.subscriptionId
-                }
-              },
-              { status: 409 } // Conflict status code
-            );
-          }
-          
-          // If it's a different plan, this is an upgrade/downgrade
-          // Instead of creating a new subscription, UPDATE the existing one
-          // If it's a different plan, redirect to Customer Portal for subscription changes
-          if (targetPlan && targetPlan !== currentPlan) {
-            console.log(`🔄 Plan change detected: ${currentPlan} → ${targetPlan}`);
-            console.log(`   Redirecting to Customer Portal for subscription management`);
-            
-            return NextResponse.json(
-              { 
-                error: 'Please use the billing portal to upgrade or downgrade your subscription.',
-                redirectToPortal: true,
-                currentPlan: currentPlan,
-                targetPlan: targetPlan
-              },
-              { status: 400 }
-            );
+          // Allow free trial users to upgrade to a real Stripe subscription
+          const isFreeTrial = existingSubscription.subscriptionId?.startsWith('free_trial_');
+          if (isFreeTrial) {
+            console.log('✅ Free trial user starting real subscription, allowing checkout');
+            // Fall through to create checkout session
+          } else {
+            // Get the plan they're trying to subscribe to
+            const targetPlan = getPlanFromPriceId(priceId);
+            const currentPlan = existingSubscription.plan;
+
+            console.log('🔍 Current plan:', currentPlan, 'Target plan:', targetPlan);
+
+            // If they're trying to subscribe to the same plan, block it
+            if (targetPlan && targetPlan === currentPlan) {
+              console.log('⚠️ User already has an active subscription for the same plan:', existingSubscription);
+              return NextResponse.json(
+                {
+                  error: `You already have an active ${currentPlan} subscription. Please manage your existing subscription instead of creating a new one.`,
+                  existingSubscription: {
+                    plan: existingSubscription.plan,
+                    status: existingSubscription.subscriptionStatus,
+                    subscriptionId: existingSubscription.subscriptionId
+                  }
+                },
+                { status: 409 } // Conflict status code
+              );
+            }
+
+            // If it's a different plan, redirect to Customer Portal for subscription changes
+            if (targetPlan && targetPlan !== currentPlan) {
+              console.log(`🔄 Plan change detected: ${currentPlan} → ${targetPlan}`);
+              console.log(`   Redirecting to Customer Portal for subscription management`);
+
+              return NextResponse.json(
+                {
+                  error: 'Please use the billing portal to upgrade or downgrade your subscription.',
+                  redirectToPortal: true,
+                  currentPlan: currentPlan,
+                  targetPlan: targetPlan
+                },
+                { status: 400 }
+              );
+            }
           }
         }
       } catch (error) {
