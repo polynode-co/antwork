@@ -50,6 +50,15 @@ else
 fi
 PIDS+=($!)
 
+# Stripe webhook listener (always run to forward webhooks locally)
+if command -v stripe &>/dev/null; then
+  echo "Starting Stripe webhook listener..."
+  node scripts/stripe-listener.js &
+  PIDS+=($!)
+else
+  echo "Warning: Stripe CLI not installed, skipping local webhook forwarding"
+fi
+
 echo ""
 echo "Frontend:      http://localhost:3000"
 echo "Agent service: http://localhost:8081"
@@ -90,11 +99,6 @@ if [ "$USE_NGROK" = true ]; then
   if [ -z "$NGROK_URL" ]; then
     echo "Warning: Could not retrieve ngrok URL. Check http://localhost:4040"
   fi
-
-  # Start Stripe webhook listener
-  echo "Starting Stripe webhook listener..."
-  node scripts/stripe-listener.js &
-  PIDS+=($!)
 fi
 
 echo ""
