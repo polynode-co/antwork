@@ -10,7 +10,7 @@ export type UserSubscription = {
   stripeCustomerId: string;
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
-  plan: 'starter' | 'growth' | 'business' | 'agency';
+  plan: 'starter' | 'pro' | 'business';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;

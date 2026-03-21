@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { FileText, Image as ImageIcon, Clock, Pencil } from 'lucide-react'
+import { FileText, Clock, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -1381,13 +1381,18 @@ export function ComposeCanvas({
 
     // Update editContent immediately (base content)
     setEditContent(finalText.trim())
+    // Immediately update ref so subsequent refinements use the correct base text
+    editContentRef.current = finalText.trim()
 
-    // Clear suggestions
+    // Clear suggestions (both state and ref to prevent stale reads)
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
       newMap.delete(postId)
       return newMap
     })
+    const clearedRef = new Map(textSuggestionsRef.current)
+    clearedRef.delete(postId)
+    textSuggestionsRef.current = clearedRef
 
     // Get current media URLs
     const mediaUrls = mode === 'compose'
@@ -1560,21 +1565,13 @@ export function ComposeCanvas({
       : null
     const activePlatformKey = activeAccount?.platform.toLowerCase()
 
-    // Determine the original text to preserve for discard-all.
-    // Priority:
-    // 1. Existing suggestion's original (preserves through multiple AI iterations)
-    // 2. Platform-specific text (if platform optimization is on)
-    // 3. editContentRef.current (always-current ref, avoids stale closure issues)
-    const existingSuggestion = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
+    // Determine the original text — always use what's currently in the editor.
+    // This ensures the diff is always against what the user actually sees,
+    // regardless of which version they selected from a draft card.
     let originalText: string
-    if (existingSuggestion) {
-      originalText = existingSuggestion.original
-    } else if (isPlatformOptimized && activePlatformKey && activePlatformKey in platformTexts) {
+    if (isPlatformOptimized && activePlatformKey && activePlatformKey in platformTexts) {
       originalText = platformTexts[activePlatformKey]
     } else {
-      // Read from the always-current ref rather than the closure's editContent,
-      // which guarantees we get the latest value even if the callback hasn't been
-      // recreated yet due to React's batching/timing.
       originalText = editContentRef.current
     }
 
@@ -1608,7 +1605,7 @@ export function ComposeCanvas({
     // The user must explicitly click "Apply All Changes" to update the content
     // This prevents AI suggestions from being auto-saved to localStorage before user approval
 
-  }, [displayPost, draftPost, isPlatformOptimized, activePlatformTab, platformTexts, socialAccounts, textSuggestions])
+  }, [displayPost, draftPost, isPlatformOptimized, activePlatformTab, platformTexts, socialAccounts])
 
   // Handle direct text apply from agent chat (no diff, sets content immediately)
   const handleDirectTextApply = React.useCallback((text: string, platforms?: string[]) => {
@@ -1626,6 +1623,8 @@ export function ComposeCanvas({
     } else {
       // Base tab: update editContent (what the editor displays) and persist to draft
       setEditContent(trimmedText)
+      // Immediately update ref so subsequent refinements use the correct base text
+      editContentRef.current = trimmedText
       if (onDraftUpdate && draftPost) {
         onDraftUpdate({
           ...draftPost,
@@ -2262,22 +2261,6 @@ export function ComposeCanvas({
                 return (
                   <div className="flex-shrink-0 flex flex-col mt-4 min-w-0 overflow-hidden" data-tour="compose-media">
                   <div className="flex flex-col gap-3">
-                    {/* Media Section Header */}
-                    <div className="flex items-center gap-2 px-1">
-                      <div className="flex items-center gap-2 text-palette-dark dark:text-palette-cream">
-                        <div className="p-1.5 rounded-md bg-palette-orange/10 dark:bg-palette-orange/20 border border-palette-orange/20 dark:border-palette-orange/30">
-                          <ImageIcon className="h-4 w-4 text-palette-orange" />
-                        </div>
-                        <div className="flex flex-col">
-                          <label className="text-sm font-semibold text-palette-dark dark:text-palette-cream leading-tight">
-                            {tMedia('title')}
-                          </label>
-                          <span className="text-xs text-palette-dark/60 dark:text-palette-cream/60 font-normal">
-                            {tMedia('subtitle')}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
                     
                     <MediaCarousel
                     mediaUrls={keptMediaUrls}

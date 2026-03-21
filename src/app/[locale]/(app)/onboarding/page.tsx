@@ -1518,7 +1518,7 @@ function OnboardingPageContent() {
 
     try {
       const { getMonthlyPriceId } = await import('@/lib/stripe-price-ids');
-      const priceId = getMonthlyPriceId(plan as 'starter' | 'growth' | 'business' | 'agency');
+      const priceId = getMonthlyPriceId(plan as 'starter' | 'pro' | 'business');
       const token = await user.getIdToken();
 
       // Save complete brand data to Firestore BEFORE redirecting to Stripe
@@ -2319,11 +2319,10 @@ function OnboardingPageContent() {
                   {t('steps.step5.description', { days: 7 })}
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 md:mb-8 ">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 md:mb-8 ">
                   <PlanCard planId="starter" name={PLANS.starter.name} description={PLANS.starter.onboardingDescription} price={PLANS.starter.price} features={PLANS.starter.features} isPopular={PLANS.starter.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('starter')} isLoading={isLoadingPayment && selectedPlan === 'starter'} disabled={isLoadingPayment} variant="onboarding" />
-                  <PlanCard planId="growth" name={PLANS.growth.name} description={PLANS.growth.onboardingDescription} price={PLANS.growth.price} features={PLANS.growth.features} isPopular={PLANS.growth.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('growth')} isLoading={isLoadingPayment && selectedPlan === 'growth'} disabled={isLoadingPayment} variant="onboarding" />
+                  <PlanCard planId="pro" name={PLANS.pro.name} description={PLANS.pro.onboardingDescription} price={PLANS.pro.price} features={PLANS.pro.features} isPopular={PLANS.pro.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('pro')} isLoading={isLoadingPayment && selectedPlan === 'pro'} disabled={isLoadingPayment} variant="onboarding" />
                   <PlanCard planId="business" name={PLANS.business.name} description={PLANS.business.onboardingDescription} price={PLANS.business.price} features={PLANS.business.features} isPopular={PLANS.business.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('business')} isLoading={isLoadingPayment && selectedPlan === 'business'} disabled={isLoadingPayment} variant="onboarding" />
-                  <PlanCard planId="agency" name={PLANS.agency.name} description={PLANS.agency.onboardingDescription} price={PLANS.agency.price} features={PLANS.agency.features} isPopular={PLANS.agency.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('agency')} isLoading={isLoadingPayment && selectedPlan === 'agency'} disabled={isLoadingPayment} variant="onboarding" />
                 </div>
 
                 <div className="mt-6 md:mt-12 overflow-x-auto">

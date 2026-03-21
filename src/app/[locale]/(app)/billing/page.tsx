@@ -42,7 +42,7 @@ export default function BillingPage() {
         
         const subscription = await response.json();
         
-        if (subscription && ['active', 'trialing'].includes(subscription.subscriptionStatus)) {
+        if (subscription && subscription.subscriptionStatus === 'active') {
           // User has active subscription, redirect to customer portal
           if (subscription.stripeCustomerId) {
             try {
@@ -56,20 +56,20 @@ export default function BillingPage() {
             } catch (error) {
               console.error('Error opening customer portal:', error);
               toast.error(t('failedToOpen'));
-              router.push('/#pricing');
+              router.push('/pricing');
             }
           } else {
             // No Stripe customer ID, redirect to pricing
-            router.push('/#pricing');
+            router.push('/pricing');
           }
         } else {
           // No active subscription, redirect to pricing
-          router.push('/#pricing');
+          router.push('/pricing');
         }
       } catch (error) {
         console.error('Error checking subscription:', error);
         // On error, redirect to pricing
-        router.push('/#pricing');
+        router.push('/pricing');
       }
     };
 

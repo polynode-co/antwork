@@ -177,7 +177,7 @@ export function SortableMediaItem({
         }}
         onDragEnd={handleDragEnd}
         className={cn(
-          "w-40 h-40 rounded-lg border overflow-hidden relative transition-all duration-200",
+          "w-[100px] h-[100px] border overflow-hidden relative transition-all duration-200",
           isImageRefinementMode && isImage && isSelectedForRefinement
             ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
             : isImageRefinementMode && isImage

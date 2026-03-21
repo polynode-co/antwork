@@ -2,7 +2,6 @@
 
 import React from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
-import { DatabaseService } from '@/services/database-service'
 import { setupWorkspace } from '@/services/workspace-setup-service'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -15,7 +14,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useTranslations } from 'next-intl'
-import { getSubscriptionLimits } from '@/lib/subscription-limits'
 import { validateWebsiteFormat, normalizeWebsiteUrl, extractDomain, isValidDomainFormat } from '@/lib/website-validation'
 import Image from 'next/image'
 
@@ -219,31 +217,8 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
     }
 
     try {
-      // Check workspace limit by counting existing workspaces
-      const userWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid)
-      const ownedWorkspaces = userWorkspaces.filter(ws => ws.ownerId === user.uid)
-      
-      // Get subscription data via API (since SubscriptionService uses Admin SDK)
       const token = await user.getIdToken()
-      const subscriptionResponse = await fetch('/api/user/subscription', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
-      const subscription = subscriptionResponse.ok ? await subscriptionResponse.json() : null
-      
-      // Determine effective plan (trial users now get their actual plan's limits, except AI credits)
-      const isTrialing = subscription?.subscriptionStatus === 'trialing'
-      const actualPlan = subscription?.plan || 'starter'
-      const effectivePlan = actualPlan // Trial users get their plan's limits (except AI credits)
-      
-      // Use client-safe utility for subscription limits
-      const limits = getSubscriptionLimits(effectivePlan)
-      
-      if (ownedWorkspaces.length >= limits.maxWorkspaces) {
-        const displayPlan = isTrialing ? `${actualPlan} (trial)` : effectivePlan
-        toast.error(`Workspace limit reached. Your ${displayPlan} plan allows ${limits.maxWorkspaces} workspace${limits.maxWorkspaces === 1 ? '' : 's'}. Please upgrade to create more workspaces.`)
-        return
-      }
-      
+
       // Determine workspace name
       let finalWorkspaceName = 'My Workspace'
       

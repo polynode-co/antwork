@@ -79,6 +79,8 @@ interface PostsTableViewProps {
   isRefreshing?: boolean
   // Header action buttons (e.g. Create Post)
   headerActions?: React.ReactNode
+  // Footer slot (rendered inside the Card)
+  footer?: React.ReactNode
 }
 
 const getStatusDisplay = (
@@ -167,7 +169,7 @@ const getStatusDisplay = (
           </TooltipTrigger>
           <TooltipContent
             side="right"
-            className="max-w-xs bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream border-gray-200 dark:border-palette-cream/10"
+            className="max-w-xs bg-white dark:bg-palette-dark text-palette-dark dark:text-palette-cream border-gray-200 dark:border-palette-cream/10"
           >
             <div className="whitespace-pre-line text-xs">
               {tooltipContent}
@@ -216,6 +218,7 @@ export function PostsTableView({
   onRefresh,
   isRefreshing = false,
   headerActions,
+  footer,
 }: PostsTableViewProps) {
   const t = useTranslations('posts.table')
   const tStatus = useTranslations('posts.status')
@@ -345,7 +348,7 @@ export function PostsTableView({
     <Table>
           <TableHeader>
             {/* Status Tabs Row */}
-            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
+            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:bg-white dark:hover:bg-palette-dark-lighter">
               <TableHead colSpan={8} className="px-5 py-3">
                 <div className="flex items-center justify-between gap-4">
                   <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'draft' | 'scheduled' | 'published' | 'failed' | 'all')}>
@@ -422,7 +425,7 @@ export function PostsTableView({
             </TableRow>
 
             {/* Column Headers Row */}
-            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
+            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:bg-white dark:hover:bg-palette-dark-lighter">
               <TableHead
                 className="w-[90px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
               >
@@ -456,7 +459,7 @@ export function PostsTableView({
                       <DropdownMenuContent 
                         align="end" 
                         className={cn(
-                          "bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
+                          "bg-white dark:bg-palette-dark border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
                           "shadow-lg shadow-palette-navy/5"
                         )}
                       >
@@ -664,12 +667,12 @@ export function PostsTableView({
                                           />
                                           {/* Status indicator overlay - bottom right corner with spacing */}
                                           {platformStatus === 'success' && (
-                                            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-palette-dark-lighter rounded-full p-px shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                                            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-palette-dark rounded-full p-px shadow-sm border border-gray-200 dark:border-palette-cream/10">
                                               <CheckCircle className="h-2 w-2 text-green-500" fill="currentColor" />
                                             </div>
                                           )}
                                           {platformStatus === 'failed' && (
-                                            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-palette-dark-lighter rounded-full p-px shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                                            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-palette-dark rounded-full p-px shadow-sm border border-gray-200 dark:border-palette-cream/10">
                                               <XCircle className="h-2 w-2 text-red-500" fill="currentColor" />
                                             </div>
                                           )}
@@ -677,7 +680,7 @@ export function PostsTableView({
                                       )}
                                     </div>
                                   </TooltipTrigger>
-                                  <TooltipContent className="bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
+                                  <TooltipContent className="bg-white dark:bg-palette-dark text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
                                     <p className="font-medium">{account?.accountName || displayName}</p>
                                   </TooltipContent>
                                 </Tooltip>
@@ -721,7 +724,7 @@ export function PostsTableView({
                                     e.stopPropagation()
                                     handleMediaClick(e, post.content.mediaUrls!, idx)
                                   }}
-                                  className="w-10 h-10 rounded border-2 border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter overflow-hidden relative group cursor-pointer hover:scale-105 transition-transform"
+                                  className="w-10 h-10 rounded border-2 border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark overflow-hidden relative group cursor-pointer hover:scale-105 transition-transform"
                                 >
                                   {isVideo ? (
                                     <>
@@ -737,7 +740,7 @@ export function PostsTableView({
                                         }}
                                       />
                                       <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors pointer-events-none">
-                                        <div className="w-4 h-4 bg-white/90 dark:bg-palette-dark-lighter/90 rounded-full flex items-center justify-center">
+                                        <div className="w-4 h-4 bg-white/90 dark:bg-palette-dark/90 rounded-full flex items-center justify-center">
                                           <Play className="h-2.5 w-2.5 text-palette-dark ml-0.5 dark:text-palette-cream" fill="currentColor" />
                                         </div>
                                       </div>
@@ -998,10 +1001,11 @@ export function PostsTableView({
 
   return (
     <>
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden">
+      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm overflow-hidden">
         <CardContent className="p-0">
           {tableContent}
         </CardContent>
+        {footer}
       </Card>
       
       {/* Media Preview Dialog - rendered outside Card to avoid overflow issues */}

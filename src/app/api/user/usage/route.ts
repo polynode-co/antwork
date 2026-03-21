@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     }
 
     const userData = userDoc.data();
-    const userPlan = (userData?.plan as 'starter' | 'growth' | 'business' | 'agency') || 'starter'; // User's chosen plan
+    const userPlan = (userData?.plan as 'starter' | 'pro' | 'business') || 'starter'; // User's chosen plan
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
     const aiCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
       ? Math.max(0, aiCreditsUsed - monthlyAllocation)
       : 0;
     
-    // Calculate estimated charge for overage (€0.02 per credit)
+    // Calculate estimated charge for overage ($0.02 per credit)
     const estimatedOverageCharge = overageCredits * 0.02;
 
     // Count social accounts owned by the user
@@ -83,13 +83,6 @@ export async function GET(request: NextRequest) {
       .where('status', 'in', ['scheduled', 'draft'])
       .get();
     const scheduledPostsCount = scheduledPostsSnapshot.size;
-
-    // Count workspaces owned by the user
-    const workspacesSnapshot = await adminDb
-      .collection('workspaces')
-      .where('ownerId', '==', userId)
-      .get();
-    const workspacesCount = workspacesSnapshot.size;
 
     // Build response
     const usageData = {
@@ -111,11 +104,7 @@ export async function GET(request: NextRequest) {
           current: aiCreditsUsed, // Amount of credits used
           limit: monthlyAllocation, // Total credits available (300 for trial, plan's credits for non-trial)
           overage: overageCredits, // Credits beyond monthly allocation
-          estimatedCharge: estimatedOverageCharge, // Estimated charge for overage (in EUR)
-        },
-        workspaces: {
-          current: workspacesCount,
-          limit: limits.workspaces,
+          estimatedCharge: estimatedOverageCharge, // Estimated charge for overage (in USD)
         },
       },
     };

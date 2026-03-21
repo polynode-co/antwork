@@ -638,7 +638,7 @@ export function WorkspaceHeader() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={() => router.push('/usage')} className="cursor-pointer">
+                  <DropdownMenuItem onClick={() => router.push(`/workspace/${currentWorkspace?.id}/usage`)} className="cursor-pointer">
                     <TrendingUp className="w-4 h-4 mr-2" />
                     {tNav('usage')}
                   </DropdownMenuItem>
@@ -646,7 +646,7 @@ export function WorkspaceHeader() {
                     <CreditCard className="w-4 h-4 mr-2" />
                     {tNav('billing')}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => router.push('/settings')} className="cursor-pointer">
+                  <DropdownMenuItem onClick={() => router.push(`/workspace/${currentWorkspace?.id}/settings`)} className="cursor-pointer">
                     <Settings className="w-4 h-4 mr-2" />
                     {tNav('settings')}
                   </DropdownMenuItem>

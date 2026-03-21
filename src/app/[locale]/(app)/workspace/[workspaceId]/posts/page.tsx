@@ -20,15 +20,6 @@ import { toast } from 'sonner'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/components/ui/pagination'
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -338,6 +329,63 @@ export default function PostsPage() {
                 {t('createPost')}
               </CorporateButton>
             }
+            footer={!loading && !postsLoading && sortedRows.length > 0 ? (
+              <div className="flex items-center justify-between border-t border-gray-200 dark:border-palette-cream/10 px-6 py-3.5">
+                <span className="text-[13px] text-gray-500 dark:text-palette-cream/60">
+                  {t('pagination.showing', {
+                    start: startIndex + 1,
+                    end: Math.min(endIndex, sortedRows.length),
+                    total: sortedRows.length,
+                    post: sortedRows.length === 1 ? t('pagination.post') : t('pagination.posts')
+                  })}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[13px] text-gray-500 dark:text-palette-cream/60">{t('pagination.rowsPerPage')}</span>
+                  <Select value={rowsPerPage.toString()} onValueChange={(value) => setRowsPerPage(Number(value))}>
+                    <SelectTrigger className="w-16 h-7 text-[13px] border-gray-200 dark:border-palette-cream/20 bg-transparent text-gray-900 dark:text-palette-cream rounded-sm gap-1 px-2.5">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="25">25</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                      <SelectItem value="200">200</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {totalPages > 1 && (
+                    <div className="flex items-center ml-2 gap-1">
+                      <button
+                        onClick={() => { if (currentPage > 1) setCurrentPage(currentPage - 1) }}
+                        disabled={currentPage === 1}
+                        className={cn(
+                          "p-1 rounded-sm transition-colors",
+                          currentPage === 1
+                            ? "text-gray-300 dark:text-palette-cream/20 cursor-not-allowed"
+                            : "text-gray-500 dark:text-palette-cream/60 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter cursor-pointer"
+                        )}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                      </button>
+                      <span className="text-[13px] text-gray-500 dark:text-palette-cream/60 min-w-[3ch] text-center">
+                        {currentPage}/{totalPages}
+                      </span>
+                      <button
+                        onClick={() => { if (currentPage < totalPages) setCurrentPage(currentPage + 1) }}
+                        disabled={currentPage === totalPages}
+                        className={cn(
+                          "p-1 rounded-sm transition-colors",
+                          currentPage === totalPages
+                            ? "text-gray-300 dark:text-palette-cream/20 cursor-not-allowed"
+                            : "text-gray-500 dark:text-palette-cream/60 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter cursor-pointer"
+                        )}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : undefined}
           />
         ) : (
           <div className="px-4 md:px-6">
@@ -402,146 +450,6 @@ export default function PostsPage() {
           </div>
         )}
 
-        {/* Pagination */}
-        {!loading && !postsLoading && sortedRows.length > 0 && (
-          <div className="mt-6 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="text-sm text-palette-dark/70 dark:text-palette-cream/70 font-medium whitespace-nowrap">
-                {t('pagination.showing', {
-                  start: startIndex + 1,
-                  end: Math.min(endIndex, sortedRows.length),
-                  total: sortedRows.length,
-                  post: sortedRows.length === 1 ? t('pagination.post') : t('pagination.posts')
-                })}
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-palette-dark/70 dark:text-palette-cream/70 whitespace-nowrap">{t('pagination.rowsPerPage')}</span>
-                <Select value={rowsPerPage.toString()} onValueChange={(value) => setRowsPerPage(Number(value))}>
-                  <SelectTrigger className="w-20 h-8 text-sm border-gray-200 dark:border-palette-cream/20 hover:border-gray-300 dark:hover:border-palette-cream/30 transition-colors bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="25">25</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                    <SelectItem value="200">200</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            {totalPages > 1 && (
-              <div className="flex items-center">
-                <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        if (currentPage > 1) setCurrentPage(currentPage - 1)
-                      }}
-                      className={cn(
-                        currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer',
-                        "text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-accent"
-                      )}
-                    />
-                  </PaginationItem>
-                  
-                  {(() => {
-                    const pages: (number | 'ellipsis')[] = []
-                    
-                    // Always show first page
-                    pages.push(1)
-                    
-                    // Add ellipsis if there's a gap after page 1
-                    if (currentPage > 3) {
-                      pages.push('ellipsis')
-                    }
-                    
-                    // Add pages around current page
-                    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
-                      if (i !== 1 && i !== totalPages) {
-                        pages.push(i)
-                      }
-                    }
-                    
-                    // Add ellipsis if there's a gap before last page
-                    if (currentPage < totalPages - 2) {
-                      pages.push('ellipsis')
-                    }
-                    
-                    // Always show last page (if more than 1 page)
-                    if (totalPages > 1) {
-                      pages.push(totalPages)
-                    }
-                    
-                    // Remove duplicates
-                    const uniquePages: (number | 'ellipsis')[] = []
-                    let lastWasEllipsis = false
-                    pages.forEach((page) => {
-                      if (page === 'ellipsis') {
-                        if (!lastWasEllipsis) {
-                          uniquePages.push('ellipsis')
-                          lastWasEllipsis = true
-                        }
-                      } else {
-                        if (!uniquePages.includes(page)) {
-                          uniquePages.push(page)
-                          lastWasEllipsis = false
-                        }
-                      }
-                    })
-                    
-                    return uniquePages.map((page, idx) => {
-                      if (page === 'ellipsis') {
-                        return (
-                          <PaginationItem key={`ellipsis-${idx}`}>
-                            <PaginationEllipsis className="text-palette-dark/70 dark:text-palette-cream/70" />
-                          </PaginationItem>
-                        )
-                      }
-                      return (
-                        <PaginationItem key={page}>
-                          <PaginationLink
-                            href="#"
-                            onClick={(e) => {
-                              e.preventDefault()
-                              setCurrentPage(page)
-                            }}
-                            isActive={currentPage === page}
-                            className={cn(
-                              "cursor-pointer",
-                              currentPage === page
-                                ? "bg-palette-dark text-white dark:bg-palette-orange dark:text-palette-cream border-0 shadow-sm hover:bg-palette-dark/90 font-semibold"
-                                : "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter text-palette-dark/70 dark:text-palette-cream/70"
-                            )}
-                          >
-                            {page}
-                          </PaginationLink>
-                        </PaginationItem>
-                      )
-                    })
-                  })()}
-                  
-                  <PaginationItem>
-                    <PaginationNext
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        if (currentPage < totalPages) setCurrentPage(currentPage + 1)
-                      }}
-                      className={cn(
-                        currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer',
-                        "text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-accent"
-                      )}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-                </Pagination>
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Mobile Preview Dialog */}

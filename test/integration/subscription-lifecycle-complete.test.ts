@@ -49,7 +49,7 @@ jest.mock('@/services/subscription-service', () => ({
     mapStripePriceToPlan: jest.fn((priceId: string) => {
       const priceMap: Record<string, string> = {
         'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter',
-        'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'growth',
+        'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',
       };
       return priceMap[priceId] || 'starter';
     }),
@@ -72,7 +72,7 @@ jest.mock('@/lib/stripe-price-ids', () => ({
   getPlanFromPriceId: jest.fn((priceId: string) => {
     const priceMap: Record<string, string> = {
       'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter',
-      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'growth',
+      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',
     };
     return priceMap[priceId] || null;
   }),
@@ -180,7 +180,7 @@ describe('Complete Subscription Lifecycle', () => {
   });
 
   describe('Plan Upgrade Flow', () => {
-    it('should handle upgrade: starter → growth with proration', async () => {
+    it('should handle upgrade: starter → pro with proration', async () => {
       const { SubscriptionService } = require('@/services/subscription-service');
       const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
@@ -197,7 +197,7 @@ describe('Complete Subscription Lifecycle', () => {
         currentPeriodStart: new Date(),
       });
 
-      // Updated subscription: Growth (upgrade)
+      // Updated subscription: Pro (upgrade)
       const upgradedSubscription = createMockSubscription({
         id: 'sub_test_123',
         customer: 'cus_test_123',
@@ -209,7 +209,7 @@ describe('Complete Subscription Lifecycle', () => {
               id: 'si_test_123',
               object: 'subscription_item',
               price: {
-                id: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Growth monthly
+                id: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Pro monthly
               },
             } as Stripe.SubscriptionItem,
           ],
@@ -239,14 +239,14 @@ describe('Complete Subscription Lifecycle', () => {
       // Verify workspace limits updated
       expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
         'test_user_123',
-        'growth',
+        'pro',
         false
       );
     });
   });
 
   describe('Plan Downgrade Flow', () => {
-    it('should handle downgrade: growth → starter with scheduled change', async () => {
+    it('should handle downgrade: pro → starter with scheduled change', async () => {
       const { SubscriptionService } = require('@/services/subscription-service');
       const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
@@ -255,10 +255,10 @@ describe('Complete Subscription Lifecycle', () => {
         metadata: { firebase_uid: 'test_user_123' },
       });
 
-      // Initial subscription: Growth
+      // Initial subscription: Pro
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'growth',
+        plan: 'pro',
         subscriptionStatus: 'active',
         currentPeriodStart: new Date(),
       });
@@ -347,7 +347,7 @@ describe('Complete Subscription Lifecycle', () => {
 
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'growth',
+        plan: 'pro',
         subscriptionStatus: 'active',
       });
 

@@ -28,7 +28,7 @@ const FALLBACK_PRICE_IDS = {
     monthly: 'price_1ScObhAwwjzkYRxRAqvtCZG7',
     yearly: 'price_1ScObhAwwjzkYRxRlF1P7QzS',
   },
-  growth: {
+  pro: {
     productId: 'prod_TZXftjWAfk4SWN',
     monthly: 'price_1ScObhAwwjzkYRxR4DT2Lmgk',
     yearly: 'price_1ScObhAwwjzkYRxRFXGJyJK9',
@@ -37,11 +37,6 @@ const FALLBACK_PRICE_IDS = {
     productId: 'prod_TZXfzy0Z2OfSQJ',
     monthly: 'price_1ScObhAwwjzkYRxRdWNZSWNl',
     yearly: 'price_1ScObhAwwjzkYRxRbU9rpVXN',
-  },
-  agency: {
-    productId: 'prod_TZXfYTdCSjBNFK',
-    monthly: 'price_1ScObhAwwjzkYRxRN1CWV6U0',
-    yearly: 'price_1ScObhAwwjzkYRxRIIi80iCr',
   },
   aiCredits: {
     productId: 'prod_TahRAHO86HSCf7',
@@ -72,9 +67,8 @@ if (environment === 'dev') {
 // Type assertion ensures type safety while allowing runtime JSON import
 const priceIds = (priceIdsFromJson || FALLBACK_PRICE_IDS) as {
   readonly starter: { readonly productId: string; readonly monthly: string; readonly yearly: string };
-  readonly growth: { readonly productId: string; readonly monthly: string; readonly yearly: string };
+  readonly pro: { readonly productId: string; readonly monthly: string; readonly yearly: string };
   readonly business: { readonly productId: string; readonly monthly: string; readonly yearly: string };
-  readonly agency: { readonly productId: string; readonly monthly: string; readonly yearly: string };
   readonly aiCredits: { readonly productId: string; readonly metered: string; readonly meterEventName: string };
 };
 

@@ -179,7 +179,7 @@ describe('Subscription Lifecycle E2E', () => {
 
   describe('Plan Upgrade Flow', () => {
     it.skip('should handle upgrade with proration', async () => {
-      // This test simulates upgrading from Starter to Growth
+      // This test simulates upgrading from Starter to Pro
       // Requires existing subscription
 
       await createTestUser(testUserId, {
@@ -212,12 +212,12 @@ describe('Subscription Lifecycle E2E', () => {
       );
       await SubscriptionService.saveSubscription(testUserId, starterData);
 
-      // Upgrade to Growth (simulated via subscription update)
+      // Upgrade to Pro (simulated via subscription update)
       const subscription = await stripe.subscriptions.retrieve(starterSubscription.id);
       const subscriptionItem = subscription.items.data[0];
 
       await stripe.subscriptionItems.update(subscriptionItem.id, {
-        price: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Growth monthly
+        price: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Pro monthly
         proration_behavior: 'create_prorations',
       });
 
@@ -236,17 +236,17 @@ describe('Subscription Lifecycle E2E', () => {
 
       // Verify upgrade
       const savedSubscription = await getSubscriptionState(testUserId);
-      expect(savedSubscription?.plan).toBe('growth');
+      expect(savedSubscription?.plan).toBe('pro');
     });
   });
 
   describe('Plan Downgrade Flow', () => {
     it.skip('should handle downgrade with scheduled change', async () => {
-      // This test simulates downgrading from Growth to Starter
+      // This test simulates downgrading from Pro to Starter
       // Requires existing subscription
 
       await createTestUser(testUserId, {
-        plan: 'growth',
+        plan: 'pro',
         subscriptionStatus: 'active',
       });
 
@@ -256,27 +256,27 @@ describe('Subscription Lifecycle E2E', () => {
       });
       testCustomerId = customer.id;
 
-      // Create initial Growth subscription
-      const growthSubscription = await stripe.subscriptions.create({
+      // Create initial Pro subscription
+      const proSubscription = await stripe.subscriptions.create({
         customer: customer.id,
         items: [
           {
-            price: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Growth monthly
+            price: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Pro monthly
           },
         ],
         metadata: { firebase_uid: testUserId },
       });
 
       // Save initial subscription
-      const growthData = SubscriptionService.convertStripeSubscription(
+      const proData = SubscriptionService.convertStripeSubscription(
         testUserId,
         customer,
-        growthSubscription
+        proSubscription
       );
-      await SubscriptionService.saveSubscription(testUserId, growthData);
+      await SubscriptionService.saveSubscription(testUserId, proData);
 
       // Downgrade to Starter (simulated via subscription update)
-      const subscription = await stripe.subscriptions.retrieve(growthSubscription.id);
+      const subscription = await stripe.subscriptions.retrieve(proSubscription.id);
       const subscriptionItem = subscription.items.data[0];
 
       // Update to Starter price
@@ -286,7 +286,7 @@ describe('Subscription Lifecycle E2E', () => {
       });
 
       // Retrieve updated subscription
-      const updatedSubscription = await stripe.subscriptions.retrieve(growthSubscription.id, {
+      const updatedSubscription = await stripe.subscriptions.retrieve(proSubscription.id, {
         expand: ['items.data.price'],
       });
 

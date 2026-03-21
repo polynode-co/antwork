@@ -230,7 +230,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
   });
 
   describe('Plan Upgrade', () => {
-    it('should upgrade from Starter to Growth with proration', async () => {
+    it('should upgrade from Starter to Pro with proration', async () => {
       await createTestUser(testUserId);
 
       const customer = await stripe.customers.create({
@@ -253,30 +253,30 @@ describeE2E('Stripe Real API E2E Tests', () => {
       // Get subscription item
       const subscriptionItem = subscription.items.data[0];
 
-      // Upgrade to Growth
+      // Upgrade to Pro
       const updatedItem = await stripe.subscriptionItems.update(subscriptionItem.id, {
-        price: STRIPE_PRICE_IDS.growth.monthly,
+        price: STRIPE_PRICE_IDS.pro.monthly,
         proration_behavior: 'create_prorations',
       });
 
-      expect(updatedItem.price.id).toBe(STRIPE_PRICE_IDS.growth.monthly);
+      expect(updatedItem.price.id).toBe(STRIPE_PRICE_IDS.pro.monthly);
 
       // Retrieve updated subscription
       const updatedSub = await stripe.subscriptions.retrieve(subscription.id);
-      expect(updatedSub.items.data[0].price.id).toBe(STRIPE_PRICE_IDS.growth.monthly);
+      expect(updatedSub.items.data[0].price.id).toBe(STRIPE_PRICE_IDS.pro.monthly);
 
-      console.log(`✅ Upgraded to Growth plan`);
+      console.log(`✅ Upgraded to Pro plan`);
 
       // Verify subscription was upgraded
       const finalSub = await stripe.subscriptions.retrieve(subscription.id);
-      expect(finalSub.items.data[0].price.id).toBe(STRIPE_PRICE_IDS.growth.monthly);
+      expect(finalSub.items.data[0].price.id).toBe(STRIPE_PRICE_IDS.pro.monthly);
 
-      console.log(`✅ Upgraded to Growth plan successfully`);
+      console.log(`✅ Upgraded to Pro plan successfully`);
     });
   });
 
   describe('Plan Downgrade', () => {
-    it('should downgrade from Growth to Starter', async () => {
+    it('should downgrade from Pro to Starter', async () => {
       await createTestUser(testUserId);
 
       const customer = await stripe.customers.create({
@@ -285,10 +285,10 @@ describeE2E('Stripe Real API E2E Tests', () => {
       });
       createdResources.push({ type: 'customer', id: customer.id });
 
-      // Create Growth subscription
+      // Create Pro subscription
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.growth.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.pro.monthly }],
         metadata: { firebase_uid: testUserId },
         trial_period_days: 1, // Use short trial to avoid payment for test
       });

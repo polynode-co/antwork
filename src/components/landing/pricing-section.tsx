@@ -15,14 +15,13 @@ export function PricingSection() {
   const router = useRouter();
   const t = useTranslations('landing.pricing');
   const tStarter = useTranslations('landing.pricing.plans.starter');
-  const tGrowth = useTranslations('landing.pricing.plans.growth');
+  const tPro = useTranslations('landing.pricing.plans.pro');
   const tBusiness = useTranslations('landing.pricing.plans.business');
-  const tAgency = useTranslations('landing.pricing.plans.agency');
 
   const tTooltips = useTranslations('landing.pricing.planCard.featureTooltips');
 
-  const getTranslatedPlanData = (planId: 'starter' | 'growth' | 'business' | 'agency') => {
-    const tPlan = planId === 'starter' ? tStarter : planId === 'growth' ? tGrowth : planId === 'business' ? tBusiness : tAgency;
+  const getTranslatedPlanData = (planId: 'starter' | 'pro' | 'business') => {
+    const tPlan = planId === 'starter' ? tStarter : planId === 'pro' ? tPro : tBusiness;
     const featuresRaw = tPlan.raw('features') as Record<string, string>;
     const features = Object.entries(featuresRaw).map(([key, label]) => ({
       label,
@@ -71,8 +70,8 @@ export function PricingSection() {
         </div>
 
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-6 relative z-10 ">
-          {(['starter', 'growth', 'business', 'agency'] as const).map((planId) => {
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto mb-6 relative z-10 ">
+          {(['starter', 'pro', 'business'] as const).map((planId) => {
             const planData = getTranslatedPlanData(planId);
             return (
               <PlanCard

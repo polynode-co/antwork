@@ -15,7 +15,7 @@ type CellValue = string | 'check' | 'dash';
 interface FeatureRow {
   label: string;
   tooltip?: string;
-  values: [CellValue, CellValue, CellValue, CellValue]; // starter, growth, business, agency
+  values: [CellValue, CellValue, CellValue]; // starter, pro, business
 }
 
 interface Section {
@@ -39,11 +39,10 @@ function CellContent({ value, size = 'md' }: { value: CellValue; isBusiness?: bo
 export function PlanComparisonTable() {
   const t = useTranslations('landing.pricing.comparison');
   const tStarter = useTranslations('landing.pricing.plans.starter');
-  const tGrowth = useTranslations('landing.pricing.plans.growth');
+  const tPro = useTranslations('landing.pricing.plans.pro');
   const tBusiness = useTranslations('landing.pricing.plans.business');
-  const tAgency = useTranslations('landing.pricing.plans.agency');
 
-  const planNames = [tStarter('name'), tGrowth('name'), tBusiness('name'), tAgency('name')];
+  const planNames = [tStarter('name'), tPro('name'), tBusiness('name')];
 
   const sections: Section[] = [
     {
@@ -51,7 +50,7 @@ export function PlanComparisonTable() {
       rows: [
         {
           label: t('features.allowedSocialAccounts'),
-          values: ['5', '20', '75', '250'],
+          values: ['5', '20', '75'],
         },
       ],
     },
@@ -60,15 +59,23 @@ export function PlanComparisonTable() {
       rows: [
         {
           label: t('features.scheduledPosts'),
-          values: ['100', '500', '5,000', t('values.unlimited')],
+          values: ['100', t('values.unlimited'), t('values.unlimited')],
+        },
+        {
+          label: t('features.contentCalendar'),
+          values: ['check', 'check', 'check'],
+        },
+        {
+          label: t('features.mediaLibrary'),
+          values: ['check', 'check', 'check'],
         },
         {
           label: t('features.brandDna'),
-          values: ['check', 'check', 'check', 'check'],
+          values: ['check', 'check', 'check'],
         },
         {
-          label: t('features.aiChatAssistant'),
-          values: ['check', 'check', 'check', 'check'],
+          label: t('features.analytics'),
+          values: ['check', 'check', 'check'],
         },
       ],
     },
@@ -78,7 +85,15 @@ export function PlanComparisonTable() {
         {
           label: t('features.aiCreditsPerMonth'),
           tooltip: t('tooltip.aiCredits'),
-          values: ['200', '800', '3,000', '8,000'],
+          values: ['200', '800', '3,000'],
+        },
+        {
+          label: t('features.aiChatAssistant'),
+          values: ['check', 'check', 'check'],
+        },
+        {
+          label: t('features.aiImages'),
+          values: ['check', 'check', 'check'],
         },
       ],
     },
@@ -86,28 +101,12 @@ export function PlanComparisonTable() {
       title: t('sections.collaboration'),
       rows: [
         {
-          label: t('features.workspaces'),
-          values: ['1', '5', '15', '50'],
+          label: t('features.unlimitedWorkspaces'),
+          values: ['check', 'check', 'check'],
         },
         {
           label: t('features.teamMembers'),
-          values: ['dash', `5 ${t('values.perWorkspace')}`, `15 ${t('values.perWorkspace')}`, `30 ${t('values.perWorkspace')}`],
-        },
-        {
-          label: t('features.rolesAndPermissions'),
-          values: ['dash', 'dash', 'dash', 'check'],
-        },
-        {
-          label: t('features.clientApprovals'),
-          values: ['dash', 'dash', 'dash', 'check'],
-        },
-        {
-          label: t('features.whiteLabel'),
-          values: ['dash', 'dash', 'dash', 'check'],
-        },
-        {
-          label: t('features.brandedReports'),
-          values: ['dash', 'dash', 'dash', 'check'],
+          values: ['dash', `5 ${t('values.perWorkspace')}`, `15 ${t('values.perWorkspace')}`],
         },
       ],
     },
@@ -116,7 +115,7 @@ export function PlanComparisonTable() {
       rows: [
         {
           label: t('features.priority'),
-          values: [t('values.medium'), t('values.high'), t('values.highest'), t('values.highest')],
+          values: [t('values.medium'), t('values.high'), t('values.highest')],
         },
       ],
     },
@@ -141,7 +140,7 @@ export function PlanComparisonTable() {
             <tr className="border-b-2 border-palette-cream/10">
               <th className="text-left py-4 px-4 font-semibold text-palette-cream"></th>
               {planNames.map((name, i) => (
-                <th key={i} className={`text-center py-4 px-4 font-semibold text-palette-cream ${i === 2 ? 'bg-palette-orange/10' : ''}`}>
+                <th key={i} className={`text-center py-4 px-4 font-semibold text-palette-cream ${i === 1 ? 'bg-palette-orange/10' : ''}`}>
                   {name}
                 </th>
               ))}
@@ -151,7 +150,7 @@ export function PlanComparisonTable() {
             {sections.map((section, si) => (
               <React.Fragment key={si}>
                 <tr className="border-b border-palette-cream/10">
-                  <td colSpan={5} className="py-3 px-4 font-bold text-palette-cream bg-palette-dark-lighter/50">
+                  <td colSpan={4} className="py-3 px-4 font-bold text-palette-cream bg-palette-dark-lighter/50">
                     {section.title}
                   </td>
                 </tr>
@@ -173,7 +172,7 @@ export function PlanComparisonTable() {
                       ) : row.label}
                     </td>
                     {row.values.map((value, vi) => (
-                      <td key={vi} className={`text-center py-3 px-4 ${vi === 2 ? 'bg-palette-orange/10' : ''}`}>
+                      <td key={vi} className={`text-center py-3 px-4 ${vi === 1 ? 'bg-palette-orange/10' : ''}`}>
                         <CellContent value={value} />
                       </td>
                     ))}
@@ -192,7 +191,7 @@ export function PlanComparisonTable() {
             <tr className="border-b-2 border-palette-cream/10">
               <th className="text-left py-3 px-3 font-semibold text-palette-cream text-sm sticky left-0 bg-palette-dark-lighter z-10"></th>
               {planNames.map((name, i) => (
-                <th key={i} className={`text-center py-3 px-3 font-semibold text-palette-cream text-sm min-w-[80px] ${i === 2 ? 'bg-palette-orange/10' : ''}`}>
+                <th key={i} className={`text-center py-3 px-3 font-semibold text-palette-cream text-sm min-w-[80px] ${i === 1 ? 'bg-palette-orange/10' : ''}`}>
                   {name}
                 </th>
               ))}
@@ -202,7 +201,7 @@ export function PlanComparisonTable() {
             {sections.map((section, si) => (
               <React.Fragment key={si}>
                 <tr className="border-b border-palette-cream/10">
-                  <td colSpan={5} className="py-2 px-3 font-bold text-palette-cream bg-palette-dark-lighter/50 text-xs">
+                  <td colSpan={4} className="py-2 px-3 font-bold text-palette-cream bg-palette-dark-lighter/50 text-xs">
                     {section.title}
                   </td>
                 </tr>
@@ -224,7 +223,7 @@ export function PlanComparisonTable() {
                       ) : row.label}
                     </td>
                     {row.values.map((value, vi) => (
-                      <td key={vi} className={`text-center py-2 px-3 ${vi === 2 ? 'bg-palette-orange/10' : ''}`}>
+                      <td key={vi} className={`text-center py-2 px-3 ${vi === 1 ? 'bg-palette-orange/10' : ''}`}>
                         <CellContent value={value} size="sm" />
                       </td>
                     ))}

@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { FileText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { PlatformOptimizationTabs } from './platform-optimization-tabs'
@@ -86,33 +85,25 @@ export function PostContentEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Header with label and icon */}
-      <div className="flex items-center justify-between gap-2 px-1 flex-shrink-0">
-        <div className="flex items-center gap-2 text-palette-dark dark:text-palette-cream">
-          <div className="p-1.5 rounded-md bg-palette-orange/10 dark:bg-palette-orange/20 border border-palette-orange/20 dark:border-palette-orange/30">
-            <FileText className="h-4 w-4 text-palette-orange" />
-          </div>
-          <div className="flex flex-col">
-            <label className="text-sm font-semibold text-palette-dark dark:text-palette-cream leading-tight">
-              {t('title')}
-            </label>
-            <span className="text-xs text-palette-dark/60 dark:text-palette-cream/60 font-normal">
-              {t('subtitle')}
-            </span>
-          </div>
+      {/* Header */}
+      <div className="flex items-center justify-between px-1 flex-shrink-0">
+        <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream">
+          {t('title')}
+        </span>
+        <div className="flex items-center gap-2">
+          {topicTitle && (
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 truncate max-w-[180px]">
+                    {topicTitle}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{topicTitle}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
         </div>
-        {topicTitle && (
-          <TooltipProvider delayDuration={200}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 truncate max-w-[250px]">
-                  {topicTitle}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">{topicTitle}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        )}
       </div>
 
       {/* Platform Optimization Tabs with integrated Validation Bar */}

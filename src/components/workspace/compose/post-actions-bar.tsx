@@ -4,7 +4,6 @@ import React from 'react'
 import { Loader2, Save } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
 
 interface PostActionsBarProps {
   onSaveDraft?: () => void
@@ -26,32 +25,25 @@ export function PostActionsBar({
 
   return (
     <div className={cn(
-      "flex items-center justify-between gap-1.5 px-4 py-2.5 border-t border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter rounded-b-lg",
+      "flex items-center justify-between gap-1.5 px-4 py-2 border-t border-gray-200 dark:border-palette-cream/10",
       isGenerating && "opacity-50 pointer-events-none"
     )}>
       {/* Left Side - Action Buttons */}
       <div className="flex items-center gap-2">
-        {/* Save Draft Button */}
         {onSaveDraft && (
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
             onClick={onSaveDraft}
             disabled={isSavingDraft || isGenerating}
-            className={cn(
-              "h-8 px-3 gap-1.5 hover:bg-gray-200 dark:hover:bg-[#4a4a4a] text-gray-600 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream transition-colors",
-              "border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a]"
-            )}
+            className="flex items-center gap-1.5 text-[13px] text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70 transition-colors disabled:opacity-50"
           >
             {isSavingDraft ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}
-            <span className="text-xs font-medium">{tActions('saveDraft')}</span>
-          </Button>
+            <span>{tActions('saveDraft')}</span>
+          </button>
         )}
-
       </div>
 
       {/* Right Side - Character Count */}

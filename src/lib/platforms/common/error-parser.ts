@@ -57,8 +57,8 @@ export function parsePlatformError(
     actionableAdvice = `${platform}'s servers are experiencing issues. Please try again in a few minutes. If the problem persists, contact support.`;
   }
   // Network/timeout errors
-  else if (lowerError.includes('timeout') || lowerError.includes('network') || lowerError.includes('connection')) {
-    actionableAdvice = `Connection issue with ${platform}. Please check your internet connection and try again.`;
+  else if (lowerError.includes('timeout') || lowerError.includes('network') || lowerError.includes('connection') || lowerError.includes('fetch failed') || lowerError.includes('enotfound') || lowerError.includes('econnrefused') || lowerError.includes('econnreset')) {
+    actionableAdvice = `Connection issue with ${platform}. This is usually a temporary network problem. Please try again in a few minutes.`;
   }
   // Not found errors (404)
   else if (statusCode === 404 || lowerError.includes('not found')) {

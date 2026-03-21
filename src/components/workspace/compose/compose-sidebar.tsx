@@ -442,31 +442,31 @@ export function ComposeSidebar({
         />
       )}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
-        <div className="px-3 pt-3 pb-0 flex-shrink-0 overflow-hidden">
-          <TabsList className="grid grid-cols-3 bg-gray-100 dark:bg-white/[0.08] h-11 p-1 rounded-xl gap-1 border border-gray-200/80 dark:border-white/[0.06]">
-            <TabsTrigger
-              value="preview"
-              data-tour="compose-preview-tab"
-              className="flex items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/[0.12] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
-            >
-              <Eye className="h-4 w-4" />
-              <span className="truncate">{t('preview')}</span>
-            </TabsTrigger>
+        <div className="flex-shrink-0 overflow-hidden border-b border-gray-200 dark:border-palette-cream/10">
+          <TabsList className="grid grid-cols-3 bg-transparent h-auto p-0 rounded-none gap-0">
             <TabsTrigger
               value="ai"
-              className="flex items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/[0.12] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
+              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
               data-tour="compose-ai-tab"
             >
-              <Sparkles className="h-4 w-4" />
-              <span className="truncate">{t('aiEditor')}</span>
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="truncate">{t('aiChat')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="schedule"
               data-tour="compose-schedule-tab"
-              className="flex items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-white/[0.12] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-sm text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
+              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
             >
-              <CalendarClock className="h-4 w-4" />
+              <CalendarClock className="h-3.5 w-3.5" />
               <span className="truncate">{t('schedule')}</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="preview"
+              data-tour="compose-preview-tab"
+              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span className="truncate">{t('preview')}</span>
             </TabsTrigger>
           </TabsList>
         </div>
@@ -624,21 +624,20 @@ export function ComposeSidebar({
             initialAgentSessionId={composeAgentSessionId}
             onAgentSessionIdChange={handleComposeAgentSessionIdChange}
             onDraftCreated={isReadOnly ? undefined : onDirectTextApply ? (text, platforms) => {
-              // If suggestions/chunks are showing, accept all to consolidate and clear them
+              // If suggestions/chunks are showing, clear them first before applying new text
               if (suggestions && onAcceptAllSuggestions) {
                 onAcceptAllSuggestions(postId)
-              } else {
-                onDirectTextApply(text, platforms)
               }
+              // Always apply the new draft text — this ensures the editor gets the
+              // text the user actually clicked "Apply" on, not a stale suggestion
+              onDirectTextApply(text, platforms)
             } : undefined}
             onRefinement={isReadOnly ? undefined : onAcceptAISuggestion}
             onDiscardChanges={isReadOnly ? undefined : onDiscardAllSuggestions ? () => onDiscardAllSuggestions(postId) : undefined}
             currentEditorContent={
-              suggestions?.refined
-                ? suggestions.refined
-                : isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
-                  ? optimizedPlatformTexts[activePlatformKey]
-                  : editContent
+              isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
+                ? optimizedPlatformTexts[activePlatformKey]
+                : editContent
             }
             activePlatformName={isPlatformOptimized && activePlatformKey ? activePlatformKey : undefined}
             onImageGenerated={isReadOnly ? undefined : onMediaUpdate ? (url) => {

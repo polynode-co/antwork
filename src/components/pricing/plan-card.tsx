@@ -3,7 +3,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Check, Info, Star, Rocket, Building2, Network } from 'lucide-react';
+import { Check, Info, Star, Rocket, Building2 } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -18,7 +18,7 @@ export interface PlanFeature {
 }
 
 export interface PlanCardProps {
-  planId: 'starter' | 'growth' | 'business' | 'agency';
+  planId: 'starter' | 'pro' | 'business';
   name: string;
   description: string;
   price: string;
@@ -39,18 +39,13 @@ const planConfig = {
     iconBgColor: 'bg-palette-orange/20',
     iconColor: 'text-palette-orange',
   },
-  growth: {
+  pro: {
     icon: Rocket,
-    iconBgColor: 'bg-palette-orange/20',
+    iconBgColor: 'bg-white',
     iconColor: 'text-palette-orange',
   },
   business: {
     icon: Building2,
-    iconBgColor: 'bg-white',
-    iconColor: 'text-palette-orange',
-  },
-  agency: {
-    icon: Network,
     iconBgColor: 'bg-palette-orange/20',
     iconColor: 'text-palette-orange',
   },
@@ -64,15 +59,15 @@ function normalizeFeatures(features: PlanFeature[] | readonly string[] | string[
   return features as PlanFeature[];
 }
 
-function FeatureRow({ feature, checkColor, isBusiness, infoColor }: {
+function FeatureRow({ feature, checkColor, isHighlighted, infoColor }: {
   feature: PlanFeature;
   checkColor: string;
-  isBusiness: boolean;
+  isHighlighted: boolean;
   infoColor: string;
 }) {
   return (
     <li className="flex items-center gap-2.5">
-      <div className={`w-5 h-5 rounded-full ${isBusiness ? 'bg-white/20' : 'bg-palette-orange/15'} flex items-center justify-center flex-shrink-0`}>
+      <div className={`w-5 h-5 rounded-full ${isHighlighted ? 'bg-white/20' : 'bg-palette-orange/15'} flex items-center justify-center flex-shrink-0`}>
         <Check className={`w-3 h-3 ${checkColor}`} />
       </div>
       <span className="flex-1">{feature.label}</span>
@@ -109,33 +104,31 @@ export function PlanCard({
   const tButtons = useTranslations('landing.pricing.buttons');
   const config = planConfig[planId];
   const Icon = config.icon;
-  const isBusiness = planId === 'business';
+  const isHighlighted = isPopular;
   const isOnboarding = variant === 'onboarding';
   const features = normalizeFeatures(rawFeatures);
 
   // Determine colors based on plan and variant
-  const textColor = isBusiness ? 'text-white' : 'text-palette-cream';
-  const descriptionColor = isBusiness ? 'text-white/80' : 'text-palette-cream/70';
-  const priceColor = isBusiness ? 'text-white' : 'text-palette-cream';
-  const priceSubColor = isBusiness ? 'text-white/70' : 'text-palette-cream/70';
-  const featuresTextColor = isBusiness ? 'text-white/90' : 'text-palette-cream/80';
-  const checkColor = isBusiness ? 'text-white' : 'text-palette-orange';
-  const infoColor = isBusiness ? 'text-white/40' : 'text-palette-cream/40';
-  const dividerColor = isBusiness ? 'border-white/20' : 'border-palette-cream/10';
-  const buttonBg = isPopular
+  const textColor = isHighlighted ? 'text-white' : 'text-palette-cream';
+  const descriptionColor = isHighlighted ? 'text-white/80' : 'text-palette-cream/70';
+  const priceColor = isHighlighted ? 'text-white' : 'text-palette-cream';
+  const priceSubColor = isHighlighted ? 'text-white/70' : 'text-palette-cream/70';
+  const featuresTextColor = isHighlighted ? 'text-white/90' : 'text-palette-cream/80';
+  const checkColor = isHighlighted ? 'text-white' : 'text-palette-orange';
+  const infoColor = isHighlighted ? 'text-white/40' : 'text-palette-cream/40';
+  const dividerColor = isHighlighted ? 'border-white/20' : 'border-palette-cream/10';
+  const buttonBg = isHighlighted
     ? 'bg-palette-dark text-[#f3e7d0] hover:bg-palette-dark/90 font-semibold'
-    : isBusiness
-      ? 'bg-white text-palette-orange hover:bg-white/90 font-semibold'
-      : 'bg-palette-orange text-white hover:bg-palette-orange/90';
+    : 'bg-palette-orange text-white hover:bg-palette-orange/90';
 
-  const cardClasses = isBusiness
+  const cardClasses = isHighlighted
     ? 'relative border-2 shadow-xl transition-all duration-300 border-palette-orange bg-palette-orange flex flex-col'
     : 'relative border-2 shadow-lg hover:shadow-xl transition-all duration-300 border-palette-cream/10 bg-palette-dark-lighter flex flex-col';
 
   if (isOnboarding) {
     return (
       <TooltipProvider delayDuration={200}>
-        <div className={`p-6 rounded-xl border-2 transition-all ${isBusiness ? 'border-palette-orange bg-palette-orange' : 'bg-palette-dark-lighter border-palette-cream/10'} flex flex-col relative`}>
+        <div className={`p-6 rounded-xl border-2 transition-all ${isHighlighted ? 'border-palette-orange bg-palette-orange' : 'bg-palette-dark-lighter border-palette-cream/10'} flex flex-col relative`}>
           {isCurrentPlan && (
             <div className="absolute -top-3 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
               {t('currentPlan')}
@@ -161,7 +154,7 @@ export function PlanCard({
           <div className={`border-t ${dividerColor} mb-4`} />
           <ul className={`space-y-2.5 text-sm ${featuresTextColor} mb-6`}>
             {features.map((feature, index) => (
-              <FeatureRow key={index} feature={feature} checkColor={checkColor} isBusiness={isBusiness} infoColor={infoColor} />
+              <FeatureRow key={index} feature={feature} checkColor={checkColor} isHighlighted={isHighlighted} infoColor={infoColor} />
             ))}
           </ul>
           {customButton ? (
@@ -211,7 +204,7 @@ export function PlanCard({
           <div className={`border-t ${dividerColor} mb-4`} />
           <ul className={`space-y-2.5 text-sm ${featuresTextColor} mb-6 flex-1`}>
             {features.map((feature, index) => (
-              <FeatureRow key={index} feature={feature} checkColor={checkColor} isBusiness={isBusiness} infoColor={infoColor} />
+              <FeatureRow key={index} feature={feature} checkColor={checkColor} isHighlighted={isHighlighted} infoColor={infoColor} />
             ))}
           </ul>
           {customButton ? (

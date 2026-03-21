@@ -64,39 +64,50 @@ export async function POST(request: NextRequest) {
         if (existingSubscription && ['active', 'trialing'].includes(existingSubscription.subscriptionStatus)) {
           const targetPlan = getPlanFromPriceId(priceId);
           const currentPlan = existingSubscription.plan;
+          const isTrialing = existingSubscription.subscriptionStatus === 'trialing';
 
-          console.log('🔍 Current plan:', currentPlan, 'Target plan:', targetPlan);
+          console.log('🔍 Current plan:', currentPlan, 'Target plan:', targetPlan, 'isTrialing:', isTrialing);
 
-          // If they're trying to subscribe to the same plan, block it
-          if (targetPlan && targetPlan === currentPlan) {
-            console.log('⚠️ User already has an active subscription for the same plan:', existingSubscription);
-            return NextResponse.json(
-              {
-                error: `You already have an active ${currentPlan} subscription. Please manage your existing subscription instead of creating a new one.`,
-                existingSubscription: {
-                  plan: existingSubscription.plan,
-                  status: existingSubscription.subscriptionStatus,
-                  subscriptionId: existingSubscription.subscriptionId
-                }
-              },
-              { status: 409 }
-            );
+          if (isTrialing) {
+            // Trial users never have a payment method on file (no upfront card required).
+            // Fall through to create a Checkout session to collect payment.
+            // The existing trial stays active; it will be canceled in the
+            // checkout.session.completed webhook after successful payment.
+            console.log(`🔄 Trial user upgrading — creating checkout session to collect payment (trial stays active)`);
           }
 
-          // If it's a different plan, redirect to Customer Portal for subscription changes
-          if (targetPlan && targetPlan !== currentPlan) {
-            console.log(`🔄 Plan change detected: ${currentPlan} → ${targetPlan}`);
-            console.log(`   Redirecting to Customer Portal for subscription management`);
+          if (!isTrialing) {
+            // If they're trying to subscribe to the same plan, block it
+            if (targetPlan && targetPlan === currentPlan) {
+              console.log('⚠️ User already has an active subscription for the same plan:', existingSubscription);
+              return NextResponse.json(
+                {
+                  error: `You already have an active ${currentPlan} subscription. Please manage your existing subscription instead of creating a new one.`,
+                  existingSubscription: {
+                    plan: existingSubscription.plan,
+                    status: existingSubscription.subscriptionStatus,
+                    subscriptionId: existingSubscription.subscriptionId
+                  }
+                },
+                { status: 409 }
+              );
+            }
 
-            return NextResponse.json(
-              {
-                error: 'Please use the billing portal to upgrade or downgrade your subscription.',
-                redirectToPortal: true,
-                currentPlan: currentPlan,
-                targetPlan: targetPlan
-              },
-              { status: 400 }
-            );
+            // If it's a different plan, redirect to Customer Portal for subscription changes
+            if (targetPlan && targetPlan !== currentPlan) {
+              console.log(`🔄 Plan change detected: ${currentPlan} → ${targetPlan}`);
+              console.log(`   Redirecting to Customer Portal for subscription management`);
+
+              return NextResponse.json(
+                {
+                  error: 'Please use the billing portal to upgrade or downgrade your subscription.',
+                  redirectToPortal: true,
+                  currentPlan: currentPlan,
+                  targetPlan: targetPlan
+                },
+                { status: 400 }
+              );
+            }
           }
         }
       } catch (error) {
@@ -186,21 +197,24 @@ export async function POST(request: NextRequest) {
           })
         );
         
+        // Only block checkout for active (paid) subscriptions, not trials
+        // Trial subscriptions will be canceled in the checkout.session.completed webhook
+        // after successful payment, so the user keeps trial access if they abandon checkout
         const activeSubscriptions = stripeSubscriptions.data.filter(
-          sub => ['active', 'trialing'].includes(sub.status)
+          sub => sub.status === 'active'
         );
-        
+
         if (activeSubscriptions.length > 0) {
           const targetPlan = getPlanFromPriceId(priceId);
           const activeSub = activeSubscriptions[0];
           const activePriceId = activeSub.items?.data?.[0]?.price?.id;
           const activePlan = activePriceId ? getPlanFromPriceId(activePriceId) : null;
-          
+
           // If they're trying to subscribe to the same plan, block it
           if (targetPlan && targetPlan === activePlan) {
             console.log('⚠️ User already has an active subscription in Stripe for the same plan:', activeSub.id);
             return NextResponse.json(
-              { 
+              {
                 error: `You already have an active ${activePlan} subscription. Please manage your existing subscription instead of creating a new one.`,
                 existingSubscription: {
                   plan: activePlan,
@@ -211,14 +225,14 @@ export async function POST(request: NextRequest) {
               { status: 409 }
             );
           }
-          
+
           // If different plan, redirect to Customer Portal for subscription changes
           if (targetPlan && targetPlan !== activePlan) {
             console.log(`🔄 Found subscription with different plan: ${activePlan} → ${targetPlan}`);
             console.log(`   Redirecting to Customer Portal for subscription management`);
-            
+
             return NextResponse.json(
-              { 
+              {
                 error: 'Please use the billing portal to upgrade or downgrade your subscription.',
                 redirectToPortal: true,
                 currentPlan: activePlan,

@@ -46,12 +46,10 @@ jest.mock('@/lib/stripe-price-ids', () => ({
     const priceMap: Record<string, string> = {
       'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter', // starter monthly
       'price_1ScObhAwwjzkYRxRlF1P7QzS': 'starter', // starter yearly
-      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'growth',  // growth monthly
-      'price_1ScObhAwwjzkYRxRFXGJyJK9': 'growth',  // growth yearly
+      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',  // pro monthly
+      'price_1ScObhAwwjzkYRxRFXGJyJK9': 'pro',  // pro yearly
       'price_1ScObhAwwjzkYRxRdWNZSWNl': 'business', // business monthly
       'price_1ScObhAwwjzkYRxRbU9rpVXN': 'business', // business yearly
-      'price_1ScObhAwwjzkYRxRN1CWV6U0': 'agency',   // agency monthly
-      'price_1ScObhAwwjzkYRxRIIi80iCr': 'agency',   // agency yearly
     };
     return priceMap[priceId] || null;
   }),
@@ -61,7 +59,7 @@ jest.mock('@/lib/stripe-price-ids', () => ({
       monthly: 'price_1ScObhAwwjzkYRxRAqvtCZG7',
       yearly: 'price_1ScObhAwwjzkYRxRlF1P7QzS',
     },
-    growth: {
+    pro: {
       productId: 'prod_TZXftjWAfk4SWN',
       monthly: 'price_1ScObhAwwjzkYRxR4DT2Lmgk',
       yearly: 'price_1ScObhAwwjzkYRxRFXGJyJK9',
@@ -162,7 +160,7 @@ describe('POST /api/stripe/create-checkout-session', () => {
     });
 
     const requestBody = {
-      priceId: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Growth monthly
+      priceId: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Pro monthly
       customerId: 'test_user_123',
       userEmail: 'test@example.com',
       successUrl: 'http://localhost:3000/home?success=true',
@@ -225,7 +223,7 @@ describe('POST /api/stripe/create-checkout-session', () => {
     expect(data.existingSubscription).toBeDefined();
   });
 
-  it('should allow upgrade from starter to growth', async () => {
+  it('should allow upgrade from starter to pro', async () => {
     const { SubscriptionService } = require('@/services/subscription-service');
     const { StripeCustomerService } = require('@/services/stripe-customer-service');
 
@@ -248,7 +246,7 @@ describe('POST /api/stripe/create-checkout-session', () => {
     });
 
     const requestBody = {
-      priceId: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Growth monthly (upgrade)
+      priceId: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Pro monthly (upgrade)
       customerId: 'test_user_123',
       userEmail: 'test@example.com',
     };
@@ -310,14 +308,14 @@ describe('POST /api/stripe/create-checkout-session', () => {
     );
   });
 
-  it('should allow downgrade from growth to starter', async () => {
+  it('should allow downgrade from pro to starter', async () => {
     const { SubscriptionService } = require('@/services/subscription-service');
     const { StripeCustomerService } = require('@/services/stripe-customer-service');
 
-    // Mock: User has active growth subscription
+    // Mock: User has active pro subscription
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
-      plan: 'growth',
+      plan: 'pro',
       subscriptionStatus: 'active',
     });
 

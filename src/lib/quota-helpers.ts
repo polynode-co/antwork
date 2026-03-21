@@ -98,33 +98,6 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
 }
 
 /**
- * Check if user can create a new workspace
- * @throws Error if limit is reached
- */
-export async function checkWorkspaceLimit(userId: string): Promise<void> {
-  const adminDb = getAdminDb();
-  
-  // Get current count of workspaces owned by user
-  const workspacesSnapshot = await adminDb
-    .collection('workspaces')
-    .where('ownerId', '==', userId)
-    .get();
-
-  const currentCount = workspacesSnapshot.size;
-
-  // Get effective plan (starter for trial users, actual plan otherwise)
-  const plan = await getEffectivePlan(userId);
-
-  const limit = PLAN_LIMITS[plan].workspaces;
-
-  if (currentCount >= limit) {
-    throw new Error(
-      `Workspace limit reached. Your ${plan} plan allows ${limit} workspace${limit === 1 ? '' : 's'}. Please upgrade to create more workspaces.`
-    );
-  }
-}
-
-/**
  * Check if user can create a new scheduled post
  * @throws Error if limit is reached
  */
@@ -170,7 +143,7 @@ async function hasPayAsYouGoEnabled(userId: string): Promise<boolean> {
 /**
  * Check if user has sufficient AI credits
  * Trial users get TRIAL_AI_CREDITS regardless of their chosen plan
- * If pay-as-you-go is enabled, allows overage (will be billed at €0.02/credit)
+ * If pay-as-you-go is enabled, allows overage (will be billed at $0.02/credit)
  * @throws Error if insufficient credits and pay-as-you-go is disabled
  */
 export async function checkAICredits(userId: string, requiredCredits: number): Promise<void> {
@@ -206,7 +179,7 @@ export async function checkAICredits(userId: string, requiredCredits: number): P
 
     // Pay-as-you-go not enabled - prompt user to enable it
     throw new Error(
-      `Insufficient AI credits. Enable Pay as you go to continue using AI features at €0.02 per credit.`
+      `Insufficient AI credits. Enable Pay as you go to continue using AI features at $0.02 per credit.`
     );
   }
 }
