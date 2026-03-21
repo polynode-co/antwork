@@ -16,8 +16,6 @@ import { StorageService } from '@/services/storage-service'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { PlanPreviewCard, type ContentPlanData } from '@/components/agent/plan-preview-card'
 
-// AntHead is imported from shared component
-import { AntHead } from '@/components/ui/ant-head'
 
 const draftPlatformIcon = (platform: string): { icon: string; isImage: boolean; bgColor: string } => {
   switch (platform.toLowerCase()) {
@@ -1559,6 +1557,8 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       create_content_plan_tool: { label: t('creatingContentPlan'), icon: Calendar },
       execute_content_plan_tool: { label: t('executingContentPlan'), icon: Calendar },
       get_voice_profiles: { label: t('fetchingVoiceProfiles'), icon: Palette },
+      // Skill loading
+      load_skill: { label: t('preparingResponse'), icon: Sparkles },
       // Sub-agent names (used via AgentTool)
       planContent: { label: t('creatingContentPlan'), icon: Calendar },
       searchWeb: { label: t('searchingWeb'), icon: Search },
@@ -1755,9 +1755,9 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                 </div>
               </div>
             ) : (
-              <div className="flex gap-2 items-start">
-                <div className="flex-shrink-0 mt-0.5">
-                  <AntHead size={compact ? 'sm' : 'md'} />
+              <div className="flex gap-3 items-start">
+                <div className={`flex-shrink-0 mt-0.5 ${compact ? 'w-6 h-6' : 'w-7 h-7'} rounded-full bg-palette-orange flex items-center justify-center transition-transform ${isStreaming && message.id === lastAssistantMessageId ? 'animate-[breathe_1.5s_ease-in-out_infinite]' : ''}`}>
+                  <div className={`${compact ? 'w-2 h-2' : 'w-2.5 h-2.5'} rounded-full bg-white/90`} />
                 </div>
                 <div className="flex-1 min-w-0">
                 {/* Tool activity — unified display for streaming + completed states */}
@@ -1766,23 +1766,27 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                   const hasToolCalls = message.toolCalls && message.toolCalls.length > 0
                   const hasContent = !!(message.content || message.draftPost || message.imagePreview || message.contentPlan)
 
-                  // During streaming with no content yet: show ant + thinking bubble
-                  if (isActiveMessage && !hasContent && !hasToolCalls) {
+                  // During streaming: show current tool call or fallback
+                  if (isActiveMessage && !hasContent) {
+                    let statusText = t('preparingResponse')
+                    if (hasToolCalls) {
+                      const uniqueTools: string[] = []
+                      for (const tool of message.toolCalls!) {
+                        if (uniqueTools[uniqueTools.length - 1] !== tool) uniqueTools.push(tool)
+                      }
+                      const { label } = getToolCallInfo(uniqueTools[uniqueTools.length - 1])
+                      statusText = label
+                    }
                     return (
-                      <div className="mb-3">
-                        <div className={`bg-gray-100 dark:bg-[#2a2a2a] ${compact ? 'rounded-lg p-3' : 'rounded-xl p-4'}`}>
-                          <div className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'} text-gray-500 dark:text-gray-400`}>
-                            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-palette-orange" />
-                            <span>{t('thinking')}</span>
-                          </div>
-                        </div>
+                      <div className={`${compact ? 'text-sm' : 'text-[15px]'} text-gray-500 dark:text-palette-cream/50 animate-[breathe-text_1.5s_ease-in-out_infinite] mt-0.5`}>
+                        {statusText}
                       </div>
                     )
                   }
 
                   if (!hasToolCalls) return null
 
-                  // Deduplicate consecutive identical tool calls
+                  // Get unique tool calls for completed summary
                   const uniqueTools: string[] = []
                   for (const tool of message.toolCalls!) {
                     if (uniqueTools[uniqueTools.length - 1] !== tool) {
@@ -1790,57 +1794,27 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                     }
                   }
 
-                  // Build tool step rows
-                  const toolRows = uniqueTools.map((tool, i) => {
-                    const { label } = getToolCallInfo(tool)
-                    const displayLabel = label.replace(/\.{3}$/, '')
-                    const isLast = i === uniqueTools.length - 1
-                    const isActive = isActiveMessage && isLast
+                  // Still streaming with content already showing — don't show tool status
+                  if (isActiveMessage) return null
 
-                    return (
-                      <div key={`${tool}-${i}`} className={`flex items-center gap-2 ${compact ? 'text-xs' : 'text-sm'}`}>
-                        {isActive ? (
-                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-palette-orange" />
-                        ) : (
-                          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                        )}
-                        <span className={isActive ? 'text-gray-300 dark:text-gray-200' : 'text-gray-400 dark:text-gray-500'}>
-                          {isActive ? label : displayLabel}
-                        </span>
-                      </div>
-                    )
-                  })
-
-                  // During streaming: ant + tool steps inside bubble
-                  if (isActiveMessage) {
-                    return (
-                      <div className="mb-3">
-                        <div className={`bg-gray-100 dark:bg-[#2a2a2a] ${compact ? 'rounded-lg p-3' : 'rounded-xl p-4'}`}>
-                          <div className="space-y-1.5">
-                            {toolRows}
-                            <div className="flex gap-1 pt-1">
-                              <span className="w-1 h-1 rounded-full bg-palette-orange animate-pulse" />
-                              <span className="w-1 h-1 rounded-full bg-palette-orange/50 animate-pulse [animation-delay:150ms]" />
-                              <span className="w-1 h-1 rounded-full bg-palette-orange/25 animate-pulse [animation-delay:300ms]" />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  }
-
-                  // After streaming: collapsible summary in bubble
+                  // After streaming: collapsible summary (minimal)
                   return (
-                    <Accordion type="single" collapsible className="mb-3">
+                    <Accordion type="single" collapsible className="mb-1">
                       <AccordionItem value="tools" className="border-0">
-                        <AccordionTrigger className={`py-1.5 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500 hover:no-underline font-normal`}>
+                        <AccordionTrigger className={`py-1 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500 hover:no-underline font-normal`}>
                           <span>{t('toolCallSummary', { count: uniqueTools.length })}</span>
                         </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          <div className={`bg-gray-100 dark:bg-[#2a2a2a] ${compact ? 'rounded-lg p-3' : 'rounded-xl p-4'}`}>
-                            <div className="space-y-1.5">
-                              {toolRows}
-                            </div>
+                        <AccordionContent className="pb-1">
+                          <div className="space-y-0.5">
+                            {uniqueTools.map((tool, i) => {
+                              const { label } = getToolCallInfo(tool)
+                              return (
+                                <div key={`${tool}-${i}`} className={`flex items-center gap-1.5 ${compact ? 'text-xs' : 'text-sm'} text-gray-400 dark:text-gray-500`}>
+                                  <Check className="h-3 w-3 shrink-0 text-emerald-500/70" />
+                                  <span>{label.replace(/\.{3}$/, '')}</span>
+                                </div>
+                              )
+                            })}
                           </div>
                         </AccordionContent>
                       </AccordionItem>
@@ -1929,8 +1903,8 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
             <div className="flex-1 overflow-y-auto px-4 pt-4 pb-2 compose-sidebar-scrollbar">
               {/* AI Welcome message */}
               <div className="flex gap-2 items-start">
-                <div className="flex-shrink-0 mt-0.5">
-                  <AntHead size={compact ? 'sm' : 'md'} />
+                <div className="flex-shrink-0 mt-1 w-6 h-6 rounded-full bg-palette-orange flex items-center justify-center">
+                  <div className="w-2 h-2 rounded-full bg-white/90" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="bg-gray-100 dark:bg-[#2a2a2a] rounded-tl-none rounded-tr-xl rounded-br-xl rounded-bl-xl p-3">
@@ -1969,7 +1943,9 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
           <div className="flex-1 flex flex-col items-center justify-center px-4 min-h-[calc(100svh-4rem)]">
             {/* Greeting */}
             <div className="flex items-center gap-3 mb-8">
-              <AntHead size="lg" hoverAnimate />
+              <div className="w-10 h-10 rounded-full bg-palette-orange flex items-center justify-center hover:scale-110 transition-transform">
+                <div className="w-3.5 h-3.5 rounded-full bg-white/90" />
+              </div>
               <h1 className="text-3xl sm:text-4xl font-light text-gray-800 dark:text-gray-100 tracking-tight font-serif">
                 {t(getGreetingKey(), { name: firstName })}
               </h1>

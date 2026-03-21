@@ -266,16 +266,34 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
     contentLength: post.content.text?.length || 0
   });
 
-  const response = await fetch('https://api.linkedin.com/v2/ugcPosts', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${account.accessToken}`,
-      'Content-Type': 'application/json',
-      'X-Restli-Protocol-Version': '2.0.0',
-      'LinkedIn-Version': '202601'
-    },
-    body: JSON.stringify(shareData)
-  });
+  // Attempt publish with retry for transient network errors
+  let response: Response;
+  const maxRetries = 2;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      response = await fetch('https://api.linkedin.com/v2/ugcPosts', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${account.accessToken}`,
+          'Content-Type': 'application/json',
+          'X-Restli-Protocol-Version': '2.0.0',
+          'LinkedIn-Version': '202601'
+        },
+        body: JSON.stringify(shareData)
+      });
+      break; // Success - exit retry loop
+    } catch (fetchError) {
+      if (attempt < maxRetries) {
+        console.warn(`LinkedIn publish fetch attempt ${attempt + 1} failed, retrying in ${(attempt + 1) * 2}s:`, fetchError);
+        await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 2000));
+        continue;
+      }
+      // All retries exhausted - rethrow
+      throw fetchError;
+    }
+  }
+  // TypeScript: response is always assigned after the loop (either by break or throw)
+  response = response!;
 
   if (!response.ok) {
     const errorText = await response.text();

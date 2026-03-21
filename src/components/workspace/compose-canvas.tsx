@@ -1605,7 +1605,7 @@ export function ComposeCanvas({
     // The user must explicitly click "Apply All Changes" to update the content
     // This prevents AI suggestions from being auto-saved to localStorage before user approval
 
-  }, [displayPost, draftPost, isPlatformOptimized, activePlatformTab, platformTexts, socialAccounts, textSuggestions])
+  }, [displayPost, draftPost, isPlatformOptimized, activePlatformTab, platformTexts, socialAccounts])
 
   // Handle direct text apply from agent chat (no diff, sets content immediately)
   const handleDirectTextApply = React.useCallback((text: string, platforms?: string[]) => {

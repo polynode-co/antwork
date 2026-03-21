@@ -24,16 +24,18 @@ const planOrder: ('starter' | 'pro' | 'business')[] = ['starter', 'pro', 'busine
 
 export default function PricingPage() {
   const router = useRouter();
-  const { user } = useAuth();
-  const { getCurrentPlan, subscription, loading } = useSubscription();
+  const { user, loading: authLoading } = useAuth();
+  const { getCurrentPlan, subscription, loading: subLoading } = useSubscription();
+  const loading = authLoading || subLoading;
   const currentPlan = user ? getCurrentPlan() : null;
   const t = useTranslations('landing.pricing');
   const tStarter = useTranslations('landing.pricing.plans.starter');
   const tPro = useTranslations('landing.pricing.plans.pro');
   const tBusiness = useTranslations('landing.pricing.plans.business');
-  // Only show current plan when subscription is actually active or trialing
+  // Only show current plan when subscription is actually active (paid)
+  // Trialing users should be able to subscribe to any plan including their current one
   // Canceled/expired users should be able to re-subscribe to any plan including their previous one
-  const isSubscriptionActive = subscription?.subscriptionStatus === 'active' || subscription?.subscriptionStatus === 'trialing';
+  const isSubscriptionActive = subscription?.subscriptionStatus === 'active';
   const hasPlan = user && subscription && subscription.plan && isSubscriptionActive;
   const [loadingPortal, setLoadingPortal] = useState<string | null>(null);
 
@@ -96,7 +98,32 @@ export default function PricingPage() {
   const getButtonForPlan = (planId: 'starter' | 'pro' | 'business') => {
     const status = getPlanStatus(planId);
     const planData = getTranslatedPlanData(planId);
-    
+
+    // While auth/subscription is loading, show disabled placeholder to avoid flicker
+    if (loading) {
+      return (
+        <PlanCard
+          planId={planId}
+          name={planData.name}
+          description={planData.description}
+          price={planData.price}
+          features={planData.features}
+          isPopular={planData.isPopular}
+          customButton={
+            <Button
+              disabled={true}
+              className={`w-full ${planData.isPopular
+                ? "bg-palette-dark text-[#f3e7d0] font-semibold"
+                : "bg-palette-orange text-white"}`}
+            >
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              {t('buttons.loading')}
+            </Button>
+          }
+        />
+      );
+    }
+
     // Current plan - show as disabled with badge
     if (status === 'current') {
       return (

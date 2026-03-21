@@ -167,48 +167,57 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
         
         if (existingSubscription && ['active', 'trialing'].includes(existingSubscription.subscriptionStatus)) {
           if (existingSubscription.subscriptionId !== subscription.id) {
-            // CRITICAL: Check if this is a race condition from parallel webhook processing
-            // If the subscriptions were created within 10 seconds of each other, this is likely
-            // a race condition from multiple webhook endpoints, NOT a genuine duplicate
-            // Use currentPeriodStart as a proxy for creation time, or default to 0
-            const existingSubCreatedAt = existingSubscription.currentPeriodStart?.getTime() || 0;
-            const newSubCreatedAt = subscription.created * 1000; // Stripe timestamps are in seconds
-            const timeDiffSeconds = Math.abs(newSubCreatedAt - existingSubCreatedAt) / 1000;
-            
-            console.log(`⚠️ POTENTIAL DUPLICATE DETECTED!`);
-            console.log(`[Webhook] Existing sub: ${existingSubscription.subscriptionId} (${existingSubscription.subscriptionStatus})`);
-            console.log(`[Webhook] New sub: ${subscription.id} (${subscription.status})`);
-            console.log(`[Webhook] Time difference: ${timeDiffSeconds.toFixed(1)} seconds`);
-            
-            if (timeDiffSeconds < 10) {
-              // Race condition - both webhooks processed same subscription creation
-              // This happens when multiple webhook endpoints are active (e.g., local + deployed dev)
-              // DO NOT CANCEL - just log and skip
-              console.log(`[Webhook] ⚠️ Race condition detected (${timeDiffSeconds.toFixed(1)}s difference) - likely from parallel webhook processing`);
-              console.log(`[Webhook] NOT cancelling subscription ${subscription.id} - will update existing record instead`);
-              console.log(`[Webhook] ℹ️ If you have multiple webhook endpoints (local + deployed), disable unused ones in Stripe dashboard`);
-              
-              // Update to use the newer subscription ID if this one is more recent
-              if (newSubCreatedAt > existingSubCreatedAt) {
-                console.log(`[Webhook] New subscription is more recent - updating Firestore to use ${subscription.id}`);
-                // Continue to save this subscription (don't return early)
-              } else {
-                console.log(`[Webhook] Existing subscription is more recent - keeping ${existingSubscription.subscriptionId}`);
-                return; // Don't overwrite with older subscription
-              }
+            // If the existing subscription is trialing and the new one is active,
+            // this is a legitimate trial-to-paid conversion — NOT a duplicate
+            const isTrialToPaid = existingSubscription.subscriptionStatus === 'trialing' && subscription.status === 'active';
+
+            if (isTrialToPaid) {
+              console.log(`[Webhook] ✅ Trial-to-paid conversion: replacing trial ${existingSubscription.subscriptionId} with paid ${subscription.id}`);
+              // Continue to save the new paid subscription
             } else {
-              // Genuine duplicate - user somehow created two subscriptions with significant time gap
-              // This is the real duplicate case we want to prevent
-              console.log(`⚠️ ⚠️ ⚠️ GENUINE DUPLICATE DETECTED! Canceling new subscription: ${subscription.id} (existing: ${existingSubscription.subscriptionId})`);
-              
-              try {
-                await stripe.subscriptions.cancel(subscription.id);
-                console.log(`✅ Successfully canceled duplicate subscription: ${subscription.id}`);
-              } catch (cancelError) {
-                console.error('❌ Error canceling duplicate subscription:', cancelError);
+              // CRITICAL: Check if this is a race condition from parallel webhook processing
+              // If the subscriptions were created within 10 seconds of each other, this is likely
+              // a race condition from multiple webhook endpoints, NOT a genuine duplicate
+              // Use currentPeriodStart as a proxy for creation time, or default to 0
+              const existingSubCreatedAt = existingSubscription.currentPeriodStart?.getTime() || 0;
+              const newSubCreatedAt = subscription.created * 1000; // Stripe timestamps are in seconds
+              const timeDiffSeconds = Math.abs(newSubCreatedAt - existingSubCreatedAt) / 1000;
+
+              console.log(`⚠️ POTENTIAL DUPLICATE DETECTED!`);
+              console.log(`[Webhook] Existing sub: ${existingSubscription.subscriptionId} (${existingSubscription.subscriptionStatus})`);
+              console.log(`[Webhook] New sub: ${subscription.id} (${subscription.status})`);
+              console.log(`[Webhook] Time difference: ${timeDiffSeconds.toFixed(1)} seconds`);
+
+              if (timeDiffSeconds < 10) {
+                // Race condition - both webhooks processed same subscription creation
+                // This happens when multiple webhook endpoints are active (e.g., local + deployed dev)
+                // DO NOT CANCEL - just log and skip
+                console.log(`[Webhook] ⚠️ Race condition detected (${timeDiffSeconds.toFixed(1)}s difference) - likely from parallel webhook processing`);
+                console.log(`[Webhook] NOT cancelling subscription ${subscription.id} - will update existing record instead`);
+                console.log(`[Webhook] ℹ️ If you have multiple webhook endpoints (local + deployed), disable unused ones in Stripe dashboard`);
+
+                // Update to use the newer subscription ID if this one is more recent
+                if (newSubCreatedAt > existingSubCreatedAt) {
+                  console.log(`[Webhook] New subscription is more recent - updating Firestore to use ${subscription.id}`);
+                  // Continue to save this subscription (don't return early)
+                } else {
+                  console.log(`[Webhook] Existing subscription is more recent - keeping ${existingSubscription.subscriptionId}`);
+                  return; // Don't overwrite with older subscription
+                }
+              } else {
+                // Genuine duplicate - user somehow created two subscriptions with significant time gap
+                // This is the real duplicate case we want to prevent
+                console.log(`⚠️ ⚠️ ⚠️ GENUINE DUPLICATE DETECTED! Canceling new subscription: ${subscription.id} (existing: ${existingSubscription.subscriptionId})`);
+
+                try {
+                  await stripe.subscriptions.cancel(subscription.id);
+                  console.log(`✅ Successfully canceled duplicate subscription: ${subscription.id}`);
+                } catch (cancelError) {
+                  console.error('❌ Error canceling duplicate subscription:', cancelError);
+                }
+
+                return; // Don't save the duplicate subscription
               }
-              
-              return; // Don't save the duplicate subscription
             }
           } else {
             // Same subscription - already saved, just update it
@@ -502,9 +511,29 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
       const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
         expand: ['items.data.price']
       });
-      const customer = await stripe.customers.retrieve(subscription.customer as string);
+      const customerId = subscription.customer as string;
+      const customer = await stripe.customers.retrieve(customerId);
 
       console.log(`[Webhook] ✅ Retrieved subscription details: ${subscription.id} (${subscription.status})`);
+
+      // Cancel any other trialing subscriptions for this customer
+      // This handles the case where a trial user checks out — their trial is only
+      // canceled after successful payment, so abandoning checkout preserves trial access
+      try {
+        const existingSubs = await stripe.subscriptions.list({
+          customer: customerId,
+          status: 'trialing',
+        });
+        for (const trialSub of existingSubs.data) {
+          if (trialSub.id !== subscriptionId) {
+            console.log(`[Webhook] 🔄 Canceling previous trial subscription: ${trialSub.id}`);
+            await stripe.subscriptions.cancel(trialSub.id);
+          }
+        }
+      } catch (cancelError) {
+        console.error('[Webhook] ⚠️ Error canceling trial subscriptions:', cancelError);
+        // Don't fail the webhook — the new subscription is already active
+      }
 
       // Convert and save the subscription data
       const subscriptionData = SubscriptionService.convertStripeSubscription(

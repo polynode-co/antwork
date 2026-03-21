@@ -72,7 +72,7 @@ function TrialBanner({ isCollapsed }: { isCollapsed: boolean }) {
       <Tooltip>
         <TooltipTrigger asChild>
           <button
-            onClick={() => router.push('/billing')}
+            onClick={() => router.push('/pricing')}
             className={`flex items-center justify-center w-full p-2 rounded-lg transition-all ${
               isExpired
                 ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
@@ -91,7 +91,7 @@ function TrialBanner({ isCollapsed }: { isCollapsed: boolean }) {
 
   return (
     <button
-      onClick={() => router.push('/billing')}
+      onClick={() => router.push('/pricing')}
       className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
         isExpired
           ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20'
