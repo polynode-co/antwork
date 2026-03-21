@@ -38,11 +38,7 @@ def build_instruction_state(
     These are set on session.state so ADK resolves them at render time,
     keeping the instruction template constant for context caching.
     """
-    lang_instruction = (
-        "Always respond in Spanish."
-        if language == "es"
-        else "Respond in the same language the user writes in."
-    )
+    lang_instruction = "Respond in the same language the user writes in."
 
     # Platform character limits — HARD constraints
     platform_limits: dict[str, int] = {

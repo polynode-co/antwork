@@ -991,7 +991,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
             }
             return { role: m.role, content }
           }),
-          language: document.documentElement.lang || 'en',
+          language: locale || 'en',
           ...(agentSessionId ? { sessionId: agentSessionId } : {}),
           ...(compact && currentEditorContent ? { currentEditorContent } : {}),
           ...(compact && activePlatformName ? { activePlatformName } : {}),
