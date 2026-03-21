@@ -84,10 +84,10 @@ export async function GET(
       const post: ScheduledPost = {
         id: doc.id,
         ...data,
-        scheduledFor: data.scheduledFor?.toDate(),
-        createdAt: data.createdAt?.toDate(),
-        updatedAt: data.updatedAt?.toDate(),
-        publishedAt: data.publishedAt?.toDate(),
+        scheduledFor: data.scheduledFor?.toDate ? data.scheduledFor.toDate() : data.scheduledFor ? new Date(data.scheduledFor) : undefined,
+        createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt ? new Date(data.createdAt) : undefined,
+        updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate() : data.updatedAt ? new Date(data.updatedAt) : undefined,
+        publishedAt: data.publishedAt?.toDate ? data.publishedAt.toDate() : data.publishedAt ? new Date(data.publishedAt) : undefined,
       } as ScheduledPost;
 
       // Only include posts that are actually related to this account
