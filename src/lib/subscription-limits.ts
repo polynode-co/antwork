@@ -62,9 +62,9 @@ const PLAN_FEATURES: Record<PlanType, {
  * Numeric limits are imported from the centralized PLAN_LIMITS
  */
 export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimits {
-  const limits = PLAN_LIMITS[plan];
-  const features = PLAN_FEATURES[plan];
-  
+  const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.starter;
+  const features = PLAN_FEATURES[plan] || PLAN_FEATURES.starter;
+
   return {
     maxSocialAccounts: limits.socialAccounts,
     maxScheduledPosts: limits.scheduledPosts,

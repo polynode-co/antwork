@@ -18,7 +18,6 @@ import { getConfig } from './config';
 // Static imports for environment-specific JSON files (generated from Terraform)
 // These files should exist at build time
 import devPriceIds from '../../config/stripe/price-ids.dev.json';
-import stgPriceIds from '../../config/stripe/price-ids.stg.json';
 import prdPriceIds from '../../config/stripe/price-ids.prd.json';
 
 // Fallback price IDs (used if JSON file doesn't exist)
@@ -55,8 +54,6 @@ let priceIdsFromJson: typeof FALLBACK_PRICE_IDS;
 
 if (environment === 'dev') {
   priceIdsFromJson = (devPriceIds as typeof FALLBACK_PRICE_IDS) || FALLBACK_PRICE_IDS;
-} else if (environment === 'stg') {
-  priceIdsFromJson = (stgPriceIds as typeof FALLBACK_PRICE_IDS) || FALLBACK_PRICE_IDS;
 } else if (environment === 'prd') {
   priceIdsFromJson = (prdPriceIds as typeof FALLBACK_PRICE_IDS) || FALLBACK_PRICE_IDS;
 } else {
