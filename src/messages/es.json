@@ -701,7 +701,7 @@
     "websiteInputCta": {
       "button": "Prueba Gratis 7 Días",
       "noSignup": "Prueba gratis de 7 días",
-      "noCreditCard": "Configúralo en minutos",
+      "noCreditCard": "Sin tarjeta de crédito",
       "cancelAnytime": "Cancela cuando quieras"
     },
     "coreFeatures": {
@@ -1030,6 +1030,7 @@
       "trustIndicators": {
         "secureAndPrivate": "Seguro y Privado",
         "noSetupFees": "Sin tarifas de configuración",
+        "noCreditCard": "Sin tarjeta de crédito",
         "cancelAnytime": "Cancela en cualquier momento"
       },
       "viewDetailedComparison": "Ver comparación detallada de precios",
