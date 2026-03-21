@@ -1,6 +1,6 @@
 // Environment configuration for the app
 export interface AppConfig {
-  environment: 'dev' | 'stg' | 'prd';
+  environment: 'dev' | 'prd';
   projectId: string;
   location: string;
   allowedUsers: string[]; // Empty array means all users allowed (production)
@@ -27,10 +27,10 @@ export interface AppConfig {
 export function getConfig(): AppConfig {
   // Determine environment from NEXT_PUBLIC_ENV or default to 'dev' in local development
   const isLocalDevelopment = process.env.NODE_ENV === 'development';
-  const environment = (process.env.NEXT_PUBLIC_ENV || (isLocalDevelopment ? 'dev' : undefined)) as 'dev' | 'stg' | 'prd';
+  const environment = (process.env.NEXT_PUBLIC_ENV || (isLocalDevelopment ? 'dev' : undefined)) as 'dev' | 'prd';
   
-  if (!environment || !['dev', 'stg', 'prd'].includes(environment)) {
-    throw new Error(`Invalid NEXT_PUBLIC_ENV: ${environment}. Must be 'dev', 'stg', or 'prd'`);
+  if (!environment || !['dev', 'prd'].includes(environment)) {
+    throw new Error(`Invalid NEXT_PUBLIC_ENV: ${environment}. Must be 'dev' or 'prd'`);
   }
   
   // Development environment configuration
@@ -66,47 +66,6 @@ export function getConfig(): AppConfig {
       },
       analytics: {
         ga4MeasurementId: null, // No GA4 tracking in dev environment
-        posthog: {
-          apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
-          host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com'
-        }
-      }
-    };
-  }
-  
-  // Staging environment configuration
-  if (environment === 'stg') {
-    // Use environment variable if available, otherwise fallback to hardcoded value
-    const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_51ScLtvBJGuWC8iDLOfizj0hODv7hGb8FooxeHV9ngg1WGNUjg4JuKrHIWzMrE8mPqOopy0nchZ0Oyx2Yjfanvk7Z00qKxyKhPN';
-    
-    if (!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) {
-      console.warn('[Config] NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY not set, using hardcoded stg key');
-    }
-    
-    return {
-      environment: 'stg',
-      projectId: 'antwork-app-stg-01',
-      location: 'europe-west1',
-      allowedUsers: [
-        'tester-1@example.com',
-        'tester-2@example.com',
-        'iker.gonzalez@antwork.io',
-        'internal-3@example.com',
-        'internal-2@example.com',
-      ],
-      stripe: {
-        publishableKey: stripePublishableKey
-      },
-      firebase: {
-        apiKey: 'AIzaSy-example-staging-key-00000000000',
-        authDomain: 'antwork-app-stg-01.firebaseapp.com',
-        projectId: 'antwork-app-stg-01',
-        storageBucket: 'antwork-app-stg-01.firebasestorage.app',
-        messagingSenderId: '000000000000',
-        appId: '1:000000000000:web:0000000000000000000000'
-      },
-      analytics: {
-        ga4MeasurementId: null, // No GA4 tracking in staging environment
         posthog: {
           apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
           host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com'

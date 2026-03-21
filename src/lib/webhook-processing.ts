@@ -545,6 +545,14 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
       console.log(`[Webhook] 💾 Saving subscription to Firestore for user ${userId}`);
       await SubscriptionService.saveSubscription(userId, subscriptionData);
       console.log(`[Webhook] ✅ Successfully saved subscription ${subscription.id} to Firestore`);
+
+      // Reset AI credits when converting from trial to paid subscription
+      // This ensures credits start fresh on the paid plan's allowance
+      if (subscription.status === 'active') {
+        console.log(`[Webhook] 🔄 Resetting AI credits for user ${userId} (new paid subscription)`);
+        await SubscriptionService.resetAICredits(userId);
+        console.log(`[Webhook] ✅ AI credits reset for user ${userId}`);
+      }
     } else {
       console.log('[Webhook] ⚠️ No subscription in checkout session');
     }
