@@ -734,7 +734,7 @@
     "websiteInputCta": {
       "button": "Try Free for 7 Days",
       "noSignup": "7-day free trial",
-      "noCreditCard": "Set up in minutes",
+      "noCreditCard": "No credit card required",
       "cancelAnytime": "Cancel anytime"
     },
     "coreFeatures": {
@@ -1030,6 +1030,7 @@
       "trustIndicators": {
         "secureAndPrivate": "Secure & Private",
         "noSetupFees": "No setup fees",
+        "noCreditCard": "No credit card required",
         "cancelAnytime": "Cancel anytime"
       },
       "viewDetailedComparison": "View detailed pricing comparison",
