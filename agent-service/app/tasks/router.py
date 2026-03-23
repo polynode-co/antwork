@@ -40,6 +40,7 @@ class BrandExtractionPayload(BaseModel):
     userId: str
     website: str
     locale: str | None = None
+    brandingOnly: bool | None = False  # Skip content guidelines, extract only logo/colors/typography
 
 
 @router.post("/workspace/{workspace_id}/extract-brand")

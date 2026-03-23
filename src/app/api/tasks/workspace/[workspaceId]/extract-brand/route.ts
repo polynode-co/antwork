@@ -307,7 +307,7 @@ export async function POST(
     }
 
     const payload: BrandExtractionTaskPayload = await request.json();
-    const { userId, website } = payload;
+    const { userId, website, brandingOnly } = payload;
 
     if (!userId || !workspaceId || !website) {
       return NextResponse.json(
@@ -472,26 +472,30 @@ export async function POST(
       );
     }
 
-    // Update status to show we're now extracting content guidelines (for UI progress)
-    await brandDnaRef.update({
-      extractionStatus: 'extracting_guidelines',
-      updatedAt: Timestamp.now(),
-    });
-
-    // Generate content guidelines suggestions using Vertex AI
+    // Generate content guidelines suggestions using Vertex AI (skip if brandingOnly)
     let contentGuidelines: Partial<ContentGuidelines> = {};
-    if (brandName) {
-      try {
-        console.log('[Brand Task] Generating content guidelines...');
-        contentGuidelines = await generateContentGuidelinesSuggestions(
-          brandName,
-          normalizedUrl,
-          websiteContent
-        );
-      } catch (error) {
-        console.error('[Brand Task] Error generating content guidelines:', error);
-        // Continue without content guidelines - user can fill manually
+    if (!brandingOnly) {
+      // Update status to show we're now extracting content guidelines (for UI progress)
+      await brandDnaRef.update({
+        extractionStatus: 'extracting_guidelines',
+        updatedAt: Timestamp.now(),
+      });
+
+      if (brandName) {
+        try {
+          console.log('[Brand Task] Generating content guidelines...');
+          contentGuidelines = await generateContentGuidelinesSuggestions(
+            brandName,
+            normalizedUrl,
+            websiteContent
+          );
+        } catch (error) {
+          console.error('[Brand Task] Error generating content guidelines:', error);
+          // Continue without content guidelines - user can fill manually
+        }
       }
+    } else {
+      console.log('[Brand Task] Branding-only mode, skipping content guidelines generation');
     }
 
     // Build update object using dot-notation for update() compatibility

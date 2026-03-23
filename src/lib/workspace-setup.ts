@@ -12,6 +12,7 @@ export interface WorkspaceSetupOptions {
   workspaceId: string;
   userId: string;
   locale?: string;
+  brandingOnly?: boolean; // Skip content guidelines generation, extract only logo/colors/typography
 }
 
 export interface WorkspaceSetupResult {
@@ -32,7 +33,7 @@ export interface WorkspaceSetupResult {
 export async function initializeWorkspaceSetup(
   options: WorkspaceSetupOptions
 ): Promise<WorkspaceSetupResult> {
-  const { workspaceId, userId, locale } = options;
+  const { workspaceId, userId, locale, brandingOnly } = options;
   const adminDb = getAdminDb();
 
   console.log(`[Workspace Setup] Initializing setup for workspace ${workspaceId}`);
@@ -87,6 +88,7 @@ export async function initializeWorkspaceSetup(
         userId,
         website: websiteUrl,
         locale,
+        brandingOnly,
       });
 
       // Update brand_dna with queued status

@@ -35,15 +35,17 @@ export async function POST(
       return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
     }
 
-    // Get optional locale from request body
+    // Get optional params from request body
     const body = await request.json().catch(() => ({}));
     const locale = body.locale;
+    const brandingOnly = body.brandingOnly;
 
     // Run the unified setup logic
     const result = await initializeWorkspaceSetup({
       workspaceId,
       userId,
       locale,
+      brandingOnly,
     });
 
     return NextResponse.json(result);

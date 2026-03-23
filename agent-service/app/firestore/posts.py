@@ -79,6 +79,116 @@ def get_workspace_posts(
     return posts
 
 
+def get_post_by_id(post_id: str) -> dict[str, Any] | None:
+    """Retrieve a single post by ID."""
+    doc = get_db().collection("posts").document(post_id).get()
+    if not doc.exists:
+        return None
+
+    data = doc.to_dict() or {}
+    content = data.get("content") or {}
+    platform_metrics = data.get("platformMetrics") or {}
+    platform_status = data.get("platformStatus") or {}
+
+    # Aggregate metrics
+    metrics = None
+    if platform_metrics:
+        agg = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0}
+        has_metrics = False
+        for pm in platform_metrics.values():
+            if not pm or not isinstance(pm, dict):
+                continue
+            m = pm.get("metrics")
+            if not m:
+                continue
+            has_metrics = True
+            agg["likes"] += m.get("likes", 0) or 0
+            agg["comments"] += m.get("comments", 0) or 0
+            agg["shares"] += m.get("shares", 0) or 0
+            agg["impressions"] += m.get("impressions", 0) or 0
+        if has_metrics:
+            metrics = agg
+
+    return {
+        "id": doc.id,
+        "workspaceId": data.get("workspaceId", ""),
+        "text": content.get("text", ""),
+        "platforms": data.get("platforms", []),
+        "status": data.get("status", ""),
+        "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
+        "goal": data.get("goal", ""),
+        "topicTitle": data.get("topicTitle", ""),
+        "hashtags": content.get("hashtags", []),
+        "metrics": metrics,
+        "platformStatus": {
+            k: (v.get("status") if isinstance(v, dict) else str(v))
+            for k, v in platform_status.items()
+        } if platform_status else {},
+        "createdAt": _timestamp_to_iso(data.get("createdAt")),
+        "updatedAt": _timestamp_to_iso(data.get("updatedAt")),
+    }
+
+
+def get_published_posts_with_metrics(
+    workspace_id: str,
+    *,
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    """Retrieve published posts that have engagement metrics."""
+    db = get_db()
+    docs = (
+        db.collection("posts")
+        .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+        .where(filter=FieldFilter("status", "==", "published"))
+        .order_by("scheduledFor", direction="DESCENDING")
+        .limit(limit)
+        .stream()
+    )
+
+    posts = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        content = data.get("content") or {}
+        platform_metrics = data.get("platformMetrics") or {}
+
+        if not platform_metrics:
+            continue
+
+        # Per-platform metrics
+        per_platform: dict[str, dict[str, int]] = {}
+        total = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0}
+        for platform, pm in platform_metrics.items():
+            if not pm or not isinstance(pm, dict):
+                continue
+            m = pm.get("metrics")
+            if not m:
+                continue
+            entry = {
+                "likes": m.get("likes", 0) or 0,
+                "comments": m.get("comments", 0) or 0,
+                "shares": m.get("shares", 0) or 0,
+                "impressions": m.get("impressions", 0) or 0,
+            }
+            per_platform[platform] = entry
+            for k in total:
+                total[k] += entry[k]
+
+        if not per_platform:
+            continue
+
+        posts.append({
+            "id": doc.id,
+            "text": (content.get("text", ""))[:120],  # truncated for overview
+            "platforms": data.get("platforms", []),
+            "publishedAt": _timestamp_to_iso(data.get("scheduledFor")),
+            "goal": data.get("goal", ""),
+            "metrics": total,
+            "platformMetrics": per_platform,
+        })
+
+    return posts
+
+
 def create_draft_post(
     *,
     workspace_id: str,

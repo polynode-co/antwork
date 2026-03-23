@@ -277,34 +277,33 @@ const nextConfig = {
     ];
   },
 
+  // Allow ngrok dev origins
+  allowedDevOrigins: ['*.ngrok-free.dev', '*.ngrok.io', '*.ngrok.app'],
+
   // Image optimization
   images: {
-    // Allow unoptimized images for external domains (needed for brand extraction logos)
     unoptimized: false,
-    domains: [
-      'api.dicebear.com', 
-      'lh3.googleusercontent.com',
-      'pbs.twimg.com',
-      'abs.twimg.com',
-      'media.licdn.com',
-      'static.licdn.com',
-      'platform-lookaside.fbsbx.com',
-      'graph.facebook.com',
-      'www.googletagmanager.com',
-      'www.google-analytics.com',
-      // Firebase/Cloud Storage URLs should use /api/image/proxy endpoint with unoptimized prop
-      // Keeping in allowed domains for compatibility, but optimization will fail
-      'firebasestorage.googleapis.com',
-      'storage.googleapis.com',
-      'yt3.ggpht.com',
-      's.pinimg.com',
-      'i.pinimg.com',
-      'images.unsplash.com',
-      'commondatastorage.googleapis.com',
-      'localhost',
-      '127.0.0.1',
-    ],
     remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'api.dicebear.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'lh3.googleusercontent.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'static.licdn.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.googletagmanager.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.google-analytics.com',
+      },
       {
         protocol: 'https',
         hostname: 'media.licdn.com',

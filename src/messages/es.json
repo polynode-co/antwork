@@ -2260,9 +2260,32 @@
     "tabs": {
       "account": "Cuenta",
       "language": "Idioma",
+      "apiKeys": "Claves API",
       "privacy": "Privacidad y Datos",
       "notifications": "Notificaciones",
       "deleteAccount": "Eliminar Cuenta"
+    },
+    "apiKeys": {
+      "title": "Claves API",
+      "description": "Crea claves API para conectar herramientas externas y agentes de IA a tu espacio de trabajo via MCP.",
+      "labelField": "Etiqueta de la clave",
+      "labelPlaceholder": "ej. Claude Code, Zapier, Mi App",
+      "createKey": "Crear clave",
+      "createSuccess": "Clave API creada",
+      "createError": "Error al crear la clave API",
+      "existingKeys": "Claves activas",
+      "loading": "Cargando claves...",
+      "noKeys": "No hay claves API. Crea una para comenzar.",
+      "untitled": "Clave sin nombre",
+      "newKeyCreated": "Tu nueva clave API:",
+      "newKeyWarning": "Copia esta clave ahora. No podras verla de nuevo.",
+      "copied": "Copiado al portapapeles",
+      "deleteConfirmTitle": "Revocar clave API?",
+      "deleteConfirmDescription": "Cualquier integracion que use esta clave dejara de funcionar inmediatamente. Esto no se puede deshacer.",
+      "cancel": "Cancelar",
+      "deleteKey": "Revocar clave",
+      "deleteSuccess": "Clave API revocada",
+      "deleteError": "Error al revocar la clave API"
     },
     "account": {
       "title": "Configuración de Cuenta",
@@ -4846,7 +4869,7 @@
       },
       "step4": {
         "title": "Agrega tus cuentas de redes sociales",
-        "description": "Haz clic en una plataforma para conectar tu cuenta.",
+        "description": "Conecta al menos 1 cuenta para continuar",
         "tip": "💡 Consejo: Puedes conectar hasta 5 cuentas sociales ahora. Puedes conectar más después desde la configuración de tu espacio de trabajo según tu plan.",
         "connectedAccounts": "Cuentas Conectadas",
         "loadingAccounts": "Cargando cuentas...",
