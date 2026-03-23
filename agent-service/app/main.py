@@ -133,7 +133,9 @@ def _verify_internal_caller(request: Request) -> None:
     try:
         from google.oauth2 import id_token as google_id_token
         from google.auth.transport import requests as google_requests
-        google_id_token.verify_oauth2_token(token, google_requests.Request())
+        # Verify token with audience = this service's URL to prevent token reuse attacks
+        audience = os.environ.get("AGENT_SERVICE_URL")  # Set by Terraform in Cloud Run env
+        google_id_token.verify_oauth2_token(token, google_requests.Request(), audience=audience)
     except Exception as e:
         logger.warning("OIDC verification failed: %s", e)
         raise HTTPException(status_code=401, detail="Invalid identity token")

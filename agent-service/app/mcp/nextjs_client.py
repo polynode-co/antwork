@@ -34,27 +34,33 @@ def _get_headers() -> dict[str, str]:
     return headers
 
 
+def _call(url: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """POST to a Next.js internal endpoint and return the JSON response."""
+    resp = httpx.post(url, json=payload, headers=_get_headers(), timeout=30)
+    try:
+        data = resp.json()
+    except Exception:
+        logger.error("[nextjs_client] Non-JSON response (%s): %s", resp.status_code, resp.text[:200])
+        raise RuntimeError(f"Internal service returned status {resp.status_code}")
+    if resp.status_code >= 400:
+        error_msg = data.get("error", f"Status {resp.status_code}")
+        raise RuntimeError(error_msg)
+    return data
+
+
 def publish_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     """Call Next.js to publish a post immediately via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/publish-post"
-    resp = httpx.post(url, json={"postId": post_id}, headers=_get_headers(), timeout=30)
-    return resp.json()
+    return _call(url, {"postId": post_id})
 
 
 def schedule_post(workspace_id: str, post_id: str, scheduled_for: str) -> dict[str, Any]:
     """Call Next.js to schedule a post via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/schedule-post"
-    resp = httpx.post(
-        url,
-        json={"postId": post_id, "scheduledFor": scheduled_for},
-        headers=_get_headers(),
-        timeout=30,
-    )
-    return resp.json()
+    return _call(url, {"postId": post_id, "scheduledFor": scheduled_for})
 
 
 def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     """Call Next.js to retry a failed post via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/retry-post"
-    resp = httpx.post(url, json={"postId": post_id}, headers=_get_headers(), timeout=30)
-    return resp.json()
+    return _call(url, {"postId": post_id})

@@ -32,6 +32,33 @@ from app.mcp import nextjs_client
 
 logger = logging.getLogger(__name__)
 
+VALID_PLATFORMS = {"linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"}
+VALID_STATUSES = {"draft", "scheduled"}
+
+
+async def _verify_post_ownership(post_id: str) -> dict | None:
+    """Verify a post exists and belongs to the current workspace.
+
+    Returns the post dict if valid, or an error dict if not.
+    """
+    post = await asyncio.to_thread(get_post_by_id, post_id)
+    if not post:
+        return {"error": "Post not found."}
+    if post.get("workspaceId") != get_workspace_id():
+        return {"error": "Post not found."}  # Don't reveal it exists in another workspace
+    return None
+
+
+def _validate_platforms(platforms: list[str] | None) -> str | None:
+    """Return an error message if platforms list contains invalid values."""
+    if not platforms:
+        return None
+    invalid = set(platforms) - VALID_PLATFORMS
+    if invalid:
+        return f"Invalid platforms: {invalid}. Valid: {sorted(VALID_PLATFORMS)}"
+    return None
+
+
 # ---------------------------------------------------------------------------
 # MCP Server instance
 # ---------------------------------------------------------------------------
@@ -199,12 +226,16 @@ async def create_post(
         goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
         scheduled_for: ISO 8601 datetime for scheduling (e.g. "2026-04-01T10:00:00Z").
     """
+    platform_err = _validate_platforms(platforms)
+    if platform_err:
+        return {"error": platform_err}
+
     parsed_schedule = None
     if scheduled_for:
         try:
             parsed_schedule = datetime.fromisoformat(scheduled_for)
         except ValueError:
-            return {"error": f"Invalid scheduled_for format: {scheduled_for}"}
+            return {"error": "Invalid scheduled_for format. Use ISO 8601 (e.g. 2026-04-01T10:00:00Z)."}
 
     try:
         post_id = await asyncio.to_thread(
@@ -220,7 +251,7 @@ async def create_post(
         return {"success": True, "postId": post_id}
     except Exception as e:
         logger.error("[MCP create_post] Error: %s", e)
-        return {"error": f"Failed to create post: {e}"}
+        return {"error": "Failed to create post. Please try again."}
 
 
 @mcp.tool()
@@ -246,6 +277,14 @@ async def update_post_tool(
         status: "draft" or "scheduled".
         scheduled_for: ISO 8601 datetime for scheduling.
     """
+    err = await _verify_post_ownership(post_id)
+    if err:
+        return err
+    if status and status not in VALID_STATUSES:
+        return {"error": f"Invalid status. Must be one of: {sorted(VALID_STATUSES)}"}
+    platform_err = _validate_platforms(platforms)
+    if platform_err:
+        return {"error": platform_err}
     try:
         await asyncio.to_thread(
             update_post,
@@ -273,7 +312,7 @@ async def update_post_tool(
         return {"success": True, "postId": post_id, "updatedFields": updated_fields}
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e)
-        return {"error": f"Failed to update post: {e}"}
+        return {"error": "Failed to update post. Please try again."}
 
 
 @mcp.tool()
@@ -285,12 +324,15 @@ async def delete_post_tool(post_id: str) -> dict:
     Args:
         post_id: The post ID to delete.
     """
+    err = await _verify_post_ownership(post_id)
+    if err:
+        return err
     try:
         await asyncio.to_thread(delete_post, post_id)
         return {"success": True, "postId": post_id}
     except Exception as e:
         logger.error("[MCP delete_post] Error: %s", e)
-        return {"error": f"Failed to delete post: {e}"}
+        return {"error": "Failed to delete post. Please try again."}
 
 
 @mcp.tool()
@@ -350,6 +392,9 @@ async def publish_post(post_id: str) -> dict:
     Args:
         post_id: The post ID to publish.
     """
+    err = await _verify_post_ownership(post_id)
+    if err:
+        return err
     try:
         result = await asyncio.to_thread(
             nextjs_client.publish_post, get_workspace_id(), post_id
@@ -357,7 +402,7 @@ async def publish_post(post_id: str) -> dict:
         return result
     except Exception as e:
         logger.error("[MCP publish_post] Error: %s", e)
-        return {"error": f"Failed to publish post: {e}"}
+        return {"error": "Failed to publish post. Please try again."}
 
 
 @mcp.tool()
@@ -371,6 +416,9 @@ async def schedule_post(post_id: str, scheduled_for: str) -> dict:
         post_id: The post ID to schedule.
         scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z").
     """
+    err = await _verify_post_ownership(post_id)
+    if err:
+        return err
     try:
         result = await asyncio.to_thread(
             nextjs_client.schedule_post, get_workspace_id(), post_id, scheduled_for
@@ -378,7 +426,7 @@ async def schedule_post(post_id: str, scheduled_for: str) -> dict:
         return result
     except Exception as e:
         logger.error("[MCP schedule_post] Error: %s", e)
-        return {"error": f"Failed to schedule post: {e}"}
+        return {"error": "Failed to schedule post. Please try again."}
 
 
 @mcp.tool()
@@ -391,6 +439,9 @@ async def retry_failed_post(post_id: str) -> dict:
     Args:
         post_id: The failed post ID to retry.
     """
+    err = await _verify_post_ownership(post_id)
+    if err:
+        return err
     try:
         result = await asyncio.to_thread(
             nextjs_client.retry_post, get_workspace_id(), post_id
@@ -398,7 +449,7 @@ async def retry_failed_post(post_id: str) -> dict:
         return result
     except Exception as e:
         logger.error("[MCP retry_failed_post] Error: %s", e)
-        return {"error": f"Failed to retry post: {e}"}
+        return {"error": "Failed to retry post. Please try again."}
 
 
 @mcp.tool()
