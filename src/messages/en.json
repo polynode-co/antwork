@@ -2260,9 +2260,32 @@
     "tabs": {
       "account": "Account",
       "language": "Language",
+      "apiKeys": "API Keys",
       "privacy": "Privacy & Data",
       "notifications": "Notifications",
       "deleteAccount": "Delete Account"
+    },
+    "apiKeys": {
+      "title": "API Keys",
+      "description": "Create API keys to connect external tools and AI agents to your workspace via MCP.",
+      "labelField": "Key label",
+      "labelPlaceholder": "e.g. Claude Code, Zapier, My App",
+      "createKey": "Create key",
+      "createSuccess": "API key created",
+      "createError": "Failed to create API key",
+      "existingKeys": "Active keys",
+      "loading": "Loading keys...",
+      "noKeys": "No API keys yet. Create one to get started.",
+      "untitled": "Untitled key",
+      "newKeyCreated": "Your new API key:",
+      "newKeyWarning": "Copy this key now. You won't be able to see it again.",
+      "copied": "Copied to clipboard",
+      "deleteConfirmTitle": "Revoke API key?",
+      "deleteConfirmDescription": "Any integrations using this key will stop working immediately. This cannot be undone.",
+      "cancel": "Cancel",
+      "deleteKey": "Revoke key",
+      "deleteSuccess": "API key revoked",
+      "deleteError": "Failed to revoke API key"
     },
     "account": {
       "title": "Account Settings",
