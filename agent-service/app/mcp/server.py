@@ -1,7 +1,8 @@
 """MCP server exposing Antwork workspace tools and resources.
 
 Runs as a Streamable HTTP transport mounted on the FastAPI app at /mcp.
-Authenticates via API key in the Authorization header.
+Authenticates via X-API-Key header. Workspace and user are auto-resolved
+from the API key — tools never require workspace_id or user_id parameters.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from app.firestore.posts import (
 from app.firestore.social_accounts import get_workspace_social_accounts
 from app.firestore.voice_profiles import get_workspace_voice_profiles
 from app.firestore.workspace import get_workspace_post_stats, get_workspace_settings
+from app.mcp.context import get_workspace_id, get_user_id
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +38,8 @@ mcp = FastMCP(
     instructions=(
         "Antwork is a social media management platform. Use these tools to manage "
         "posts, read brand strategy, view connected social accounts, and access "
-        "analytics for a workspace. Every tool requires a workspace_id parameter."
+        "analytics for a workspace. The workspace is automatically determined from "
+        "your API key — you don't need to specify it."
     ),
     stateless_http=True,
     json_response=True,
@@ -52,17 +55,14 @@ mcp = FastMCP(
 
 
 @mcp.tool()
-async def get_brand_dna(workspace_id: str) -> dict:
-    """Retrieve the brand strategy for a workspace.
+async def get_brand_dna() -> dict:
+    """Retrieve the brand strategy for this workspace.
 
     Returns brand identity (name, website, colors, logo) and content guidelines
     (target audience, goals, tone of voice, key messages). This defines WHAT to
     communicate. For HOW to write, use get_voice_profiles.
-
-    Args:
-        workspace_id: The workspace ID to retrieve brand DNA for.
     """
-    result = await asyncio.to_thread(get_workspace_brand_dna, workspace_id)
+    result = await asyncio.to_thread(get_workspace_brand_dna, get_workspace_id())
     if not result:
         return {"error": "No brand DNA found for this workspace."}
     return result
@@ -70,79 +70,65 @@ async def get_brand_dna(workspace_id: str) -> dict:
 
 @mcp.tool()
 async def list_posts(
-    workspace_id: str,
     status: str | None = None,
     limit: int = 50,
 ) -> dict:
-    """Retrieve recent posts from a workspace.
+    """Retrieve recent posts from this workspace.
 
     Returns posts with content, platforms, status, scheduled date, and
     engagement metrics (likes, comments, shares, impressions) for published posts.
 
     Args:
-        workspace_id: The workspace ID.
         status: Filter by status: "draft", "scheduled", "published", or "failed".
         limit: Max posts to return (default 50, max 50).
     """
     clamped_limit = min(max(1, limit), 50)
     posts = await asyncio.to_thread(
-        get_workspace_posts, workspace_id, limit=clamped_limit, status=status
+        get_workspace_posts, get_workspace_id(), limit=clamped_limit, status=status
     )
     return {"posts": posts, "totalCount": len(posts)}
 
 
 @mcp.tool()
-async def list_social_accounts(workspace_id: str) -> dict:
-    """Retrieve active social media accounts connected to a workspace.
+async def list_social_accounts() -> dict:
+    """Retrieve active social media accounts connected to this workspace.
 
     Returns platform, account name, handle, type, and token health status
     for each connected account.
-
-    Args:
-        workspace_id: The workspace ID.
     """
-    accounts = await asyncio.to_thread(get_workspace_social_accounts, workspace_id)
+    accounts = await asyncio.to_thread(get_workspace_social_accounts, get_workspace_id())
     return {"accounts": accounts, "totalCount": len(accounts)}
 
 
 @mcp.tool()
-async def get_post_stats(workspace_id: str) -> dict:
-    """Retrieve aggregated post statistics for a workspace.
+async def get_post_stats() -> dict:
+    """Retrieve aggregated post statistics for this workspace.
 
     Returns total count, breakdown by status (draft/scheduled/published/failed),
     and breakdown by platform.
-
-    Args:
-        workspace_id: The workspace ID.
     """
-    return await asyncio.to_thread(get_workspace_post_stats, workspace_id)
+    return await asyncio.to_thread(get_workspace_post_stats, get_workspace_id())
 
 
 @mcp.tool()
-async def get_workspace_settings_tool(workspace_id: str) -> dict:
+async def get_workspace_settings_tool() -> dict:
     """Retrieve workspace settings.
 
     Returns workspace name, default posting schedule (timezone, preferred times),
     connected platforms, and selected social accounts.
-
-    Args:
-        workspace_id: The workspace ID.
     """
-    return await asyncio.to_thread(get_workspace_settings, workspace_id)
+    return await asyncio.to_thread(get_workspace_settings, get_workspace_id())
 
 
 @mcp.tool()
-async def get_voice_profiles(workspace_id: str) -> dict:
+async def get_voice_profiles() -> dict:
     """Retrieve per-platform voice profiles derived from historical posts.
 
     Returns writing style, tone, emoji usage, hashtag patterns, content themes,
     and mannerisms for each platform. This defines HOW to write and complements
     brand DNA (which defines WHAT to communicate).
-
-    Args:
-        workspace_id: The workspace ID.
     """
-    profiles = await asyncio.to_thread(get_workspace_voice_profiles, workspace_id)
+    profiles = await asyncio.to_thread(get_workspace_voice_profiles, get_workspace_id())
     return {"profiles": profiles, "totalCount": len(profiles)}
 
 
@@ -153,8 +139,6 @@ async def get_voice_profiles(workspace_id: str) -> dict:
 
 @mcp.tool()
 async def create_post(
-    workspace_id: str,
-    user_id: str,
     text: str,
     platforms: list[str] | None = None,
     hashtags: list[str] | None = None,
@@ -167,8 +151,6 @@ async def create_post(
     ISO 8601 datetime string.
 
     Args:
-        workspace_id: The workspace ID.
-        user_id: The user creating the post.
         text: The post text content.
         platforms: Target platforms, e.g. ["linkedin", "x", "facebook"].
         hashtags: Hashtags without the # prefix.
@@ -185,8 +167,8 @@ async def create_post(
     try:
         post_id = await asyncio.to_thread(
             create_draft_post,
-            workspace_id=workspace_id,
-            owner_id=user_id,
+            workspace_id=get_workspace_id(),
+            owner_id=get_user_id(),
             text=text,
             platforms=platforms,
             hashtags=hashtags,
@@ -201,8 +183,6 @@ async def create_post(
 
 @mcp.tool()
 async def update_post_tool(
-    workspace_id: str,
-    user_id: str,
     post_id: str,
     text: str | None = None,
     platforms: list[str] | None = None,
@@ -216,8 +196,6 @@ async def update_post_tool(
     Only provided fields are updated; others remain unchanged.
 
     Args:
-        workspace_id: The workspace ID (for authorization).
-        user_id: The user making the update.
         post_id: The post ID to update.
         text: New post text.
         platforms: Updated platform list.
@@ -230,7 +208,7 @@ async def update_post_tool(
         await asyncio.to_thread(
             update_post,
             post_id=post_id,
-            updated_by=user_id,
+            updated_by=get_user_id(),
             text=text,
             platforms=platforms,
             hashtags=hashtags,
@@ -257,13 +235,12 @@ async def update_post_tool(
 
 
 @mcp.tool()
-async def delete_post_tool(workspace_id: str, post_id: str) -> dict:
+async def delete_post_tool(post_id: str) -> dict:
     """Delete a post from the workspace.
 
     This permanently removes the post. Use with caution.
 
     Args:
-        workspace_id: The workspace ID (for authorization).
         post_id: The post ID to delete.
     """
     try:
@@ -277,40 +254,43 @@ async def delete_post_tool(workspace_id: str, post_id: str) -> dict:
 # ---------------------------------------------------------------------------
 # Resources (read-only context for LLMs)
 # ---------------------------------------------------------------------------
+# Note: Resources use URI templates and still need workspace_id in the URI.
+# These are accessed by the LLM client providing the workspace_id in the URI.
+# For simplicity, we keep them as-is — tools are the primary interface.
 
 
-@mcp.resource("workspace://{workspace_id}/brand")
-async def brand_resource(workspace_id: str) -> str:
-    """Brand strategy and content guidelines for a workspace."""
-    result = await asyncio.to_thread(get_workspace_brand_dna, workspace_id)
+@mcp.resource("workspace://brand")
+async def brand_resource() -> str:
+    """Brand strategy and content guidelines for this workspace."""
+    result = await asyncio.to_thread(get_workspace_brand_dna, get_workspace_id())
     if not result:
         return json.dumps({"error": "No brand DNA found."})
     return json.dumps(result, default=str)
 
 
-@mcp.resource("workspace://{workspace_id}/posts")
-async def posts_resource(workspace_id: str) -> str:
-    """Recent posts in a workspace."""
-    posts = await asyncio.to_thread(get_workspace_posts, workspace_id, limit=25)
+@mcp.resource("workspace://posts")
+async def posts_resource() -> str:
+    """Recent posts in this workspace."""
+    posts = await asyncio.to_thread(get_workspace_posts, get_workspace_id(), limit=25)
     return json.dumps({"posts": posts, "totalCount": len(posts)}, default=str)
 
 
-@mcp.resource("workspace://{workspace_id}/social-accounts")
-async def social_accounts_resource(workspace_id: str) -> str:
-    """Connected social media accounts for a workspace."""
-    accounts = await asyncio.to_thread(get_workspace_social_accounts, workspace_id)
+@mcp.resource("workspace://social-accounts")
+async def social_accounts_resource() -> str:
+    """Connected social media accounts for this workspace."""
+    accounts = await asyncio.to_thread(get_workspace_social_accounts, get_workspace_id())
     return json.dumps({"accounts": accounts, "totalCount": len(accounts)}, default=str)
 
 
-@mcp.resource("workspace://{workspace_id}/voice-profiles")
-async def voice_profiles_resource(workspace_id: str) -> str:
-    """Per-platform voice profiles for a workspace."""
-    profiles = await asyncio.to_thread(get_workspace_voice_profiles, workspace_id)
+@mcp.resource("workspace://voice-profiles")
+async def voice_profiles_resource() -> str:
+    """Per-platform voice profiles for this workspace."""
+    profiles = await asyncio.to_thread(get_workspace_voice_profiles, get_workspace_id())
     return json.dumps({"profiles": profiles, "totalCount": len(profiles)}, default=str)
 
 
-@mcp.resource("workspace://{workspace_id}/analytics")
-async def analytics_resource(workspace_id: str) -> str:
-    """Post statistics and analytics for a workspace."""
-    stats = await asyncio.to_thread(get_workspace_post_stats, workspace_id)
+@mcp.resource("workspace://analytics")
+async def analytics_resource() -> str:
+    """Post statistics and analytics for this workspace."""
+    stats = await asyncio.to_thread(get_workspace_post_stats, get_workspace_id())
     return json.dumps(stats, default=str)
