@@ -2,8 +2,9 @@ import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
+import { jetbrainsMono, ibmPlexMono } from '@/lib/fonts'
 
-const inter = Inter({ 
+const inter = Inter({
   subsets: ['latin'],
   display: 'swap', // Ensure text remains visible during font load
   preload: true,
@@ -58,7 +59,7 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://www.google-analytics.com" />
         <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />
       </head>
-      <body className={inter.className}>
+      <body className={`${inter.className} ${jetbrainsMono.variable} ${ibmPlexMono.variable}`}>
         {children}
       </body>
     </html>

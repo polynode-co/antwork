@@ -2259,6 +2259,7 @@
     "backToWorkspace": "Back to Workspace",
     "tabs": {
       "account": "Account",
+      "workspace": "Workspace",
       "language": "Language",
       "apiKeys": "API Keys",
       "privacy": "Privacy & Data",

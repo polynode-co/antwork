@@ -42,7 +42,6 @@ import {
 } from "@/components/ui/tooltip"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { CreateWorkspaceDialog } from "@/components/forms/workspaces/create-workspace-form"
-import { WorkspaceSettingsModal } from "@/components/forms/brand-dna/workspace-settings-modal"
 import { RestoreWorkspaceDialog } from "@/components/workspaces/restore-workspace-dialog"
 import { useAuth } from "@/components/auth/auth-context"
 import { useWorkspace } from "@/contexts/workspace-context"
@@ -124,9 +123,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const isCollapsed = state === "collapsed"
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   const [workspaceLogos, setWorkspaceLogos] = useState<Record<string, string | null>>({})
-  const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = useState(false)
-  const [selectedWorkspaceForSettings, setSelectedWorkspaceForSettings] = useState<typeof workspaces[0] | null>(null)
-  const [workspaceSettingsModalTab, setWorkspaceSettingsModalTab] = useState(1)
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
   const [hasDeletedWorkspaces, setHasDeletedWorkspaces] = useState(false)
 
@@ -241,9 +237,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const handleWorkspaceSettingsClick = (workspace: typeof workspaces[0], e: React.MouseEvent) => {
     e.stopPropagation()
-    setSelectedWorkspaceForSettings(workspace)
-    setWorkspaceSettingsModalTab(3)
-    setWorkspaceSettingsModalOpen(true)
+    router.push(`/workspace/${workspace.id}/settings`)
   }
 
   const handleWorkspaceClick = async (workspace: typeof workspaces[0]) => {
@@ -616,21 +610,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavUser />
       </SidebarFooter>
       
-      {/* Workspace Settings Modal */}
-      {selectedWorkspaceForSettings && (
-        <WorkspaceSettingsModal
-          open={workspaceSettingsModalOpen}
-          onOpenChange={(open) => {
-            setWorkspaceSettingsModalOpen(open)
-            if (!open) {
-              setSelectedWorkspaceForSettings(null)
-            }
-          }}
-          workspace={selectedWorkspaceForSettings}
-          initialTab={workspaceSettingsModalTab}
-        />
-      )}
-
       {/* Restore Workspace Dialog */}
       <RestoreWorkspaceDialog
         open={restoreDialogOpen}

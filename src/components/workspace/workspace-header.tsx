@@ -39,7 +39,6 @@ import {
 } from '@/lib/brand-dna-completion'
 import { useTranslations } from 'next-intl'
 import { CommandPalette } from '@/components/workspace/command-palette'
-import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
 import { TeamModal } from '@/components/workspace/team-modal'
 import { SupportModal } from '@/components/workspace/support-modal'
 import { CreateWorkspaceDialog } from '@/components/forms/workspaces/create-workspace-form'
@@ -130,9 +129,6 @@ export function WorkspaceHeader() {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [brandDnaCompletion, setBrandDnaCompletion] = useState({ brandIdentity: 0, contentGuidelines: 0 })
-  const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = useState(false)
-  const [selectedWorkspaceForSettings, setSelectedWorkspaceForSettings] = useState<typeof workspaces[0] | null>(null)
-  const [workspaceSettingsModalTab, setWorkspaceSettingsModalTab] = useState(1)
   const [teamModalOpen, setTeamModalOpen] = useState(false)
   const [supportModalOpen, setSupportModalOpen] = useState(false)
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
@@ -210,9 +206,7 @@ export function WorkspaceHeader() {
 
   const handleWorkspaceSettingsClick = (workspace: typeof workspaces[0], e: React.MouseEvent) => {
     e.stopPropagation()
-    setSelectedWorkspaceForSettings(workspace)
-    setWorkspaceSettingsModalTab(3)
-    setWorkspaceSettingsModalOpen(true)
+    router.push(`/workspace/${workspace.id}/settings`)
   }
 
   const handleWorkspaceClick = async (workspace: typeof workspaces[0]) => {
@@ -525,9 +519,7 @@ export function WorkspaceHeader() {
                     className="h-8 w-8 text-gray-500 dark:text-palette-cream/50 hover:text-gray-900 dark:hover:text-palette-cream hover:bg-accent/10 dark:hover:bg-accent"
                     onClick={() => {
                       if (currentWorkspace) {
-                        setSelectedWorkspaceForSettings(currentWorkspace)
-                        setWorkspaceSettingsModalTab(3)
-                        setWorkspaceSettingsModalOpen(true)
+                        router.push(`/workspace/${currentWorkspace.id}/settings`)
                       }
                     }}
                   >
@@ -582,10 +574,7 @@ export function WorkspaceHeader() {
                             key={section.nameKey}
                             onClick={() => {
                               if (currentWorkspace) {
-                                const tab = section.nameKey === 'brandIdentity' ? 1 : 2
-                                setSelectedWorkspaceForSettings(currentWorkspace)
-                                setWorkspaceSettingsModalTab(tab)
-                                setWorkspaceSettingsModalOpen(true)
+                                router.push(`/workspace/${currentWorkspace.id}/brand-setup`)
                               }
                               setNotificationsOpen(false)
                             }}
@@ -661,25 +650,6 @@ export function WorkspaceHeader() {
           </div>
         </div>
       </header>
-
-      {/* Workspace Settings Modal */}
-      {selectedWorkspaceForSettings && (
-        <WorkspaceSettingsModal
-          open={workspaceSettingsModalOpen}
-          onOpenChange={(open) => { setWorkspaceSettingsModalOpen(open); if (!open) setSelectedWorkspaceForSettings(null) }}
-          workspace={selectedWorkspaceForSettings}
-          initialTab={workspaceSettingsModalTab}
-        />
-      )}
-
-      {/* Fallback: Settings modal opened from notifications */}
-      {!selectedWorkspaceForSettings && currentWorkspace && (
-        <WorkspaceSettingsModal
-          open={workspaceSettingsModalOpen}
-          onOpenChange={setWorkspaceSettingsModalOpen}
-          initialTab={1}
-        />
-      )}
 
       {/* Team Modal */}
       <TeamModal

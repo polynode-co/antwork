@@ -20,10 +20,12 @@ from mcp.server.fastmcp import FastMCP
 
 from app.firestore.brand_dna import get_workspace_brand_dna
 from app.firestore.posts import (
+    attach_media_to_post,
     create_draft_post,
     delete_post,
     get_post_by_id,
     get_published_posts_with_metrics,
+    get_workspace_media,
     get_workspace_posts,
     update_post,
 )
@@ -561,3 +563,68 @@ async def duplicate_post(
     except Exception as e:
         logger.error("[MCP duplicate_post] Error: %s", e)
         return {"error": "Failed to duplicate post. Please try again."}
+
+
+# ---------------------------------------------------------------------------
+# Media tools
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+async def list_media(
+    workspace_id: str | None = None,
+    media_type: str | None = None,
+    limit: int = 30,
+) -> dict:
+    """List media files in the workspace media library.
+
+    Returns uploaded images and videos with URLs that can be attached to posts.
+    Use this to find existing media before creating posts for visual platforms
+    like Instagram, TikTok, or Pinterest.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        media_type: Filter by type: "image", "video", "pdf", or None for all.
+        limit: Max items to return (default 30, max 50).
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    clamped = min(max(1, limit), 50)
+    items = await asyncio.to_thread(
+        get_workspace_media, wid, media_type=media_type, limit=clamped
+    )
+    return {"media": items, "totalCount": len(items)}
+
+
+@mcp.tool()
+async def attach_media(post_id: str, media_urls: list[str]) -> dict:
+    """Attach media (images or videos) to an existing post.
+
+    Sets the media URLs on the post. Use URLs from list_media or any
+    Firebase Storage URL from the workspace. This replaces any existing
+    media on the post.
+
+    Required for publishing to visual platforms like Instagram, TikTok,
+    and Pinterest which require at least one media file.
+
+    Args:
+        post_id: The post ID to attach media to.
+        media_urls: List of media URLs (from list_media or Firebase Storage).
+    """
+    post = await asyncio.to_thread(get_post_by_id, post_id)
+    if not post:
+        return {"error": "Post not found."}
+    wid = await resolve_workspace_id(post.get("workspaceId"))
+    if not wid:
+        return {"error": "Post not found."}
+    if not media_urls:
+        return {"error": "At least one media URL is required."}
+    try:
+        await asyncio.to_thread(
+            attach_media_to_post, post_id, media_urls, get_user_id()
+        )
+        return {"success": True, "postId": post_id, "mediaCount": len(media_urls)}
+    except Exception as e:
+        logger.error("[MCP attach_media] Error: %s", e)
+        return {"error": "Failed to attach media. Please try again."}
