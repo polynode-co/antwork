@@ -54,9 +54,8 @@ export interface WelcomeEmailData {
 }
 
 export class EmailService {
-  // Using notifications.polynode.co subdomain (already configured in DNS and Resend)
-  // IMPORTANT: Must use @notifications.polynode.co (the verified subdomain), not @polynode.co
-  private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Iker from antwork <hello@notifications.polynode.co>';
+  // Using mail.antwork.io subdomain (verified in Resend)
+  private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Iker from antwork <hello@mail.antwork.io>';
   private static adminEmail = process.env.ADMIN_EMAIL || 'hello@antwork.io';
 
   // Lazy initialization of Resend client to avoid build-time errors

@@ -10,6 +10,7 @@ export interface BrandExtractionTaskPayload {
   userId: string;
   website: string;
   locale?: string; // For content guidelines language
+  brandingOnly?: boolean; // Skip content guidelines generation, extract only logo/colors/typography
 }
 
 /**

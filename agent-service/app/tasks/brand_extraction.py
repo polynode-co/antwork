@@ -260,11 +260,12 @@ async def run_brand_extraction(workspace_id: str, payload: BrandExtractionPayloa
             set_extraction_status(workspace_id, "failed", error="Unable to extract branding from website")
             return JSONResponse({"error": "No branding data found"}, status_code=400)
 
-        # Phase 2: content guidelines
-        set_extraction_status(workspace_id, "extracting_guidelines")
-
+        # Phase 2: content guidelines (skip if brandingOnly)
         content_guidelines: dict[str, Any] = {}
-        if brand_name:
+        if payload.brandingOnly:
+            logger.info("Branding-only mode, skipping content guidelines generation")
+        elif brand_name:
+            set_extraction_status(workspace_id, "extracting_guidelines")
             try:
                 content_guidelines = await asyncio.to_thread(
                     _generate_content_guidelines, brand_name, normalized_url, website_content
