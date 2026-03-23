@@ -27,19 +27,25 @@ def get_user_id() -> str:
 
 
 def _fetch_user_workspaces(user_id: str) -> list[dict[str, Any]]:
-    """Fetch all active workspaces the user belongs to."""
+    """Fetch all active workspaces the user belongs to.
+
+    Includes workspaces where isActive is True or not set (None).
+    Excludes only explicitly deactivated workspaces (isActive=False + deletedAt set).
+    """
     from google.cloud.firestore_v1.base_query import FieldFilter
 
     db = get_db()
     docs = (
         db.collection("workspaces")
         .where(filter=FieldFilter("members", "array_contains", user_id))
-        .where(filter=FieldFilter("isActive", "==", True))
         .stream()
     )
     result = []
     for doc in docs:
         data = doc.to_dict() or {}
+        # Skip soft-deleted workspaces (isActive=False AND deletedAt is set)
+        if data.get("isActive") is False and data.get("deletedAt") is not None:
+            continue
         result.append({
             "id": doc.id,
             "name": data.get("name", ""),
