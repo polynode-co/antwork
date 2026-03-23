@@ -56,7 +56,7 @@ export default function WorkspaceApiPage() {
               <p className="font-ibm-plex text-xs text-[#6B7280] leading-relaxed">{tool.desc}</p>
             </div>
 
-            <div className="border border-[#1a1a1a] bg-[#0A0A0A] p-3">
+            <div className="border border-[#1a1a1a] bg-[#0A0A0A] p-3 overflow-x-auto">
               <pre className="font-jetbrains text-[11px] leading-relaxed">
                 <span className="text-[#FAFAFA]">&gt; {tool.example.prompt}</span>{'\n'}
                 <span className="text-[#6B7280]">{'  using '}</span><span className="text-palette-orange">{tool.example.tool}</span>{'\n\n'}
