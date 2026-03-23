@@ -50,7 +50,7 @@ export function DocsLayout({ children }: { children: React.ReactNode }) {
         <DocsSidebar onNavigate={() => setSidebarOpen(false)} />
       </div>
 
-      <div className="flex-1 flex justify-center">
+      <div className="flex-1 min-w-0 overflow-x-hidden flex justify-center">
         {children}
       </div>
     </div>
