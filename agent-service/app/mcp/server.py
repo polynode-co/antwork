@@ -40,6 +40,9 @@ mcp = FastMCP(
     ),
     stateless_http=True,
     json_response=True,
+    # Disable DNS rebinding protection — Cloud Run handles security at infra level,
+    # and the Host header is the Cloud Run service URL, not localhost.
+    transport_security={"enable_dns_rebinding_protection": False},
 )
 
 
