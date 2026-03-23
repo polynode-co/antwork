@@ -52,10 +52,10 @@ function PlatformStrip() {
   return (
     <div className="flex flex-col items-center gap-4 w-full">
       <span className="font-jetbrains text-xs text-[#4B5563] lowercase tracking-wider">{'// supported_platforms'}</span>
-      <div className="flex flex-wrap justify-center items-center gap-6 md:gap-10">
+      <div className="flex justify-center items-center gap-3 sm:gap-6 md:gap-10">
         {platforms.map((platform) => (
           <div key={platform.name} className="flex flex-col items-center gap-1.5 group">
-            <div className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center group-hover:scale-110 transition-transform">
+            <div className="w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10 flex items-center justify-center group-hover:scale-110 transition-transform">
               <Image
                 src={platform.logo}
                 alt={platform.name}
