@@ -103,6 +103,27 @@ mcp = FastMCP(
 
 
 @mcp.tool()
+async def whoami() -> dict:
+    """Get the current authenticated user's profile.
+
+    Returns user ID, email, display name, and subscription status.
+    """
+    user_id = get_user_id()
+    from app.firestore.client import get_db
+    doc = await asyncio.to_thread(lambda: get_db().collection("users").document(user_id).get())
+    if not doc.exists:
+        return {"userId": user_id, "error": "User profile not found."}
+    data = doc.to_dict() or {}
+    return {
+        "userId": user_id,
+        "email": data.get("email", ""),
+        "displayName": data.get("displayName", ""),
+        "plan": data.get("plan", ""),
+        "subscriptionStatus": data.get("subscriptionStatus", ""),
+    }
+
+
+@mcp.tool()
 async def list_workspaces() -> dict:
     """List all workspaces the authenticated user belongs to.
 
