@@ -65,7 +65,8 @@ async def lifespan(app: FastAPI):
 class MCPRoutingMiddleware:
     """ASGI middleware that routes /mcp requests to the MCP session manager.
 
-    Requests to /mcp require a valid API key via Authorization: Bearer header.
+    Requests to /mcp require a valid API key via X-API-Key header.
+    (Cannot use Authorization: Bearer on Cloud Run — it intercepts it for OIDC.)
     All other paths pass through to FastAPI unchanged.
     """
 
@@ -77,16 +78,14 @@ class MCPRoutingMiddleware:
             await self.app(scope, receive, send)
             return
 
-        # Validate API key
+        # Validate API key from X-API-Key header
         headers = dict(scope.get("headers", []))
-        auth_value = headers.get(b"authorization", b"").decode()
+        api_key = headers.get(b"x-api-key", b"").decode().strip()
 
-        if not auth_value.startswith("Bearer "):
+        if not api_key:
             response = StarletteJSONResponse({"detail": "API key required"}, status_code=401)
             await response(scope, receive, send)
             return
-
-        api_key = auth_value.removeprefix("Bearer ").strip()
         key_data = verify_api_key(api_key)
         if not key_data:
             response = StarletteJSONResponse({"detail": "Invalid API key"}, status_code=401)
