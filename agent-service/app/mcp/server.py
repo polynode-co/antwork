@@ -19,6 +19,8 @@ from app.firestore.brand_dna import get_workspace_brand_dna
 from app.firestore.posts import (
     create_draft_post,
     delete_post,
+    get_post_by_id,
+    get_published_posts_with_metrics,
     get_workspace_posts,
     update_post,
 )
@@ -26,6 +28,7 @@ from app.firestore.social_accounts import get_workspace_social_accounts
 from app.firestore.voice_profiles import get_workspace_voice_profiles
 from app.firestore.workspace import get_workspace_post_stats, get_workspace_settings
 from app.mcp.context import get_workspace_id, get_user_id
+from app.mcp import nextjs_client
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +55,45 @@ mcp = FastMCP(
 # ---------------------------------------------------------------------------
 # Read-only tools
 # ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+async def get_workspace_context() -> dict:
+    """Get an overview of the current workspace.
+
+    Returns workspace name, brand identity, connected platforms, voice profiles
+    summary, and post stats — everything an agent needs to understand the
+    workspace before taking action. Call this first.
+    """
+    wid = get_workspace_id()
+    settings, brand, accounts, stats, profiles = await asyncio.gather(
+        asyncio.to_thread(get_workspace_settings, wid),
+        asyncio.to_thread(get_workspace_brand_dna, wid),
+        asyncio.to_thread(get_workspace_social_accounts, wid),
+        asyncio.to_thread(get_workspace_post_stats, wid),
+        asyncio.to_thread(get_workspace_voice_profiles, wid),
+    )
+
+    identity = (brand or {}).get("brandIdentity", {})
+    return {
+        "workspace": {
+            "name": settings.get("name", ""),
+            "postingSchedule": settings.get("defaultPostingSchedule"),
+        },
+        "brand": {
+            "name": identity.get("brandName", ""),
+            "website": identity.get("website", ""),
+        },
+        "connectedAccounts": [
+            {"platform": a["platform"], "name": a["accountName"], "handle": a["accountHandle"]}
+            for a in accounts
+        ],
+        "voiceProfiles": [
+            {"platform": p["platform"], "accountName": p["accountName"]}
+            for p in profiles
+        ],
+        "postStats": stats,
+    }
 
 
 @mcp.tool()
@@ -249,6 +291,169 @@ async def delete_post_tool(post_id: str) -> dict:
     except Exception as e:
         logger.error("[MCP delete_post] Error: %s", e)
         return {"error": f"Failed to delete post: {e}"}
+
+
+@mcp.tool()
+async def get_performance(limit: int = 30) -> dict:
+    """Get engagement performance data for published posts.
+
+    Returns published posts with per-platform metrics (likes, comments,
+    shares, impressions) and aggregated totals. Useful for analyzing
+    what content performs best.
+
+    Args:
+        limit: Max posts to return (default 30, max 50).
+    """
+    clamped = min(max(1, limit), 50)
+    posts = await asyncio.to_thread(
+        get_published_posts_with_metrics, get_workspace_id(), limit=clamped
+    )
+    if not posts:
+        return {"posts": [], "summary": None, "message": "No published posts with metrics yet."}
+
+    # Aggregate summary across all returned posts
+    summary = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0, "postCount": len(posts)}
+    for p in posts:
+        m = p.get("metrics", {})
+        for k in ("likes", "comments", "shares", "impressions"):
+            summary[k] += m.get(k, 0)
+
+    return {"posts": posts, "summary": summary}
+
+
+@mcp.tool()
+async def get_post(post_id: str) -> dict:
+    """Get a single post by ID.
+
+    Returns full post details including text, platforms, status, schedule,
+    engagement metrics, and per-platform publish status.
+
+    Args:
+        post_id: The post ID.
+    """
+    post = await asyncio.to_thread(get_post_by_id, post_id)
+    if not post:
+        return {"error": "Post not found."}
+    if post.get("workspaceId") != get_workspace_id():
+        return {"error": "Post does not belong to this workspace."}
+    return post
+
+
+@mcp.tool()
+async def publish_post(post_id: str) -> dict:
+    """Publish a post immediately to all its configured platforms.
+
+    The post must be a draft or scheduled post with at least one platform.
+    Publishing happens asynchronously — the post is queued and published
+    within seconds.
+
+    Args:
+        post_id: The post ID to publish.
+    """
+    try:
+        result = await asyncio.to_thread(
+            nextjs_client.publish_post, get_workspace_id(), post_id
+        )
+        return result
+    except Exception as e:
+        logger.error("[MCP publish_post] Error: %s", e)
+        return {"error": f"Failed to publish post: {e}"}
+
+
+@mcp.tool()
+async def schedule_post(post_id: str, scheduled_for: str) -> dict:
+    """Schedule a post for publishing at a specific time.
+
+    The post must be a draft or failed post with at least one platform.
+    The scheduled time must be in the future (max 30 days).
+
+    Args:
+        post_id: The post ID to schedule.
+        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z").
+    """
+    try:
+        result = await asyncio.to_thread(
+            nextjs_client.schedule_post, get_workspace_id(), post_id, scheduled_for
+        )
+        return result
+    except Exception as e:
+        logger.error("[MCP schedule_post] Error: %s", e)
+        return {"error": f"Failed to schedule post: {e}"}
+
+
+@mcp.tool()
+async def retry_failed_post(post_id: str) -> dict:
+    """Retry a post that failed to publish.
+
+    Clears all platform errors and reschedules the post for immediate
+    re-publishing (1 minute from now). Only works on posts with status "failed".
+
+    Args:
+        post_id: The failed post ID to retry.
+    """
+    try:
+        result = await asyncio.to_thread(
+            nextjs_client.retry_post, get_workspace_id(), post_id
+        )
+        return result
+    except Exception as e:
+        logger.error("[MCP retry_failed_post] Error: %s", e)
+        return {"error": f"Failed to retry post: {e}"}
+
+
+@mcp.tool()
+async def duplicate_post(
+    post_id: str,
+    platforms: list[str] | None = None,
+    text: str | None = None,
+) -> dict:
+    """Duplicate an existing post, optionally changing platforms or text.
+
+    Creates a new draft post based on an existing one. Useful for repurposing
+    content across different platforms or creating variations.
+
+    Args:
+        post_id: The source post ID to duplicate.
+        platforms: Override platforms for the new post. If not provided, uses the original platforms.
+        text: Override text for the new post. If not provided, uses the original text.
+    """
+    source = await asyncio.to_thread(get_post_by_id, post_id)
+    if not source:
+        return {"error": "Source post not found."}
+    if source.get("workspaceId") != get_workspace_id():
+        return {"error": "Post does not belong to this workspace."}
+
+    try:
+        new_id = await asyncio.to_thread(
+            create_draft_post,
+            workspace_id=get_workspace_id(),
+            owner_id=get_user_id(),
+            text=text or source.get("text", ""),
+            platforms=platforms or source.get("platforms", []),
+            hashtags=source.get("hashtags"),
+            goal=source.get("goal"),
+        )
+        return {"success": True, "postId": new_id, "duplicatedFrom": post_id}
+    except Exception as e:
+        logger.error("[MCP duplicate_post] Error: %s", e)
+        return {"error": f"Failed to duplicate post: {e}"}
+
+
+@mcp.tool()
+async def get_optimal_posting_times() -> dict:
+    """Get the workspace's configured posting schedule and connected platforms.
+
+    Returns the default posting schedule (timezone, preferred times per day),
+    which platforms are connected, and which accounts are selected. Useful for
+    deciding when to schedule posts.
+    """
+    settings = await asyncio.to_thread(get_workspace_settings, get_workspace_id())
+    schedule = settings.get("defaultPostingSchedule")
+    return {
+        "postingSchedule": schedule,
+        "connectedPlatforms": settings.get("connectedPlatforms", []),
+        "selectedAccounts": settings.get("selectedAccounts", {}),
+    }
 
 
 # ---------------------------------------------------------------------------
