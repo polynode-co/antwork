@@ -3,7 +3,7 @@ import React from 'react'
 const tools = [
   {
     name: 'create_post',
-    desc: 'draft posts with text, hashtags, platform targeting, and scheduling. supports linkedin, x, facebook, instagram, bluesky, tiktok.',
+    desc: 'draft posts with text, hashtags, platform targeting, and scheduling. supports linkedin, x, facebook, instagram, tiktok.',
   },
   {
     name: 'get_performance',

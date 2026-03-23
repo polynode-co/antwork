@@ -1,5 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <path d="M28.486 7.002c-1.506-.51-3.12.297-3.61 1.804L16.2 34.87c-.49 1.506.318 3.12 1.824 3.61 1.507.49 3.12-.318 3.61-1.824l8.676-26.064c.49-1.507-.318-3.1-1.824-3.59z" fill="currentColor"/>
-  <path d="M18.168 14.79c-1.507-.49-3.12.317-3.61 1.824l-4.752 14.28c-.49 1.506.318 3.12 1.824 3.61 1.507.49 3.12-.318 3.61-1.824l4.752-14.28c.49-1.507-.318-3.12-1.824-3.61z" fill="currentColor"/>
-  <path d="M38.148 14.79c-1.507-.49-3.12.317-3.61 1.824l-4.752 14.28c-.49 1.506.318 3.12 1.824 3.61 1.507.49 3.12-.318 3.61-1.824l4.752-14.28c.49-1.507-.318-3.12-1.824-3.61z" fill="currentColor"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#D97757"/>
+  <g transform="translate(32,32)">
+    <line x1="0" y1="-16" x2="0" y2="-6" stroke="#FFF5EE" stroke-width="4" stroke-linecap="round"/>
+    <line x1="0" y1="-16" x2="0" y2="-6" stroke="#FFF5EE" stroke-width="4" stroke-linecap="round" transform="rotate(45)"/>
+    <line x1="0" y1="-16" x2="0" y2="-6" stroke="#FFF5EE" stroke-width="4" stroke-linecap="round" transform="rotate(90)"/>
+    <line x1="0" y1="-16" x2="0" y2="-6" stroke="#FFF5EE" stroke-width="4" stroke-linecap="round" transform="rotate(135)"/>
+    <line x1="0" y1="-16" x2="0" y2="-6" stroke="#FFF5EE" stroke-width="4" stroke-linecap="round" transform="rotate(180)"/>
+    <line x1="0" y1="-16" x2="0" y2="-6" stroke="#FFF5EE" stroke-width="4" stroke-linecap="round" transform="rotate(225)"/>
+    <line x1="0" y1="-16" x2="0" y2="-6" stroke="#FFF5EE" stroke-width="4" stroke-linecap="round" transform="rotate(270)"/>
+    <line x1="0" y1="-16" x2="0" y2="-6" stroke="#FFF5EE" stroke-width="4" stroke-linecap="round" transform="rotate(315)"/>
+  </g>
 </svg>

@@ -33,7 +33,7 @@ async function verifyUser(req: NextRequest): Promise<{ userId: string } | NextRe
  */
 export async function GET(
   req: NextRequest,
-  { params }: { params: { workspaceId: string } }
+  _ctx: { params: { workspaceId: string } }
 ) {
   try {
     const auth = await verifyUser(req);
@@ -69,7 +69,7 @@ export async function GET(
  */
 export async function POST(
   req: NextRequest,
-  { params }: { params: { workspaceId: string } }
+  _ctx: { params: { workspaceId: string } }
 ) {
   try {
     const auth = await verifyUser(req);
@@ -125,7 +125,7 @@ export async function POST(
  */
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { workspaceId: string } }
+  _ctx: { params: { workspaceId: string } }
 ) {
   try {
     const auth = await verifyUser(req);

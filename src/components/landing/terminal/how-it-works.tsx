@@ -4,7 +4,7 @@ const steps = [
   {
     num: '[1]',
     title: 'connect your accounts',
-    desc: 'link linkedin, x, instagram, facebook, bluesky, and tiktok. antwork learns your brand voice from your existing content.',
+    desc: 'link linkedin, x, instagram, facebook, and tiktok. antwork learns your brand voice from your existing content.',
   },
   {
     num: '[2]',

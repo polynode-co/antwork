@@ -41,7 +41,7 @@ function TerminalPreview() {
         <div className="flex">
           <span className="text-[#6B7280]">&nbsp;&nbsp;[</span>
           <span className="text-[#06B6D4]">info</span>
-          <span className="text-[#6B7280]">] platforms: linkedin, x, bluesky</span>
+          <span className="text-[#6B7280]">] platforms: linkedin, x, instagram</span>
         </div>
       </div>
     </div>

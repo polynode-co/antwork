@@ -4,7 +4,7 @@ import Image from 'next/image'
 const mcpClients = [
   {
     name: 'claude code',
-    logo: '/mcp-clients/claude-logo.svg',
+    logo: '/mcp-clients/claude-code-logo.svg',
     desc: 'add antwork as an mcp server. create and manage posts directly from your terminal while coding.',
   },
   {
@@ -14,12 +14,13 @@ const mcpClients = [
   },
   {
     name: 'cursor',
-    logo: '/mcp-clients/cursor-logo.svg',
+    logo: '/cursor-logo.png',
     desc: 'use antwork tools inside cursor. manage your social media without leaving your editor.',
   },
   {
     name: 'windsurf',
     logo: '/mcp-clients/windsurf-logo.svg',
+    invert: true,
     desc: 'integrate antwork into your windsurf workflow. post, schedule, and analyze from your ide.',
   },
 ]
@@ -41,13 +42,13 @@ export default function IntegrationsSection() {
             key={client.name}
             className="flex flex-col items-center gap-5 p-8 border border-[#2a2a2a] bg-[#0F0F0F] text-center"
           >
-            <div className="w-12 h-12 flex items-center justify-center">
+            <div className="w-16 h-16 flex items-center justify-center">
               <Image
                 src={client.logo}
                 alt={client.name}
-                width={48}
-                height={48}
-                className="object-contain brightness-0 invert opacity-70"
+                width={64}
+                height={64}
+                className={`object-contain ${'invert' in client && client.invert ? 'brightness-0 invert opacity-70' : ''}`}
               />
             </div>
             <h3 className="font-jetbrains text-base font-bold text-[#FAFAFA] lowercase">{client.name}</h3>
