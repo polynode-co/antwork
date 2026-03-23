@@ -13,7 +13,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.agent.types import ChatRequest
 from app.mcp.auth import verify_api_key
-from app.mcp.context import set_auth_context
+from app.mcp.context import set_user_context
 from app.mcp.server import mcp as mcp_server
 from app.streaming.sse_handler import stream_agent_chat
 from app.tasks.router import router as tasks_router
@@ -93,8 +93,8 @@ class MCPRoutingMiddleware:
             await response(scope, receive, send)
             return
 
-        # Set auth context for MCP tools (via contextvars)
-        set_auth_context(key_data["workspaceId"], key_data["userId"])
+        # Set user context for MCP tools (via contextvars)
+        set_user_context(key_data["userId"])
 
         # Delegate to MCP session manager (ASGI handler)
         await mcp_server.session_manager.handle_request(scope, receive, send)

@@ -2267,7 +2267,7 @@
     },
     "apiKeys": {
       "title": "API Keys",
-      "description": "Create API keys to connect external tools and AI agents to your workspace via MCP.",
+      "description": "Create API keys to connect external tools and AI agents to your workspaces via MCP. A single key grants access to all your workspaces.",
       "labelField": "Key label",
       "labelPlaceholder": "e.g. Claude Code, Zapier, My App",
       "createKey": "Create key",

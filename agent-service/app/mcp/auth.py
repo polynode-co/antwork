@@ -1,7 +1,10 @@
 """API key authentication for MCP endpoints.
 
 API keys are stored in Firestore:
-  api_keys/{key_hash} → {workspaceId, userId, scopes[], createdAt, label}
+  api_keys/{key_hash} → {userId, scopes[], createdAt, label}
+
+Keys are user-scoped (not workspace-scoped) — a single key grants access
+to all workspaces the user belongs to.
 
 Keys are SHA-256 hashed before storage so plaintext keys are never persisted.
 """
@@ -11,7 +14,6 @@ from __future__ import annotations
 import hashlib
 import logging
 import secrets
-from datetime import datetime, timezone
 from typing import Any
 
 from google.cloud.firestore_v1 import SERVER_TIMESTAMP
@@ -28,7 +30,6 @@ def _hash_key(api_key: str) -> str:
 
 
 def create_api_key(
-    workspace_id: str,
     user_id: str,
     label: str = "",
     scopes: list[str] | None = None,
@@ -41,7 +42,6 @@ def create_api_key(
     key_hash = _hash_key(raw_key)
 
     get_db().collection(COLLECTION).document(key_hash).set({
-        "workspaceId": workspace_id,
         "userId": user_id,
         "scopes": scopes or ["read", "write"],
         "label": label,
@@ -64,7 +64,6 @@ def verify_api_key(api_key: str) -> dict[str, Any] | None:
 
     data = doc.to_dict() or {}
     return {
-        "workspaceId": data["workspaceId"],
         "userId": data["userId"],
         "scopes": data.get("scopes", []),
     }

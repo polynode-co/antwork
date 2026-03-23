@@ -2267,7 +2267,7 @@
     },
     "apiKeys": {
       "title": "Claves API",
-      "description": "Crea claves API para conectar herramientas externas y agentes de IA a tu espacio de trabajo via MCP.",
+      "description": "Crea claves API para conectar herramientas externas y agentes de IA a tus espacios de trabajo via MCP. Una sola clave da acceso a todos tus espacios de trabajo.",
       "labelField": "Etiqueta de la clave",
       "labelPlaceholder": "ej. Claude Code, Zapier, Mi App",
       "createKey": "Crear clave",

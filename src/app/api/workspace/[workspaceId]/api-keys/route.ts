@@ -11,64 +11,37 @@ function hashKey(apiKey: string): string {
   return crypto.createHash('sha256').update(apiKey).digest('hex');
 }
 
-async function verifyWorkspaceMember(
-  req: NextRequest,
-  workspaceId: string
-): Promise<{ userId: string } | NextResponse> {
+async function verifyUser(req: NextRequest): Promise<{ userId: string } | NextResponse> {
   const authHeader = req.headers.get('authorization');
   if (!authHeader?.startsWith('Bearer ')) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const token = authHeader.split('Bearer ')[1];
-  let userId: string;
   try {
     const decoded = await adminAuth.verifyIdToken(token);
-    userId = decoded.uid;
+    return { userId: decoded.uid };
   } catch {
     return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
   }
-
-  const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
-  if (!workspaceDoc.exists) {
-    return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
-  }
-
-  const data = workspaceDoc.data();
-  if (!data?.members?.includes(userId)) {
-    return NextResponse.json({ error: 'Access denied' }, { status: 403 });
-  }
-
-  // Only owners and admins can manage API keys
-  const memberDetail = data.memberDetails?.find(
-    (m: { id: string; role: string }) => m.id === userId
-  );
-  if (memberDetail && memberDetail.role === 'member') {
-    return NextResponse.json(
-      { error: 'Only workspace owners and admins can manage API keys' },
-      { status: 403 }
-    );
-  }
-
-  return { userId };
 }
 
 /**
  * GET /api/workspace/[workspaceId]/api-keys
- * List all API keys for this workspace (metadata only, no plaintext keys).
+ * List all API keys for the authenticated user (metadata only, no plaintext keys).
+ * The workspaceId param is kept for route compatibility but keys are user-scoped.
  */
 export async function GET(
   req: NextRequest,
   { params }: { params: { workspaceId: string } }
 ) {
   try {
-    const workspaceId = params.workspaceId;
-    const auth = await verifyWorkspaceMember(req, workspaceId);
+    const auth = await verifyUser(req);
     if (auth instanceof NextResponse) return auth;
 
     const snapshot = await adminDb
       .collection(API_KEYS_COLLECTION)
-      .where('workspaceId', '==', workspaceId)
+      .where('userId', '==', auth.userId)
       .get();
 
     const keys = snapshot.docs.map((doc) => {
@@ -78,7 +51,6 @@ export async function GET(
         label: data.label || '',
         scopes: data.scopes || [],
         createdAt: data.createdAt?.toDate?.()?.toISOString() || null,
-        createdBy: data.userId || '',
       };
     });
 
@@ -91,7 +63,7 @@ export async function GET(
 
 /**
  * POST /api/workspace/[workspaceId]/api-keys
- * Create a new API key. Returns the plaintext key (shown once).
+ * Create a new user-scoped API key. Returns the plaintext key (shown once).
  *
  * Body: { label?: string, scopes?: string[] }
  */
@@ -100,24 +72,23 @@ export async function POST(
   { params }: { params: { workspaceId: string } }
 ) {
   try {
-    const workspaceId = params.workspaceId;
-    const auth = await verifyWorkspaceMember(req, workspaceId);
+    const auth = await verifyUser(req);
     if (auth instanceof NextResponse) return auth;
 
     const body = await req.json().catch(() => ({}));
     const label = body.label || '';
     const scopes = body.scopes || ['read', 'write'];
 
-    // Limit: max 5 API keys per workspace
+    // Limit: max 5 API keys per user
     const existing = await adminDb
       .collection(API_KEYS_COLLECTION)
-      .where('workspaceId', '==', workspaceId)
+      .where('userId', '==', auth.userId)
       .count()
       .get();
 
     if (existing.data().count >= 5) {
       return NextResponse.json(
-        { error: 'Maximum of 5 API keys per workspace' },
+        { error: 'Maximum of 5 API keys per account' },
         { status: 400 }
       );
     }
@@ -127,7 +98,6 @@ export async function POST(
     const keyHash = hashKey(rawKey);
 
     await adminDb.collection(API_KEYS_COLLECTION).doc(keyHash).set({
-      workspaceId,
       userId: auth.userId,
       label,
       scopes,
@@ -158,8 +128,7 @@ export async function DELETE(
   { params }: { params: { workspaceId: string } }
 ) {
   try {
-    const workspaceId = params.workspaceId;
-    const auth = await verifyWorkspaceMember(req, workspaceId);
+    const auth = await verifyUser(req);
     if (auth instanceof NextResponse) return auth;
 
     const body = await req.json().catch(() => ({}));
@@ -169,9 +138,9 @@ export async function DELETE(
       return NextResponse.json({ error: 'keyId is required' }, { status: 400 });
     }
 
-    // Verify the key belongs to this workspace
+    // Verify the key belongs to this user
     const keyDoc = await adminDb.collection(API_KEYS_COLLECTION).doc(keyId).get();
-    if (!keyDoc.exists || keyDoc.data()?.workspaceId !== workspaceId) {
+    if (!keyDoc.exists || keyDoc.data()?.userId !== auth.userId) {
       return NextResponse.json({ error: 'API key not found' }, { status: 404 });
     }
 
