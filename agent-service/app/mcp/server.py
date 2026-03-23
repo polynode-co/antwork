@@ -38,6 +38,8 @@ mcp = FastMCP(
         "posts, read brand strategy, view connected social accounts, and access "
         "analytics for a workspace. Every tool requires a workspace_id parameter."
     ),
+    stateless_http=True,
+    json_response=True,
 )
 
 
