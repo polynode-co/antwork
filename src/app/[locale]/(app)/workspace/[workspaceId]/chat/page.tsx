@@ -64,7 +64,7 @@ export default function AgentPage() {
   const [conversations, setConversations] = useState<AgentConversation[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [migrated, setMigrated] = useState(false)
 
   // Track if we're currently creating a conversation (to avoid duplicate creates)
@@ -212,7 +212,7 @@ export default function AgentPage() {
   }, [flushSave])
 
   return (
-    <div data-tour="chat-page" className="flex w-full h-[calc(100svh-3.5rem)] overflow-hidden">
+    <div data-tour="chat-page" className="flex w-full h-svh overflow-hidden">
       <ChatConversationSidebar
         conversations={conversations}
         activeId={activeId}

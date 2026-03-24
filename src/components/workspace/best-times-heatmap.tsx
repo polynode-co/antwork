@@ -80,7 +80,7 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
   const hasData = posts.some(p => p.status === 'published' && p.platformMetrics)
 
   return (
-    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+    <Card className="border-gray-200 dark:border-[#222222] bg-white dark:bg-[#141414]">
       <CardHeader>
         <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
         <CardDescription>{t('description')}</CardDescription>

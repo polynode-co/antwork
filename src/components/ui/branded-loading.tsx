@@ -9,58 +9,59 @@ interface BrandedLoadingProps {
   className?: string;
 }
 
-const ANT_PATH =
-  'M411.296,368.946c-.124,3.799.335,7.123-.811,10.387-2.37,6.749-7.95,10.108-15.286,9.005-5.997-.901-11.108-6.168-10.352-12.693 2.092-18.056-7.439-32.707-13.147-48.497-.635-1.757-1.938-2.625-3.793-2.732-21.183-1.23-36.816-11.292-47.231-29.671-.148-.261-.502-.406-1.043-.824-2.992,1.692-4.718,4.854-7.209,7.17-1.885,1.754.169,3.409,1.04,4.821 5.595,9.076,11.233,18.127,17.004,27.092 2.703,4.199,4.086,8.557,3.944,13.633-.251,8.991-.035,17.995-.069,26.993-.034,9.146-5.091,14.851-13.158,14.94-8.252.091-13.427-5.708-13.493-15.15-.026-3.666-.394-7.381.067-10.988 1.391-10.889-1.906-20.141-8.432-28.771-4.204-5.56-7.617-11.73-11.219-17.727-1.508-2.512-3.271-3.799-6.361-3.859-8.093-.156-15.587-2.957-22.697-6.215-2.382,1.996-1.647,4.322-1.653,6.369-.06,20.496-.027,40.993-.04,61.489-.006,9.34-4.837,14.834-13.045,14.902-7.892.065-13.476-5.816-13.531-14.767-.121-19.496-.026-38.993-.062-58.489-.004-1.957.386-3.977-.825-6.689-6.385,4.452-13.518,6.924-20.739,9.246-1.347.433-2.307,2.314-3.27,3.655-5.443,7.576-10.783,15.227-16.27,22.772-1.651,2.27-2.372,4.614-2.334,7.418.107,7.83.191,15.668-.041,23.494-.205,6.901-4.766,12.13-10.874,13.096-6.907,1.093-13.676-1.787-14.627-8.15-2.087-13.965-2.583-28.296.245-42.122 1.415-6.917 8.076-12.038 12.024-18.204 1.153-1.801,2.799-3.31,3.512-6.246C166.346,308.275,157.842,299.712,152.232,288.137c-3.39,2.985-3.819,6.27-5.176,9.056C137.044,317.748,124.54,336.487,107.173,351.642c-2.626,2.291-5.422,4.438-8.354,6.317-12.87,8.246-26.011,6.363-36.268-5.113-10.212-11.425-14.932-25.469-18.504-39.93-3.721-15.067-5.25-30.47-5.27-45.968-.033-25.816,14.718-46.637,39.074-55.228 3.842-1.356,4.813-2.86,4.292-7.162-1.736-14.353-3.122-28.738-6.426-42.85-.411-1.757-.929-3.49-1.563-5.849-4.749,3.63-6.778,8.547-9.305,13.056-2.778,4.956-6.377,8.454-12.521,8.428-9.139-.039-15.869-8.529-12.628-17.036 4.506-11.826,11.27-22.321,21.853-29.773C73.106,122.397,90.721,122.411,97.636,141.195c4.586,12.455,6.902,25.288,8.634,38.299 1.183,8.887,2.103,17.813,2.946,26.74.223,2.365,1.145,3.667,3.352,4.284 17.222,4.813,29.616,15.383,37.444,31.409.271.554.87.947,2.092,2.229C162.176,226.37,177.033,215.702,197.335,214.932c20.224-.766,35.808,8.52,47.274,25.73C254.819,228.663,266.729,221.471,282.447,221.451c15.718-.02,27.732,6.902,37.267,18.543.721-.269,1.146-.29,1.302-.506 14.892-20.58,35.7-27.098,59.768-23.759 34.286,4.756,62.542,20.784,83.967,48.192 5.171,6.615,8.452,14.226,9.848,22.666 2.078,12.569-2.414,23.275-13.149,29.965-6.931,4.32-14.57,6.324-22.7,6.803-11.641.685-23.283,1.16-34.946,1.025-.955-.011-1.914.289-3.632.568C404.405,339.514,413.775,352.577,411.296,368.946z';
-
 export function BrandedLoading({
+  message,
   size = 'md',
   variant = 'fullscreen',
   className
 }: BrandedLoadingProps) {
   const sizes = {
-    sm: 'w-14 h-14',
-    md: 'w-20 h-20',
-    lg: 'w-28 h-28',
+    sm: { text: 'text-sm', gap: 'gap-3', dot: 'w-1 h-1' },
+    md: { text: 'text-base', gap: 'gap-4', dot: 'w-1.5 h-1.5' },
+    lg: { text: 'text-lg', gap: 'gap-5', dot: 'w-2 h-2' },
   };
 
-  const ant = (
-    <svg
-      viewBox="0 0 512 512"
-      className={cn(sizes[size], 'text-black dark:text-white')}
-    >
-      <style>{`
-        @keyframes ant-draw {
-          0% { stroke-dashoffset: 1; fill-opacity: 0; }
-          60% { stroke-dashoffset: 0; fill-opacity: 0; }
-          100% { stroke-dashoffset: 0; fill-opacity: 1; }
-        }
-        @keyframes ant-breathe {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.4; }
-        }
-      `}</style>
-      <path
-        d={ANT_PATH}
-        fill="currentColor"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        strokeDashoffset={1}
-        style={{
-          fillOpacity: 0,
-          animation: 'ant-draw 1.8s ease forwards, ant-breathe 2s ease-in-out 1.8s infinite',
-        }}
-      />
-    </svg>
+  const s = sizes[size];
+
+  const loader = (
+    <div className={cn('flex flex-col items-center', s.gap)}>
+      {/* Logo */}
+      <div className="flex items-center gap-2">
+        <span className="font-jetbrains text-xl font-bold text-palette-orange">&gt;</span>
+        <span className="font-jetbrains text-lg font-medium text-white">antwork</span>
+      </div>
+
+      {/* Terminal-style loading indicator */}
+      <div className="flex items-center gap-1.5">
+        <style>{`
+          @keyframes terminal-blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+          }
+          @keyframes terminal-dot-1 { 0%, 20% { opacity: 0.2; } 25%, 100% { opacity: 1; } }
+          @keyframes terminal-dot-2 { 0%, 40% { opacity: 0.2; } 45%, 100% { opacity: 1; } }
+          @keyframes terminal-dot-3 { 0%, 60% { opacity: 0.2; } 65%, 100% { opacity: 1; } }
+          @keyframes terminal-dots {
+            0% { content: ''; }
+            25% { content: '.'; }
+            50% { content: '..'; }
+            75% { content: '...'; }
+          }
+        `}</style>
+        <span className="font-jetbrains text-[13px] text-[#555555]">
+          {message || 'loading'}
+        </span>
+        <span className={cn('rounded-full bg-palette-orange', s.dot)} style={{ animation: 'terminal-dot-1 1.4s ease-in-out infinite' }} />
+        <span className={cn('rounded-full bg-palette-orange', s.dot)} style={{ animation: 'terminal-dot-2 1.4s ease-in-out infinite' }} />
+        <span className={cn('rounded-full bg-palette-orange', s.dot)} style={{ animation: 'terminal-dot-3 1.4s ease-in-out infinite' }} />
+      </div>
+    </div>
   );
 
   if (variant === 'inline') {
     return (
       <div className={cn('flex items-center justify-center py-8', className)}>
-        {ant}
+        {loader}
       </div>
     );
   }
@@ -68,18 +69,18 @@ export function BrandedLoading({
   if (variant === 'overlay') {
     return (
       <div className={cn(
-        'fixed inset-0 z-[9999] bg-white/80 dark:bg-background/80 flex items-center justify-center backdrop-blur-sm',
+        'fixed inset-0 z-[9999] bg-[#0A0A0A]/90 flex items-center justify-center backdrop-blur-sm',
         className
       )}>
-        {ant}
+        {loader}
       </div>
     );
   }
 
   // Default: fullscreen
   return (
-    <div className={cn('h-screen w-full bg-white dark:bg-background flex items-center justify-center', className)}>
-      {ant}
+    <div className={cn('h-screen w-full bg-[#0A0A0A] flex items-center justify-center', className)}>
+      {loader}
     </div>
   );
 }

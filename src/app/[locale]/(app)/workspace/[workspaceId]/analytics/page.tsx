@@ -355,129 +355,83 @@ export default function WorkspaceAnalytics() {
           }}
         />
       )}
-      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white dark:bg-palette-dark">
-            <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6">
+      <div className="flex-1 overflow-auto p-6 sm:p-8 bg-white dark:bg-[#0A0A0A]">
+            <div className="max-w-[1600px] mx-auto space-y-6">
               {/* Header + Date Range */}
-              <div>
-                <div className="mb-3 sm:mb-4 flex items-center justify-between">
-                  <div>
-                    <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
-                      {currentWorkspace?.name || "Workspace"} {tQuickStats('title')}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{tQuickStats('subtitle')}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <label htmlFor="date-range" className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                      {tQuickStats('timeRange')}
-                    </label>
-                    <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
-                      <SelectTrigger id="date-range" className="w-[120px]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="7">{tQuickStats('last7Days')}</SelectItem>
-                        <SelectItem value="30">{tQuickStats('last30Days')}</SelectItem>
-                        <SelectItem value="90">{tQuickStats('last90Days')}</SelectItem>
-                        <SelectItem value="365">{tQuickStats('lastYear')}</SelectItem>
-                      </SelectContent>
-                    </Select>
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  {tQuickStats('title')}
+                </h2>
+                <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
+                  <SelectTrigger id="date-range" className="w-[140px] !bg-[#141414] !border-[#222222] !text-[#999999]">
+                    <Calendar className="h-3.5 w-3.5 mr-2 text-[#777777]" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="7">{tQuickStats('last7Days')}</SelectItem>
+                    <SelectItem value="30">{tQuickStats('last30Days')}</SelectItem>
+                    <SelectItem value="90">{tQuickStats('last90Days')}</SelectItem>
+                    <SelectItem value="365">{tQuickStats('lastYear')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Stat Cards — Pencil design style */}
+              <div data-tour="quick-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Engagement */}
+                <div className="rounded-xl bg-[#141414] border border-[#222222] p-5 space-y-2">
+                  <p className="font-jetbrains text-[11px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('totalEngagement')}</p>
+                  <p className="font-jetbrains text-[28px] font-bold text-white leading-none">
+                    {formatMetricNumber(engagementMetrics.totalEngagement)}
+                  </p>
+                  <div className="flex items-center gap-3 text-xs">
+                    <span className="flex items-center gap-1 text-pink-400"><Heart className="h-3 w-3" />{formatMetricNumber(engagementMetrics.totalLikes)}</span>
+                    <span className="flex items-center gap-1 text-blue-400"><MessageCircle className="h-3 w-3" />{formatMetricNumber(engagementMetrics.totalComments)}</span>
+                    <span className="flex items-center gap-1 text-green-400"><Repeat2 className="h-3 w-3" />{formatMetricNumber(engagementMetrics.totalShares)}</span>
                   </div>
                 </div>
 
-                {/* Engagement Scorecards */}
-                <div data-tour="quick-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
-                  {/* Total Engagement */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="p-2 bg-pink-100 dark:bg-pink-900/30 rounded-lg">
-                          <Heart className="h-5 w-5 text-pink-600 dark:text-pink-400" />
-                        </div>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('totalEngagement')}</span>
-                      </div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                        {formatMetricNumber(engagementMetrics.totalEngagement)}
-                      </p>
-                      <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-3 gap-2 text-xs">
-                        <div className="flex items-center gap-1">
-                          <Heart className="h-3 w-3 text-pink-500" />
-                          <span className="text-gray-500 dark:text-gray-400">{formatMetricNumber(engagementMetrics.totalLikes)}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <MessageCircle className="h-3 w-3 text-blue-500" />
-                          <span className="text-gray-500 dark:text-gray-400">{formatMetricNumber(engagementMetrics.totalComments)}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Repeat2 className="h-3 w-3 text-green-500" />
-                          <span className="text-gray-500 dark:text-gray-400">{formatMetricNumber(engagementMetrics.totalShares)}</span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                {/* Impressions */}
+                <div className="rounded-xl bg-[#141414] border border-[#222222] p-5 space-y-2">
+                  <p className="font-jetbrains text-[11px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('totalImpressions')}</p>
+                  <p className="font-jetbrains text-[28px] font-bold text-white leading-none">
+                    {formatMetricNumber(engagementMetrics.totalImpressions)}
+                  </p>
+                  <p className="font-jetbrains text-xs text-[#555555]">
+                    {engagementMetrics.publishedCount > 0
+                      ? `${formatMetricNumber(Math.round(engagementMetrics.totalImpressions / engagementMetrics.publishedCount))} ${tEngagement('avgPerPost')}`
+                      : tEngagement('noData')}
+                  </p>
+                </div>
 
-                  {/* Total Impressions */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                          <Eye className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('totalImpressions')}</span>
-                      </div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                        {formatMetricNumber(engagementMetrics.totalImpressions)}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {engagementMetrics.publishedCount > 0
-                          ? `${formatMetricNumber(Math.round(engagementMetrics.totalImpressions / engagementMetrics.publishedCount))} ${tEngagement('avgPerPost')}`
-                          : tEngagement('noData')}
-                      </p>
-                    </CardContent>
-                  </Card>
+                {/* Engagement Rate */}
+                <div className="rounded-xl bg-[#141414] border border-[#222222] p-5 space-y-2">
+                  <p className="font-jetbrains text-[11px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('engagementRate')}</p>
+                  <p className="font-jetbrains text-[28px] font-bold text-white leading-none">
+                    {engagementMetrics.totalImpressions > 0
+                      ? `${((engagementMetrics.totalEngagement / engagementMetrics.totalImpressions) * 100).toFixed(1)}%`
+                      : '—'}
+                  </p>
+                  <p className="font-jetbrains text-xs text-green-500">
+                    {engagementMetrics.totalImpressions > 0
+                      ? tEngagement('engRateFormula')
+                      : tEngagement('noData')}
+                  </p>
+                </div>
 
-                  {/* Engagement Rate */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                          <Percent className="h-5 w-5 text-green-600 dark:text-green-400" />
-                        </div>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('engagementRate')}</span>
-                      </div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                        {engagementMetrics.totalImpressions > 0
-                          ? `${((engagementMetrics.totalEngagement / engagementMetrics.totalImpressions) * 100).toFixed(1)}%`
-                          : '—'}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {engagementMetrics.totalImpressions > 0
-                          ? tEngagement('engRateFormula')
-                          : tEngagement('noData')}
-                      </p>
-                    </CardContent>
-                  </Card>
-
-                  {/* Avg Engagement per Post */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                          <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                        </div>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('avgEngagement')}</span>
-                      </div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                        {engagementMetrics.publishedCount > 0
-                          ? formatMetricNumber(Math.round(engagementMetrics.totalEngagement / engagementMetrics.publishedCount))
-                          : '—'}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {engagementMetrics.publishedCount > 0
-                          ? `${engagementMetrics.publishedCount} ${tEngagement('publishedPosts').toLowerCase()}`
-                          : tEngagement('noData')}
-                      </p>
-                    </CardContent>
-                  </Card>
+                {/* Avg per Post */}
+                <div className="rounded-xl bg-[#141414] border border-[#222222] p-5 space-y-2">
+                  <p className="font-jetbrains text-[11px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('avgEngagement')}</p>
+                  <p className="font-jetbrains text-[28px] font-bold text-white leading-none">
+                    {engagementMetrics.publishedCount > 0
+                      ? formatMetricNumber(Math.round(engagementMetrics.totalEngagement / engagementMetrics.publishedCount))
+                      : '—'}
+                  </p>
+                  <p className="font-jetbrains text-xs text-[#555555]">
+                    {engagementMetrics.publishedCount > 0
+                      ? `${engagementMetrics.publishedCount} ${tEngagement('publishedPosts').toLowerCase()}`
+                      : tEngagement('noData')}
+                  </p>
                 </div>
               </div>
 
@@ -509,7 +463,7 @@ export default function WorkspaceAnalytics() {
                   const hasBookmarks = totals.some(m => (m.bookmarks ?? 0) > 0)
                   const hasReach = totals.some(m => (m.reach ?? 0) > 0)
                   return (
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
+                  <Card className="border-gray-200 dark:border-[#222222] bg-white dark:bg-[#0A0A0A]">
                     <CardHeader>
                       <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPlatformBreakdown('title')}</CardTitle>
                       <CardDescription>{tPlatformBreakdown('description')}</CardDescription>
@@ -518,7 +472,7 @@ export default function WorkspaceAnalytics() {
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-gray-200 dark:border-palette-cream/10">
+                            <tr className="border-b border-gray-200 dark:border-[#222222]">
                               <th className="text-left py-2 pr-4 text-gray-500 dark:text-gray-400 font-medium">{tPlatformBreakdown('platform')}</th>
                               <th className="text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-medium">
                                 <Heart className="h-3.5 w-3.5 inline text-pink-500" />
@@ -564,7 +518,7 @@ export default function WorkspaceAnalytics() {
                                 const engagement = metrics.likes + metrics.comments + metrics.shares
                                 const engRate = metrics.impressions > 0 ? (engagement / metrics.impressions) * 100 : 0
                                 return (
-                              <tr key={platform} className="border-b border-gray-100 dark:border-palette-cream/5 last:border-0">
+                              <tr key={platform} className="border-b border-gray-100 dark:border-[#1a1a1a] last:border-0">
                                 <td className="py-3 pr-4">
                                   <div className="flex items-center gap-2">
                                     {getPlatformLogo(platform) && (
@@ -606,7 +560,7 @@ export default function WorkspaceAnalytics() {
                   </Card>
                   )
                 })() : (
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
+                  <Card className="border-gray-200 dark:border-[#222222] bg-white dark:bg-[#0A0A0A]">
                     <CardHeader>
                       <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPlatformBreakdown('title')}</CardTitle>
                       <CardDescription>{tPlatformBreakdown('description')}</CardDescription>
@@ -622,7 +576,7 @@ export default function WorkspaceAnalytics() {
 
               {/* Activity Overview (3-col) */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-6">
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300">
+                <Card className="border-gray-300 dark:border-[#222222] bg-white dark:bg-[#0A0A0A] hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <div className="flex items-center gap-2">
                       <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPublicationStatus('title')}</CardTitle>
@@ -685,7 +639,7 @@ export default function WorkspaceAnalytics() {
                   dateRange={dateRangeDates}
                 />
 
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300">
+                <Card className="border-gray-300 dark:border-[#222222] bg-white dark:bg-[#0A0A0A] hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tRecentActivity('title')}</CardTitle>
                     <CardDescription>{tRecentActivity('description')}</CardDescription>

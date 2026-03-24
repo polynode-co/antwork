@@ -134,7 +134,7 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
 
   if (availablePlatforms.length === 0) {
     return (
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+      <Card className="border-gray-200 dark:border-[#222222] bg-white dark:bg-[#141414]">
         <CardHeader>
           <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
           <CardDescription>{t('description')}</CardDescription>
@@ -159,7 +159,7 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
     const impressionItems = payload.filter(p => p.dataKey.endsWith('_imp'))
 
     return (
-      <div className="bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10 rounded-lg px-3 py-2 shadow-md text-sm min-w-[200px]">
+      <div className="bg-white dark:bg-[#141414] border border-gray-200 dark:border-[#222222] rounded-lg px-3 py-2 shadow-md text-sm min-w-[200px]">
         <p className="font-medium text-gray-900 dark:text-white mb-1.5">{dateStr}</p>
         {engagementItems.map(item => {
           const platform = item.dataKey
@@ -200,8 +200,8 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
   }
 
   return (
-    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter py-0">
-      <CardHeader className="flex flex-col items-stretch border-b border-gray-300 dark:border-palette-cream/10 !p-0 sm:flex-row">
+    <Card className="border-gray-200 dark:border-[#222222] bg-white dark:bg-[#141414] py-0">
+      <CardHeader className="flex flex-col items-stretch border-b border-gray-300 dark:border-[#222222] !p-0 sm:flex-row">
         <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:!py-4">
           <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
           <CardDescription>{t('description')}</CardDescription>
@@ -213,9 +213,9 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
               className={cn(
                 'relative flex flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-6 sm:py-3 transition-colors',
                 showImpressions
-                  ? 'bg-gray-50/50 dark:bg-palette-dark-lighter/50 border-gray-300 dark:border-palette-cream/10'
-                  : 'bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 opacity-50',
-                'hover:bg-gray-100 dark:hover:bg-palette-dark/80'
+                  ? 'bg-gray-50/50 dark:bg-[#1a1a1a] border-gray-300 dark:border-[#222222]'
+                  : 'bg-white dark:bg-[#141414] border-gray-200 dark:border-[#222222] opacity-50',
+                'hover:bg-gray-100 dark:hover:bg-[#222222]'
               )}
               onClick={() => setShowImpressions(prev => !prev)}
             >
@@ -235,9 +235,9 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
                 className={cn(
                   'relative flex flex-1 flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-6 sm:py-3 transition-colors',
                   isVisible
-                    ? 'bg-gray-50/50 dark:bg-palette-dark-lighter/50 border-gray-300 dark:border-palette-cream/10'
-                    : 'bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 opacity-50',
-                  'hover:bg-gray-100 dark:hover:bg-palette-dark/80'
+                    ? 'bg-gray-50/50 dark:bg-[#1a1a1a] border-gray-300 dark:border-[#222222]'
+                    : 'bg-white dark:bg-[#141414] border-gray-200 dark:border-[#222222] opacity-50',
+                  'hover:bg-gray-100 dark:hover:bg-[#222222]'
                 )}
                 onClick={() => togglePlatform(platform)}
               >

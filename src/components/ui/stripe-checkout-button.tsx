@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { ArrowRight, CreditCard, Loader2 } from 'lucide-react';
 import { StripeService } from '@/services/stripe-service';
 import { loadStripe } from '@stripe/stripe-js';
@@ -29,8 +29,10 @@ export function StripeCheckoutButton({
   customerId: _customerId,
   children,
   className,
-  variant = 'default',
-  size = 'default',
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  variant: _variant = 'default',
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  size: _size = 'default',
   disabled = false,
   metadata = {},
   isBusiness = false,
@@ -116,12 +118,10 @@ export function StripeCheckoutButton({
   };
 
   return (
-    <Button
+    <button
       onClick={handleCheckout}
       disabled={disabled || isLoading}
-      className={className}
-      variant={variant}
-      size={size}
+      className={cn("inline-flex items-center justify-center gap-2 disabled:pointer-events-none disabled:opacity-50", className)}
     >
       {isLoading ? (
         <>
@@ -135,6 +135,6 @@ export function StripeCheckoutButton({
           <ArrowRight className="w-4 h-4 ml-2" />
         </>
       )}
-    </Button>
+    </button>
   );
 } 

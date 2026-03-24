@@ -145,9 +145,9 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
   }
 
   return (
-    <div className="my-4 rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-[#1e1e1e] overflow-hidden">
+    <div className="my-4 rounded-2xl border border-gray-200/60 dark:border-[#222222] bg-white dark:bg-[#141414] overflow-hidden">
       {/* Header: title + goal + hashtags + status badge */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 gap-2">
+      <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-[#1a1a1a] gap-2">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           <div className="w-6 h-6 rounded-full bg-palette-orange/10 flex items-center justify-center flex-shrink-0">
             <Pencil className="h-3 w-3 text-palette-orange" />
@@ -180,7 +180,7 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
               className={`text-[11px] px-2.5 py-1 rounded-full font-medium transition-all ${
                 selectedVersionIndex === i
                   ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+                  : 'bg-gray-100 dark:bg-[#1a1a1a] text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-[#222222]'
               }`}
             >
               {v.label || `Version ${i + 1}`}
@@ -238,7 +238,7 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
                 value={scheduleDate}
                 onChange={(e) => setScheduleDate(e.target.value)}
                 min={new Date().toISOString().slice(0, 10)}
-                className="text-sm px-2 py-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-[#1e1e1e] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="text-sm px-2 py-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-[#141414] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-blue-400"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -247,7 +247,7 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
                 type="time"
                 value={scheduleTime}
                 onChange={(e) => setScheduleTime(e.target.value)}
-                className="text-sm px-2 py-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-[#1e1e1e] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="text-sm px-2 py-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-[#141414] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-blue-400"
               />
             </div>
             <button
@@ -303,7 +303,7 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
             <button
               onClick={() => onSave?.('draft', undefined, activeText)}
               disabled={isSaving || noPlatformsSelected}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-[#1a1a1a] disabled:opacity-50 transition-colors"
             >
               {isSaving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -333,7 +333,7 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
                       <button
                         onClick={() => setShowSchedulePicker(true)}
                         disabled={isSaving || !canPublish}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-[#1a1a1a] disabled:opacity-50 disabled:pointer-events-none transition-colors"
                       >
                         <Calendar className="h-3.5 w-3.5" />
                         {t('schedule')}
@@ -355,7 +355,7 @@ function DraftPostCard({ draft, onSave, onEdit, onPlatformsChange, connectedPlat
                       <button
                         onClick={() => onSave?.('publish_now', undefined, activeText)}
                         disabled={isSaving || !canPublish}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-gray-300 text-[13px] font-medium hover:bg-gray-50 dark:hover:bg-[#1a1a1a] disabled:opacity-50 disabled:pointer-events-none transition-colors"
                       >
                         <Send className="h-3.5 w-3.5" />
                         {t('postNow')}
@@ -521,7 +521,7 @@ function ImageGeneratingSkeleton() {
           100% { transform: translateX(100%); }
         }
       `}</style>
-      <div className="relative rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden" style={{ paddingBottom: '100%' }}>
+      <div className="relative rounded-2xl bg-gray-100 dark:bg-[#1a1a1a] overflow-hidden" style={{ paddingBottom: '100%' }}>
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
           <Sparkles className="h-8 w-8 text-gray-300 dark:text-gray-600 animate-pulse" />
           <span className="text-sm text-gray-400 dark:text-gray-500 font-medium animate-pulse">
@@ -1599,8 +1599,8 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
     h1: ({ children }: Record<string, unknown>) => <h1 className="text-xl font-bold mt-6 mb-2">{children as React.ReactNode}</h1>,
     h2: ({ children }: Record<string, unknown>) => <h2 className="text-lg font-bold mt-6 mb-2">{children as React.ReactNode}</h2>,
     h3: ({ children }: Record<string, unknown>) => <h3 className="text-base font-semibold mt-5 mb-2">{children as React.ReactNode}</h3>,
-    hr: () => <hr className="my-5 border-gray-200 dark:border-gray-700" />,
-    code: ({ children }: Record<string, unknown>) => <code className="bg-gray-100 dark:bg-[#333] px-1.5 py-0.5 rounded text-[14px] font-mono text-rose-300">{children as React.ReactNode}</code>,
+    hr: () => <hr className="my-5 border-gray-200 dark:border-[#222222]" />,
+    code: ({ children }: Record<string, unknown>) => <code className="bg-gray-100 dark:bg-[#1a1a1a] px-1.5 py-0.5 rounded text-[14px] font-mono text-rose-300">{children as React.ReactNode}</code>,
     a: ({ href, children }: Record<string, unknown>) => <a href={href as string} target="_blank" rel="noopener noreferrer" className="underline decoration-gray-400 hover:decoration-gray-600 dark:decoration-gray-500 dark:hover:decoration-gray-300 underline-offset-2">{children as React.ReactNode}</a>,
   }), [])
 
@@ -1614,8 +1614,8 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       <div className={isEmptyState && !compact ? 'w-full max-w-2xl mx-auto' : 'w-full'}>
         <div className={`relative ${borderRadius} border transition-colors ${
           isEmptyState
-            ? 'border-gray-200/60 dark:border-palette-cream/10 bg-gray-50/80 dark:bg-[#2a2a2a] shadow-sm'
-            : 'border-gray-200/60 dark:border-palette-cream/10 bg-gray-50/80 dark:bg-[#2a2a2a]'
+            ? 'border-gray-200/60 dark:border-[#222222] bg-gray-50/80 dark:bg-[#141414] shadow-sm'
+            : 'border-gray-200/60 dark:border-[#222222] bg-gray-50/80 dark:bg-[#141414]'
         } ${isReadOnly ? 'cursor-not-allowed opacity-60' : ''}`}>
           {/* Attached file previews */}
           {attachedFiles.length > 0 && (
@@ -1627,10 +1627,10 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                     <img
                       src={file.preview}
                       alt={file.file.name}
-                      className="w-16 h-16 rounded-lg object-cover border border-gray-200 dark:border-gray-700"
+                      className="w-16 h-16 rounded-lg object-cover border border-gray-200 dark:border-[#222222]"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-lg border border-gray-200 dark:border-[#222222] bg-gray-100 dark:bg-[#1a1a1a] flex items-center justify-center">
                       <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium uppercase">
                         {file.file.name.split('.').pop()}
                       </span>
@@ -1674,12 +1674,12 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                 type="button"
                 onClick={() => !isReadOnly && setShowAttachMenu((v) => !v)}
                 disabled={isReadOnly}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 dark:text-gray-500 transition-colors ${isReadOnly ? 'cursor-not-allowed opacity-50' : 'hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
+                className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 dark:text-gray-500 transition-colors ${isReadOnly ? 'cursor-not-allowed opacity-50' : 'hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#222222]'}`}
               >
                 <Plus className="h-5 w-5" />
               </button>
               {showAttachMenu && (
-                <div className={`absolute left-0 w-56 rounded-xl border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-[#2a2a2a] shadow-lg z-20 overflow-hidden ${
+                <div className={`absolute left-0 w-56 rounded-xl border border-gray-200/60 dark:border-[#222222] bg-white dark:bg-[#141414] shadow-lg z-20 overflow-hidden ${
                   isEmptyState ? 'top-full mt-2' : 'bottom-full mb-2'
                 }`}>
                   <button
@@ -1739,7 +1739,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                           className="w-20 h-20 rounded-xl object-cover"
                         />
                       ) : (
-                        <div key={i} className="w-20 h-20 rounded-xl bg-gray-100 dark:bg-[#2a2a2a] border border-gray-200 dark:border-gray-700 flex items-center justify-center">
+                        <div key={i} className="w-20 h-20 rounded-xl bg-gray-100 dark:bg-[#141414] border border-gray-200 dark:border-[#222222] flex items-center justify-center">
                           <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium uppercase">
                             {att.name.split('.').pop()}
                           </span>
@@ -1895,7 +1895,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
   )
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-white dark:bg-background">
+    <div className="flex flex-col h-full min-h-0 bg-white dark:bg-[#0A0A0A]">
       {isEmpty ? (
         compact ? (
           /* ─── Compact empty state: welcome bubble + quick actions + input ─── */
@@ -1907,7 +1907,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                   <div className="w-2 h-2 rounded-full bg-white/90" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="bg-gray-100 dark:bg-[#2a2a2a] rounded-tl-none rounded-tr-xl rounded-br-xl rounded-bl-xl p-3">
+                  <div className="bg-gray-100 dark:bg-[#141414] rounded-tl-none rounded-tr-xl rounded-br-xl rounded-bl-xl p-3">
                     <p className="text-[13px] text-gray-700 dark:text-gray-300 leading-relaxed mb-3">
                       {t('compactGreeting')}
                     </p>
@@ -1922,7 +1922,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                           key={i}
                           onClick={() => sendMessage(action.prompt)}
                           disabled={isStreaming || isReadOnly}
-                          className="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg border border-gray-200/60 dark:border-gray-600/50 hover:bg-gray-50 dark:hover:bg-[#333] transition-colors text-left disabled:opacity-50"
+                          className="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg border border-gray-200/60 dark:border-[#222222] hover:bg-gray-50 dark:hover:bg-[#333] transition-colors text-left disabled:opacity-50"
                         >
                           <action.icon className="h-3.5 w-3.5 text-palette-orange flex-shrink-0" />
                           <span className="text-xs text-gray-600 dark:text-gray-400">{action.label}</span>
@@ -1934,13 +1934,13 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
               </div>
             </div>
             {/* Input pinned at bottom */}
-            <div className="flex-shrink-0 px-3 py-3 border-t border-gray-200 dark:border-palette-cream/10">
+            <div className="flex-shrink-0 px-3 py-3 border-t border-gray-200 dark:border-[#222222]">
               {renderInput('empty')}
             </div>
           </div>
         ) : (
           /* ─── Full empty state: centered greeting + input + prompts ─── */
-          <div className="flex-1 flex flex-col items-center justify-center px-4 min-h-[calc(100svh-4rem)]">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 min-h-svh">
             {/* Greeting */}
             <div className="flex items-center gap-3 mb-8">
               <div className="w-10 h-10 rounded-full bg-palette-orange flex items-center justify-center hover:scale-110 transition-transform">
@@ -1968,7 +1968,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                       className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm transition-colors ${
                         isOpen
                           ? 'border-palette-orange/40 bg-palette-orange/5 dark:bg-palette-orange/10 text-palette-orange'
-                          : 'border-gray-200/80 dark:border-gray-700/60 bg-white/60 dark:bg-[#2a2a2a]/60 hover:bg-gray-100 dark:hover:bg-[#333] text-gray-600 dark:text-gray-300'
+                          : 'border-gray-200/80 dark:border-[#222222] bg-white/60 dark:bg-[#141414]/60 hover:bg-gray-100 dark:hover:bg-[#333] text-gray-600 dark:text-gray-300'
                       }`}
                     >
                       <Icon className="h-4 w-4" />
@@ -1984,7 +1984,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                 if (!cat) return null
                 const Icon = cat.icon
                 return (
-                  <div className="absolute left-0 right-0 mt-3 mx-auto max-w-xl rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-[#2a2a2a] shadow-lg z-10 overflow-hidden">
+                  <div className="absolute left-0 right-0 mt-3 mx-auto max-w-xl rounded-2xl border border-gray-200/60 dark:border-[#222222] bg-white dark:bg-[#141414] shadow-lg z-10 overflow-hidden">
                     {/* Header */}
                     <div className="flex items-center justify-between px-5 pt-4 pb-2">
                       <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200">
@@ -1993,7 +1993,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                       </div>
                       <button
                         onClick={() => setOpenCategory(null)}
-                        className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 dark:text-gray-500 transition-colors"
+                        className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-[#222222] text-gray-400 dark:text-gray-500 transition-colors"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -2007,7 +2007,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
                             setOpenCategory(null)
                             sendMessage(prompt)
                           }}
-                          className="w-full text-left px-3 py-3 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#333] rounded-lg transition-colors border-b border-gray-100 dark:border-gray-700/40 last:border-0"
+                          className="w-full text-left px-3 py-3 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#333] rounded-lg transition-colors border-b border-gray-100 dark:border-[#1a1a1a] last:border-0"
                         >
                           {prompt}
                         </button>
@@ -2024,7 +2024,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
         <>
           {/* Top bar: message count + new chat */}
           {!isControlled && (
-            <div className={`flex items-center justify-between border-b border-gray-200 dark:border-palette-cream/10 ${compact ? 'px-3 py-1.5' : 'px-4 py-2'}`}>
+            <div className={`flex items-center justify-between border-b border-gray-200 dark:border-[#222222] ${compact ? 'px-3 py-1.5' : 'px-4 py-2'}`}>
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 <span className={`${compact ? 'text-[11px]' : 'text-xs'} text-gray-400 dark:text-gray-500`}>
@@ -2033,7 +2033,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
               </div>
               <button
                 onClick={clearChat}
-                className={`flex items-center gap-1.5 ${compact ? 'px-2 py-1' : 'px-2.5 py-1'} rounded text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors`}
+                className={`flex items-center gap-1.5 ${compact ? 'px-2 py-1' : 'px-2.5 py-1'} rounded text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#1a1a1a] transition-colors`}
               >
                 <RefreshCw className={`${compact ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
                 <span className={`${compact ? 'text-[11px]' : 'text-xs'}`}>{t('newChat')}</span>

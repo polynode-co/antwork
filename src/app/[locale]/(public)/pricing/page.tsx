@@ -105,8 +105,8 @@ export default function PricingPage() {
     const status = getPlanStatus(planId);
     const isPopular = PLANS[planId].isPopular;
     const baseClass = isPopular
-      ? 'w-full py-3 font-jetbrains text-[13px] font-semibold bg-palette-orange text-[#0A0A0A] hover:bg-palette-orange/90 transition-colors'
-      : 'w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#9CA3AF] hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors';
+      ? 'w-full py-3 font-jetbrains text-[13px] font-semibold bg-palette-orange !text-[#0A0A0A] hover:bg-palette-orange/90 transition-colors'
+      : 'w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] !text-[#9CA3AF] hover:!text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors';
 
     if (status === 'current') {
       return (

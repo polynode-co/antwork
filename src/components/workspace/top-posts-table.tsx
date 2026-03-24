@@ -80,7 +80,7 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
   }
 
   return (
-    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+    <Card className="border-gray-200 dark:border-[#222222] bg-white dark:bg-[#141414]">
       <CardHeader>
         <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
         <CardDescription>{t('description')}</CardDescription>
@@ -94,7 +94,7 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-200 dark:border-palette-cream/10">
+                <tr className="border-b border-gray-200 dark:border-[#222222]">
                   <th className="text-left py-2 pr-2 text-gray-500 dark:text-gray-400 font-medium w-8">#</th>
                   <th className="text-left py-2 pr-4 text-gray-500 dark:text-gray-400 font-medium">{t('post')}</th>
                   <th className="text-left py-2 px-3 text-gray-500 dark:text-gray-400 font-medium">{t('platforms')}</th>
@@ -115,7 +115,7 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
               </thead>
               <tbody>
                 {topPosts.map((item, index) => (
-                  <tr key={item.post.id} className="border-b border-gray-100 dark:border-palette-cream/5 last:border-0">
+                  <tr key={item.post.id} className="border-b border-gray-100 dark:border-[#1a1a1a] last:border-0">
                     <td className="py-3 pr-2">
                       <Trophy className={`h-4 w-4 ${getRankStyle(index)}`} />
                     </td>

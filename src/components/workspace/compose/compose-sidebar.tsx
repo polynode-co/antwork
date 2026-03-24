@@ -424,7 +424,7 @@ export function ComposeSidebar({
           <button
             onClick={onToggleCollapse}
             aria-label="Toggle Sidebar"
-            className="fixed top-14 right-0 z-30 w-4 h-[calc(100svh-3.5rem)] cursor-w-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-gray-200 dark:after:bg-palette-cream/10 hover:after:bg-gray-400 dark:hover:after:bg-palette-cream/30 after:transition-colors"
+            className="fixed top-0 right-0 z-30 w-4 h-svh cursor-w-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-[#222222] hover:after:bg-[#444444] after:transition-colors"
           />
         )}
       </>
@@ -432,7 +432,7 @@ export function ComposeSidebar({
   }
 
   return (
-    <div className="w-[448px] border-l border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark flex flex-col h-[calc(100svh-3.5rem)] overflow-hidden fixed top-14 right-0" data-tour="compose-sidebar">
+    <div className="w-[448px] border-l border-gray-300 dark:border-[#222222] bg-white dark:bg-[#0A0A0A] flex flex-col h-svh overflow-hidden fixed top-0 right-0" data-tour="compose-sidebar">
       {/* Rail toggle on left edge of sidebar */}
       {onToggleCollapse && (
         <button
