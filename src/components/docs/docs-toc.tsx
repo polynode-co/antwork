@@ -41,8 +41,8 @@ export function DocsToc({ items }: DocsTocProps) {
   if (items.length === 0) return null
 
   return (
-    <aside className="hidden lg:block w-[200px] flex-shrink-0">
-      <div className="sticky top-[105px] pl-2 pr-4 py-10 space-y-2.5">
+    <aside className="hidden lg:block w-[200px] flex-shrink-0 h-fit sticky top-[105px]">
+      <div className="pl-2 pr-4 py-10 space-y-2.5">
         <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase">
           on this page
         </span>

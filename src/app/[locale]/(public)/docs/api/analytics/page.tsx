@@ -25,7 +25,7 @@ export default function AnalyticsApiPage() {
   return (
     <DocsPage toc={tools.map((t) => ({ id: t.name, label: t.name }))}>
       <div className="space-y-10">
-        <div className="flex items-center gap-1.5 font-jetbrains text-[11px]">
+        <div className="hidden md:flex items-center gap-1.5 font-jetbrains text-[11px]">
           <span className="text-[#4B5563]">api reference</span>
           <span className="text-[#4B5563]">/</span>
           <span className="text-[#9CA3AF]">analytics</span>
@@ -45,7 +45,7 @@ export default function AnalyticsApiPage() {
               <p className="font-ibm-plex text-xs text-[#6B7280] leading-relaxed">{tool.desc}</p>
             </div>
 
-            <div className="border border-[#1a1a1a] bg-[#0A0A0A] p-3">
+            <div className="border border-[#1a1a1a] bg-[#0A0A0A] p-3 overflow-x-auto">
               <pre className="font-jetbrains text-[11px] leading-relaxed">
                 <span className="text-[#FAFAFA]">&gt; {tool.example.prompt}</span>{'\n'}
                 <span className="text-[#6B7280]">{'  using '}</span><span className="text-palette-orange">{tool.example.tool}</span>{'\n\n'}
@@ -58,13 +58,15 @@ export default function AnalyticsApiPage() {
               <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">parameters</span>
               <div className="space-y-0">
                 {tool.params.map((param) => (
-                  <div key={param.name} className="flex items-center gap-3 py-2 border-b border-[#1a1a1a] last:border-0">
-                    <span className="font-jetbrains text-xs font-medium text-[#FAFAFA] w-[120px] flex-shrink-0">{param.name}</span>
-                    <span className="font-jetbrains text-xs text-[#06B6D4] w-[70px] flex-shrink-0">{param.type}</span>
-                    <span className={`font-jetbrains text-[10px] w-[60px] flex-shrink-0 ${param.required ? 'text-palette-orange' : 'text-[#4B5563]'}`}>
-                      {param.required ? 'required' : 'optional'}
-                    </span>
-                    <span className="font-ibm-plex text-xs text-[#6B7280]">{param.desc}</span>
+                  <div key={param.name} className="py-2 border-b border-[#1a1a1a] last:border-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-jetbrains text-xs font-medium text-[#FAFAFA]">{param.name}</span>
+                      <span className="font-jetbrains text-xs text-[#06B6D4]">{param.type}</span>
+                      <span className={`font-jetbrains text-[10px] ${param.required ? 'text-palette-orange' : 'text-[#4B5563]'}`}>
+                        {param.required ? 'required' : 'optional'}
+                      </span>
+                    </div>
+                    <span className="font-ibm-plex text-xs text-[#6B7280] mt-1 block">{param.desc}</span>
                   </div>
                 ))}
               </div>

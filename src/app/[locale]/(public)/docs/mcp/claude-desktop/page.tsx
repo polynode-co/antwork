@@ -11,7 +11,7 @@ export default function ClaudeDesktopPage() {
   return (
     <DocsPage toc={toc}>
     <div className="space-y-10">
-      <div className="flex items-center gap-1.5 font-jetbrains text-[11px]">
+      <div className="hidden md:flex items-center gap-1.5 font-jetbrains text-[11px]">
         <span className="text-[#4B5563]">mcp integrations</span>
         <span className="text-[#4B5563]">/</span>
         <span className="text-[#9CA3AF]">claude desktop</span>

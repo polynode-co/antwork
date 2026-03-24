@@ -32,8 +32,7 @@ async function verifyUser(req: NextRequest): Promise<{ userId: string } | NextRe
  * The workspaceId param is kept for route compatibility but keys are user-scoped.
  */
 export async function GET(
-  req: NextRequest,
-  _ctx: { params: { workspaceId: string } }
+  req: NextRequest
 ) {
   try {
     const auth = await verifyUser(req);
@@ -68,8 +67,7 @@ export async function GET(
  * Body: { label?: string, scopes?: string[] }
  */
 export async function POST(
-  req: NextRequest,
-  _ctx: { params: { workspaceId: string } }
+  req: NextRequest
 ) {
   try {
     const auth = await verifyUser(req);
@@ -124,8 +122,7 @@ export async function POST(
  * Body: { keyId: string }
  */
 export async function DELETE(
-  req: NextRequest,
-  _ctx: { params: { workspaceId: string } }
+  req: NextRequest
 ) {
   try {
     const auth = await verifyUser(req);

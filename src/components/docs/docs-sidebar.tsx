@@ -3,7 +3,7 @@
 import { Link, usePathname } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 
-const navSections = [
+export const navSections = [
   {
     label: 'getting started',
     items: [
@@ -34,7 +34,11 @@ const navSections = [
   },
 ]
 
-export function DocsSidebar() {
+interface DocsSidebarProps {
+  onNavigate?: () => void
+}
+
+export function DocsSidebar({ onNavigate }: DocsSidebarProps = {}) {
   const pathname = usePathname()
 
   const isActive = (href: string) => {
@@ -43,7 +47,7 @@ export function DocsSidebar() {
   }
 
   return (
-    <aside className="w-[240px] flex-shrink-0 border-r border-[#1a1a1a] bg-[#0A0A0A] overflow-y-auto">
+    <aside className="w-[240px] flex-shrink-0 border-r border-[#1a1a1a] bg-[#0A0A0A] sticky top-[65px] h-[calc(100vh-65px)] overflow-y-auto">
       <div className="flex flex-col gap-5 px-5 py-6">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
@@ -71,6 +75,7 @@ export function DocsSidebar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={onNavigate}
                   className={cn(
                     'font-jetbrains text-[13px] py-1.5 px-2.5 lowercase transition-colors',
                     active
