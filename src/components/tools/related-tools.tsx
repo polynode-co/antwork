@@ -18,10 +18,6 @@ interface RelatedToolsProps {
   maxTools?: number;
 }
 
-const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
-  <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
-);
-
 interface ToolConfig {
   slug: string;
   translationKey: string;
@@ -63,7 +59,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
   const tCaption = useTranslations('tools.captionGenerator');
   const tFont = useTranslations('tools.fontGenerator');
   const tImage = useTranslations('tools.imageSizeGuide');
-  
+
   const getToolTranslations = (translationKey: string) => {
     const translations: Record<string, typeof tEngagement> = {
       engagementCalculator: tEngagement,
@@ -84,7 +80,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
       icon: config.icon,
     };
   });
-  
+
   const relatedTools = allTools
     .filter(tool => tool.slug !== currentTool)
     .slice(0, maxTools);
@@ -94,19 +90,17 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
   };
 
   return (
-    <section className="py-16 md:py-24 bg-palette-dark">
-      <Container>
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-palette-cream mb-4">
-              {t('title')}
-            </h2>
-            <p className="text-lg text-palette-cream/70">
-              {t('subtitle')}
-            </p>
-          </div>
+    <section className="border-t border-[#1a1a1a]">
+      <div className="container mx-auto px-4">
+        <div className="max-w-6xl mx-auto py-16 md:py-24 flex flex-col items-center gap-8">
+          <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
+            {`// ${t('title').toUpperCase()}`}
+          </span>
+          <h2 className="text-2xl md:text-[28px] font-bold text-white">
+            {t('subtitle')}
+          </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
             {relatedTools.map((tool) => {
               const Icon = tool.icon;
               return (
@@ -114,17 +108,17 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
                   key={tool.slug}
                   href={`/tools/${tool.slug}`}
                   onClick={() => handleToolClick(tool.slug)}
-                  className="group bg-palette-dark-lighter border border-palette-cream/10 rounded-xl p-6 hover:border-palette-orange/30 transition-all duration-300 hover:shadow-xl"
+                  className="group flex flex-col gap-3 bg-[#141414] border border-[#222222] rounded-xl p-6 hover:border-[#333333] transition-all duration-300"
                 >
-                  <div className="w-12 h-12 bg-palette-orange/10 rounded-lg flex items-center justify-center mb-4 group-hover:bg-palette-orange/20 transition-colors">
-                    <Icon className="w-6 h-6 text-palette-orange" />
+                  <div className="w-10 h-10 bg-palette-orange/10 rounded-lg flex items-center justify-center group-hover:bg-palette-orange/20 transition-colors">
+                    <Icon className="w-5 h-5 text-palette-orange" />
                   </div>
 
-                  <h3 className="text-xl font-bold text-palette-cream mb-2">
+                  <h3 className="text-[15px] font-semibold text-white group-hover:text-palette-orange transition-colors">
                     {tool.title}
                   </h3>
-                  
-                  <p className="text-sm text-palette-cream/70">
+
+                  <p className="text-[13px] text-[#777777] leading-relaxed">
                     {tool.description}
                   </p>
                 </Link>
@@ -132,17 +126,15 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
             })}
           </div>
 
-          <div className="text-center mt-12">
-            <Link 
-              href="/tools" 
-              className="inline-flex items-center gap-2 text-palette-orange font-semibold hover:gap-3 transition-all"
-            >
-              {t('viewAllTools')}
-              <span className="text-lg">→</span>
-            </Link>
-          </div>
+          <Link
+            href="/tools"
+            className="inline-flex items-center gap-2 text-palette-orange font-semibold text-sm hover:gap-3 transition-all"
+          >
+            {t('viewAllTools')}
+            <span>→</span>
+          </Link>
         </div>
-      </Container>
+      </div>
     </section>
   );
 }

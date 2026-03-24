@@ -1,8 +1,6 @@
 "use client";
 
 import React from 'react';
-import Image from 'next/image';
-import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context';
 import { Check, ArrowRight } from 'lucide-react';
@@ -43,11 +41,8 @@ interface SolutionPageProps {
   labels: TemplateLabels;
 }
 
-const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
-  <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
-);
-
 export function SolutionPageTemplate({
+  audience,
   tagline,
   description,
   challenges,
@@ -69,155 +64,117 @@ export function SolutionPageTemplate({
 
   return (
     <>
-      {/* Hero Section */}
-      <section className="min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-palette-dark relative overflow-hidden">
-        {/* Scattered Ants Decoration - Hidden on mobile */}
-        <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-8 transform rotate-20 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-10 transform -rotate-15 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-8 transform rotate-60 brightness-0 invert" loading="lazy" />
-          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-12 transform -rotate-25 brightness-0 invert" loading="lazy" />
+      {/* Hero */}
+      <section className="min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-[#0A0A0A]">
+        <div className="max-w-4xl mx-auto px-4 flex flex-col items-center gap-5">
+          <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
+            {`// ${audience.toUpperCase()}`}
+          </span>
+          <h1 className="text-4xl sm:text-5xl md:text-[48px] font-extrabold text-white leading-[1.15]">
+            {tagline}
+          </h1>
+          <p className="text-base md:text-[16px] text-[#777777] max-w-xl leading-relaxed">
+            {description}
+          </p>
+          <button
+            onClick={handleCTA}
+            className="inline-flex items-center gap-2 bg-palette-orange text-[#0A0A0A] px-7 py-3.5 rounded-lg font-semibold text-sm hover:bg-palette-orange/90 transition-colors mt-2"
+          >
+            {cta}
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
-
-        <Container className="relative z-10">
-          <div className="flex flex-col items-center gap-6 max-w-4xl mx-auto">
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream leading-tight">
-              {tagline}
-            </h1>
-            
-            <p className="text-lg md:text-xl text-palette-cream/70 max-w-2xl">
-              {description}
-            </p>
-
-            <Button
-              onClick={handleCTA}
-              size="lg"
-              className="bg-gradient-to-r from-palette-orange to-palette-orange/80 hover:from-palette-orange/90 hover:to-palette-orange/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl mt-4"
-            >
-              {cta}
-              <ArrowRight className="w-5 h-5 ml-2" />
-            </Button>
-          </div>
-        </Container>
       </section>
 
-      {/* Challenges Section */}
-      <section className="py-24 bg-palette-dark-lighter">
-        <Container>
-          <div className="max-w-5xl mx-auto">
-            <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
-              {labels.challengesTitle}
-            </h2>
-
-            <div className="space-y-6">
-              {challenges.map((challenge, index) => (
-                <div 
-                  key={index}
-                  className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8 hover:border-palette-cream/20 transition-all"
-                >
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <p className="text-sm font-semibold text-red-400 mb-2">❌ {labels.theProblem}</p>
-                      <p className="text-palette-cream/70">{challenge.problem}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-green-400 mb-2">✓ {labels.ourSolution}</p>
-                      <p className="text-palette-cream/70">{challenge.solution}</p>
-                    </div>
-                  </div>
+      {/* Challenges */}
+      <section className="py-16 md:py-24 bg-[#0A0A0A]">
+        <div className="max-w-5xl mx-auto px-4">
+          <h2 className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px] text-center mb-10">
+            {`// ${labels.challengesTitle.toUpperCase()}`}
+          </h2>
+          <div className="space-y-3">
+            {challenges.map((challenge, index) => (
+              <div
+                key={index}
+                className="flex flex-col md:flex-row rounded-xl bg-[#141414] border border-[#222222] overflow-hidden"
+              >
+                <div className="flex-1 p-5 md:p-6 space-y-1.5">
+                  <p className="font-jetbrains text-[9px] font-semibold text-red-500 tracking-[2px] uppercase">{labels.theProblem}</p>
+                  <p className="text-sm text-[#777777] leading-relaxed">{challenge.problem}</p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-24 bg-palette-dark">
-        <Container>
-          <div className="max-w-6xl mx-auto">
-            <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
-              {labels.featuresTitle}
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {features.map((feature, index) => (
-                <div 
-                  key={index}
-                  className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-8 hover:border-palette-cream/20 transition-all hover:shadow-xl"
-                >
-                  <div className="w-12 h-12 bg-palette-orange/10 rounded-full flex items-center justify-center mb-4">
-                    <Check className="w-6 h-6 text-palette-orange" />
-                  </div>
-                  <h3 className="text-xl font-bold text-palette-cream mb-3">
-                    {feature.title}
-                  </h3>
-                  <p className="text-palette-cream/70">
-                    {feature.description}
-                  </p>
+                <div className="flex-1 p-5 md:p-6 space-y-1.5 bg-[#111111]">
+                  <p className="font-jetbrains text-[9px] font-semibold text-emerald-500 tracking-[2px] uppercase">{labels.ourSolution}</p>
+                  <p className="text-sm text-[#999999] leading-relaxed">{challenge.solution}</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
-        </Container>
+        </div>
       </section>
 
-      {/* Benefits Section */}
-      <section className="py-24 bg-palette-dark-lighter">
-        <Container>
-          <div className="max-w-5xl mx-auto">
-            <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
-              {labels.benefitsTitle}
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {benefits.map((benefit, index) => (
-                <div 
-                  key={index}
-                  className="bg-palette-dark border border-palette-cream/10 rounded-xl p-6 hover:border-palette-orange/30 transition-all"
-                >
-                  <div className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-palette-orange flex-shrink-0 mt-1" />
-                    <div>
-                      <h3 className="text-lg font-bold text-palette-cream mb-2">
-                        {benefit.title}
-                      </h3>
-                      <p className="text-palette-cream/70">
-                        {benefit.description}
-                      </p>
-                    </div>
-                  </div>
+      {/* Features */}
+      <section className="py-16 md:py-24 bg-[#0A0A0A]">
+        <div className="max-w-6xl mx-auto px-4">
+          <h2 className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px] text-center mb-10">
+            {`// ${labels.featuresTitle.toUpperCase()}`}
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {features.map((feature, index) => (
+              <div
+                key={index}
+                className="flex flex-col gap-3 p-5 rounded-xl bg-[#141414] border border-[#222222] hover:border-[#333333] transition-colors"
+              >
+                <div className="w-10 h-10 rounded-lg bg-palette-orange/10 flex items-center justify-center">
+                  <Check className="w-5 h-5 text-palette-orange" />
                 </div>
-              ))}
-            </div>
+                <h3 className="text-[15px] font-semibold text-white">{feature.title}</h3>
+                <p className="text-[13px] text-[#777777] leading-relaxed">{feature.description}</p>
+              </div>
+            ))}
           </div>
-        </Container>
+        </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-24 bg-gradient-to-b from-palette-dark to-palette-dark-lighter">
-        <Container>
-          <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
-              {labels.ctaTitle}
-            </h2>
-            <p className="text-lg text-palette-cream/70 mb-8">
-              {labels.ctaSubtitle}
-            </p>
-            <Button
-              onClick={handleCTA}
-              size="lg"
-              className="bg-gradient-to-r from-palette-orange to-palette-orange/80 hover:from-palette-orange/90 hover:to-palette-orange/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
-            >
-              {cta}
-              <ArrowRight className="w-5 h-5 ml-2" />
-            </Button>
+      {/* Benefits */}
+      <section className="pb-16 md:pb-24 bg-[#0A0A0A]">
+        <div className="max-w-5xl mx-auto px-4">
+          <h2 className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px] text-center mb-10">
+            {`// ${labels.benefitsTitle.toUpperCase()}`}
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {benefits.map((benefit, index) => (
+              <div
+                key={index}
+                className="flex gap-3 p-4 md:p-5 rounded-xl border border-[#222222] hover:border-[#333333] transition-colors"
+              >
+                <Check className="w-4 h-4 text-palette-orange flex-shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-white">{benefit.title}</h3>
+                  <p className="text-xs text-[#555555] leading-relaxed">{benefit.description}</p>
+                </div>
+              </div>
+            ))}
           </div>
-        </Container>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="bg-[#0A0A0A] border-t border-[#1a1a1a]">
+        <div className="max-w-3xl mx-auto text-center py-16 md:py-24 px-4">
+          <h2 className="text-2xl md:text-[28px] font-bold text-white mb-4">
+            {labels.ctaTitle}
+          </h2>
+          <p className="text-sm text-[#555555] mb-8 max-w-md mx-auto">
+            {labels.ctaSubtitle}
+          </p>
+          <button
+            onClick={handleCTA}
+            className="inline-flex items-center gap-2 bg-palette-orange text-[#0A0A0A] px-7 py-3.5 rounded-lg font-semibold text-sm hover:bg-palette-orange/90 transition-colors"
+          >
+            {cta}
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
       </section>
     </>
   );

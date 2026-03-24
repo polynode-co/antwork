@@ -217,12 +217,12 @@ export default function FontGenerator() {
   };
 
   return (
-    <section className="py-16 bg-palette-dark-lighter">
+    <section className="py-16 bg-[#141414]">
       <div className="container mx-auto px-4">
         <div className="max-w-4xl mx-auto">
           {/* Input */}
-          <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8 md:p-12 mb-8">
-            <label className="block text-sm font-semibold text-palette-cream mb-3">
+          <div className="bg-[#0A0A0A] border border-[#222222] rounded-2xl p-8 md:p-12 mb-8">
+            <label className="block text-sm font-semibold text-white mb-3">
               {t('enterText')}
             </label>
             <input
@@ -230,9 +230,9 @@ export default function FontGenerator() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t('placeholder')}
-              className="w-full px-6 py-4 bg-palette-dark-lighter border border-palette-cream/20 rounded-lg text-palette-cream text-lg placeholder:text-palette-cream/40 focus:outline-none focus:border-palette-orange transition-colors"
+              className="w-full px-6 py-4 bg-[#141414] border border-[#333333] rounded-lg text-white text-lg placeholder:text-white/40 focus:outline-none focus:border-[#333333] transition-colors"
             />
-            <p className="text-xs text-palette-cream/50 mt-2">
+            <p className="text-xs text-[#555555] mt-2">
               {t('helpText')}
             </p>
           </div>
@@ -246,10 +246,10 @@ export default function FontGenerator() {
               return (
                 <div
                   key={fontKey}
-                  className="bg-palette-dark border border-palette-cream/10 rounded-xl p-6 hover:border-palette-orange/30 transition-all"
+                  className="bg-[#0A0A0A] border border-[#222222] rounded-xl p-6 hover:border-[#333333] transition-all"
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold text-palette-cream/70">
+                    <h3 className="text-sm font-semibold text-[#777777]">
                       {getFontName(fontKey)}
                     </h3>
                     <Button
@@ -260,7 +260,7 @@ export default function FontGenerator() {
                       className={
                         isCopied
                           ? 'bg-green-500 text-white'
-                          : 'border-palette-cream/20 text-palette-cream hover:bg-palette-cream/10'
+                          : 'border-[#333333] text-white hover:bg-white/5'
                       }
                     >
                       {isCopied ? (
@@ -276,10 +276,10 @@ export default function FontGenerator() {
                       )}
                     </Button>
                   </div>
-                  <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-lg p-4 min-h-[60px] flex items-center">
-                    <p className="text-palette-cream text-lg break-all">
+                  <div className="bg-[#141414] border border-[#222222] rounded-lg p-4 min-h-[60px] flex items-center">
+                    <p className="text-white text-lg break-all">
                       {convertedText || (
-                        <span className="text-palette-cream/40">
+                        <span className="text-white/40">
                           {t('emptyPlaceholder')}
                         </span>
                       )}
@@ -291,11 +291,11 @@ export default function FontGenerator() {
           </div>
 
           {/* Tips */}
-          <div className="mt-8 p-6 bg-palette-dark border border-palette-orange/20 rounded-xl">
-            <h3 className="text-lg font-bold text-palette-cream mb-3">
+          <div className="mt-8 p-6 bg-[#0A0A0A] border border-[#222222] rounded-xl">
+            <h3 className="text-lg font-bold text-white mb-3">
               💡 {t('proTips.title')}
             </h3>
-            <ul className="space-y-2 text-sm text-palette-cream/80">
+            <ul className="space-y-2 text-sm text-[#BBBBBB]">
               {[0, 1, 2, 3, 4].map((i) => (
                 <li key={i}>• {t(`proTips.tips.${i}`)}</li>
               ))}
