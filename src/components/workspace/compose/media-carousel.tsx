@@ -237,7 +237,7 @@ export function MediaCarousel({
       <SortableContext items={getAllMediaIds} strategy={horizontalListSortingStrategy}>
         {/* tabIndex makes div focusable so it can receive paste events */}
         <div
-          className="flex gap-2 items-center overflow-x-auto overflow-y-visible py-2 px-3 media-carousel-scrollbar max-w-full outline-none"
+          className="flex gap-2 items-center overflow-x-auto overflow-y-visible pt-3 pb-3 px-4 media-carousel-scrollbar max-w-full outline-none"
           style={{ scrollPaddingLeft: '0.75rem', scrollPaddingRight: '0.75rem' }}
           onPaste={handlePaste}
           tabIndex={0}
@@ -297,10 +297,10 @@ export function MediaCarousel({
                   fileType={item.type === 'file' ? item.file.type : undefined}
                 />
                 {isGeneratingImage && isSelectedForRefinement && unifiedIndex === selectedImageIndex && (
-                  <div className="w-[100px] h-[100px] border border-dashed border-accent/30 dark:border-palette-cream/10 bg-accent/10 dark:bg-accent/20 flex items-center justify-center animate-pulse">
+                  <div className="w-[80px] h-[80px] rounded-lg border border-dashed border-accent/30 dark:border-[#222222] bg-accent/10 dark:bg-accent/20 flex items-center justify-center animate-pulse">
                     <div className="flex flex-col items-center gap-2">
-                      <Loader2 className="h-6 w-6 text-gray-400 dark:text-palette-cream/50 animate-spin" />
-                      <span className="text-xs text-gray-500 dark:text-palette-cream/70">Refining...</span>
+                      <Loader2 className="h-6 w-6 text-gray-400 dark:text-[#555555] animate-spin" />
+                      <span className="text-xs text-gray-500 dark:text-[#777777]">Refining...</span>
                     </div>
                   </div>
                 )}
@@ -310,10 +310,10 @@ export function MediaCarousel({
           
           {/* Show prerender placeholder when generating a new image (without reference) */}
           {isGeneratingNewImage && (
-            <div className="w-[100px] h-[100px] border border-dashed border-gray-300 dark:border-palette-cream/10 flex items-center justify-center animate-pulse">
+            <div className="w-[80px] h-[80px] rounded-lg border border-dashed border-gray-300 dark:border-[#222222] flex items-center justify-center animate-pulse">
               <div className="flex flex-col items-center gap-2">
-                <Loader2 className="h-6 w-6 text-gray-400 dark:text-palette-cream/50 animate-spin" />
-                <span className="text-xs text-gray-500 dark:text-palette-cream/70">Generating...</span>
+                <Loader2 className="h-6 w-6 text-gray-400 dark:text-[#555555] animate-spin" />
+                <span className="text-xs text-gray-500 dark:text-[#777777]">Generating...</span>
               </div>
             </div>
           )}
@@ -321,10 +321,10 @@ export function MediaCarousel({
           <button
             onClick={onAddMedia}
             disabled={isReadOnly}
-            className="w-[100px] h-[100px] border border-dashed border-gray-300 dark:border-palette-cream/15 hover:border-palette-orange dark:hover:border-palette-orange hover:bg-palette-orange/5 dark:hover:bg-palette-orange/10 flex flex-col items-center justify-center gap-1.5 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
+            className="w-[80px] h-[80px] rounded-lg border border-dashed border-gray-300 dark:border-[#222222] hover:border-palette-orange dark:hover:border-palette-orange hover:bg-palette-orange/5 dark:hover:bg-palette-orange/10 flex flex-col items-center justify-center gap-1.5 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
             >
-            <Upload className="w-5 h-5 text-gray-400 dark:text-palette-cream/40 group-hover:text-palette-orange transition-colors" />
-            <span className="text-[11px] text-gray-400 dark:text-palette-cream/40 group-hover:text-palette-orange transition-colors">{t('addMedia')}</span>
+            <Upload className="w-5 h-5 text-gray-400 dark:text-[#333333] group-hover:text-palette-orange transition-colors" />
+            <span className="text-[11px] text-gray-400 dark:text-[#333333] group-hover:text-palette-orange transition-colors">{t('addMedia')}</span>
           </button>
         </div>
       </SortableContext>

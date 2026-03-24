@@ -37,8 +37,8 @@ export default function ComposePage() {
   
   const { currentWorkspace, refreshPosts, scheduledPosts } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
-  const isSidebarCollapsed = true // Sidebar removed - always use expanded layout
-  const [showPostsSidebar, setShowPostsSidebar] = useState(true)
+  // Sidebar removed - always use expanded layout
+  const [showPostsSidebar, setShowPostsSidebar] = useState(false)
 
   // Get workspace-specific posts (same source as posts page)
   const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
@@ -1707,7 +1707,7 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-palette-dark overflow-hidden relative">
+    <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-[#0A0A0A] overflow-hidden relative">
       {/* Compose posts sidebar */}
       {showPostsSidebar && (
         <ComposePostsSidebar
@@ -1774,23 +1774,10 @@ export default function ComposePage() {
         />
       )}
 
-      {/* Rail toggle — only visible when left sidebar is closed */}
-      {!showPostsSidebar && (
-        <button
-          onClick={() => setShowPostsSidebar(true)}
-          aria-label="Toggle Sidebar"
-          className="hidden md:flex fixed top-[3.5rem] left-0 z-30 w-4 h-[calc(100vh-3.5rem)] cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-gray-200 dark:after:bg-palette-cream/10 hover:after:bg-gray-400 dark:hover:after:bg-palette-cream/30 after:transition-colors"
-        />
-      )}
+      {/* Left sidebar removed — drafts accessed from Posts page */}
 
       <div className="flex-1 min-w-0 overflow-hidden relative">
-        <div className={`w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-4 sm:pl-6 md:pl-8 overflow-hidden transition-all duration-200 ${
-          showPostsSidebar
-            ? 'md:pl-[15rem]'
-            : isSidebarCollapsed
-              ? 'ml-4 xl:ml-6 2xl:ml-8'
-              : 'ml-8 xl:ml-12 2xl:ml-16'
-        }`}>
+        <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 px-4 sm:px-6 md:px-8 overflow-hidden">
           <ComposeCanvas
               workspaceId={workspaceId}
               reviewPosts={workspacePostsForCanvas}
@@ -1860,13 +1847,13 @@ export default function ComposePage() {
 
       {/* Unsaved Changes Confirmation Dialog */}
       <AlertDialog open={showUnsavedChangesDialog} onOpenChange={setShowUnsavedChangesDialog}>
-        <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border-2 border-palette-navy/20 dark:border-palette-cream/10 max-w-xl w-[calc(100%-2rem)] sm:max-w-xl">
+        <AlertDialogContent className="bg-white dark:bg-[#141414] border-2 border-palette-navy/20 dark:border-[#222222] max-w-xl w-[calc(100%-2rem)] sm:max-w-xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-palette-cream">
+            <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-white">
               <Save className="h-5 w-5 text-palette-navy dark:text-palette-orange flex-shrink-0" />
               <span>{tUnsaved('title')}</span>
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-palette-navy/70 dark:text-palette-cream/70 pt-2">
+            <AlertDialogDescription className="text-sm text-palette-navy/70 dark:text-white/70 pt-2">
               {tUnsaved('description')}
             </AlertDialogDescription>
           </AlertDialogHeader>

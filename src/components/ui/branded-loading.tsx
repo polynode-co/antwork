@@ -33,21 +33,11 @@ export function BrandedLoading({
 
       {/* Terminal-style loading indicator */}
       <div className="flex items-center gap-1.5">
-        <style>{`
-          @keyframes terminal-blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
-          }
+        <style dangerouslySetInnerHTML={{ __html: `
           @keyframes terminal-dot-1 { 0%, 20% { opacity: 0.2; } 25%, 100% { opacity: 1; } }
           @keyframes terminal-dot-2 { 0%, 40% { opacity: 0.2; } 45%, 100% { opacity: 1; } }
           @keyframes terminal-dot-3 { 0%, 60% { opacity: 0.2; } 65%, 100% { opacity: 1; } }
-          @keyframes terminal-dots {
-            0% { content: ''; }
-            25% { content: '.'; }
-            50% { content: '..'; }
-            75% { content: '...'; }
-          }
-        `}</style>
+        ` }} />
         <span className="font-jetbrains text-[13px] text-[#555555]">
           {message || 'loading'}
         </span>

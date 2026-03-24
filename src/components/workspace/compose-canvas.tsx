@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { FileText, Clock, Pencil } from 'lucide-react'
+import { FileText, Clock, Pencil, Image as ImageIcon, Send } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -11,6 +11,7 @@ import { MediaFile } from '@/components/ui/media-upload'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
+import { ValidationBar } from './compose/validation-bar'
 import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
@@ -2094,10 +2095,45 @@ export function ComposeCanvas({
           ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl'
           : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl'
       }`}>
-        <div className="flex flex-col px-0 gap-6 min-w-0">
-          <Card className="bg-white dark:bg-palette-dark border-0 shadow-none">
+        <div className="flex flex-col px-0 gap-4 min-w-0">
+          {/* Compose Header */}
+          {mode === 'compose' && (
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Compose</h2>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setMediaSelectionDialogOpen(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  Add media
+                </button>
+                {onSaveDraft && (
+                  <button
+                    onClick={onSaveDraft}
+                    disabled={isSavingDraft}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors disabled:opacity-50"
+                  >
+                    Save draft
+                  </button>
+                )}
+                {onPostNow && (
+                  <button
+                    onClick={onPostNow}
+                    disabled={isPosting}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-palette-orange text-[#0A0A0A] text-xs font-semibold hover:bg-palette-orange/90 transition-colors disabled:opacity-50"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    Publish
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <Card className="bg-white dark:bg-[#141414] !border !border-gray-200 dark:!border-[#222222] shadow-none rounded-xl overflow-hidden">
             <CardContent className="p-0 flex flex-col min-w-0">
-              <div className="flex flex-col gap-6 min-w-0">
+              <div className="flex flex-col min-w-0">
                 {/* Scheduled post banner */}
                 {forceReadOnly && onUnschedule && (
                   <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200/60 dark:border-amber-800/40">
@@ -2259,8 +2295,8 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex-shrink-0 flex flex-col mt-4 min-w-0 overflow-hidden" data-tour="compose-media">
-                  <div className="flex flex-col gap-3">
+                  <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-gray-200 dark:border-[#222222]" data-tour="compose-media">
+                  <div>
                     
                     <MediaCarousel
                     mediaUrls={keptMediaUrls}
@@ -2351,6 +2387,23 @@ export function ComposeCanvas({
                   </div>
                 )
               })()}
+
+              {/* Validation Bar - Bottom of card */}
+              {editPlatforms.length > 0 && (
+                <ValidationBar
+                  content={editContent}
+                  mediaUrls={currentMediaUrls}
+                  selectedPlatforms={editPlatforms}
+                  socialAccounts={socialAccounts}
+                  platformTexts={platformTexts}
+                  onValidationChange={handleValidationChange}
+                  onPlatformValidationsChange={setPlatformValidations}
+                  reelsPlatforms={reelsPlatforms}
+                  isPlatformOptimized={isPlatformOptimized}
+                  optimizedPlatformTexts={platformTexts}
+                  pinterestBoardIds={pinterestBoardIds}
+                />
+              )}
               </div>
             </CardContent>
           </Card>

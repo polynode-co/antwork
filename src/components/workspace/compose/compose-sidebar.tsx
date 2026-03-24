@@ -412,7 +412,7 @@ export function ComposeSidebar({
           onPlatformChange={() => {}}
         />
       default:
-        return <div className="p-4 text-center text-gray-500 dark:text-palette-cream/70">{t('previewNotAvailable')}</div>
+        return <div className="p-4 text-center text-gray-500 dark:text-[#777777]">{t('previewNotAvailable')}</div>
     }
   }
 
@@ -438,15 +438,15 @@ export function ComposeSidebar({
         <button
           onClick={onToggleCollapse}
           aria-label="Toggle Sidebar"
-          className="absolute top-0 left-0 z-20 w-4 h-full -translate-x-1/2 cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-gray-400 dark:hover:after:bg-palette-cream/30 after:transition-colors"
+          className="absolute top-0 left-0 z-20 w-4 h-full -translate-x-1/2 cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-gray-400 dark:hover:after:bg-[#444444] after:transition-colors"
         />
       )}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
-        <div className="flex-shrink-0 overflow-hidden border-b border-gray-200 dark:border-palette-cream/10">
+        <div className="flex-shrink-0 overflow-hidden border-b border-gray-200 dark:border-[#222222]">
           <TabsList className="grid grid-cols-3 bg-transparent h-auto p-0 rounded-none gap-0">
             <TabsTrigger
               value="ai"
-              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
+              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-[#555555] hover:text-gray-700 dark:hover:text-palette-cream/60"
               data-tour="compose-ai-tab"
             >
               <Sparkles className="h-3.5 w-3.5" />
@@ -455,7 +455,7 @@ export function ComposeSidebar({
             <TabsTrigger
               value="schedule"
               data-tour="compose-schedule-tab"
-              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
+              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-[#555555] hover:text-gray-700 dark:hover:text-palette-cream/60"
             >
               <CalendarClock className="h-3.5 w-3.5" />
               <span className="truncate">{t('schedule')}</span>
@@ -463,7 +463,7 @@ export function ComposeSidebar({
             <TabsTrigger
               value="preview"
               data-tour="compose-preview-tab"
-              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-palette-cream/40 hover:text-gray-700 dark:hover:text-palette-cream/60"
+              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-[#555555] hover:text-gray-700 dark:hover:text-palette-cream/60"
             >
               <Eye className="h-3.5 w-3.5" />
               <span className="truncate">{t('preview')}</span>
@@ -477,8 +477,8 @@ export function ComposeSidebar({
               {selectedAccounts.length === 0 ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center px-6">
-                    <p className="text-gray-900 dark:text-palette-cream text-lg font-medium mb-2">{t('selectTargetPlatform')}</p>
-                    <p className="text-gray-500 dark:text-palette-cream/70 text-sm">{t('choosePlatformToPreview')}</p>
+                    <p className="text-gray-900 dark:text-white text-lg font-medium mb-2">{t('selectTargetPlatform')}</p>
+                    <p className="text-gray-500 dark:text-[#777777] text-sm">{t('choosePlatformToPreview')}</p>
                   </div>
                 </div>
               ) : (
@@ -539,11 +539,11 @@ export function ComposeSidebar({
                                   />
                                 </div>
                               ) : (
-                                <div className="w-5 h-5 flex items-center justify-center bg-gray-100 dark:bg-palette-dark rounded text-xs font-semibold text-gray-600 dark:text-palette-cream/70 flex-shrink-0">
+                                <div className="w-5 h-5 flex items-center justify-center bg-gray-100 dark:bg-[#0A0A0A] rounded text-xs font-semibold text-gray-600 dark:text-[#777777] flex-shrink-0">
                                   {account.platform.charAt(0).toUpperCase()}
                                 </div>
                               )}
-                              <span className="text-sm font-bold text-gray-900 dark:text-palette-cream">
+                              <span className="text-sm font-bold text-gray-900 dark:text-white">
                                 {displayName}
                               </span>
                             </div>
@@ -564,8 +564,8 @@ export function ComposeSidebar({
                               >
                                 {!isActive && (
                                   <div className="absolute inset-0 flex items-center justify-center bg-black/5 dark:bg-white/5 rounded-[3.5rem] opacity-0 hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none">
-                                    <div className="bg-white dark:bg-palette-dark/95 px-4 py-2 rounded-lg shadow-lg border border-gray-300 dark:border-palette-cream/10">
-                                      <p className="text-sm font-medium text-gray-900 dark:text-palette-cream">{t('clickToScroll')}</p>
+                                    <div className="bg-white dark:bg-[#0A0A0A]/95 px-4 py-2 rounded-lg shadow-lg border border-gray-300 dark:border-[#222222]">
+                                      <p className="text-sm font-medium text-gray-900 dark:text-white">{t('clickToScroll')}</p>
                                     </div>
                                   </div>
                                 )}

@@ -56,8 +56,8 @@ export function BlogTableOfContents() {
   if (headings.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-palette-cream/10 bg-palette-dark-lighter p-5">
-      <h4 className="text-sm font-bold text-palette-cream tracking-wide uppercase mb-4">
+    <div className="rounded-xl border border-[#222222] bg-[#141414] p-5">
+      <h4 className="text-sm font-bold text-white tracking-wide uppercase mb-4">
         {t('tableOfContents')}
       </h4>
       <nav>
@@ -70,7 +70,7 @@ export function BlogTableOfContents() {
                 className={`block text-sm leading-snug transition-colors ${
                   activeId === heading.id
                     ? 'text-palette-orange'
-                    : 'text-palette-cream/60 hover:text-palette-orange'
+                    : 'text-[#777777] hover:text-palette-orange'
                 }`}
               >
                 {heading.text}

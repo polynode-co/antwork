@@ -705,7 +705,7 @@ export function ComposeActions({
       {/* Review Actions - Only show in review mode */}
       {mode === 'review' && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('reviewDecision')}</span>
+          <span className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#555555] uppercase tracking-[2px]">{t('reviewDecision')}</span>
           {reviewDecision ? (
             <div className={`
               relative overflow-hidden rounded-xl border-l-4 px-4 py-3.5
@@ -795,7 +795,7 @@ export function ComposeActions({
       {/* No accounts connected message */}
       {(mode === 'compose' || mode === 'review') && socialAccounts.length === 0 && (
         <div className="flex flex-col items-center gap-3 py-6 px-4 text-center border border-dashed border-gray-300 dark:border-palette-cream/20 rounded-lg">
-          <p className="text-sm text-gray-600 dark:text-palette-cream/70">{t('noAccountsConnected')}</p>
+          <p className="text-sm text-gray-600 dark:text-[#777777]">{t('noAccountsConnected')}</p>
           <Link
             href={`/workspace/${workspaceId}/socials`}
             className="text-sm font-medium text-palette-orange hover:text-palette-orange/80 underline underline-offset-2 transition-colors"
@@ -809,14 +809,14 @@ export function ComposeActions({
       {(mode === 'compose' || mode === 'review') && postAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishPost')}</span>
+            <span className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#555555] uppercase tracking-[2px]">{t('publishPost')}</span>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-[#555555] cursor-help" />
                 </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                  <p className="text-sm text-gray-700 dark:text-palette-cream">
+                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                  <p className="text-sm text-gray-700 dark:text-white">
                     {t('tooltips.publishPost')}
                   </p>
                 </TooltipContent>
@@ -865,7 +865,7 @@ export function ComposeActions({
                       hideSelectedIndicator={true}
                     />
                   </button>
-                  <span className="text-xs text-center max-w-[60px] truncate text-gray-700 dark:text-palette-cream">
+                  <span className="text-xs text-center max-w-[60px] truncate text-gray-700 dark:text-white">
                     {account.accountName || account.platform}
                   </span>
                 </div>
@@ -879,14 +879,14 @@ export function ComposeActions({
       {(mode === 'compose' || mode === 'review') && reelsShortsAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishReelShort')}</span>
+            <span className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#555555] uppercase tracking-[2px]">{t('publishReelShort')}</span>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-[#555555] cursor-help" />
                 </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                  <p className="text-sm text-gray-700 dark:text-palette-cream">
+                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                  <p className="text-sm text-gray-700 dark:text-white">
                     {t('tooltips.publishReelShort')}
                   </p>
                 </TooltipContent>
@@ -949,7 +949,7 @@ export function ComposeActions({
                       </div>
                     )}
                   </button>
-                  <span className="text-xs text-center max-w-[60px] truncate text-gray-700 dark:text-palette-cream">
+                  <span className="text-xs text-center max-w-[60px] truncate text-gray-700 dark:text-white">
                     {account.accountName || account.platform}
                   </span>
                 </div>
@@ -970,7 +970,7 @@ export function ComposeActions({
           </DialogHeader>
           <div className="flex flex-col gap-4 py-4">
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-gray-900 dark:text-palette-cream">
+              <label className="text-sm font-medium text-gray-900 dark:text-white">
                 {t('boardName')} <span className="text-red-500">*</span>
               </label>
               <Input
@@ -982,7 +982,7 @@ export function ComposeActions({
               />
             </div>
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-gray-900 dark:text-palette-cream">
+              <label className="text-sm font-medium text-gray-900 dark:text-white">
                 {t('boardDescription')}
               </label>
               <Input
@@ -1022,12 +1022,12 @@ export function ComposeActions({
       {/* Platform-specific Configuration - Show in both compose and review modes */}
       {(mode === 'compose' || mode === 'review') && socialAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishingOptions')}</span>
+          <span className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#555555] uppercase tracking-[2px]">{t('publishingOptions')}</span>
           
           {/* Instagram/Facebook Post Configuration - Show when Instagram or Facebook accounts are selected in post section */}
           {selectedInstagramFacebookPostAccounts.length > 0 && (
             <>
-              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="border-t border-gray-200 dark:border-[#222222]"></div>
               <div className="flex flex-col gap-4">
                 {selectedInstagramFacebookPostAccounts.map(account => {
                   const config = instagramFacebookPostConfigs[account.id] || {}
@@ -1048,7 +1048,7 @@ export function ComposeActions({
                             />
                           </div>
                         )}
-                        <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                        <label className="text-sm font-medium text-gray-700 dark:text-[#999999]">
                           {account.accountName || (platform === 'instagram' ? 'Instagram' : 'Facebook')}
                         </label>
                       </div>
@@ -1056,14 +1056,14 @@ export function ComposeActions({
                       {/* Publish Type Dropdown */}
                       <div className="flex flex-col gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('publishType')}</span>
+                          <span className="text-xs font-medium text-gray-600 dark:text-[#777777] uppercase tracking-wide">{t('publishType')}</span>
                           <TooltipProvider>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
                               </TooltipTrigger>
-                              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                                <p className="text-sm text-gray-700 dark:text-palette-cream">
+                              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                                <p className="text-sm text-gray-700 dark:text-white">
                                   {t('tooltips.instagramFacebookPublishType')}
                                 </p>
                               </TooltipContent>
@@ -1098,7 +1098,7 @@ export function ComposeActions({
           {/* Pinterest Configuration - Show when Pinterest accounts are selected */}
           {selectedPinterestAccounts.length > 0 && (
             <>
-              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="border-t border-gray-200 dark:border-[#222222]"></div>
               <div className="flex flex-col gap-4">
                 {selectedPinterestAccounts.map(account => {
                 const boards = pinterestBoards[account.id] || []
@@ -1121,7 +1121,7 @@ export function ComposeActions({
                           />
                         </div>
                       )}
-                      <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                      <label className="text-sm font-medium text-gray-700 dark:text-[#999999]">
                         {account.accountName || 'Pinterest'}
                       </label>
                     </div>
@@ -1130,14 +1130,14 @@ export function ComposeActions({
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('board')}</span>
+                          <span className="text-xs font-medium text-gray-600 dark:text-[#777777] uppercase tracking-wide">{t('board')}</span>
                           <TooltipProvider>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
                               </TooltipTrigger>
-                              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                                <p className="text-sm text-gray-700 dark:text-palette-cream">
+                              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                                <p className="text-sm text-gray-700 dark:text-white">
                                   {t('tooltips.pinterestBoard')}
                                 </p>
                               </TooltipContent>
@@ -1158,8 +1158,8 @@ export function ComposeActions({
                                 <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                              <p className="text-sm text-gray-700 dark:text-white">
                                 {t('tooltips.refreshBoards')}
                               </p>
                             </TooltipContent>
@@ -1188,7 +1188,7 @@ export function ComposeActions({
                           </SelectTrigger>
                           <SelectContent>
                             {isLoading ? (
-                              <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-gray-500 dark:text-palette-cream/60">
+                              <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-gray-500 dark:text-white/60">
                                 <Loader2 className="h-4 w-4 animate-spin" />
                                 <span>{t('loadingBoards')}</span>
                               </div>
@@ -1197,7 +1197,7 @@ export function ComposeActions({
                                 {t('boardsFetchError')}
                               </div>
                             ) : boards.length === 0 ? (
-                              <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-palette-cream/60">
+                              <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-white/60">
                                 {t('noBoardsFound')}
                               </div>
                             ) : (
@@ -1222,14 +1222,14 @@ export function ComposeActions({
                     {/* Pin Title */}
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('titleOptional')}</span>
+                        <span className="text-xs font-medium text-gray-600 dark:text-[#777777] uppercase tracking-wide">{t('titleOptional')}</span>
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                              <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
                             </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                              <p className="text-sm text-gray-700 dark:text-white">
                                 {t('tooltips.pinterestPinTitle')}
                               </p>
                             </TooltipContent>
@@ -1248,7 +1248,7 @@ export function ComposeActions({
                         disabled={isReadOnly}
                         className={cn("w-full border-gray-300 dark:border-gray-600 placeholder:text-gray-400 dark:placeholder:text-gray-500", isReadOnly && "opacity-50 cursor-not-allowed")}
                       />
-                      <span className="text-xs text-gray-500 dark:text-palette-cream/60">
+                      <span className="text-xs text-gray-500 dark:text-white/60">
                         {pinTitle.length}/100
                       </span>
                     </div>
@@ -1263,7 +1263,7 @@ export function ComposeActions({
           {/* TODO: Re-enable when X Communities API is stable */}
           {false && selectedXAccounts.length > 0 && (
             <>
-              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="border-t border-gray-200 dark:border-[#222222]"></div>
               <div className="flex flex-col gap-4">
                 {selectedXAccounts.map(account => {
                 const config = xCommunityConfigs[account.id] || {}
@@ -1285,7 +1285,7 @@ export function ComposeActions({
                           />
                         </div>
                       )}
-                      <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                      <label className="text-sm font-medium text-gray-700 dark:text-[#999999]">
                         {account.accountName || 'X'}
                       </label>
                     </div>
@@ -1293,14 +1293,14 @@ export function ComposeActions({
                     {/* Community Selection */}
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('xCommunity')}</span>
+                        <span className="text-xs font-medium text-gray-600 dark:text-[#777777] uppercase tracking-wide">{t('xCommunity')}</span>
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                              <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
                             </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                              <p className="text-sm text-gray-700 dark:text-white">
                                 {t('tooltips.xCommunity')}
                               </p>
                             </TooltipContent>
@@ -1310,9 +1310,9 @@ export function ComposeActions({
 
                       {/* Show selected community or search input */}
                       {config.communityId ? (
-                        <div className="flex items-center justify-between p-2 border border-gray-200 dark:border-palette-cream/10 rounded-md bg-gray-50 dark:bg-palette-dark-lighter">
+                        <div className="flex items-center justify-between p-2 border border-gray-200 dark:border-[#222222] rounded-md bg-gray-50 dark:bg-[#141414]">
                           <div className="flex flex-col min-w-0">
-                            <span className="text-sm font-medium text-gray-900 dark:text-palette-cream truncate">{config.communityName || config.communityId}</span>
+                            <span className="text-sm font-medium text-gray-900 dark:text-white truncate">{config.communityName || config.communityId}</span>
                           </div>
                           <Button
                             variant="ghost"
@@ -1335,11 +1335,11 @@ export function ComposeActions({
                             onChange={(e) => handleXCommunitySearch(account.id, e.target.value)}
                             placeholder={t('searchCommunity')}
                             disabled={isReadOnly}
-                            className={cn("w-full border-gray-300 dark:border-gray-600 bg-white dark:bg-palette-dark-lighter placeholder:text-gray-400 dark:placeholder:text-gray-500", isReadOnly && "opacity-50 cursor-not-allowed")}
+                            className={cn("w-full border-gray-300 dark:border-gray-600 bg-white dark:bg-[#141414] placeholder:text-gray-400 dark:placeholder:text-gray-500", isReadOnly && "opacity-50 cursor-not-allowed")}
                           />
                           {/* Search results dropdown */}
                           {(searchResults.length > 0 || isSearching) && searchQuery.trim() && (
-                            <div className="absolute z-50 w-full mt-1 border border-gray-200 dark:border-palette-cream/10 rounded-md bg-white dark:bg-palette-dark-lighter shadow-lg max-h-48 overflow-auto">
+                            <div className="absolute z-50 w-full mt-1 border border-gray-200 dark:border-[#222222] rounded-md bg-white dark:bg-[#141414] shadow-lg max-h-48 overflow-auto">
                               {isSearching ? (
                                 <div className="flex items-center justify-center py-3">
                                   <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
@@ -1362,9 +1362,9 @@ export function ComposeActions({
                                       setXCommunitySearchResults(prev => ({ ...prev, [account.id]: [] }))
                                     }}
                                   >
-                                    <div className="text-sm font-medium text-gray-900 dark:text-palette-cream">{community.name}</div>
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">{community.name}</div>
                                     {community.description && (
-                                      <div className="text-xs text-gray-500 dark:text-palette-cream/60 truncate">{community.description}</div>
+                                      <div className="text-xs text-gray-500 dark:text-white/60 truncate">{community.description}</div>
                                     )}
                                   </button>
                                 ))
@@ -1378,14 +1378,14 @@ export function ComposeActions({
                     {/* Share with followers toggle - only show when community is selected */}
                     {config.communityId && (
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('shareWithFollowers')}</span>
+                        <span className="text-xs font-medium text-gray-600 dark:text-[#777777] uppercase tracking-wide">{t('shareWithFollowers')}</span>
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                              <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
                             </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                              <p className="text-sm text-gray-700 dark:text-white">
                                 {t('tooltips.xShareWithFollowers')}
                               </p>
                             </TooltipContent>
@@ -1413,7 +1413,7 @@ export function ComposeActions({
           {/* TikTok Configuration - Show when TikTok accounts are selected */}
           {selectedTiktokAccounts.length > 0 && (
             <>
-              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="border-t border-gray-200 dark:border-[#222222]"></div>
               <div className="flex flex-col gap-4">
                 {selectedTiktokAccounts.map(account => {
                 const tiktokConfig = tiktokConfigs[account.id] || {}
@@ -1434,7 +1434,7 @@ export function ComposeActions({
                           />
                         </div>
                       )}
-                      <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                      <label className="text-sm font-medium text-gray-700 dark:text-[#999999]">
                         {account.accountName || 'TikTok'}
                       </label>
                     </div>
@@ -1442,14 +1442,14 @@ export function ComposeActions({
                     {/* Privacy Settings */}
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('privacy')}</span>
+                        <span className="text-xs font-medium text-gray-600 dark:text-[#777777] uppercase tracking-wide">{t('privacy')}</span>
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                              <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
                             </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                              <p className="text-sm text-gray-700 dark:text-white">
                                 {privacyLevel === 'PUBLIC_TO_EVERYONE' ? t('tooltips.tiktokPrivacyPublic') :
                                  privacyLevel === 'MUTUAL_FOLLOW_FRIENDS' ? t('tooltips.tiktokPrivacyFriends') :
                                  t('tooltips.tiktokPrivacyPrivate')}
@@ -1480,14 +1480,14 @@ export function ComposeActions({
 
                     {/* Allow Comments Toggle */}
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('allowComments')}</span>
+                      <span className="text-xs font-medium text-gray-600 dark:text-[#777777] uppercase tracking-wide">{t('allowComments')}</span>
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                            <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
                           </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                            <p className="text-sm text-gray-700 dark:text-palette-cream">
+                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                            <p className="text-sm text-gray-700 dark:text-white">
                               {t('tooltips.tiktokAllowComments')}
                             </p>
                           </TooltipContent>
@@ -1514,7 +1514,7 @@ export function ComposeActions({
           {/* Instagram Reel Configuration - Show when Instagram accounts are selected in reels section */}
           {selectedInstagramReelsAccounts.length > 0 && (
             <>
-              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="border-t border-gray-200 dark:border-[#222222]"></div>
               <div className="flex flex-col gap-4">
                 {selectedInstagramReelsAccounts.map(account => {
                 const instagramConfig = instagramReelConfigs[account.id] || {}
@@ -1534,21 +1534,21 @@ export function ComposeActions({
                           />
                         </div>
                       )}
-                      <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                      <label className="text-sm font-medium text-gray-700 dark:text-[#999999]">
                         {account.accountName || 'Instagram'}
                       </label>
                     </div>
                     
                     {/* Post to Grid Toggle */}
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('postToGrid')}</span>
+                      <span className="text-xs font-medium text-gray-600 dark:text-[#777777] uppercase tracking-wide">{t('postToGrid')}</span>
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                            <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
                           </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                            <p className="text-sm text-gray-700 dark:text-palette-cream">
+                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                            <p className="text-sm text-gray-700 dark:text-white">
                               {t('tooltips.instagramPostToGrid')}
                             </p>
                           </TooltipContent>
@@ -1575,7 +1575,7 @@ export function ComposeActions({
           {/* YouTube Configuration - Show when YouTube accounts are selected in reels section */}
           {selectedYoutubeAccounts.length > 0 && (
             <>
-              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="border-t border-gray-200 dark:border-[#222222]"></div>
               <div className="flex flex-col gap-4">
                 {selectedYoutubeAccounts.map(account => {
                 const youtubeConfig = youtubeConfigs[account.id] || {}
@@ -1595,7 +1595,7 @@ export function ComposeActions({
                           />
                         </div>
                       )}
-                      <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                      <label className="text-sm font-medium text-gray-700 dark:text-[#999999]">
                         {account.accountName || 'YouTube'}
                       </label>
                     </div>
@@ -1603,14 +1603,14 @@ export function ComposeActions({
                     {/* Privacy Settings */}
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('privacy')}</span>
+                        <span className="text-xs font-medium text-gray-600 dark:text-[#777777] uppercase tracking-wide">{t('privacy')}</span>
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                              <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
                             </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                              <p className="text-sm text-gray-700 dark:text-white">
                                 {privacyStatus === 'public' ? t('tooltips.youtubePrivacyPublic') :
                                  privacyStatus === 'private' ? t('tooltips.youtubePrivacyPrivate') :
                                  t('tooltips.youtubePrivacyUnlisted')}
@@ -1647,14 +1647,14 @@ export function ComposeActions({
           
           {/* Separator before publish mode toggle - only show if there are platform configs */}
           {(selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramReelsAccounts.length > 0 || selectedYoutubeAccounts.length > 0) && (
-            <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+            <div className="border-t border-gray-200 dark:border-[#222222]"></div>
           )}
           
           {/* When to Publish */}
           {onPublishModeChange && (
             <>
               <div className={cn(
-                "flex items-center w-full border border-gray-200 dark:border-palette-cream/10 overflow-hidden",
+                "flex items-center w-full border border-gray-200 dark:border-[#222222] overflow-hidden",
                 isReadOnly && "opacity-50 cursor-not-allowed"
               )}>
                 <button
@@ -1664,7 +1664,7 @@ export function ComposeActions({
                     "flex-1 py-2.5 text-[13px] font-medium transition-all text-center",
                     publishMode === 'now'
                       ? "bg-palette-orange text-white"
-                      : "text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70"
+                      : "text-gray-500 dark:text-[#555555] hover:text-gray-700 dark:hover:text-palette-cream/70"
                   )}
                 >
                   {t('now')}
@@ -1676,7 +1676,7 @@ export function ComposeActions({
                     "flex-1 py-2.5 text-[13px] font-medium transition-all text-center",
                     publishMode === 'schedule'
                       ? "bg-palette-orange text-white"
-                      : "text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70"
+                      : "text-gray-500 dark:text-[#555555] hover:text-gray-700 dark:hover:text-palette-cream/70"
                   )}
                 >
                   {t('schedule')}
@@ -1805,7 +1805,7 @@ export function ComposeActions({
       {/* Date/Time Picker for Review Mode - hide when compose-style date picker is shown */}
       {mode === 'review' && !onPublishModeChange && editDate !== undefined && editTime !== undefined && (
         <div className={cn("flex flex-col gap-4 w-full min-w-0", isReadOnly && "opacity-50 cursor-not-allowed [&_*]:pointer-events-none")}>
-          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('chooseDateTime')}</span>
+          <span className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#555555] uppercase tracking-[2px]">{t('chooseDateTime')}</span>
           <div className="w-full min-w-0">
             <DateTimePicker
               date={editDate}

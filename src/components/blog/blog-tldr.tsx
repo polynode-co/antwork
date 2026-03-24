@@ -23,7 +23,7 @@ export function BlogTldr({ items }: { items: string[] }) {
         {items.map((item, i) => (
           <div key={i} className="flex items-start gap-3 group">
             <CheckCircle2 className="w-5 h-5 text-palette-orange/70 mt-0.5 shrink-0" />
-            <p className="text-[15px] leading-relaxed text-palette-cream/85">{item}</p>
+            <p className="text-[15px] leading-relaxed text-[#999999]">{item}</p>
           </div>
         ))}
       </div>
