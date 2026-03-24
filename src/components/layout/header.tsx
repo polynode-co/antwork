@@ -4,8 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { Link, useRouter } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
-import { Menu, X } from 'lucide-react';
-import { LanguageSwitcher } from '@/components/ui/language-switcher';
+import { useLocale } from 'next-intl';
+import { Menu, X, Globe } from 'lucide-react';
+import { usePathname } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 
 const navLinks = [
@@ -21,8 +22,10 @@ interface HeaderProps {
 export function Header({
   onSignIn
 }: HeaderProps) {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUserProfile } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const locale = useLocale();
   const t = useTranslations('navigation');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -60,6 +63,23 @@ export function Header({
     closeMobileMenu();
   };
 
+  const switchLocale = async () => {
+    const newLocale = locale === 'en' ? 'es' : 'en';
+    if (user && newLocale !== locale) {
+      try {
+        await updateUserProfile({ preferredLocale: newLocale });
+      } catch (error) {
+        console.error('Error updating language preference:', error);
+      }
+    }
+    const blogPostMatch = pathname.match(/^\/blog\/([^/]+)$/);
+    if (blogPostMatch) {
+      router.replace('/blog', { locale: newLocale });
+      return;
+    }
+    router.replace(pathname, { locale: newLocale });
+  };
+
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 bg-[#0A0A0A]/95 backdrop-blur-sm border-b border-[#1a1a1a]">
@@ -74,53 +94,68 @@ export function Header({
             <span className="font-jetbrains text-lg font-medium text-[#FAFAFA]">antwork</span>
           </Link>
 
-          {/* Center: Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="font-jetbrains text-[13px] text-[#6B7280] hover:text-[#FAFAFA] transition-colors lowercase"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-
-          {/* Right: Desktop Actions */}
-          <div className="hidden md:flex items-center gap-4">
-            <LanguageSwitcher />
-            {user ? (
-              <>
+          {/* Right: Desktop Nav + Actions (all grouped) */}
+          <div className="hidden md:flex items-center gap-8">
+            {/* Nav Links */}
+            <nav className="flex items-center gap-8">
+              {navLinks.map((link) => (
                 <Link
-                  href="/home"
-                  className="font-jetbrains text-[13px] text-[#FAFAFA] hover:text-palette-orange transition-colors lowercase"
-                >
-                  $ dashboard
-                </Link>
-                <button
-                  onClick={handleAuthClick}
+                  key={link.href}
+                  href={link.href}
                   className="font-jetbrains text-[13px] text-[#6B7280] hover:text-[#FAFAFA] transition-colors lowercase"
                 >
-                  {t('signOut')}
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="font-jetbrains text-[13px] text-[#FAFAFA] hover:text-palette-orange transition-colors lowercase"
-                >
-                  $ login
+                  {link.label}
                 </Link>
-                <Link
-                  href="/login"
-                  className="font-jetbrains text-[13px] font-medium text-[#0A0A0A] bg-palette-orange hover:bg-palette-orange/90 px-5 py-2 transition-colors lowercase"
-                >
-                  get started
-                </Link>
-              </>
-            )}
+              ))}
+            </nav>
+
+            {/* Separator */}
+            <div className="w-px h-4 bg-[#2a2a2a]" />
+
+            {/* Actions */}
+            <div className="flex items-center gap-4">
+              {/* Language toggle — compact text button */}
+              <button
+                onClick={switchLocale}
+                className="flex items-center gap-1.5 font-jetbrains text-[12px] text-[#6B7280] hover:text-[#FAFAFA] transition-colors uppercase"
+                aria-label={`Switch to ${locale === 'en' ? 'Spanish' : 'English'}`}
+              >
+                <Globe className="w-3.5 h-3.5" />
+                {locale === 'en' ? 'ES' : 'EN'}
+              </button>
+
+              {user ? (
+                <>
+                  <Link
+                    href="/home"
+                    className="font-jetbrains text-[13px] text-[#FAFAFA] hover:text-palette-orange transition-colors lowercase"
+                  >
+                    $ dashboard
+                  </Link>
+                  <button
+                    onClick={handleAuthClick}
+                    className="font-jetbrains text-[13px] text-[#6B7280] hover:text-[#FAFAFA] transition-colors lowercase"
+                  >
+                    {t('signOut')}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    className="font-jetbrains text-[13px] text-[#FAFAFA] hover:text-palette-orange transition-colors lowercase"
+                  >
+                    $ login
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="font-jetbrains text-[13px] font-medium text-[#0A0A0A] bg-palette-orange hover:bg-palette-orange/90 px-5 py-2 transition-colors lowercase"
+                  >
+                    get started
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
 
           {/* Right: Mobile Hamburger */}
@@ -163,20 +198,6 @@ export function Header({
                   {link.label}
                 </Link>
               ))}
-              <Link
-                href="/features"
-                onClick={closeMobileMenu}
-                className="block font-jetbrains text-base text-[#6B7280] hover:text-[#FAFAFA] py-3 border-b border-[#1a1a1a] transition-colors lowercase"
-              >
-                {'// features'}
-              </Link>
-              <Link
-                href="/contact"
-                onClick={closeMobileMenu}
-                className="block font-jetbrains text-base text-[#6B7280] hover:text-[#FAFAFA] py-3 border-b border-[#1a1a1a] transition-colors lowercase"
-              >
-                {'// contact'}
-              </Link>
               {user && (
                 <Link
                   href="/home"
@@ -187,6 +208,15 @@ export function Header({
                 </Link>
               )}
             </div>
+
+            {/* Language toggle */}
+            <button
+              onClick={() => { switchLocale(); closeMobileMenu(); }}
+              className="flex items-center gap-2 font-jetbrains text-sm text-[#6B7280] hover:text-[#FAFAFA] py-3 border-b border-[#1a1a1a] transition-colors"
+            >
+              <Globe className="w-4 h-4" />
+              {locale === 'en' ? 'Cambiar a Español' : 'Switch to English'}
+            </button>
 
             {/* Bottom section */}
             <div className="mt-auto pt-6 space-y-4">
