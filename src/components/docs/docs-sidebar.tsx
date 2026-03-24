@@ -38,7 +38,7 @@ interface DocsSidebarProps {
   onNavigate?: () => void
 }
 
-export function DocsSidebar({ onNavigate }: DocsSidebarProps = {}) {
+export function DocsSidebar({ onNavigate }: DocsSidebarProps) {
   const pathname = usePathname()
 
   const isActive = (href: string) => {
@@ -50,7 +50,7 @@ export function DocsSidebar({ onNavigate }: DocsSidebarProps = {}) {
     <aside className="w-[240px] flex-shrink-0 border-r border-[#1a1a1a] bg-[#0A0A0A] sticky top-[65px] h-[calc(100vh-65px)] overflow-y-auto">
       <div className="flex flex-col gap-5 px-5 py-6">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+        <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity" onClick={onNavigate}>
           <span className="font-jetbrains text-base font-bold text-palette-orange">&gt;</span>
           <span className="font-jetbrains text-sm font-medium text-[#FAFAFA]">antwork</span>
         </Link>
