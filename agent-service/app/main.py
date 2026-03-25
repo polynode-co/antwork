@@ -1,4 +1,4 @@
-"""FastAPI application: POST /chat (SSE), GET /health, /mcp (MCP Streamable HTTP)."""
+"""FastAPI application: POST /chat (SSE), GET /health, /mcp (MCP Streamable HTTP), OAuth endpoints."""
 
 from __future__ import annotations
 
@@ -12,9 +12,10 @@ from starlette.responses import JSONResponse as StarletteJSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.agent.types import ChatRequest
-from app.mcp.auth import verify_api_key
+from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_user_context
 from app.mcp.server import mcp as mcp_server
+from app.oauth.router import router as oauth_router
 from app.streaming.sse_handler import stream_agent_chat
 from app.tasks.router import router as tasks_router
 
@@ -63,11 +64,15 @@ async def lifespan(app: FastAPI):
 # ---------------------------------------------------------------------------
 
 
+def _get_base_url() -> str:
+    return os.environ.get("OAUTH_ISSUER", os.environ.get("AGENT_SERVICE_URL", "https://api.antwork.io"))
+
+
 class MCPRoutingMiddleware:
     """ASGI middleware that routes /mcp requests to the MCP session manager.
 
-    Requests to /mcp require a valid API key via X-API-Key header.
-    (Cannot use Authorization: Bearer on Cloud Run — it intercepts it for OIDC.)
+    Requests to /mcp require a valid OAuth Bearer token via Authorization header.
+    On missing/invalid token, returns 401 with WWW-Authenticate header per RFC 6750.
     All other paths pass through to FastAPI unchanged.
     """
 
@@ -79,29 +84,68 @@ class MCPRoutingMiddleware:
             await self.app(scope, receive, send)
             return
 
-        # Validate API key from X-API-Key header
+        # Extract Authorization: Bearer token
         headers = dict(scope.get("headers", []))
-        api_key = headers.get(b"x-api-key", b"").decode().strip()
+        auth_header = headers.get(b"authorization", b"").decode().strip()
 
-        if not api_key:
-            response = StarletteJSONResponse({"detail": "API key required"}, status_code=401)
+        if not auth_header.startswith("Bearer "):
+            # Return 401 with WWW-Authenticate header (triggers OAuth flow in MCP clients)
+            base_url = _get_base_url()
+            response = StarletteJSONResponse(
+                {"error": "unauthorized", "error_description": "Bearer token required"},
+                status_code=401,
+                headers={
+                    "WWW-Authenticate": (
+                        f'Bearer resource="{base_url}/mcp", '
+                        f'authorization_server_metadata_uri="{base_url}/.well-known/oauth-authorization-server"'
+                    ),
+                },
+            )
             await response(scope, receive, send)
             return
-        key_data = verify_api_key(api_key)
-        if not key_data:
-            response = StarletteJSONResponse({"detail": "Invalid API key"}, status_code=401)
+
+        token = auth_header.removeprefix("Bearer ").strip()
+        token_data = verify_oauth_token(token)
+        if not token_data:
+            base_url = _get_base_url()
+            response = StarletteJSONResponse(
+                {"error": "invalid_token", "error_description": "Token is invalid or expired"},
+                status_code=401,
+                headers={
+                    "WWW-Authenticate": (
+                        f'Bearer error="invalid_token", '
+                        f'resource="{base_url}/mcp", '
+                        f'authorization_server_metadata_uri="{base_url}/.well-known/oauth-authorization-server"'
+                    ),
+                },
+            )
             await response(scope, receive, send)
             return
 
         # Set user context for MCP tools (via contextvars)
-        set_user_context(key_data["userId"])
+        set_user_context(token_data["userId"])
 
         # Delegate to MCP session manager (ASGI handler)
         await mcp_server.session_manager.handle_request(scope, receive, send)
 
 
 app = FastAPI(title="Antwork Agent Service", version="0.1.0", lifespan=lifespan)
+
+# CORS — allow consent page (Next.js) to call OAuth endpoints
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        os.environ.get("NEXTJS_PUBLIC_URL", "http://localhost:3000"),
+        "http://localhost:3000",
+    ],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+    allow_credentials=True,
+)
+
 app.include_router(tasks_router)
+app.include_router(oauth_router)
 
 # Add MCP middleware (runs before FastAPI routing)
 app.add_middleware(MCPRoutingMiddleware)
@@ -120,9 +164,8 @@ async def health() -> dict:
 def _verify_internal_caller(request: Request) -> None:
     """Verify the request comes from an authenticated GCP service (OIDC token).
 
-    With allUsers invoker on Cloud Run (needed for public /mcp), internal
-    endpoints must validate the caller's identity token themselves.
-    In local dev (no metadata server), this check is skipped.
+    With authenticated Cloud Run (no allUsers), internal endpoints validate
+    the caller's identity token. In local dev, this check is skipped.
     """
     if os.environ.get("NEXTJS_INTERNAL_URL", "").startswith("http://localhost"):
         return

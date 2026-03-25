@@ -1,0 +1,306 @@
+"""OAuth 2.1 endpoints: discovery, registration, authorization, token exchange, callback."""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import os
+import secrets
+from urllib.parse import urlencode, urlparse
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from pydantic import BaseModel
+
+from app.oauth.storage import (
+    create_client,
+    get_client,
+    create_auth_request,
+    get_auth_request,
+    set_auth_request_user,
+    consume_auth_request,
+    store_refresh_token,
+    verify_refresh_token,
+    revoke_refresh_token,
+)
+from app.oauth.jwt_utils import create_access_token, ACCESS_TOKEN_TTL
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter()
+
+
+def _get_base_url() -> str:
+    return os.environ.get("OAUTH_ISSUER", os.environ.get("AGENT_SERVICE_URL", "https://api.antwork.io"))
+
+
+def _get_nextjs_url() -> str:
+    return os.environ.get("NEXTJS_PUBLIC_URL", "https://antwork.io")
+
+
+# ---------------------------------------------------------------------------
+# Discovery: GET /.well-known/oauth-authorization-server
+# ---------------------------------------------------------------------------
+
+@router.get("/.well-known/oauth-protected-resource")
+@router.get("/.well-known/oauth-protected-resource/{path:path}")
+async def oauth_protected_resource():
+    """RFC 9728 protected resource metadata."""
+    base = _get_base_url()
+    return {
+        "resource": f"{base}/mcp",
+        "authorization_servers": [base],
+        "scopes_supported": ["read", "write", "publish", "media"],
+    }
+
+@router.get("/.well-known/oauth-authorization-server")
+async def oauth_discovery():
+    """RFC 8414 authorization server metadata."""
+    base = _get_base_url()
+    return {
+        "issuer": base,
+        "authorization_endpoint": f"{base}/oauth/authorize",
+        "token_endpoint": f"{base}/oauth/token",
+        "registration_endpoint": f"{base}/oauth/register",
+        "scopes_supported": ["read", "write", "publish", "media"],
+        "response_types_supported": ["code"],
+        "grant_types_supported": ["authorization_code", "refresh_token"],
+        "code_challenge_methods_supported": ["S256"],
+        "token_endpoint_auth_methods_supported": ["none"],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Dynamic Client Registration: POST /oauth/register
+# ---------------------------------------------------------------------------
+
+class RegisterRequest(BaseModel):
+    client_name: str
+    redirect_uris: list[str]
+
+@router.post("/oauth/register")
+async def oauth_register(body: RegisterRequest):
+    """RFC 7591 dynamic client registration."""
+    if not body.redirect_uris:
+        raise HTTPException(400, "At least one redirect_uri is required")
+
+    # Validate redirect URIs
+    for uri in body.redirect_uris:
+        parsed = urlparse(uri)
+        if not parsed.scheme or not parsed.netloc:
+            raise HTTPException(400, f"Invalid redirect_uri: {uri}")
+
+    client = create_client(body.client_name, body.redirect_uris)
+    return client
+
+
+# ---------------------------------------------------------------------------
+# Authorization: GET /oauth/authorize
+# ---------------------------------------------------------------------------
+
+@router.get("/oauth/authorize")
+async def oauth_authorize(
+    client_id: str,
+    redirect_uri: str,
+    response_type: str = "code",
+    scope: str = "read write",
+    state: str = "",
+    code_challenge: str = "",
+    code_challenge_method: str = "S256",
+):
+    """Authorization endpoint — validates params and redirects to consent page."""
+    # Validate response_type
+    if response_type != "code":
+        raise HTTPException(400, "Only response_type=code is supported")
+
+    # Validate PKCE
+    if not code_challenge:
+        raise HTTPException(400, "code_challenge is required (PKCE)")
+    if code_challenge_method != "S256":
+        raise HTTPException(400, "Only S256 code_challenge_method is supported")
+
+    # Validate client
+    client = get_client(client_id)
+    if not client:
+        raise HTTPException(400, "Unknown client_id")
+
+    # Validate redirect_uri
+    if redirect_uri not in client.get("redirect_uris", []):
+        raise HTTPException(400, "redirect_uri not registered for this client")
+
+    # Generate authorization code
+    code = secrets.token_urlsafe(32)
+
+    # Store auth request
+    create_auth_request(
+        code=code,
+        client_id=client_id,
+        scope=scope,
+        code_challenge=code_challenge,
+        code_challenge_method=code_challenge_method,
+        redirect_uri=redirect_uri,
+        state=state,
+    )
+
+    # Redirect to Next.js consent page
+    consent_url = f"{_get_nextjs_url()}/oauth/consent"
+    params = urlencode({
+        "code": code,
+        "client_id": client_id,
+        "client_name": client.get("client_name", "Unknown App"),
+        "scope": scope,
+        "state": state,
+    })
+    return RedirectResponse(f"{consent_url}?{params}", status_code=302)
+
+
+# ---------------------------------------------------------------------------
+# Callback: POST /oauth/callback
+# ---------------------------------------------------------------------------
+
+class CallbackRequest(BaseModel):
+    code: str
+    user_id: str  # Firebase UID, verified by Next.js before calling
+    action: str  # "approve" or "deny"
+
+@router.post("/oauth/callback")
+async def oauth_callback(body: CallbackRequest):
+    """Called by Next.js consent page after user approves/denies."""
+    auth_req = get_auth_request(body.code)
+    if not auth_req:
+        raise HTTPException(400, "Invalid or expired authorization code")
+
+    if body.action == "deny":
+        # Redirect to client with error
+        redirect_uri = auth_req["redirect_uri"]
+        params = urlencode({
+            "error": "access_denied",
+            "error_description": "User denied the authorization request",
+            "state": auth_req.get("state", ""),
+        })
+        return {"redirect_uri": f"{redirect_uri}?{params}"}
+
+    # Approve: set user_id on the auth request
+    if not set_auth_request_user(body.code, body.user_id):
+        raise HTTPException(400, "Failed to update authorization request")
+
+    # Return redirect URL with the authorization code
+    redirect_uri = auth_req["redirect_uri"]
+    params = urlencode({
+        "code": body.code,
+        "state": auth_req.get("state", ""),
+    })
+    return {"redirect_uri": f"{redirect_uri}?{params}"}
+
+
+# ---------------------------------------------------------------------------
+# Token: POST /oauth/token
+# ---------------------------------------------------------------------------
+
+class TokenRequest(BaseModel):
+    grant_type: str
+    code: str | None = None
+    code_verifier: str | None = None
+    redirect_uri: str | None = None
+    client_id: str | None = None
+    refresh_token: str | None = None
+
+@router.post("/oauth/token")
+async def oauth_token(request: Request):
+    """Token endpoint — accepts both form-urlencoded (OAuth standard) and JSON."""
+    content_type = request.headers.get("content-type", "")
+
+    if "application/x-www-form-urlencoded" in content_type:
+        form = await request.form()
+        body = TokenRequest(
+            grant_type=form.get("grant_type", ""),
+            code=form.get("code"),
+            code_verifier=form.get("code_verifier"),
+            redirect_uri=form.get("redirect_uri"),
+            client_id=form.get("client_id"),
+            refresh_token=form.get("refresh_token"),
+        )
+    else:
+        data = await request.json()
+        body = TokenRequest(**data)
+
+    if body.grant_type == "authorization_code":
+        return _handle_authorization_code(body)
+    elif body.grant_type == "refresh_token":
+        return _handle_refresh_token(body)
+    else:
+        raise HTTPException(400, "Unsupported grant_type")
+
+
+def _handle_authorization_code(body: TokenRequest) -> dict:
+    """Exchange authorization code + PKCE verifier for tokens."""
+    if not body.code or not body.code_verifier or not body.client_id:
+        raise HTTPException(400, "code, code_verifier, and client_id are required")
+
+    # Consume the auth request (single use)
+    auth_req = consume_auth_request(body.code)
+    if not auth_req:
+        raise HTTPException(400, "Invalid, expired, or already-used authorization code")
+
+    # Validate client_id matches
+    if auth_req["client_id"] != body.client_id:
+        raise HTTPException(400, "client_id mismatch")
+
+    # Validate redirect_uri matches (if provided)
+    if body.redirect_uri and body.redirect_uri != auth_req["redirect_uri"]:
+        raise HTTPException(400, "redirect_uri mismatch")
+
+    # Validate PKCE: SHA256(code_verifier) must match code_challenge
+    verifier_hash = hashlib.sha256(body.code_verifier.encode()).digest()
+    import base64
+    expected_challenge = base64.urlsafe_b64encode(verifier_hash).rstrip(b"=").decode()
+    if expected_challenge != auth_req["code_challenge"]:
+        raise HTTPException(400, "PKCE verification failed")
+
+    user_id = auth_req["user_id"]
+    scope = auth_req["scope"]
+
+    # Create access token (JWT)
+    access_token = create_access_token(user_id, scope, body.client_id)
+
+    # Create refresh token (opaque)
+    refresh_token = secrets.token_urlsafe(48)
+    store_refresh_token(refresh_token, user_id, body.client_id, scope)
+
+    return {
+        "access_token": access_token,
+        "token_type": "Bearer",
+        "expires_in": ACCESS_TOKEN_TTL,
+        "refresh_token": refresh_token,
+        "scope": scope,
+    }
+
+
+def _handle_refresh_token(body: TokenRequest) -> dict:
+    """Rotate refresh token and issue new access token."""
+    if not body.refresh_token:
+        raise HTTPException(400, "refresh_token is required")
+
+    token_data = verify_refresh_token(body.refresh_token)
+    if not token_data:
+        raise HTTPException(400, "Invalid or expired refresh token")
+
+    # Revoke old refresh token (rotation)
+    revoke_refresh_token(body.refresh_token)
+
+    user_id = token_data["user_id"]
+    client_id = token_data["client_id"]
+    scope = token_data["scope"]
+
+    # Issue new tokens
+    access_token = create_access_token(user_id, scope, client_id)
+    new_refresh_token = secrets.token_urlsafe(48)
+    store_refresh_token(new_refresh_token, user_id, client_id, scope)
+
+    return {
+        "access_token": access_token,
+        "token_type": "Bearer",
+        "expires_in": ACCESS_TOKEN_TTL,
+        "refresh_token": new_refresh_token,
+        "scope": scope,
+    }

@@ -10,8 +10,27 @@ import { useParams, useRouter } from 'next/navigation'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { GuidedTour } from '@/components/onboarding/guided-tour'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
+import { SidebarProvider, SidebarInset, useSidebar } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/navigation/app-sidebar'
+
+/** Auto-collapse sidebar on chat page, restore when leaving */
+function SidebarAutoCollapse({ isChatPage }: { isChatPage: boolean }) {
+  const { setOpen } = useSidebar()
+  const prevWasChatRef = React.useRef(false)
+
+  React.useEffect(() => {
+    if (isChatPage && !prevWasChatRef.current) {
+      // Entering chat page — collapse
+      setOpen(false)
+    } else if (!isChatPage && prevWasChatRef.current) {
+      // Leaving chat page — expand
+      setOpen(true)
+    }
+    prevWasChatRef.current = isChatPage
+  }, [isChatPage, setOpen])
+
+  return null
+}
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -80,6 +99,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   return (
     <WorkspaceErrorBoundary>
       <SidebarProvider>
+        <SidebarAutoCollapse isChatPage={isChatPage} />
         <AppSidebar />
         <SidebarInset className="bg-[#0A0A0A] min-h-svh">
           <div className={`flex flex-1 min-w-0 flex-col ${isFullWidthPage ? 'overflow-hidden h-svh' : 'overflow-auto'} w-full pb-16 md:pb-0`}>

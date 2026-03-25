@@ -73,16 +73,16 @@ function TrialBanner({ isCollapsed }: { isCollapsed: boolean }) {
         <TooltipTrigger asChild>
           <button
             onClick={() => router.push('/pricing')}
-            className={`flex items-center justify-center w-full p-2 rounded-lg transition-all ${
+            className={`flex items-center justify-center w-full p-1.5 transition-all ${
               isExpired
-                ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
-                : 'bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20'
+                ? 'bg-red-500/10 text-red-400 hover:bg-red-500/15'
+                : 'bg-[#1a1a1a] text-palette-orange hover:bg-[#222]'
             }`}
           >
-            <Crown className="h-4 w-4" />
+            <Crown className="h-3.5 w-3.5" />
           </button>
         </TooltipTrigger>
-        <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+        <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
           <p>{isExpired ? 'Trial expired — Subscribe now' : `Free trial — ${daysLeft} days left`}</p>
         </TooltipContent>
       </Tooltip>
@@ -92,17 +92,17 @@ function TrialBanner({ isCollapsed }: { isCollapsed: boolean }) {
   return (
     <button
       onClick={() => router.push('/pricing')}
-      className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+      className={`w-full flex items-center gap-2 px-3 py-2 transition-all ${
         isExpired
-          ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20'
-          : 'bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 border border-palette-orange/20'
+          ? 'bg-red-500/10 hover:bg-red-500/15 border-t border-red-500/20'
+          : 'bg-[#1a1a1a] hover:bg-[#222] border-t border-[#2a2a2a]'
       }`}
     >
-      <Crown className="h-3.5 w-3.5 flex-shrink-0" />
-      <span className="truncate">
-        {isExpired ? 'Trial expired' : `Free trial — ${daysLeft} day${daysLeft !== 1 ? 's' : ''} left`}
+      <Crown className={`h-3 w-3 flex-shrink-0 ${isExpired ? 'text-red-400' : 'text-[#4B5563]'}`} />
+      <span className={`font-jetbrains text-[11px] font-medium truncate ${isExpired ? 'text-red-400' : 'text-[#9CA3AF]'}`}>
+        {isExpired ? 'Trial expired' : `Free trial — ${daysLeft}d`}
       </span>
-      <span className="ml-auto text-[10px] opacity-70">Upgrade</span>
+      <span className={`ml-auto font-jetbrains text-[10px] font-semibold ${isExpired ? 'text-red-400' : 'text-palette-orange'}`}>Upgrade</span>
     </button>
   )
 }
@@ -263,7 +263,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     <>
     <Sidebar collapsible="icon" {...props}>
       <TooltipProvider delayDuration={0}>
-        <SidebarHeader className="relative flex flex-row items-center gap-2 p-3 h-16 border-b border-gray-200 dark:border-[#222222]">
+        <SidebarHeader className="relative flex flex-row items-center gap-2 p-3 h-14 border-b border-[#1a1a1a]">
           {/* Workspace Selector */}
           <div className="flex-1 min-w-0">
             <DropdownMenu>
@@ -273,76 +273,76 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <DropdownMenuTrigger asChild>
                       <button 
                         data-tour="workspace-dropdown"
-                        className="flex items-center justify-center w-full p-3 rounded-lg hover:bg-white/5 hover:shadow-sm transition-all"
+                        className="flex items-center justify-center w-full p-2 hover:bg-[#1a1a1a] transition-all"
                       >
-                        <Avatar className="w-8 h-8 flex-shrink-0 rounded-lg">
+                        <Avatar className="w-7 h-7 flex-shrink-0 rounded border border-[#2a2a2a]">
                           {logoUrl ? (
                             <AvatarImage src={getImageUrl(logoUrl)} alt={currentWorkspace?.name || ''} className="object-contain p-0.5" />
                           ) : null}
-                          <AvatarFallback className="bg-sidebar-accent text-sidebar-accent-foreground font-bold text-sm rounded-lg">
+                          <AvatarFallback className="rounded bg-[#1a1a1a] text-[#4B5563] font-jetbrains text-[10px] font-semibold">
                             {currentWorkspace?.name ? getIcon(currentWorkspace.name) : user?.displayName ? getIcon(user.displayName) : 'W'}
                           </AvatarFallback>
                         </Avatar>
                       </button>
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
                     <p>{currentWorkspace?.name || t('selectWorkspace')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
                 <DropdownMenuTrigger asChild>
-                  <button 
+                  <button
                     data-tour="workspace-dropdown"
-                    className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-white/5 hover:shadow-sm transition-all"
+                    className="flex items-center gap-2.5 w-full p-2 hover:bg-[#1a1a1a] transition-all"
                   >
-                    <Avatar className="w-8 h-8 flex-shrink-0 rounded-lg">
+                    <Avatar className="w-7 h-7 flex-shrink-0 rounded border border-[#2a2a2a]">
                       {logoUrl ? (
                         <AvatarImage src={getImageUrl(logoUrl)} alt={currentWorkspace?.name || ''} className="object-contain p-0.5" />
                       ) : null}
-                      <AvatarFallback className="bg-sidebar-accent text-sidebar-accent-foreground font-bold text-sm rounded-lg">
+                      <AvatarFallback className="rounded bg-[#1a1a1a] text-[#4B5563] font-jetbrains text-[10px] font-semibold">
                         {currentWorkspace?.name ? getIcon(currentWorkspace.name) : user?.displayName ? getIcon(user.displayName) : 'W'}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 text-left min-w-0">
-                      <div className="font-medium text-base text-sidebar-foreground truncate">
+                      <div className="font-jetbrains text-[12px] font-semibold text-[#FAFAFA] truncate">
                         {currentWorkspace?.name || t('selectWorkspace')}
                       </div>
                     </div>
-                    <ChevronDown className="h-4 w-4 text-sidebar-foreground flex-shrink-0" />
+                    <ChevronDown className="h-3.5 w-3.5 text-[#4B5563] flex-shrink-0" />
                   </button>
                 </DropdownMenuTrigger>
               )}
-              <DropdownMenuContent align="start" className="w-64 bg-sidebar border-[#222222] max-h-96 flex flex-col p-0 overflow-hidden">
+              <DropdownMenuContent align="start" className="w-60 bg-[#0F0F0F] border-[#2a2a2a] max-h-96 flex flex-col p-0 overflow-hidden rounded-none shadow-2xl">
                 <div className="p-1 overflow-y-auto flex-1 min-h-0 mention-dropdown-scrollbar">
                   {loading ? (
-                    <div className="text-center py-4 text-sm text-sidebar-foreground">{t('loading')}</div>
+                    <div className="text-center py-4 font-jetbrains text-[11px] text-[#4B5563]">{t('loading')}</div>
                   ) : workspaces.length === 0 ? (
-                    <div className="text-center py-4 text-sm text-sidebar-foreground">{t('noWorkspaces')}</div>
+                    <div className="text-center py-4 font-jetbrains text-[11px] text-[#4B5563]">{t('noWorkspaces')}</div>
                   ) : (
                     workspaces.map((workspace) => (
-                      <div key={workspace.id} className="flex items-center justify-between px-2 py-1.5 min-w-0 group hover:bg-white/5 rounded transition-colors">
-                        <DropdownMenuItem 
+                      <div key={workspace.id} className="flex items-center justify-between px-2 py-1.5 min-w-0 group hover:bg-[#1a1a1a] transition-colors">
+                        <DropdownMenuItem
                           className="flex items-center gap-2 cursor-pointer flex-1 p-0 hover:!bg-transparent focus:!bg-transparent data-[highlighted]:!bg-transparent dark:hover:!bg-transparent dark:focus:!bg-transparent"
                           onClick={() => handleWorkspaceClick(workspace)}
                         >
-                          <Avatar className="w-6 h-6 flex-shrink-0 rounded-lg">
+                          <Avatar className="w-5 h-5 flex-shrink-0 rounded border border-[#2a2a2a]">
                             {workspaceLogos[workspace.id] ? (
                               <AvatarImage src={getImageUrl(workspaceLogos[workspace.id]!)} alt={workspace.name} className="object-contain p-0.5" />
                             ) : null}
-                            <AvatarFallback className="bg-palette-blue text-white font-bold text-xs rounded-lg">
+                            <AvatarFallback className="rounded bg-[#1a1a1a] text-[#4B5563] font-jetbrains text-[9px] font-semibold">
                               {getIcon(workspace.name)}
                             </AvatarFallback>
                           </Avatar>
-                          <span className={`text-sm truncate flex-1 text-sidebar-foreground ${currentWorkspace?.id === workspace.id ? 'font-semibold' : ''}`}>
+                          <span className={`font-jetbrains text-[11px] truncate flex-1 text-[#9CA3AF] ${currentWorkspace?.id === workspace.id ? 'font-semibold text-[#FAFAFA]' : ''}`}>
                             {workspace.name}
                           </span>
                         </DropdownMenuItem>
                         <button
-                          className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-white/10"
+                          className="opacity-0 group-hover:opacity-100 p-0.5 transition-opacity hover:bg-[#2a2a2a]"
                           onClick={(e) => handleWorkspaceSettingsClick(workspace, e)}
                         >
-                          <Settings className="h-3.5 w-3.5 text-sidebar-foreground hover:text-sidebar-foreground flex-shrink-0" />
+                          <Settings className="h-3 w-3 text-[#4B5563] hover:text-[#9CA3AF] flex-shrink-0" />
                         </button>
                       </div>
                     ))
@@ -350,23 +350,23 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </div>
                 
                 {/* Create Workspace & Restore Buttons */}
-                <div className="border-t border-[#222222] p-2 flex-shrink-0 space-y-1">
+                <div className="border-t border-[#1a1a1a] p-1.5 flex-shrink-0 space-y-0.5">
                   <CreateWorkspaceDialog
                     onSuccess={handleWorkspaceCreated}
                     trigger={
-                      <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-white/5 rounded text-sidebar-foreground hover:text-sidebar-foreground">
-                        <Plus className="h-4 w-4" />
-                        <span className="text-base font-medium">{t('createWorkspace')}</span>
+                      <button className="w-full flex items-center gap-2 py-1.5 px-2 cursor-pointer hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF] transition-colors">
+                        <Plus className="h-3.5 w-3.5" />
+                        <span className="font-jetbrains text-[11px] font-medium">{t('createWorkspace')}</span>
                       </button>
                     }
                   />
                   {hasDeletedWorkspaces && (
                     <button
-                      className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-white/5 rounded text-sidebar-foreground hover:text-sidebar-foreground"
+                      className="w-full flex items-center gap-2 py-1.5 px-2 cursor-pointer hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF] transition-colors"
                       onClick={() => setRestoreDialogOpen(true)}
                     >
-                      <RotateCcw className="h-4 w-4" />
-                      <span className="text-base font-medium">{t('restoreWorkspace')}</span>
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span className="font-jetbrains text-[11px] font-medium">{t('restoreWorkspace')}</span>
                     </button>
                   )}
                 </div>
@@ -375,7 +375,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </div>
         </SidebarHeader>
         
-        <SidebarContent className="px-3 pt-5 pb-4 scrollbar-hide">
+        <SidebarContent className="px-2 pt-4 pb-4 scrollbar-hide">
 
         {/* Navigation */}
         {currentWorkspace && (
@@ -387,30 +387,30 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <TooltipTrigger asChild>
                     <button
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/chat`)}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full justify-center ${
+                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
                         pathname?.includes('/chat')
                           ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                       }`}
                     >
-                      <MessageSquare className="h-5 w-5 flex-shrink-0" />
+                      <MessageSquare className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
                     <p>{t('agent')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
                 <button
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/chat`)}
-                  className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full ${
+                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
                     pathname?.includes('/chat')
                       ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                   }`}
                 >
-                  <MessageSquare className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-sm font-medium">{t('agent')}</span>
+                  <MessageSquare className="h-4 w-4 flex-shrink-0" />
+                  <span className="font-jetbrains text-[11px] font-medium">{t('agent')}</span>
                 </button>
               )}
 
@@ -420,16 +420,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <TooltipTrigger asChild>
                     <button
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full justify-center ${
+                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
                         pathname?.includes('/compose')
                           ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                       }`}
                     >
-                      <PenTool className="h-5 w-5 flex-shrink-0" />
+                      <PenTool className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
                     <p>{t('compose')}</p>
                   </TooltipContent>
                 </Tooltip>
@@ -437,14 +437,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <button
                   data-tour="compose"
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
-                  className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full ${
+                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
                     pathname?.includes('/compose')
                       ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                   }`}
                 >
-                  <PenTool className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-sm font-medium">{t('compose')}</span>
+                  <PenTool className="h-4 w-4 flex-shrink-0" />
+                  <span className="font-jetbrains text-[11px] font-medium">{t('compose')}</span>
                 </button>
               )}
 
@@ -454,16 +454,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <TooltipTrigger asChild>
                     <button 
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full justify-center ${
+                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
                         pathname?.includes('/calendar') 
                           ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold' 
-                          : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                       }`}
                     >
-                      <Calendar className="h-5 w-5 flex-shrink-0" />
+                      <Calendar className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
                     <p>{t('calendar')}</p>
                   </TooltipContent>
                 </Tooltip>
@@ -471,14 +471,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <button
                   data-tour="calendar"
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
-                  className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full ${
+                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
                     pathname?.includes('/calendar')
                       ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                   }`}
                 >
-                  <Calendar className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-sm font-medium">{t('calendar')}</span>
+                  <Calendar className="h-4 w-4 flex-shrink-0" />
+                  <span className="font-jetbrains text-[11px] font-medium">{t('calendar')}</span>
                 </button>
               )}
 
@@ -488,16 +488,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <TooltipTrigger asChild>
                     <button
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full justify-center ${
+                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
                         pathname?.includes('/posts')
                           ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                       }`}
                     >
-                      <FileText className="h-5 w-5 flex-shrink-0" />
+                      <FileText className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy max-w-xs">
+                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs max-w-xs">
                     <p>{t('posts')}</p>
                   </TooltipContent>
                 </Tooltip>
@@ -505,14 +505,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <button
                   data-tour="posts"
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
-                  className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full ${
+                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
                     pathname?.includes('/posts')
                       ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                   }`}
                 >
-                  <FileText className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-sm font-medium">{t('posts')}</span>
+                  <FileText className="h-4 w-4 flex-shrink-0" />
+                  <span className="font-jetbrains text-[11px] font-medium">{t('posts')}</span>
                 </button>
               )}
 
@@ -522,16 +522,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <TooltipTrigger asChild>
                     <button 
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full justify-center ${
+                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
                         pathname?.includes('/media') 
                           ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold' 
-                          : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                       }`}
                     >
-                      <ImageIcon className="h-5 w-5 flex-shrink-0" />
+                      <ImageIcon className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
                     <p>{t('media')}</p>
                   </TooltipContent>
                 </Tooltip>
@@ -539,14 +539,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <button
                   data-tour="media"
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
-                  className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full ${
+                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
                     pathname?.includes('/media')
                       ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                   }`}
                 >
-                  <ImageIcon className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-sm font-medium">{t('media')}</span>
+                  <ImageIcon className="h-4 w-4 flex-shrink-0" />
+                  <span className="font-jetbrains text-[11px] font-medium">{t('media')}</span>
                 </button>
               )}
 
@@ -556,30 +556,30 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <TooltipTrigger asChild>
                     <button
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials`)}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full justify-center ${
+                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
                         pathname?.includes('/socials')
                           ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                       }`}
                     >
-                      <Share2 className="h-5 w-5 flex-shrink-0" />
+                      <Share2 className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
                     <p>{t('socials')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
                 <button
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials`)}
-                  className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full ${
+                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
                     pathname?.includes('/socials')
                       ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                   }`}
                 >
-                  <Share2 className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-sm font-medium">{t('socials')}</span>
+                  <Share2 className="h-4 w-4 flex-shrink-0" />
+                  <span className="font-jetbrains text-[11px] font-medium">{t('socials')}</span>
                 </button>
               )}
 
@@ -589,30 +589,30 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <TooltipTrigger asChild>
                     <button
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/analytics`)}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full justify-center ${
+                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
                         pathname?.includes('/analytics')
                           ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                       }`}
                     >
-                      <BarChart3 className="h-5 w-5 flex-shrink-0" />
+                      <BarChart3 className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
                     <p>{t('analytics')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
                 <button
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/analytics`)}
-                  className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all w-full ${
+                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
                     pathname?.includes('/analytics')
                       ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-white/5 text-[#999999] hover:text-white'
+                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
                   }`}
                 >
-                  <BarChart3 className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-sm font-medium">{t('analytics')}</span>
+                  <BarChart3 className="h-4 w-4 flex-shrink-0" />
+                  <span className="font-jetbrains text-[11px] font-medium">{t('analytics')}</span>
                 </button>
               )}
 
@@ -623,10 +623,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarContent>
       </TooltipProvider>
       
-      <SidebarFooter className="p-4 pt-0">
-        {/* Horizontal separator */}
-        <div className="border-t border-gray-200 dark:border-sidebar-border mb-4" style={{ borderTopWidth: '0.5px' }}></div>
-
+      <SidebarFooter className="p-0">
         {/* Free trial upgrade banner */}
         <TrialBanner isCollapsed={isCollapsed} />
 
@@ -650,17 +647,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             style={{ left: isCollapsed ? 'calc(var(--sidebar-width-icon, 3rem) + 32px)' : 'calc(var(--sidebar-width, 16rem) + 12px)' }}
             aria-label={isCollapsed ? t('expandSidebar') : t('collapseSidebar')}
           >
-            <div className="h-8 w-1 bg-[#333333] group-hover:opacity-0 transition-opacity rounded-full" />
+            <div className="h-8 w-0.5 bg-[#2a2a2a] group-hover:opacity-0 transition-opacity" />
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
               {isCollapsed ? (
-                <ChevronRight className="h-5 w-5 text-[#777777]" />
+                <ChevronRight className="h-4 w-4 text-[#4B5563]" />
               ) : (
-                <ChevronLeft className="h-5 w-5 text-[#777777]" />
+                <ChevronLeft className="h-4 w-4 text-[#4B5563]" />
               )}
             </div>
           </button>
         </TooltipTrigger>
-        <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+        <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
           <p>{isCollapsed ? t('expandSidebar') : t('collapseSidebar')}</p>
         </TooltipContent>
       </Tooltip>

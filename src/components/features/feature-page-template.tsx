@@ -106,7 +106,7 @@ export function FeaturePageTemplate({
   useCasesTitle,
   useCasesSubtitle,
   useCases,
-  relatedFeaturesTitle,
+
   relatedFeatures,
   ctaTitle,
   ctaDescription,
@@ -172,7 +172,7 @@ export function FeaturePageTemplate({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {howItWorksSteps.map((step, index) => {
-              const StepIcon = iconMap[step.icon];
+
               return (
                 <div key={step.number} className="flex flex-col gap-4 p-5 md:p-6 rounded-xl bg-[#141414] border border-[#222222]">
                   <div className="flex items-center gap-3">

@@ -442,11 +442,11 @@ export function ComposeSidebar({
         />
       )}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
-        <div className="flex-shrink-0 overflow-hidden border-b border-gray-200 dark:border-[#222222]">
+        <div className="flex-shrink-0 overflow-hidden border-b border-[#1a1a1a] bg-[#0A0A0A]">
           <TabsList className="grid grid-cols-3 bg-transparent h-auto p-0 rounded-none gap-0">
             <TabsTrigger
               value="ai"
-              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-[#555555] hover:text-gray-700 dark:hover:text-palette-cream/60"
+              className="flex items-center justify-center gap-2 rounded-none py-3.5 font-jetbrains text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:!text-palette-orange data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#4B5563] hover:text-[#9CA3AF]"
               data-tour="compose-ai-tab"
             >
               <Sparkles className="h-3.5 w-3.5" />
@@ -455,7 +455,7 @@ export function ComposeSidebar({
             <TabsTrigger
               value="schedule"
               data-tour="compose-schedule-tab"
-              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-[#555555] hover:text-gray-700 dark:hover:text-palette-cream/60"
+              className="flex items-center justify-center gap-2 rounded-none py-3.5 font-jetbrains text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:!text-palette-orange data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#4B5563] hover:text-[#9CA3AF]"
             >
               <CalendarClock className="h-3.5 w-3.5" />
               <span className="truncate">{t('schedule')}</span>
@@ -463,7 +463,7 @@ export function ComposeSidebar({
             <TabsTrigger
               value="preview"
               data-tour="compose-preview-tab"
-              className="flex items-center justify-center gap-1.5 rounded-none py-3 text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:text-palette-orange data-[state=active]:bg-transparent data-[state=active]:shadow-none text-gray-500 dark:text-[#555555] hover:text-gray-700 dark:hover:text-palette-cream/60"
+              className="flex items-center justify-center gap-2 rounded-none py-3.5 font-jetbrains text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:!text-palette-orange data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#4B5563] hover:text-[#9CA3AF]"
             >
               <Eye className="h-3.5 w-3.5" />
               <span className="truncate">{t('preview')}</span>

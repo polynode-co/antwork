@@ -4,8 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { Button } from '@/components/ui/button';
-import { Share2, ArrowUpRight, Sparkles } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
@@ -25,7 +24,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedAccountsTable } from '@/components/socials/connected-accounts-table';
-import { Skeleton } from '@/components/ui/skeleton';
 
 interface SocialsTabProps {
   workspaceId: string;
@@ -45,7 +43,7 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
 
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
-  const { getCurrentPlan, getSubscriptionLimits, loading: subscriptionLoading } = useSubscription();
+  const { getSubscriptionLimits, loading: subscriptionLoading } = useSubscription();
   const router = useRouter();
   const locale = useLocale();
   const searchParams = useSearchParams();
@@ -60,10 +58,8 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
     platform: string;
   } | null>(null);
 
-  const currentPlan = getCurrentPlan();
   const planLimits = getSubscriptionLimits();
   const maxSocialAccounts = planLimits.maxSocialAccounts;
-  const workspaceAccountCount = accounts.length;
   const connectedCount = totalAccountCount;
   const isLimitReached = (!subscriptionLoading && maxSocialAccounts) ? connectedCount >= maxSocialAccounts : false;
 
@@ -379,24 +375,53 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
 
   return (
     <>
-      {/* Connect New Accounts Section */}
-      <div className="mb-8" data-tour="socials-page">
-        <div className="mb-4">
-          <h2 className="text-xl font-semibold text-palette-navy dark:text-palette-cream mb-1">{tConnect('title')}</h2>
-          <p className="text-gray-600 dark:text-palette-cream/70 text-sm">
-            {tConnect('description')}
+      {/* Header */}
+      <div className="flex items-start justify-between mb-6" data-tour="socials-page">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
+              {'// '}{tConnect('title').toLowerCase()}
+            </h1>
+            {!subscriptionLoading && maxSocialAccounts && (
+              <span className="font-jetbrains text-[10px] font-semibold text-[#FF6D1F] bg-[#FF6D1F20] px-2.5 py-1">
+                {connectedCount} / {maxSocialAccounts} {tConnected('title').toLowerCase()}
+              </span>
+            )}
+          </div>
+          <p className="font-jetbrains text-[10px] text-[#4B5563] mt-1">
+            {tConnect('description').toLowerCase()}
           </p>
         </div>
-        <div className="flex items-center gap-4 flex-wrap">
-          <SocialIconButton platform="linkedin" onConnect={() => handleConnect('linkedin')} disabled={isLimitReached} />
-          <SocialIconButton platform="youtube" onConnect={() => handleConnect('youtube')} disabled={isLimitReached} />
-          <SocialIconButton platform="x" onConnect={() => handleConnect('x')} disabled={isLimitReached} />
-          <SocialIconButton platform="facebook" onConnect={() => handleConnect('facebook')} disabled={isLimitReached} />
-          <SocialIconButton platform="instagram" onConnect={() => handleConnect('instagram')} disabled={isLimitReached} />
-          <SocialIconButton platform="tiktok" onConnect={() => handleConnect('tiktok')} disabled={isLimitReached} />
-          <SocialIconButton platform="pinterest" onConnect={() => handleConnect('pinterest')} disabled={isLimitReached} />
-          <SocialIconButton platform="threads" onConnect={() => handleConnect('threads')} disabled={isLimitReached} />
+        <div className="flex items-center gap-2">
+          {!subscriptionLoading && maxSocialAccounts && connectedCount >= maxSocialAccounts * 0.8 && (
+            <button
+              onClick={() => router.push('/pricing')}
+              className="font-jetbrains text-[10px] font-semibold text-[#4B5563] hover:text-[#9CA3AF] px-3 py-2 border border-[#2a2a2a] transition-colors"
+            >
+              {tActions('upgradePlan')}
+            </button>
+          )}
+          <button
+            onClick={() => {/* Platform selection would go here */}}
+            className="flex items-center gap-1.5 font-jetbrains text-[10px] font-semibold text-white bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 px-3.5 py-2 transition-colors"
+            disabled={isLimitReached}
+          >
+            <span>+</span>
+            {tConnect('title').toLowerCase()}
+          </button>
         </div>
+      </div>
+
+      {/* Platform Connect Strip */}
+      <div className="flex items-center gap-2 mb-6 flex-wrap">
+        <SocialIconButton platform="linkedin" onConnect={() => handleConnect('linkedin')} disabled={isLimitReached} />
+        <SocialIconButton platform="youtube" onConnect={() => handleConnect('youtube')} disabled={isLimitReached} />
+        <SocialIconButton platform="x" onConnect={() => handleConnect('x')} disabled={isLimitReached} />
+        <SocialIconButton platform="facebook" onConnect={() => handleConnect('facebook')} disabled={isLimitReached} />
+        <SocialIconButton platform="instagram" onConnect={() => handleConnect('instagram')} disabled={isLimitReached} />
+        <SocialIconButton platform="tiktok" onConnect={() => handleConnect('tiktok')} disabled={isLimitReached} />
+        <SocialIconButton platform="pinterest" onConnect={() => handleConnect('pinterest')} disabled={isLimitReached} />
+        <SocialIconButton platform="threads" onConnect={() => handleConnect('threads')} disabled={isLimitReached} />
       </div>
 
       {/* Connected Accounts */}
@@ -405,179 +430,41 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
           <BrandedLoading />
         </div>
       ) : accounts.length > 0 ? (
-        <div>
-          <div className="mb-4">
-            <div className="flex items-center justify-between mb-2 min-h-[36px]">
-              <h2 className="text-xl font-semibold text-palette-navy dark:text-palette-cream">{tConnected('title')}</h2>
-              <div className="flex items-center gap-3 min-w-[120px] justify-end">
-                {subscriptionLoading ? (
-                  <Skeleton className="h-8 w-[120px] rounded-lg bg-palette-gold/20 dark:bg-palette-gold/10" />
-                ) : maxSocialAccounts ? (
-                  <div className="flex items-center gap-3">
-                    <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border ${
-                      connectedCount >= maxSocialAccounts
-                        ? 'bg-amber-50/80 dark:bg-blue-900/30 border-amber-200/60 dark:border-blue-700/50'
-                        : connectedCount >= maxSocialAccounts * 0.8
-                          ? 'bg-amber-50/50 dark:bg-blue-900/20 border-amber-200/40 dark:border-blue-700/40'
-                          : 'bg-gray-50 dark:bg-palette-dark/50 border-gray-200 dark:border-palette-cream/20'
-                    }`}>
-                      <span className={`text-sm font-semibold ${
-                        connectedCount >= maxSocialAccounts
-                          ? 'text-amber-700 dark:text-blue-300'
-                          : connectedCount >= maxSocialAccounts * 0.8
-                            ? 'text-amber-600 dark:text-blue-400'
-                            : 'text-gray-700 dark:text-palette-cream/70'
-                      }`}>
-                        {connectedCount} / {maxSocialAccounts}
-                      </span>
-                      <span className="text-xs text-gray-600 dark:text-palette-cream/70 capitalize font-medium">
-                        {currentPlan}
-                      </span>
-                    </div>
-                    {(connectedCount >= maxSocialAccounts * 0.8) && (
-                      <Button
-                        onClick={() => router.push('/pricing')}
-                        className="h-8 px-4 text-xs font-semibold bg-gradient-to-r from-palette-gold to-yellow-500 dark:from-palette-gold dark:to-blue-500 hover:from-palette-gold/90 hover:to-yellow-500/90 dark:hover:from-palette-gold/90 dark:hover:to-blue-500/90 text-palette-navy shadow-md hover:shadow-lg transition-all duration-200 border-0"
-                      >
-                        <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                        {tActions('upgradePlan')}
-                        <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-            <p className="text-gray-600 dark:text-palette-cream/70 text-sm">
-              {workspaceAccountCount === 1 ? tConnected('summary', { count: workspaceAccountCount }) : tConnected('summaryPlural', { count: workspaceAccountCount })}
-              <span className="ml-2 inline-block min-h-[20px] align-middle">
-                {subscriptionLoading ? (
-                  <Skeleton className="h-5 w-[140px] rounded bg-accent/10 dark:bg-accent/20" />
-                ) : maxSocialAccounts ? (
-                  connectedCount >= maxSocialAccounts ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-blue-900/30 text-amber-700 dark:text-blue-300 text-xs font-medium">
-                      {tConnected('limitReached')}
-                    </span>
-                  ) : (
-                    <span className="text-gray-500 dark:text-palette-cream/70 inline-block">
-                      {tConnected('moreAvailable', { count: maxSocialAccounts - connectedCount })}
-                    </span>
-                  )
-                ) : null}
-              </span>
-            </p>
-          </div>
-          <ConnectedAccountsTable
-            accounts={accounts}
-            onDisconnect={handleDisconnectAccount}
-            onRefresh={handleRefreshAccount}
-            onReauthenticate={handleReauthenticateAccount}
-            onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
-          />
-        </div>
+        <ConnectedAccountsTable
+          accounts={accounts}
+          onDisconnect={handleDisconnectAccount}
+          onRefresh={handleRefreshAccount}
+          onReauthenticate={handleReauthenticateAccount}
+          onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
+        />
       ) : (
-        <div>
-          <div className="mb-4">
-            <div className="flex items-center justify-between mb-1">
-              <h2 className="text-xl font-semibold text-palette-navy dark:text-palette-cream">{tConnected('title')}</h2>
-              {!subscriptionLoading && maxSocialAccounts && (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-gray-600 dark:text-palette-cream/70">
-                    {connectedCount} / {maxSocialAccounts}
-                  </span>
-                  <span className="text-xs text-gray-500 dark:text-palette-cream/70 capitalize">
-                    ({currentPlan} plan)
-                  </span>
-                </div>
-              )}
-            </div>
-            <p className="text-gray-600 dark:text-palette-cream/70 text-sm">
-              {tEmpty('willAppear')}
-              {!subscriptionLoading && maxSocialAccounts && (
-                <span className="ml-2 text-gray-500 dark:text-palette-cream/70">
-                  {maxSocialAccounts === 1 ? tEmpty('available', { count: maxSocialAccounts, plan: currentPlan }) : tEmpty('availablePlural', { count: maxSocialAccounts, plan: currentPlan })}
-                </span>
-              )}
-            </p>
-          </div>
-
-          {/* Empty State */}
-          <div className="bg-white dark:bg-palette-dark border-2 border-dashed border-palette-gold/30 dark:border-palette-gold/20 rounded-2xl p-8 md:p-12 relative overflow-hidden">
-            <div className="absolute inset-0 pointer-events-none">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-palette-gold/5 rounded-full blur-3xl"></div>
-              <div className="absolute bottom-0 left-0 w-24 h-24 bg-palette-blue/5 rounded-full blur-2xl"></div>
-            </div>
-
-            <div className="relative z-10">
-              <div className="flex justify-center mb-6">
-                <div className="relative">
-                  <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/20 to-palette-blue/20 rounded-full blur-xl animate-pulse"></div>
-                  <div className="relative bg-gradient-to-br from-palette-gold/10 via-palette-blue/10 to-palette-gold/10 p-6 rounded-full border-2 border-palette-gold/30">
-                    <Share2 className="w-12 h-12 text-palette-navy/60 dark:text-palette-cream/60" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="text-center mb-8">
-                <h3 className="text-lg font-semibold text-palette-navy dark:text-palette-cream mb-2">
-                  {tEmpty('title')}
-                </h3>
-                <p className="text-gray-600 dark:text-palette-cream/70 text-sm max-w-md mx-auto">
-                  {tEmpty('description')}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-6 sm:gap-8 justify-center items-center max-w-3xl mx-auto">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="relative w-[120px] sm:w-[140px] flex-shrink-0 opacity-30"
-                    style={{ animationDelay: `${i * 150}ms` }}
-                  >
-                    <div className="bg-white dark:bg-palette-dark border-2 border-gray-200 dark:border-palette-cream/20 rounded-2xl p-4 flex flex-col items-center gap-3">
-                      <div className="relative w-16 h-16 sm:w-20 sm:h-20">
-                        <div className="w-full h-full rounded-full bg-gradient-to-br from-gray-200 dark:from-palette-cream/20 to-gray-300 dark:to-palette-cream/10 flex items-center justify-center">
-                          <Share2 className="w-6 h-6 sm:w-8 sm:h-8 text-gray-400 dark:text-palette-cream/50" />
-                        </div>
-                        <div className="absolute -bottom-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gray-300 dark:bg-palette-cream/20 border-2 border-white dark:border-palette-dark flex items-center justify-center">
-                          <div className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gray-400 dark:bg-palette-cream/40"></div>
-                        </div>
-                      </div>
-                      <div className="w-full space-y-1">
-                        <div className="h-3 bg-gray-200 dark:bg-palette-cream/20 rounded-full w-3/4 mx-auto"></div>
-                        <div className="h-2 bg-gray-100 dark:bg-palette-cream/10 rounded-full w-1/2 mx-auto"></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="text-center mt-8">
-                <p className="text-sm text-palette-navy/70 dark:text-palette-cream/70 mb-4">
-                  {tEmpty('cta')}
-                </p>
-              </div>
-            </div>
-          </div>
+        <div className="border border-[#1a1a1a] bg-[#0F0F0F] py-16 text-center">
+          <Share2 className="w-8 h-8 text-[#333] mx-auto mb-4" />
+          <h3 className="font-jetbrains text-sm font-semibold text-[#FAFAFA] mb-1">
+            {tEmpty('title')}
+          </h3>
+          <p className="font-jetbrains text-[10px] text-[#4B5563] max-w-md mx-auto">
+            {tEmpty('description')}
+          </p>
         </div>
       )}
 
       {/* Disconnect Confirmation Dialog */}
       <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
-        <AlertDialogContent className="bg-white dark:bg-palette-dark border-gray-300 dark:border-palette-cream/20">
+        <AlertDialogContent className="bg-[#0F0F0F] border-[#2a2a2a] rounded-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-palette-navy dark:text-palette-cream font-bold">{tDialog('disconnectTitle')}</AlertDialogTitle>
-            <AlertDialogDescription className="text-gray-600 dark:text-palette-cream/70">
+            <AlertDialogTitle className="font-jetbrains text-sm font-bold text-[#FAFAFA]">{tDialog('disconnectTitle')}</AlertDialogTitle>
+            <AlertDialogDescription className="font-jetbrains text-xs text-[#4B5563]">
               {tDialog('disconnectDescription', { accountName: pendingDisconnect?.accountName || '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-white dark:bg-palette-dark border-gray-300 dark:border-palette-cream/20 text-gray-700 dark:text-palette-cream/70 hover:bg-white/80 dark:hover:bg-palette-dark/80">
+            <AlertDialogCancel className="bg-[#1a1a1a] border-[#2a2a2a] text-[#9CA3AF] hover:bg-[#222] hover:text-[#FAFAFA] font-jetbrains text-xs rounded-none">
               {tDialog('cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDisconnect}
-              className="bg-red-600 text-white"
+              className="bg-red-600 hover:bg-red-700 text-white font-jetbrains text-xs rounded-none"
             >
               {tActions('disconnect')}
             </AlertDialogAction>

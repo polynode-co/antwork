@@ -1,0 +1,157 @@
+"""Firestore storage for OAuth entities: clients, auth codes, refresh tokens."""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import secrets
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+
+from app.firestore.client import get_db
+
+logger = logging.getLogger(__name__)
+
+# Collections
+CLIENTS_COLLECTION = "oauth_clients"
+AUTH_REQUESTS_COLLECTION = "oauth_auth_requests"
+REFRESH_TOKENS_COLLECTION = "oauth_refresh_tokens"
+
+# TTLs
+AUTH_CODE_TTL = timedelta(minutes=10)
+REFRESH_TOKEN_TTL = timedelta(days=30)
+
+
+def _hash(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+# --- Clients ---
+
+def create_client(client_name: str, redirect_uris: list[str]) -> dict[str, Any]:
+    """Register a new OAuth client. Returns client_id + metadata."""
+    client_id = f"mcp_{secrets.token_urlsafe(24)}"
+    get_db().collection(CLIENTS_COLLECTION).document(client_id).set({
+        "client_name": client_name,
+        "redirect_uris": redirect_uris,
+        "created_at": SERVER_TIMESTAMP,
+    })
+    return {"client_id": client_id, "client_name": client_name, "redirect_uris": redirect_uris}
+
+
+def get_client(client_id: str) -> dict[str, Any] | None:
+    """Look up an OAuth client by ID."""
+    doc = get_db().collection(CLIENTS_COLLECTION).document(client_id).get()
+    if not doc.exists:
+        return None
+    data = doc.to_dict() or {}
+    data["client_id"] = doc.id
+    return data
+
+
+# --- Authorization Requests (auth codes) ---
+
+def create_auth_request(
+    code: str,
+    client_id: str,
+    scope: str,
+    code_challenge: str,
+    code_challenge_method: str,
+    redirect_uri: str,
+    state: str,
+) -> None:
+    """Store an authorization request (pending user consent)."""
+    now = datetime.now(timezone.utc)
+    get_db().collection(AUTH_REQUESTS_COLLECTION).document(code).set({
+        "client_id": client_id,
+        "user_id": None,  # Set after consent
+        "scope": scope,
+        "code_challenge": code_challenge,
+        "code_challenge_method": code_challenge_method,
+        "redirect_uri": redirect_uri,
+        "state": state,
+        "created_at": now.isoformat(),
+        "expires_at": (now + AUTH_CODE_TTL).isoformat(),
+    })
+
+
+def get_auth_request(code: str) -> dict[str, Any] | None:
+    """Retrieve and validate an auth request. Returns None if expired or missing."""
+    doc = get_db().collection(AUTH_REQUESTS_COLLECTION).document(code).get()
+    if not doc.exists:
+        return None
+    data = doc.to_dict() or {}
+    # Check expiry
+    expires_at = datetime.fromisoformat(data["expires_at"])
+    if datetime.now(timezone.utc) > expires_at:
+        # Clean up expired code
+        get_db().collection(AUTH_REQUESTS_COLLECTION).document(code).delete()
+        return None
+    return data
+
+
+def set_auth_request_user(code: str, user_id: str) -> bool:
+    """Set the user_id on an auth request after consent. Returns False if code not found."""
+    doc_ref = get_db().collection(AUTH_REQUESTS_COLLECTION).document(code)
+    doc = doc_ref.get()
+    if not doc.exists:
+        return False
+    doc_ref.update({"user_id": user_id})
+    return True
+
+
+def consume_auth_request(code: str) -> dict[str, Any] | None:
+    """Get and delete an auth request (single use). Returns None if expired/missing/no user."""
+    data = get_auth_request(code)
+    if not data or not data.get("user_id"):
+        return None
+    # Delete after consumption (single-use)
+    get_db().collection(AUTH_REQUESTS_COLLECTION).document(code).delete()
+    return data
+
+
+# --- Refresh Tokens ---
+
+def store_refresh_token(
+    token: str,
+    user_id: str,
+    client_id: str,
+    scope: str,
+) -> None:
+    """Store a hashed refresh token."""
+    now = datetime.now(timezone.utc)
+    token_hash = _hash(token)
+    get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).set({
+        "user_id": user_id,
+        "client_id": client_id,
+        "scope": scope,
+        "created_at": now.isoformat(),
+        "expires_at": (now + REFRESH_TOKEN_TTL).isoformat(),
+    })
+
+
+def verify_refresh_token(token: str) -> dict[str, Any] | None:
+    """Verify a refresh token. Returns metadata or None."""
+    token_hash = _hash(token)
+    doc = get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).get()
+    if not doc.exists:
+        return None
+    data = doc.to_dict() or {}
+    expires_at = datetime.fromisoformat(data["expires_at"])
+    if datetime.now(timezone.utc) > expires_at:
+        get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).delete()
+        return None
+    return data
+
+
+def revoke_refresh_token(token: str) -> bool:
+    """Revoke a refresh token."""
+    token_hash = _hash(token)
+    doc_ref = get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash)
+    doc = doc_ref.get()
+    if not doc.exists:
+        return False
+    doc_ref.delete()
+    return True
