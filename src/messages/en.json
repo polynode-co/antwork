@@ -1180,7 +1180,7 @@
         "badge": "// now with mcp + api access",
         "title": "build with antwork.",
         "subtitle": "social media infrastructure for ai agents and developers.\npay for what you use. scale without limits.",
-        "ctaPrimary": "$ get your api key",
+        "ctaPrimary": "$ get started free",
         "ctaSecondary": "// read the docs"
       },
       "metrics": {
@@ -1261,7 +1261,7 @@
       },
       "finalCta": {
         "title": "ready to build?",
-        "subtitle": "get your api key in 30 seconds. no credit card required.",
+        "subtitle": "connect in seconds. no credit card required.",
         "primary": "$ get started free",
         "secondary": "// talk to sales"
       },
@@ -1313,8 +1313,8 @@
         "title": "three steps. zero ui.",
         "step1Title": "connect your accounts",
         "step1Desc": "link linkedin, x, instagram, facebook, and tiktok. antwork learns your brand voice from your existing content.",
-        "step2Title": "get your api key",
-        "step2Desc": "generate an api key from settings. use it with the mcp server, rest api, or any ai agent that supports tool calling.",
+        "step2Title": "connect your workspace",
+        "step2Desc": "connect your ai tools via oauth. no api keys needed — just add the server url and authorize.",
         "step3Title": "let your ai post",
         "step3Desc": "claude code, custom agents, or scripts. create drafts, schedule posts, pull analytics. all programmatic, all in your voice."
       },
@@ -2420,32 +2420,32 @@
       "account": "Account",
       "workspace": "Workspace",
       "language": "Language",
-      "apiKeys": "API Keys",
+      "apiKeys": "Connected Apps",
       "privacy": "Privacy & Data",
       "notifications": "Notifications",
       "deleteAccount": "Delete Account"
     },
     "apiKeys": {
-      "title": "API Keys",
-      "description": "Create API keys to connect external tools and AI agents to your workspaces via MCP. A single key grants access to all your workspaces.",
-      "labelField": "Key label",
+      "title": "Connected Apps",
+      "description": "Manage applications that have access to your workspaces via OAuth.",
+      "labelField": "App label",
       "labelPlaceholder": "e.g. Claude Code, Zapier, My App",
-      "createKey": "Create key",
-      "createSuccess": "API key created",
-      "createError": "Failed to create API key",
-      "existingKeys": "Active keys",
-      "loading": "Loading keys...",
-      "noKeys": "No API keys yet. Create one to get started.",
-      "untitled": "Untitled key",
-      "newKeyCreated": "Your new API key:",
-      "newKeyWarning": "Copy this key now. You won't be able to see it again.",
+      "createKey": "Connect app",
+      "createSuccess": "App connected",
+      "createError": "Failed to connect app",
+      "existingKeys": "Connected apps",
+      "loading": "Loading apps...",
+      "noKeys": "No connected apps yet. Connect one to get started.",
+      "untitled": "Untitled app",
+      "newKeyCreated": "App connected successfully.",
+      "newKeyWarning": "This app now has access to your workspaces.",
       "copied": "Copied to clipboard",
-      "deleteConfirmTitle": "Revoke API key?",
-      "deleteConfirmDescription": "Any integrations using this key will stop working immediately. This cannot be undone.",
+      "deleteConfirmTitle": "Revoke app access?",
+      "deleteConfirmDescription": "This app will lose access to your workspaces immediately. This cannot be undone.",
       "cancel": "Cancel",
-      "deleteKey": "Revoke key",
-      "deleteSuccess": "API key revoked",
-      "deleteError": "Failed to revoke API key"
+      "deleteKey": "Revoke access",
+      "deleteSuccess": "App access revoked",
+      "deleteError": "Failed to revoke app access"
     },
     "account": {
       "title": "Account Settings",
@@ -7735,10 +7735,10 @@
     },
     "quickstart": {
       "title": "quickstart",
-      "subtitle": "get your api key and start managing social media posts in under 2 minutes.",
+      "subtitle": "connect and start managing social media posts in under 2 minutes.",
       "toc": {
         "createAnAccount": "create an account",
-        "generateAnApiKey": "generate an api key",
+        "generateAnApiKey": "connect your tools",
         "connectYourMcpClient": "connect your mcp client",
         "createYourFirstPost": "create your first post"
       },
@@ -7747,13 +7747,13 @@
         "content": "sign up at antwork.io and connect at least one social media account. antwork will analyze your existing content to learn your brand voice."
       },
       "generateAnApiKey": {
-        "heading": "generate an api key",
-        "content": "go to settings > api keys and create a new key. copy it somewhere safe. you will need it to authenticate all requests.",
-        "callout": "key format: ak_ prefix + random token. keys are stored as sha-256 hashes and shown only once at creation."
+        "heading": "connect your tools",
+        "content": "add the server url to your mcp client. oauth authentication happens automatically via your browser.",
+        "callout": "no api keys or tokens to manage. authentication is handled securely via oauth 2.1."
       },
       "connectYourMcpClient": {
         "heading": "connect your mcp client",
-        "content": "add antwork to your preferred mcp client. here is the setup for claude code:",
+        "content": "add the antwork mcp server url to your client. no api key needed — authentication is handled automatically via oauth 2.1. your browser will open for you to log in and approve permissions on first use.",
         "linkText": "for other clients, see the <link>mcp integrations</link> section."
       },
       "createYourFirstPost": {
@@ -7764,26 +7764,26 @@
     },
     "authentication": {
       "title": "authentication",
-      "subtitle": "all requests to the antwork mcp server require an api key. keys are user-scoped and grant access to all your workspaces.",
+      "subtitle": "all requests to the antwork mcp server use oauth 2.1 authentication. connect securely via your browser.",
       "toc": {
-        "creatingAnApiKey": "creating an api key",
+        "creatingAnApiKey": "connecting your tools",
         "usingYourKey": "using your key",
         "keyFormat": "key format"
       },
       "creatingAnApiKey": {
-        "heading": "creating an api key",
+        "heading": "connecting your tools",
         "step1": "go to your workspace settings",
-        "step2": "click the api keys tab",
-        "step3": "enter a label and click create key",
-        "step4": "copy the key immediately. it is only shown once."
+        "step2": "add the mcp server url",
+        "step3": "authorize via your browser when prompted",
+        "step4": "your client is now connected. no keys to copy."
       },
       "usingYourKey": {
         "heading": "using your key",
-        "content": "pass your api key via the X-API-Key header or as an environment variable when configuring your mcp client."
+        "content": "authentication is handled automatically. no manual headers or tokens needed."
       },
       "keyFormat": {
         "heading": "key format",
-        "content": "all api keys start with the prefix ak_ followed by a random token. keys are stored as sha-256 hashes and cannot be retrieved after creation."
+        "content": "access tokens are short-lived jwts that refresh automatically. no secrets to manage."
       },
       "navPrev": "quickstart",
       "navNext": "claude code"
@@ -7801,7 +7801,7 @@
         "prerequisites": {
           "heading": "prerequisites",
           "item1": "an antwork account with at least one connected social account",
-          "item2": "an api key (generate one in settings > api keys)",
+          "item2": "an antwork account (sign up free)",
           "item3": "claude code installed"
         },
         "installation": {

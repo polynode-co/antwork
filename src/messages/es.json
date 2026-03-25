@@ -1180,7 +1180,7 @@
         "badge": "// ahora con acceso mcp + api",
         "title": "construye con antwork.",
         "subtitle": "infraestructura de redes sociales para agentes de ia y desarrolladores.\npaga por lo que uses. escala sin límites.",
-        "ctaPrimary": "$ obtén tu api key",
+        "ctaPrimary": "$ empieza gratis",
         "ctaSecondary": "// lee la documentación"
       },
       "metrics": {
@@ -1261,7 +1261,7 @@
       },
       "finalCta": {
         "title": "¿listo para construir?",
-        "subtitle": "obtén tu api key en 30 segundos. sin tarjeta de crédito.",
+        "subtitle": "conéctate en segundos. sin tarjeta de crédito.",
         "primary": "$ empieza gratis",
         "secondary": "// habla con ventas"
       },
@@ -1313,8 +1313,8 @@
         "title": "tres pasos. cero interfaz.",
         "step1Title": "conecta tus cuentas",
         "step1Desc": "vincula linkedin, x, instagram, facebook y tiktok. antwork aprende tu voz de marca a partir de tu contenido existente.",
-        "step2Title": "obtén tu api key",
-        "step2Desc": "genera una api key desde configuración. úsala con el servidor mcp, la api rest, o cualquier agente de ia que soporte llamadas a herramientas.",
+        "step2Title": "conecta tu workspace",
+        "step2Desc": "conecta tus herramientas de ia vía oauth. sin api keys — solo añade la url del servidor y autoriza.",
         "step3Title": "deja que tu ia publique",
         "step3Desc": "claude code, agentes personalizados o scripts. crea borradores, programa posts, consulta analíticas. todo programático, todo con tu voz."
       },
@@ -2420,32 +2420,32 @@
       "account": "Cuenta",
       "workspace": "Espacio de Trabajo",
       "language": "Idioma",
-      "apiKeys": "Claves API",
+      "apiKeys": "Aplicaciones Conectadas",
       "privacy": "Privacidad y Datos",
       "notifications": "Notificaciones",
       "deleteAccount": "Eliminar Cuenta"
     },
     "apiKeys": {
-      "title": "Claves API",
-      "description": "Crea claves API para conectar herramientas externas y agentes de IA a tus espacios de trabajo via MCP. Una sola clave da acceso a todos tus espacios de trabajo.",
-      "labelField": "Etiqueta de la clave",
+      "title": "Aplicaciones Conectadas",
+      "description": "Gestiona las aplicaciones que tienen acceso a tus espacios de trabajo vía OAuth.",
+      "labelField": "Etiqueta de la app",
       "labelPlaceholder": "ej. Claude Code, Zapier, Mi App",
-      "createKey": "Crear clave",
-      "createSuccess": "Clave API creada",
-      "createError": "Error al crear la clave API",
-      "existingKeys": "Claves activas",
-      "loading": "Cargando claves...",
-      "noKeys": "No hay claves API. Crea una para comenzar.",
-      "untitled": "Clave sin nombre",
-      "newKeyCreated": "Tu nueva clave API:",
-      "newKeyWarning": "Copia esta clave ahora. No podras verla de nuevo.",
+      "createKey": "Conectar app",
+      "createSuccess": "App conectada",
+      "createError": "Error al conectar la app",
+      "existingKeys": "Apps conectadas",
+      "loading": "Cargando apps...",
+      "noKeys": "No hay apps conectadas. Conecta una para comenzar.",
+      "untitled": "App sin nombre",
+      "newKeyCreated": "App conectada correctamente.",
+      "newKeyWarning": "Esta app ahora tiene acceso a tus espacios de trabajo.",
       "copied": "Copiado al portapapeles",
-      "deleteConfirmTitle": "Revocar clave API?",
-      "deleteConfirmDescription": "Cualquier integracion que use esta clave dejara de funcionar inmediatamente. Esto no se puede deshacer.",
+      "deleteConfirmTitle": "¿Revocar acceso de la app?",
+      "deleteConfirmDescription": "Esta app perderá acceso a tus espacios de trabajo inmediatamente. Esto no se puede deshacer.",
       "cancel": "Cancelar",
-      "deleteKey": "Revocar clave",
-      "deleteSuccess": "Clave API revocada",
-      "deleteError": "Error al revocar la clave API"
+      "deleteKey": "Revocar acceso",
+      "deleteSuccess": "Acceso de la app revocado",
+      "deleteError": "Error al revocar el acceso de la app"
     },
     "account": {
       "title": "Configuración de Cuenta",
@@ -7757,10 +7757,10 @@
     },
     "quickstart": {
       "title": "inicio rápido",
-      "subtitle": "obtén tu api key y empieza a gestionar publicaciones en redes sociales en menos de 2 minutos.",
+      "subtitle": "conéctate y empieza a gestionar publicaciones en redes sociales en menos de 2 minutos.",
       "toc": {
         "createAnAccount": "crear una cuenta",
-        "generateAnApiKey": "generar una api key",
+        "generateAnApiKey": "conecta tus herramientas",
         "connectYourMcpClient": "conectar tu cliente mcp",
         "createYourFirstPost": "crear tu primer post"
       },
@@ -7769,13 +7769,13 @@
         "content": "regístrate en antwork.io y conecta al menos una cuenta de redes sociales. antwork analizará tu contenido existente para aprender tu voz de marca."
       },
       "generateAnApiKey": {
-        "heading": "generar una api key",
-        "content": "ve a configuración > claves api y crea una nueva clave. cópiala en un lugar seguro. la necesitarás para autenticar todas las solicitudes.",
-        "callout": "formato de clave: prefijo ak_ + token aleatorio. las claves se almacenan como hashes sha-256 y solo se muestran una vez al crearlas."
+        "heading": "conecta tus herramientas",
+        "content": "añade la url del servidor a tu cliente mcp. la autenticación oauth ocurre automáticamente desde tu navegador.",
+        "callout": "sin api keys ni tokens que gestionar. la autenticación se gestiona de forma segura vía oauth 2.1."
       },
       "connectYourMcpClient": {
         "heading": "conectar tu cliente mcp",
-        "content": "añade antwork a tu cliente mcp preferido. aquí está la configuración para claude code:",
+        "content": "añade la url del servidor mcp de antwork a tu cliente. no necesitas api key — la autenticación se gestiona automáticamente vía oauth 2.1. tu navegador se abrirá para iniciar sesión y aprobar permisos en el primer uso.",
         "linkText": "para otros clientes, consulta la sección <link>integraciones mcp</link>."
       },
       "createYourFirstPost": {
@@ -7786,26 +7786,26 @@
     },
     "authentication": {
       "title": "autenticación",
-      "subtitle": "todas las solicitudes al servidor mcp de antwork requieren una api key. las claves son por usuario y dan acceso a todos tus espacios de trabajo.",
+      "subtitle": "todas las solicitudes al servidor mcp de antwork usan autenticación oauth 2.1. conéctate de forma segura desde tu navegador.",
       "toc": {
-        "creatingAnApiKey": "crear una api key",
+        "creatingAnApiKey": "conectar tus herramientas",
         "usingYourKey": "usar tu clave",
         "keyFormat": "formato de clave"
       },
       "creatingAnApiKey": {
-        "heading": "crear una api key",
+        "heading": "conectar tus herramientas",
         "step1": "ve a la configuración de tu espacio de trabajo",
-        "step2": "haz clic en la pestaña claves api",
-        "step3": "introduce una etiqueta y haz clic en crear clave",
-        "step4": "copia la clave inmediatamente. solo se muestra una vez."
+        "step2": "añade la url del servidor mcp",
+        "step3": "autoriza desde tu navegador cuando se te solicite",
+        "step4": "tu cliente ya está conectado. sin claves que copiar."
       },
       "usingYourKey": {
         "heading": "usar tu clave",
-        "content": "pasa tu api key mediante la cabecera X-API-Key o como variable de entorno al configurar tu cliente mcp."
+        "content": "la autenticación se gestiona automáticamente. no necesitas cabeceras ni tokens manuales."
       },
       "keyFormat": {
         "heading": "formato de clave",
-        "content": "todas las api keys comienzan con el prefijo ak_ seguido de un token aleatorio. las claves se almacenan como hashes sha-256 y no se pueden recuperar después de su creación."
+        "content": "los tokens de acceso son jwts de corta duración que se renuevan automáticamente. sin secretos que gestionar."
       },
       "navPrev": "inicio rápido",
       "navNext": "claude code"
@@ -7823,7 +7823,7 @@
         "prerequisites": {
           "heading": "requisitos previos",
           "item1": "una cuenta de antwork con al menos una cuenta social conectada",
-          "item2": "una api key (genera una en configuración > claves api)",
+          "item2": "una cuenta de antwork (regístrate gratis)",
           "item3": "claude code instalado"
         },
         "installation": {

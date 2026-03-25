@@ -35,7 +35,7 @@ export default function DocsHome() {
         <div className="space-y-3" id="connect-your-mcp-client">
           <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">{t('connectYourMcpClient.heading')}</h2>
           <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
-            Add the Antwork MCP server URL to your client. No API key needed — authentication is handled automatically via OAuth 2.1. Your browser will open for you to log in and approve permissions on first use.
+            {t('connectYourMcpClient.content')}
           </p>
           <CodeBlock title="terminal" code={`claude mcp add antwork --transport http https://api.antwork.io/mcp`} />
           <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
