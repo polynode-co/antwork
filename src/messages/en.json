@@ -7825,18 +7825,22 @@
         "title": "claude desktop",
         "subtitle": "connect antwork to claude desktop via mcp. draft, review, and publish social media posts conversationally.",
         "toc": {
-          "configuration": "configuration",
+          "step1": "open connectors",
+          "step2": "add custom connector",
+          "step3": "enter details",
+          "step4": "authorize",
           "usage": "usage"
         },
-        "configuration": {
-          "heading": "configuration",
-          "content": "open your claude desktop config file and add the antwork server:",
-          "macos": "macos:",
-          "windows": "windows:"
+        "config": {
+          "step1": "Open Claude Desktop. Click Customize (bottom-left) then select Connectors.",
+          "step2": "Click the + button in the top-right corner, then select Add custom connector.",
+          "step3": "Fill in the connector details:",
+          "step4": "Click Add. Your browser will open for you to log in and approve permissions. Once approved, Antwork appears under your Web connectors with 21 tools available.",
+          "result": "The connection is now active. Tokens are refreshed automatically — no maintenance needed."
         },
         "usage": {
           "heading": "usage",
-          "content": "restart claude desktop after saving. you can now ask claude to manage your social media:",
+          "content": "you can now ask claude to manage your social media directly from any chat:",
           "examplePromptsLabel": "example prompts:",
           "example1": "create a linkedin post about our product launch",
           "example2": "show me my best performing posts this week",
@@ -7850,12 +7854,18 @@
         "title": "cursor",
         "subtitle": "use antwork tools inside cursor. manage your social media without leaving your editor.",
         "toc": {
-          "configuration": "configuration",
+          "step1": "open mcp settings",
+          "step2": "add server config",
+          "step3": "connect",
+          "step4": "authorize",
           "usage": "usage"
         },
-        "configuration": {
-          "heading": "configuration",
-          "content": "add antwork to your project mcp.json or your global cursor settings:"
+        "config": {
+          "step1": "Open Cursor > Settings > Cursor Settings > Tools & MCP. Click New MCP Server.",
+          "step2": "Cursor opens the .cursor/mcp.json file in the editor. Add the antwork entry below, then save the file.",
+          "step3": "Go back to the Tools & MCP tab. Antwork will appear in the server list with a Connect button. Click it.",
+          "step4": "Your browser opens for the OAuth consent screen. Log in if needed, then approve the permissions.",
+          "result": "Antwork MCP is now connected to Cursor. All 21 tools are available in Cursor AI chat. Tokens refresh automatically."
         },
         "usage": {
           "heading": "usage",

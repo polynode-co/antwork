@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Mail, Loader2, ExternalLink, ArrowRight, Bot } from 'lucide-react';
+import { Mail, Loader2, ExternalLink, ArrowRight } from 'lucide-react';
+import { AntworkLogo } from '@/components/ui/antwork-logo';
 import { useAuth } from '@/components/auth/auth-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 
@@ -394,9 +395,8 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
       <div className="relative z-10 w-full max-w-[520px] mx-4 bg-[#222222] border border-[#3a3a3a] rounded-2xl p-12 shadow-[0_24px_80px_rgba(0,0,0,0.5)]">
         <div className="space-y-8">
           {/* Logo */}
-          <div className="flex items-center justify-center gap-2.5">
-            <Bot className="w-7 h-7 text-palette-orange" />
-            <span className="font-jetbrains text-[22px] font-bold text-white tracking-wide">antwork</span>
+          <div className="flex justify-center">
+            <AntworkLogo size="lg" />
           </div>
 
           {/* Header */}

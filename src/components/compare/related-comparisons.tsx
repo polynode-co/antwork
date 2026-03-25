@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
-import { Bot } from 'lucide-react';
 import { ComparePost } from '@/lib/compare';
 
 export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePost[]; locale?: string }) {
@@ -32,7 +31,7 @@ export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePos
             {/* Mini VS Header */}
             <div className="flex items-center justify-center gap-4 h-24 bg-gradient-to-br from-[#FF6D1F08] to-[#141414]">
               <div className="w-10 h-10 rounded-lg bg-palette-orange/10 flex items-center justify-center">
-                <Bot className="w-5 h-5 text-palette-orange" />
+                <span className="font-jetbrains text-base font-bold text-palette-orange">&gt;</span>
               </div>
               <span className="font-jetbrains text-sm font-extrabold text-palette-orange">vs</span>
               <div className="w-10 h-10 rounded-lg bg-white/[0.06] flex items-center justify-center">

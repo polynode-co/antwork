@@ -10,7 +10,10 @@ export default function CursorPage() {
   const tNav = useTranslations('docs.nav')
 
   const toc = [
-    { id: 'configuration', label: t('toc.configuration') },
+    { id: 'step-1', label: t('toc.step1') },
+    { id: 'step-2', label: t('toc.step2') },
+    { id: 'step-3', label: t('toc.step3') },
+    { id: 'step-4', label: t('toc.step4') },
     { id: 'usage', label: t('toc.usage') },
   ]
 
@@ -30,10 +33,17 @@ export default function CursorPage() {
         </p>
       </div>
 
-      <div className="space-y-3" id="configuration">
-        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// configuration'}</span>
+      <div className="space-y-1.5" id="step-1">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 1 — open mcp settings'}</span>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          Add the following to your Cursor MCP configuration. No API key or headers are needed — Cursor will handle OAuth authentication automatically via a browser consent flow.
+          {t('config.step1')}
+        </p>
+      </div>
+
+      <div className="space-y-3" id="step-2">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 2 — add server config'}</span>
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          {t('config.step2')}
         </p>
         <CodeBlock title=".cursor/mcp.json" code={`{
   "mcpServers": {
@@ -42,8 +52,22 @@ export default function CursorPage() {
     }
   }
 }`} />
+      </div>
+
+      <div className="space-y-1.5" id="step-3">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 3 — connect'}</span>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          On first use, your browser will open for you to log in and approve permissions. Tokens are stored and refreshed automatically.
+          {t('config.step3')}
+        </p>
+      </div>
+
+      <div className="space-y-1.5" id="step-4">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 4 — authorize'}</span>
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          {t('config.step4')}
+        </p>
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          {t('config.result')}
         </p>
       </div>
 

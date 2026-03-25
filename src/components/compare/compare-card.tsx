@@ -1,6 +1,5 @@
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
-import { Bot } from 'lucide-react';
 import { ComparePost } from '@/lib/compare';
 
 export function CompareCard({ post }: { post: ComparePost }) {
@@ -12,7 +11,7 @@ export function CompareCard({ post }: { post: ComparePost }) {
       {/* VS Header */}
       <div className="flex items-center justify-center gap-6 h-40 bg-gradient-to-br from-[#FF6D1F10] to-[#141414]">
         <div className="w-14 h-14 rounded-xl bg-palette-orange/10 border border-palette-orange/20 flex items-center justify-center">
-          <Bot className="w-7 h-7 text-palette-orange" />
+          <span className="font-jetbrains text-xl font-bold text-palette-orange">&gt;</span>
         </div>
         <span className="font-jetbrains text-xl font-extrabold text-palette-orange">vs</span>
         <div className="w-14 h-14 rounded-xl bg-white/[0.06] border border-white/[0.12] flex items-center justify-center">

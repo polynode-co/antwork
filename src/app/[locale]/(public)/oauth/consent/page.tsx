@@ -4,7 +4,8 @@ import React, { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/auth/auth-context-lite'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { Bot, Shield, Check, X } from 'lucide-react'
+import { Shield, Check, X } from 'lucide-react'
+import { AntworkLogo } from '@/components/ui/antwork-logo'
 
 const SCOPE_LABELS: Record<string, { label: string; description: string }> = {
   read: { label: 'Read', description: 'View your posts, accounts, and analytics' },
@@ -107,9 +108,8 @@ export default function OAuthConsentPage() {
         <div className="bg-[#141414] border border-[#222222] rounded-2xl overflow-hidden">
           {/* Header */}
           <div className="p-8 text-center space-y-4">
-            <div className="flex items-center justify-center gap-3 mb-2">
-              <Bot className="w-8 h-8 text-palette-orange" />
-              <span className="font-jetbrains text-xl font-bold text-white tracking-wide">antwork</span>
+            <div className="flex justify-center mb-2">
+              <AntworkLogo size="lg" />
             </div>
 
             <div className="space-y-2">

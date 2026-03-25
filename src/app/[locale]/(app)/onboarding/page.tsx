@@ -18,12 +18,12 @@ import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } fro
 import type { SocialAccount, BrandDNA } from '@/types/database';
 import {
   AlertCircle,
-  Bot,
   CheckCircle2,
   Globe,
   Info,
   Sparkles,
 } from 'lucide-react';
+import { AntworkLogo } from '@/components/ui/antwork-logo';
 import {
   Tooltip,
   TooltipContent,
@@ -1098,9 +1098,8 @@ function OnboardingPageContent() {
       <div className="hidden md:flex w-[400px] bg-[#111111] text-white p-10 flex-col border-r border-[#222222]">
         <div className="flex flex-col h-full">
           <div className="mb-12">
-            <div className="flex items-center gap-2 mb-8">
-              <Bot className="w-6 h-6 text-palette-orange" />
-              <span className="font-jetbrains text-lg font-bold text-white tracking-wide">antwork</span>
+            <div className="mb-8">
+              <AntworkLogo />
             </div>
             <h1 className="text-2xl font-bold mb-2">{t('welcome.title')}</h1>
             <p className="text-[#555555] text-sm leading-relaxed">{t('welcome.subtitleExtended')}</p>
@@ -1163,7 +1162,7 @@ function OnboardingPageContent() {
       {/* Mobile Progress Header */}
       <div className="md:hidden bg-[#111111] text-white px-4 py-4">
         <div className="flex items-center gap-3 mb-3">
-          <Bot className="w-5 h-5 text-palette-orange" />
+          <AntworkLogo size="sm" />
           <div className="flex-1">
             <h1 className="text-lg font-bold">{t('welcome.mobileTitle')}</h1>
             <p className="text-xs text-white/70">

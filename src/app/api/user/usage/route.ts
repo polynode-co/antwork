@@ -55,18 +55,6 @@ export async function GET(request: NextRequest) {
     // Get plan limits based on effective plan
     const limits = PLAN_LIMITS[effectivePlan];
     
-    // Trial users get fixed trial credits, non-trial users get their plan's credits
-    const isTrialing = subscriptionStatus === 'trialing';
-    const monthlyAllocation = isTrialing ? TRIAL_AI_CREDITS : limits.aiCredits;
-    
-    // Calculate overage credits (credits beyond monthly allocation)
-    // Only count overage if user has an active subscription
-    const overageCredits = subscriptionStatus === 'active' 
-      ? Math.max(0, aiCreditsUsed - monthlyAllocation)
-      : 0;
-    
-    // Calculate estimated charge for overage ($0.02 per credit)
-
     // Count social accounts owned by the user
     const socialAccountsSnapshot = await adminDb
       .collection('social_accounts')

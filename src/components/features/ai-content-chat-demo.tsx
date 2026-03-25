@@ -12,7 +12,6 @@ import {
   Check,
   X as XIcon,
   User,
-  Bot
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from 'next-intl';
@@ -300,7 +299,7 @@ export function AIContentChatDemo() {
           <div className="bg-[#1a1a1a] rounded-xl border border-palette-cream/10 p-6 flex flex-col h-[700px]">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-palette-cream flex items-center gap-2">
-                <Bot className="w-5 h-5 text-palette-orange" />
+                <span className="font-jetbrains text-base font-bold text-palette-orange">&gt;</span>
                 {t('aiAssistant')}
               </h3>
               <div className="flex items-center gap-1">
@@ -328,7 +327,7 @@ export function AIContentChatDemo() {
                     {message.role === 'user' ? (
                       <User className="w-4 h-4 text-palette-cream" />
                     ) : (
-                      <Bot className="w-4 h-4 text-palette-orange" />
+                      <span className="font-jetbrains text-sm font-bold text-palette-orange">&gt;</span>
                     )}
                   </div>
 

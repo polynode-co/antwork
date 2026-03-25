@@ -9,7 +9,10 @@ export default function ClaudeDesktopPage() {
   const tNav = useTranslations('docs.nav')
 
   const toc = [
-    { id: 'configuration', label: t('toc.configuration') },
+    { id: 'step-1', label: t('toc.step1') },
+    { id: 'step-2', label: t('toc.step2') },
+    { id: 'step-3', label: t('toc.step3') },
+    { id: 'step-4', label: t('toc.step4') },
     { id: 'usage', label: t('toc.usage') },
   ]
 
@@ -29,31 +32,44 @@ export default function ClaudeDesktopPage() {
         </p>
       </div>
 
-      <div className="space-y-3" id="configuration">
-        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// configuration'}</span>
+      <div className="space-y-1.5" id="step-1">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 1 — open connectors'}</span>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          In Claude Desktop, go to <span className="font-jetbrains text-[#9CA3AF]">Settings &gt; MCP Servers &gt; Add Remote Server</span> and fill in the following:
+          {t('config.step1')}
         </p>
-        <div className="border border-[#2a2a2a] bg-[#0F0F0F] p-5 space-y-3 font-ibm-plex text-[13px] text-[#6B7280]">
-          <div className="flex items-start gap-3">
-            <span className="font-jetbrains text-[#9CA3AF] w-40 flex-shrink-0">Name</span>
-            <span className="font-jetbrains text-[#FAFAFA]">Antwork</span>
+      </div>
+
+      <div className="space-y-1.5" id="step-2">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 2 — add custom connector'}</span>
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          {t('config.step2')}
+        </p>
+      </div>
+
+      <div className="space-y-3" id="step-3">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 3 — enter details'}</span>
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          {t('config.step3')}
+        </p>
+        <div className="border border-[#2a2a2a] bg-[#0F0F0F] p-4 space-y-2">
+          <div className="flex items-center gap-3">
+            <span className="font-jetbrains text-[#4B5563] w-36 flex-shrink-0">Name</span>
+            <span className="font-jetbrains text-[#FAFAFA]">antwork</span>
           </div>
-          <div className="flex items-start gap-3">
-            <span className="font-jetbrains text-[#9CA3AF] w-40 flex-shrink-0">Remote MCP server URL</span>
+          <div className="flex items-center gap-3">
+            <span className="font-jetbrains text-[#4B5563] w-36 flex-shrink-0">Remote MCP server URL</span>
             <span className="font-jetbrains text-[#FAFAFA]">https://api.antwork.io/mcp</span>
           </div>
-          <div className="flex items-start gap-3">
-            <span className="font-jetbrains text-[#9CA3AF] w-40 flex-shrink-0">OAuth Client ID</span>
-            <span className="text-[#6B7280] italic">leave empty</span>
-          </div>
-          <div className="flex items-start gap-3">
-            <span className="font-jetbrains text-[#9CA3AF] w-40 flex-shrink-0">OAuth Client Secret</span>
-            <span className="text-[#6B7280] italic">leave empty</span>
-          </div>
         </div>
+      </div>
+
+      <div className="space-y-1.5" id="step-4">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 4 — authorize'}</span>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          Click <span className="font-jetbrains text-[#9CA3AF]">Add</span>. Your browser will open for you to log in and approve permissions. Once approved, the connection is active and tokens are refreshed automatically.
+          {t('config.step4')}
+        </p>
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          {t('config.result')}
         </p>
       </div>
 

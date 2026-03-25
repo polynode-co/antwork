@@ -14,7 +14,7 @@ import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
 import { Link } from '@/i18n/routing';
 import { BlogTldr } from '@/components/blog/blog-tldr';
 import { RelatedComparisons } from '@/components/compare/related-comparisons';
-import { ArrowLeft, Bot } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export const dynamicParams = true;
 
@@ -186,7 +186,7 @@ export default async function ComparePostPage({
         {/* VS Banner */}
         <div className="flex items-center justify-center gap-8 h-[120px] mb-10 bg-gradient-to-b from-[#FF6D1F08] to-[#0A0A0A] border-y border-[#1a1a1a]">
           <div className="w-16 h-16 rounded-2xl bg-palette-orange/10 border border-palette-orange/20 flex items-center justify-center">
-            <Bot className="w-8 h-8 text-palette-orange" />
+            <span className="font-jetbrains text-2xl font-bold text-palette-orange">&gt;</span>
           </div>
           <span className="text-lg font-bold text-white">Antwork</span>
           <div className="w-12 h-12 rounded-full bg-palette-orange flex items-center justify-center">
