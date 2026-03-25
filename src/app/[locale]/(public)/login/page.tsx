@@ -818,13 +818,23 @@ function AuthPageContent() {
       
       if (returnUrl) {
         console.log('[Login] Redirecting to return URL:', returnUrl);
-        // Decode and redirect to the return URL, preserving website param if present
         const decodedUrl = decodeURIComponent(returnUrl);
-        if (websiteParam) {
-          const separator = decodedUrl.includes('?') ? '&' : '?';
-          router.push(`${decodedUrl}${separator}website=${encodeURIComponent(websiteParam)}`);
+        // Use window.location for absolute URLs (e.g. OAuth consent redirects)
+        // router.push only works with relative paths
+        if (decodedUrl.startsWith('http://') || decodedUrl.startsWith('https://')) {
+          if (websiteParam) {
+            const separator = decodedUrl.includes('?') ? '&' : '?';
+            window.location.href = `${decodedUrl}${separator}website=${encodeURIComponent(websiteParam)}`;
+          } else {
+            window.location.href = decodedUrl;
+          }
         } else {
-          router.push(decodedUrl);
+          if (websiteParam) {
+            const separator = decodedUrl.includes('?') ? '&' : '?';
+            router.push(`${decodedUrl}${separator}website=${encodeURIComponent(websiteParam)}`);
+          } else {
+            router.push(decodedUrl);
+          }
         }
       } else {
         // Redirect to /home - the auth guard will handle routing based on subscription status

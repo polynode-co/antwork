@@ -39,19 +39,19 @@ const PLAN_FEATURES: Record<PlanType, {
     hasAIContentPlan: false,
   },
   pro: {
-    maxWorkspaceMembers: 5,
+    maxWorkspaceMembers: 3,
     hasAdvancedAnalytics: true,
-    hasPrioritySupport: true,
+    hasPrioritySupport: false,
     hasWhiteLabelReports: false,
     hasCustomIntegrations: false,
     hasAIContentPlan: true,
   },
   business: {
-    maxWorkspaceMembers: 15,
+    maxWorkspaceMembers: 10,
     hasAdvancedAnalytics: true,
     hasPrioritySupport: true,
     hasWhiteLabelReports: false,
-    hasCustomIntegrations: true,
+    hasCustomIntegrations: false,
     hasAIContentPlan: true,
   },
 };

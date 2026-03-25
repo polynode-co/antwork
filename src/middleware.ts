@@ -1,7 +1,6 @@
 import createMiddleware from 'next-intl/middleware'
 import { NextRequest, NextResponse } from 'next/server'
 import { routing } from './i18n/routing'
-import { isPublicRoute, isAuthOnlyRoute } from './lib/auth-utils'
 
 // Create the next-intl middleware
 const intlMiddleware = createMiddleware(routing)
@@ -69,17 +68,6 @@ export async function middleware(request: NextRequest) {
       response.headers.delete('Link')
     }
   }
-  
-  // Check route access using centralized utilities
-  // Public routes and auth-only routes are allowed at middleware level
-  // Client-side guards (AuthGuard) will handle authentication and payment checks
-  if (isPublicRoute(pathname) || isAuthOnlyRoute(pathname)) {
-    return response
-  }
-
-  // For protected routes (workspace, settings, etc.), authentication and payment checks
-  // will be done client-side via the AuthGuard component since middleware doesn't have
-  // direct access to Firebase user data or subscription status
   
   return response
 }

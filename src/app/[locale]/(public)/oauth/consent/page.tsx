@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { useRouter } from '@/i18n/routing'
-import { useAuth } from '@/components/auth/auth-context'
+import { useAuth } from '@/components/auth/auth-context-lite'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { Bot, Shield, Check, X } from 'lucide-react'
 
@@ -16,26 +15,21 @@ const SCOPE_LABELS: Record<string, { label: string; description: string }> = {
 
 export default function OAuthConsentPage() {
   const searchParams = useSearchParams()
-  const router = useRouter()
   const { user, loading: authLoading } = useAuth()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
   const code = searchParams.get('code') || ''
   const clientId = searchParams.get('client_id') || ''
   const clientName = searchParams.get('client_name') || 'Unknown App'
   const scope = searchParams.get('scope') || 'read write'
 
-
   const scopes = scope.split(' ').filter(Boolean)
 
   // Redirect to login if not authenticated
-  // Use window.location for full URL redirect (preserves all OAuth query params)
   useEffect(() => {
     if (!authLoading && !user) {
       const currentUrl = window.location.href
       const returnUrl = encodeURIComponent(currentUrl)
-      // Use window.location to avoid i18n router stripping query params
       const locale = window.location.pathname.split('/')[1] || 'en'
       window.location.href = `/${locale}/login?returnUrl=${returnUrl}`
     }

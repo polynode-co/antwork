@@ -1197,62 +1197,59 @@
       "freeTier": {
         "name": "gratis",
         "price": "$0",
-        "desc": "para desarrolladores explorando la api.",
+        "desc": "explora la api gratis.",
         "cta": "$ empieza gratis",
         "includes": "incluye:",
         "features": {
           "socialAccounts": "2 cuentas sociales",
-          "apiCalls": "25 llamadas api / día",
           "aiCredits": "50 créditos ia / mes",
-          "mcpAccess": "acceso completo a herramientas mcp",
-          "brandDna": "adn de marca y voz",
-          "workspace": "1 espacio de trabajo"
+          "apiCalls": "25 llamadas api / día",
+          "workspace": "1 espacio de trabajo",
+          "mcpAccess": "todas las herramientas mcp",
+          "brandDna": "adn de marca y voz"
         }
       },
       "planDescriptions": {
-        "starter": "para creadores y fundadores.",
-        "pro": "para equipos en crecimiento.",
-        "business": "para agencias y organizaciones."
+        "starter": "para creadores individuales.",
+        "pro": "para marcas en crecimiento.",
+        "business": "para agencias y equipos."
       },
       "planFeatures": {
         "starter": {
           "socialAccounts": "5 cuentas sociales",
-          "apiCalls": "100 llamadas api / día",
-          "aiCredits": "200 créditos ia / mes",
-          "mcpAccess": "acceso completo a herramientas mcp",
-          "brandDna": "análisis de adn de marca y voz",
-          "workspace": "1 espacio de trabajo"
+          "aiCredits": "300 créditos ia / mes",
+          "apiCalls": "200 llamadas api / día",
+          "workspace": "1 espacio de trabajo",
+          "paygo": "pago por uso: $0.05 / crédito"
         },
         "pro": {
-          "socialAccounts": "20 cuentas sociales",
+          "socialAccounts": "15 cuentas sociales",
+          "aiCredits": "1.000 créditos ia / mes",
           "unlimitedApi": "llamadas api ilimitadas",
-          "aiCredits": "800 créditos ia / mes",
-          "workspaces": "espacios de trabajo ilimitados",
-          "teamMembers": "miembros del equipo",
-          "calendar": "calendario de contenido",
-          "analytics": "analítica avanzada"
+          "workspaces": "3 espacios de trabajo",
+          "teamMembers": "3 miembros / espacio de trabajo",
+          "paygo": "pago por uso: $0.03 / crédito"
         },
         "business": {
-          "socialAccounts": "75 cuentas sociales",
-          "aiCredits": "3.000 créditos ia / mes",
-          "rateLimits": "límites de tasa más altos",
-          "collaboration": "colaboración en equipo",
+          "socialAccounts": "50 cuentas sociales",
+          "aiCredits": "5.000 créditos ia / mes",
+          "unlimitedApi": "llamadas api ilimitadas",
+          "workspaces": "10 espacios de trabajo",
+          "teamMembers": "10 miembros / espacio de trabajo",
           "support": "soporte prioritario",
-          "accountManager": "gestor de cuenta dedicado"
+          "paygo": "pago por uso: $0.02 / crédito"
         }
       },
       "tierLabels": {
         "starter": "starter",
         "pro": "pro",
-        "scale": "scale"
+        "agency": "agency"
       },
       "cardLabels": {
         "perMonth": "/mes",
         "mostPopular": "// más popular",
         "currentPlan": "// plan actual",
-        "everythingInFree": "todo en gratis, más:",
-        "everythingInStarter": "todo en starter, más:",
-        "everythingInPro": "todo en pro, más:"
+        "includes": "incluye:"
       },
       "codeDemo": {
         "label": "// cómo funciona",
@@ -7776,7 +7773,16 @@
       "connectYourMcpClient": {
         "heading": "conectar tu cliente mcp",
         "content": "añade la url del servidor mcp de antwork a tu cliente. no necesitas api key — la autenticación se gestiona automáticamente vía oauth 2.1. tu navegador se abrirá para iniciar sesión y aprobar permisos en el primer uso.",
-        "linkText": "para otros clientes, consulta la sección <link>integraciones mcp</link>."
+        "linkText": "para otros clientes, consulta la sección <link>integraciones mcp</link>.",
+        "clientsIntro": "añade antwork a tu cliente mcp preferido:",
+        "claudeCodeLabel": "claude code",
+        "claudeDesktopLabel": "claude desktop",
+        "cursorLabel": "cursor",
+        "windsurfLabel": "windsurf",
+        "claudeDesktopPath": "añade a tu claude_desktop_config.json:",
+        "cursorPath": "añade a .cursor/mcp.json:",
+        "windsurfPath": "añade a tu configuración mcp de windsurf:",
+        "detailedGuides": "para guías detalladas, consulta las páginas de cada integración."
       },
       "createYourFirstPost": {
         "heading": "crear tu primer post",

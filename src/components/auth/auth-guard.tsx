@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useSubscription } from '@/hooks/use-subscription';
-import { isPublicRoute, isExemptFromPaymentGuard } from '@/lib/auth-utils';
+import { isExemptFromPaymentGuard } from '@/lib/auth-utils';
 import { useTranslations } from 'next-intl';
 
 const DEBUG = process.env.NODE_ENV === 'development';
@@ -26,7 +26,6 @@ interface AuthGuardProps {
  */
 type AuthState =
   | { status: 'loading' }
-  | { status: 'exempt' }
   | { status: 'not_authenticated' }
   | { status: 'email_not_verified' }
   | { status: 'payment_required' }
@@ -36,20 +35,19 @@ type AuthState =
   | { status: 'authorized' };
 
 /**
- * Unified AuthGuard component that handles all authentication and authorization checks
- * Replaces the previous OnboardingGuard and PaymentGuard components
+ * AuthGuard — only wraps the (app) route group via its layout.
+ * Public routes are never wrapped, so no allowlist is needed.
  *
- * This guard enforces the following access control rules:
- * 1. Public routes (from (public) directory) - accessible to everyone
- * 2. Auth-only routes (/onboarding, /billing, /home) - require authentication + email verification
- * 3. Protected routes (/workspace, /settings, etc.) - require authentication + email verification + payment + active subscription
+ * Access control:
+ * 1. Auth-only routes (/onboarding, /billing, /home) — require auth + email verification
+ * 2. Protected routes (/workspace, /settings, etc.) — require auth + email + active subscription
  *
  * Redirect flow:
  * - Not authenticated → /login
- * - Email not verified → /login (all non-public routes)
- * - No payment method → /onboarding
+ * - Email not verified → /login
+ * - No subscription → /onboarding
  * - Subscription expired → /billing
- * - Subscription past due → /billing (with grace period consideration)
+ * - Subscription past due → /billing
  */
 export function AuthGuard({ children }: AuthGuardProps) {
   const { user, userProfile, loading: authLoading } = useAuth();
@@ -64,28 +62,20 @@ export function AuthGuard({ children }: AuthGuardProps) {
   const isMountedRef = useRef(true);
   const t = useTranslations('common');
 
-  // During SSR (server-side), pathname will be null and we should render immediately
-  // to allow search engines to crawl public pages. Guards only apply on-client-side.
+  // During SSR, render children immediately (allows crawling; guards apply client-side)
   const isServer = typeof window === 'undefined';
 
-  // Public routes bypass all checks (login, pricing, blog, verify-email, etc.)
-  const isPublic = isPublicRoute(pathname);
-  // Auth-only and onboarding flow routes require auth + email verification but skip payment
+  // Auth-only routes require auth + email verification but skip payment checks
   const isPaymentExempt = isExemptFromPaymentGuard(pathname);
 
   // Compute the current authentication state
   const authState = useMemo((): AuthState => {
     // During SSR or before pathname is available, render children
     if (isServer || pathname === null) {
-      return { status: 'exempt' };
+      return { status: 'authorized' };
     }
 
-    // Public routes bypass all checks
-    if (isPublic) {
-      return { status: 'exempt' };
-    }
-
-    // All non-public routes require authentication - check auth loading first
+    // Check auth loading first
     if (authLoading) {
       // Optimistic rendering: if subscription data is cached, allow through
       if (subscription && !subscriptionLoading) {
@@ -99,7 +89,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
       return { status: 'not_authenticated' };
     }
 
-    // Email not verified - blocks ALL non-public routes (including onboarding)
+    // Email not verified
     if (!user.emailVerified) {
       return { status: 'email_not_verified' };
     }
@@ -128,12 +118,11 @@ export function AuthGuard({ children }: AuthGuardProps) {
     }
 
     // No subscription = needs to complete onboarding/payment
-    // This is the single source of truth - no separate flags needed
     if (!subscription) {
       return { status: 'payment_required' };
     }
 
-    // Check subscription status using memoized values
+    // Check subscription status
     if (subscriptionStatus.isExpired) {
       return { status: 'subscription_expired' };
     }
@@ -145,7 +134,6 @@ export function AuthGuard({ children }: AuthGuardProps) {
   }, [
     isServer,
     pathname,
-    isPublic,
     isPaymentExempt,
     authLoading,
     subscriptionLoading,
@@ -161,7 +149,6 @@ export function AuthGuard({ children }: AuthGuardProps) {
   useEffect(() => {
     isMountedRef.current = true;
 
-    // Only redirect for specific states
     const redirectMap: Partial<Record<AuthState['status'], string>> = {
       not_authenticated: '/login',
       email_not_verified: '/login',
@@ -188,7 +175,6 @@ export function AuthGuard({ children }: AuthGuardProps) {
       case 'loading':
         return <BrandedLoading message={t('verifyingAccess')} size="sm" />;
 
-      case 'exempt':
       case 'authorized':
         return <>{children}</>;
 

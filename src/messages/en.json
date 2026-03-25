@@ -1202,57 +1202,54 @@
         "includes": "includes:",
         "features": {
           "socialAccounts": "2 social accounts",
-          "apiCalls": "25 api calls / day",
           "aiCredits": "50 ai credits / month",
-          "mcpAccess": "full mcp tool access",
-          "brandDna": "brand dna & voice",
-          "workspace": "1 workspace"
+          "apiCalls": "25 api calls / day",
+          "workspace": "1 workspace",
+          "mcpAccess": "all mcp tools",
+          "brandDna": "brand dna & voice"
         }
       },
       "planDescriptions": {
-        "starter": "for creators and founders.",
-        "pro": "for growing teams.",
-        "business": "for agencies and organizations."
+        "starter": "for solo creators.",
+        "pro": "for growing brands.",
+        "business": "for agencies & teams."
       },
       "planFeatures": {
         "starter": {
           "socialAccounts": "5 social accounts",
-          "apiCalls": "100 api calls / day",
-          "aiCredits": "200 ai credits / month",
-          "mcpAccess": "full mcp tool access",
-          "brandDna": "brand dna & voice analysis",
-          "workspace": "1 workspace"
+          "aiCredits": "300 ai credits / month",
+          "apiCalls": "200 api calls / day",
+          "workspace": "1 workspace",
+          "paygo": "pay-as-you-go: $0.05 / credit"
         },
         "pro": {
-          "socialAccounts": "20 social accounts",
+          "socialAccounts": "15 social accounts",
+          "aiCredits": "1,000 ai credits / month",
           "unlimitedApi": "unlimited api calls",
-          "aiCredits": "800 ai credits / month",
-          "workspaces": "unlimited workspaces",
-          "teamMembers": "team members",
-          "calendar": "content calendar",
-          "analytics": "advanced analytics"
+          "workspaces": "3 workspaces",
+          "teamMembers": "3 team members / workspace",
+          "paygo": "pay-as-you-go: $0.03 / credit"
         },
         "business": {
-          "socialAccounts": "75 social accounts",
-          "aiCredits": "3,000 ai credits / month",
-          "rateLimits": "higher rate limits",
-          "collaboration": "team collaboration",
+          "socialAccounts": "50 social accounts",
+          "aiCredits": "5,000 ai credits / month",
+          "unlimitedApi": "unlimited api calls",
+          "workspaces": "10 workspaces",
+          "teamMembers": "10 team members / workspace",
           "support": "priority support",
-          "accountManager": "dedicated account manager"
+          "paygo": "pay-as-you-go: $0.02 / credit"
         }
       },
       "tierLabels": {
         "starter": "starter",
         "pro": "pro",
-        "scale": "scale"
+        "agency": "agency"
       },
       "cardLabels": {
         "perMonth": "/month",
         "mostPopular": "// most popular",
         "currentPlan": "// current plan",
-        "everythingInFree": "everything in free, plus:",
-        "everythingInStarter": "everything in starter, plus:",
-        "everythingInPro": "everything in pro, plus:"
+        "includes": "includes:"
       },
       "codeDemo": {
         "label": "// how it works",
@@ -7754,7 +7751,16 @@
       "connectYourMcpClient": {
         "heading": "connect your mcp client",
         "content": "add the antwork mcp server url to your client. no api key needed — authentication is handled automatically via oauth 2.1. your browser will open for you to log in and approve permissions on first use.",
-        "linkText": "for other clients, see the <link>mcp integrations</link> section."
+        "linkText": "for other clients, see the <link>mcp integrations</link> section.",
+        "clientsIntro": "add antwork to your preferred mcp client:",
+        "claudeCodeLabel": "claude code",
+        "claudeDesktopLabel": "claude desktop",
+        "cursorLabel": "cursor",
+        "windsurfLabel": "windsurf",
+        "claudeDesktopPath": "add to your claude_desktop_config.json:",
+        "cursorPath": "add to .cursor/mcp.json:",
+        "windsurfPath": "add to your windsurf mcp config:",
+        "detailedGuides": "for detailed setup guides, see the individual integration pages."
       },
       "createYourFirstPost": {
         "heading": "create your first post",

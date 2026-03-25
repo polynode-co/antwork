@@ -3,16 +3,11 @@ import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { isValidLocale } from '@/i18n/config'
 import { AuthProvider } from '@/components/auth/auth-context'
-import { AuthGuard } from '@/components/auth/auth-guard'
 import { SubscriptionProvider } from '@/contexts/subscription-context'
-import { WorkspaceProvider } from '@/contexts/workspace-context'
-import { TourProvider } from '@/contexts/tour-context'
-import { BackgroundJobsProvider } from '@/contexts/background-jobs-context'
 import { ThemeProvider } from '@/contexts/theme-context'
 import { ErrorBoundary } from '@/components/common/error-boundary'
 import { ErrorSuppression } from '@/components/common/error-suppression'
 import { Toaster } from '@/components/ui/sonner'
-import { BackgroundJobsTracker } from '@/components/ui/background-jobs-tracker'
 import { GoogleAnalytics } from '@/components/analytics/google-analytics'
 import { PostHog, PostHogPageView } from '@/components/analytics/posthog-provider'
 import { LocaleRedirect } from '@/components/locale/locale-redirect'
@@ -54,20 +49,11 @@ export default async function LocaleLayout({
                 <PostHogPageView />
               </Suspense>
               <LocaleRedirect />
-              <AuthGuard>
-                <WorkspaceProvider>
-                  <TourProvider>
-                    <BackgroundJobsProvider>
-                      {children}
-                      <BackgroundJobsTracker />
-                      <Toaster
-                        position="bottom-right"
-                        richColors
-                      />
-                    </BackgroundJobsProvider>
-                  </TourProvider>
-                </WorkspaceProvider>
-              </AuthGuard>
+              {children}
+              <Toaster
+                position="bottom-right"
+                richColors
+              />
             </ThemeProvider>
           </SubscriptionProvider>
         </AuthProvider>

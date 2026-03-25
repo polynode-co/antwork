@@ -17,14 +17,12 @@ import { CodeBlock } from '@/components/docs/code-block';
 const planOrder: ('starter' | 'pro' | 'business')[] = ['starter', 'pro', 'business'];
 
 const featureKeys: Record<string, string[]> = {
-  starter: ['socialAccounts', 'apiCalls', 'aiCredits', 'mcpAccess', 'brandDna', 'workspace'],
-  pro: ['socialAccounts', 'unlimitedApi', 'aiCredits', 'workspaces', 'teamMembers', 'calendar', 'analytics'],
-  business: ['socialAccounts', 'aiCredits', 'rateLimits', 'collaboration', 'support', 'accountManager'],
+  starter: ['socialAccounts', 'aiCredits', 'apiCalls', 'workspace', 'paygo'],
+  pro: ['socialAccounts', 'aiCredits', 'unlimitedApi', 'workspaces', 'teamMembers', 'paygo'],
+  business: ['socialAccounts', 'aiCredits', 'unlimitedApi', 'workspaces', 'teamMembers', 'support', 'paygo'],
 };
 
-const freeFeatureKeys = ['socialAccounts', 'apiCalls', 'aiCredits', 'mcpAccess', 'brandDna', 'workspace'];
-
-const highlightedFeatures = ['unlimitedApi', 'rateLimits'];
+const freeFeatureKeys = ['socialAccounts', 'aiCredits', 'apiCalls', 'workspace', 'mcpAccess', 'brandDna'];
 
 export default function PricingPage() {
   const router = useRouter();
@@ -156,8 +154,8 @@ export default function PricingPage() {
         <div className="border-y border-[#1a1a1a] bg-[#0F0F0F] py-8 px-4">
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-around gap-8">
             {[
-              { value: '14', label: t('metrics.mcpTools') },
-              { value: '6', label: t('metrics.platforms') },
+              { value: '16', label: t('metrics.mcpTools') },
+              { value: '8', label: t('metrics.platforms') },
               { value: '99.9%', label: t('metrics.uptimeSla') },
               { value: '<200ms', label: t('metrics.avgResponse') },
             ].map((m) => (
@@ -210,7 +208,7 @@ export default function PricingPage() {
               {planOrder.map((planId) => {
                 const plan = PLANS[planId];
                 const isPopular = plan.isPopular;
-                const tierKey = planId === 'business' ? 'scale' : planId;
+                const tierKey = planId === 'business' ? 'agency' : planId;
 
                 return (
                   <div key={planId} className={`relative flex flex-col bg-[#0F0F0F] border ${isPopular ? 'border-palette-orange' : 'border-[#1a1a1a]'}`}>
@@ -230,14 +228,12 @@ export default function PricingPage() {
                     </div>
                     <div className="h-px bg-[#1a1a1a]" />
                     <div className="p-6 sm:p-8 space-y-3 flex-1">
-                      <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider">
-                        {planId === 'starter' ? t('cardLabels.everythingInFree') : planId === 'pro' ? t('cardLabels.everythingInStarter') : t('cardLabels.everythingInPro')}
-                      </span>
+                      <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider">{t('cardLabels.includes')}</span>
                       <div className="space-y-2.5">
                         {featureKeys[planId].map((key) => (
                           <div key={key} className="flex items-center gap-2.5">
                             <span className="font-jetbrains text-xs text-palette-orange">›</span>
-                            <span className={`font-jetbrains text-xs ${highlightedFeatures.includes(key) ? 'text-[#FAFAFA] font-semibold' : 'text-[#9CA3AF]'}`}>
+                            <span className="font-jetbrains text-xs text-[#9CA3AF]">
                               {t(`planFeatures.${planId}.${key}`)}
                             </span>
                           </div>
