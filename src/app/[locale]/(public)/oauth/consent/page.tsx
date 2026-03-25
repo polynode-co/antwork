@@ -30,8 +30,10 @@ export default function OAuthConsentPage() {
     if (!authLoading && !user) {
       const currentUrl = window.location.href
       const returnUrl = encodeURIComponent(currentUrl)
-      const locale = window.location.pathname.split('/')[1] || 'en'
-      window.location.href = `/${locale}/login?returnUrl=${returnUrl}`
+      // Detect locale: with 'as-needed' prefix, only /es/ paths have a locale prefix
+      const firstSegment = window.location.pathname.split('/')[1]
+      const localePrefix = firstSegment === 'es' ? '/es' : ''
+      window.location.href = `${localePrefix}/login?returnUrl=${returnUrl}`
     }
   }, [authLoading, user])
 
