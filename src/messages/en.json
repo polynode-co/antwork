@@ -1175,6 +1175,99 @@
           "aiImageGeneration": "Generate images using AI to complement your social media posts.",
           "contentVariety": "Advanced content variety mechanisms including 8 content angles and 8 hook styles to ensure unique and engaging posts."
         }
+      },
+      "hero": {
+        "badge": "// now with mcp + api access",
+        "title": "build with antwork.",
+        "subtitle": "social media infrastructure for ai agents and developers.\npay for what you use. scale without limits.",
+        "ctaPrimary": "$ get your api key",
+        "ctaSecondary": "// read the docs"
+      },
+      "metrics": {
+        "mcpTools": "mcp tools",
+        "platforms": "platforms",
+        "uptimeSla": "uptime sla",
+        "avgResponse": "avg response"
+      },
+      "section": {
+        "label": "// pricing",
+        "title": "simple, usage-based pricing",
+        "subtitle": "start free. upgrade when your agents need more power."
+      },
+      "freeTier": {
+        "name": "free",
+        "price": "$0",
+        "desc": "for builders exploring the api.",
+        "cta": "$ get started free",
+        "includes": "includes:",
+        "features": {
+          "socialAccounts": "2 social accounts",
+          "apiCalls": "25 api calls / day",
+          "aiCredits": "50 ai credits / month",
+          "mcpAccess": "full mcp tool access",
+          "brandDna": "brand dna & voice",
+          "workspace": "1 workspace"
+        }
+      },
+      "planDescriptions": {
+        "starter": "for creators and founders.",
+        "pro": "for growing teams.",
+        "business": "for agencies and organizations."
+      },
+      "planFeatures": {
+        "starter": {
+          "socialAccounts": "5 social accounts",
+          "apiCalls": "100 api calls / day",
+          "aiCredits": "200 ai credits / month",
+          "mcpAccess": "full mcp tool access",
+          "brandDna": "brand dna & voice analysis",
+          "workspace": "1 workspace"
+        },
+        "pro": {
+          "socialAccounts": "20 social accounts",
+          "unlimitedApi": "unlimited api calls",
+          "aiCredits": "800 ai credits / month",
+          "workspaces": "unlimited workspaces",
+          "teamMembers": "team members",
+          "calendar": "content calendar",
+          "analytics": "advanced analytics"
+        },
+        "business": {
+          "socialAccounts": "75 social accounts",
+          "aiCredits": "3,000 ai credits / month",
+          "rateLimits": "higher rate limits",
+          "collaboration": "team collaboration",
+          "support": "priority support",
+          "accountManager": "dedicated account manager"
+        }
+      },
+      "tierLabels": {
+        "starter": "starter",
+        "pro": "pro",
+        "scale": "scale"
+      },
+      "cardLabels": {
+        "perMonth": "/month",
+        "mostPopular": "// most popular",
+        "currentPlan": "// current plan",
+        "everythingInFree": "everything in free, plus:",
+        "everythingInStarter": "everything in starter, plus:",
+        "everythingInPro": "everything in pro, plus:"
+      },
+      "codeDemo": {
+        "label": "// how it works",
+        "title": "one command. full access.",
+        "subtitle": "connect antwork to any mcp client and start managing social media with ai agents."
+      },
+      "finalCta": {
+        "title": "ready to build?",
+        "subtitle": "get your api key in 30 seconds. no credit card required.",
+        "primary": "$ get started free",
+        "secondary": "// talk to sales"
+      },
+      "errors": {
+        "portalUnable": "Unable to open billing portal.",
+        "portalFailed": "Failed to open billing portal. Please try again."
       }
     },
     "brandedVisuals": {
@@ -1194,6 +1287,65 @@
           "label": "Playful",
           "brand": "Fun & Creative"
         }
+      }
+    },
+    "terminal": {
+      "hero": {
+        "badge": "mcp server now available",
+        "title": "social media from your terminal.",
+        "subtitle": "antwork gives your ai agents and scripts the power to create, schedule, and analyze social media posts. one api. every platform.",
+        "ctaPrimary": "$ start free trial",
+        "ctaSecondary": "read the docs >>",
+        "terminalLabel": "claude code",
+        "terminalPrompt": "$ claude",
+        "terminalCommand": "> create a linkedin post about our new api launch",
+        "terminalUsing": "using ",
+        "terminalTool": "antwork.create_post",
+        "terminalEllipsis": " ...",
+        "terminalDone": "done",
+        "terminalResult": "] post created → scheduled for 9:00am",
+        "terminalInfo": "info",
+        "terminalPlatforms": "] platforms: linkedin, x, instagram",
+        "supportedPlatforms": "// supported_platforms"
+      },
+      "howItWorks": {
+        "label": "// how_it_works",
+        "title": "three steps. zero ui.",
+        "step1Title": "connect your accounts",
+        "step1Desc": "link linkedin, x, instagram, facebook, and tiktok. antwork learns your brand voice from your existing content.",
+        "step2Title": "get your api key",
+        "step2Desc": "generate an api key from settings. use it with the mcp server, rest api, or any ai agent that supports tool calling.",
+        "step3Title": "let your ai post",
+        "step3Desc": "claude code, custom agents, or scripts. create drafts, schedule posts, pull analytics. all programmatic, all in your voice."
+      },
+      "tools": {
+        "label": "// available_tools",
+        "title": "everything you need. one mcp server.",
+        "subtitle": "antwork exposes a complete set of tools via the model context protocol. your ai agent can do everything a human can do in the dashboard.",
+        "createPost": "draft posts with text, hashtags, platform targeting, and scheduling. supports linkedin, x, facebook, instagram, tiktok.",
+        "getPerformance": "pull engagement metrics, impressions, clicks, and reach across all platforms. feed the data back into your content strategy.",
+        "getBrandDna": "retrieve your brand voice, tone, audience, and content strategy. the ai uses this to write posts that sound like you.",
+        "listSocialAccounts": "see all connected platforms, account status, and voice profile analysis. know what you are working with before posting.",
+        "schedulePost": "set exact publish times or let antwork pick the optimal slot based on your audience engagement patterns.",
+        "getOptimalTimes": "ai-analyzed best times to post per platform per day. maximizes visibility based on your actual audience behavior."
+      },
+      "integrations": {
+        "label": "// integrations",
+        "title": "works where you work.",
+        "subtitle": "antwork runs as an mcp server. any client that supports the model context protocol can use it out of the box.",
+        "claudeCode": "add antwork as an mcp server. create and manage posts directly from your terminal while coding.",
+        "claudeDesktop": "connect via mcp in claude desktop. ask claude to draft, review, and publish posts conversationally.",
+        "cursor": "use antwork tools inside cursor. manage your social media without leaving your editor.",
+        "windsurf": "integrate antwork into your windsurf workflow. post, schedule, and analyze from your ide.",
+        "restApiTitle": "rest api",
+        "restApiDesc": "build custom integrations. automate posting from ci/cd pipelines, cron jobs, or your own saas product. any language, any framework."
+      },
+      "finalCta": {
+        "title": "stop clicking. start shipping.",
+        "subtitle": "your social media should run like your code. automated, version-controlled, and always on brand.",
+        "ctaPrimary": "$ start free trial",
+        "ctaSecondary": "view api docs >>",
+        "finePrint": "free trial. no credit card. cancel anytime."
       }
     }
   },
@@ -1743,6 +1895,13 @@
       "emailRequired": "Email address is required. Please enter your email address to continue.",
       "notAuthorized": "This email is not authorized for beta access. Please contact support if you believe this is an error.",
       "failedToSendVerification": "Failed to send verification email. Please check your connection and try again."
+    },
+    "hardcoded": {
+      "accountCreated": "Account created! Check your email to verify your account.",
+      "verificationSent": "Verification Email Sent!",
+      "verificationDesc": "We have sent a new verification email to",
+      "verificationResend": "To resend again, please sign in with your email and password.",
+      "continueWithGithub": "Continue with GitHub"
     }
   },
   "analytics": {
@@ -2076,14 +2235,14 @@
               "neither": "Neither / N/A"
             },
             "ageRange": {
-              "label": "Age Range",
-              "placeholder": "Type and press Enter to add custom location...",
-              "allAges": "All ages",
               "1824": "18-24",
               "2534": "25-34",
               "3544": "35-44",
               "4554": "45-54",
               "5564": "55-64",
+              "label": "Age Range",
+              "placeholder": "Type and press Enter to add custom location...",
+              "allAges": "All ages",
               "65Plus": "65+"
             },
             "location": {
@@ -3857,8 +4016,8 @@
     "deletingPost": "Removing post...",
     "searchingWeb": "Researching the latest info...",
     "generatingImage": "Creating your image...",
-    "creatingContentPlan": "Planning your content...",
-    "executingContentPlan": "Building your posts...",
+    "creatingContentPlan": "Creating content plan...",
+    "executingContentPlan": "Creating draft posts...",
     "clearChat": "Clear chat",
     "newChat": "New chat",
     "message": "message",
@@ -3902,8 +4061,6 @@
     "discardChanges": "Discard Changes",
     "addToPost": "Add to Post",
     "addedToPost": "Added to Post",
-    "creatingContentPlan": "Creating content plan...",
-    "executingContentPlan": "Creating draft posts...",
     "contentPlanTitle": "Content Plan — {days} days",
     "contentPlanTheme": "Theme: {theme}",
     "contentPlanCreateDrafts": "Create {count} Drafts",
@@ -7559,5 +7716,384 @@
     "expiredError": "This verification link has expired. Please sign in and request a new verification email.",
     "genericError": "Something went wrong verifying your email. Please try again or request a new verification link.",
     "backToLogin": "Back to Login"
+  },
+  "docs": {
+    "sidebar": {
+      "searchPlaceholder": "search...",
+      "gettingStarted": "getting started",
+      "mcpIntegrations": "mcp integrations",
+      "apiReference": "api reference"
+    },
+    "nav": {
+      "next": "next >>",
+      "previous": "<< previous"
+    },
+    "common": {
+      "parameters": "parameters",
+      "required": "required",
+      "optional": "optional"
+    },
+    "quickstart": {
+      "title": "quickstart",
+      "subtitle": "get your api key and start managing social media posts in under 2 minutes.",
+      "toc": {
+        "createAnAccount": "create an account",
+        "generateAnApiKey": "generate an api key",
+        "connectYourMcpClient": "connect your mcp client",
+        "createYourFirstPost": "create your first post"
+      },
+      "createAnAccount": {
+        "heading": "create an account",
+        "content": "sign up at antwork.io and connect at least one social media account. antwork will analyze your existing content to learn your brand voice."
+      },
+      "generateAnApiKey": {
+        "heading": "generate an api key",
+        "content": "go to settings > api keys and create a new key. copy it somewhere safe. you will need it to authenticate all requests.",
+        "callout": "key format: ak_ prefix + random token. keys are stored as sha-256 hashes and shown only once at creation."
+      },
+      "connectYourMcpClient": {
+        "heading": "connect your mcp client",
+        "content": "add antwork to your preferred mcp client. here is the setup for claude code:",
+        "linkText": "for other clients, see the <link>mcp integrations</link> section."
+      },
+      "createYourFirstPost": {
+        "heading": "create your first post",
+        "content": "once connected, ask your ai to create a post. it will use your brand voice, pick the best time, and target the right platforms."
+      },
+      "navNext": "authentication"
+    },
+    "authentication": {
+      "title": "authentication",
+      "subtitle": "all requests to the antwork mcp server require an api key. keys are user-scoped and grant access to all your workspaces.",
+      "toc": {
+        "creatingAnApiKey": "creating an api key",
+        "usingYourKey": "using your key",
+        "keyFormat": "key format"
+      },
+      "creatingAnApiKey": {
+        "heading": "creating an api key",
+        "step1": "go to your workspace settings",
+        "step2": "click the api keys tab",
+        "step3": "enter a label and click create key",
+        "step4": "copy the key immediately. it is only shown once."
+      },
+      "usingYourKey": {
+        "heading": "using your key",
+        "content": "pass your api key via the X-API-Key header or as an environment variable when configuring your mcp client."
+      },
+      "keyFormat": {
+        "heading": "key format",
+        "content": "all api keys start with the prefix ak_ followed by a random token. keys are stored as sha-256 hashes and cannot be retrieved after creation."
+      },
+      "navPrev": "quickstart",
+      "navNext": "claude code"
+    },
+    "mcp": {
+      "claudeCode": {
+        "breadcrumb": "mcp integrations",
+        "title": "claude code",
+        "subtitle": "add antwork as an mcp server in claude code. create, schedule, and manage social media posts directly from your terminal.",
+        "toc": {
+          "prerequisites": "prerequisites",
+          "installation": "installation",
+          "verify": "verify"
+        },
+        "prerequisites": {
+          "heading": "prerequisites",
+          "item1": "an antwork account with at least one connected social account",
+          "item2": "an api key (generate one in settings > api keys)",
+          "item3": "claude code installed"
+        },
+        "installation": {
+          "heading": "installation",
+          "content1": "add antwork as a remote mcp server using the streamable http transport:",
+          "content2": "alternatively, add it to your settings.json:"
+        },
+        "verify": {
+          "heading": "verify",
+          "content": "verify it works by asking claude to list your connected accounts:"
+        },
+        "navPrev": "authentication",
+        "navNext": "claude desktop"
+      },
+      "claudeDesktop": {
+        "breadcrumb": "mcp integrations",
+        "title": "claude desktop",
+        "subtitle": "connect antwork to claude desktop via mcp. draft, review, and publish social media posts conversationally.",
+        "toc": {
+          "configuration": "configuration",
+          "usage": "usage"
+        },
+        "configuration": {
+          "heading": "configuration",
+          "content": "open your claude desktop config file and add the antwork server:",
+          "macos": "macos:",
+          "windows": "windows:"
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "restart claude desktop after saving. you can now ask claude to manage your social media:",
+          "examplePromptsLabel": "example prompts:",
+          "example1": "create a linkedin post about our product launch",
+          "example2": "show me my best performing posts this week",
+          "example3": "schedule a post for tomorrow at the optimal time"
+        },
+        "navPrev": "claude code",
+        "navNext": "cursor"
+      },
+      "cursor": {
+        "breadcrumb": "mcp integrations",
+        "title": "cursor",
+        "subtitle": "use antwork tools inside cursor. manage your social media without leaving your editor.",
+        "toc": {
+          "configuration": "configuration",
+          "usage": "usage"
+        },
+        "configuration": {
+          "heading": "configuration",
+          "content": "add antwork to your project mcp.json or your global cursor settings:"
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "once configured, you can use antwork tools in cursor ai chat. ask cursor to create posts, check analytics, or schedule content while you code."
+        },
+        "navPrev": "claude desktop",
+        "navNext": "windsurf"
+      },
+      "windsurf": {
+        "breadcrumb": "mcp integrations",
+        "title": "windsurf",
+        "subtitle": "integrate antwork into your windsurf workflow. post, schedule, and analyze social media from your ide.",
+        "toc": {
+          "configuration": "configuration",
+          "usage": "usage"
+        },
+        "configuration": {
+          "heading": "configuration",
+          "content": "open windsurf settings and add antwork as an mcp server. windsurf supports the streamable http transport:"
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "after adding the server, windsurf ai assistant (cascade) can use all antwork tools. ask it to create posts, pull analytics, or manage your social accounts."
+        },
+        "navPrev": "cursor",
+        "navNext": "workspace"
+      }
+    },
+    "api": {
+      "workspace": {
+        "title": "workspace",
+        "subtitle": "discover workspaces, retrieve settings, and get a full overview of your workspace context including brand identity and connected accounts.",
+        "whoami": {
+          "desc": "get the current authenticated user profile. returns user id, email, display name, and subscription status.",
+          "prompt": "who am i?",
+          "result": "user identified",
+          "info": "email: john@acme.com, plan: pro"
+        },
+        "listWorkspaces": {
+          "desc": "list all workspaces the authenticated user belongs to. call this first if you need to know which workspaces are available.",
+          "prompt": "what workspaces do i have?",
+          "result": "2 workspaces found",
+          "info": "\"Acme Inc\", \"Side Project\""
+        },
+        "getWorkspaceContext": {
+          "desc": "get an overview of a workspace. returns workspace name, brand identity, connected platforms, voice profiles summary, and post stats.",
+          "prompt": "give me an overview of my workspace",
+          "result": "workspace: \"Acme Inc\"",
+          "info": "3 connected accounts, 12 posts",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "getWorkspaceSettings": {
+          "desc": "retrieve workspace settings including posting schedule and connected platforms.",
+          "prompt": "show me my workspace settings",
+          "result": "settings retrieved",
+          "info": "posting schedule: Mon-Fri 9am, 12pm, 5pm",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "navPrev": "windsurf",
+        "navNext": "posts"
+      },
+      "posts": {
+        "title": "posts",
+        "subtitle": "create, list, update, and manage social media posts across all connected platforms.",
+        "createPost": {
+          "desc": "create a new draft post in your workspace. supports multi-platform targeting and scheduling.",
+          "prompt": "create a linkedin post about our new api launch",
+          "result": "post created",
+          "info": "postId: \"V99wcx7vjNo...\"",
+          "paramText": "the post content",
+          "paramPlatforms": "target platforms (e.g. [\"linkedin\", \"x\"])",
+          "paramHashtags": "hashtags without the # prefix",
+          "paramGoal": "post goal (e.g. \"Educate\", \"Engage\", \"Promote\")",
+          "paramScheduledFor": "schedule datetime (e.g. \"2026-04-01T10:00:00Z\")"
+        },
+        "listPosts": {
+          "desc": "list all posts in your workspace with optional filtering by status.",
+          "prompt": "show me my draft posts",
+          "result": "5 draft posts found",
+          "info": "filtered by status: draft",
+          "paramStatus": "filter by status (draft, scheduled, published, failed)",
+          "paramLimit": "max results to return (default: 20)"
+        },
+        "getPost": {
+          "desc": "retrieve a single post by id with full details.",
+          "prompt": "get the details of post V99wcx7vjNo",
+          "result": "post retrieved",
+          "info": "status: draft, platforms: linkedin, x",
+          "paramPostId": "the post id"
+        },
+        "updatePost": {
+          "desc": "update an existing post.",
+          "prompt": "change that post to target twitter instead",
+          "result": "post updated",
+          "info": "updatedFields: platforms",
+          "paramPostId": "the post id to update",
+          "paramText": "new post text",
+          "paramPlatforms": "updated platform list",
+          "paramHashtags": "updated hashtags without # prefix",
+          "paramGoal": "updated goal",
+          "paramStatus": "\"draft\" or \"scheduled\"",
+          "paramScheduledFor": "schedule datetime"
+        },
+        "deletePost": {
+          "desc": "permanently delete a draft post.",
+          "prompt": "delete that draft post",
+          "result": "post deleted",
+          "info": "postId: \"V99wcx7vjNo...\"",
+          "paramPostId": "the post id to delete"
+        },
+        "publishPost": {
+          "desc": "immediately publish a draft post to all targeted platforms.",
+          "prompt": "publish my latest post now",
+          "result": "post published",
+          "info": "published to: linkedin, x",
+          "paramPostId": "the post id to publish"
+        },
+        "schedulePost": {
+          "desc": "schedule a draft post for future publication.",
+          "prompt": "schedule that post for tomorrow at 9am",
+          "result": "post scheduled",
+          "info": "scheduled for 2026-04-01T09:00:00Z",
+          "paramPostId": "the post id to schedule",
+          "paramScheduledFor": "when to publish"
+        },
+        "retryFailedPost": {
+          "desc": "retry a post that failed to publish.",
+          "prompt": "retry that failed linkedin post",
+          "result": "post retried",
+          "info": "publishing to: linkedin",
+          "paramPostId": "the failed post id to retry"
+        },
+        "duplicatePost": {
+          "desc": "duplicate an existing post, optionally changing platforms or text.",
+          "prompt": "duplicate that post but target instagram instead",
+          "result": "post duplicated",
+          "info": "new postId: \"Xa2bcd9eFg...\"",
+          "paramPostId": "the source post id to duplicate",
+          "paramPlatforms": "override platforms for the new post",
+          "paramText": "override text for the new post"
+        },
+        "navPrev": "workspace",
+        "navNext": "social accounts"
+      },
+      "socialAccounts": {
+        "title": "social accounts",
+        "subtitle": "view connected social media accounts for a workspace. accounts are connected through the antwork dashboard via oauth.",
+        "listSocialAccounts": {
+          "desc": "retrieve active social media accounts connected to a workspace. returns platform, account name, and handle for each connection.",
+          "prompt": "what social accounts do i have connected?",
+          "result": "3 connected accounts",
+          "info": "linkedin: @johndoe, x: @johndoe, instagram: @johndoe",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "supportedPlatforms": "antwork supports connecting accounts from the following platforms:",
+        "navPrev": "posts",
+        "navNext": "media"
+      },
+      "media": {
+        "title": "media",
+        "subtitle": "browse the workspace media library and attach images or videos to posts. visual platforms like instagram, tiktok, and pinterest require at least one media file.",
+        "listMedia": {
+          "desc": "list media files in the workspace media library. returns uploaded images and videos with urls that can be attached to posts.",
+          "prompt": "show me my uploaded images",
+          "result": "8 media files found",
+          "info": "6 images, 2 videos",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramMediaType": "filter by type: \"image\", \"video\", \"pdf\", or null for all",
+          "paramLimit": "max items to return (default: 30, max: 50)"
+        },
+        "attachMedia": {
+          "desc": "attach media (images or videos) to an existing post. replaces any existing media on the post. required for visual platforms like instagram, tiktok, and pinterest.",
+          "prompt": "attach our latest product image to that post",
+          "result": "media attached",
+          "info": "1 image added to post",
+          "paramPostId": "the post id to attach media to",
+          "paramMediaUrls": "list of media urls (from list_media or firebase storage)"
+        },
+        "navPrev": "social accounts",
+        "navNext": "brand dna"
+      },
+      "brandDna": {
+        "title": "brand dna",
+        "subtitle": "access your brand strategy and per-platform voice profiles. brand dna is automatically extracted from your website and social accounts during onboarding.",
+        "getBrandDna": {
+          "desc": "retrieve the brand strategy for a workspace. returns brand identity (name, website, colors, logo) and content guidelines (target audience, goals, tone of voice, key messages).",
+          "prompt": "what is my brand tone of voice?",
+          "result": "brand: \"Acme Inc\"",
+          "info": "tone: professional, approachable, innovative",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "getVoiceProfiles": {
+          "desc": "retrieve per-platform voice profiles derived from historical posts. each profile captures the writing style, tone, and patterns unique to a platform.",
+          "prompt": "how do i write on linkedin vs x?",
+          "result": "2 voice profiles found",
+          "info": "linkedin: professional long-form, x: concise casual",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "navPrev": "media",
+        "navNext": "analytics"
+      },
+      "analytics": {
+        "title": "analytics",
+        "subtitle": "access post statistics and engagement performance data. track likes, comments, shares, and impressions across all connected platforms.",
+        "getPostStats": {
+          "desc": "retrieve aggregated post statistics for a workspace. returns counts by status (draft, scheduled, published, failed).",
+          "prompt": "how many posts do i have?",
+          "result": "stats retrieved",
+          "info": "5 draft, 3 scheduled, 12 published, 1 failed",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "getPerformance": {
+          "desc": "get engagement performance data for published posts. returns individual post metrics and an aggregated summary with total likes, comments, shares, and impressions.",
+          "prompt": "how are my posts performing this month?",
+          "result": "15 published posts",
+          "info": "234 likes, 45 comments, 12 shares",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramLimit": "max posts to return (default: 30, max: 50)"
+        },
+        "navPrev": "brand dna",
+        "navNext": "scheduling"
+      },
+      "scheduling": {
+        "title": "scheduling",
+        "subtitle": "view your workspace posting schedule and schedule posts for future publication. combine with analytics data to find optimal posting windows.",
+        "getOptimalPostingTimes": {
+          "desc": "get the workspace configured posting schedule and connected platforms. returns the default schedule, connected platforms, and selected accounts.",
+          "prompt": "when should i post?",
+          "result": "schedule retrieved",
+          "info": "Mon-Fri: 9am, 12pm, 5pm UTC",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "schedulePost": {
+          "desc": "schedule a post for publishing at a specific time. the post must exist as a draft first.",
+          "prompt": "schedule my latest draft for tomorrow at 9am",
+          "result": "post scheduled",
+          "info": "scheduled for 2026-04-01T09:00:00Z",
+          "paramPostId": "the post id to schedule",
+          "paramScheduledFor": "when to publish (e.g. \"2026-04-01T10:00:00Z\")"
+        },
+        "navPrev": "analytics"
+      }
+    }
   }
 }

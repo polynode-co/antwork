@@ -1,51 +1,59 @@
-import Link from 'next/link'
-import { DocsPage } from '@/components/docs/docs-page'
+'use client'
 
-const tools = [
-  {
-    name: 'whoami',
-    desc: 'get the current authenticated user\'s profile. returns user id, email, display name, and subscription status.',
-    example: { prompt: 'who am i?', tool: 'antwork.whoami', result: 'user identified', info: 'email: john@acme.com, plan: pro' },
-    params: [] as { name: string; type: string; required: boolean; desc: string }[],
-  },
-  {
-    name: 'list_workspaces',
-    desc: 'list all workspaces the authenticated user belongs to. call this first if you need to know which workspaces are available.',
-    example: { prompt: 'what workspaces do i have?', tool: 'antwork.list_workspaces', result: '2 workspaces found', info: '"Acme Inc", "Side Project"' },
-    params: [],
-  },
-  {
-    name: 'get_workspace_context',
-    desc: 'get an overview of a workspace. returns workspace name, brand identity, connected platforms, voice profiles summary, and post stats.',
-    example: { prompt: 'give me an overview of my workspace', tool: 'antwork.get_workspace_context', result: 'workspace: "Acme Inc"', info: '3 connected accounts, 12 posts' },
-    params: [
-      { name: 'workspace_id', type: 'string', required: false, desc: 'workspace id or name. optional if user has only one workspace' },
-    ],
-  },
-  {
-    name: 'get_workspace_settings',
-    desc: 'retrieve workspace settings including posting schedule and connected platforms.',
-    example: { prompt: 'show me my workspace settings', tool: 'antwork.get_workspace_settings', result: 'settings retrieved', info: 'posting schedule: Mon-Fri 9am, 12pm, 5pm' },
-    params: [
-      { name: 'workspace_id', type: 'string', required: false, desc: 'workspace id or name. optional if user has only one workspace' },
-    ],
-  },
-]
+import { Link } from '@/i18n/routing'
+import { DocsPage } from '@/components/docs/docs-page'
+import { useTranslations } from 'next-intl'
 
 export default function WorkspaceApiPage() {
+  const t = useTranslations('docs.api.workspace')
+  const tNav = useTranslations('docs.nav')
+  const tSidebar = useTranslations('docs.sidebar')
+  const tCommon = useTranslations('docs.common')
+
+  const tools = [
+    {
+      name: 'whoami',
+      desc: t('whoami.desc'),
+      example: { prompt: t('whoami.prompt'), tool: 'antwork.whoami', result: t('whoami.result'), info: t('whoami.info') },
+      params: [] as { name: string; type: string; required: boolean; desc: string }[],
+    },
+    {
+      name: 'list_workspaces',
+      desc: t('listWorkspaces.desc'),
+      example: { prompt: t('listWorkspaces.prompt'), tool: 'antwork.list_workspaces', result: t('listWorkspaces.result'), info: t('listWorkspaces.info') },
+      params: [],
+    },
+    {
+      name: 'get_workspace_context',
+      desc: t('getWorkspaceContext.desc'),
+      example: { prompt: t('getWorkspaceContext.prompt'), tool: 'antwork.get_workspace_context', result: t('getWorkspaceContext.result'), info: t('getWorkspaceContext.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('getWorkspaceContext.paramWorkspaceId') },
+      ],
+    },
+    {
+      name: 'get_workspace_settings',
+      desc: t('getWorkspaceSettings.desc'),
+      example: { prompt: t('getWorkspaceSettings.prompt'), tool: 'antwork.get_workspace_settings', result: t('getWorkspaceSettings.result'), info: t('getWorkspaceSettings.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('getWorkspaceSettings.paramWorkspaceId') },
+      ],
+    },
+  ]
+
   return (
     <DocsPage toc={tools.map((t) => ({ id: t.name, label: t.name }))}>
       <div className="space-y-10">
         <div className="hidden md:flex items-center gap-1.5 font-jetbrains text-[11px]">
-          <span className="text-[#4B5563]">api reference</span>
+          <span className="text-[#4B5563]">{tSidebar('apiReference')}</span>
           <span className="text-[#4B5563]">/</span>
-          <span className="text-[#9CA3AF]">workspace</span>
+          <span className="text-[#9CA3AF]">{t('title')}</span>
         </div>
 
         <div className="space-y-4">
-          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">workspace</h1>
+          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">{t('title')}</h1>
           <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[700px]">
-            discover workspaces, retrieve settings, and get a full overview of your workspace context including brand identity and connected accounts.
+            {t('subtitle')}
           </p>
         </div>
 
@@ -67,7 +75,7 @@ export default function WorkspaceApiPage() {
 
             {tool.params.length > 0 && (
               <div className="space-y-1">
-                <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">parameters</span>
+                <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">{tCommon('parameters')}</span>
                 <div className="space-y-0">
                   {tool.params.map((param) => (
                     <div key={param.name} className="py-2 border-b border-[#1a1a1a] last:border-0">
@@ -75,7 +83,7 @@ export default function WorkspaceApiPage() {
                         <span className="font-jetbrains text-xs font-medium text-[#FAFAFA]">{param.name}</span>
                         <span className="font-jetbrains text-xs text-[#06B6D4]">{param.type}</span>
                         <span className={`font-jetbrains text-[10px] ${param.required ? 'text-palette-orange' : 'text-[#4B5563]'}`}>
-                          {param.required ? 'required' : 'optional'}
+                          {param.required ? tCommon('required') : tCommon('optional')}
                         </span>
                       </div>
                       <span className="font-ibm-plex text-xs text-[#6B7280] mt-1 block">{param.desc}</span>
@@ -89,12 +97,12 @@ export default function WorkspaceApiPage() {
 
         <div className="flex items-center justify-between pt-6 border-t border-[#1a1a1a]">
           <Link href="/docs/mcp/windsurf" className="group">
-            <span className="font-jetbrains text-[11px] text-[#4B5563] block">&lt;&lt; previous</span>
-            <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">windsurf</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('previous')}</span>
+            <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">{t('navPrev')}</span>
           </Link>
           <Link href="/docs/api/posts" className="group text-right">
-            <span className="font-jetbrains text-[11px] text-[#4B5563] block">next &gt;&gt;</span>
-            <span className="font-jetbrains text-sm text-palette-orange group-hover:text-palette-orange/80 transition-colors">posts</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('next')}</span>
+            <span className="font-jetbrains text-sm text-palette-orange group-hover:text-palette-orange/80 transition-colors">{t('navNext')}</span>
           </Link>
         </div>
       </div>

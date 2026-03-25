@@ -18,6 +18,7 @@ import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } fro
 import type { SocialAccount, BrandDNA } from '@/types/database';
 import {
   AlertCircle,
+  Bot,
   CheckCircle2,
   Globe,
   Info,
@@ -1092,21 +1093,17 @@ function OnboardingPageContent() {
   const stepType = getStepType(currentStep);
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-palette-dark">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#0A0A0A]">
       {/* Left Sidebar - Hidden on Mobile */}
-      <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden border-r border-palette-cream/10">
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
-          <div className="absolute bottom-0 right-0 w-96 h-96 bg-palette-blue rounded-full translate-x-1/3 translate-y-1/3"></div>
-        </div>
-
-        <div className="relative z-10 flex flex-col h-full">
+      <div className="hidden md:flex w-[400px] bg-[#111111] text-white p-10 flex-col border-r border-[#222222]">
+        <div className="flex flex-col h-full">
           <div className="mb-12">
-            <div className="mb-6">
-              <Image src="/logo.svg" alt="Antwork Logo" width={48} height={48} className="object-contain brightness-0 invert" />
+            <div className="flex items-center gap-2 mb-8">
+              <Bot className="w-6 h-6 text-palette-orange" />
+              <span className="font-jetbrains text-lg font-bold text-white tracking-wide">antwork</span>
             </div>
-            <h1 className="text-3xl font-bold mb-2">{t('welcome.title')}</h1>
-            <p className="text-white/70 text-sm">{t('welcome.subtitleExtended')}</p>
+            <h1 className="text-2xl font-bold mb-2">{t('welcome.title')}</h1>
+            <p className="text-[#555555] text-sm leading-relaxed">{t('welcome.subtitleExtended')}</p>
           </div>
 
           <div className="mb-6">
@@ -1119,30 +1116,28 @@ function OnboardingPageContent() {
                 return (
                   <div
                     key={step.number}
-                    className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
-                      isCurrent ? 'bg-white/10' : ''
-                    }`}
+                    className="flex items-center gap-3 py-2"
                   >
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center font-jetbrains text-xs font-bold transition-all ${
                       isCurrent
-                        ? 'bg-white text-palette-navy'
+                        ? 'bg-palette-orange text-[#0A0A0A]'
                         : isDone
-                        ? 'bg-white/30 text-white'
-                        : 'bg-white/10 text-white/50'
+                        ? 'bg-emerald-500 text-white'
+                        : 'border border-[#222222] text-[#555555]'
                     }`}>
                       {isDone ? (
-                        <CheckCircle2 className="w-4 h-4" />
+                        <CheckCircle2 className="w-3.5 h-3.5" />
                       ) : isCurrent && stepType === 'extraction' ? (
-                        <div className="w-3 h-3 border-2 border-palette-navy border-t-transparent rounded-full animate-spin" />
+                        <div className="w-3 h-3 border-2 border-[#0A0A0A] border-t-transparent rounded-full animate-spin" />
                       ) : (
                         step.number
                       )}
                     </div>
                     <div className="flex-1">
-                      <div className={`text-sm font-medium transition-all ${
-                        isCurrent ? 'text-white'
-                        : isDone ? 'text-white/80'
-                        : 'text-white/50'
+                      <div className={`text-[13px] font-medium transition-all ${
+                        isCurrent ? 'text-white font-semibold'
+                        : isDone ? 'text-emerald-500'
+                        : 'text-[#555555]'
                       }`}>
                         {step.title}
                       </div>
@@ -1154,13 +1149,10 @@ function OnboardingPageContent() {
           </div>
 
           <div className="mt-auto">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-white/70">{t('steps.progress')}</span>
-              <span className="text-sm font-semibold text-white">{currentStep} of {totalSteps}</span>
-            </div>
-            <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+            <span className="font-jetbrains text-[11px] text-[#555555]">Step {currentStep} of {totalSteps}</span>
+            <div className="h-[3px] bg-[#1a1a1a] rounded-full overflow-hidden mt-2">
               <div
-                className="h-full bg-palette-gold rounded-full transition-all duration-500 ease-out"
+                className="h-full bg-palette-orange rounded-full transition-all duration-500 ease-out"
                 style={{ width: `${(currentStep / totalSteps) * 100}%` }}
               ></div>
             </div>
@@ -1169,9 +1161,9 @@ function OnboardingPageContent() {
       </div>
 
       {/* Mobile Progress Header */}
-      <div className="md:hidden bg-palette-navy text-white px-4 py-4">
+      <div className="md:hidden bg-[#111111] text-white px-4 py-4">
         <div className="flex items-center gap-3 mb-3">
-          <Image src="/logo.svg" alt="Antwork Logo" width={32} height={32} className="object-contain brightness-0 invert" />
+          <Bot className="w-5 h-5 text-palette-orange" />
           <div className="flex-1">
             <h1 className="text-lg font-bold">{t('welcome.mobileTitle')}</h1>
             <p className="text-xs text-white/70">
@@ -1181,7 +1173,7 @@ function OnboardingPageContent() {
         </div>
         <div className="h-2 bg-white/10 rounded-full overflow-hidden">
           <div
-            className="h-full bg-palette-gold rounded-full transition-all duration-500 ease-out"
+            className="h-full bg-palette-orange rounded-full transition-all duration-500 ease-out"
             style={{ width: `${(currentStep / totalSteps) * 100}%` }}
           ></div>
         </div>
@@ -1196,7 +1188,7 @@ function OnboardingPageContent() {
           <div className={`w-full ${stepType === 'setup' ? 'max-w-3xl' : 'max-w-lg'}`}>
             {!hasInitializedStep && (
               <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-palette-gold"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-palette-orange"></div>
               </div>
             )}
 
@@ -1205,9 +1197,9 @@ function OnboardingPageContent() {
               <div className="animate-in fade-in duration-300 space-y-8">
                 {/* Social Connections — Primary */}
                 <div>
-                  <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">{t('steps.step4.title')}</h2>
-                  <p className="text-palette-cream/70 mb-2 text-sm md:text-base">{t('steps.step4.description')}</p>
-                  <p className="text-palette-cream/50 mb-6 text-xs md:text-sm">
+                  <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">{t('steps.step4.title')}</h2>
+                  <p className="text-white/70 mb-2 text-sm md:text-base">{t('steps.step4.description')}</p>
+                  <p className="text-white/50 mb-6 text-xs md:text-sm">
                     We&apos;ll analyze your recent posts to learn your unique voice, tone, and content themes — so every AI-generated post sounds like you.
                   </p>
 
@@ -1226,7 +1218,7 @@ function OnboardingPageContent() {
                     <BrandedLoading variant="inline" message={t('steps.step4.loadingAccounts')} size="sm" />
                   ) : connectedAccounts.length > 0 ? (
                     <div>
-                      <h3 className="text-base font-semibold text-palette-cream mb-3">{t('steps.step4.connectedAccounts')}</h3>
+                      <h3 className="text-base font-semibold text-white mb-3">{t('steps.step4.connectedAccounts')}</h3>
                       <div className="flex flex-wrap gap-6 sm:gap-8">
                         {connectedAccounts.map((account) => (
                           <div key={account.id} className="w-[120px] sm:w-[140px] flex-shrink-0">
@@ -1239,21 +1231,21 @@ function OnboardingPageContent() {
                 </div>
 
                 {/* Divider */}
-                <div className="border-t border-palette-cream/10" />
+                <div className="border-t border-[#222222]" />
 
                 {/* Website — Secondary / Optional */}
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <h3 className="text-lg font-semibold text-palette-cream">{t('steps.step3.title')}</h3>
-                    <span className="text-xs text-palette-cream/40 font-normal">(optional)</span>
+                    <h3 className="text-lg font-semibold text-white">{t('steps.step3.title')}</h3>
+                    <span className="text-xs text-white/40 font-normal">(optional)</span>
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button className="text-palette-cream/60 hover:text-palette-cream transition-colors">
+                          <button className="text-white/60 hover:text-white transition-colors">
                             <Info className="w-4 h-4" />
                           </button>
                         </TooltipTrigger>
-                        <TooltipContent side="right" className="max-w-xs bg-palette-navy text-white border-palette-cream/20 p-4">
+                        <TooltipContent side="right" className="max-w-xs bg-[#111111] text-white border-[#222222] p-4">
                           <p className="text-sm">
                             We&apos;ll extract your brand logo, colors, and typography from your website.
                           </p>
@@ -1261,7 +1253,7 @@ function OnboardingPageContent() {
                       </Tooltip>
                     </TooltipProvider>
                   </div>
-                  <p className="text-palette-cream/50 mb-4 text-sm">
+                  <p className="text-white/50 mb-4 text-sm">
                     We&apos;ll extract your brand logo, colors, and typography to keep your content visually consistent.
                   </p>
 
@@ -1286,7 +1278,7 @@ function OnboardingPageContent() {
                         <Globe className={`w-5 h-5 transition-colors duration-200 ${
                           websiteError ? 'text-red-500'
                           : formData.website ? 'text-green-500'
-                          : 'text-palette-cream/60 group-hover:text-palette-gold'
+                          : 'text-white/60 group-hover:text-palette-orange'
                         }`} />
                       )}
                     </div>
@@ -1294,8 +1286,8 @@ function OnboardingPageContent() {
                     <div className="absolute left-12 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
                       <span className={`text-sm font-medium transition-colors ${
                         websiteError ? 'text-red-400'
-                        : formData.website ? 'text-palette-cream'
-                        : 'text-palette-cream/60'
+                        : formData.website ? 'text-white'
+                        : 'text-white/60'
                       }`}>
                         https://
                       </span>
@@ -1319,8 +1311,8 @@ function OnboardingPageContent() {
                           ? 'border-red-500/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
                           : formData.website
                           ? 'border-green-500/50 focus:border-green-500 focus:ring-2 focus:ring-green-500/20'
-                          : 'border-palette-cream/20 focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20 hover:border-palette-gold/50'
-                      } text-palette-cream placeholder:text-palette-cream/40`}
+                          : 'border-[#222222] focus:border-palette-orange focus:ring-2 focus:ring-palette-orange/20 hover:border-palette-orange/50'
+                      } text-white placeholder:text-white/40`}
                     />
 
                     {websiteError && (
@@ -1492,7 +1484,7 @@ function OnboardingPageContent() {
 
         {/* Footer Navigation */}
         {stepType === 'setup' && (
-          <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-4 z-40 safe-area-bottom">
+          <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto border-t border-[#222222] bg-[#0A0A0A] px-4 sm:px-6 md:px-12 py-3 md:py-4 z-40 safe-area-bottom">
             <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
               <Button
                 onClick={handleNext}

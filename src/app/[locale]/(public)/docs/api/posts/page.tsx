@@ -1,109 +1,117 @@
-import Link from 'next/link'
-import { DocsPage } from '@/components/docs/docs-page'
+'use client'
 
-const tools = [
-  {
-    name: 'create_post',
-    desc: 'create a new draft post in your workspace. supports multi-platform targeting and scheduling.',
-    example: { prompt: 'create a linkedin post about our new api launch', tool: 'antwork.create_post', result: 'post created', info: 'postId: "V99wcx7vjNo..."' },
-    params: [
-      { name: 'text', type: 'string', required: true, desc: 'the post content' },
-      { name: 'platforms', type: 'string[]', required: false, desc: 'target platforms (e.g. ["linkedin", "x"])' },
-      { name: 'hashtags', type: 'string[]', required: false, desc: 'hashtags without the # prefix' },
-      { name: 'goal', type: 'string', required: false, desc: 'post goal (e.g. "Educate", "Engage", "Promote")' },
-      { name: 'scheduled_for', type: 'iso 8601', required: false, desc: 'schedule datetime (e.g. "2026-04-01T10:00:00Z")' },
-    ],
-  },
-  {
-    name: 'list_posts',
-    desc: 'list all posts in your workspace with optional filtering by status.',
-    example: { prompt: 'show me my draft posts', tool: 'antwork.list_posts', result: '5 draft posts found', info: 'filtered by status: draft' },
-    params: [
-      { name: 'status', type: 'string', required: false, desc: 'filter by status (draft, scheduled, published, failed)' },
-      { name: 'limit', type: 'number', required: false, desc: 'max results to return (default: 20)' },
-    ],
-  },
-  {
-    name: 'get_post',
-    desc: 'retrieve a single post by id with full details.',
-    example: { prompt: 'get the details of post V99wcx7vjNo', tool: 'antwork.get_post', result: 'post retrieved', info: 'status: draft, platforms: linkedin, x' },
-    params: [
-      { name: 'post_id', type: 'string', required: true, desc: 'the post id' },
-    ],
-  },
-  {
-    name: 'update_post',
-    desc: 'update an existing post.',
-    example: { prompt: 'change that post to target twitter instead', tool: 'antwork.update_post', result: 'post updated', info: 'updatedFields: platforms' },
-    params: [
-      { name: 'post_id', type: 'string', required: true, desc: 'the post id to update' },
-      { name: 'text', type: 'string', required: false, desc: 'new post text' },
-      { name: 'platforms', type: 'string[]', required: false, desc: 'updated platform list' },
-      { name: 'hashtags', type: 'string[]', required: false, desc: 'updated hashtags without # prefix' },
-      { name: 'goal', type: 'string', required: false, desc: 'updated goal' },
-      { name: 'status', type: 'string', required: false, desc: '"draft" or "scheduled"' },
-      { name: 'scheduled_for', type: 'iso 8601', required: false, desc: 'schedule datetime' },
-    ],
-  },
-  {
-    name: 'delete_post',
-    desc: 'permanently delete a draft post.',
-    example: { prompt: 'delete that draft post', tool: 'antwork.delete_post', result: 'post deleted', info: 'postId: "V99wcx7vjNo..."' },
-    params: [
-      { name: 'post_id', type: 'string', required: true, desc: 'the post id to delete' },
-    ],
-  },
-  {
-    name: 'publish_post',
-    desc: 'immediately publish a draft post to all targeted platforms.',
-    example: { prompt: 'publish my latest post now', tool: 'antwork.publish_post', result: 'post published', info: 'published to: linkedin, x' },
-    params: [
-      { name: 'post_id', type: 'string', required: true, desc: 'the post id to publish' },
-    ],
-  },
-  {
-    name: 'schedule_post',
-    desc: 'schedule a draft post for future publication.',
-    example: { prompt: 'schedule that post for tomorrow at 9am', tool: 'antwork.schedule_post', result: 'post scheduled', info: 'scheduled for 2026-04-01T09:00:00Z' },
-    params: [
-      { name: 'post_id', type: 'string', required: true, desc: 'the post id to schedule' },
-      { name: 'scheduled_for', type: 'iso 8601', required: true, desc: 'when to publish' },
-    ],
-  },
-  {
-    name: 'retry_failed_post',
-    desc: 'retry a post that failed to publish.',
-    example: { prompt: 'retry that failed linkedin post', tool: 'antwork.retry_failed_post', result: 'post retried', info: 'publishing to: linkedin' },
-    params: [
-      { name: 'post_id', type: 'string', required: true, desc: 'the failed post id to retry' },
-    ],
-  },
-  {
-    name: 'duplicate_post',
-    desc: 'duplicate an existing post, optionally changing platforms or text.',
-    example: { prompt: 'duplicate that post but target instagram instead', tool: 'antwork.duplicate_post', result: 'post duplicated', info: 'new postId: "Xa2bcd9eFg..."' },
-    params: [
-      { name: 'post_id', type: 'string', required: true, desc: 'the source post id to duplicate' },
-      { name: 'platforms', type: 'string[]', required: false, desc: 'override platforms for the new post' },
-      { name: 'text', type: 'string', required: false, desc: 'override text for the new post' },
-    ],
-  },
-]
+import { Link } from '@/i18n/routing'
+import { DocsPage } from '@/components/docs/docs-page'
+import { useTranslations } from 'next-intl'
 
 export default function PostsApiPage() {
+  const t = useTranslations('docs.api.posts')
+  const tNav = useTranslations('docs.nav')
+  const tSidebar = useTranslations('docs.sidebar')
+  const tCommon = useTranslations('docs.common')
+
+  const tools = [
+    {
+      name: 'create_post',
+      desc: t('createPost.desc'),
+      example: { prompt: t('createPost.prompt'), tool: 'antwork.create_post', result: t('createPost.result'), info: t('createPost.info') },
+      params: [
+        { name: 'text', type: 'string', required: true, desc: t('createPost.paramText') },
+        { name: 'platforms', type: 'string[]', required: false, desc: t('createPost.paramPlatforms') },
+        { name: 'hashtags', type: 'string[]', required: false, desc: t('createPost.paramHashtags') },
+        { name: 'goal', type: 'string', required: false, desc: t('createPost.paramGoal') },
+        { name: 'scheduled_for', type: 'iso 8601', required: false, desc: t('createPost.paramScheduledFor') },
+      ],
+    },
+    {
+      name: 'list_posts',
+      desc: t('listPosts.desc'),
+      example: { prompt: t('listPosts.prompt'), tool: 'antwork.list_posts', result: t('listPosts.result'), info: t('listPosts.info') },
+      params: [
+        { name: 'status', type: 'string', required: false, desc: t('listPosts.paramStatus') },
+        { name: 'limit', type: 'number', required: false, desc: t('listPosts.paramLimit') },
+      ],
+    },
+    {
+      name: 'get_post',
+      desc: t('getPost.desc'),
+      example: { prompt: t('getPost.prompt'), tool: 'antwork.get_post', result: t('getPost.result'), info: t('getPost.info') },
+      params: [
+        { name: 'post_id', type: 'string', required: true, desc: t('getPost.paramPostId') },
+      ],
+    },
+    {
+      name: 'update_post',
+      desc: t('updatePost.desc'),
+      example: { prompt: t('updatePost.prompt'), tool: 'antwork.update_post', result: t('updatePost.result'), info: t('updatePost.info') },
+      params: [
+        { name: 'post_id', type: 'string', required: true, desc: t('updatePost.paramPostId') },
+        { name: 'text', type: 'string', required: false, desc: t('updatePost.paramText') },
+        { name: 'platforms', type: 'string[]', required: false, desc: t('updatePost.paramPlatforms') },
+        { name: 'hashtags', type: 'string[]', required: false, desc: t('updatePost.paramHashtags') },
+        { name: 'goal', type: 'string', required: false, desc: t('updatePost.paramGoal') },
+        { name: 'status', type: 'string', required: false, desc: t('updatePost.paramStatus') },
+        { name: 'scheduled_for', type: 'iso 8601', required: false, desc: t('updatePost.paramScheduledFor') },
+      ],
+    },
+    {
+      name: 'delete_post',
+      desc: t('deletePost.desc'),
+      example: { prompt: t('deletePost.prompt'), tool: 'antwork.delete_post', result: t('deletePost.result'), info: t('deletePost.info') },
+      params: [
+        { name: 'post_id', type: 'string', required: true, desc: t('deletePost.paramPostId') },
+      ],
+    },
+    {
+      name: 'publish_post',
+      desc: t('publishPost.desc'),
+      example: { prompt: t('publishPost.prompt'), tool: 'antwork.publish_post', result: t('publishPost.result'), info: t('publishPost.info') },
+      params: [
+        { name: 'post_id', type: 'string', required: true, desc: t('publishPost.paramPostId') },
+      ],
+    },
+    {
+      name: 'schedule_post',
+      desc: t('schedulePost.desc'),
+      example: { prompt: t('schedulePost.prompt'), tool: 'antwork.schedule_post', result: t('schedulePost.result'), info: t('schedulePost.info') },
+      params: [
+        { name: 'post_id', type: 'string', required: true, desc: t('schedulePost.paramPostId') },
+        { name: 'scheduled_for', type: 'iso 8601', required: true, desc: t('schedulePost.paramScheduledFor') },
+      ],
+    },
+    {
+      name: 'retry_failed_post',
+      desc: t('retryFailedPost.desc'),
+      example: { prompt: t('retryFailedPost.prompt'), tool: 'antwork.retry_failed_post', result: t('retryFailedPost.result'), info: t('retryFailedPost.info') },
+      params: [
+        { name: 'post_id', type: 'string', required: true, desc: t('retryFailedPost.paramPostId') },
+      ],
+    },
+    {
+      name: 'duplicate_post',
+      desc: t('duplicatePost.desc'),
+      example: { prompt: t('duplicatePost.prompt'), tool: 'antwork.duplicate_post', result: t('duplicatePost.result'), info: t('duplicatePost.info') },
+      params: [
+        { name: 'post_id', type: 'string', required: true, desc: t('duplicatePost.paramPostId') },
+        { name: 'platforms', type: 'string[]', required: false, desc: t('duplicatePost.paramPlatforms') },
+        { name: 'text', type: 'string', required: false, desc: t('duplicatePost.paramText') },
+      ],
+    },
+  ]
+
   return (
     <DocsPage toc={tools.map((t) => ({ id: t.name, label: t.name }))}>
       <div className="space-y-10">
         <div className="hidden md:flex items-center gap-1.5 font-jetbrains text-[11px]">
-          <span className="text-[#4B5563]">api reference</span>
+          <span className="text-[#4B5563]">{tSidebar('apiReference')}</span>
           <span className="text-[#4B5563]">/</span>
-          <span className="text-[#9CA3AF]">posts</span>
+          <span className="text-[#9CA3AF]">{t('title')}</span>
         </div>
 
         <div className="space-y-4">
-          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">posts</h1>
+          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">{t('title')}</h1>
           <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[700px]">
-            create, list, update, and manage social media posts across all connected platforms.
+            {t('subtitle')}
           </p>
         </div>
 
@@ -124,7 +132,7 @@ export default function PostsApiPage() {
             </div>
 
             <div className="space-y-1">
-              <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">parameters</span>
+              <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">{tCommon('parameters')}</span>
               <div className="space-y-0">
                 {tool.params.map((param) => (
                   <div key={param.name} className="py-2 border-b border-[#1a1a1a] last:border-0">
@@ -132,7 +140,7 @@ export default function PostsApiPage() {
                       <span className="font-jetbrains text-xs font-medium text-[#FAFAFA]">{param.name}</span>
                       <span className="font-jetbrains text-xs text-[#06B6D4]">{param.type}</span>
                       <span className={`font-jetbrains text-[10px] ${param.required ? 'text-palette-orange' : 'text-[#4B5563]'}`}>
-                        {param.required ? 'required' : 'optional'}
+                        {param.required ? tCommon('required') : tCommon('optional')}
                       </span>
                     </div>
                     <span className="font-ibm-plex text-xs text-[#6B7280] mt-1 block">{param.desc}</span>
@@ -145,12 +153,12 @@ export default function PostsApiPage() {
 
         <div className="flex items-center justify-between pt-6 border-t border-[#1a1a1a]">
           <Link href="/docs/api/workspace" className="group">
-            <span className="font-jetbrains text-[11px] text-[#4B5563] block">&lt;&lt; previous</span>
-            <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">workspace</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('previous')}</span>
+            <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">{t('navPrev')}</span>
           </Link>
           <Link href="/docs/api/social-accounts" className="group text-right">
-            <span className="font-jetbrains text-[11px] text-[#4B5563] block">next &gt;&gt;</span>
-            <span className="font-jetbrains text-sm text-palette-orange group-hover:text-palette-orange/80 transition-colors">social accounts</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('next')}</span>
+            <span className="font-jetbrains text-sm text-palette-orange group-hover:text-palette-orange/80 transition-colors">{t('navNext')}</span>
           </Link>
         </div>
       </div>

@@ -16,45 +16,15 @@ import { CodeBlock } from '@/components/docs/code-block';
 
 const planOrder: ('starter' | 'pro' | 'business')[] = ['starter', 'pro', 'business'];
 
-const planMeta: Record<string, { tier: string; desc: string; features: string[] }> = {
-  starter: {
-    tier: 'starter',
-    desc: 'for creators and founders.',
-    features: [
-      '5 social accounts',
-      '100 api calls / day',
-      '200 ai credits / month',
-      'full mcp tool access',
-      'brand dna & voice analysis',
-      '1 workspace',
-    ],
-  },
-  pro: {
-    tier: 'pro',
-    desc: 'for growing teams.',
-    features: [
-      '20 social accounts',
-      'unlimited api calls',
-      '800 ai credits / month',
-      'unlimited workspaces',
-      'team members',
-      'content calendar',
-      'advanced analytics',
-    ],
-  },
-  business: {
-    tier: 'scale',
-    desc: 'for agencies and organizations.',
-    features: [
-      '75 social accounts',
-      '3,000 ai credits / month',
-      'higher rate limits',
-      'team collaboration',
-      'priority support',
-      'dedicated account manager',
-    ],
-  },
+const featureKeys: Record<string, string[]> = {
+  starter: ['socialAccounts', 'apiCalls', 'aiCredits', 'mcpAccess', 'brandDna', 'workspace'],
+  pro: ['socialAccounts', 'unlimitedApi', 'aiCredits', 'workspaces', 'teamMembers', 'calendar', 'analytics'],
+  business: ['socialAccounts', 'aiCredits', 'rateLimits', 'collaboration', 'support', 'accountManager'],
 };
+
+const freeFeatureKeys = ['socialAccounts', 'apiCalls', 'aiCredits', 'mcpAccess', 'brandDna', 'workspace'];
+
+const highlightedFeatures = ['unlimitedApi', 'rateLimits'];
 
 export default function PricingPage() {
   const router = useRouter();
@@ -70,7 +40,7 @@ export default function PricingPage() {
 
   const handleOpenCustomerPortal = async (planId: string) => {
     if (!user?.uid || !subscription?.stripeCustomerId) {
-      toast.error('Unable to open billing portal.');
+      toast.error(t('errors.portalUnable'));
       return;
     }
     setLoadingPortal(planId);
@@ -86,7 +56,7 @@ export default function PricingPage() {
         throw new Error('No portal URL received');
       }
     } catch {
-      toast.error('Failed to open billing portal. Please try again.');
+      toast.error(t('errors.portalFailed'));
       setLoadingPortal(null);
     }
   };
@@ -111,7 +81,7 @@ export default function PricingPage() {
     if (status === 'current') {
       return (
         <button disabled className={`${baseClass} opacity-50 cursor-not-allowed`}>
-          {'// current plan'}
+          {t('cardLabels.currentPlan')}
         </button>
       );
     }
@@ -119,11 +89,7 @@ export default function PricingPage() {
     if ((status === 'upgrade' || status === 'downgrade') && user) {
       const isLoading = loadingPortal === planId;
       return (
-        <button
-          onClick={() => handleOpenCustomerPortal(planId)}
-          disabled={isLoading}
-          className={baseClass}
-        >
+        <button onClick={() => handleOpenCustomerPortal(planId)} disabled={isLoading} className={baseClass}>
           {isLoading ? (
             <><Loader2 className="w-4 h-4 mr-2 animate-spin inline" />{t('buttons.loading')}</>
           ) : (
@@ -148,7 +114,7 @@ export default function PricingPage() {
 
     return (
       <button onClick={() => router.push('/login')} className={baseClass}>
-        $ {isPopular ? 'choose pro' : `choose ${planMeta[planId].tier}`}
+        $ {t('buttons.choosePlan').toLowerCase()}
       </button>
     );
   };
@@ -166,29 +132,21 @@ export default function PricingPage() {
           <div className="max-w-4xl mx-auto text-center space-y-6">
             <div className="inline-block">
               <span className="font-jetbrains text-[11px] font-semibold text-palette-orange bg-[#1A1A1A] border border-[#2a2a2a] px-4 py-1.5 inline-block">
-                {'// now with mcp + api access'}
+                {t('hero.badge')}
               </span>
             </div>
             <h1 className="font-jetbrains text-4xl sm:text-5xl lg:text-[56px] font-bold text-[#FAFAFA] leading-tight">
-              build with antwork.
+              {t('hero.title')}
             </h1>
-            <p className="font-jetbrains text-base sm:text-lg text-[#6B7280] max-w-2xl mx-auto leading-relaxed">
-              social media infrastructure for ai agents and developers.
-              <br className="hidden sm:block" />
-              pay for what you use. scale without limits.
+            <p className="font-jetbrains text-base sm:text-lg text-[#6B7280] max-w-2xl mx-auto leading-relaxed whitespace-pre-line">
+              {t('hero.subtitle')}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-              <Link
-                href="/login"
-                className="font-jetbrains text-sm font-semibold bg-palette-orange text-[#0A0A0A] px-8 py-3.5 hover:bg-palette-orange/90 transition-colors"
-              >
-                $ get your api key
+              <Link href="/login" className="font-jetbrains text-sm font-semibold bg-palette-orange text-[#0A0A0A] px-8 py-3.5 hover:bg-palette-orange/90 transition-colors">
+                {t('hero.ctaPrimary')}
               </Link>
-              <Link
-                href="/docs"
-                className="font-jetbrains text-sm text-[#9CA3AF] border border-[#2a2a2a] px-8 py-3.5 hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors"
-              >
-                {'// read the docs'}
+              <Link href="/docs" className="font-jetbrains text-sm text-[#9CA3AF] border border-[#2a2a2a] px-8 py-3.5 hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors">
+                {t('hero.ctaSecondary')}
               </Link>
             </div>
           </div>
@@ -198,10 +156,10 @@ export default function PricingPage() {
         <div className="border-y border-[#1a1a1a] bg-[#0F0F0F] py-8 px-4">
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-around gap-8">
             {[
-              { value: '14', label: 'mcp tools' },
-              { value: '6', label: 'platforms' },
-              { value: '99.9%', label: 'uptime sla' },
-              { value: '<200ms', label: 'avg response' },
+              { value: '14', label: t('metrics.mcpTools') },
+              { value: '6', label: t('metrics.platforms') },
+              { value: '99.9%', label: t('metrics.uptimeSla') },
+              { value: '<200ms', label: t('metrics.avgResponse') },
             ].map((m) => (
               <div key={m.label} className="flex flex-col items-center gap-1">
                 <span className="font-jetbrains text-2xl sm:text-3xl font-bold text-palette-orange">{m.value}</span>
@@ -215,53 +173,33 @@ export default function PricingPage() {
         <section className="py-16 sm:py-20 lg:py-24 px-4 sm:px-8">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-12 space-y-3">
-              <span className="font-jetbrains text-[11px] font-semibold text-palette-orange tracking-wider">{'// pricing'}</span>
-              <h2 className="font-jetbrains text-2xl sm:text-3xl font-bold text-[#FAFAFA]">
-                simple, usage-based pricing
-              </h2>
-              <p className="font-jetbrains text-sm text-[#6B7280]">
-                start free. upgrade when your agents need more power.
-              </p>
+              <span className="font-jetbrains text-[11px] font-semibold text-palette-orange tracking-wider">{t('section.label')}</span>
+              <h2 className="font-jetbrains text-2xl sm:text-3xl font-bold text-[#FAFAFA]">{t('section.title')}</h2>
+              <p className="font-jetbrains text-sm text-[#6B7280]">{t('section.subtitle')}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-20">
-              {/* Free tier — not in subscription system */}
+              {/* Free tier */}
               <div className="flex flex-col bg-[#0F0F0F] border border-[#1a1a1a]">
                 <div className="p-6 sm:p-8 space-y-4">
-                  <span className="font-jetbrains text-[13px] font-semibold text-[#6B7280] tracking-wider lowercase">
-                    free
-                  </span>
+                  <span className="font-jetbrains text-[13px] font-semibold text-[#6B7280] tracking-wider lowercase">{t('freeTier.name')}</span>
                   <div className="flex items-end gap-2">
-                    <span className="font-jetbrains text-4xl font-bold text-[#FAFAFA]">$0</span>
-                    <span className="font-jetbrains text-sm text-[#4B5563] mb-1">/month</span>
+                    <span className="font-jetbrains text-4xl font-bold text-[#FAFAFA]">{t('freeTier.price')}</span>
+                    <span className="font-jetbrains text-sm text-[#4B5563] mb-1">{t('cardLabels.perMonth')}</span>
                   </div>
-                  <p className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">
-                    for builders exploring the api.
-                  </p>
-                  <button
-                    onClick={() => router.push('/login')}
-                    className="w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#9CA3AF] hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors"
-                  >
-                    $ get started free
+                  <p className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">{t('freeTier.desc')}</p>
+                  <button onClick={() => router.push('/login')} className="w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#9CA3AF] hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors">
+                    {t('freeTier.cta')}
                   </button>
                 </div>
                 <div className="h-px bg-[#1a1a1a]" />
                 <div className="p-6 sm:p-8 space-y-3 flex-1">
-                  <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider">
-                    includes:
-                  </span>
+                  <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider">{t('freeTier.includes')}</span>
                   <div className="space-y-2.5">
-                    {[
-                      '2 social accounts',
-                      '25 api calls / day',
-                      '50 ai credits / month',
-                      'full mcp tool access',
-                      'brand dna & voice',
-                      '1 workspace',
-                    ].map((f) => (
-                      <div key={f} className="flex items-center gap-2.5">
+                    {freeFeatureKeys.map((key) => (
+                      <div key={key} className="flex items-center gap-2.5">
                         <span className="font-jetbrains text-xs text-palette-orange">›</span>
-                        <span className="font-jetbrains text-xs text-[#9CA3AF]">{f}</span>
+                        <span className="font-jetbrains text-xs text-[#9CA3AF]">{t(`freeTier.features.${key}`)}</span>
                       </div>
                     ))}
                   </div>
@@ -271,56 +209,36 @@ export default function PricingPage() {
               {/* Paid tiers */}
               {planOrder.map((planId) => {
                 const plan = PLANS[planId];
-                const meta = planMeta[planId];
                 const isPopular = plan.isPopular;
+                const tierKey = planId === 'business' ? 'scale' : planId;
 
                 return (
-                  <div
-                    key={planId}
-                    className={`relative flex flex-col bg-[#0F0F0F] border ${isPopular ? 'border-palette-orange' : 'border-[#1a1a1a]'}`}
-                  >
-                    {/* Popular badge */}
+                  <div key={planId} className={`relative flex flex-col bg-[#0F0F0F] border ${isPopular ? 'border-palette-orange' : 'border-[#1a1a1a]'}`}>
                     {isPopular && (
                       <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-palette-orange px-4 py-1">
-                        <span className="font-jetbrains text-[10px] font-bold text-[#0A0A0A] tracking-wider uppercase whitespace-nowrap">
-                          {'// most popular'}
-                        </span>
+                        <span className="font-jetbrains text-[10px] font-bold text-[#0A0A0A] tracking-wider uppercase whitespace-nowrap">{t('cardLabels.mostPopular')}</span>
                       </div>
                     )}
-
-                    {/* Card top */}
                     <div className="p-6 sm:p-8 space-y-4">
-                      <span className="font-jetbrains text-[13px] font-semibold text-[#6B7280] tracking-wider lowercase">
-                        {meta.tier}
-                      </span>
+                      <span className="font-jetbrains text-[13px] font-semibold text-[#6B7280] tracking-wider lowercase">{t(`tierLabels.${tierKey}`)}</span>
                       <div className="flex items-end gap-2">
                         <span className="font-jetbrains text-4xl font-bold text-[#FAFAFA]">{plan.price}</span>
-                        <span className="font-jetbrains text-sm text-[#4B5563] mb-1">/month</span>
+                        <span className="font-jetbrains text-sm text-[#4B5563] mb-1">{t('cardLabels.perMonth')}</span>
                       </div>
-                      <p className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">
-                        {meta.desc}
-                      </p>
+                      <p className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">{t(`planDescriptions.${planId}`)}</p>
                       {renderPlanButton(planId)}
                     </div>
-
-                    {/* Divider */}
                     <div className="h-px bg-[#1a1a1a]" />
-
-                    {/* Features */}
                     <div className="p-6 sm:p-8 space-y-3 flex-1">
                       <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider">
-                        {planId === 'starter' ? 'everything in free, plus:' : planId === 'pro' ? 'everything in starter, plus:' : 'everything in pro, plus:'}
+                        {planId === 'starter' ? t('cardLabels.everythingInFree') : planId === 'pro' ? t('cardLabels.everythingInStarter') : t('cardLabels.everythingInPro')}
                       </span>
                       <div className="space-y-2.5">
-                        {meta.features.map((f) => (
-                          <div key={f} className="flex items-center gap-2.5">
+                        {featureKeys[planId].map((key) => (
+                          <div key={key} className="flex items-center gap-2.5">
                             <span className="font-jetbrains text-xs text-palette-orange">›</span>
-                            <span className={`font-jetbrains text-xs ${
-                              f.includes('unlimited') || f.includes('higher rate')
-                                ? 'text-[#FAFAFA] font-semibold'
-                                : 'text-[#9CA3AF]'
-                            }`}>
-                              {f}
+                            <span className={`font-jetbrains text-xs ${highlightedFeatures.includes(key) ? 'text-[#FAFAFA] font-semibold' : 'text-[#9CA3AF]'}`}>
+                              {t(`planFeatures.${planId}.${key}`)}
                             </span>
                           </div>
                         ))}
@@ -330,20 +248,15 @@ export default function PricingPage() {
                 );
               })}
             </div>
-
           </div>
         </section>
 
         {/* Code Demo Section */}
         <section className="bg-[#0F0F0F] py-16 sm:py-20 lg:py-24 px-4 sm:px-8">
           <div className="max-w-3xl mx-auto text-center space-y-6">
-            <span className="font-jetbrains text-[11px] font-semibold text-palette-orange tracking-wider">{'// how it works'}</span>
-            <h2 className="font-jetbrains text-2xl sm:text-3xl font-bold text-[#FAFAFA]">
-              one command. full access.
-            </h2>
-            <p className="font-jetbrains text-sm text-[#6B7280] max-w-xl mx-auto">
-              connect antwork to any mcp client and start managing social media with ai agents.
-            </p>
+            <span className="font-jetbrains text-[11px] font-semibold text-palette-orange tracking-wider">{t('codeDemo.label')}</span>
+            <h2 className="font-jetbrains text-2xl sm:text-3xl font-bold text-[#FAFAFA]">{t('codeDemo.title')}</h2>
+            <p className="font-jetbrains text-sm text-[#6B7280] max-w-xl mx-auto">{t('codeDemo.subtitle')}</p>
             <div className="text-left max-w-2xl mx-auto">
               <CodeBlock title="terminal" code={mcpCommand}>
                 <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
@@ -379,24 +292,14 @@ export default function PricingPage() {
         {/* Final CTA */}
         <section className="py-20 sm:py-28 px-4 sm:px-8">
           <div className="max-w-3xl mx-auto text-center space-y-6">
-            <h2 className="font-jetbrains text-3xl sm:text-4xl font-bold text-[#FAFAFA]">
-              ready to build?
-            </h2>
-            <p className="font-jetbrains text-[15px] text-[#6B7280]">
-              get your api key in 30 seconds. no credit card required.
-            </p>
+            <h2 className="font-jetbrains text-3xl sm:text-4xl font-bold text-[#FAFAFA]">{t('finalCta.title')}</h2>
+            <p className="font-jetbrains text-[15px] text-[#6B7280]">{t('finalCta.subtitle')}</p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-              <Link
-                href="/login"
-                className="font-jetbrains text-[15px] font-semibold bg-palette-orange text-[#0A0A0A] px-10 py-4 hover:bg-palette-orange/90 transition-colors"
-              >
-                $ get started free
+              <Link href="/login" className="font-jetbrains text-[15px] font-semibold bg-palette-orange text-[#0A0A0A] px-10 py-4 hover:bg-palette-orange/90 transition-colors">
+                {t('finalCta.primary')}
               </Link>
-              <Link
-                href="/contact"
-                className="font-jetbrains text-[15px] text-[#9CA3AF] border border-[#2a2a2a] px-10 py-4 hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors"
-              >
-                {'// talk to sales'}
+              <Link href="/contact" className="font-jetbrains text-[15px] text-[#9CA3AF] border border-[#2a2a2a] px-10 py-4 hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors">
+                {t('finalCta.secondary')}
               </Link>
             </div>
           </div>

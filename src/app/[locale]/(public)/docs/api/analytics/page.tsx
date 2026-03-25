@@ -1,40 +1,48 @@
-import Link from 'next/link'
-import { DocsPage } from '@/components/docs/docs-page'
+'use client'
 
-const tools = [
-  {
-    name: 'get_post_stats',
-    desc: 'retrieve aggregated post statistics for a workspace. returns counts by status (draft, scheduled, published, failed).',
-    example: { prompt: 'how many posts do i have?', tool: 'antwork.get_post_stats', result: 'stats retrieved', info: '5 draft, 3 scheduled, 12 published, 1 failed' },
-    params: [
-      { name: 'workspace_id', type: 'string', required: false, desc: 'workspace id or name. optional if user has only one workspace' },
-    ],
-  },
-  {
-    name: 'get_performance',
-    desc: 'get engagement performance data for published posts. returns individual post metrics and an aggregated summary with total likes, comments, shares, and impressions.',
-    example: { prompt: 'how are my posts performing this month?', tool: 'antwork.get_performance', result: '15 published posts', info: '234 likes, 45 comments, 12 shares' },
-    params: [
-      { name: 'workspace_id', type: 'string', required: false, desc: 'workspace id or name. optional if user has only one workspace' },
-      { name: 'limit', type: 'number', required: false, desc: 'max posts to return (default: 30, max: 50)' },
-    ],
-  },
-]
+import { Link } from '@/i18n/routing'
+import { DocsPage } from '@/components/docs/docs-page'
+import { useTranslations } from 'next-intl'
 
 export default function AnalyticsApiPage() {
+  const t = useTranslations('docs.api.analytics')
+  const tNav = useTranslations('docs.nav')
+  const tSidebar = useTranslations('docs.sidebar')
+  const tCommon = useTranslations('docs.common')
+
+  const tools = [
+    {
+      name: 'get_post_stats',
+      desc: t('getPostStats.desc'),
+      example: { prompt: t('getPostStats.prompt'), tool: 'antwork.get_post_stats', result: t('getPostStats.result'), info: t('getPostStats.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('getPostStats.paramWorkspaceId') },
+      ],
+    },
+    {
+      name: 'get_performance',
+      desc: t('getPerformance.desc'),
+      example: { prompt: t('getPerformance.prompt'), tool: 'antwork.get_performance', result: t('getPerformance.result'), info: t('getPerformance.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('getPerformance.paramWorkspaceId') },
+        { name: 'limit', type: 'number', required: false, desc: t('getPerformance.paramLimit') },
+      ],
+    },
+  ]
+
   return (
     <DocsPage toc={tools.map((t) => ({ id: t.name, label: t.name }))}>
       <div className="space-y-10">
         <div className="hidden md:flex items-center gap-1.5 font-jetbrains text-[11px]">
-          <span className="text-[#4B5563]">api reference</span>
+          <span className="text-[#4B5563]">{tSidebar('apiReference')}</span>
           <span className="text-[#4B5563]">/</span>
-          <span className="text-[#9CA3AF]">analytics</span>
+          <span className="text-[#9CA3AF]">{t('title')}</span>
         </div>
 
         <div className="space-y-4">
-          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">analytics</h1>
+          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">{t('title')}</h1>
           <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[700px]">
-            access post statistics and engagement performance data. track likes, comments, shares, and impressions across all connected platforms.
+            {t('subtitle')}
           </p>
         </div>
 
@@ -55,7 +63,7 @@ export default function AnalyticsApiPage() {
             </div>
 
             <div className="space-y-1">
-              <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">parameters</span>
+              <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">{tCommon('parameters')}</span>
               <div className="space-y-0">
                 {tool.params.map((param) => (
                   <div key={param.name} className="py-2 border-b border-[#1a1a1a] last:border-0">
@@ -63,7 +71,7 @@ export default function AnalyticsApiPage() {
                       <span className="font-jetbrains text-xs font-medium text-[#FAFAFA]">{param.name}</span>
                       <span className="font-jetbrains text-xs text-[#06B6D4]">{param.type}</span>
                       <span className={`font-jetbrains text-[10px] ${param.required ? 'text-palette-orange' : 'text-[#4B5563]'}`}>
-                        {param.required ? 'required' : 'optional'}
+                        {param.required ? tCommon('required') : tCommon('optional')}
                       </span>
                     </div>
                     <span className="font-ibm-plex text-xs text-[#6B7280] mt-1 block">{param.desc}</span>
@@ -76,12 +84,12 @@ export default function AnalyticsApiPage() {
 
         <div className="flex items-center justify-between pt-6 border-t border-[#1a1a1a]">
           <Link href="/docs/api/brand-dna" className="group">
-            <span className="font-jetbrains text-[11px] text-[#4B5563] block">&lt;&lt; previous</span>
-            <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">brand dna</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('previous')}</span>
+            <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">{t('navPrev')}</span>
           </Link>
           <Link href="/docs/api/scheduling" className="group text-right">
-            <span className="font-jetbrains text-[11px] text-[#4B5563] block">next &gt;&gt;</span>
-            <span className="font-jetbrains text-sm text-palette-orange group-hover:text-palette-orange/80 transition-colors">scheduling</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('next')}</span>
+            <span className="font-jetbrains text-sm text-palette-orange group-hover:text-palette-orange/80 transition-colors">{t('navNext')}</span>
           </Link>
         </div>
       </div>

@@ -1,40 +1,48 @@
-import Link from 'next/link'
-import { DocsPage } from '@/components/docs/docs-page'
+'use client'
 
-const tools = [
-  {
-    name: 'get_optimal_posting_times',
-    desc: 'get the workspace\'s configured posting schedule and connected platforms. returns the default schedule, connected platforms, and selected accounts.',
-    example: { prompt: 'when should i post?', tool: 'antwork.get_optimal_posting_times', result: 'schedule retrieved', info: 'Mon-Fri: 9am, 12pm, 5pm UTC' },
-    params: [
-      { name: 'workspace_id', type: 'string', required: false, desc: 'workspace id or name. optional if user has only one workspace' },
-    ],
-  },
-  {
-    name: 'schedule_post',
-    desc: 'schedule a post for publishing at a specific time. the post must exist as a draft first.',
-    example: { prompt: 'schedule my latest draft for tomorrow at 9am', tool: 'antwork.schedule_post', result: 'post scheduled', info: 'scheduled for 2026-04-01T09:00:00Z' },
-    params: [
-      { name: 'post_id', type: 'string', required: true, desc: 'the post id to schedule' },
-      { name: 'scheduled_for', type: 'iso 8601', required: true, desc: 'when to publish (e.g. "2026-04-01T10:00:00Z")' },
-    ],
-  },
-]
+import { Link } from '@/i18n/routing'
+import { DocsPage } from '@/components/docs/docs-page'
+import { useTranslations } from 'next-intl'
 
 export default function SchedulingApiPage() {
+  const t = useTranslations('docs.api.scheduling')
+  const tNav = useTranslations('docs.nav')
+  const tSidebar = useTranslations('docs.sidebar')
+  const tCommon = useTranslations('docs.common')
+
+  const tools = [
+    {
+      name: 'get_optimal_posting_times',
+      desc: t('getOptimalPostingTimes.desc'),
+      example: { prompt: t('getOptimalPostingTimes.prompt'), tool: 'antwork.get_optimal_posting_times', result: t('getOptimalPostingTimes.result'), info: t('getOptimalPostingTimes.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('getOptimalPostingTimes.paramWorkspaceId') },
+      ],
+    },
+    {
+      name: 'schedule_post',
+      desc: t('schedulePost.desc'),
+      example: { prompt: t('schedulePost.prompt'), tool: 'antwork.schedule_post', result: t('schedulePost.result'), info: t('schedulePost.info') },
+      params: [
+        { name: 'post_id', type: 'string', required: true, desc: t('schedulePost.paramPostId') },
+        { name: 'scheduled_for', type: 'iso 8601', required: true, desc: t('schedulePost.paramScheduledFor') },
+      ],
+    },
+  ]
+
   return (
     <DocsPage toc={tools.map((t) => ({ id: t.name, label: t.name }))}>
       <div className="space-y-10">
         <div className="hidden md:flex items-center gap-1.5 font-jetbrains text-[11px]">
-          <span className="text-[#4B5563]">api reference</span>
+          <span className="text-[#4B5563]">{tSidebar('apiReference')}</span>
           <span className="text-[#4B5563]">/</span>
-          <span className="text-[#9CA3AF]">scheduling</span>
+          <span className="text-[#9CA3AF]">{t('title')}</span>
         </div>
 
         <div className="space-y-4">
-          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">scheduling</h1>
+          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">{t('title')}</h1>
           <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[700px]">
-            view your workspace&apos;s posting schedule and schedule posts for future publication. combine with analytics data to find optimal posting windows.
+            {t('subtitle')}
           </p>
         </div>
 
@@ -55,7 +63,7 @@ export default function SchedulingApiPage() {
             </div>
 
             <div className="space-y-1">
-              <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">parameters</span>
+              <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">{tCommon('parameters')}</span>
               <div className="space-y-0">
                 {tool.params.map((param) => (
                   <div key={param.name} className="py-2 border-b border-[#1a1a1a] last:border-0">
@@ -63,7 +71,7 @@ export default function SchedulingApiPage() {
                       <span className="font-jetbrains text-xs font-medium text-[#FAFAFA]">{param.name}</span>
                       <span className="font-jetbrains text-xs text-[#06B6D4]">{param.type}</span>
                       <span className={`font-jetbrains text-[10px] ${param.required ? 'text-palette-orange' : 'text-[#4B5563]'}`}>
-                        {param.required ? 'required' : 'optional'}
+                        {param.required ? tCommon('required') : tCommon('optional')}
                       </span>
                     </div>
                     <span className="font-ibm-plex text-xs text-[#6B7280] mt-1 block">{param.desc}</span>
@@ -76,8 +84,8 @@ export default function SchedulingApiPage() {
 
         <div className="flex items-center justify-between pt-6 border-t border-[#1a1a1a]">
           <Link href="/docs/api/analytics" className="group">
-            <span className="font-jetbrains text-[11px] text-[#4B5563] block">&lt;&lt; previous</span>
-            <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">analytics</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('previous')}</span>
+            <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">{t('navPrev')}</span>
           </Link>
           <div />
         </div>

@@ -126,10 +126,10 @@ export function AICreditUsageTable({
     const operationName = formatOperationName(record.operation)
 
     return (
-      <div className="flex items-center gap-4 px-5">
+      <div className="flex items-center px-5">
         {/* Date & Time */}
         <div className="flex-shrink-0" style={{ width: '180px' }}>
-          <span className="text-sm text-gray-900 dark:text-palette-cream">
+          <span className="font-jetbrains text-[11px] text-[#9CA3AF]">
             {formatDate(record.createdAt, locale)}
           </span>
         </div>
@@ -142,31 +142,31 @@ export function AICreditUsageTable({
                 <Image
                   src={getImageUrl(record.workspaceLogo) || record.workspaceLogo}
                   alt={record.workspaceName}
-                  width={20}
-                  height={20}
-                  className="rounded object-cover flex-shrink-0"
+                  width={18}
+                  height={18}
+                  className="rounded flex-shrink-0 object-cover"
                   unoptimized
                   onError={() => handleLogoError(record.workspaceLogo!)}
                 />
               ) : (
-                <div className="w-5 h-5 rounded bg-gray-200 dark:bg-gray-700 flex items-center justify-center flex-shrink-0">
-                  <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400">
+                <div className="w-[18px] h-[18px] rounded bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center flex-shrink-0">
+                  <span className="font-jetbrains text-[9px] font-semibold text-[#666666]">
                     {record.workspaceName.charAt(0).toUpperCase()}
                   </span>
                 </div>
               )}
-              <span className="text-sm text-gray-900 dark:text-palette-cream truncate">
+              <span className="font-jetbrains text-[11px] text-[#FAFAFA] truncate">
                 {record.workspaceName}
               </span>
             </div>
           ) : (
-            <span className="text-sm text-gray-400 dark:text-palette-cream/50">—</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563]">—</span>
           )}
         </div>
 
         {/* Operation */}
         <div className="flex-shrink-0" style={{ width: '180px' }}>
-          <span className="text-sm text-gray-900 dark:text-palette-cream">
+          <span className="font-jetbrains text-[11px] text-[#9CA3AF]">
             {operationName}
           </span>
         </div>
@@ -174,11 +174,11 @@ export function AICreditUsageTable({
         {/* Type (Included / Pay as you go) */}
         <div className="flex-shrink-0" style={{ width: '120px' }}>
           {record.isOverage ? (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400">
+            <span className="inline-flex items-center px-2 py-0.5 font-jetbrains text-[9px] font-semibold bg-[#FF6D1F22] text-[#FF6D1F]">
               {tType('payAsYouGo')}
             </span>
           ) : (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+            <span className="inline-flex items-center px-2 py-0.5 font-jetbrains text-[9px] font-semibold bg-[#22C55E22] text-[#22C55E]">
               {tType('included')}
             </span>
           )}
@@ -186,29 +186,29 @@ export function AICreditUsageTable({
 
         {/* Credits */}
         <div className="flex-shrink-0" style={{ width: '100px' }}>
-          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream">
-            {record.creditsUsed} {record.creditsUsed === 1 ? t('credit') : t('credits')}
+          <span className="font-jetbrains text-[11px] font-semibold text-[#FAFAFA]">
+            {record.creditsUsed}
           </span>
         </div>
 
         {/* Tokens */}
         <div className="flex-shrink-0" style={{ width: '100px' }}>
           {record.tokenUsage?.totalTokens != null ? (
-            <span className="text-sm text-gray-600 dark:text-palette-cream/70">
+            <span className="font-jetbrains text-[11px] text-[#6B7280]">
               {record.tokenUsage.totalTokens.toLocaleString()}
             </span>
           ) : (
-            <span className="text-sm text-gray-400 dark:text-palette-cream/50">—</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563]">—</span>
           )}
         </div>
       </div>
     )
   }
 
-  const rowClassName = (record: AICreditUsageRecord, index: number) => {
-    return `group relative py-5 transition-all duration-200 bg-white dark:bg-palette-dark hover:bg-gray-50 dark:hover:bg-palette-dark border-l-4 border-transparent ${
-      index === 0 ? 'rounded-t-lg' : ''
-    } ${index === records.length - 1 ? 'rounded-b-lg' : ''}`
+  const rowClassName = (_record: AICreditUsageRecord, index: number) => {
+    return `group relative py-3 transition-colors bg-[#0F0F0F] hover:bg-[#141414] ${
+      index !== records.length - 1 ? 'border-b border-[#1a1a1a]' : ''
+    }`
   }
 
   // AI Credits summary section
@@ -222,30 +222,28 @@ export function AICreditUsageTable({
     const isWarning = usagePercentage >= 75 && usagePercentage < 90
 
     return (
-      <div className="border-b border-gray-100 dark:border-palette-cream/5">
-        <div className="px-6 py-5 bg-gradient-to-r from-slate-50 via-white to-slate-50 dark:from-palette-dark-lighter dark:via-palette-dark dark:to-palette-dark-lighter">
+      <div className="border-b border-[#1a1a1a]">
+        <div className="px-5 py-4 bg-[#0F0F0F]">
           <div className="flex flex-col lg:flex-row lg:items-center gap-6">
             {/* Credits Display */}
             <div>
-              <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/50 uppercase tracking-wider mb-0.5">
+              <p className="font-jetbrains text-[9px] font-semibold text-[#4B5563] uppercase tracking-[1.2px] mb-0.5">
                 {tCredits('available')}
               </p>
               <div className="flex items-baseline gap-1.5">
                 <span className={cn(
-                  "text-3xl font-bold tracking-tight",
-                  isLow
-                    ? "text-red-600 dark:text-red-400"
-                    : "text-gray-900 dark:text-palette-cream"
+                  "font-jetbrains text-[28px] font-bold tracking-tight",
+                  isLow ? "text-red-400" : "text-[#FAFAFA]"
                 )}>
                   {available.toLocaleString()}
                 </span>
-                <span className="text-sm font-medium text-gray-400 dark:text-palette-cream/40">
+                <span className="font-jetbrains text-[13px] font-medium text-[#4B5563]">
                   / {aiCredits.limit.toLocaleString()}
                 </span>
               </div>
               {billingCycleResetDate && (
-                <p className="text-xs text-gray-400 dark:text-palette-cream/40 mt-1 flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
+                <p className="font-jetbrains text-[9px] text-[#4B5563] mt-1 flex items-center gap-1">
+                  <Clock className="w-2.5 h-2.5" />
                   {tCredits('resetsOn', {
                     date: new Date(billingCycleResetDate).toLocaleDateString(undefined, {
                       month: 'short',
@@ -258,44 +256,42 @@ export function AICreditUsageTable({
 
             {/* Progress Section */}
             <div className="flex-1 min-w-0 lg:max-w-xl">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-gray-500 dark:text-palette-cream/50">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="font-jetbrains text-[9px] font-medium text-[#4B5563]">
                   {tCredits('used', { count: aiCredits.current.toLocaleString() })}
                 </span>
                 <span className={cn(
-                  "text-xs font-semibold px-2 py-0.5 rounded-full",
+                  "font-jetbrains text-[9px] font-semibold px-2 py-0.5 rounded-full",
                   isLow
-                    ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                    ? "bg-red-900/30 text-red-400"
                     : isWarning
-                      ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                      : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                      ? "bg-amber-900/30 text-amber-400"
+                      : "bg-[#22C55E22] text-[#22C55E]"
                 )}>
-                  {Math.round(usagePercentage)}% {tCredits('used', { count: '' }).split(':')[0].trim()}
+                  {Math.round(usagePercentage)}%
                 </span>
               </div>
-              <div className="relative">
-                <div className="h-3 bg-gray-100 dark:bg-palette-dark rounded-full overflow-hidden">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-all duration-700 ease-out",
-                      isLow
-                        ? "bg-gradient-to-r from-red-400 to-red-500"
-                        : isWarning
-                          ? "bg-gradient-to-r from-amber-400 to-orange-500"
-                          : "bg-gradient-to-r from-emerald-400 to-teal-500"
-                    )}
-                    style={{ width: `${usagePercentage}%` }}
-                  />
-                </div>
+              <div className="h-1.5 bg-[#1a1a1a] rounded-full overflow-hidden">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-all duration-700 ease-out",
+                    isLow
+                      ? "bg-gradient-to-r from-red-400 to-red-500"
+                      : isWarning
+                        ? "bg-gradient-to-r from-amber-400 to-orange-500"
+                        : "bg-gradient-to-r from-emerald-400 to-teal-500"
+                  )}
+                  style={{ width: `${usagePercentage}%` }}
+                />
               </div>
               {hasOverage && (
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/20 px-2 py-1 rounded-md">
-                    <AlertCircle className="w-3 h-3" />
+                <div className="mt-1.5 flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 font-jetbrains text-[9px] font-semibold text-orange-400 bg-orange-900/20 px-2 py-0.5 rounded">
+                    <AlertCircle className="w-2.5 h-2.5" />
                     {tCredits('overage', { count: aiCredits.overage!.toLocaleString() })}
                   </span>
                   {typeof aiCredits.estimatedCharge === 'number' && aiCredits.estimatedCharge > 0 && (
-                    <span className="text-xs text-gray-500 dark:text-palette-cream/50">
+                    <span className="font-jetbrains text-[9px] text-[#4B5563]">
                       {tCredits('estimatedCharge', { amount: aiCredits.estimatedCharge.toFixed(2) })}
                     </span>
                   )}
@@ -305,20 +301,20 @@ export function AICreditUsageTable({
 
             {/* Pay as you go toggle */}
             {onPayAsYouGoChange && (
-              <div className="flex items-center gap-4 lg:pl-6 lg:border-l border-gray-200 dark:border-palette-cream/10">
+              <div className="flex items-center gap-3 lg:pl-6 lg:border-l border-[#1a1a1a]">
                 <div className="flex items-center gap-3">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-semibold text-gray-700 dark:text-palette-cream">
+                      <span className="font-jetbrains text-[11px] font-semibold text-[#FAFAFA]">
                         {tPayAsYouGo('title')}
                       </span>
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/40 cursor-help" />
+                            <Info className="h-3 w-3 text-[#4B5563] cursor-help" />
                           </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10 shadow-xl">
-                            <p className="text-sm text-gray-600 dark:text-palette-cream/80">
+                          <TooltipContent side="top" className="max-w-xs bg-[#0F0F0F] border border-[#2a2a2a] shadow-xl">
+                            <p className="font-jetbrains text-xs text-[#9CA3AF]">
                               {isTrialing ? tPayAsYouGo('trialTooltip') : tPayAsYouGo('tooltip')}
                             </p>
                           </TooltipContent>
@@ -328,7 +324,7 @@ export function AICreditUsageTable({
                   </div>
                   <div className="flex items-center gap-2">
                     {isTogglingPayAsYouGo && (
-                      <Loader2 className="h-4 w-4 animate-spin text-palette-orange" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-palette-orange" />
                     )}
                     <Switch
                       checked={payAsYouGoEnabled}
@@ -345,13 +341,11 @@ export function AICreditUsageTable({
 
         {/* Warning Messages */}
         {aiCredits.current >= aiCredits.limit && (
-          <div className="px-6 py-3 bg-gradient-to-r from-red-50 via-red-50/80 to-red-50 dark:from-red-950/30 dark:via-red-900/20 dark:to-red-950/30 border-t border-red-100 dark:border-red-900/30">
+          <div className="px-5 py-2.5 bg-red-950/30 border-t border-red-900/30">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center flex-shrink-0">
-                  <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
-                </div>
-                <p className="text-sm text-red-700 dark:text-red-300">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-3.5 h-3.5 text-red-400 flex-shrink-0" />
+                <p className="font-jetbrains text-xs text-red-300">
                   {isTrialing ? (
                     tCredits('allUsedTrial')
                   ) : hasOverage ? (
@@ -367,13 +361,13 @@ export function AICreditUsageTable({
                 <Button
                   onClick={onEndTrialEarly}
                   disabled={isEndingTrial}
-                  className="bg-gray-900 hover:bg-gray-800 dark:bg-orange-500  text-white flex-shrink-0"
+                  className="bg-orange-500 hover:bg-orange-600 text-white flex-shrink-0 font-jetbrains text-xs"
                   size="sm"
                 >
                   {isEndingTrial ? (
-                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
                   ) : (
-                    <Zap className="w-4 h-4 mr-1.5" />
+                    <Zap className="w-3.5 h-3.5 mr-1.5" />
                   )}
                   {tCredits('activateSubscription')}
                 </Button>
@@ -382,13 +376,11 @@ export function AICreditUsageTable({
           </div>
         )}
         {aiCredits.current >= aiCredits.limit * 0.9 && aiCredits.current < aiCredits.limit && (
-          <div className="px-6 py-3 bg-gradient-to-r from-amber-50 via-amber-50/80 to-amber-50 dark:from-amber-950/30 dark:via-amber-900/20 dark:to-amber-950/30 border-t border-amber-100 dark:border-amber-900/30">
+          <div className="px-5 py-2.5 bg-amber-950/30 border-t border-amber-900/30">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0">
-                  <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                </div>
-                <p className="text-sm text-amber-700 dark:text-amber-300">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+                <p className="font-jetbrains text-xs text-amber-300">
                   {tCredits('runningLow')}
                 </p>
               </div>
@@ -396,13 +388,13 @@ export function AICreditUsageTable({
                 <Button
                   onClick={onEndTrialEarly}
                   disabled={isEndingTrial}
-                  className="bg-gray-900 hover:bg-gray-800 dark:bg-orange-500  text-white flex-shrink-0"
+                  className="bg-orange-500 hover:bg-orange-600 text-white flex-shrink-0 font-jetbrains text-xs"
                   size="sm"
                 >
                   {isEndingTrial ? (
-                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
                   ) : (
-                    <Zap className="w-4 h-4 mr-1.5" />
+                    <Zap className="w-3.5 h-3.5 mr-1.5" />
                   )}
                   {tCredits('activateSubscription')}
                 </Button>
@@ -416,20 +408,51 @@ export function AICreditUsageTable({
 
   // Custom headers with filter dropdowns
   const renderHeaders = () => {
+    const dropdownClasses = "bg-[#0F0F0F] border-[#2a2a2a] min-w-[200px] shadow-lg"
+    const dropdownItemClasses = "cursor-pointer flex items-center justify-between px-3 py-2 hover:bg-[#1a1a1a] transition-colors text-[#FAFAFA] font-jetbrains text-xs"
+
     return (
-      <div className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
+      <div className="bg-[#0F0F0F]">
+        {/* Title row */}
+        {(title || billingCycleResetDate) && (
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]">
+            <div>
+              {title && (
+                <h3 className="font-jetbrains text-sm font-bold text-[#FAFAFA]">
+                  {'// '}{title.toLowerCase()}
+                </h3>
+              )}
+              {description && (
+                <p className="font-jetbrains text-[10px] text-[#4B5563] mt-0.5">{description.toLowerCase()}</p>
+              )}
+            </div>
+            {billingCycleResetDate && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 border border-[#2a2a2a] bg-[#0A0A0A]">
+                <Clock className="w-3 h-3 text-[#4B5563]" />
+                <span className="font-jetbrains text-[10px] text-[#4B5563]">
+                  {tCredits('resetsOn', {
+                    date: new Date(billingCycleResetDate).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric'
+                    })
+                  })}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
         {renderCreditsSummary()}
-        <div className="px-5 py-3 flex items-center gap-4">
+        <div className="px-5 py-2.5 flex items-center border-b border-[#1a1a1a] bg-[#0A0A0A]">
           {/* Date & Time */}
           <div className="flex-shrink-0" style={{ width: '180px' }}>
-            <span className="font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">
+            <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] uppercase tracking-[1px]">
               {t('headers.dateTime')}
             </span>
           </div>
 
           {/* Workspace */}
-          <div className="flex-shrink-0 flex items-center gap-2" style={{ width: '160px' }}>
-            <span className="font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">
+          <div className="flex-shrink-0 flex items-center gap-1.5" style={{ width: '160px' }}>
+            <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] uppercase tracking-[1px]">
               {t('headers.workspace')}
             </span>
             {onWorkspaceFilterChange && availableWorkspaces.length > 0 && (
@@ -438,33 +461,18 @@ export function AICreditUsageTable({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
+                    className="h-5 w-5 p-0 hover:bg-[#1a1a1a]"
                   >
-                    <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", workspaceFilter.length > 0 && "text-palette-orange")} />
+                    <Filter className={cn("h-2.5 w-2.5 text-[#4B5563]", workspaceFilter.length > 0 && "text-palette-orange")} />
                   </Button>
                 </DropdownMenuTrigger>
-                  <DropdownMenuContent 
-                    align="end" 
-                    className={cn(
-                      "bg-white dark:bg-palette-dark border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
-                      "shadow-lg shadow-palette-navy/5"
-                    )}
-                  >
+                  <DropdownMenuContent align="end" className={dropdownClasses}>
                     <DropdownMenuItem
-                      onClick={(e) => {
-                        e.preventDefault()
-                        onWorkspaceFilterChange([])
-                      }}
-                      className={cn(
-                        "cursor-pointer flex items-center justify-between px-3 py-2",
-                        "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
-                        workspaceFilter.length === 0 && "bg-palette-orange/10"
-                      )}
+                      onClick={(e) => { e.preventDefault(); onWorkspaceFilterChange([]) }}
+                      className={cn(dropdownItemClasses, workspaceFilter.length === 0 && "bg-palette-orange/10")}
                     >
-                      <span className="text-sm font-medium">{t('filters.allWorkspaces')}</span>
-                      {workspaceFilter.length === 0 && (
-                        <Check className="h-4 w-4 text-palette-orange" />
-                      )}
+                      <span>{t('filters.allWorkspaces')}</span>
+                      {workspaceFilter.length === 0 && <Check className="h-3 w-3 text-palette-orange" />}
                     </DropdownMenuItem>
                     {availableWorkspaces.map((workspace) => {
                       const isSelected = workspaceFilter.includes(workspace)
@@ -473,22 +481,12 @@ export function AICreditUsageTable({
                           key={workspace}
                           onClick={(e) => {
                             e.preventDefault()
-                            if (isSelected) {
-                              onWorkspaceFilterChange(workspaceFilter.filter(w => w !== workspace))
-                            } else {
-                              onWorkspaceFilterChange([...workspaceFilter, workspace])
-                            }
+                            onWorkspaceFilterChange(isSelected ? workspaceFilter.filter(w => w !== workspace) : [...workspaceFilter, workspace])
                           }}
-                          className={cn(
-                            "cursor-pointer flex items-center justify-between px-3 py-2",
-                            "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
-                            isSelected && "bg-palette-orange/10"
-                          )}
+                          className={cn(dropdownItemClasses, isSelected && "bg-palette-orange/10")}
                         >
-                          <span className="text-sm font-medium truncate">{workspace}</span>
-                          {isSelected && (
-                            <Check className="h-4 w-4 text-palette-orange" />
-                          )}
+                          <span className="truncate">{workspace}</span>
+                          {isSelected && <Check className="h-3 w-3 text-palette-orange" />}
                         </DropdownMenuItem>
                       )
                     })}
@@ -498,8 +496,8 @@ export function AICreditUsageTable({
           </div>
 
           {/* Operation */}
-          <div className="flex-shrink-0 flex items-center gap-2" style={{ width: '180px' }}>
-            <span className="font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">
+          <div className="flex-shrink-0 flex items-center gap-1.5" style={{ width: '180px' }}>
+            <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] uppercase tracking-[1px]">
               {t('headers.operation')}
             </span>
             {onOperationFilterChange && availableOperations.length > 0 && (
@@ -508,58 +506,32 @@ export function AICreditUsageTable({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
+                    className="h-5 w-5 p-0 hover:bg-[#1a1a1a]"
                   >
-                    <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", operationFilter.length > 0 && "text-palette-orange")} />
+                    <Filter className={cn("h-2.5 w-2.5 text-[#4B5563]", operationFilter.length > 0 && "text-palette-orange")} />
                   </Button>
                 </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className={cn(
-                      "bg-white dark:bg-palette-dark border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
-                      "shadow-lg shadow-palette-navy/5"
-                    )}
-                  >
+                  <DropdownMenuContent align="end" className={dropdownClasses}>
                     <DropdownMenuItem
-                      onClick={(e) => {
-                        e.preventDefault()
-                        onOperationFilterChange([])
-                      }}
-                      className={cn(
-                        "cursor-pointer flex items-center justify-between px-3 py-2",
-                        "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
-                        operationFilter.length === 0 && "bg-palette-orange/10"
-                      )}
+                      onClick={(e) => { e.preventDefault(); onOperationFilterChange([]) }}
+                      className={cn(dropdownItemClasses, operationFilter.length === 0 && "bg-palette-orange/10")}
                     >
-                      <span className="text-sm font-medium">{t('filters.allOperations')}</span>
-                      {operationFilter.length === 0 && (
-                        <Check className="h-4 w-4 text-palette-orange" />
-                      )}
+                      <span>{t('filters.allOperations')}</span>
+                      {operationFilter.length === 0 && <Check className="h-3 w-3 text-palette-orange" />}
                     </DropdownMenuItem>
                     {availableOperations.map((operation) => {
                       const isSelected = operationFilter.includes(operation)
-                      const operationName = formatOperationName(operation)
                       return (
                         <DropdownMenuItem
                           key={operation}
                           onClick={(e) => {
                             e.preventDefault()
-                            if (isSelected) {
-                              onOperationFilterChange(operationFilter.filter(o => o !== operation))
-                            } else {
-                              onOperationFilterChange([...operationFilter, operation])
-                            }
+                            onOperationFilterChange(isSelected ? operationFilter.filter(o => o !== operation) : [...operationFilter, operation])
                           }}
-                          className={cn(
-                            "cursor-pointer flex items-center justify-between px-3 py-2",
-                            "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
-                            isSelected && "bg-palette-orange/10"
-                          )}
+                          className={cn(dropdownItemClasses, isSelected && "bg-palette-orange/10")}
                         >
-                          <span className="text-sm font-medium truncate">{operationName}</span>
-                          {isSelected && (
-                            <Check className="h-4 w-4 text-palette-orange" />
-                          )}
+                          <span className="truncate">{formatOperationName(operation)}</span>
+                          {isSelected && <Check className="h-3 w-3 text-palette-orange" />}
                         </DropdownMenuItem>
                       )
                     })}
@@ -570,21 +542,21 @@ export function AICreditUsageTable({
 
           {/* Type */}
           <div className="flex-shrink-0" style={{ width: '120px' }}>
-            <span className="font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">
+            <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] uppercase tracking-[1px]">
               {tType('header')}
             </span>
           </div>
 
           {/* Credits */}
           <div className="flex-shrink-0" style={{ width: '100px' }}>
-            <span className="font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">
+            <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] uppercase tracking-[1px]">
               {t('headers.credits')}
             </span>
           </div>
 
           {/* Tokens */}
           <div className="flex-shrink-0" style={{ width: '100px' }}>
-            <span className="font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">
+            <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] uppercase tracking-[1px]">
               {t('headers.tokens')}
             </span>
           </div>
@@ -597,11 +569,10 @@ export function AICreditUsageTable({
     <ReusableTable<AICreditUsageRecord>
       data={records}
       columns={[]}
-      title={title}
-      description={description}
       isLoading={isLoading}
       renderRow={renderRow}
       rowClassName={rowClassName}
+      cardClassName="border-[#1a1a1a] bg-[#0F0F0F] shadow-none"
       emptyState={{
         icon: <Sparkles className="w-12 h-12 mx-auto mb-4 opacity-50" />,
         message: t('noRecords') || 'No AI credit usage recorded yet',

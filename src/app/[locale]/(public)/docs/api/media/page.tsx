@@ -1,42 +1,50 @@
-import Link from 'next/link'
-import { DocsPage } from '@/components/docs/docs-page'
+'use client'
 
-const tools = [
-  {
-    name: 'list_media',
-    desc: 'list media files in the workspace media library. returns uploaded images and videos with urls that can be attached to posts.',
-    example: { prompt: 'show me my uploaded images', tool: 'antwork.list_media', result: '8 media files found', info: '6 images, 2 videos' },
-    params: [
-      { name: 'workspace_id', type: 'string', required: false, desc: 'workspace id or name. optional if user has only one workspace' },
-      { name: 'media_type', type: 'string', required: false, desc: 'filter by type: "image", "video", "pdf", or null for all' },
-      { name: 'limit', type: 'number', required: false, desc: 'max items to return (default: 30, max: 50)' },
-    ],
-  },
-  {
-    name: 'attach_media',
-    desc: 'attach media (images or videos) to an existing post. replaces any existing media on the post. required for visual platforms like instagram, tiktok, and pinterest.',
-    example: { prompt: 'attach our latest product image to that post', tool: 'antwork.attach_media', result: 'media attached', info: '1 image added to post' },
-    params: [
-      { name: 'post_id', type: 'string', required: true, desc: 'the post id to attach media to' },
-      { name: 'media_urls', type: 'string[]', required: true, desc: 'list of media urls (from list_media or firebase storage)' },
-    ],
-  },
-]
+import { Link } from '@/i18n/routing'
+import { DocsPage } from '@/components/docs/docs-page'
+import { useTranslations } from 'next-intl'
 
 export default function MediaApiPage() {
+  const t = useTranslations('docs.api.media')
+  const tNav = useTranslations('docs.nav')
+  const tSidebar = useTranslations('docs.sidebar')
+  const tCommon = useTranslations('docs.common')
+
+  const tools = [
+    {
+      name: 'list_media',
+      desc: t('listMedia.desc'),
+      example: { prompt: t('listMedia.prompt'), tool: 'antwork.list_media', result: t('listMedia.result'), info: t('listMedia.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('listMedia.paramWorkspaceId') },
+        { name: 'media_type', type: 'string', required: false, desc: t('listMedia.paramMediaType') },
+        { name: 'limit', type: 'number', required: false, desc: t('listMedia.paramLimit') },
+      ],
+    },
+    {
+      name: 'attach_media',
+      desc: t('attachMedia.desc'),
+      example: { prompt: t('attachMedia.prompt'), tool: 'antwork.attach_media', result: t('attachMedia.result'), info: t('attachMedia.info') },
+      params: [
+        { name: 'post_id', type: 'string', required: true, desc: t('attachMedia.paramPostId') },
+        { name: 'media_urls', type: 'string[]', required: true, desc: t('attachMedia.paramMediaUrls') },
+      ],
+    },
+  ]
+
   return (
     <DocsPage toc={tools.map((t) => ({ id: t.name, label: t.name }))}>
       <div className="space-y-10">
         <div className="hidden md:flex items-center gap-1.5 font-jetbrains text-[11px]">
-          <span className="text-[#4B5563]">api reference</span>
+          <span className="text-[#4B5563]">{tSidebar('apiReference')}</span>
           <span className="text-[#4B5563]">/</span>
-          <span className="text-[#9CA3AF]">media</span>
+          <span className="text-[#9CA3AF]">{t('title')}</span>
         </div>
 
         <div className="space-y-4">
-          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">media</h1>
+          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">{t('title')}</h1>
           <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[700px]">
-            browse the workspace media library and attach images or videos to posts. visual platforms like instagram, tiktok, and pinterest require at least one media file.
+            {t('subtitle')}
           </p>
         </div>
 
@@ -57,7 +65,7 @@ export default function MediaApiPage() {
             </div>
 
             <div className="space-y-1">
-              <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">parameters</span>
+              <span className="font-jetbrains text-[11px] font-semibold text-[#4B5563] tracking-wider uppercase">{tCommon('parameters')}</span>
               <div className="space-y-0">
                 {tool.params.map((param) => (
                   <div key={param.name} className="py-2 border-b border-[#1a1a1a] last:border-0">
@@ -65,7 +73,7 @@ export default function MediaApiPage() {
                       <span className="font-jetbrains text-xs font-medium text-[#FAFAFA]">{param.name}</span>
                       <span className="font-jetbrains text-xs text-[#06B6D4]">{param.type}</span>
                       <span className={`font-jetbrains text-[10px] ${param.required ? 'text-palette-orange' : 'text-[#4B5563]'}`}>
-                        {param.required ? 'required' : 'optional'}
+                        {param.required ? tCommon('required') : tCommon('optional')}
                       </span>
                     </div>
                     <span className="font-ibm-plex text-xs text-[#6B7280] mt-1 block">{param.desc}</span>
@@ -78,12 +86,12 @@ export default function MediaApiPage() {
 
         <div className="flex items-center justify-between pt-6 border-t border-[#1a1a1a]">
           <Link href="/docs/api/social-accounts" className="group">
-            <span className="font-jetbrains text-[11px] text-[#4B5563] block">&lt;&lt; previous</span>
-            <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">social accounts</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('previous')}</span>
+            <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">{t('navPrev')}</span>
           </Link>
           <Link href="/docs/api/brand-dna" className="group text-right">
-            <span className="font-jetbrains text-[11px] text-[#4B5563] block">next &gt;&gt;</span>
-            <span className="font-jetbrains text-sm text-palette-orange group-hover:text-palette-orange/80 transition-colors">brand dna</span>
+            <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('next')}</span>
+            <span className="font-jetbrains text-sm text-palette-orange group-hover:text-palette-orange/80 transition-colors">{t('navNext')}</span>
           </Link>
         </div>
       </div>

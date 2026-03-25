@@ -5,8 +5,6 @@ import { useAuth } from '@/components/auth/auth-context';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  Users,
-  Calendar,
   AlertCircle,
   Crown,
   Check,
@@ -241,8 +239,8 @@ export default function UsagePage() {
 
   const getUsageColor = (percentage: number): string => {
     if (percentage >= 90) return 'bg-red-500';
-    if (percentage >= 75) return 'bg-yellow-500';
-    return 'bg-green-500';
+    if (percentage >= 75) return 'bg-palette-orange';
+    return 'bg-emerald-500';
   };
 
   const getPlanDisplayName = (plan: string): string => {
@@ -303,7 +301,7 @@ export default function UsagePage() {
   // Loading state
   if (!mounted || authLoading || isLoading) {
     return (
-      <div className="flex-1 overflow-auto bg-white dark:bg-palette-dark">
+      <div className="flex-1 overflow-auto bg-[#0A0A0A]">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <Skeleton className="h-8 w-48 mb-2" />
           <Skeleton className="h-5 w-80 mb-8" />
@@ -316,7 +314,7 @@ export default function UsagePage() {
 
   if (!usageData) {
     return (
-      <div className="flex-1 overflow-auto bg-white dark:bg-palette-dark">
+      <div className="flex-1 overflow-auto bg-[#0A0A0A]">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
@@ -334,90 +332,90 @@ export default function UsagePage() {
   const socialPercentage = getUsagePercentage(usage.socialAccounts.current, usage.socialAccounts.limit);
 
   return (
-    <div className="flex-1 overflow-auto bg-white dark:bg-palette-dark">
+    <div className="flex-1 overflow-auto bg-[#0A0A0A]">
       <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8">
         {/* Header */}
         <div className="flex items-start justify-between mb-8">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900 dark:text-palette-cream tracking-tight">
-              {t('title')}
+            <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
+              {'// '}{t('title').toLowerCase()}
             </h1>
-            <p className="text-sm text-gray-500 dark:text-palette-cream/60 mt-1">
-              {t('subtitle')}
+            <p className="font-jetbrains text-xs text-[#6B7280] mt-1">
+              {t('subtitle').toLowerCase()}
             </p>
           </div>
-          <div className="flex items-center gap-2 px-4 py-2 bg-gray-900 dark:bg-palette-dark rounded-md border border-gray-900 dark:border-palette-cream/20">
-            <Crown className="w-4 h-4 text-white dark:text-palette-orange" />
-            <span className="text-sm font-medium text-white dark:text-palette-cream">
-              {getPlanDisplayName(plan)} {t('plan')}
+          <div className="flex items-center gap-2 px-4 py-2 border border-[#2a2a2a]">
+            <Crown className="w-3.5 h-3.5 text-palette-orange" />
+            <span className="font-jetbrains text-xs font-semibold text-[#FAFAFA]">
+              {getPlanDisplayName(plan)} {t('plan').toLowerCase()}
             </span>
-            <span className="text-xs text-gray-400 dark:text-palette-cream/50">
-              {subscriptionStatus === 'active' ? 'Active' : subscriptionStatus}
+            <span className="font-jetbrains text-[10px] font-semibold text-emerald-500">
+              {subscriptionStatus === 'active' ? 'active' : subscriptionStatus}
             </span>
+            {isTrialing && trialEnd && (
+              <span className="font-jetbrains text-[10px] text-[#4B5563]">
+                · {t('trialBanner.daysLeft', { days: Math.ceil((new Date(trialEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) })}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Trial Notice */}
-        {isTrialing && trialEnd && (
-          <Alert className="mb-6 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20">
-            <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            <AlertDescription className="text-sm text-blue-800 dark:text-blue-300">
-              <strong>{t('trialBanner.title', { plan: getPlanDisplayName(plan) })}</strong>{' '}
-              {t('trialBanner.description', { plan: getPlanDisplayName(plan) })} {t('trialBanner.daysLeft', { days: Math.ceil((new Date(trialEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) })}
-            </AlertDescription>
-          </Alert>
-        )}
-
         {/* Plan Limits Bar */}
-        <div className="flex items-center border border-gray-200 dark:border-palette-cream/10 rounded-md divide-x divide-gray-200 dark:divide-palette-cream/10 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           {/* Social Accounts */}
-          <div className="flex items-center gap-3 flex-1 px-5 py-3.5">
-            <Users className="w-4.5 h-4.5 text-gray-400 dark:text-palette-cream/50 flex-shrink-0" />
-            <span className="text-sm text-gray-500 dark:text-palette-cream/60">{t('socialAccounts.title')}</span>
-            <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream">
-              {usage.socialAccounts.current} / {usage.socialAccounts.limit}
-            </span>
-            <div className="w-16 h-1 bg-gray-100 dark:bg-palette-cream/10 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all ${getUsageColor(socialPercentage)}`}
-                style={{ width: `${Math.max(socialPercentage, 2)}%` }}
-              />
+          <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase">{t('socialAccounts.title')}</span>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-3 h-3 text-[#4B5563] cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-xs bg-[#0F0F0F] border border-[#2a2a2a]">
+                    <p className="font-jetbrains text-xs text-[#9CA3AF]">
+                      {t('tooltips.socialAccountsLimit', { limit: usage.socialAccounts.limit })}
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Info className="w-3.5 h-3.5 text-gray-300 dark:text-palette-cream/30 cursor-help flex-shrink-0" />
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10">
-                  <p className="text-sm text-gray-700 dark:text-palette-cream">
-                    {t('tooltips.socialAccountsLimit', { limit: usage.socialAccounts.limit })}
-                  </p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <div className="flex items-end gap-1.5">
+              <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">{usage.socialAccounts.current}</span>
+              <span className="font-jetbrains text-sm text-[#4B5563] mb-0.5">/ {usage.socialAccounts.limit}</span>
+            </div>
+            <div className="w-full h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
+              <div className={`h-full rounded-full transition-all ${getUsageColor(socialPercentage)}`} style={{ width: `${Math.max(socialPercentage, 2)}%` }} />
+            </div>
+          </div>
+
+          {/* AI Credits */}
+          <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-2">
+            <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase block">{t('aiCredits.title')}</span>
+            <div className="flex items-end gap-1.5">
+              <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">{usage.aiCredits.limit - usage.aiCredits.current}</span>
+              <span className="font-jetbrains text-sm text-[#4B5563] mb-0.5">/ {usage.aiCredits.limit}</span>
+            </div>
+            <div className="w-full h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
+              <div className={`h-full rounded-full transition-all ${getUsageColor(getUsagePercentage(usage.aiCredits.current, usage.aiCredits.limit))}`} style={{ width: `${Math.max(getUsagePercentage(usage.aiCredits.current, usage.aiCredits.limit), 2)}%` }} />
+            </div>
           </div>
 
           {/* Scheduled Posts */}
-          <div className="flex items-center gap-3 flex-1 px-5 py-3.5">
-            <Calendar className="w-4.5 h-4.5 text-gray-400 dark:text-palette-cream/50 flex-shrink-0" />
-            <span className="text-sm text-gray-500 dark:text-palette-cream/60">{t('scheduledPosts.title')}</span>
+          <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-2">
+            <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase block">{t('scheduledPosts.title')}</span>
             {usage.scheduledPosts.limit === null ? (
-              <>
-                <span className="text-sm font-semibold text-green-600 dark:text-green-400">
-                  {t('scheduledPosts.unlimited')}
-                </span>
-                <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
-              </>
+              <div className="flex items-end gap-1.5">
+                <span className="font-jetbrains text-2xl font-bold text-emerald-500">{t('scheduledPosts.unlimited')}</span>
+                <Check className="w-4 h-4 text-emerald-500 mb-1" />
+              </div>
             ) : (
               <>
-                <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream">
-                  {usage.scheduledPosts.current} / {usage.scheduledPosts.limit}
-                </span>
-                <div className="w-16 h-1 bg-gray-100 dark:bg-palette-cream/10 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all ${getUsageColor(getUsagePercentage(usage.scheduledPosts.current, usage.scheduledPosts.limit))}`}
-                    style={{ width: `${Math.max(getUsagePercentage(usage.scheduledPosts.current, usage.scheduledPosts.limit), 2)}%` }}
-                  />
+                <div className="flex items-end gap-1.5">
+                  <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">{usage.scheduledPosts.current}</span>
+                  <span className="font-jetbrains text-sm text-[#4B5563] mb-0.5">/ {usage.scheduledPosts.limit}</span>
+                </div>
+                <div className="w-full h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
+                  <div className={`h-full rounded-full transition-all ${getUsageColor(getUsagePercentage(usage.scheduledPosts.current, usage.scheduledPosts.limit))}`} style={{ width: `${Math.max(getUsagePercentage(usage.scheduledPosts.current, usage.scheduledPosts.limit), 2)}%` }} />
                 </div>
               </>
             )}
@@ -446,8 +444,8 @@ export default function UsagePage() {
             isEndingTrial={isEndingTrial}
             onEndTrialEarly={handleEndTrialEarly}
             footer={!isLoadingUsageHistory && filteredAiCreditUsage.length > 0 ? (
-              <div className="flex items-center justify-between border-t border-gray-200 dark:border-palette-cream/10 px-6 py-3.5">
-                <span className="text-[13px] text-gray-500 dark:text-palette-cream/60">
+              <div className="flex items-center justify-between border-t border-[#1a1a1a] px-5 py-3 bg-[#0A0A0A]">
+                <span className="font-jetbrains text-[10px] text-[#4B5563]">
                   {t('pagination.showing', {
                     start: startIndex + 1,
                     end: Math.min(endIndex, filteredAiCreditUsage.length),
@@ -456,12 +454,12 @@ export default function UsagePage() {
                   })}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[13px] text-gray-500 dark:text-palette-cream/60">{t('pagination.rowsPerPage')}</span>
+                  <span className="font-jetbrains text-[10px] text-[#4B5563]">{t('pagination.rowsPerPage')}</span>
                   <Select value={rowsPerPage.toString()} onValueChange={(value) => setRowsPerPage(Number(value))}>
-                    <SelectTrigger className="w-16 h-7 text-[13px] border-gray-200 dark:border-palette-cream/20 bg-transparent text-gray-900 dark:text-palette-cream rounded-sm gap-1 px-2.5">
+                    <SelectTrigger className="w-14 h-6 text-[10px] font-jetbrains border-[#2a2a2a] bg-transparent text-[#9CA3AF] rounded-sm gap-1 px-2">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="bg-[#0F0F0F] border-[#2a2a2a]">
                       <SelectItem value="25">25</SelectItem>
                       <SelectItem value="50">50</SelectItem>
                       <SelectItem value="100">100</SelectItem>
@@ -474,28 +472,25 @@ export default function UsagePage() {
                         onClick={() => { if (currentPage > 1) setCurrentPage(currentPage - 1); }}
                         disabled={currentPage === 1}
                         className={cn(
-                          "p-1 rounded-sm transition-colors",
+                          "w-7 h-7 flex items-center justify-center border border-[#2a2a2a] rounded transition-colors",
                           currentPage === 1
-                            ? "text-gray-300 dark:text-palette-cream/20 cursor-not-allowed"
-                            : "text-gray-500 dark:text-palette-cream/60 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter cursor-pointer"
+                            ? "text-[#333] cursor-not-allowed"
+                            : "text-[#9CA3AF] hover:bg-[#1a1a1a] cursor-pointer"
                         )}
                       >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
                       </button>
-                      <span className="text-[13px] text-gray-500 dark:text-palette-cream/60 min-w-[3ch] text-center">
-                        {currentPage}/{totalPages}
-                      </span>
                       <button
                         onClick={() => { if (currentPage < totalPages) setCurrentPage(currentPage + 1); }}
                         disabled={currentPage === totalPages}
                         className={cn(
-                          "p-1 rounded-sm transition-colors",
+                          "w-7 h-7 flex items-center justify-center border border-[#2a2a2a] rounded transition-colors",
                           currentPage === totalPages
-                            ? "text-gray-300 dark:text-palette-cream/20 cursor-not-allowed"
-                            : "text-gray-500 dark:text-palette-cream/60 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter cursor-pointer"
+                            ? "text-[#333] cursor-not-allowed"
+                            : "text-[#9CA3AF] hover:bg-[#1a1a1a] cursor-pointer"
                         )}
                       >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                       </button>
                     </div>
                   )}
