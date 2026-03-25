@@ -6,6 +6,7 @@ import { Link, useRouter } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { LanguageSwitcher } from '@/components/ui/language-switcher';
 
 const navLinks = [
   { href: '/docs' as const, label: '// docs' },
@@ -87,6 +88,9 @@ export function Header({
                 </Link>
               ))}
             </nav>
+
+            {/* Language Switcher */}
+            <LanguageSwitcher />
 
             {/* Separator */}
             <div className="w-px h-4 bg-[#2a2a2a]" />
@@ -176,6 +180,11 @@ export function Header({
                   $ dashboard
                 </Link>
               )}
+            </div>
+
+            {/* Language */}
+            <div className="flex items-center justify-center pt-4">
+              <LanguageSwitcher />
             </div>
 
             {/* Bottom section */}

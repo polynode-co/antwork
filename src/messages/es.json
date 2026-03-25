@@ -1299,7 +1299,7 @@
         "terminalLabel": "claude code",
         "terminalPrompt": "$ claude",
         "terminalCommand": "> crea un post de linkedin sobre nuestro lanzamiento de api",
-        "terminalUsing": "usando ",
+        "terminalUsing": "usando",
         "terminalTool": "antwork.create_post",
         "terminalEllipsis": " ...",
         "terminalDone": "hecho",

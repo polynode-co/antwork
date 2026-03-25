@@ -29,7 +29,7 @@ function TerminalPreview({ t }: { t: ReturnType<typeof useTranslations<'landing.
         <p className="text-[#6B7280]">{t('terminalPrompt')}</p>
         <p className="text-[#FAFAFA]">{t('terminalCommand')}</p>
         <div className="flex">
-          <span className="text-[#6B7280]">&nbsp;&nbsp;{t('terminalUsing')}</span>
+          <span className="text-[#6B7280]">&nbsp;&nbsp;{t('terminalUsing')}&nbsp;</span>
           <span className="text-palette-orange">{t('terminalTool')}</span>
           <span className="text-[#6B7280]">{t('terminalEllipsis')}</span>
         </div>

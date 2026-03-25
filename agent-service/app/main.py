@@ -138,6 +138,8 @@ app.add_middleware(
     allow_origins=[
         os.environ.get("NEXTJS_PUBLIC_URL", "http://localhost:3000"),
         "http://localhost:3000",
+        "https://dev.antwork.io",
+        "https://antwork.io",
     ],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],

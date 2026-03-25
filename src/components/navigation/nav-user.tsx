@@ -36,7 +36,8 @@ import {
 
 export function NavUser() {
   const t = useTranslations('navigation')
-  const { isMobile } = useSidebar()
+  const { isMobile, state } = useSidebar()
+  const isCollapsed = state === "collapsed"
   const { user: authUser, userProfile, logout } = useAuth()
   const { currentWorkspace } = useWorkspace()
   const router = useRouter()
@@ -93,9 +94,9 @@ export function NavUser() {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="data-[state=open]:bg-[#1a1a1a] hover:bg-[#1a1a1a] rounded-none"
+              className={`data-[state=open]:bg-[#1a1a1a] hover:bg-[#1a1a1a] rounded-none ${isCollapsed ? '!w-full !h-12 justify-center' : ''}`}
             >
-              <Avatar className="h-7 w-7 rounded border border-[#2a2a2a]">
+              <Avatar className="h-7 w-7 rounded border border-[#2a2a2a] flex-shrink-0">
                 {userAvatar ? (
                   <AvatarImage
                     src={userAvatar}
@@ -104,13 +105,17 @@ export function NavUser() {
                 ) : null}
                 <AvatarFallback className="rounded bg-[#1a1a1a] text-[#4B5563] font-jetbrains text-[10px] font-semibold">{getInitials(displayName)}</AvatarFallback>
               </Avatar>
-              <div className="grid flex-1 text-left leading-tight">
-                <span className="truncate font-jetbrains text-[11px] font-semibold text-[#FAFAFA]">{displayName}</span>
-                <span className="truncate font-jetbrains text-[10px] text-[#4B5563]">
-                  {userEmail}
-                </span>
-              </div>
-              <MoreVerticalIcon className="ml-auto size-3.5 text-[#4B5563]" />
+              {!isCollapsed && (
+                <>
+                  <div className="grid flex-1 text-left leading-tight">
+                    <span className="truncate font-jetbrains text-[11px] font-semibold text-[#FAFAFA]">{displayName}</span>
+                    <span className="truncate font-jetbrains text-[10px] text-[#4B5563]">
+                      {userEmail}
+                    </span>
+                  </div>
+                  <MoreVerticalIcon className="ml-auto size-3.5 text-[#4B5563]" />
+                </>
+              )}
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
