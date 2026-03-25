@@ -91,7 +91,12 @@ mcp = FastMCP(
         "- Once the user picks a workspace, remember it for the rest of the conversation "
         "and pass it to all subsequent tool calls. Don't ask again unless they say "
         "'switch workspace' or mention a different workspace by name.\n"
-        "- The workspace_id parameter accepts both workspace IDs and names."
+        "- The workspace_id parameter accepts both workspace IDs and names.\n\n"
+        "Post workflow (IMPORTANT):\n"
+        "- create_post only creates a DRAFT. It does NOT publish or schedule.\n"
+        "- To schedule: call create_post first, then call schedule_post with the returned postId.\n"
+        "- To publish now: call create_post first, then call publish_post with the returned postId.\n"
+        "- Always complete both steps when the user asks to schedule or publish a post."
     ),
     stateless_http=True,
     json_response=True,
@@ -352,7 +357,7 @@ async def create_post(
     goal: str | None = None,
     scheduled_for: str | None = None,
 ) -> dict:
-    """Create a draft post in a workspace.
+    """Create a draft post in a workspace. The post is saved as a DRAFT only. To actually schedule or publish it, you MUST call schedule_post or publish_post with the returned postId as a second step.
 
     Args:
         text: The post text content.
@@ -360,7 +365,7 @@ async def create_post(
         platforms: Target platforms, e.g. ["linkedin", "x", "facebook"].
         hashtags: Hashtags without the # prefix.
         goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
-        scheduled_for: ISO 8601 datetime for scheduling (e.g. "2026-04-01T10:00:00Z").
+        scheduled_for: ISO 8601 datetime to pre-fill the scheduled date on the draft. Does NOT actually schedule the post — you must call schedule_post separately.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -471,10 +476,10 @@ async def delete_post_tool(post_id: str) -> dict:
 
 @mcp.tool()
 async def publish_post(post_id: str) -> dict:
-    """Publish a post immediately to all its configured platforms.
+    """Publish a draft post immediately to all its configured platforms. Call this after create_post to publish right away instead of scheduling for later.
 
     Args:
-        post_id: The post ID to publish.
+        post_id: The post ID returned by create_post.
     """
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
@@ -491,11 +496,11 @@ async def publish_post(post_id: str) -> dict:
 
 @mcp.tool()
 async def schedule_post(post_id: str, scheduled_for: str) -> dict:
-    """Schedule a post for publishing at a specific time.
+    """Schedule a draft post for automatic publishing at a specific time. Call this after create_post to actually schedule the post. The post must exist and have platforms assigned.
 
     Args:
-        post_id: The post ID to schedule.
-        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z").
+        post_id: The post ID returned by create_post.
+        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"). Must be in the future.
     """
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:

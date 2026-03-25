@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 
 const toolKeys = [
@@ -19,7 +20,12 @@ export default function McpToolsGrid() {
     <section className="flex flex-col px-6 md:px-[120px] py-20 gap-12 bg-[#0F0F0F] border-t border-[#1a1a1a]">
       <span className="font-jetbrains text-xs text-palette-orange tracking-wider lowercase">{t('label')}</span>
       <h2 className="font-jetbrains text-2xl md:text-4xl font-bold text-[#FAFAFA] lowercase">{t('title')}</h2>
-      <p className="font-ibm-plex text-base text-[#6B7280] leading-relaxed lowercase max-w-[800px]">{t('subtitle')}</p>
+      <p className="font-ibm-plex text-base text-[#6B7280] leading-relaxed lowercase max-w-[800px]">
+        {t('subtitle')}{' '}
+        <Link href="/docs/api/posts" className="text-palette-orange hover:text-palette-orange/80 transition-colors underline underline-offset-2">
+          {t('viewAllTools')}
+        </Link>
+      </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
         {toolKeys.map((tool) => (

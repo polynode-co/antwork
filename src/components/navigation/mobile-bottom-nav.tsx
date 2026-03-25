@@ -6,7 +6,6 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import {
-  MessageSquare,
   Calendar,
   FileText,
   User,
@@ -79,13 +78,6 @@ export function MobileBottomNav() {
   }
 
   const navItems = [
-    {
-      id: 'agent',
-      label: 'Chat',
-      icon: MessageSquare,
-      path: `/workspace/${workspaceId}/chat`,
-      matchPath: '/chat',
-    },
     {
       id: 'calendar',
       label: 'Calendar',

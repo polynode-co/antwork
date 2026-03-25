@@ -1312,6 +1312,7 @@
         "label": "// available_tools",
         "title": "everything you need. one mcp server.",
         "subtitle": "antwork exposes a complete set of tools via the model context protocol. your ai agent can do everything a human can do in the dashboard.",
+        "viewAllTools": "view all available tools >>",
         "createPost": "draft posts with text, hashtags, platform targeting, and scheduling. supports linkedin, x, facebook, instagram, tiktok.",
         "getPerformance": "pull engagement metrics, impressions, clicks, and reach across all platforms. feed the data back into your content strategy.",
         "getBrandDna": "retrieve your brand voice, tone, audience, and content strategy. the ai uses this to write posts that sound like you.",
@@ -1327,6 +1328,9 @@
         "claudeDesktop": "connect via mcp in claude desktop. ask claude to draft, review, and publish posts conversationally.",
         "cursor": "use antwork tools inside cursor. manage your social media without leaving your editor.",
         "windsurf": "integrate antwork into your windsurf workflow. post, schedule, and analyze from your ide.",
+        "geminiCli": "connect antwork to gemini cli. manage your social media from google's ai-powered terminal.",
+        "chatGpt": "add antwork as an app in chatgpt. create and manage posts conversationally from openai's chat.",
+        "openclaw": "connect antwork to openclaw. run an always-on ai agent that manages your social media autonomously.",
         "restApiTitle": "rest api",
         "restApiDesc": "build custom integrations. automate posting from ci/cd pipelines, cron jobs, or your own saas product. any language, any framework."
       },
@@ -7747,17 +7751,19 @@
       },
       "connectYourMcpClient": {
         "heading": "connect your mcp client",
-        "content": "add the antwork mcp server url to your client. no api key needed — authentication is handled automatically via oauth 2.1. your browser will open for you to log in and approve permissions on first use.",
-        "linkText": "for other clients, see the <link>mcp integrations</link> section.",
-        "clientsIntro": "add antwork to your preferred mcp client:",
+        "content": "add antwork to your preferred mcp client. no api key needed — authentication is handled via oauth. your browser will open to log in and approve permissions on first use.",
+        "chatGptLabel": "chatgpt",
+        "chatGptSummary": "settings > developer mode > apps > create app with oauth",
         "claudeCodeLabel": "claude code",
+        "claudeCodeSummary": "claude mcp add antwork --transport http https://api.antwork.io/mcp",
         "claudeDesktopLabel": "claude desktop",
+        "claudeDesktopSummary": "customize > connectors > add custom connector",
         "cursorLabel": "cursor",
+        "cursorSummary": "add antwork url to .cursor/mcp.json, then connect via tools & mcp",
+        "geminiCliLabel": "gemini cli",
+        "geminiCliSummary": "gemini mcp add --transport http antwork https://api.antwork.io/mcp",
         "windsurfLabel": "windsurf",
-        "claudeDesktopPath": "add to your claude_desktop_config.json:",
-        "cursorPath": "add to .cursor/mcp.json:",
-        "windsurfPath": "add to your windsurf mcp config:",
-        "detailedGuides": "for detailed setup guides, see the individual integration pages."
+        "windsurfSummary": "add antwork serverUrl to windsurf mcp config"
       },
       "createYourFirstPost": {
         "heading": "create your first post",
@@ -7795,30 +7801,30 @@
       "claudeCode": {
         "breadcrumb": "mcp integrations",
         "title": "claude code",
-        "subtitle": "add antwork as an mcp server in claude code. create, schedule, and manage social media posts directly from your terminal.",
+        "subtitle": "connect antwork to claude code via mcp. create, schedule, and manage social media posts directly from your terminal.",
         "toc": {
-          "prerequisites": "prerequisites",
-          "installation": "installation",
-          "verify": "verify"
+          "step1": "add mcp server",
+          "step2": "authenticate",
+          "step3": "verify",
+          "usage": "usage",
+          "prerequisites": "prerequisites"
         },
-        "prerequisites": {
-          "heading": "prerequisites",
-          "item1": "an antwork account with at least one connected social account",
-          "item2": "an antwork account (sign up free)",
-          "item3": "claude code installed"
+        "config": {
+          "step1": "run the following command to add antwork as a remote mcp server:",
+          "step2": "launch claude code and run the /mcp command to authenticate with antwork:",
+          "step2result": "your browser will open for the oauth consent screen. log in if needed, then approve the permissions. once approved, claude code stores your tokens and refreshes them automatically.",
+          "step3": "verify it works by asking claude to list your connected accounts:"
         },
-        "installation": {
-          "heading": "installation",
-          "content1": "run the following command to add antwork as a remote mcp server. no api key or header is needed — authentication is handled automatically via oauth.",
-          "content2": "on first use, your browser will open automatically for you to log in and approve permissions. once approved, claude code stores your tokens and refreshes them in the background.",
-          "content3": "this is equivalent to the following entry in your settings file:"
-        },
-        "verify": {
-          "heading": "verify",
-          "content": "verify it works by asking claude to list your connected accounts:"
+        "usage": {
+          "heading": "usage",
+          "content": "once configured, you can use antwork tools in claude code. ask claude to create posts, check analytics, or schedule content directly from your terminal."
         },
         "navPrev": "authentication",
-        "navNext": "claude desktop"
+        "navNext": "claude desktop",
+        "prerequisites": {
+          "item1": "Claude Code CLI installed (npm install -g @anthropic-ai/claude-code)",
+          "item2": "An antwork account with at least one workspace"
+        }
       },
       "claudeDesktop": {
         "breadcrumb": "mcp integrations",
@@ -7829,7 +7835,8 @@
           "step2": "add custom connector",
           "step3": "enter details",
           "step4": "authorize",
-          "usage": "usage"
+          "usage": "usage",
+          "prerequisites": "prerequisites"
         },
         "config": {
           "step1": "Open Claude Desktop. Click Customize (bottom-left) then select Connectors.",
@@ -7847,7 +7854,11 @@
           "example3": "schedule a post for tomorrow at the optimal time"
         },
         "navPrev": "claude code",
-        "navNext": "cursor"
+        "navNext": "cursor",
+        "prerequisites": {
+          "item1": "Claude Desktop app installed",
+          "item2": "An antwork account with at least one workspace"
+        }
       },
       "cursor": {
         "breadcrumb": "mcp integrations",
@@ -7858,7 +7869,8 @@
           "step2": "add server config",
           "step3": "connect",
           "step4": "authorize",
-          "usage": "usage"
+          "usage": "usage",
+          "prerequisites": "prerequisites"
         },
         "config": {
           "step1": "Open Cursor > Settings > Cursor Settings > Tools & MCP. Click New MCP Server.",
@@ -7872,7 +7884,11 @@
           "content": "once configured, you can use antwork tools in cursor ai chat. ask cursor to create posts, check analytics, or schedule content while you code."
         },
         "navPrev": "claude desktop",
-        "navNext": "windsurf"
+        "navNext": "windsurf",
+        "prerequisites": {
+          "item1": "Cursor IDE installed",
+          "item2": "An antwork account with at least one workspace"
+        }
       },
       "windsurf": {
         "breadcrumb": "mcp integrations",
@@ -7880,7 +7896,8 @@
         "subtitle": "integrate antwork into your windsurf workflow. post, schedule, and analyze social media from your ide.",
         "toc": {
           "configuration": "configuration",
-          "usage": "usage"
+          "usage": "usage",
+          "prerequisites": "prerequisites"
         },
         "configuration": {
           "heading": "configuration",
@@ -7891,7 +7908,112 @@
           "content": "after adding the server, windsurf ai assistant (cascade) can use all antwork tools. ask it to create posts, pull analytics, or manage your social accounts."
         },
         "navPrev": "cursor",
-        "navNext": "workspace"
+        "navNext": "openclaw",
+        "prerequisites": {
+          "item1": "Windsurf IDE installed",
+          "item2": "An antwork account with at least one workspace"
+        }
+      },
+      "openclaw": {
+        "breadcrumb": "mcp integrations",
+        "title": "openclaw",
+        "subtitle": "connect antwork to openclaw or myclaw. run an always-on ai agent that manages your social media autonomously.",
+        "toc": {
+          "prerequisites": "prerequisites",
+          "step1": "add antwork server",
+          "step2": "authenticate",
+          "step3": "verify connection",
+          "step4": "alternative: natural language",
+          "usage": "usage"
+        },
+        "prerequisites": {
+          "item1": "OpenClaw installed and running (openclaw gateway start)",
+          "item2": "An antwork account with at least one workspace",
+          "item3": "mcporter CLI — ask your OpenClaw agent to install it, or run manually:"
+        },
+        "config": {
+          "step1": "Use mcporter to register the antwork MCP server. This stores the server config in ~/.mcporter/mcporter.json.",
+          "step2": "Run the OAuth flow to authenticate with your antwork account:",
+          "step2detail": "Your browser will open for you to log in and approve permissions. Tokens are stored and refreshed automatically.",
+          "step3": "Confirm antwork is connected and all tools are available:",
+          "step3detail": "You should see 21 tools listed. If you get a 401 error, re-run mcporter auth antwork.",
+          "step4": "Alternatively, you can skip the terminal commands and ask your OpenClaw agent directly:",
+          "mcporterPrompt": "connect the antwork mcp server at https://api.antwork.io/mcp with oauth"
+        },
+        "usage": {
+          "content": "once connected, openclaw can use all 21 antwork tools. ask it to manage your social media:",
+          "examplePromptsLabel": "example prompts:",
+          "example1": "draft a linkedin post about our new feature and schedule it for tomorrow",
+          "example2": "check which posts performed best this week and suggest improvements",
+          "example3": "create a 5-day content plan for our product launch"
+        },
+        "navPrev": "windsurf",
+        "navNext": "docs home"
+      },
+      "geminiCli": {
+        "breadcrumb": "mcp integrations",
+        "title": "gemini cli",
+        "subtitle": "add antwork as an mcp server in gemini cli. create, schedule, and manage social media posts from google's ai terminal.",
+        "toc": {
+          "step1": "install gemini cli",
+          "step2": "add mcp server",
+          "step3": "authenticate",
+          "usage": "usage",
+          "prerequisites": "prerequisites"
+        },
+        "config": {
+          "step1": "install gemini cli globally via npm if you haven't already:",
+          "step2": "run the following command to add antwork as a remote mcp server:",
+          "step3": "authenticate with antwork by running the /mcp auth command inside gemini cli:",
+          "result": "your browser will open for the oauth consent screen. log in if needed, then approve the permissions. once approved, gemini cli stores your tokens and refreshes them automatically."
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "once configured, you can use antwork tools in gemini cli. ask gemini to create posts, check analytics, or schedule content directly from your terminal."
+        },
+        "navPrev": "windsurf",
+        "navNext": "chatgpt",
+        "prerequisites": {
+          "item1": "Node.js 18+ installed",
+          "item2": "An antwork account with at least one workspace"
+        }
+      },
+      "chatGpt": {
+        "breadcrumb": "mcp integrations",
+        "title": "chatgpt",
+        "subtitle": "connect antwork to chatgpt via mcp. create, schedule, and manage social media posts conversationally from openai's chat interface.",
+        "toc": {
+          "step1": "open settings",
+          "step2": "enable developer mode",
+          "step3": "create app",
+          "step4": "fill in details",
+          "step5": "confirm & create",
+          "step6": "authorize",
+          "usage": "usage",
+          "prerequisites": "prerequisites"
+        },
+        "config": {
+          "step1": "open chatgpt. click your profile icon (bottom-left), then select Settings.",
+          "step2": "in the settings sidebar, find the Developer Mode toggle and enable it. this unlocks the Apps tab where you can add MCP servers.",
+          "step3": "navigate to the Apps tab in the sidebar, then click Create App.",
+          "step4": "fill in the app details as follows:",
+          "step5": "check the confirmation checkbox acknowledging the unreviewed server warning, then click Create.",
+          "step6": "after creation, your browser redirects to the antwork consent screen. log in if you're not already signed in, then approve the permissions. once approved, you're redirected back to chatgpt."
+        },
+        "troubleshooting": {
+          "heading": "troubleshooting",
+          "content": "if chatgpt does not detect the antwork tools after authorization, try hard-refreshing the page (cmd+shift+r / ctrl+shift+r) or start a new chat."
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "once connected, you can ask chatgpt to manage your social media. create posts, check analytics, schedule content, or pull your brand voice — all from the chat interface."
+        },
+        "navPrev": "gemini cli",
+        "navNext": "workspace",
+        "prerequisites": {
+          "item1": "ChatGPT Plus, Team, or Enterprise subscription",
+          "item2": "An antwork account with at least one workspace"
+        }
       }
     },
     "api": {
@@ -7924,7 +8046,7 @@
           "info": "posting schedule: Mon-Fri 9am, 12pm, 5pm",
           "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
         },
-        "navPrev": "windsurf",
+        "navPrev": "chatgpt",
         "navNext": "posts"
       },
       "posts": {

@@ -1,6 +1,7 @@
 'use client'
 
 import { Link } from '@/i18n/routing'
+import Image from 'next/image'
 import { CodeBlock } from '@/components/docs/code-block'
 import { DocsPage } from '@/components/docs/docs-page'
 import { useTranslations } from 'next-intl'
@@ -11,8 +12,10 @@ export default function ClaudeCodePage() {
 
   const toc = [
     { id: 'prerequisites', label: t('toc.prerequisites') },
-    { id: 'installation', label: t('toc.installation') },
-    { id: 'verify', label: t('toc.verify') },
+    { id: 'step-1', label: t('toc.step1') },
+    { id: 'step-2', label: t('toc.step2') },
+    { id: 'step-3', label: t('toc.step3') },
+    { id: 'usage', label: t('toc.usage') },
   ]
 
   return (
@@ -25,49 +28,46 @@ export default function ClaudeCodePage() {
       </div>
 
       <div className="space-y-4">
-        <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">{t('title')}</h1>
+        <div className="flex items-center gap-4">
+          <Image src="/claude-code-bot-icon.png" alt="Claude Code" width={40} height={40} className="rounded" />
+          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">{t('title')}</h1>
+        </div>
         <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[700px]">
           {t('subtitle')}
         </p>
       </div>
 
-      {/* Prerequisites */}
-      <div className="border border-[#2a2a2a] bg-[#0F0F0F] p-5 space-y-3" id="prerequisites">
-        <h3 className="font-jetbrains text-sm font-semibold text-[#FAFAFA] lowercase">{t('prerequisites.heading')}</h3>
-        <ul className="space-y-1.5 font-ibm-plex text-[13px] text-[#6B7280]">
-          <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-palette-orange flex-shrink-0" /> {t('prerequisites.item1')}</li>
-          <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-palette-orange flex-shrink-0" /> {t('prerequisites.item2')}</li>
+      <div className="space-y-3" id="prerequisites">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// prerequisites'}</span>
+        <ul className="space-y-2 font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          <li className="flex items-start gap-2"><span className="text-palette-orange mt-0.5">•</span> <span>{t('prerequisites.item1')}</span></li>
+          <li className="flex items-start gap-2"><span className="text-palette-orange mt-0.5">•</span> <span>{t('prerequisites.item2')}</span></li>
         </ul>
       </div>
 
-      {/* Installation */}
-      <div className="space-y-3" id="installation">
-        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// installation'}</span>
+      <div className="space-y-3" id="step-1">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 1 — add mcp server'}</span>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          {t('installation.content1')}
+          {t('config.step1')}
         </p>
         <CodeBlock title="terminal" code={`claude mcp add antwork --transport http https://api.antwork.io/mcp`} />
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          {t('installation.content2')}
-        </p>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          {t('installation.content3')}
-        </p>
-        <CodeBlock title=".claude/settings.json" code={`{
-  "mcpServers": {
-    "antwork": {
-      "type": "http",
-      "url": "https://api.antwork.io/mcp"
-    }
-  }
-}`} />
       </div>
 
-      {/* Verify */}
-      <div className="space-y-3" id="verify">
-        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// verify'}</span>
+      <div className="space-y-3" id="step-2">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 2 — authenticate'}</span>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          {t('verify.content')}
+          {t('config.step2')}
+        </p>
+        <CodeBlock title="claude code" code={`> /mcp`} />
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          {t('config.step2result')}
+        </p>
+      </div>
+
+      <div className="space-y-3" id="step-3">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 3 — verify'}</span>
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          {t('config.step3')}
         </p>
         <CodeBlock title="claude code" code={`> list my connected social accounts`}>
           <pre className="font-jetbrains text-[13px] leading-relaxed">
@@ -79,6 +79,13 @@ export default function ClaudeCodePage() {
             <span className="text-[#6B7280]">{'  '}</span><span className="text-[#FAFAFA]">3. instagram (@antwork.io)</span>
           </pre>
         </CodeBlock>
+      </div>
+
+      <div className="space-y-3" id="usage">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// usage'}</span>
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          {t('usage.content')}
+        </p>
       </div>
 
       <div className="flex items-center justify-between pt-6 border-t border-[#1a1a1a]">

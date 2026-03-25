@@ -35,89 +35,64 @@ export default function DocsHome() {
         <div className="space-y-5" id="connect-your-mcp-client">
           <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">{t('connectYourMcpClient.heading')}</h2>
           <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
-            {t('connectYourMcpClient.clientsIntro')}
+            {t('connectYourMcpClient.content')}
           </p>
 
-          {/* Claude Code */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
+          <div className="grid grid-cols-1 gap-3">
+            {/* ChatGPT */}
+            <Link href="/docs/mcp/chatgpt" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
               <span className="font-jetbrains text-xs text-palette-orange">›</span>
-              <Link href="/docs/mcp/claude-code" className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] hover:text-palette-orange transition-colors">
-                {t('connectYourMcpClient.claudeCodeLabel')}
-              </Link>
-            </div>
-            <CodeBlock title="terminal" code={`claude mcp add antwork \\
-  --transport http \\
-  --header "X-API-Key: ak_your_key_here" \\
-  https://api.antwork.io/mcp`} />
-          </div>
+              <div className="flex-1">
+                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.chatGptLabel')}</span>
+                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.chatGptSummary')}</p>
+              </div>
+            </Link>
 
-          {/* Claude Desktop */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
+            {/* Claude Code */}
+            <Link href="/docs/mcp/claude-code" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
               <span className="font-jetbrains text-xs text-palette-orange">›</span>
-              <Link href="/docs/mcp/claude-desktop" className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] hover:text-palette-orange transition-colors">
-                {t('connectYourMcpClient.claudeDesktopLabel')}
-              </Link>
-            </div>
-            <p className="font-ibm-plex text-[12px] text-[#4B5563] pl-5">{t('connectYourMcpClient.claudeDesktopPath')}</p>
-            <CodeBlock title="claude_desktop_config.json" code={`{
-  "mcpServers": {
-    "antwork": {
-      "url": "https://api.antwork.io/mcp",
-      "headers": {
-        "X-API-Key": "ak_your_key_here"
-      }
-    }
-  }
-}`} />
-          </div>
+              <div className="flex-1">
+                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.claudeCodeLabel')}</span>
+                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.claudeCodeSummary')}</p>
+              </div>
+            </Link>
 
-          {/* Cursor */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
+            {/* Claude Desktop */}
+            <Link href="/docs/mcp/claude-desktop" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
               <span className="font-jetbrains text-xs text-palette-orange">›</span>
-              <Link href="/docs/mcp/cursor" className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] hover:text-palette-orange transition-colors">
-                {t('connectYourMcpClient.cursorLabel')}
-              </Link>
-            </div>
-            <p className="font-ibm-plex text-[12px] text-[#4B5563] pl-5">{t('connectYourMcpClient.cursorPath')}</p>
-            <CodeBlock title=".cursor/mcp.json" code={`{
-  "mcpServers": {
-    "antwork": {
-      "url": "https://api.antwork.io/mcp",
-      "headers": {
-        "X-API-Key": "ak_your_key_here"
-      }
-    }
-  }
-}`} />
-          </div>
+              <div className="flex-1">
+                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.claudeDesktopLabel')}</span>
+                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.claudeDesktopSummary')}</p>
+              </div>
+            </Link>
 
-          {/* Windsurf */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
+            {/* Cursor */}
+            <Link href="/docs/mcp/cursor" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
               <span className="font-jetbrains text-xs text-palette-orange">›</span>
-              <Link href="/docs/mcp/windsurf" className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] hover:text-palette-orange transition-colors">
-                {t('connectYourMcpClient.windsurfLabel')}
-              </Link>
-            </div>
-            <p className="font-ibm-plex text-[12px] text-[#4B5563] pl-5">{t('connectYourMcpClient.windsurfPath')}</p>
-            <CodeBlock title="windsurf mcp config" code={`{
-  "mcpServers": {
-    "antwork": {
-      "serverUrl": "https://api.antwork.io/mcp",
-      "headers": {
-        "X-API-Key": "ak_your_key_here"
-      }
-    }
-  }
-}`} />
-          </div>
+              <div className="flex-1">
+                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.cursorLabel')}</span>
+                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.cursorSummary')}</p>
+              </div>
+            </Link>
 
-          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
-            {t('connectYourMcpClient.detailedGuides')}
-          </p>
+            {/* Gemini CLI */}
+            <Link href="/docs/mcp/gemini-cli" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
+              <span className="font-jetbrains text-xs text-palette-orange">›</span>
+              <div className="flex-1">
+                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.geminiCliLabel')}</span>
+                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.geminiCliSummary')}</p>
+              </div>
+            </Link>
+
+            {/* Windsurf */}
+            <Link href="/docs/mcp/windsurf" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
+              <span className="font-jetbrains text-xs text-palette-orange">›</span>
+              <div className="flex-1">
+                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.windsurfLabel')}</span>
+                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.windsurfSummary')}</p>
+              </div>
+            </Link>
+          </div>
         </div>
 
         <div className="space-y-3" id="create-your-first-post">

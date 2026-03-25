@@ -513,7 +513,7 @@ function OnboardingPageContent() {
             if (workspaceId) localStorage.removeItem(`antwork_onboarding_visited_${workspaceId}`);
           }
 
-          window.location.href = `/workspace/${workspaceId}/chat?showTour=true`;
+          window.location.href = `/workspace/${workspaceId}/compose?showTour=true`;
         } catch (error) {
           console.error('[Onboarding] Error completing onboarding:', error);
           toast.error('Something went wrong. Please refresh and try again.');
@@ -957,7 +957,7 @@ function OnboardingPageContent() {
       }
 
       // Redirect to workspace
-      window.location.href = `/workspace/${workspaceId}/chat?from=onboarding&showTour=true`;
+      window.location.href = `/workspace/${workspaceId}/compose?from=onboarding&showTour=true`;
     } catch (error) {
       console.error('[Onboarding] Free trial activation error:', error);
       toast.error('Something went wrong. Please try again.');

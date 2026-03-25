@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import {
   Search, HelpCircle, Bell, Plus, FileText, Mail, Building2, ArrowRight,
   ChevronDown, Settings, RotateCcw, BarChart3, Calendar, PenTool, Share2,
-  Image as ImageIcon, MessageSquare, LogOut, TrendingUp, CreditCard, Users,
+  Image as ImageIcon, LogOut, TrendingUp, CreditCard, Users,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -50,7 +50,6 @@ import { Crown } from 'lucide-react'
 
 // Navigation items for the horizontal nav bar
 const NAV_ITEMS = [
-  { key: 'agent', path: 'chat', icon: MessageSquare, matchPath: '/chat', dataTour: 'nav-chat' },
   { key: 'compose', path: 'compose', icon: PenTool, matchPath: '/compose', dataTour: 'nav-compose' },
   { key: 'posts', path: 'posts', icon: FileText, matchPath: '/posts', dataTour: 'nav-posts' },
   { key: 'calendar', path: 'calendar', icon: Calendar, matchPath: '/calendar', dataTour: 'nav-calendar' },
@@ -555,7 +554,7 @@ export function WorkspaceHeader() {
                   <div className="space-y-2 max-h-[400px] overflow-y-auto">
                     {pendingInvitations.length > 0 && (
                       <button
-                        onClick={() => { if (currentWorkspace) router.push(`/workspace/${currentWorkspace.id}/chat`); setNotificationsOpen(false) }}
+                        onClick={() => { if (currentWorkspace) router.push(`/workspace/${currentWorkspace.id}/compose`); setNotificationsOpen(false) }}
                         className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent/10 dark:hover:bg-accent text-left"
                       >
                         <Mail className="h-4 w-4 text-muted-foreground" />

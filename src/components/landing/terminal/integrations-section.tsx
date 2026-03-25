@@ -5,10 +5,13 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 
 const mcpClientMeta = [
-  { name: 'claude code', logo: '/mcp-clients/claude-code-logo.svg', key: 'claudeCode' },
+  { name: 'claude code', logo: '/claude-code-bot-icon.png', key: 'claudeCode' },
   { name: 'claude desktop', logo: '/mcp-clients/claude-logo.svg', key: 'claudeDesktop' },
   { name: 'cursor', logo: '/cursor-logo.png', key: 'cursor' },
-  { name: 'windsurf', logo: '/mcp-clients/windsurf-logo.svg', invert: true, key: 'windsurf' },
+  { name: 'windsurf', logo: '/mcp-clients/windsurf-logo.png', key: 'windsurf' },
+  { name: 'gemini cli', logo: '/mcp-clients/gemini-logo.png', key: 'geminiCli' },
+  { name: 'chatgpt', logo: '/mcp-clients/chatgpt-logo.png', invert: true, key: 'chatGpt' },
+  { name: 'openclaw', logo: '/openclaw-logo.png', key: 'openclaw' },
 ]
 
 export default function IntegrationsSection() {
@@ -20,7 +23,7 @@ export default function IntegrationsSection() {
       <h2 className="font-jetbrains text-2xl md:text-4xl font-bold text-[#FAFAFA] lowercase text-center">{t('title')}</h2>
       <p className="font-ibm-plex text-base text-[#6B7280] text-center max-w-[700px] leading-relaxed lowercase">{t('subtitle')}</p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 w-full max-w-[1200px]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 w-full max-w-[1200px]">
         {mcpClientMeta.map((client) => (
           <div key={client.name} className="flex flex-col items-center gap-5 p-8 border border-[#2a2a2a] bg-[#0F0F0F] text-center">
             <div className="w-16 h-16 flex items-center justify-center">

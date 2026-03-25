@@ -1,6 +1,7 @@
 'use client'
 
 import { Link } from '@/i18n/routing'
+import Image from 'next/image'
 import { CodeBlock } from '@/components/docs/code-block'
 import { DocsPage } from '@/components/docs/docs-page'
 import { useTranslations } from 'next-intl'
@@ -10,6 +11,7 @@ export default function WindsurfPage() {
   const tNav = useTranslations('docs.nav')
 
   const toc = [
+    { id: 'prerequisites', label: t('toc.prerequisites') },
     { id: 'configuration', label: t('toc.configuration') },
     { id: 'usage', label: t('toc.usage') },
   ]
@@ -24,10 +26,21 @@ export default function WindsurfPage() {
       </div>
 
       <div className="space-y-4">
-        <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">{t('title')}</h1>
+        <div className="flex items-center gap-4">
+          <Image src="/mcp-clients/windsurf-logo.png" alt="Windsurf" width={40} height={40} className="rounded" />
+          <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">{t('title')}</h1>
+        </div>
         <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[700px]">
           {t('subtitle')}
         </p>
+      </div>
+
+      <div className="space-y-3" id="prerequisites">
+        <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// prerequisites'}</span>
+        <ul className="space-y-2 font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          <li className="flex items-start gap-2"><span className="text-palette-orange mt-0.5">•</span> <span>{t('prerequisites.item1')}</span></li>
+          <li className="flex items-start gap-2"><span className="text-palette-orange mt-0.5">•</span> <span>{t('prerequisites.item2')}</span></li>
+        </ul>
       </div>
 
       <div className="space-y-3" id="configuration">
@@ -59,7 +72,7 @@ export default function WindsurfPage() {
           <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('previous')}</span>
           <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">{t('navPrev')}</span>
         </Link>
-        <Link href="/docs/api/posts" className="group text-right">
+        <Link href="/docs/mcp/gemini-cli" className="group text-right">
           <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('next')}</span>
           <span className="font-jetbrains text-sm text-palette-orange group-hover:text-palette-orange/80 transition-colors">{t('navNext')}</span>
         </Link>

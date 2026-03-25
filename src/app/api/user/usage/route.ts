@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { PLAN_LIMITS } from '@/lib/plan-limits';
-import { TRIAL_AI_CREDITS } from '@/lib/subscription-limits';
 import { SubscriptionService } from '@/services/subscription-service';
 
 // Force dynamic rendering
@@ -31,8 +30,6 @@ export async function GET(request: NextRequest) {
     const userData = userDoc.data();
     const userPlan = (userData?.plan as 'starter' | 'pro' | 'business') || 'starter'; // User's chosen plan
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
-    const aiCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
-
     // Get billing cycle reset date and trial end date from subscription
     let billingCycleResetDate: Date | null = null;
     let trialEnd: Date | null = null;
