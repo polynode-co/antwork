@@ -37,7 +37,6 @@ export default function ClaudeCodePage() {
         <ul className="space-y-1.5 font-ibm-plex text-[13px] text-[#6B7280]">
           <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-palette-orange flex-shrink-0" /> {t('prerequisites.item1')}</li>
           <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-palette-orange flex-shrink-0" /> {t('prerequisites.item2')}</li>
-          <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-palette-orange flex-shrink-0" /> {t('prerequisites.item3')}</li>
         </ul>
       </div>
 
@@ -45,23 +44,20 @@ export default function ClaudeCodePage() {
       <div className="space-y-3" id="installation">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// installation'}</span>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          {t('installation.content1')}
+          Run the following command to add Antwork as a remote MCP server. No API key or header is needed — authentication is handled automatically via OAuth.
         </p>
-        <CodeBlock title="terminal" code={`claude mcp add antwork \\
-  --transport http \\
-  --header "X-API-Key: ak_your_key_here" \\
-  https://api.antwork.io/mcp`} />
+        <CodeBlock title="terminal" code={`claude mcp add antwork --transport http https://api.antwork.io/mcp`} />
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          {t('installation.content2')}
+          On first use, your browser will open automatically for you to log in and approve permissions. Once approved, Claude Code stores your tokens and refreshes them in the background.
+        </p>
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          This is equivalent to the following entry in your settings file:
         </p>
         <CodeBlock title=".claude/settings.json" code={`{
   "mcpServers": {
     "antwork": {
       "type": "http",
-      "url": "https://api.antwork.io/mcp",
-      "headers": {
-        "X-API-Key": "ak_your_key_here"
-      }
+      "url": "https://api.antwork.io/mcp"
     }
   }
 }`} />

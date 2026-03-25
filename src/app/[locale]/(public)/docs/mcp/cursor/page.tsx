@@ -33,18 +33,18 @@ export default function CursorPage() {
       <div className="space-y-3" id="configuration">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// configuration'}</span>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          {t('configuration.content')}
+          Add the following to your Cursor MCP configuration. No API key or headers are needed — Cursor will handle OAuth authentication automatically via a browser consent flow.
         </p>
         <CodeBlock title=".cursor/mcp.json" code={`{
   "mcpServers": {
     "antwork": {
-      "url": "https://api.antwork.io/mcp",
-      "headers": {
-        "X-API-Key": "ak_your_key_here"
-      }
+      "url": "https://api.antwork.io/mcp"
     }
   }
 }`} />
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          On first use, your browser will open for you to log in and approve permissions. Tokens are stored and refreshed automatically.
+        </p>
       </div>
 
       <div className="space-y-3" id="usage">

@@ -1,7 +1,6 @@
 'use client'
 
 import { Link } from '@/i18n/routing'
-import { CodeBlock } from '@/components/docs/code-block'
 import { DocsPage } from '@/components/docs/docs-page'
 import { useTranslations } from 'next-intl'
 
@@ -33,22 +32,29 @@ export default function ClaudeDesktopPage() {
       <div className="space-y-3" id="configuration">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// configuration'}</span>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          {t('configuration.content')}
+          In Claude Desktop, go to <span className="font-jetbrains text-[#9CA3AF]">Settings &gt; MCP Servers &gt; Add Remote Server</span> and fill in the following:
         </p>
-        <ul className="space-y-1 font-ibm-plex text-[13px] text-[#6B7280]">
-          <li><span className="text-[#9CA3AF]">{t('configuration.macos')}</span> ~/Library/Application Support/Claude/claude_desktop_config.json</li>
-          <li><span className="text-[#9CA3AF]">{t('configuration.windows')}</span> %APPDATA%\Claude\claude_desktop_config.json</li>
-        </ul>
-        <CodeBlock title="claude_desktop_config.json" code={`{
-  "mcpServers": {
-    "antwork": {
-      "url": "https://api.antwork.io/mcp",
-      "headers": {
-        "X-API-Key": "ak_your_key_here"
-      }
-    }
-  }
-}`} />
+        <div className="border border-[#2a2a2a] bg-[#0F0F0F] p-5 space-y-3 font-ibm-plex text-[13px] text-[#6B7280]">
+          <div className="flex items-start gap-3">
+            <span className="font-jetbrains text-[#9CA3AF] w-40 flex-shrink-0">Name</span>
+            <span className="font-jetbrains text-[#FAFAFA]">Antwork</span>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="font-jetbrains text-[#9CA3AF] w-40 flex-shrink-0">Remote MCP server URL</span>
+            <span className="font-jetbrains text-[#FAFAFA]">https://api.antwork.io/mcp</span>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="font-jetbrains text-[#9CA3AF] w-40 flex-shrink-0">OAuth Client ID</span>
+            <span className="text-[#6B7280] italic">leave empty</span>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="font-jetbrains text-[#9CA3AF] w-40 flex-shrink-0">OAuth Client Secret</span>
+            <span className="text-[#6B7280] italic">leave empty</span>
+          </div>
+        </div>
+        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+          Click <span className="font-jetbrains text-[#9CA3AF]">Add</span>. Your browser will open for you to log in and approve permissions. Once approved, the connection is active and tokens are refreshed automatically.
+        </p>
       </div>
 
       <div className="space-y-3" id="usage">

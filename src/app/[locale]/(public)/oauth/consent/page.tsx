@@ -58,7 +58,19 @@ export default function OAuthConsentPage() {
 
     try {
       const idToken = await user.getIdToken()
-      const agentServiceUrl = process.env.NEXT_PUBLIC_AGENT_SERVICE_URL || 'https://api.antwork.io'
+      // Derive agent service URL from current origin:
+      // dev.antwork.io → api-dev.antwork.io
+      // antwork.io → api.antwork.io
+      // localhost:3000 → localhost:8081 (from env var)
+      const origin = window.location.origin
+      let agentServiceUrl: string
+      if (origin.includes('localhost')) {
+        agentServiceUrl = process.env.NEXT_PUBLIC_AGENT_SERVICE_URL || 'http://localhost:8081'
+      } else if (origin.includes('dev.antwork.io')) {
+        agentServiceUrl = 'https://api-dev.antwork.io'
+      } else {
+        agentServiceUrl = 'https://api.antwork.io'
+      }
 
       const response = await fetch(`${agentServiceUrl}/oauth/callback`, {
         method: 'POST',

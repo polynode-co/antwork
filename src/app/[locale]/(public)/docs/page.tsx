@@ -11,7 +11,6 @@ export default function DocsHome() {
 
   const toc = [
     { id: 'create-an-account', label: t('toc.createAnAccount') },
-    { id: 'generate-an-api-key', label: t('toc.generateAnApiKey') },
     { id: 'connect-your-mcp-client', label: t('toc.connectYourMcpClient') },
     { id: 'create-your-first-post', label: t('toc.createYourFirstPost') },
   ]
@@ -33,28 +32,12 @@ export default function DocsHome() {
           </p>
         </div>
 
-        <div className="space-y-3" id="generate-an-api-key">
-          <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">{t('generateAnApiKey.heading')}</h2>
-          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
-            {t('generateAnApiKey.content')}
-          </p>
-          <div className="flex gap-2.5 p-3.5 border border-[#2a2a2a] bg-[#0F0F0F]">
-            <span className="font-jetbrains text-xs font-bold text-[#F59E0B]">[!]</span>
-            <span className="font-ibm-plex text-xs text-[#6B7280] leading-relaxed">
-              {t('generateAnApiKey.callout')}
-            </span>
-          </div>
-        </div>
-
         <div className="space-y-3" id="connect-your-mcp-client">
           <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">{t('connectYourMcpClient.heading')}</h2>
           <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
-            {t('connectYourMcpClient.content')}
+            Add the Antwork MCP server URL to your client. No API key needed — authentication is handled automatically via OAuth 2.1. Your browser will open for you to log in and approve permissions on first use.
           </p>
-          <CodeBlock title="terminal" code={`claude mcp add antwork \\
-  --transport http \\
-  --header "X-API-Key: ak_your_key_here" \\
-  https://api.antwork.io/mcp`} />
+          <CodeBlock title="terminal" code={`claude mcp add antwork --transport http https://api.antwork.io/mcp`} />
           <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
             {t.rich('connectYourMcpClient.linkText', {
               link: (chunks) => <Link href="/docs/mcp/claude-desktop" className="text-palette-orange hover:underline">{chunks}</Link>,

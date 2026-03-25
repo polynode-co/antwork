@@ -10,9 +10,10 @@ export default function AuthenticationPage() {
   const tNav = useTranslations('docs.nav')
 
   const toc = [
-    { id: 'creating-an-api-key', label: t('toc.creatingAnApiKey') },
-    { id: 'using-your-key', label: t('toc.usingYourKey') },
-    { id: 'key-format', label: t('toc.keyFormat') },
+    { id: 'how-it-works', label: 'how it works' },
+    { id: 'scopes', label: 'scopes' },
+    { id: 'token-lifecycle', label: 'token lifecycle' },
+    { id: 'revoking-access', label: 'revoking access' },
   ]
 
   return (
@@ -21,33 +22,51 @@ export default function AuthenticationPage() {
         <div className="space-y-4">
           <h1 className="font-jetbrains text-[32px] font-bold text-[#FAFAFA] lowercase">{t('title')}</h1>
           <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed">
-            {t('subtitle')}
+            Antwork uses OAuth 2.1 with PKCE for authentication. No API keys or client secrets needed — your MCP client handles everything automatically.
           </p>
         </div>
 
-        <div className="space-y-3" id="creating-an-api-key">
-          <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">{t('creatingAnApiKey.heading')}</h2>
+        <div className="space-y-3" id="how-it-works">
+          <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">how it works</h2>
+          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+            When you connect an MCP client to Antwork, authentication happens automatically via a browser-based consent flow:
+          </p>
           <ol className="space-y-2 font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed list-none">
-            <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">1.</span> {t('creatingAnApiKey.step1')}</li>
-            <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">2.</span> {t('creatingAnApiKey.step2')}</li>
-            <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">3.</span> {t('creatingAnApiKey.step3')}</li>
-            <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">4.</span> {t('creatingAnApiKey.step4')}</li>
+            <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">1.</span> Add the Antwork MCP server URL to your client</li>
+            <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">2.</span> On first use, your browser opens automatically</li>
+            <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">3.</span> Log in to your Antwork account and approve the requested permissions</li>
+            <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">4.</span> You are connected — the client stores tokens and refreshes them automatically</li>
           </ol>
-        </div>
-
-        <div className="space-y-3" id="using-your-key">
-          <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">{t('usingYourKey.heading')}</h2>
+          <CodeBlock title="server url" code={`https://api.antwork.io/mcp`} />
           <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
-            {t('usingYourKey.content')}
+            No client ID or client secret is required. Antwork uses dynamic client registration (RFC 7591), so your MCP client registers itself automatically.
           </p>
-          <CodeBlock title="http header" code={`X-API-Key: ak_your_key_here`} />
-          <CodeBlock title="environment variable" code={`export ANTWORK_API_KEY=ak_your_key_here`} />
         </div>
 
-        <div className="space-y-3" id="key-format">
-          <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">{t('keyFormat.heading')}</h2>
+        <div className="space-y-3" id="scopes">
+          <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">scopes</h2>
           <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
-            {t('keyFormat.content')}
+            During the consent flow, you will be asked to approve the following permission scopes:
+          </p>
+          <div className="border border-[#2a2a2a] bg-[#0F0F0F] p-5 space-y-2 font-ibm-plex text-[13px] text-[#6B7280]">
+            <div className="flex items-center gap-3"><span className="font-jetbrains text-palette-orange w-16">read</span> <span>View your posts, brand DNA, social accounts, and analytics</span></div>
+            <div className="flex items-center gap-3"><span className="font-jetbrains text-palette-orange w-16">write</span> <span>Create and edit draft posts</span></div>
+            <div className="flex items-center gap-3"><span className="font-jetbrains text-palette-orange w-16">publish</span> <span>Publish and schedule posts to connected social accounts</span></div>
+            <div className="flex items-center gap-3"><span className="font-jetbrains text-palette-orange w-16">media</span> <span>Upload images and media files</span></div>
+          </div>
+        </div>
+
+        <div className="space-y-3" id="token-lifecycle">
+          <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">token lifecycle</h2>
+          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+            Access tokens are valid for 1 hour. Your MCP client automatically refreshes them using a refresh token — no manual intervention needed. If a refresh token expires or is revoked, the browser consent flow will open again.
+          </p>
+        </div>
+
+        <div className="space-y-3" id="revoking-access">
+          <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">revoking access</h2>
+          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+            You can revoke any connected MCP client from your workspace settings under <span className="font-jetbrains text-[#9CA3AF]">Connected Apps</span>. Revoking access immediately invalidates all tokens for that client.
           </p>
         </div>
 
