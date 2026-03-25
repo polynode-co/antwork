@@ -17,12 +17,13 @@ import { CodeBlock } from '@/components/docs/code-block';
 const planOrder: ('starter' | 'pro' | 'business')[] = ['starter', 'pro', 'business'];
 
 const featureKeys: Record<string, string[]> = {
-  starter: ['socialAccounts', 'aiCredits', 'apiCalls', 'workspace', 'paygo'],
-  pro: ['socialAccounts', 'aiCredits', 'unlimitedApi', 'workspaces', 'teamMembers', 'paygo'],
-  business: ['socialAccounts', 'aiCredits', 'unlimitedApi', 'workspaces', 'teamMembers', 'support', 'paygo'],
+  starter: ['socialAccounts', 'posts', 'brandDna', 'mcpAccess'],
+  pro: ['socialAccounts', 'unlimitedPosts', 'brandDna', 'mcpAccess'],
+  business: ['socialAccounts', 'unlimitedPosts', 'brandDna', 'mcpAccess', 'support'],
 };
 
-const freeFeatureKeys = ['socialAccounts', 'aiCredits', 'apiCalls', 'workspace', 'mcpAccess', 'brandDna'];
+const freeFeatureKeys = ['socialAccounts', 'posts', 'brandDna', 'mcpAccess'];
+
 
 export default function PricingPage() {
   const router = useRouter();

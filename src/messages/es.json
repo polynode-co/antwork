@@ -1202,9 +1202,7 @@
         "includes": "incluye:",
         "features": {
           "socialAccounts": "2 cuentas sociales",
-          "aiCredits": "50 créditos ia / mes",
-          "apiCalls": "25 llamadas api / día",
-          "workspace": "1 espacio de trabajo",
+          "posts": "20 posts / mes",
           "mcpAccess": "todas las herramientas mcp",
           "brandDna": "adn de marca y voz"
         }
@@ -1217,33 +1215,28 @@
       "planFeatures": {
         "starter": {
           "socialAccounts": "5 cuentas sociales",
-          "aiCredits": "300 créditos ia / mes",
-          "apiCalls": "200 llamadas api / día",
-          "workspace": "1 espacio de trabajo",
-          "paygo": "pago por uso: $0.05 / crédito"
+          "posts": "100 posts / mes",
+          "brandDna": "adn de marca y voz",
+          "mcpAccess": "todas las herramientas mcp"
         },
         "pro": {
           "socialAccounts": "15 cuentas sociales",
-          "aiCredits": "1.000 créditos ia / mes",
-          "unlimitedApi": "llamadas api ilimitadas",
-          "workspaces": "3 espacios de trabajo",
-          "teamMembers": "3 miembros / espacio de trabajo",
-          "paygo": "pago por uso: $0.03 / crédito"
+          "unlimitedPosts": "posts ilimitados",
+          "brandDna": "adn de marca y voz",
+          "mcpAccess": "todas las herramientas mcp"
         },
         "business": {
           "socialAccounts": "50 cuentas sociales",
-          "aiCredits": "5.000 créditos ia / mes",
-          "unlimitedApi": "llamadas api ilimitadas",
-          "workspaces": "10 espacios de trabajo",
-          "teamMembers": "10 miembros / espacio de trabajo",
-          "support": "soporte prioritario",
-          "paygo": "pago por uso: $0.02 / crédito"
+          "unlimitedPosts": "posts ilimitados",
+          "brandDna": "adn de marca y voz",
+          "mcpAccess": "todas las herramientas mcp",
+          "support": "soporte prioritario"
         }
       },
       "tierLabels": {
-        "starter": "starter",
-        "pro": "pro",
-        "agency": "agency"
+        "starter": "solo",
+        "pro": "grow",
+        "agency": "scale"
       },
       "cardLabels": {
         "perMonth": "/mes",
@@ -2578,6 +2571,10 @@
       "posts": "posts",
       "limitReached": "Has alcanzado el límite de posts programados. Actualiza para más capacidad.",
       "unlimited": "Posts programados ilimitados en tu plan"
+    },
+    "monthlyPosts": {
+      "title": "Posts Este Mes",
+      "unlimited": "Ilimitados"
     },
     "aiCredits": {
       "title": "Créditos de IA",
@@ -7834,8 +7831,9 @@
         },
         "installation": {
           "heading": "instalación",
-          "content1": "añade antwork como servidor mcp remoto usando el transporte http:",
-          "content2": "alternativamente, añádelo a tu settings.json:"
+          "content1": "ejecuta el siguiente comando para añadir antwork como servidor mcp remoto. no se necesita api key ni cabecera — la autenticación se gestiona automáticamente vía oauth.",
+          "content2": "en el primer uso, tu navegador se abrirá automáticamente para iniciar sesión y aprobar permisos. una vez aprobado, claude code almacena tus tokens y los renueva en segundo plano.",
+          "content3": "esto es equivalente a la siguiente entrada en tu archivo de configuración:"
         },
         "verify": {
           "heading": "verificar",

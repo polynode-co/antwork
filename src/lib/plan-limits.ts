@@ -10,24 +10,24 @@ export type PlanType = 'starter' | 'pro' | 'business';
 export interface PlanLimits {
   socialAccounts: number;
   scheduledPosts: number | null; // null means unlimited
-  aiCredits: number;
+  aiCredits: number; // kept for backward compat, set to 0 (AI engine disabled)
 }
 
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   starter: {
     socialAccounts: 5,
     scheduledPosts: 100,
-    aiCredits: 300,
+    aiCredits: 0,
   },
   pro: {
     socialAccounts: 15,
     scheduledPosts: null, // unlimited
-    aiCredits: 1000,
+    aiCredits: 0,
   },
   business: {
     socialAccounts: 50,
     scheduledPosts: null, // unlimited
-    aiCredits: 5000,
+    aiCredits: 0,
   },
 };
 

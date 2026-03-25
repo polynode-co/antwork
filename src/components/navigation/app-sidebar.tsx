@@ -17,7 +17,7 @@ import {
   PenTool,
   Image as ImageIcon,
   RotateCcw,
-  MessageSquare,
+
   Share2,
 } from "lucide-react"
 
@@ -381,38 +381,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {currentWorkspace && (
           <div>
             <div className="space-y-0.5">
-              {/* Agent */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/chat`)}
-                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
-                        pathname?.includes('/chat')
-                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                      }`}
-                    >
-                      <MessageSquare className="h-4 w-4 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-                    <p>{t('agent')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/chat`)}
-                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
-                    pathname?.includes('/chat')
-                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  <MessageSquare className="h-4 w-4 flex-shrink-0" />
-                  <span className="font-jetbrains text-[11px] font-medium">{t('agent')}</span>
-                </button>
-              )}
+              {/* Agent — disabled (AI engine removed, users connect via MCP clients) */}
 
               {/* Compose View */}
               {isCollapsed ? (

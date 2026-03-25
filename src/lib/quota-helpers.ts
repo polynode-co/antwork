@@ -98,36 +98,86 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
 }
 
 /**
- * Check if user can create a new scheduled post
+ * Check if user can publish a new post (monthly post limit).
+ * Counts posts published in the current billing cycle.
  * @throws Error if limit is reached
  */
-export async function checkScheduledPostLimit(userId: string): Promise<void> {
+export async function checkMonthlyPostLimit(userId: string): Promise<void> {
   const adminDb = getAdminDb();
-  
-  // Get effective plan (starter for trial users, actual plan otherwise)
+
+  // Get effective plan
   const plan = await getEffectivePlan(userId);
 
   const limit = PLAN_LIMITS[plan].scheduledPosts;
 
-  // Unlimited for business and agency plans (only applies to non-trial users)
+  // Unlimited for pro and business plans
   if (limit === null) {
     return;
   }
 
-  // Get current count of scheduled/draft posts
+  // Get billing cycle start from user's subscription
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  let cycleStart: Date;
+
+  if (userData?.currentPeriodStart) {
+    // Use Stripe billing cycle start
+    const ts = userData.currentPeriodStart;
+    cycleStart = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+  } else {
+    // Fallback: use start of current calendar month
+    const now = new Date();
+    cycleStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+
+  // Count posts published since cycle start
   const postsSnapshot = await adminDb
     .collection('posts')
     .where('ownerId', '==', userId)
-    .where('status', 'in', ['scheduled', 'draft'])
+    .where('status', 'in', ['published', 'scheduled'])
+    .where('createdAt', '>=', cycleStart)
     .get();
 
   const currentCount = postsSnapshot.size;
 
   if (currentCount >= limit) {
     throw new Error(
-      `Scheduled post limit reached. Your ${plan} plan allows ${limit} scheduled post${limit === 1 ? '' : 's'}. Please upgrade for more capacity.`
+      `Monthly post limit reached (${currentCount}/${limit}). Upgrade your plan for more posts.`
     );
   }
+}
+
+/**
+ * Get current monthly post usage for a user.
+ * Returns { current, limit } where limit is null for unlimited.
+ */
+export async function getMonthlyPostUsage(userId: string): Promise<{ current: number; limit: number | null }> {
+  const adminDb = getAdminDb();
+
+  const plan = await getEffectivePlan(userId);
+  const limit = PLAN_LIMITS[plan].scheduledPosts;
+
+  // Get billing cycle start
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  let cycleStart: Date;
+
+  if (userData?.currentPeriodStart) {
+    const ts = userData.currentPeriodStart;
+    cycleStart = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+  } else {
+    const now = new Date();
+    cycleStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+
+  const postsSnapshot = await adminDb
+    .collection('posts')
+    .where('ownerId', '==', userId)
+    .where('status', 'in', ['published', 'scheduled'])
+    .where('createdAt', '>=', cycleStart)
+    .get();
+
+  return { current: postsSnapshot.size, limit };
 }
 
 /**

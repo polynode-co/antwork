@@ -44,14 +44,14 @@ export default function ClaudeCodePage() {
       <div className="space-y-3" id="installation">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// installation'}</span>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          Run the following command to add Antwork as a remote MCP server. No API key or header is needed — authentication is handled automatically via OAuth.
+          {t('installation.content1')}
         </p>
         <CodeBlock title="terminal" code={`claude mcp add antwork --transport http https://api.antwork.io/mcp`} />
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          On first use, your browser will open automatically for you to log in and approve permissions. Once approved, Claude Code stores your tokens and refreshes them in the background.
+          {t('installation.content2')}
         </p>
         <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
-          This is equivalent to the following entry in your settings file:
+          {t('installation.content3')}
         </p>
         <CodeBlock title=".claude/settings.json" code={`{
   "mcpServers": {

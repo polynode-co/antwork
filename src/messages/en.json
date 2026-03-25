@@ -1202,9 +1202,7 @@
         "includes": "includes:",
         "features": {
           "socialAccounts": "2 social accounts",
-          "aiCredits": "50 ai credits / month",
-          "apiCalls": "25 api calls / day",
-          "workspace": "1 workspace",
+          "posts": "20 posts / month",
           "mcpAccess": "all mcp tools",
           "brandDna": "brand dna & voice"
         }
@@ -1217,33 +1215,28 @@
       "planFeatures": {
         "starter": {
           "socialAccounts": "5 social accounts",
-          "aiCredits": "300 ai credits / month",
-          "apiCalls": "200 api calls / day",
-          "workspace": "1 workspace",
-          "paygo": "pay-as-you-go: $0.05 / credit"
+          "posts": "100 posts / month",
+          "brandDna": "brand dna & voice",
+          "mcpAccess": "all mcp tools"
         },
         "pro": {
           "socialAccounts": "15 social accounts",
-          "aiCredits": "1,000 ai credits / month",
-          "unlimitedApi": "unlimited api calls",
-          "workspaces": "3 workspaces",
-          "teamMembers": "3 team members / workspace",
-          "paygo": "pay-as-you-go: $0.03 / credit"
+          "unlimitedPosts": "unlimited posts",
+          "brandDna": "brand dna & voice",
+          "mcpAccess": "all mcp tools"
         },
         "business": {
           "socialAccounts": "50 social accounts",
-          "aiCredits": "5,000 ai credits / month",
-          "unlimitedApi": "unlimited api calls",
-          "workspaces": "10 workspaces",
-          "teamMembers": "10 team members / workspace",
-          "support": "priority support",
-          "paygo": "pay-as-you-go: $0.02 / credit"
+          "unlimitedPosts": "unlimited posts",
+          "brandDna": "brand dna & voice",
+          "mcpAccess": "all mcp tools",
+          "support": "priority support"
         }
       },
       "tierLabels": {
-        "starter": "starter",
-        "pro": "pro",
-        "agency": "agency"
+        "starter": "solo",
+        "pro": "grow",
+        "agency": "scale"
       },
       "cardLabels": {
         "perMonth": "/month",
@@ -2578,6 +2571,10 @@
       "posts": "posts",
       "limitReached": "You've reached your scheduled posts limit. Upgrade for more capacity.",
       "unlimited": "Unlimited scheduled posts on your plan"
+    },
+    "monthlyPosts": {
+      "title": "Posts This Month",
+      "unlimited": "Unlimited"
     },
     "aiCredits": {
       "title": "AI Credits",
@@ -7812,8 +7809,9 @@
         },
         "installation": {
           "heading": "installation",
-          "content1": "add antwork as a remote mcp server using the streamable http transport:",
-          "content2": "alternatively, add it to your settings.json:"
+          "content1": "run the following command to add antwork as a remote mcp server. no api key or header is needed — authentication is handled automatically via oauth.",
+          "content2": "on first use, your browser will open automatically for you to log in and approve permissions. once approved, claude code stores your tokens and refreshes them in the background.",
+          "content3": "this is equivalent to the following entry in your settings file:"
         },
         "verify": {
           "heading": "verify",

@@ -227,14 +227,14 @@ export function ComposeSidebar({
   const t = useTranslations('compose.sidebar')
   const searchParams = useSearchParams()
 
-  // Support ?tab=ai|preview|schedule to control active tab (e.g. from guided tour)
+  // Support ?tab=preview|schedule to control active tab (e.g. from guided tour)
   const tabParam = searchParams.get('tab')
-  const initialTab = tabParam === 'ai' || tabParam === 'preview' ? tabParam : 'schedule'
+  const initialTab = tabParam === 'preview' ? tabParam : 'schedule'
   const [activeTab, setActiveTab] = useState(initialTab)
 
   // Update tab when URL param changes (e.g. tour navigation)
   useEffect(() => {
-    if (tabParam === 'ai' || tabParam === 'preview') {
+    if (tabParam === 'preview' || tabParam === 'schedule') {
       setActiveTab(tabParam)
     }
   }, [tabParam])
@@ -443,15 +443,7 @@ export function ComposeSidebar({
       )}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
         <div className="flex-shrink-0 overflow-hidden border-b border-[#1a1a1a] bg-[#0A0A0A]">
-          <TabsList className="grid grid-cols-3 bg-transparent h-auto p-0 rounded-none gap-0">
-            <TabsTrigger
-              value="ai"
-              className="flex items-center justify-center gap-2 rounded-none py-3.5 font-jetbrains text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:!text-palette-orange data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#4B5563] hover:text-[#9CA3AF]"
-              data-tour="compose-ai-tab"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span className="truncate">{t('aiChat')}</span>
-            </TabsTrigger>
+          <TabsList className="grid grid-cols-2 bg-transparent h-auto p-0 rounded-none gap-0">
             <TabsTrigger
               value="schedule"
               data-tour="compose-schedule-tab"
