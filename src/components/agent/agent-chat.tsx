@@ -10,7 +10,7 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
+import { UploadMediaModal } from '@/components/posts/dialogs/upload-media-modal'
 import type { MediaFile } from '@/components/ui/media-upload'
 import { StorageService } from '@/services/storage-service'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -2052,7 +2052,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       )}
       {/* Media selection dialog */}
       {currentWorkspace?.id && (
-        <MediaSelectionDialog
+        <UploadMediaModal
           open={mediaDialogOpen}
           onOpenChange={setMediaDialogOpen}
           onSelectMedia={(files) => {

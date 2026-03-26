@@ -15,7 +15,35 @@ const footerSections = [
       { href: '/features' as const, labelKey: 'links.features' as const },
       { href: '/tools' as const, labelKey: 'links.freeTools' as const },
       { href: '/pricing' as const, labelKey: 'links.pricing' as const },
+      { href: '/docs' as const, labelKey: 'links.docs' as const },
       { href: '/blog' as const, labelKey: 'links.blog' as const },
+    ],
+  },
+  {
+    labelKey: 'sections.integrations' as const,
+    links: [
+      { href: '/docs/mcp/claude-code' as const, label: 'claude code' },
+      { href: '/docs/mcp/claude-desktop' as const, label: 'claude desktop' },
+      { href: '/docs/mcp/cursor' as const, label: 'cursor' },
+      { href: '/docs/mcp/windsurf' as const, label: 'windsurf' },
+      { href: '/docs/mcp/chatgpt' as const, label: 'chatgpt' },
+      { href: '/docs/mcp/vscode' as const, label: 'vs code' },
+      { href: '/docs/mcp/gemini-cli' as const, label: 'gemini cli' },
+      { href: '/docs/mcp/openclaw' as const, label: 'openclaw' },
+      { href: '/docs/mcp/jetbrains' as const, label: 'jetbrains' },
+    ],
+  },
+  {
+    labelKey: 'sections.platforms' as const,
+    links: [
+      { href: '/socials/linkedin' as const, label: 'linkedin' },
+      { href: '/socials/x' as const, label: 'x / twitter' },
+      { href: '/socials/instagram' as const, label: 'instagram' },
+      { href: '/socials/facebook' as const, label: 'facebook' },
+      { href: '/socials/youtube' as const, label: 'youtube' },
+      { href: '/socials/tiktok' as const, label: 'tiktok' },
+      { href: '/socials/threads' as const, label: 'threads' },
+      { href: '/socials/pinterest' as const, label: 'pinterest' },
     ],
   },
   {
@@ -41,11 +69,6 @@ const footerSections = [
     links: [
       { href: '/contact' as const, labelKey: 'links.contact' as const },
       { href: '/login' as const, labelKey: 'links.signIn' as const },
-    ],
-  },
-  {
-    labelKey: 'sections.legal' as const,
-    links: [
       { href: '/privacy' as const, labelKey: 'links.privacyPolicy' as const },
       { href: '/terms' as const, labelKey: 'links.termsOfService' as const },
     ],
@@ -60,7 +83,7 @@ export function Footer({ className }: FooterProps) {
     <footer className={`bg-[#0A0A0A] border-t border-[#1a1a1a] ${className || ''}`}>
       <div className="px-6 md:px-12 lg:px-[120px]">
         {/* Main Footer Content */}
-        <div className="py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8">
+        <div className="py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-8">
           {/* Brand Section */}
           <div className="space-y-4 col-span-2 md:col-span-1">
             <div className="flex items-center gap-2">

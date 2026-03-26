@@ -42,8 +42,8 @@ export default async function LandingPage({
     <div className="bg-[#0A0A0A] min-h-screen">
       <TerminalHero />
       <HowItWorks />
-      <McpToolsGrid />
       <IntegrationsSection />
+      <McpToolsGrid />
       <FinalCta />
 
       <StructuredData data={[

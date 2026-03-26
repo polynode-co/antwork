@@ -25,8 +25,10 @@ export const navSections = [
       { href: '/docs/mcp/claude-desktop', label: 'claude desktop', tKey: 'mcp.claudeDesktop.title' },
       { href: '/docs/mcp/cursor', label: 'cursor', tKey: 'mcp.cursor.title' },
       { href: '/docs/mcp/gemini-cli', label: 'gemini cli', tKey: 'mcp.geminiCli.title' },
-      { href: '/docs/mcp/windsurf', label: 'windsurf', tKey: 'mcp.windsurf.title' },
+      { href: '/docs/mcp/jetbrains', label: 'jetbrains', tKey: 'mcp.jetbrains.title' },
       { href: '/docs/mcp/openclaw', label: 'openclaw', tKey: 'mcp.openclaw.title' },
+      { href: '/docs/mcp/vscode', label: 'vs code', tKey: 'mcp.vscode.title' },
+      { href: '/docs/mcp/windsurf', label: 'windsurf', tKey: 'mcp.windsurf.title' },
     ],
   },
   {

@@ -10,14 +10,14 @@ import {
   Plus,
 } from 'lucide-react'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
-import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
+import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   Select,
   SelectContent,
@@ -427,19 +427,17 @@ export default function PostsPage() {
 
       {/* Post Details Modal */}
       {selectedPostForDetails && (
-        <PostDetailsModal
+        <PostPreviewModal
           post={selectedPostForDetails}
           socialAccounts={socialAccounts}
           open={!!selectedPostForDetails}
           onOpenChange={(open) => !open && setSelectedPostForDetails(null)}
-          onUpdate={async () => {
-            await refreshPosts()
-          }}
+          onUpdate={async () => { await refreshPosts() }}
         />
       )}
 
       {/* Delete Confirmation Dialog */}
-      <DeletePostConfirmationDialog
+      <ConfirmDialog
         open={showDeleteConfirmation}
         onOpenChange={(open) => {
           setShowDeleteConfirmation(open)
@@ -451,7 +449,12 @@ export default function PostsPage() {
           await handleDeleteConfirm()
           setShowDeleteConfirmation(false)
         }}
-        isDeleting={isDeleting}
+        isProcessing={isDeleting}
+        variant="danger"
+        title={t('delete.title')}
+        description={t('delete.message')}
+        confirmLabel={t('delete.confirm')}
+        processingLabel={t('delete.deleting')}
       />
     </div>
   )

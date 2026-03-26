@@ -5,72 +5,93 @@ import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 
-const platforms = [
+const mcpClients = [
+  { name: 'Claude Code', logo: '/claude-code-bot-icon.png', href: '/docs/mcp/claude-code' },
+  { name: 'Claude Desktop', logo: '/mcp-clients/claude-logo.svg', href: '/docs/mcp/claude-desktop' },
+  { name: 'Cursor', logo: '/cursor-logo.png', href: '/docs/mcp/cursor' },
+  { name: 'ChatGPT', logo: '/mcp-clients/chatgpt-logo.png', invert: true, href: '/docs/mcp/chatgpt' },
+  { name: 'VS Code', logo: '/vscode-logo.png', href: '/docs/mcp/vscode' },
+  { name: 'Windsurf', logo: '/mcp-clients/windsurf-logo.png', href: '/docs/mcp/windsurf' },
+  { name: 'Gemini CLI', logo: '/mcp-clients/gemini-logo.png', href: '/docs/mcp/gemini-cli' },
+  { name: 'OpenClaw', logo: '/openclaw-logo.png', href: '/docs/mcp/openclaw' },
+]
+
+const socialPlatforms = [
   { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
   { name: 'X', logo: '/x-logo.svg', invert: true },
   { name: 'Instagram', logo: '/Instagram_logo_2022.svg.webp', unoptimized: true },
   { name: 'Facebook', logo: '/facebook-logo.svg' },
-  { name: 'TikTok', logo: '/tiktok-logo.svg', invert: true },
   { name: 'YouTube', logo: '/youtube-logo.svg' },
-  { name: 'Pinterest', logo: '/pinterest-logo.svg' },
+  { name: 'TikTok', logo: '/tiktok-logo.svg', invert: true },
   { name: 'Threads', logo: '/threads-white-icon.webp', unoptimized: true },
+  { name: 'Pinterest', logo: '/pinterest-logo.svg' },
 ]
 
-function TerminalPreview({ t }: { t: ReturnType<typeof useTranslations<'landing.terminal.hero'>> }) {
-  return (
-    <div className="w-full max-w-[800px] border border-[#2a2a2a] bg-[#0F0F0F]">
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-[#1a1a1a]">
-        <div className="w-2.5 h-2.5 rounded-full bg-[#EF4444]" />
-        <div className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
-        <div className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
-        <span className="ml-2 font-jetbrains text-[11px] text-[#6B7280]">{t('terminalLabel')}</span>
+function LogoCard({ name, logo, invert, unoptimized, href }: { name: string; logo: string; invert?: boolean; unoptimized?: boolean; href?: string }) {
+  const content = (
+    <div className="flex flex-col items-center justify-center gap-2 w-[76px] h-[76px] rounded-[14px] bg-[#111111] border border-[#222222] hover:border-[#444] transition-colors group">
+      <div className="w-7 h-7 flex items-center justify-center">
+        <Image
+          src={logo}
+          alt={name}
+          width={28}
+          height={28}
+          className={`object-contain w-full h-full opacity-70 group-hover:opacity-100 transition-opacity ${invert ? 'brightness-0 invert' : ''}`}
+          unoptimized={unoptimized}
+        />
       </div>
-      <div className="px-5 py-5 space-y-1 overflow-x-auto font-jetbrains text-[13px] leading-relaxed">
-        <p className="text-[#6B7280]">{t('terminalPrompt')}</p>
-        <p className="text-[#FAFAFA]">{t('terminalCommand')}</p>
-        <div className="flex">
-          <span className="text-[#6B7280]">&nbsp;&nbsp;{t('terminalUsing')}&nbsp;</span>
-          <span className="text-palette-orange">{t('terminalTool')}</span>
-          <span className="text-[#6B7280]">{t('terminalEllipsis')}</span>
-        </div>
-        <div className="h-2" />
-        <div className="flex">
-          <span className="text-[#6B7280]">&nbsp;&nbsp;[</span>
-          <span className="text-palette-orange">{t('terminalDone')}</span>
-          <span className="text-[#6B7280]">{t('terminalResult')}</span>
-        </div>
-        <div className="flex">
-          <span className="text-[#6B7280]">&nbsp;&nbsp;[</span>
-          <span className="text-[#06B6D4]">{t('terminalInfo')}</span>
-          <span className="text-[#6B7280]">{t('terminalPlatforms')}</span>
-        </div>
-      </div>
+      <span className="font-jetbrains text-[8px] text-[#777] group-hover:text-[#999] transition-colors leading-none">
+        {name}
+      </span>
     </div>
   )
+
+  if (href) {
+    return <Link href={href}>{content}</Link>
+  }
+  return content
 }
 
-function PlatformStrip({ label }: { label: string }) {
+function BridgeDiagram() {
   return (
-    <div className="flex flex-col items-center gap-4 w-full">
-      <span className="font-jetbrains text-xs text-[#4B5563] lowercase tracking-wider">{label}</span>
-      <div className="flex justify-center items-center gap-3 sm:gap-6 md:gap-10">
-        {platforms.map((platform) => (
-          <div key={platform.name} className="flex flex-col items-center gap-1.5 group">
-            <div className="w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <Image
-                src={platform.logo}
-                alt={platform.name}
-                width={40}
-                height={40}
-                className={`object-contain w-full h-full opacity-50 group-hover:opacity-80 transition-opacity ${platform.invert ? 'brightness-0 invert' : ''}`}
-                unoptimized={platform.unoptimized}
-              />
-            </div>
-            <span className="hidden sm:block font-jetbrains text-[10px] text-[#4B5563] group-hover:text-[#6B7280] transition-colors lowercase">
-              {platform.name.toLowerCase()}
-            </span>
-          </div>
-        ))}
+    <div className="flex items-center justify-center w-full max-w-[1200px] mx-auto">
+      {/* Left — MCP Clients */}
+      <div className="flex-1 flex flex-col items-end gap-4">
+        <div className="flex gap-4">
+          {mcpClients.slice(0, 4).map((c) => (
+            <LogoCard key={c.name} {...c} />
+          ))}
+        </div>
+        <div className="flex gap-4">
+          {mcpClients.slice(4, 8).map((c) => (
+            <LogoCard key={c.name} {...c} />
+          ))}
+        </div>
+      </div>
+
+      {/* Center — Hub */}
+      <div className="flex items-center gap-3 shrink-0 mx-4">
+        <span className="font-jetbrains text-[10px] text-[#333] tracking-widest">──────</span>
+        <div className="flex flex-col items-center gap-1 bg-palette-orange rounded-xl px-6 py-5">
+          <span className="font-jetbrains text-[22px] font-bold text-[#0A0A0A]">&gt;_</span>
+          <span className="font-jetbrains text-[14px] font-bold text-[#0A0A0A]">antwork</span>
+          <span className="font-jetbrains text-[9px] text-[#0A0A0A]/50">mcp server</span>
+        </div>
+        <span className="font-jetbrains text-[10px] text-[#333] tracking-widest">──────</span>
+      </div>
+
+      {/* Right — Social Platforms */}
+      <div className="flex-1 flex flex-col items-start gap-4">
+        <div className="flex gap-4">
+          {socialPlatforms.slice(0, 4).map((p) => (
+            <LogoCard key={p.name} {...p} />
+          ))}
+        </div>
+        <div className="flex gap-4">
+          {socialPlatforms.slice(4, 8).map((p) => (
+            <LogoCard key={p.name} {...p} />
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -80,39 +101,80 @@ export default function TerminalHero() {
   const t = useTranslations('landing.terminal.hero')
 
   return (
-    <section className="flex flex-col items-center px-6 md:px-[120px] pt-32 md:pt-40 pb-20 gap-12">
+    <section className="flex flex-col items-center px-6 md:px-[80px] pt-32 md:pt-40 pb-20 gap-12">
       <div className="inline-flex items-center gap-2 px-4 py-1.5 border border-[#2a2a2a]">
         <div className="w-1.5 h-1.5 rounded-full bg-palette-orange" />
         <span className="font-jetbrains text-xs text-[#6B7280] lowercase">{t('badge')}</span>
       </div>
 
-      <div className="flex flex-col items-center gap-6 max-w-[900px]">
-        <h1 className="font-jetbrains text-4xl sm:text-5xl md:text-[64px] font-bold text-[#FAFAFA] lowercase leading-[1.1] text-center">
+      <div className="flex flex-col items-center gap-6 max-w-[1100px]">
+        <h1 className="font-jetbrains text-4xl sm:text-5xl md:text-[56px] font-bold text-[#FAFAFA] lowercase leading-[1.1] text-center">
           {t('title')}
         </h1>
-        <p className="font-ibm-plex text-base md:text-lg text-[#6B7280] text-center max-w-[700px] leading-relaxed">
+        <p className="font-ibm-plex text-base md:text-lg text-[#6B7280] text-center max-w-[700px] leading-relaxed whitespace-pre-line">
           {t('subtitle')}
         </p>
       </div>
 
-      <PlatformStrip label={t('supportedPlatforms')} />
+      <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
 
-      <div className="flex flex-col sm:flex-row items-center gap-4">
         <Link
           href="/login"
-          className="inline-flex items-center px-8 py-3.5 bg-palette-orange font-jetbrains text-sm font-medium text-[#0A0A0A] lowercase hover:bg-palette-orange/90 transition-colors"
+          className="inline-flex items-center justify-center w-full sm:w-auto px-8 py-3.5 bg-palette-orange font-jetbrains text-sm font-medium text-[#0A0A0A] lowercase hover:bg-palette-orange/90 transition-colors"
         >
           {t('ctaPrimary')}
         </Link>
         <Link
           href="/docs"
-          className="inline-flex items-center px-8 py-3.5 border border-[#2a2a2a] font-jetbrains text-sm text-[#FAFAFA] lowercase hover:border-[#3a3a3a] transition-colors"
+          className="inline-flex items-center justify-center w-full sm:w-auto px-8 py-3.5 border border-[#2a2a2a] font-jetbrains text-sm text-[#FAFAFA] lowercase hover:border-[#3a3a3a] transition-colors"
         >
           {t('ctaSecondary')}
         </Link>
       </div>
 
-      <TerminalPreview t={t} />
+      {/* Bridge Diagram — Desktop */}
+      <div className="hidden md:block w-full">
+        <BridgeDiagram />
+      </div>
+
+      {/* Bridge Diagram — Mobile */}
+      <div className="flex md:hidden flex-col items-center gap-0 w-full">
+        <div className="flex flex-col gap-2 w-full">
+          <div className="flex gap-2 justify-center">
+            {mcpClients.slice(0, 4).map((c) => (
+              <LogoCard key={c.name} {...c} />
+            ))}
+          </div>
+          <div className="flex gap-2 justify-center">
+            {mcpClients.slice(4, 8).map((c) => (
+              <LogoCard key={c.name} {...c} />
+            ))}
+          </div>
+        </div>
+
+        <div className="w-px h-8 bg-[#2a2a2a] my-1" />
+
+        <div className="flex flex-col items-center gap-1 bg-palette-orange rounded-xl px-8 py-5">
+          <span className="font-jetbrains text-[22px] font-bold text-[#0A0A0A]">&gt;_</span>
+          <span className="font-jetbrains text-[14px] font-bold text-[#0A0A0A]">antwork</span>
+          <span className="font-jetbrains text-[9px] text-[#0A0A0A]/50">mcp server</span>
+        </div>
+
+        <div className="w-px h-8 bg-[#2a2a2a] my-1" />
+
+        <div className="flex flex-col gap-2 w-full">
+          <div className="flex gap-2 justify-center">
+            {socialPlatforms.slice(0, 4).map((p) => (
+              <LogoCard key={p.name} {...p} />
+            ))}
+          </div>
+          <div className="flex gap-2 justify-center">
+            {socialPlatforms.slice(4, 8).map((p) => (
+              <LogoCard key={p.name} {...p} />
+            ))}
+          </div>
+        </div>
+      </div>
     </section>
   )
 }

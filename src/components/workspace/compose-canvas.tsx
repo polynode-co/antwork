@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
+import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { MediaFile } from '@/components/ui/media-upload'
-import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
+import { UploadMediaModal } from '@/components/posts/dialogs/upload-media-modal'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
 import { ValidationBar } from './compose/validation-bar'
@@ -2579,7 +2579,7 @@ export function ComposeCanvas({
       )}
 
       {/* Media Selection Dialog */}
-      <MediaSelectionDialog
+      <UploadMediaModal
         open={mediaSelectionDialogOpen}
         onOpenChange={setMediaSelectionDialogOpen}
         onSelectMedia={async (newFiles) => {
@@ -2700,14 +2700,12 @@ export function ComposeCanvas({
 
       {/* Post Details Modal */}
       {selectedPostForPreview && (
-        <PostDetailsModal
+        <PostPreviewModal
           post={selectedPostForPreview}
           socialAccounts={socialAccounts}
           open={!!selectedPostForPreview}
           onOpenChange={(open) => !open && setSelectedPostForPreview(null)}
-          onUpdate={async () => {
-            await refreshPosts()
-          }}
+          onUpdate={async () => { await refreshPosts() }}
         />
       )}
 

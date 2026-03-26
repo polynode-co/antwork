@@ -1,9 +1,22 @@
 'use client'
 
 import { Link } from '@/i18n/routing'
+import Image from 'next/image'
 import { CodeBlock } from '@/components/docs/code-block'
 import { DocsPage } from '@/components/docs/docs-page'
 import { useTranslations } from 'next-intl'
+
+const mcpClients = [
+  { href: '/docs/mcp/chatgpt', logo: '/mcp-clients/chatgpt-logo.png', invert: true, labelKey: 'chatGptLabel', summaryKey: 'chatGptSummary' },
+  { href: '/docs/mcp/claude-code', logo: '/claude-code-bot-icon.png', labelKey: 'claudeCodeLabel', summaryKey: 'claudeCodeSummary' },
+  { href: '/docs/mcp/claude-desktop', logo: '/mcp-clients/claude-logo.svg', labelKey: 'claudeDesktopLabel', summaryKey: 'claudeDesktopSummary' },
+  { href: '/docs/mcp/cursor', logo: '/cursor-logo.png', labelKey: 'cursorLabel', summaryKey: 'cursorSummary' },
+  { href: '/docs/mcp/gemini-cli', logo: '/mcp-clients/gemini-logo.png', labelKey: 'geminiCliLabel', summaryKey: 'geminiCliSummary' },
+  { href: '/docs/mcp/jetbrains', logo: '/jetbrains-logo.png', labelKey: 'jetbrainsLabel', summaryKey: 'jetbrainsSummary' },
+  { href: '/docs/mcp/openclaw', logo: '/openclaw-logo.png', labelKey: 'openclawLabel', summaryKey: 'openclawSummary' },
+  { href: '/docs/mcp/vscode', logo: '/vscode-logo.png', labelKey: 'vscodeLabel', summaryKey: 'vscodeSummary' },
+  { href: '/docs/mcp/windsurf', logo: '/mcp-clients/windsurf-logo.png', labelKey: 'windsurfLabel', summaryKey: 'windsurfSummary' },
+]
 
 export default function DocsHome() {
   const t = useTranslations('docs.quickstart')
@@ -39,59 +52,21 @@ export default function DocsHome() {
           </p>
 
           <div className="grid grid-cols-1 gap-3">
-            {/* ChatGPT */}
-            <Link href="/docs/mcp/chatgpt" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
-              <span className="font-jetbrains text-xs text-palette-orange">›</span>
-              <div className="flex-1">
-                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.chatGptLabel')}</span>
-                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.chatGptSummary')}</p>
-              </div>
-            </Link>
-
-            {/* Claude Code */}
-            <Link href="/docs/mcp/claude-code" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
-              <span className="font-jetbrains text-xs text-palette-orange">›</span>
-              <div className="flex-1">
-                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.claudeCodeLabel')}</span>
-                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.claudeCodeSummary')}</p>
-              </div>
-            </Link>
-
-            {/* Claude Desktop */}
-            <Link href="/docs/mcp/claude-desktop" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
-              <span className="font-jetbrains text-xs text-palette-orange">›</span>
-              <div className="flex-1">
-                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.claudeDesktopLabel')}</span>
-                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.claudeDesktopSummary')}</p>
-              </div>
-            </Link>
-
-            {/* Cursor */}
-            <Link href="/docs/mcp/cursor" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
-              <span className="font-jetbrains text-xs text-palette-orange">›</span>
-              <div className="flex-1">
-                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.cursorLabel')}</span>
-                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.cursorSummary')}</p>
-              </div>
-            </Link>
-
-            {/* Gemini CLI */}
-            <Link href="/docs/mcp/gemini-cli" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
-              <span className="font-jetbrains text-xs text-palette-orange">›</span>
-              <div className="flex-1">
-                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.geminiCliLabel')}</span>
-                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.geminiCliSummary')}</p>
-              </div>
-            </Link>
-
-            {/* Windsurf */}
-            <Link href="/docs/mcp/windsurf" className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
-              <span className="font-jetbrains text-xs text-palette-orange">›</span>
-              <div className="flex-1">
-                <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t('connectYourMcpClient.windsurfLabel')}</span>
-                <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t('connectYourMcpClient.windsurfSummary')}</p>
-              </div>
-            </Link>
+            {mcpClients.map((client) => (
+              <Link key={client.href} href={client.href} className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
+                <Image
+                  src={client.logo}
+                  alt=""
+                  width={24}
+                  height={24}
+                  className={`object-contain flex-shrink-0 ${client.invert ? 'brightness-0 invert opacity-70' : ''}`}
+                />
+                <div className="flex-1">
+                  <span className="font-jetbrains text-[13px] font-semibold text-[#FAFAFA] group-hover:text-palette-orange transition-colors">{t(`connectYourMcpClient.${client.labelKey}`)}</span>
+                  <p className="font-ibm-plex text-[12px] text-[#4B5563] mt-0.5">{t(`connectYourMcpClient.${client.summaryKey}`)}</p>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
 

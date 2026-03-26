@@ -5,13 +5,13 @@ import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import Image from 'next/image'
-import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
+import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { PostHoverPreviewWrapper } from '@/components/posts/previews/post-hover-preview'
 import { ScheduledPost } from '@/types/database'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useParams } from 'next/navigation'
-import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useTranslations, useLocale } from 'next-intl'
 import { getPostPlatformAccounts, getPostOverallStatus, getPlatformStatus } from '@/components/posts/shared/table-utils'
@@ -1425,7 +1425,7 @@ export default function WorkspaceCalendar() {
 
       {/* Post Details Modal */}
       {selectedPostForPreview && (
-        <PostDetailsModal
+        <PostPreviewModal
           post={selectedPostForPreview}
           socialAccounts={socialAccounts}
           open={!!selectedPostForPreview}
@@ -1434,14 +1434,12 @@ export default function WorkspaceCalendar() {
               setSelectedPostForPreview(null)
             }
           }}
-          onUpdate={async () => {
-            await refreshPosts()
-          }}
+          onUpdate={async () => { await refreshPosts() }}
         />
       )}
 
       {/* Delete Confirmation Dialog */}
-      <DeletePostConfirmationDialog
+      <ConfirmDialog
         open={showDeleteConfirmation}
         onOpenChange={(open) => {
           setShowDeleteConfirmation(open)
@@ -1463,7 +1461,7 @@ export default function WorkspaceCalendar() {
               },
               body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
             })
-            
+
             if (response.ok) {
               await refreshPosts()
               setSelectedPostForPreview(null)
@@ -1480,7 +1478,12 @@ export default function WorkspaceCalendar() {
             setShowDeleteConfirmation(false)
           }
         }}
-        isDeleting={isDeleting}
+        isProcessing={isDeleting}
+        variant="danger"
+        title="Delete Post"
+        description="Are you sure you want to delete this post? This action cannot be undone."
+        confirmLabel="Delete"
+        processingLabel="Deleting..."
       />
     </div>
   )

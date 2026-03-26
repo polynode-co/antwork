@@ -110,7 +110,7 @@ export default function OpenClawPage() {
           <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('previous')}</span>
           <span className="font-jetbrains text-sm text-[#9CA3AF] group-hover:text-[#FAFAFA] transition-colors">{t('navPrev')}</span>
         </Link>
-        <Link href="/docs" className="group text-right">
+        <Link href="/docs/mcp/vscode" className="group text-right">
           <span className="font-jetbrains text-[11px] text-[#4B5563] block">{tNav('next')}</span>
           <span className="font-jetbrains text-sm text-palette-orange group-hover:text-palette-orange/80 transition-colors">{t('navNext')}</span>
         </Link>

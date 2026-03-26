@@ -1,8 +1,11 @@
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
+import { useLocale, useTranslations } from 'next-intl';
 import { BlogPost } from '@/lib/blog';
 
 export function BlogCard({ post, featured = false }: { post: BlogPost; featured?: boolean }) {
+  const locale = useLocale();
+  const t = useTranslations('blogListing');
   if (featured) {
     return (
       <Link
@@ -23,7 +26,7 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
               <div className="absolute inset-0 bg-gradient-to-br from-palette-orange/10 to-[#222222]" />
             )}
             <span className="absolute top-6 left-6 font-jetbrains text-[11px] font-bold text-palette-orange tracking-[3px]">
-              FEATURED
+              {t('featured')}
             </span>
           </div>
 
@@ -55,7 +58,7 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
             </p>
 
             <div className="flex items-center gap-4 font-jetbrains text-xs text-[#555555]">
-              <span>{new Date(post.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+              <span>{new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
               <span>·</span>
               <span>{post.readingTime}</span>
             </div>
@@ -112,7 +115,7 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
         </p>
 
         <div className="flex items-center gap-3 font-jetbrains text-[11px] text-[#555555]">
-          <span>{new Date(post.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+          <span>{new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
           <span>·</span>
           <span>{post.readingTime}</span>
         </div>

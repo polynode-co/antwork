@@ -12,7 +12,7 @@ import {
   CommandList,
 } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
+import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import {
   FileText, 
@@ -242,15 +242,12 @@ export function CommandPalette({
       </PopoverContent>
     </Popover>
 
-    <PostDetailsModal
+    <PostPreviewModal
       post={selectedPost}
       socialAccounts={socialAccounts}
       open={postDetailsOpen}
       onOpenChange={setPostDetailsOpen}
-      onUpdate={async () => {
-        // Reload posts after update
-        await loadPosts()
-      }}
+      onUpdate={async () => { await loadPosts() }}
     />
     </>
   )

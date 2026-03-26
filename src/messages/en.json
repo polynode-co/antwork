@@ -398,7 +398,7 @@
       "subtitle": "From signup to automated social media posting in minutes.",
       "step1Visual": {
         "createAccount": "Create Account",
-        "freeSignup": "Free 7-day trial",
+        "freeSignup": "Free plan available",
         "website": "Website",
         "socials": "Socials"
       },
@@ -447,7 +447,7 @@
         "item1": "Marketing teams",
         "item2": "SaaS founders"
       },
-      "cta": "Try It Free for 7 Days"
+      "cta": "Start Free"
     },
     "crossPosting": {
       "badge": "Cross-Posting",
@@ -509,7 +509,7 @@
         "addOpening": "Add opening:",
         "openingExample": "Consistent social media is hard.",
         "addCta": "Add CTA:",
-        "ctaExample": "Try free for 7 days",
+        "ctaExample": "Start free",
         "applyButton": "Apply",
         "ignoreButton": "Ignore"
       }
@@ -674,7 +674,7 @@
           "item3": "Multi-brand workspaces"
         }
       },
-      "cta": "Try Free for 7 Days"
+      "cta": "Start Free"
     },
     "faq": {
       "title": "Frequently Asked Questions",
@@ -720,7 +720,7 @@
           "popular": true
         },
         {
-          "question": "Is there a free trial?",
+          "question": "Is there a free plan?",
           "answer": "Yes — 7 days free with full access to the AI agent, all platforms, and unlimited content generation. No credit card required to start. Cancel anytime.",
           "popular": true
         },
@@ -732,8 +732,8 @@
       ]
     },
     "websiteInputCta": {
-      "button": "Try Free for 7 Days",
-      "noSignup": "7-day free trial",
+      "button": "Start Free",
+      "noSignup": "Free plan",
       "noCreditCard": "No credit card required",
       "cancelAnytime": "Cancel anytime"
     },
@@ -812,7 +812,7 @@
           "description": "Auto-post or review everything before publishing."
         }
       },
-      "cta": "Start Free Trial"
+      "cta": "Start Free"
     },
     "benefits": {
       "badge": "Before & After",
@@ -940,7 +940,7 @@
       "subtitle": "One agent. All platforms. From brand learning to publishing.",
       "cta": {
         "note": "New features are being added regularly based on user feedback.",
-        "button": "Start Free Trial"
+        "button": "Start Free"
       },
       "features": {
         "brandLearning": {
@@ -988,7 +988,9 @@
         "compare": "Compare",
         "solutions": "Solutions",
         "company": "Company",
-        "legal": "Legal"
+        "legal": "Legal",
+        "integrations": "integrations",
+        "platforms": "platforms"
       },
       "links": {
         "features": "Features",
@@ -1006,7 +1008,8 @@
         "helpCenter": "Help Center",
         "signIn": "Sign In",
         "privacyPolicy": "Privacy Policy",
-        "termsOfService": "Terms of Service"
+        "termsOfService": "Terms of Service",
+        "docs": "docs"
       },
       "bottom": {
         "allRightsReserved": "All rights reserved.",
@@ -1018,7 +1021,7 @@
     "pricing": {
       "badge": "Pricing",
       "title": "Pricing",
-      "subtitle": "7-day free trial. Cancel anytime.",
+      "subtitle": "Free plan. Cancel anytime.",
       "buttons": {
         "currentPlan": "Current Plan",
         "choosePlan": "Choose Plan",
@@ -1281,10 +1284,10 @@
     },
     "terminal": {
       "hero": {
-        "badge": "mcp server now available",
-        "title": "social media from your terminal.",
-        "subtitle": "antwork gives your ai agents and scripts the power to create, schedule, and analyze social media posts. one api. every platform.",
-        "ctaPrimary": "$ start free trial",
+        "badge": "// social media infrastructure",
+        "title": "connect any ai to any social platform.",
+        "subtitle": "connect your ai agents and workflows to every social platform.\nschedule, publish, and analyze — all from where you already work.",
+        "ctaPrimary": "$ start free",
         "ctaSecondary": "read the docs >>",
         "terminalLabel": "claude code",
         "terminalPrompt": "$ claude",
@@ -1296,7 +1299,9 @@
         "terminalResult": "] post created → scheduled for 9:00am",
         "terminalInfo": "info",
         "terminalPlatforms": "] platforms: linkedin, x, instagram",
-        "supportedPlatforms": "// supported_platforms"
+        "supportedPlatforms": "// supported_platforms",
+        "mcpClientsLabel": "// mcp clients",
+        "socialPlatformsLabel": "// social platforms"
       },
       "howItWorks": {
         "label": "// how_it_works",
@@ -1331,15 +1336,15 @@
         "geminiCli": "connect antwork to gemini cli. manage your social media from google's ai-powered terminal.",
         "chatGpt": "add antwork as an app in chatgpt. create and manage posts conversationally from openai's chat.",
         "openclaw": "connect antwork to openclaw. run an always-on ai agent that manages your social media autonomously.",
-        "restApiTitle": "rest api",
-        "restApiDesc": "build custom integrations. automate posting from ci/cd pipelines, cron jobs, or your own saas product. any language, any framework."
+        "vscode": "use antwork tools inside vs code via copilot agent mode or extensions like cline and continue.",
+        "jetbrains": "connect antwork in intellij, webstorm, or any jetbrains ide. manage posts without leaving your editor."
       },
       "finalCta": {
         "title": "stop clicking. start shipping.",
         "subtitle": "your social media should run like your code. automated, version-controlled, and always on brand.",
-        "ctaPrimary": "$ start free trial",
+        "ctaPrimary": "$ start free",
         "ctaSecondary": "view api docs >>",
-        "finePrint": "free trial. no credit card. cancel anytime."
+        "finePrint": "free plan. no credit card. cancel anytime."
       }
     }
   },
@@ -3407,7 +3412,11 @@
     },
     "delete": {
       "success": "Post deleted successfully",
-      "error": "Failed to delete post"
+      "error": "Failed to delete post",
+      "title": "Delete Post",
+      "message": "Are you sure you want to delete this post? This action cannot be undone.",
+      "confirm": "Delete",
+      "deleting": "Deleting..."
     },
     "pagination": {
       "showing": "Showing {start} to {end} of {total} {post}",
@@ -3538,6 +3547,14 @@
       "comments": "Comments",
       "shares": "Shares",
       "impressions": "Impressions"
+    },
+    "preview": {
+      "title": "Post Preview",
+      "previewingAs": "Previewing as",
+      "noContent": "No content yet — start writing in the editor.",
+      "characterCount": "Character count",
+      "scheduledFor": "Scheduled for",
+      "media": "Media"
     }
   },
   "compose": {
@@ -4755,9 +4772,9 @@
       },
       "step5": {
         "title": "Pick a plan and start your trial",
-        "subtitle": "Start your free trial",
+        "subtitle": "Start free",
         "description": "You'll get {days} days for free - you can cancel anytime!",
-        "buttonText": "Start free trial"
+        "buttonText": "Start free"
       },
       "brandExtraction": {
         "title": "Analyzing your brand",
@@ -5154,9 +5171,9 @@
         "title": "Premium Feature",
         "description": "This feature requires a Pro subscription"
       },
-      "startFreeTrial": "Start your free trial to access this feature",
+      "startFreeTrial": "Start free to access this feature",
       "upgradeToPro": "Upgrade to Pro to unlock this feature",
-      "startFreeTrialButton": "Start Free Trial",
+      "startFreeTrialButton": "Start Free",
       "upgradeToProButton": "Upgrade to Pro"
     },
     "errors": {
@@ -5187,13 +5204,20 @@
     },
     "learnMore": "Learn more",
     "template": {
-      "whyAntworkFor": "Why Antwork for {platformName}",
-      "streamlinePresence": "Streamline Your {platformName} Presence",
-      "useCases": "Use Cases",
-      "perfectForEveryTeam": "Perfect For Every Team",
-      "seeHowProfessionals": "See how different professionals use Antwork to master {platformName}",
-      "readyToStreamline": "Ready to Streamline Your {platformName} Content?",
-      "joinTeams": "Join teams who are already using Antwork to manage their {platformName} presence"
+      "allPlatforms": "all platforms",
+      "ctaStart": "$ start free",
+      "ctaDocs": "view docs >>",
+      "featuresLabel": "features",
+      "featuresTitle": "everything you need for {platform}.",
+      "howLabel": "how it works",
+      "howTitle": "three steps to {platform} publishing.",
+      "specsLabel": "platform specs",
+      "specsTitle": "{platform} content specs.",
+      "otherTitle": "also available on {count} other platforms.",
+      "otherSubtitle": "write once, publish everywhere. antwork supports cross-posting to all major social platforms.",
+      "ctaTitle": "ready to publish on {platform}?",
+      "ctaSubtitle": "start free. no credit card required.",
+      "ctaDocsplatform": "view {platform} docs >>"
     },
     "features": {
       "title": "Why Choose Multi-Platform Management",
@@ -5468,6 +5492,15 @@
         "case5": "Thought leaders starting meaningful conversations",
         "case6": "Brands connecting with audiences in a less formal environment"
       }
+    },
+    "hub": {
+      "label": "supported platforms",
+      "title": "publish to 8 social platforms.\none api. one dashboard.",
+      "subtitle": "antwork connects your ai agents and workflows to every major social network.\nschedule, publish, and analyze — all from one place.",
+      "ctaTitle": "ready to publish everywhere?",
+      "ctaSubtitle": "start free. no credit card required. connect all your platforms in minutes.",
+      "ctaStart": "$ start free",
+      "ctaDocs": "view docs >>"
     }
   },
   "about": {
@@ -5527,7 +5560,7 @@
     },
     "cta": {
       "title": "Want to Try It?",
-      "description": "7-day free trial. See if it actually sounds like you. No credit card needed to start.",
+      "description": "Free plan. See if it actually sounds like you. No credit card needed to start.",
       "button": "Try It Free",
       "contact": "Questions? Hit Me Up"
     }
@@ -5654,7 +5687,7 @@
       "tagline": "Social Media Management Software Built for Agencies",
       "audience": "Agencies",
       "description": "The social media management tool for agencies that need to scale. Manage unlimited clients from one dashboard with AI that learns each brand's unique voice. White label ready.",
-      "cta": "Start Your Free 7-Day Trial",
+      "cta": "Start Free",
       "challenges": {
         "challenge1": {
           "problem": "Switching between multiple social media management tools and client accounts wastes hours every day",
@@ -5794,13 +5827,13 @@
     "startups": {
       "meta": {
         "title": "Social Media Management for Startups | Antwork",
-        "description": "Social media management for startups that scales with you. AI learns your brand voice and publishes across 8+ platforms. Free 7-day trial.",
+        "description": "Social media management for startups that scales with you. AI learns your brand voice and publishes across 8+ platforms. Free plan available.",
         "keywords": "social media management for startups, social media marketing for startups, content marketing for startup, social media for startups, social media strategy for startups, startup social media management, social media management for small business, startup content marketing, ai social media for startups, startup brand voice"
       },
       "tagline": "Social Media Management Built for Startups",
       "audience": "Startups",
       "description": "You're building a product, not a media company. AI learns your brand voice and handles social media content marketing so you can focus on what matters — shipping your product.",
-      "cta": "Start Free Trial",
+      "cta": "Start Free",
       "challenges": {
         "challenge1": {
           "problem": "No dedicated social media manager — founders wear every hat including content marketing",
@@ -5940,13 +5973,13 @@
     "businesses": {
       "meta": {
         "title": "Social Media for Small Business | Antwork",
-        "description": "Social media management for small business. AI learns your brand voice, creates content, and publishes across 8+ platforms. Free 7-day trial.",
+        "description": "Social media management for small business. AI learns your brand voice, creates content, and publishes across 8+ platforms. Free plan available.",
         "keywords": "social media management for small business, social media management tools for small business, social media tools for business, social media marketing tools for small business, brand management social media, social media management services for small business, best social media management tools for small business, social media management for business, social media tools for small business, brand management on social media"
       },
       "tagline": "Social Media Management for Small Business",
       "audience": "Businesses",
       "description": "You're running a business, not a social media agency. AI learns your brand voice and handles content creation, scheduling, and publishing across all platforms — so you can focus on growing your business.",
-      "cta": "Start Free Trial",
+      "cta": "Start Free",
       "challenges": {
         "challenge1": {
           "problem": "No time or budget for a dedicated social media manager — you're handling everything yourself",
@@ -6077,7 +6110,7 @@
     },
     "cta": {
       "title": "Ready to Switch?",
-      "description": "Start your free trial and see why teams are choosing Antwork",
+      "description": "Start free and see why teams are choosing Antwork",
       "button": "Try Antwork Free"
     }
   },
@@ -6273,7 +6306,7 @@
       "cta": {
         "title": "Ready to Generate Your Brand Guidelines?",
         "description": "Join thousands of teams using AI to create brand style guidelines and maintain brand voice consistency across all channels.",
-        "button": "Start Free Trial"
+        "button": "Start Free"
       }
     },
     "aiContent": {
@@ -6537,7 +6570,7 @@
           },
           {
             "question": "Is there a free social media scheduling tool?",
-            "answer": "Antwork offers a free trial so you can test the full social media scheduling tool before committing. Unlike limited free schedulers, the trial gives you access to all features — multi-platform scheduling, content calendar, best time to post suggestions, AI content generation, and social media automation — across all 8 supported platforms."
+            "answer": "Antwork offers a free plan so you can test the full social media scheduling tool before committing. Unlike limited free schedulers, the trial gives you access to all features — multi-platform scheduling, content calendar, best time to post suggestions, AI content generation, and social media automation — across all 8 supported platforms."
           },
           {
             "question": "How does social media automation save time?",
@@ -6956,7 +6989,7 @@
       "cta": {
         "title": "Ready to Chat with Your Brand's AI Agent?",
         "description": "Start a conversation and let the agent handle content creation, analytics, and strategy — all in your brand voice.",
-        "button": "Start Free Trial"
+        "button": "Start Free"
       }
     }
   },
@@ -7027,7 +7060,7 @@
     "cta": {
       "tryAntwork": "Try Antwork Free",
       "learnMore": "Learn More",
-      "noCreditCard": "No credit card required • 7-day free trial"
+      "noCreditCard": "No credit card required • Free plan"
     },
     "engagementCalculator": {
       "title": "Engagement Rate Calculator",
@@ -7050,12 +7083,12 @@
         "topCompact": {
           "title": "Track Engagement Automatically",
           "description": "Antwork users track engagement automatically across all platforms",
-          "ctaText": "Start Free Trial"
+          "ctaText": "Start Free"
         },
         "bottom": {
           "title": "Ready to Boost Your Engagement?",
           "description": "Antwork helps you schedule posts at optimal times, generate engaging content with AI, and track performance across all platforms automatically.",
-          "ctaText": "Start Your Free Trial"
+          "ctaText": "Start Free"
         }
       },
       "about": {
@@ -7173,12 +7206,12 @@
         "topCompact": {
           "title": "Schedule Optimized Posts",
           "description": "Schedule optimized posts to X and 7 other platforms with Antwork",
-          "ctaText": "Start Free Trial"
+          "ctaText": "Start Free"
         },
         "bottom": {
           "title": "Schedule Your Perfectly-Sized Posts",
           "description": "Antwork automatically optimizes your content for each platform and schedules posts at the best times. Never worry about character limits again.",
-          "ctaText": "Start Your Free Trial"
+          "ctaText": "Start Free"
         }
       },
       "about": {
@@ -7291,12 +7324,12 @@
         "topCompact": {
           "title": "Generate Unlimited Captions",
           "description": "Save 10+ hours per week - Let Antwork AI generate all your social media captions automatically",
-          "ctaText": "Start Free Trial"
+          "ctaText": "Start Free"
         },
         "bottom": {
           "title": "Generate Unlimited Captions with Antwork",
           "description": "Stop spending hours on captions. Antwork's AI learns your brand voice and generates authentic, engaging captions for all your posts automatically.",
-          "ctaText": "Start Your Free Trial"
+          "ctaText": "Start Free"
         }
       },
       "about": {
@@ -7433,12 +7466,12 @@
         "topCompact": {
           "title": "Create Branded Content at Scale",
           "description": "Create branded content at scale with Antwork's AI-powered design tools",
-          "ctaText": "Start Free Trial"
+          "ctaText": "Start Free"
         },
         "bottom": {
           "title": "Take Your Social Media to the Next Level",
           "description": "Antwork helps you create stunning, on-brand content with AI-powered tools, schedule posts across 8+ platforms, and track performance automatically.",
-          "ctaText": "Start Your Free Trial"
+          "ctaText": "Start Free"
         }
       },
       "about": {
@@ -7554,12 +7587,12 @@
         "topCompact": {
           "title": "Optimize Images Automatically",
           "description": "Antwork automatically optimizes your images for each platform",
-          "ctaText": "Start Free Trial"
+          "ctaText": "Start Free"
         },
         "bottom": {
           "title": "Never Worry About Image Sizes Again",
           "description": "Antwork automatically resizes and optimizes your images for every platform. Schedule posts with perfectly-sized images across 8+ social networks.",
-          "ctaText": "Start Your Free Trial"
+          "ctaText": "Start Free"
         }
       },
       "about": {
@@ -7692,6 +7725,15 @@
       }
     }
   },
+  "blogListing": {
+    "label": "// BLOG",
+    "title": "Engineering the future\nof social media",
+    "subtitle": "Insights on AI agents, API architecture, and scaling content across platforms.",
+    "noPosts": "No posts yet. Check back soon!",
+    "latestPosts": "// LATEST POSTS",
+    "postCount": "{count} posts",
+    "featured": "FEATURED"
+  },
   "blogPost": {
     "backToBlog": "← Back to Blog",
     "relatedPosts": "Related Posts",
@@ -7763,7 +7805,13 @@
         "geminiCliLabel": "gemini cli",
         "geminiCliSummary": "gemini mcp add --transport http antwork https://api.antwork.io/mcp",
         "windsurfLabel": "windsurf",
-        "windsurfSummary": "add antwork serverUrl to windsurf mcp config"
+        "windsurfSummary": "add antwork serverUrl to windsurf mcp config",
+        "openclawLabel": "openclaw",
+        "openclawSummary": "mcporter config add antwork --url https://api.antwork.io/mcp --auth oauth",
+        "vscodeLabel": "vs code",
+        "vscodeSummary": "add antwork to .vscode/mcp.json, then use copilot agent mode",
+        "jetbrainsLabel": "jetbrains",
+        "jetbrainsSummary": "settings > tools > ai assistant > mcp servers > add http server"
       },
       "createYourFirstPost": {
         "heading": "create your first post",
@@ -7948,6 +7996,62 @@
           "example3": "create a 5-day content plan for our product launch"
         },
         "navPrev": "windsurf",
+        "navNext": "vs code"
+      },
+      "vscode": {
+        "breadcrumb": "mcp integrations",
+        "title": "vs code",
+        "subtitle": "use antwork tools inside vs code via github copilot agent mode. manage your social media without leaving your editor.",
+        "toc": {
+          "prerequisites": "prerequisites",
+          "step1": "create mcp config",
+          "step2": "enable agent mode",
+          "step3": "authorize",
+          "usage": "usage"
+        },
+        "prerequisites": {
+          "item1": "VS Code 1.99 or later",
+          "item2": "GitHub Copilot extension installed and active",
+          "item3": "An antwork account with at least one workspace"
+        },
+        "config": {
+          "step1": "Create a .vscode/mcp.json file in your project root (or open Settings > Features > Chat > MCP Servers to add it globally).",
+          "step2": "Open the Copilot chat panel and switch to Agent mode using the mode picker at the top of the chat input.",
+          "step3": "The first time you use an antwork tool, VS Code will open your browser for the OAuth consent screen. Log in and approve the permissions.",
+          "result": "Antwork MCP is now connected to VS Code. All tools are available in Copilot agent mode. Tokens refresh automatically."
+        },
+        "usage": {
+          "content": "once configured, you can use antwork tools in copilot agent mode. ask copilot to create posts, check analytics, or schedule content while you code."
+        },
+        "navPrev": "openclaw",
+        "navNext": "jetbrains"
+      },
+      "jetbrains": {
+        "breadcrumb": "mcp integrations",
+        "title": "jetbrains",
+        "subtitle": "connect antwork in intellij, webstorm, pycharm, or any jetbrains ide. manage posts without leaving your editor.",
+        "toc": {
+          "prerequisites": "prerequisites",
+          "step1": "open mcp settings",
+          "step2": "add antwork server",
+          "step3": "authorize",
+          "usage": "usage"
+        },
+        "prerequisites": {
+          "item1": "Any JetBrains IDE (2025.1 or later)",
+          "item2": "AI Assistant plugin enabled",
+          "item3": "An antwork account with at least one workspace"
+        },
+        "config": {
+          "step1": "Open Settings > Tools > AI Assistant > MCP Servers.",
+          "step2": "Click the + button, select HTTP/SSE, and set the URL to https://api.antwork.io/mcp. Click OK to save.",
+          "step3": "The first time you use an antwork tool, your browser will open for the OAuth consent screen. Log in and approve the permissions.",
+          "result": "Antwork MCP is now connected to your JetBrains IDE. All tools are available in the AI Assistant chat. Tokens refresh automatically."
+        },
+        "usage": {
+          "content": "once configured, you can use antwork tools in the ai assistant chat. ask it to create posts, check analytics, or schedule content while you code."
+        },
+        "navPrev": "vs code",
         "navNext": "docs home"
       },
       "geminiCli": {

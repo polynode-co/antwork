@@ -1,17 +1,7 @@
 'use client'
 
 import React from 'react'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { CheckCircle2, XCircle } from 'lucide-react'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useTranslations } from 'next-intl'
 
 interface BulkActionConfirmationDialogProps {
@@ -32,66 +22,41 @@ export function BulkActionConfirmationDialog({
   isProcessing = false,
 }: BulkActionConfirmationDialogProps) {
   const t = useTranslations('common')
-  const handleConfirm = async (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    await onConfirm()
-  }
 
-  const isApprove = action === 'approve'
-  const isClear = action === 'clear'
   const postText = count === 1 ? t('bulkActions.post') : t('bulkActions.posts')
-  const actionTextCapitalized = isApprove ? 'Approve' : isClear ? 'Clear' : 'Discard'
-  const description = isApprove
+
+  const variant = action === 'approve' ? 'success' : action === 'clear' ? 'warning' : 'danger'
+
+  const title = action === 'approve'
+    ? t('bulkActions.approveAllButton')
+    : action === 'clear'
+    ? t('bulkActions.clearAllButton')
+    : t('bulkActions.discardAllButton')
+
+  const description = action === 'approve'
     ? t('bulkActions.confirmApprove', { count, postText })
-    : isClear
+    : action === 'clear'
     ? t('bulkActions.confirmClear', { count, postText })
     : t('bulkActions.confirmDiscard', { count, postText })
 
+  const confirmLabel = title
+  const processingLabel = action === 'approve'
+    ? t('bulkActions.approveAllButton') + '...'
+    : action === 'clear'
+    ? t('bulkActions.clearing')
+    : t('bulkActions.discarding')
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-        <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-palette-cream">
-            {isApprove ? (
-              <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-500" />
-            ) : isClear ? (
-              <XCircle className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-            ) : (
-              <XCircle className="h-5 w-5 text-red-600 dark:text-red-500" />
-            )}
-            {actionTextCapitalized}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="text-sm text-gray-600 dark:text-palette-cream/70 pt-2">
-            {description}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel
-            disabled={isProcessing}
-            className="border-gray-300 dark:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-palette-dark dark:text-palette-cream"
-          >
-            {t('bulkActions.cancel')}
-          </AlertDialogCancel>
-          <Button
-            onClick={handleConfirm}
-            disabled={isProcessing}
-            className={
-              isApprove
-                ? 'bg-green-600 hover:bg-green-600 text-white focus:ring-green-600 shadow-none'
-                : isClear
-                ? 'bg-gray-600 hover:bg-gray-600 text-white focus:ring-gray-600 shadow-none'
-                : 'bg-red-600 hover:bg-red-600 text-white focus:ring-red-600 shadow-none'
-            }
-          >
-            {isProcessing
-              ? (isApprove ? t('bulkActions.approveAllButton') + '...' : isClear ? t('bulkActions.clearing') : t('bulkActions.discarding'))
-              : (isApprove ? t('bulkActions.approveAllButton') : isClear ? t('bulkActions.clearAllButton') : t('bulkActions.discardAllButton'))
-            }
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onConfirm={onConfirm}
+      title={title}
+      description={description}
+      confirmLabel={confirmLabel}
+      processingLabel={processingLabel}
+      isProcessing={isProcessing}
+      variant={variant}
+    />
   )
 }
-

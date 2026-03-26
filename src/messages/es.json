@@ -398,7 +398,7 @@
       "subtitle": "Del registro a la publicación automatizada en redes sociales en minutos.",
       "step1Visual": {
         "createAccount": "Crear Cuenta",
-        "freeSignup": "Prueba gratis de 7 días",
+        "freeSignup": "Plan gratuito",
         "website": "Sitio Web",
         "socials": "Redes"
       },
@@ -509,7 +509,7 @@
         "addOpening": "Añadir apertura:",
         "openingExample": "Las redes sociales consistentes son difíciles.",
         "addCta": "Añadir CTA:",
-        "ctaExample": "Prueba gratis 7 días",
+        "ctaExample": "Empieza gratis",
         "applyButton": "Aplicar",
         "ignoreButton": "Ignorar"
       }
@@ -641,7 +641,7 @@
           "item3": "Espacios de trabajo multi-marca"
         }
       },
-      "cta": "Prueba Gratis 7 Días"
+      "cta": "Empieza Gratis"
     },
     "faq": {
       "title": "Preguntas Frecuentes",
@@ -687,7 +687,7 @@
           "popular": true
         },
         {
-          "question": "¿Hay una prueba gratuita?",
+          "question": "¿Hay una plan gratuito?",
           "answer": "Sí — 7 días gratis con acceso completo al agente de IA, todas las plataformas y generación de contenido ilimitada. No se necesita tarjeta de crédito. Cancela cuando quieras.",
           "popular": true
         },
@@ -699,8 +699,8 @@
       ]
     },
     "websiteInputCta": {
-      "button": "Prueba Gratis 7 Días",
-      "noSignup": "Prueba gratis de 7 días",
+      "button": "Empieza Gratis",
+      "noSignup": "Plan gratuito",
       "noCreditCard": "Sin tarjeta de crédito",
       "cancelAnytime": "Cancela cuando quieras"
     },
@@ -779,7 +779,7 @@
           "description": "Auto-publicación o revisión de todo antes de publicar."
         }
       },
-      "cta": "Comenzar Prueba Gratuita"
+      "cta": "Empieza Gratis"
     },
     "benefits": {
       "badge": "Antes y Después",
@@ -940,7 +940,7 @@
       "subtitle": "Un agente. Todas las plataformas. Desde aprender tu marca hasta publicar.",
       "cta": {
         "note": "Nuevas funciones se agregan regularmente según los comentarios de los usuarios.",
-        "button": "Comenzar Prueba Gratuita"
+        "button": "Empieza Gratis"
       },
       "features": {
         "brandLearning": {
@@ -988,7 +988,9 @@
         "compare": "Comparar",
         "solutions": "Soluciones",
         "company": "Empresa",
-        "legal": "Legal"
+        "legal": "Legal",
+        "integrations": "integraciones",
+        "platforms": "plataformas"
       },
       "links": {
         "features": "Funcionalidades",
@@ -1006,7 +1008,8 @@
         "helpCenter": "Centro de Ayuda",
         "signIn": "Iniciar Sesión",
         "privacyPolicy": "Política de Privacidad",
-        "termsOfService": "Términos de Servicio"
+        "termsOfService": "Términos de Servicio",
+        "docs": "docs"
       },
       "bottom": {
         "allRightsReserved": "Todos los derechos reservados.",
@@ -1018,7 +1021,7 @@
     "pricing": {
       "badge": "Precios",
       "title": "Elige Tu Plan",
-      "subtitle": "Prueba gratuita de 7 días. Cancela cuando quieras.",
+      "subtitle": "Plan gratuito disponible. Cancela cuando quieras.",
       "buttons": {
         "currentPlan": "Plan Actual",
         "choosePlan": "Elegir Plan",
@@ -1281,10 +1284,10 @@
     },
     "terminal": {
       "hero": {
-        "badge": "servidor mcp ya disponible",
-        "title": "redes sociales desde tu terminal.",
-        "subtitle": "antwork da a tus agentes de ia y scripts el poder de crear, programar y analizar publicaciones en redes sociales. una api. todas las plataformas.",
-        "ctaPrimary": "$ prueba gratis",
+        "badge": "// infraestructura para redes sociales",
+        "title": "conecta cualquier ia a cualquier red social.",
+        "subtitle": "conecta tus agentes de ia y flujos de trabajo a todas las redes sociales.\nprograma, publica y analiza — todo desde donde ya trabajas.",
+        "ctaPrimary": "$ empieza gratis",
         "ctaSecondary": "lee la documentación >>",
         "terminalLabel": "claude code",
         "terminalPrompt": "$ claude",
@@ -1296,7 +1299,9 @@
         "terminalResult": "] post creado → programado para las 9:00am",
         "terminalInfo": "info",
         "terminalPlatforms": "] plataformas: linkedin, x, instagram",
-        "supportedPlatforms": "// plataformas_soportadas"
+        "supportedPlatforms": "// plataformas_soportadas",
+        "mcpClientsLabel": "// clientes mcp",
+        "socialPlatformsLabel": "// plataformas sociales"
       },
       "howItWorks": {
         "label": "// cómo_funciona",
@@ -1331,15 +1336,15 @@
         "geminiCli": "conecta antwork a gemini cli. gestiona tus redes sociales desde la terminal de ia de google.",
         "chatGpt": "añade antwork como app en chatgpt. crea y gestiona posts de forma conversacional desde el chat de openai.",
         "openclaw": "conecta antwork a openclaw. ejecuta un agente de ia siempre activo que gestione tus redes sociales de forma autónoma.",
-        "restApiTitle": "rest api",
-        "restApiDesc": "construye integraciones personalizadas. automatiza publicaciones desde pipelines ci/cd, cron jobs, o tu propio producto saas. cualquier lenguaje, cualquier framework."
+        "vscode": "usa las herramientas de antwork en vs code con copilot agent mode o extensiones como cline y continue.",
+        "jetbrains": "conecta antwork en intellij, webstorm o cualquier ide de jetbrains. gestiona posts sin salir de tu editor."
       },
       "finalCta": {
         "title": "deja de hacer clic. empieza a crear.",
         "subtitle": "tus redes sociales deberían funcionar como tu código. automatizadas, versionadas y siempre con tu marca.",
-        "ctaPrimary": "$ prueba gratis",
+        "ctaPrimary": "$ empieza gratis",
         "ctaSecondary": "ver documentación api >>",
-        "finePrint": "prueba gratis. sin tarjeta de crédito. cancela cuando quieras."
+        "finePrint": "plan gratuito. sin tarjeta de crédito. cancela cuando quieras."
       }
     }
   },
@@ -3407,7 +3412,11 @@
     },
     "delete": {
       "success": "Post eliminado exitosamente",
-      "error": "Error al eliminar el post"
+      "error": "Error al eliminar el post",
+      "title": "Eliminar publicación",
+      "message": "¿Estás seguro de que deseas eliminar esta publicación? Esta acción no se puede deshacer.",
+      "confirm": "Eliminar",
+      "deleting": "Eliminando..."
     },
     "pagination": {
       "showing": "Mostrando {start} a {end} de {total} {post}",
@@ -3538,6 +3547,14 @@
       "comments": "Comentarios",
       "shares": "Compartidos",
       "impressions": "Impresiones"
+    },
+    "preview": {
+      "title": "Vista previa",
+      "previewingAs": "Vista previa como",
+      "noContent": "Sin contenido aún — empieza a escribir en el editor.",
+      "characterCount": "Conteo de caracteres",
+      "scheduledFor": "Programado para",
+      "media": "Medios"
     }
   },
   "compose": {
@@ -4392,13 +4409,20 @@
     },
     "learnMore": "Más información",
     "template": {
-      "whyAntworkFor": "Por Qué Antwork para {platformName}",
-      "streamlinePresence": "Optimiza tu Presencia en {platformName}",
-      "useCases": "Casos de Uso",
-      "perfectForEveryTeam": "Perfecto Para Cada Equipo",
-      "seeHowProfessionals": "Descubre cómo diferentes profesionales usan Antwork para dominar {platformName}",
-      "readyToStreamline": "¿Listo para Optimizar tu Contenido de {platformName}?",
-      "joinTeams": "Únete a los equipos que ya usan Antwork para gestionar su presencia en {platformName}"
+      "allPlatforms": "todas las plataformas",
+      "ctaStart": "$ empieza gratis",
+      "ctaDocs": "ver docs >>",
+      "featuresLabel": "funcionalidades",
+      "featuresTitle": "todo lo que necesitas para {platform}.",
+      "howLabel": "cómo funciona",
+      "howTitle": "tres pasos para publicar en {platform}.",
+      "specsLabel": "especificaciones",
+      "specsTitle": "especificaciones de contenido de {platform}.",
+      "otherTitle": "también disponible en {count} plataformas más.",
+      "otherSubtitle": "escribe una vez, publica en todas partes. antwork soporta publicación cruzada en todas las redes sociales.",
+      "ctaTitle": "¿listo para publicar en {platform}?",
+      "ctaSubtitle": "empieza gratis. sin tarjeta de crédito.",
+      "ctaDocsplatform": "ver docs de {platform} >>"
     },
     "features": {
       "title": "Por Qué Elegir Gestión Multiplataforma",
@@ -4673,6 +4697,15 @@
           "description": "Crea y programa hilos multi-publicación para compartir narrativas e ideas completas"
         }
       }
+    },
+    "hub": {
+      "label": "plataformas soportadas",
+      "title": "publica en 8 redes sociales.\nuna api. un solo panel.",
+      "subtitle": "antwork conecta tus agentes de ia y flujos de trabajo a todas las redes sociales.\nprograma, publica y analiza — todo desde un solo lugar.",
+      "ctaTitle": "¿listo para publicar en todas partes?",
+      "ctaSubtitle": "empieza gratis. sin tarjeta de crédito. conecta todas tus plataformas en minutos.",
+      "ctaStart": "$ empieza gratis",
+      "ctaDocs": "ver docs >>"
     }
   },
   "brandHub": {
@@ -5049,9 +5082,9 @@
       },
       "step5": {
         "title": "Elige un plan y comienza tu prueba",
-        "subtitle": "Comienza tu prueba gratuita",
+        "subtitle": "Empieza gratis",
         "description": "Obtendrás {days} días gratis - ¡puedes cancelar en cualquier momento!",
-        "buttonText": "Prueba gratis"
+        "buttonText": "Empieza gratis"
       },
       "brandExtraction": {
         "title": "Analizando tu marca",
@@ -5454,9 +5487,9 @@
         "title": "Característica Premium",
         "description": "Esta característica requiere una suscripción Pro"
       },
-      "startFreeTrial": "Comienza tu prueba gratuita para acceder a esta característica",
+      "startFreeTrial": "Empieza gratis para acceder a esta característica",
       "upgradeToPro": "Actualiza a Pro para desbloquear esta característica",
-      "startFreeTrialButton": "Comenzar Prueba Gratuita",
+      "startFreeTrialButton": "Empieza Gratis",
       "upgradeToProButton": "Actualizar a Pro"
     },
     "errors": {
@@ -5534,7 +5567,7 @@
     "cta": {
       "title": "¿Listo para Comenzar?",
       "description": "Únete a los equipos que ya están usando Antwork para gestionar su presencia en redes sociales",
-      "button": "Comenzar Prueba Gratuita",
+      "button": "Empieza Gratis",
       "contact": "Contáctanos"
     }
   },
@@ -5727,13 +5760,13 @@
     "communityManagers": {
       "meta": {
         "title": "Herramientas para Community Manager con IA | Antwork",
-        "description": "Herramientas para community manager con IA: crea contenido, calendario editorial y publica en 8+ plataformas. Ideal para freelance. Prueba gratis 7 días.",
+        "description": "Herramientas para community manager con IA: crea contenido, calendario editorial y publica en 8+ plataformas. Ideal para freelance. Empieza gratis.",
         "keywords": "community manager, herramientas community manager, gestión de redes sociales, contenido para redes sociales, crear contenido para redes sociales, calendario de contenido, marketing en redes sociales, programar publicaciones, community manager freelance, identidad de marca, estrategia de redes sociales, herramientas para community manager, creación de contenido para redes sociales"
       },
       "tagline": "Herramientas de Gestión de Redes Sociales con IA para Community Managers",
       "audience": "Community Managers",
       "description": "Deja de pasar horas escribiendo posts para cada plataforma. La IA aprende tu identidad de marca y genera contenido para redes sociales en segundos. Calendario de contenido, programar publicaciones y marketing en redes sociales desde una sola herramienta. Ideal para community manager freelance y equipos.",
-      "cta": "Prueba Gratis 7 Días",
+      "cta": "Empieza Gratis",
       "challenges": {
         "challenge1": {
           "problem": "Crear contenido para redes sociales único para 8+ plataformas cada día consume horas de tu semana como community manager",
@@ -5800,13 +5833,13 @@
     "startups": {
       "meta": {
         "title": "Redes Sociales para Startups con IA | Antwork",
-        "description": "Gestión de redes sociales para startups. La IA aprende tu marca, genera campañas y publica en 8+ plataformas. Ahorra 15h/semana. Prueba gratis.",
+        "description": "Gestión de redes sociales para startups. La IA aprende tu marca, genera campañas y publica en 8+ plataformas. Ahorra 15h/semana. Empieza gratis.",
         "keywords": "redes sociales para emprendedores, marketing digital para startups, gestión de redes sociales para pymes, redes sociales para pymes, marketing en redes sociales para startups, contenido para redes sociales startups, estrategia de redes sociales para emprendedores, community manager para startups, identidad de marca startup, herramienta redes sociales emprendedores"
       },
       "tagline": "Gestión de Redes Sociales para Startups y Emprendedores",
       "audience": "Startups",
       "description": "Estás construyendo un producto, no una agencia de contenido. La IA aprende tu identidad de marca y gestiona tu marketing en redes sociales para que te enfoques en lo importante — lanzar tu producto.",
-      "cta": "Empezar Prueba Gratis",
+      "cta": "Empieza Gratis",
       "challenges": {
         "challenge1": {
           "problem": "Sin community manager dedicado — los fundadores hacen todo, incluyendo marketing digital y redes sociales",
@@ -5873,7 +5906,7 @@
     "contentCreators": {
       "meta": {
         "title": "Herramientas para Creadores de Contenido | Antwork",
-        "description": "Herramientas para creadores de contenido con IA: genera posts para 8+ redes sociales, campañas y programación en un solo lugar. Prueba gratis 7 días.",
+        "description": "Herramientas para creadores de contenido con IA: genera posts para 8+ redes sociales, campañas y programación en un solo lugar. Empieza gratis.",
         "keywords": "herramientas para creadores de contenido, creación de contenido para redes sociales, creador de contenido redes sociales, herramientas de gestión de redes sociales, software de gestión de redes sociales, herramientas para crear contenido en redes sociales, creación de contenido digital para redes sociales, herramientas redes sociales, programar publicaciones en redes sociales, herramientas de ia para redes sociales"
       },
       "tagline": "Herramientas para Creadores de Contenido en Redes Sociales",
@@ -5946,13 +5979,13 @@
     "businesses": {
       "meta": {
         "title": "Redes Sociales para Empresas y Negocios | Antwork",
-        "description": "Gestión de redes sociales para empresas. La IA aprende tu marca, crea contenido y publica en 8+ plataformas. Simplificado. Prueba gratis 7 días.",
+        "description": "Gestión de redes sociales para empresas. La IA aprende tu marca, crea contenido y publica en 8+ plataformas. Simplificado. Empieza gratis.",
         "keywords": "gestión de redes sociales para empresas, manejo de redes sociales para empresas, redes sociales para negocios, gestión redes sociales, marketing en redes sociales para empresas, herramienta de redes sociales para empresas, redes sociales para pequeños negocios, publicidad en redes sociales, manejo de redes sociales para negocios, identidad de marca redes sociales"
       },
       "tagline": "Gestión de Redes Sociales para Empresas",
       "audience": "Empresas",
       "description": "Diriges un negocio, no una agencia de redes sociales. La IA aprende tu identidad de marca y se encarga de la creación de contenido, programación y publicación en todas las plataformas — para que te enfoques en hacer crecer tu empresa.",
-      "cta": "Empezar Prueba Gratis",
+      "cta": "Empieza Gratis",
       "challenges": {
         "challenge1": {
           "problem": "Sin tiempo ni presupuesto para un community manager dedicado — tú manejas todo, incluidas las redes sociales",
@@ -6083,7 +6116,7 @@
     },
     "cta": {
       "title": "¿Listo para Cambiar?",
-      "description": "Comienza tu prueba gratuita y ve por qué los equipos están eligiendo Antwork",
+      "description": "Empieza gratis y ve por qué los equipos están eligiendo Antwork",
       "button": "Prueba Antwork Gratis"
     }
   },
@@ -6394,7 +6427,7 @@
           },
           {
             "question": "¿El generador de posts con IA es gratis?",
-            "answer": "Sí, Antwork ofrece una prueba gratuita de 7 días con acceso completo al generador de posts con IA. Puedes crear contenido para redes sociales ilimitado y acorde a tu marca en las 8 plataformas durante la prueba sin compromiso."
+            "answer": "Sí, Antwork ofrece una plan gratuito de 7 días con acceso completo al generador de posts con IA. Puedes crear contenido para redes sociales ilimitado y acorde a tu marca en las 8 plataformas durante la prueba sin compromiso."
           },
           {
             "question": "¿Cómo crear contenido para redes sociales con IA?",
@@ -6551,7 +6584,7 @@
           },
           {
             "question": "¿Antwork ofrece un planificador de redes sociales gratuito?",
-            "answer": "Antwork ofrece una prueba gratuita con acceso completo al planificador de redes sociales. A diferencia de herramientas gratuitas limitadas, la prueba incluye todas las funciones: calendario de contenido para redes sociales, automatización multiplataforma, mejores horarios para publicar con IA, generación de contenido y gestión de redes sociales en las 8 plataformas soportadas."
+            "answer": "Antwork ofrece una plan gratuito con acceso completo al planificador de redes sociales. A diferencia de herramientas gratuitas limitadas, la prueba incluye todas las funciones: calendario de contenido para redes sociales, automatización multiplataforma, mejores horarios para publicar con IA, generación de contenido y gestión de redes sociales en las 8 plataformas soportadas."
           },
           {
             "question": "¿Cómo ahorra tiempo un gestor de redes sociales?",
@@ -6978,7 +7011,7 @@
       "cta": {
         "title": "¿Listo para Chatear con el Agente IA de Tu Marca?",
         "description": "Inicia una conversación y deja que el agente se encargue de la creación de contenido, analíticas y estrategia — todo con la voz de tu marca.",
-        "button": "Comienza Tu Prueba Gratis"
+        "button": "Empieza Gratis"
       }
     }
   },
@@ -7049,7 +7082,7 @@
     "cta": {
       "tryAntwork": "Probar Antwork Gratis",
       "learnMore": "Más Información",
-      "noCreditCard": "Sin tarjeta de crédito • Prueba gratis de 7 días"
+      "noCreditCard": "Sin tarjeta de crédito • Plan gratuito"
     },
     "engagementCalculator": {
       "title": "Calculadora de Tasa de Engagement",
@@ -7072,12 +7105,12 @@
         "topCompact": {
           "title": "Rastrea el Engagement Automáticamente",
           "description": "Los usuarios de Antwork rastrean el engagement automáticamente en todas las plataformas",
-          "ctaText": "Comenzar Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         },
         "bottom": {
           "title": "¿Listo para Aumentar tu Engagement?",
           "description": "Antwork te ayuda a programar posts en los momentos óptimos, generar contenido atractivo con IA y rastrear el rendimiento en todas las plataformas automáticamente.",
-          "ctaText": "Comenzar tu Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         }
       },
       "about": {
@@ -7195,12 +7228,12 @@
         "topCompact": {
           "title": "Programa Posts Optimizados",
           "description": "Programa posts optimizados para X y otras 7 plataformas con Antwork",
-          "ctaText": "Comenzar Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         },
         "bottom": {
           "title": "Programa tus Posts Perfectamente Dimensionados",
           "description": "Antwork optimiza automáticamente tu contenido para cada plataforma y programa posts en los mejores momentos. Nunca más te preocupes por los límites de caracteres.",
-          "ctaText": "Comenzar tu Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         }
       },
       "about": {
@@ -7313,12 +7346,12 @@
         "topCompact": {
           "title": "Genera Captions Ilimitados",
           "description": "Ahorra más de 10 horas por semana - Deja que la IA de Antwork genere todos tus captions de redes sociales automáticamente",
-          "ctaText": "Comenzar Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         },
         "bottom": {
           "title": "Genera Captions Ilimitados con Antwork",
           "description": "Deja de pasar horas en captions. La IA de Antwork aprende la voz de tu marca y genera captions auténticos y atractivos para todos tus posts automáticamente.",
-          "ctaText": "Comenzar tu Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         }
       },
       "about": {
@@ -7455,12 +7488,12 @@
         "topCompact": {
           "title": "Crea Contenido de Marca a Escala",
           "description": "Crea contenido de marca a escala con las herramientas de diseño con IA de Antwork",
-          "ctaText": "Comenzar Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         },
         "bottom": {
           "title": "Lleva tus Redes Sociales al Siguiente Nivel",
           "description": "Antwork te ayuda a crear contenido impresionante y de marca con herramientas con IA, programar posts en más de 8 plataformas y rastrear el rendimiento automáticamente.",
-          "ctaText": "Comenzar tu Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         }
       },
       "about": {
@@ -7576,12 +7609,12 @@
         "topCompact": {
           "title": "Optimiza Imágenes Automáticamente",
           "description": "Antwork optimiza automáticamente tus imágenes para cada plataforma",
-          "ctaText": "Comenzar Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         },
         "bottom": {
           "title": "Nunca Más Te Preocupes por los Tamaños de Imagen",
           "description": "Antwork redimensiona y optimiza automáticamente tus imágenes para cada plataforma. Programa posts con imágenes perfectamente dimensionadas en más de 8 redes sociales.",
-          "ctaText": "Comenzar tu Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         }
       },
       "about": {
@@ -7714,6 +7747,15 @@
       }
     }
   },
+  "blogListing": {
+    "label": "// BLOG",
+    "title": "Construyendo el futuro\nde las redes sociales",
+    "subtitle": "Artículos sobre agentes de IA, arquitectura de APIs y escalado de contenido en redes sociales.",
+    "noPosts": "Aún no hay publicaciones. ¡Vuelve pronto!",
+    "latestPosts": "// ÚLTIMOS POSTS",
+    "postCount": "{count} posts",
+    "featured": "DESTACADO"
+  },
   "blogPost": {
     "backToBlog": "← Volver al Blog",
     "relatedPosts": "Artículos Relacionados",
@@ -7785,7 +7827,13 @@
         "geminiCliLabel": "gemini cli",
         "geminiCliSummary": "gemini mcp add --transport http antwork https://api.antwork.io/mcp",
         "windsurfLabel": "windsurf",
-        "windsurfSummary": "añade el serverUrl de antwork a la configuración mcp de windsurf"
+        "windsurfSummary": "añade el serverUrl de antwork a la configuración mcp de windsurf",
+        "openclawLabel": "openclaw",
+        "openclawSummary": "mcporter config add antwork --url https://api.antwork.io/mcp --auth oauth",
+        "vscodeLabel": "vs code",
+        "vscodeSummary": "añade antwork a .vscode/mcp.json, luego usa copilot agent mode",
+        "jetbrainsLabel": "jetbrains",
+        "jetbrainsSummary": "settings > tools > ai assistant > mcp servers > añadir servidor http"
       },
       "createYourFirstPost": {
         "heading": "crear tu primer post",
@@ -7970,6 +8018,62 @@
           "example3": "crea un plan de contenido de 5 días para nuestro lanzamiento de producto"
         },
         "navPrev": "windsurf",
+        "navNext": "vs code"
+      },
+      "vscode": {
+        "breadcrumb": "integraciones mcp",
+        "title": "vs code",
+        "subtitle": "usa las herramientas de antwork en vs code con github copilot agent mode. gestiona tus redes sociales sin salir de tu editor.",
+        "toc": {
+          "prerequisites": "prerrequisitos",
+          "step1": "crear config mcp",
+          "step2": "activar agent mode",
+          "step3": "autorizar",
+          "usage": "uso"
+        },
+        "prerequisites": {
+          "item1": "VS Code 1.99 o posterior",
+          "item2": "Extensión GitHub Copilot instalada y activa",
+          "item3": "Una cuenta de antwork con al menos un workspace"
+        },
+        "config": {
+          "step1": "Crea un archivo .vscode/mcp.json en la raíz de tu proyecto (o abre Settings > Features > Chat > MCP Servers para añadirlo globalmente).",
+          "step2": "Abre el panel de chat de Copilot y cambia a Agent mode usando el selector de modo en la parte superior del campo de entrada.",
+          "step3": "La primera vez que uses una herramienta de antwork, VS Code abrirá tu navegador para la pantalla de consentimiento OAuth. Inicia sesión y aprueba los permisos.",
+          "result": "Antwork MCP está ahora conectado a VS Code. Todas las herramientas están disponibles en Copilot agent mode. Los tokens se refrescan automáticamente."
+        },
+        "usage": {
+          "content": "una vez configurado, puedes usar las herramientas de antwork en copilot agent mode. pide a copilot que cree posts, consulte analíticas o programe contenido mientras programas."
+        },
+        "navPrev": "openclaw",
+        "navNext": "jetbrains"
+      },
+      "jetbrains": {
+        "breadcrumb": "integraciones mcp",
+        "title": "jetbrains",
+        "subtitle": "conecta antwork en intellij, webstorm, pycharm o cualquier ide de jetbrains. gestiona posts sin salir de tu editor.",
+        "toc": {
+          "prerequisites": "prerrequisitos",
+          "step1": "abrir ajustes mcp",
+          "step2": "añadir servidor antwork",
+          "step3": "autorizar",
+          "usage": "uso"
+        },
+        "prerequisites": {
+          "item1": "Cualquier IDE de JetBrains (2025.1 o posterior)",
+          "item2": "Plugin AI Assistant habilitado",
+          "item3": "Una cuenta de antwork con al menos un workspace"
+        },
+        "config": {
+          "step1": "Abre Settings > Tools > AI Assistant > MCP Servers.",
+          "step2": "Haz clic en el botón +, selecciona HTTP/SSE e introduce la URL https://api.antwork.io/mcp. Haz clic en OK para guardar.",
+          "step3": "La primera vez que uses una herramienta de antwork, tu navegador se abrirá para la pantalla de consentimiento OAuth. Inicia sesión y aprueba los permisos.",
+          "result": "Antwork MCP está ahora conectado a tu IDE de JetBrains. Todas las herramientas están disponibles en el chat de AI Assistant. Los tokens se refrescan automáticamente."
+        },
+        "usage": {
+          "content": "una vez configurado, puedes usar las herramientas de antwork en el chat de ai assistant. pídele que cree posts, consulte analíticas o programe contenido mientras programas."
+        },
+        "navPrev": "vs code",
         "navNext": "inicio docs"
       },
       "geminiCli": {
