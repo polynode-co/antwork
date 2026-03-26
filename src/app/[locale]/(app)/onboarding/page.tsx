@@ -11,7 +11,6 @@ import { DatabaseService } from '@/services/database-service';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
@@ -19,32 +18,15 @@ import type { SocialAccount, BrandDNA } from '@/types/database';
 import {
   AlertCircle,
   CheckCircle2,
-  Globe,
-  Info,
   Sparkles,
 } from 'lucide-react';
 import { AntworkLogo } from '@/components/ui/antwork-logo';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account';
-import { validateWebsiteFormat, normalizeWebsiteUrl, extractDomain, isValidDomainFormat } from '@/lib/website-validation';
-
-/**
- * Get favicon URL from website using Google's favicon service
- */
-function getFaviconFromWebsite(websiteUrl: string): string | null {
-  try {
-    const url = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`);
-    return `https://www.google.com/s2/favicons?domain=${url.hostname}&sz=128`;
-  } catch {
-    return null;
-  }
-}
+import { normalizeWebsiteUrl } from '@/lib/website-validation';
+import { WorkspaceSetupForm } from '@/components/onboarding/workspace-setup-form';
+import type { WorkspaceSetupResult } from '@/components/onboarding/workspace-setup-form';
+import Link from 'next/link';
 
 /**
  * Get clean domain name from website URL
@@ -101,22 +83,14 @@ function OnboardingPageContent() {
   const hasCompletedRef = useRef(false);
   const pendingPaymentSuccess = useRef(false);
   const pendingPaymentCanceled = useRef(false);
-  const hasCheckedWorkspace = useRef(false);
   const hasRedirectedCompleted = useRef(false);
   const hasLoadedInitialWebsite = useRef(false);
   const hasResumedStepRef = useRef(false);
 
-  // Website state
+  // Website state (used for polling reference in step 2)
   const [formData, setFormData] = useState({
     website: userProfile?.website || '',
   });
-  const [websiteError, setWebsiteError] = useState<string | null>(null);
-  const [isValidatingWebsite, setIsValidatingWebsite] = useState(false);
-  const [websiteServerValidated, setWebsiteServerValidated] = useState(false);
-  const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
-  const [faviconError, setFaviconError] = useState(false);
-  const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const faviconTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Language defaults to current locale
   const selectedLanguage = locale;
@@ -125,7 +99,6 @@ function OnboardingPageContent() {
   const [extractionStatus, setExtractionStatus] = useState<BrandDNA['extractionStatus']>(undefined);
   const [extractionProgress, setExtractionProgress] = useState(0);
   const [showSkipExtraction, setShowSkipExtraction] = useState(false);
-  const [extractionFaviconError, setExtractionFaviconError] = useState(false);
   const extractionStartTimeRef = useRef<number | null>(null);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const pollCountRef = useRef(0);
@@ -136,58 +109,20 @@ function OnboardingPageContent() {
   const getStepType = (step: number): string => {
     switch (step) {
       case 1: return 'setup';
-      case 2: return 'extraction';
+      case 2: return 'connect';
       default: return 'setup';
     }
   };
 
-  // Client-side website URL validation
-  const validateWebsite = (url: string): string | null => {
-    const errorKey = validateWebsiteFormat(url);
-    if (errorKey) {
-      return t(`steps.step3.validation.${errorKey}`);
-    }
-    return null;
-  };
+  // MCP clients data
+  const mcpClients: { name: string; logo: string; href: string; invert?: boolean }[] = [
+    { name: 'Claude Code', logo: '/claude-code-bot-icon.png', href: '/docs/mcp/claude-code' },
+    { name: 'ChatGPT', logo: '/mcp-clients/chatgpt-logo.png', href: '/docs/mcp/chatgpt', invert: true },
+    { name: 'VS Code', logo: '/vscode-logo.png', href: '/docs/mcp/vscode' },
+    { name: 'Cursor', logo: '/cursor-logo.png', href: '/docs/mcp/cursor' },
+  ];
 
-  // Server-side website validation
-  const validateWebsiteServer = useCallback(async (url: string): Promise<{ valid: boolean; error?: string; warning?: string }> => {
-    if (!url || url.trim() === '') {
-      return { valid: true };
-    }
-
-    try {
-      const response = await fetch('/api/validate-website', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ website: url }),
-      });
-
-      const data = await response.json();
-
-      if (!data.valid) {
-        switch (data.errorType) {
-          case 'dns':
-            return { valid: false, error: t('steps.step3.validation.domainNotFound') };
-          case 'timeout':
-            return { valid: true, warning: t('steps.step3.validation.websiteTimeout') };
-          case 'ssl':
-            return { valid: true, warning: t('steps.step3.validation.sslError') };
-          case 'reachability':
-            return { valid: true, warning: t('steps.step3.validation.websiteUnreachable') };
-          case 'format':
-            return { valid: false, error: t('steps.step3.validation.invalidUrl') };
-          default:
-            return { valid: true };
-        }
-      }
-
-      return { valid: true };
-    } catch {
-      console.warn('[Onboarding] Failed to validate website server-side');
-      return { valid: true };
-    }
-  }, [t]);
+  // Note: Website validation is now handled by WorkspaceSetupForm
 
   // ========== Cleanup timeouts on unmount ==========
   useEffect(() => {
@@ -197,55 +132,11 @@ function OnboardingPageContent() {
 
     return () => {
       clearTimeout(safetyTimeout);
-      if (websiteValidationTimeoutRef.current) {
-        clearTimeout(websiteValidationTimeoutRef.current);
-      }
-      if (faviconTimeoutRef.current) {
-        clearTimeout(faviconTimeoutRef.current);
-      }
       if (pollIntervalRef.current) {
         clearInterval(pollIntervalRef.current);
       }
     };
   }, []);
-
-  // ========== Fetch favicon when website URL changes ==========
-  useEffect(() => {
-    if (!formData.website || formData.website.length < 4) {
-      setFaviconUrl(null);
-      setFaviconError(false);
-      return;
-    }
-
-    if (faviconTimeoutRef.current) {
-      clearTimeout(faviconTimeoutRef.current);
-    }
-
-    faviconTimeoutRef.current = setTimeout(() => {
-      try {
-        const domain = extractDomain(formData.website);
-
-        if (!domain || !isValidDomainFormat(domain)) {
-          setFaviconUrl(null);
-          setFaviconError(false);
-          return;
-        }
-
-        const favicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-        setFaviconUrl(favicon);
-        setFaviconError(false);
-      } catch {
-        setFaviconUrl(null);
-        setFaviconError(false);
-      }
-    }, 500);
-
-    return () => {
-      if (faviconTimeoutRef.current) {
-        clearTimeout(faviconTimeoutRef.current);
-      }
-    };
-  }, [formData.website]);
 
   // ========== Redirect logic ==========
   useEffect(() => {
@@ -288,49 +179,26 @@ function OnboardingPageContent() {
     }
   }, [user, router, isRecoveryMode, searchParams, subscription, subscriptionLoading]);
 
-  // ========== Check or create workspace on mount ==========
+  // ========== Check for existing workspace on mount (for returning users) ==========
   useEffect(() => {
-    const checkOrCreateWorkspace = async () => {
-      if (!user?.uid) return;
-
-      if (subscription && !subscriptionLoading) {
-        console.log('[Onboarding] User has subscription, skipping workspace check');
-        return;
-      }
-
-      if (hasCheckedWorkspace.current) return;
-      hasCheckedWorkspace.current = true;
-
-      console.log('[Onboarding] Checking for existing workspaces in database...');
+    const checkExistingWorkspace = async () => {
+      if (!user?.uid || workspaceId) return;
+      if (subscription && !subscriptionLoading) return;
 
       try {
         const existingWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
-        console.log('[Onboarding] Found existing workspaces:', existingWorkspaces.length);
-
         if (existingWorkspaces.length > 0) {
           const firstWorkspace = existingWorkspaces[0];
-          console.log('[Onboarding] Using existing workspace:', firstWorkspace.id);
-          setWorkspaceId(prev => prev !== firstWorkspace.id ? firstWorkspace.id : prev);
-        } else {
-          console.log('[Onboarding] No existing workspace found. Creating workspace now...');
-          try {
-            const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
-              name: 'My Workspace',
-              description: ''
-            });
-            console.log('[Onboarding] Successfully created workspace:', newWorkspaceId);
-            setWorkspaceId(newWorkspaceId);
-          } catch (createError) {
-            console.error('[Onboarding] Error creating workspace:', createError);
-          }
+          console.log('[Onboarding] Found existing workspace:', firstWorkspace.id);
+          setWorkspaceId(firstWorkspace.id);
         }
       } catch (error) {
         console.error('[Onboarding] Error checking workspaces:', error);
       }
     };
 
-    checkOrCreateWorkspace();
-  }, [user, subscription, subscriptionLoading]);
+    checkExistingWorkspace();
+  }, [user?.uid, workspaceId, subscription, subscriptionLoading]);
 
   // ========== Load initial website from URL params or localStorage ==========
   useEffect(() => {
@@ -587,9 +455,9 @@ function OnboardingPageContent() {
 
     const isReturningFromOAuth = success || error;
     if (isReturningFromOAuth) {
-      // Always return to step 1 (setup) since that's where socials are now
+      // Return to step 2 (connect) since that's where socials are now
       const savedStepStr = typeof window !== 'undefined' ? localStorage.getItem('antwork_onboarding_return_step') : null;
-      const returnStep = savedStepStr ? parseInt(savedStepStr, 10) : 1;
+      const returnStep = savedStepStr ? parseInt(savedStepStr, 10) : 2;
       if (savedStepStr) {
         localStorage.removeItem('antwork_onboarding_return_step');
       }
@@ -664,7 +532,7 @@ function OnboardingPageContent() {
   // ========== Voice profile + extraction polling (step 2) ==========
   useEffect(() => {
     if (!user || !workspaceId) return;
-    if (getStepType(currentStep) !== 'extraction') return;
+    if (getStepType(currentStep) !== 'connect') return;
 
     const pollStatus = async () => {
       try {
@@ -784,140 +652,87 @@ function OnboardingPageContent() {
 
   // ========== Handlers ==========
 
-  const handleChange = async (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-
-    if (field === 'website') {
-      setWebsiteServerValidated(false);
-
-      if (websiteValidationTimeoutRef.current) {
-        clearTimeout(websiteValidationTimeoutRef.current);
-      }
-
-      websiteValidationTimeoutRef.current = setTimeout(() => {
-        const error = validateWebsite(value);
-        setWebsiteError(error);
-      }, 300);
-
-      if (typeof window !== 'undefined') {
-        if (value.trim()) {
-          localStorage.setItem('antwork_pending_website', value.trim());
-        } else {
-          localStorage.removeItem('antwork_pending_website');
-        }
-      }
-    }
-  };
-
-  const handleNext = async () => {
-    if (currentStep >= totalSteps) return;
-
-    const stepType = getStepType(currentStep);
-
-    if (stepType === 'setup') {
-      if (!user?.uid) {
-        toast.error(tToasts('userNotAuthenticated'));
-        return;
-      }
-
-      // Require at least 1 social account
-      if (connectedAccounts.length === 0) {
-        toast.error(t('steps.step4.requiredHint'));
-        return;
-      }
-
-      if (isCreatingWorkspace) {
-        return;
-      }
-
-      // Server-side website validation if website is provided
-      if (formData.website && !websiteServerValidated) {
-        setIsValidatingWebsite(true);
-        const validationResult = await validateWebsiteServer(formData.website);
-        setIsValidatingWebsite(false);
-
-        if (!validationResult.valid) {
-          setWebsiteError(validationResult.error || t('steps.step3.validation.invalidUrl'));
-          return;
-        }
-
-        if (validationResult.warning) {
-          toast.info(validationResult.warning);
-        }
-
-        setWebsiteServerValidated(true);
-        setWebsiteError(null);
-      }
-
-      setIsCreatingWorkspace(true);
-
-      try {
-        let targetWorkspaceId = workspaceId;
-
-        if (!targetWorkspaceId) {
-          const existingWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
-
-          if (existingWorkspaces.length > 0) {
-            targetWorkspaceId = existingWorkspaces[0].id;
-            setWorkspaceId(targetWorkspaceId);
-          } else {
-            targetWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
-              name: 'My Workspace',
-              description: ''
-            });
-            setWorkspaceId(targetWorkspaceId);
-          }
-        }
-
-        // Save brand_dna with website (if provided) and language
-        const brandDnaRef = doc(db, 'brand_dna', targetWorkspaceId);
-        const brandDnaData: Record<string, unknown> = {
-          workspaceId: targetWorkspaceId,
-          updatedAt: Timestamp.now(),
-          contentGuidelines: {
-            language: selectedLanguage,
-          },
-        };
-
-        if (formData.website?.trim()) {
-          const normalizedWebsite = normalizeWebsiteUrl(formData.website);
-          brandDnaData.brandIdentity = { website: normalizedWebsite };
-        } else {
-          brandDnaData.brandIdentity = {};
-        }
-
-        await setDoc(brandDnaRef, brandDnaData, { merge: true });
-        console.log('[Onboarding] Brand DNA saved with language:', selectedLanguage);
-
-        // Trigger brand extraction if website provided (branding only — no content guidelines)
-        if (formData.website?.trim() && !extractionTriggeredRef.current) {
-          try {
-            const token = await user.getIdToken();
-            await fetch(`/api/workspace/${targetWorkspaceId}/setup`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-              },
-              body: JSON.stringify({ locale, brandingOnly: true }),
-            });
-            extractionTriggeredRef.current = true;
-            console.log('[Onboarding] Brand extraction triggered (branding only)');
-          } catch (error) {
-            console.error('[Onboarding] Error triggering brand extraction:', error);
-          }
-        }
-      } catch (error) {
-        console.error('[Onboarding] Error in setup:', error);
-        toast.error(tToasts('failedCreateWorkspace'));
-        setIsCreatingWorkspace(false);
-        return;
-      } finally {
-        setIsCreatingWorkspace(false);
-      }
+  // ========== WorkspaceSetupForm submit handler (step 1) ==========
+  const handleWorkspaceSetupSubmit = async (result: WorkspaceSetupResult) => {
+    if (!user?.uid) {
+      toast.error(tToasts('userNotAuthenticated'));
+      return;
     }
 
-    setCurrentStep(currentStep + 1);
+    setIsCreatingWorkspace(true);
+
+    try {
+      let targetWorkspaceId = workspaceId;
+
+      if (!targetWorkspaceId) {
+        const existingWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
+
+        if (existingWorkspaces.length > 0) {
+          targetWorkspaceId = existingWorkspaces[0].id;
+          setWorkspaceId(targetWorkspaceId);
+        } else {
+          targetWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+            name: result.workspaceName,
+            description: ''
+          });
+          setWorkspaceId(targetWorkspaceId);
+        }
+      }
+
+      // Save brand_dna with website (if provided) and language
+      const brandDnaRef = doc(db, 'brand_dna', targetWorkspaceId);
+      const brandDnaData: Record<string, unknown> = {
+        workspaceId: targetWorkspaceId,
+        updatedAt: Timestamp.now(),
+        contentGuidelines: {
+          language: result.language,
+        },
+      };
+
+      if (result.website) {
+        const normalizedWebsite = normalizeWebsiteUrl(result.website);
+        brandDnaData.brandIdentity = { website: normalizedWebsite };
+        // Store in formData so polling can reference it
+        setFormData(prev => ({ ...prev, website: result.website || '' }));
+      } else {
+        brandDnaData.brandIdentity = {};
+      }
+
+      await setDoc(brandDnaRef, brandDnaData, { merge: true });
+      console.log('[Onboarding] Brand DNA saved with language:', result.language);
+
+      // Trigger brand extraction if website provided (branding only — no content guidelines)
+      if (result.website && !extractionTriggeredRef.current) {
+        try {
+          const token = await user.getIdToken();
+          await fetch(`/api/workspace/${targetWorkspaceId}/setup`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`,
+            },
+            body: JSON.stringify({ locale, brandingOnly: true }),
+          });
+          extractionTriggeredRef.current = true;
+          console.log('[Onboarding] Brand extraction triggered (branding only)');
+        } catch (error) {
+          console.error('[Onboarding] Error triggering brand extraction:', error);
+        }
+      }
+
+      // Store website in localStorage for persistence
+      if (result.website && typeof window !== 'undefined') {
+        localStorage.setItem('antwork_pending_website', result.website);
+      }
+
+      // Advance to step 2
+      setCurrentStep(2);
+    } catch (error) {
+      console.error('[Onboarding] Error in setup:', error);
+      toast.error(tToasts('failedCreateWorkspace'));
+    } finally {
+      setIsCreatingWorkspace(false);
+    }
   };
 
   const handleCompleteOnboarding = async () => {
@@ -1086,8 +901,8 @@ function OnboardingPageContent() {
 
   // Build step list for sidebar
   const steps = [
-    { number: 1, title: '📱 Brand Setup' },
-    { number: 2, title: '✨ Voice Analysis' },
+    { number: 1, title: t('steps.workspaceSetup.sidebarTitle') },
+    { number: 2, title: t('steps.connectAccounts.sidebarTitle') },
   ];
 
   const stepType = getStepType(currentStep);
@@ -1126,7 +941,7 @@ function OnboardingPageContent() {
                     }`}>
                       {isDone ? (
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                      ) : isCurrent && stepType === 'extraction' ? (
+                      ) : isCurrent && stepType === 'connect' ? (
                         <div className="w-3 h-3 border-2 border-[#0A0A0A] border-t-transparent rounded-full animate-spin" />
                       ) : (
                         step.number
@@ -1184,17 +999,35 @@ function OnboardingPageContent() {
       {/* Right Content Area */}
       <div className="flex-1 flex flex-col">
         <div className="flex-1 flex px-4 sm:px-6 md:px-12 pb-24 md:pb-12 pt-6 md:pt-12 items-start md:items-center justify-center overflow-y-auto">
-          <div className={`w-full ${stepType === 'setup' ? 'max-w-3xl' : 'max-w-lg'}`}>
+          <div className={`w-full ${stepType === 'setup' ? 'max-w-md' : 'max-w-3xl'}`}>
             {!hasInitializedStep && (
               <div className="flex items-center justify-center py-12">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-palette-orange"></div>
               </div>
             )}
 
-            {/* Step 1: Setup — Website (optional) + Social Connections (required) + Language */}
+            {/* Step 1: Workspace Setup — Name + Website + Language */}
             {hasInitializedStep && stepType === 'setup' && (
+              <div className="animate-in fade-in duration-300">
+                <div className="mb-8">
+                  <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">Create your workspace</h2>
+                  <p className="text-white/50 text-sm">
+                    Set up your workspace name, website, and preferred language.
+                  </p>
+                </div>
+
+                <WorkspaceSetupForm
+                  onSubmit={handleWorkspaceSetupSubmit}
+                  initialWebsite={formData.website}
+                  submitLabel={isCreatingWorkspace ? t('navigation.creatingWorkspace') : t('navigation.continue')}
+                />
+              </div>
+            )}
+
+            {/* Step 2: Connect Accounts — Social connections (optional) + MCP clients + polling */}
+            {hasInitializedStep && stepType === 'connect' && (
               <div className="animate-in fade-in duration-300 space-y-8">
-                {/* Social Connections — Primary */}
+                {/* Social Connections */}
                 <div>
                   <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">{t('steps.step4.title')}</h2>
                   <p className="text-white/70 mb-2 text-sm md:text-base">{t('steps.step4.description')}</p>
@@ -1232,265 +1065,165 @@ function OnboardingPageContent() {
                 {/* Divider */}
                 <div className="border-t border-[#222222]" />
 
-                {/* Website — Secondary / Optional */}
+                {/* MCP Clients Section */}
                 <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <h3 className="text-lg font-semibold text-white">{t('steps.step3.title')}</h3>
-                    <span className="text-xs text-white/40 font-normal">(optional)</span>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button className="text-white/60 hover:text-white transition-colors">
-                            <Info className="w-4 h-4" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="right" className="max-w-xs bg-[#111111] text-white border-[#222222] p-4">
-                          <p className="text-sm">
-                            We&apos;ll extract your brand logo, colors, and typography from your website.
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
+                  <h3 className="text-lg font-semibold text-white mb-2">{t('steps.connectAccounts.mcpTitle')}</h3>
                   <p className="text-white/50 mb-4 text-sm">
-                    We&apos;ll extract your brand logo, colors, and typography to keep your content visually consistent.
+                    Use Antwork directly from your favorite AI-powered tools via MCP.
                   </p>
+                  <div className="flex items-center gap-4 flex-wrap">
+                    {mcpClients.map((client) => (
+                      <Link
+                        key={client.name}
+                        href={client.href}
+                        target="_blank"
+                        className="flex items-center gap-2 px-3 py-2 bg-white/5 border border-[#222222] hover:border-palette-orange/50 hover:bg-white/10 transition-all rounded-lg"
+                      >
+                        <Image
+                          src={client.logo}
+                          alt={client.name}
+                          width={24}
+                          height={24}
+                          className={`object-contain ${client.invert ? 'invert' : ''}`}
+                          unoptimized
+                        />
+                        <span className="text-sm text-white/80 font-medium">{client.name}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
 
-                  <div className="relative group">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
-                      {faviconUrl && !faviconError && !websiteError ? (
-                        <div className="w-5 h-5 relative flex items-center justify-center">
-                          <Image
-                            src={faviconUrl}
-                            alt="Website favicon"
-                            width={20}
-                            height={20}
-                            className="w-full h-full object-contain rounded-sm"
-                            onError={() => {
-                              setFaviconError(true);
-                              setFaviconUrl(null);
-                            }}
-                            unoptimized
+                {/* Voice profile + extraction polling indicators (visible when accounts are connected) */}
+                {connectedAccounts.some(a =>
+                  a.voiceProfileStatus === 'pending' || a.voiceProfileStatus === 'fetching' || a.voiceProfileStatus === 'analyzing'
+                ) && (
+                  <>
+                    <div className="border-t border-[#222222]" />
+                    <div>
+                      <h3 className="text-lg font-semibold text-white mb-3">{t('steps.brandExtraction.title')}</h3>
+                      <p className="text-white/60 text-sm mb-4">
+                        Analyzing your social content to understand your unique voice
+                      </p>
+
+                      {/* Progress Bar */}
+                      <div className="w-full mb-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm text-white/60">{t('steps.brandExtraction.progress')}</span>
+                          <span className="text-sm font-semibold text-white">{Math.round(extractionProgress)}%</span>
+                        </div>
+                        <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-palette-orange to-palette-orange/80 rounded-full transition-all duration-500 ease-out"
+                            style={{ width: `${extractionProgress}%` }}
                           />
                         </div>
-                      ) : (
-                        <Globe className={`w-5 h-5 transition-colors duration-200 ${
-                          websiteError ? 'text-red-500'
-                          : formData.website ? 'text-green-500'
-                          : 'text-white/60 group-hover:text-palette-orange'
-                        }`} />
+                      </div>
+
+                      {/* Per-account voice profile indicators */}
+                      <div className="w-full space-y-2">
+                        {connectedAccounts.map((account) => {
+                          const status = account.voiceProfileStatus;
+                          const isDone = status === 'completed' || status === 'failed' || !status;
+                          const isActive = status === 'pending' || status === 'fetching' || status === 'analyzing';
+                          const isFailed = status === 'failed';
+
+                          return (
+                            <div
+                              key={account.id}
+                              className={`flex items-center gap-3 p-3 rounded-lg ${
+                                isDone && !isFailed ? 'bg-green-500/10 border border-green-500/30'
+                                : isActive ? 'bg-palette-orange/10 border border-palette-orange/30'
+                                : isFailed ? 'bg-red-500/10 border border-red-500/30'
+                                : 'bg-white/5 border border-white/10'
+                              }`}
+                            >
+                              <div className={`flex items-center justify-center w-6 h-6 rounded-full ${
+                                isDone && !isFailed ? 'bg-green-500/20 text-green-500'
+                                : isActive ? 'bg-palette-orange/20 text-palette-orange'
+                                : isFailed ? 'bg-red-500/20 text-red-500'
+                                : 'bg-white/10 text-white/40'
+                              }`}>
+                                {isDone && !isFailed ? <CheckCircle2 className="w-4 h-4" />
+                                : isActive ? <div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />
+                                : isFailed ? <AlertCircle className="w-4 h-4" />
+                                : <Sparkles className="w-4 h-4" />}
+                              </div>
+                              <div className="flex-1">
+                                <span className="text-sm text-white/90">
+                                  {getPlatformName(account.platform)} — @{(account.accountHandle || account.accountName || 'account').replace(/^@/, '')}
+                                </span>
+                                {isActive && (
+                                  <p className="text-xs text-palette-orange/80 mt-0.5">
+                                    {status === 'fetching' ? 'Fetching posts...' : status === 'analyzing' ? 'Analyzing voice...' : 'Queued...'}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+
+                        {/* Website extraction indicator */}
+                        {formData.website?.trim() && (
+                          <div className={`flex items-center gap-3 p-3 rounded-lg ${
+                            extractionStatus === 'completed' || extractionStatus === 'failed' ? 'bg-green-500/10 border border-green-500/30'
+                            : 'bg-palette-orange/10 border border-palette-orange/30'
+                          }`}>
+                            <div className={`flex items-center justify-center w-6 h-6 rounded-full ${
+                              extractionStatus === 'completed' || extractionStatus === 'failed' ? 'bg-green-500/20 text-green-500'
+                              : 'bg-palette-orange/20 text-palette-orange'
+                            }`}>
+                              {extractionStatus === 'completed' || extractionStatus === 'failed'
+                                ? <CheckCircle2 className="w-4 h-4" />
+                                : <div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />
+                              }
+                            </div>
+                            <div className="flex-1">
+                              <span className="text-sm text-white/90">
+                                Website — {getDomainFromUrl(formData.website)}
+                              </span>
+                              {extractionStatus && extractionStatus !== 'completed' && extractionStatus !== 'failed' && (
+                                <p className="text-xs text-palette-orange/80 mt-0.5">
+                                  {t('steps.brandExtraction.extractingBrandIdentity')}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Skip option for long extraction */}
+                      {showSkipExtraction && (
+                        <div className="mt-4 text-center">
+                          <p className="text-white/60 text-sm mb-3">{t('steps.brandExtraction.takingLonger')}</p>
+                          <Button
+                            variant="ghost"
+                            onClick={handleSkipExtraction}
+                            className="text-palette-orange hover:text-palette-orange/80 hover:bg-palette-orange/10"
+                          >
+                            {isLoadingPayment ? 'Setting up...' : 'Skip & Start Using Antwork'}
+                          </Button>
+                        </div>
                       )}
                     </div>
+                  </>
+                )}
 
-                    <div className="absolute left-12 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
-                      <span className={`text-sm font-medium transition-colors ${
-                        websiteError ? 'text-red-400'
-                        : formData.website ? 'text-white'
-                        : 'text-white/60'
-                      }`}>
-                        https://
-                      </span>
-                    </div>
-
-                    <Input
-                      id="website"
-                      type="text"
-                      placeholder={t('steps.step3.placeholder')}
-                      value={formData.website}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        try { handleChange('website', value); } catch { setFormData(prev => ({ ...prev, website: value })); }
-                      }}
-                      onBlur={(e) => {
-                        const err = validateWebsite(e.target.value);
-                        setWebsiteError(err);
-                      }}
-                      className={`!bg-white/10 border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg ${
-                        websiteError
-                          ? 'border-red-500/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
-                          : formData.website
-                          ? 'border-green-500/50 focus:border-green-500 focus:ring-2 focus:ring-green-500/20'
-                          : 'border-[#222222] focus:border-palette-orange focus:ring-2 focus:ring-palette-orange/20 hover:border-palette-orange/50'
-                      } text-white placeholder:text-white/40`}
-                    />
-
-                    {websiteError && (
-                      <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
-                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-red-500/20">
-                          <AlertCircle className="w-4 h-4 text-red-400" />
-                        </div>
-                      </div>
-                    )}
-                    {!websiteError && formData.website && (
-                      <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
-                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-green-500/20">
-                          <CheckCircle2 className="w-4 h-4 text-green-400" />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {websiteError && (
-                    <div className="flex items-start gap-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg animate-in fade-in slide-in-from-top-1 mt-2">
-                      <div className="flex-shrink-0 mt-0.5"><AlertCircle className="w-4 h-4 text-red-400" /></div>
-                      <p className="text-sm text-red-300 leading-relaxed">{websiteError}</p>
-                    </div>
-                  )}
-                </div>
-
-              </div>
-            )}
-
-            {/* Step 2: Voice Analysis + Brand Extraction Loading */}
-            {hasInitializedStep && stepType === 'extraction' && (
-              <div className="animate-in fade-in duration-300">
-                <div className="flex flex-col items-center w-full mx-auto">
-                  {/* Logo/Favicon */}
-                  <div className="mb-6 relative">
-                    {formData.website && getFaviconFromWebsite(formData.website) && !extractionFaviconError ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={getFaviconFromWebsite(formData.website)!}
-                        alt="Brand Favicon"
-                        width={64}
-                        height={64}
-                        className="rounded-lg object-contain bg-white p-3"
-                        onError={() => setExtractionFaviconError(true)}
-                      />
-                    ) : (
-                      <Image src="/logo.svg" alt="Antwork Logo" width={64} height={64} className="rounded-lg object-contain bg-white/10 p-3" />
-                    )}
-                  </div>
-
-                  <h2 className="text-2xl font-bold text-white mb-2 text-center">
-                    {t('steps.brandExtraction.title')}
-                  </h2>
-                  <p className="text-white/60 text-sm mb-6 text-center">
-                    Analyzing your social content to understand your unique voice
-                  </p>
-
-                  {/* Progress Bar */}
-                  <div className="w-full mb-6">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-white/60">{t('steps.brandExtraction.progress')}</span>
-                      <span className="text-sm font-semibold text-white">{Math.round(extractionProgress)}%</span>
-                    </div>
-                    <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-palette-orange to-palette-orange/80 rounded-full transition-all duration-500 ease-out"
-                        style={{ width: `${extractionProgress}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Per-account voice profile indicators */}
-                  <div className="w-full space-y-2">
-                    {connectedAccounts.map((account) => {
-                      const status = account.voiceProfileStatus;
-                      const isDone = status === 'completed' || status === 'failed' || !status;
-                      const isActive = status === 'pending' || status === 'fetching' || status === 'analyzing';
-                      const isFailed = status === 'failed';
-
-                      return (
-                        <div
-                          key={account.id}
-                          className={`flex items-center gap-3 p-3 rounded-lg ${
-                            isDone && !isFailed ? 'bg-green-500/10 border border-green-500/30'
-                            : isActive ? 'bg-palette-orange/10 border border-palette-orange/30'
-                            : isFailed ? 'bg-red-500/10 border border-red-500/30'
-                            : 'bg-white/5 border border-white/10'
-                          }`}
-                        >
-                          <div className={`flex items-center justify-center w-6 h-6 rounded-full ${
-                            isDone && !isFailed ? 'bg-green-500/20 text-green-500'
-                            : isActive ? 'bg-palette-orange/20 text-palette-orange'
-                            : isFailed ? 'bg-red-500/20 text-red-500'
-                            : 'bg-white/10 text-white/40'
-                          }`}>
-                            {isDone && !isFailed ? <CheckCircle2 className="w-4 h-4" />
-                            : isActive ? <div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />
-                            : isFailed ? <AlertCircle className="w-4 h-4" />
-                            : <Sparkles className="w-4 h-4" />}
-                          </div>
-                          <div className="flex-1">
-                            <span className="text-sm text-white/90">
-                              {getPlatformName(account.platform)} — @{(account.accountHandle || account.accountName || 'account').replace(/^@/, '')}
-                            </span>
-                            {isActive && (
-                              <p className="text-xs text-palette-orange/80 mt-0.5">
-                                {status === 'fetching' ? 'Fetching posts...' : status === 'analyzing' ? 'Analyzing voice...' : 'Queued...'}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {/* Website extraction indicator */}
-                    {formData.website?.trim() && (
-                      <div className={`flex items-center gap-3 p-3 rounded-lg ${
-                        extractionStatus === 'completed' || extractionStatus === 'failed' ? 'bg-green-500/10 border border-green-500/30'
-                        : 'bg-palette-orange/10 border border-palette-orange/30'
-                      }`}>
-                        <div className={`flex items-center justify-center w-6 h-6 rounded-full ${
-                          extractionStatus === 'completed' || extractionStatus === 'failed' ? 'bg-green-500/20 text-green-500'
-                          : 'bg-palette-orange/20 text-palette-orange'
-                        }`}>
-                          {extractionStatus === 'completed' || extractionStatus === 'failed'
-                            ? <CheckCircle2 className="w-4 h-4" />
-                            : <div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />
-                          }
-                        </div>
-                        <div className="flex-1">
-                          <span className="text-sm text-white/90">
-                            Website — {getDomainFromUrl(formData.website)}
-                          </span>
-                          {extractionStatus && extractionStatus !== 'completed' && extractionStatus !== 'failed' && (
-                            <p className="text-xs text-palette-orange/80 mt-0.5">
-                              {t('steps.brandExtraction.extractingBrandIdentity')}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Skip option */}
-                  {showSkipExtraction && (
-                    <div className="mt-6 text-center">
-                      <p className="text-white/60 text-sm mb-3">{t('steps.brandExtraction.takingLonger')}</p>
-                      <Button
-                        variant="ghost"
-                        onClick={handleSkipExtraction}
-                        className="text-palette-orange hover:text-palette-orange/80 hover:bg-palette-orange/10"
-                      >
-                        {isLoadingPayment ? 'Setting up...' : 'Skip & Start Using Antwork'}
-                      </Button>
-                    </div>
-                  )}
-
-                  {!showSkipExtraction && (
-                    <p className="text-white/40 text-xs text-center mt-6">
-                      This usually takes 30-60 seconds
-                    </p>
-                  )}
-                </div>
               </div>
             )}
 
           </div>
         </div>
 
-        {/* Footer Navigation */}
-        {stepType === 'setup' && (
+        {/* Footer Navigation — Step 2 (Connect) always shows Skip & Continue */}
+        {stepType === 'connect' && (
           <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto border-t border-[#222222] bg-[#0A0A0A] px-4 sm:px-6 md:px-12 py-3 md:py-4 z-40 safe-area-bottom">
             <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
               <Button
-                onClick={handleNext}
-                disabled={connectedAccounts.length === 0 || isValidatingWebsite || isCreatingWorkspace || !!websiteError}
+                onClick={() => handleCompleteOnboarding()}
+                disabled={isLoadingPayment}
                 className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90 font-semibold disabled:opacity-50 disabled:cursor-not-allowed h-11 md:h-10 text-sm"
               >
-                {isValidatingWebsite ? t('navigation.validating') : isCreatingWorkspace ? t('navigation.creatingWorkspace') : t('navigation.continue')}
+                {isLoadingPayment ? t('navigation.creatingWorkspace') : connectedAccounts.length > 0 ? t('navigation.continue') : t('steps.connectAccounts.skipAndContinue')}
               </Button>
             </div>
           </div>

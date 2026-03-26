@@ -143,6 +143,7 @@ const SidebarProvider = React.forwardRef<
               {
                 "--sidebar-width": SIDEBAR_WIDTH,
                 "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
+                "--sidebar-rail-width": "56px",
                 ...style,
               } as React.CSSProperties
             }
@@ -246,7 +247,7 @@ const Sidebar = React.forwardRef<
           className={cn(
             "fixed inset-y-0 z-50 hidden h-svh w-[--sidebar-width] transition-[left,right,width] duration-200 ease-linear md:flex",
             side === "left"
-              ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] shadow-lg"
+              ? "left-[var(--sidebar-rail-width)] group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] shadow-lg"
               : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] shadow-lg",
             // Adjust the padding for floating and inset variants.
             variant === "floating" || variant === "inset"

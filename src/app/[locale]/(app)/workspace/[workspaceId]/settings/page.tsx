@@ -5,7 +5,7 @@ import { useAuth } from '@/components/auth/auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { User, Trash2, AlertTriangle, Download, Bell, Mail, Smartphone, Globe, Info, Building2 } from 'lucide-react';
+import { User, Trash2, AlertTriangle, Download, Bell, Mail, Smartphone, Globe, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { CorporateButton } from '@/components/ui/corporate-button';
@@ -16,17 +16,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useTranslations } from 'next-intl';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { useParams } from 'next/navigation';
-import { useWorkspace } from '@/contexts/workspace-context';
-import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants';
 
-type SettingsTab = 'account' | 'workspace' | 'language' | 'privacy' | 'notifications' | 'delete';
+type SettingsTab = 'account' | 'language' | 'privacy' | 'notifications' | 'delete';
 
 const NAV_ITEMS: { id: SettingsTab; icon: typeof User; labelKey: string; danger?: boolean }[] = [
   { id: 'account', icon: User, labelKey: 'tabs.account' },
-  { id: 'workspace', icon: Building2, labelKey: 'tabs.workspace' },
   { id: 'language', icon: Globe, labelKey: 'tabs.language' },
-  // API Keys removed — replaced by OAuth (MCP clients authenticate via OAuth 2.1)
   { id: 'privacy', icon: Download, labelKey: 'tabs.privacy' },
   { id: 'notifications', icon: Bell, labelKey: 'tabs.notifications' },
   { id: 'delete', icon: Trash2, labelKey: 'tabs.deleteAccount', danger: true },
@@ -34,12 +29,9 @@ const NAV_ITEMS: { id: SettingsTab; icon: typeof User; labelKey: string; danger?
 
 export default function SettingsPage() {
   const { user, userProfile, updateUserProfile, logout } = useAuth();
-  const { currentWorkspace, refreshData } = useWorkspace();
   const router = useRouter();
   const pathname = usePathname();
   const locale = useLocale();
-  const params = useParams();
-  const workspaceId = params.workspaceId as string;
   const t = useTranslations('settings');
   const tAccount = useTranslations('settings.account');
   const tBasicInfo = useTranslations('settings.account.basicInfo');
@@ -51,17 +43,6 @@ export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSavingLanguage, setIsSavingLanguage] = useState(false);
-
-  // Workspace state
-  const [workspaceName, setWorkspaceName] = useState(currentWorkspace?.name || '');
-  const [isUpdatingWorkspace, setIsUpdatingWorkspace] = useState(false);
-  const [isDeletingWorkspace, setIsDeletingWorkspace] = useState(false);
-
-  useEffect(() => {
-    if (currentWorkspace?.name) {
-      setWorkspaceName(currentWorkspace.name);
-    }
-  }, [currentWorkspace?.name]);
 
   const [formData, setFormData] = useState({
     displayName: userProfile?.displayName || user?.displayName || '',
@@ -137,48 +118,6 @@ export default function SettingsPage() {
       toast.error(tDeleteAccount('deleteError'));
     } finally {
       setIsDeleting(false);
-    }
-  };
-
-  const handleUpdateWorkspace = async () => {
-    if (!user || !workspaceId || !workspaceName.trim()) return;
-    setIsUpdatingWorkspace(true);
-    try {
-      const token = await user.getIdToken();
-      const res = await fetch(`/api/workspace/${workspaceId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ name: workspaceName.trim() }),
-      });
-      if (!res.ok) throw new Error('Failed to update workspace');
-      await refreshData();
-      toast.success('Workspace updated');
-    } catch (error) {
-      console.error('Error updating workspace:', error);
-      toast.error('Failed to update workspace');
-    } finally {
-      setIsUpdatingWorkspace(false);
-    }
-  };
-
-  const handleDeleteWorkspace = async () => {
-    if (!user || !workspaceId) return;
-    setIsDeletingWorkspace(true);
-    try {
-      const token = await user.getIdToken();
-      const res = await fetch(`/api/workspace/${workspaceId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error('Failed to delete workspace');
-      toast.success('Workspace deleted. You have 30 days to restore it.');
-      await refreshData();
-      router.push('/home');
-    } catch (error) {
-      console.error('Error deleting workspace:', error);
-      toast.error('Failed to delete workspace');
-    } finally {
-      setIsDeletingWorkspace(false);
     }
   };
 
@@ -285,83 +224,6 @@ export default function SettingsPage() {
                   </CorporateButton>
                 </div>
               </form>
-            )}
-
-            {/* Workspace Tab */}
-            {activeTab === 'workspace' && (
-              <div className="space-y-7">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  Workspace
-                </h2>
-
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="workspace-name" className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#4B5563] tracking-wider uppercase">
-                      Workspace Name
-                    </Label>
-                    <Input
-                      id="workspace-name"
-                      type="text"
-                      value={workspaceName}
-                      onChange={(e) => setWorkspaceName(e.target.value)}
-                      placeholder="Enter workspace name"
-                      maxLength={FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME}
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <CorporateButton
-                    onClick={handleUpdateWorkspace}
-                    disabled={!workspaceName.trim() || workspaceName.trim() === currentWorkspace?.name || isUpdatingWorkspace}
-                    loading={isUpdatingWorkspace}
-                  >
-                    {isUpdatingWorkspace ? 'Updating...' : 'Update Workspace'}
-                  </CorporateButton>
-                </div>
-
-                <div className="border-t border-gray-200 dark:border-[#222222] pt-7">
-                  <h3 className="text-[15px] font-semibold text-red-600 dark:text-red-400 mb-4">
-                    Danger Zone
-                  </h3>
-                  <p className="text-sm text-gray-500 dark:text-white/60 mb-4">
-                    Deleting a workspace deactivates it. You have 30 days to restore before permanent deletion.
-                  </p>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="border-gray-200 dark:border-palette-cream/15 text-red-600 dark:text-red-400 text-sm h-9 px-5 rounded-sm"
-                      >
-                        <Trash2 className="w-4 h-4 mr-2" />
-                        Delete Workspace
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent className="bg-white dark:bg-[#0A0A0A] border-gray-200 dark:border-[#222222] max-w-md">
-                      <AlertDialogHeader>
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-md bg-red-100 dark:bg-red-900/30">
-                            <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
-                          </div>
-                          <AlertDialogTitle className="text-red-600 dark:text-red-400">Delete Workspace</AlertDialogTitle>
-                        </div>
-                        <AlertDialogDescription className="text-gray-500 dark:text-white/60">
-                          This will deactivate your workspace. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it before permanent deletion.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter className="gap-3">
-                        <AlertDialogCancel className="text-sm h-9 px-5 rounded-sm">Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={handleDeleteWorkspace}
-                          className="bg-red-600 dark:bg-red-700 text-white text-sm h-9 px-5 rounded-sm"
-                          disabled={isDeletingWorkspace}
-                        >
-                          {isDeletingWorkspace ? 'Deleting...' : 'Delete Workspace'}
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </div>
             )}
 
             {/* Language Tab */}

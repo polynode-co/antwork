@@ -25,6 +25,7 @@ export interface UserProfile {
   
   // Workspace tracking
   lastWorkspaceId?: string; // ID of the last workspace the user was in
+  workspaceOrder?: string[]; // Ordered array of workspace IDs for sidebar rail
   
   // Language preference
   preferredLocale?: string; // User's preferred language (e.g., 'en', 'es')

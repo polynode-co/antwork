@@ -125,9 +125,12 @@
     "socials": "Socials",
     "team": "Team",
     "settings": "Settings",
+    "workspaceSettings": "Workspace Settings",
+    "userSettings": "User Settings",
     "usage": "Usage & Quotas",
     "billing": "Billing",
     "compose": "Compose",
+    "brandSetup": "Brand Setup",
     "overview": "Overview",
     "content": "Content",
     "configuration": "Configuration",
@@ -151,6 +154,63 @@
     "featureSchedulingDesc": "Schedule and visualize your content",
     "featureAiAgent": "AI Agent",
     "featureAiAgentDesc": "Chat with an AI that knows your brand"
+  },
+  "workspaceSettings": {
+    "title": "Workspace Settings",
+    "subtitle": "Manage your workspace name, icon, and preferences",
+    "general": "General",
+    "deleteWorkspace": "Delete Workspace",
+    "workspaceIcon": "Workspace Icon",
+    "uploadIcon": "Upload Icon",
+    "iconHelp": "PNG, JPG, SVG or WebP. Max 5MB.",
+    "workspaceName": "Workspace Name",
+    "workspaceNamePlaceholder": "Enter workspace name",
+    "saveChanges": "Save Changes",
+    "updating": "Updating...",
+    "updateSuccess": "Workspace updated",
+    "updateError": "Failed to update workspace",
+    "logoUpdated": "Workspace icon updated",
+    "logoUploadError": "Failed to upload icon",
+    "logoTooLarge": "Image must be under 5MB",
+    "deleteWarning": "This action cannot be easily undone",
+    "deleteDescription": "Deleting a workspace deactivates it. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it before permanent deletion.",
+    "deleteConfirmDescription": "This will deactivate your workspace. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it.",
+    "deleteSuccess": "Workspace deleted. You have 30 days to restore it.",
+    "deleteError": "Failed to delete workspace",
+    "deleting": "Deleting...",
+    "cancel": "Cancel"
+  },
+  "workspaceSetupForm": {
+    "workspaceName": "workspace name",
+    "workspaceNamePlaceholder": "my awesome brand",
+    "websiteUrl": "website",
+    "websitePlaceholder": "example.com",
+    "optional": "optional",
+    "language": "content language",
+    "brandExtractHint": "we'll extract your brand logo, colors, and typography",
+    "continue": "continue",
+    "creating": "creating...",
+    "validating": "validating...",
+    "validation": {
+      "invalidUrl": "please enter a valid url",
+      "domainNotFound": "domain not found — check the url and try again",
+      "websiteTimeout": "website took too long to respond, but we'll try to extract your brand",
+      "sslError": "ssl certificate issue detected, but we'll try to extract your brand",
+      "websiteUnreachable": "website is unreachable, but we'll try to extract your brand",
+      "tooShort": "url is too short",
+      "noTld": "please include a valid domain (e.g., example.com)",
+      "invalidCharacters": "url contains invalid characters",
+      "ipAddress": "please use a domain name instead of an ip address",
+      "localhost": "please use a public website url"
+    }
+  },
+  "workspaceNew": {
+    "title": "create a new workspace",
+    "subtitle": "set up a workspace for a brand or project",
+    "create": "create workspace",
+    "back": "← back",
+    "created": "workspace created",
+    "createError": "failed to create workspace"
   },
   "workspaceForm": {
     "createDialog": {
@@ -4760,6 +4820,18 @@
         "connectedAccounts": "Connected Accounts",
         "loadingAccounts": "Loading accounts...",
         "requiredHint": "Connect at least 1 account to continue"
+      },
+      "workspaceSetup": {
+        "title": "Workspace Setup",
+        "sidebarTitle": "Workspace Setup"
+      },
+      "connectAccounts": {
+        "title": "Connect Accounts",
+        "sidebarTitle": "Connect Accounts",
+        "description": "connect your social accounts to start posting, or use your favorite ai tools via mcp.",
+        "mcpTitle": "or connect via your ai tools",
+        "mcpSubtitle": "use antwork from claude, chatgpt, vs code, or any mcp client",
+        "skipAndContinue": "skip & continue"
       },
       "samplePosts": {
         "title": "Your Sample Posts",

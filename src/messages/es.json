@@ -125,9 +125,12 @@
     "socials": "Redes Sociales",
     "team": "Equipo",
     "settings": "Configuración",
+    "workspaceSettings": "Configuración del Workspace",
+    "userSettings": "Configuración de Usuario",
     "usage": "Uso y Cuotas",
     "billing": "Facturación",
     "compose": "Componer",
+    "brandSetup": "Configuración de Marca",
     "overview": "Resumen",
     "content": "Contenido",
     "configuration": "Configuración",
@@ -151,6 +154,63 @@
     "featureSchedulingDesc": "Programa y visualiza tu contenido",
     "featureAiAgent": "Agente IA",
     "featureAiAgentDesc": "Chatea con una IA que conoce tu marca"
+  },
+  "workspaceSettings": {
+    "title": "Configuración del Workspace",
+    "subtitle": "Gestiona el nombre, icono y preferencias de tu workspace",
+    "general": "General",
+    "deleteWorkspace": "Eliminar Workspace",
+    "workspaceIcon": "Icono del Workspace",
+    "uploadIcon": "Subir Icono",
+    "iconHelp": "PNG, JPG, SVG o WebP. Máx 5MB.",
+    "workspaceName": "Nombre del Workspace",
+    "workspaceNamePlaceholder": "Introduce el nombre del workspace",
+    "saveChanges": "Guardar Cambios",
+    "updating": "Actualizando...",
+    "updateSuccess": "Workspace actualizado",
+    "updateError": "Error al actualizar el workspace",
+    "logoUpdated": "Icono del workspace actualizado",
+    "logoUploadError": "Error al subir el icono",
+    "logoTooLarge": "La imagen debe ser menor de 5MB",
+    "deleteWarning": "Esta acción no se puede deshacer fácilmente",
+    "deleteDescription": "Eliminar un workspace lo desactiva. Todos los posts, conexiones sociales y configuraciones serán inaccesibles. Tienes 30 días para restaurarlo antes de la eliminación permanente.",
+    "deleteConfirmDescription": "Esto desactivará tu workspace. Todos los posts, conexiones sociales y configuraciones serán inaccesibles. Tienes 30 días para restaurarlo.",
+    "deleteSuccess": "Workspace eliminado. Tienes 30 días para restaurarlo.",
+    "deleteError": "Error al eliminar el workspace",
+    "deleting": "Eliminando...",
+    "cancel": "Cancelar"
+  },
+  "workspaceSetupForm": {
+    "workspaceName": "nombre del workspace",
+    "workspaceNamePlaceholder": "mi marca increíble",
+    "websiteUrl": "sitio web",
+    "websitePlaceholder": "ejemplo.com",
+    "optional": "opcional",
+    "language": "idioma del contenido",
+    "brandExtractHint": "extraeremos el logo, colores y tipografía de tu marca",
+    "continue": "continuar",
+    "creating": "creando...",
+    "validating": "validando...",
+    "validation": {
+      "invalidUrl": "introduce una url válida",
+      "domainNotFound": "dominio no encontrado — revisa la url e inténtalo de nuevo",
+      "websiteTimeout": "el sitio web tardó demasiado, pero intentaremos extraer tu marca",
+      "sslError": "problema con el certificado ssl, pero intentaremos extraer tu marca",
+      "websiteUnreachable": "el sitio web no es accesible, pero intentaremos extraer tu marca",
+      "tooShort": "la url es demasiado corta",
+      "noTld": "incluye un dominio válido (ej., ejemplo.com)",
+      "invalidCharacters": "la url contiene caracteres inválidos",
+      "ipAddress": "usa un nombre de dominio en lugar de una dirección ip",
+      "localhost": "usa una url de sitio web público"
+    }
+  },
+  "workspaceNew": {
+    "title": "crear un nuevo workspace",
+    "subtitle": "configura un workspace para una marca o proyecto",
+    "create": "crear workspace",
+    "back": "← volver",
+    "created": "workspace creado",
+    "createError": "error al crear el workspace"
   },
   "workspaceForm": {
     "createDialog": {
@@ -5070,6 +5130,18 @@
         "connectedAccounts": "Cuentas Conectadas",
         "loadingAccounts": "Cargando cuentas...",
         "requiredHint": "Conecta al menos 1 cuenta para continuar"
+      },
+      "workspaceSetup": {
+        "title": "Configuración del Workspace",
+        "sidebarTitle": "Configuración del Workspace"
+      },
+      "connectAccounts": {
+        "title": "Conectar Cuentas",
+        "sidebarTitle": "Conectar Cuentas",
+        "description": "conecta tus cuentas sociales para empezar a publicar, o usa tus herramientas de ia favoritas vía mcp.",
+        "mcpTitle": "o conecta vía tus herramientas de ia",
+        "mcpSubtitle": "usa antwork desde claude, chatgpt, vs code o cualquier cliente mcp",
+        "skipAndContinue": "saltar y continuar"
       },
       "samplePosts": {
         "title": "Tus Publicaciones de Ejemplo",

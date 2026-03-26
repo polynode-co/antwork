@@ -41,7 +41,7 @@ import { useTranslations } from 'next-intl'
 import { CommandPalette } from '@/components/workspace/command-palette'
 import { TeamModal } from '@/components/workspace/team-modal'
 import { SupportModal } from '@/components/workspace/support-modal'
-import { CreateWorkspaceDialog } from '@/components/forms/workspaces/create-workspace-form'
+import { Link } from '@/i18n/routing'
 import { RestoreWorkspaceDialog } from '@/components/workspaces/restore-workspace-dialog'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { getImageUrl } from '@/lib/image-utils'
@@ -138,7 +138,7 @@ export function WorkspaceHeader() {
 
   const router = useRouter()
   const pathname = useSafePathname()
-  const { currentWorkspace, workspaces, setCurrentWorkspace, refreshData, loading } = useWorkspace()
+  const { currentWorkspace, workspaces, setCurrentWorkspace, loading } = useWorkspace()
   const { user, userProfile, logout } = useAuth()
 
   useEffect(() => { setMounted(true) }, [])
@@ -200,8 +200,6 @@ export function WorkspaceHeader() {
     }
     if (workspaces.length > 0) loadWorkspaceLogos()
   }, [workspaces])
-
-  const handleWorkspaceCreated = async () => { await refreshData() }
 
   const handleWorkspaceSettingsClick = (workspace: typeof workspaces[0], e: React.MouseEvent) => {
     e.stopPropagation()
@@ -376,15 +374,13 @@ export function WorkspaceHeader() {
                   )}
                 </div>
                 <div className="border-t border-gray-300 dark:border-gray-700 p-2 flex-shrink-0 space-y-1">
-                  <CreateWorkspaceDialog
-                    onSuccess={handleWorkspaceCreated}
-                    trigger={
-                      <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 rounded text-gray-700 dark:text-palette-cream/70">
-                        <Plus className="h-4 w-4" />
-                        <span className="text-sm font-medium">{tNav('createWorkspace')}</span>
-                      </button>
-                    }
-                  />
+                  <Link
+                    href="/workspace/new"
+                    className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 rounded text-gray-700 dark:text-palette-cream/70"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span className="text-sm font-medium">{tNav('createWorkspace')}</span>
+                  </Link>
                   {hasDeletedWorkspaces && (
                     <button
                       className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 rounded text-gray-700 dark:text-palette-cream/70"

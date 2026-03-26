@@ -52,7 +52,7 @@ export default async function LocaleLayout({
               {children}
               <Toaster
                 position="bottom-right"
-                richColors
+                closeButton
               />
             </ThemeProvider>
           </SubscriptionProvider>
