@@ -13,9 +13,9 @@ export default function WebsiteInputCta() {
 
   const handleClick = () => {
     if (user) {
-      router.push('/onboarding');
+      router.push('/workspace/new');
     } else {
-      router.push('/login?redirect=/onboarding');
+      router.push('/login?redirect=/workspace/new');
     }
   };
 

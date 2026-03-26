@@ -293,7 +293,7 @@ export async function GET(request: NextRequest) {
 
     // Redirect based on onboarding flag
     const redirectPath = onboarding
-      ? `/onboarding?success=pinterest_connected`
+      ? `/workspace/${workspaceId}/socials?success=pinterest_connected`
       : `/workspace/${workspaceId}/socials?success=pinterest_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {

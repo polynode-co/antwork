@@ -85,6 +85,34 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
 }
 
 /**
+ * Resolve the billing cycle start date from user data.
+ * Priority: currentPeriodStart (Stripe) > trialStartDate > createdAt > calendar month start
+ */
+function resolveBillingCycleStart(userData: FirebaseFirestore.DocumentData | undefined): Date {
+  // 1. Stripe billing cycle start (most accurate)
+  if (userData?.currentPeriodStart) {
+    const ts = userData.currentPeriodStart;
+    return typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+  }
+
+  // 2. Trial start date (set when free trial is activated)
+  if (userData?.trialStartDate) {
+    const ts = userData.trialStartDate;
+    return typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+  }
+
+  // 3. Account creation date
+  if (userData?.createdAt) {
+    const ts = userData.createdAt;
+    return typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+  }
+
+  // 4. Last resort: start of current calendar month
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
+/**
  * Check if user can publish a new post (monthly post limit).
  * Counts posts published in the current billing cycle.
  * @throws Error if limit is reached
@@ -105,17 +133,7 @@ export async function checkMonthlyPostLimit(userId: string): Promise<void> {
   // Get billing cycle start from user's subscription
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  let cycleStart: Date;
-
-  if (userData?.currentPeriodStart) {
-    // Use Stripe billing cycle start
-    const ts = userData.currentPeriodStart;
-    cycleStart = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
-  } else {
-    // Fallback: use start of current calendar month
-    const now = new Date();
-    cycleStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  }
+  const cycleStart = resolveBillingCycleStart(userData);
 
   // Count posts published since cycle start
   const postsSnapshot = await adminDb
@@ -147,15 +165,7 @@ export async function getMonthlyPostUsage(userId: string): Promise<{ current: nu
   // Get billing cycle start
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  let cycleStart: Date;
-
-  if (userData?.currentPeriodStart) {
-    const ts = userData.currentPeriodStart;
-    cycleStart = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
-  } else {
-    const now = new Date();
-    cycleStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  }
+  const cycleStart = resolveBillingCycleStart(userData);
 
   const postsSnapshot = await adminDb
     .collection('posts')

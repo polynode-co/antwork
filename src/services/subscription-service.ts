@@ -21,11 +21,6 @@ export interface UserSubscription {
 export interface SubscriptionLimits {
   maxSocialAccounts: number;
   maxScheduledPosts: number | null; // null means unlimited
-  maxWorkspaceMembers?: number;
-  hasAdvancedAnalytics: boolean;
-  hasPrioritySupport: boolean;
-  hasWhiteLabelReports: boolean;
-  hasCustomIntegrations: boolean;
 }
 
 export class SubscriptionService {
@@ -125,9 +120,19 @@ export class SubscriptionService {
         const subscriptionStatus = data.subscriptionStatus as UserSubscription['subscriptionStatus'] | undefined;
         const plan = data.plan as UserSubscription['plan'] | undefined;
         
-        // Require at least subscriptionId OR stripeCustomerId to return subscription
-        // Also require subscriptionStatus to be set (not defaulted)
-        // Validate that stripeCustomerId is not empty if provided
+        // Free plan users have no Stripe subscription — return directly
+        if (plan === 'free' && subscriptionStatus === 'active') {
+          return {
+            userId,
+            stripeCustomerId: stripeCustomerId || '',
+            subscriptionId: '',
+            subscriptionStatus: 'active',
+            plan: 'free',
+            cancelAtPeriodEnd: false,
+          } as UserSubscription;
+        }
+
+        // Paid plans: require at least subscriptionId OR stripeCustomerId
         if ((subscriptionId || stripeCustomerId) && subscriptionStatus && plan) {
           // Validate stripeCustomerId format using centralized helper
           const validatedCustomerId = validateStripeCustomerId(stripeCustomerId);
@@ -407,7 +412,9 @@ export class SubscriptionService {
       }
 
       const limits = this.getSubscriptionLimits(subscription.plan);
-      return limits[feature] === true || (typeof limits[feature] === 'number' && limits[feature] > 0);
+      const value = limits[feature];
+      if (value === null) return true; // null means unlimited
+      return typeof value === 'number' ? value > 0 : false;
     } catch (error) {
       console.error('❌ Error checking user access:', error);
       return false;

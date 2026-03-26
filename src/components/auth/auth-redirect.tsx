@@ -13,8 +13,13 @@ export function AuthRedirect() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && user && user.emailVerified) {
-      router.replace('/home');
+    if (!loading && user) {
+      const isOAuthUser = user.providerData.some(
+        (p) => p.providerId === 'google.com' || p.providerId === 'github.com'
+      );
+      if (user.emailVerified || isOAuthUser) {
+        router.replace('/home');
+      }
     }
   }, [user, loading, router]);
 

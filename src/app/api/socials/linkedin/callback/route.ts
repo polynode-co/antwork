@@ -364,11 +364,11 @@ export async function GET(request: NextRequest) {
         // is closed by LinkedIn and not accepting access requests.
 
         // Redirect back to onboarding with success
-        return NextResponse.redirect(`${process.env.APP_URL}/onboarding?success=linkedin_connected`);
+        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?success=linkedin_connected`);
       } catch (autoConnectError) {
         console.error('Error auto-connecting LinkedIn account during onboarding:', autoConnectError);
         // Redirect back to onboarding with error if auto-connect fails
-        return NextResponse.redirect(`${process.env.APP_URL}/onboarding?error=linkedin_connection_failed`);
+        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=linkedin_connection_failed`);
       }
     }
 
@@ -401,7 +401,7 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/onboarding?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
       : workspaceId 
         ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
         : `${process.env.APP_URL}/home?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`;

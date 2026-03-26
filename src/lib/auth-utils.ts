@@ -10,7 +10,7 @@
  * Auth-only routes - require authentication but not payment
  */
 const AUTH_ONLY_ROUTE_PATTERNS = [
-  '/onboarding',
+  '/workspace/new',
   '/billing',
   '/home',
 ] as const;

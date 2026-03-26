@@ -23,7 +23,6 @@ import {
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
   useSidebar,
 } from "@/components/ui/sidebar"
@@ -46,18 +45,17 @@ import { useSubscription } from "@/hooks/use-subscription"
 import { DatabaseService } from "@/services/database-service"
 import { Crown } from "lucide-react"
 
-// Trial banner component for free trial users
-function TrialBanner({ isCollapsed }: { isCollapsed: boolean }) {
-  const { subscription, subscriptionStatus } = useSubscription()
+// Upgrade banner for free plan users
+function UpgradeBanner({ isCollapsed }: { isCollapsed: boolean }) {
+  const { getCurrentPlan } = useSubscription()
   const router = useRouter()
+  const t = useTranslations('sidebar')
 
+  const plan = getCurrentPlan()
   const justPaid = typeof window !== 'undefined' && localStorage.getItem('antwork_payment_completed') === 'true'
-  if (justPaid || !subscriptionStatus.isTrialing || !subscription?.trialEnd) return null
 
-  const now = new Date()
-  const trialEnd = new Date(subscription.trialEnd)
-  const daysLeft = Math.max(0, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)))
-  const isExpired = daysLeft === 0
+  // Only show for free plan users
+  if (justPaid || plan !== 'free') return null
 
   if (isCollapsed) {
     return (
@@ -65,17 +63,13 @@ function TrialBanner({ isCollapsed }: { isCollapsed: boolean }) {
         <TooltipTrigger asChild>
           <button
             onClick={() => router.push('/pricing')}
-            className={`flex items-center justify-center w-full p-1.5 transition-all ${
-              isExpired
-                ? 'bg-red-500/10 text-red-400 hover:bg-red-500/15'
-                : 'bg-[#1a1a1a] text-palette-orange hover:bg-[#222]'
-            }`}
+            className="flex items-center justify-center w-full p-1.5 transition-all bg-[#1a1a1a] text-palette-orange hover:bg-[#222]"
           >
             <Crown className="h-3.5 w-3.5" />
           </button>
         </TooltipTrigger>
         <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-          <p>{isExpired ? 'Trial expired — Subscribe now' : `Free trial — ${daysLeft} days left`}</p>
+          <p>{t('freePlanUpgrade')}</p>
         </TooltipContent>
       </Tooltip>
     )
@@ -84,17 +78,13 @@ function TrialBanner({ isCollapsed }: { isCollapsed: boolean }) {
   return (
     <button
       onClick={() => router.push('/pricing')}
-      className={`w-full flex items-center gap-2 px-3 py-2 transition-all ${
-        isExpired
-          ? 'bg-red-500/10 hover:bg-red-500/15 border-t border-red-500/20'
-          : 'bg-[#1a1a1a] hover:bg-[#222] border-t border-[#2a2a2a]'
-      }`}
+      className="w-full flex items-center gap-2 px-3 py-2.5 mt-4 transition-all bg-[#FF6D1F]/10 hover:bg-[#FF6D1F]/15 border border-[#FF6D1F]/20"
     >
-      <Crown className={`h-3 w-3 flex-shrink-0 ${isExpired ? 'text-red-400' : 'text-[#4B5563]'}`} />
-      <span className={`font-jetbrains text-[11px] font-medium truncate ${isExpired ? 'text-red-400' : 'text-[#9CA3AF]'}`}>
-        {isExpired ? 'Trial expired' : `Free trial — ${daysLeft}d`}
+      <Crown className="h-3 w-3 flex-shrink-0 text-palette-orange" />
+      <span className="font-jetbrains text-[11px] font-medium truncate text-[#9CA3AF]">
+        {t('freePlan')}
       </span>
-      <span className={`ml-auto font-jetbrains text-[10px] font-semibold ${isExpired ? 'text-red-400' : 'text-palette-orange'}`}>Upgrade</span>
+      <span className="ml-auto font-jetbrains text-[10px] font-semibold text-palette-orange">{t('upgrade')}</span>
     </button>
   )
 }
@@ -399,17 +389,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </button>
               )}
 
+              {/* Upgrade banner */}
+              <UpgradeBanner isCollapsed={isCollapsed} />
+
             </div>
           </div>
         )}
 
         </SidebarContent>
       </TooltipProvider>
-      
-      <SidebarFooter className="p-0">
-        {/* Free trial upgrade banner */}
-        <TrialBanner isCollapsed={isCollapsed} />
-      </SidebarFooter>
       
       {/* Restore Workspace Dialog */}
       <RestoreWorkspaceDialog

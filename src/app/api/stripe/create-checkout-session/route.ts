@@ -17,7 +17,9 @@ export async function POST(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     // Require email verification before allowing checkout
-    if (!authResult.decodedToken.email_verified) {
+    // Skip for OAuth users (GitHub, Google, etc.) — their identity is verified by the provider
+    const isOAuthUser = authResult.decodedToken.firebase?.sign_in_provider !== 'password';
+    if (!authResult.decodedToken.email_verified && !isOAuthUser) {
       return NextResponse.json(
         { error: 'Email verification required before checkout' },
         { status: 403 }
@@ -65,18 +67,17 @@ export async function POST(request: NextRequest) {
           const targetPlan = getPlanFromPriceId(priceId);
           const currentPlan = existingSubscription.plan;
           const isTrialing = existingSubscription.subscriptionStatus === 'trialing';
+          const isFreePlan = currentPlan === 'free';
 
           console.log('🔍 Current plan:', currentPlan, 'Target plan:', targetPlan, 'isTrialing:', isTrialing);
 
-          if (isTrialing) {
-            // Trial users never have a payment method on file (no upfront card required).
+          if (isTrialing || isFreePlan) {
+            // Trial/free users don't have a payment method on file.
             // Fall through to create a Checkout session to collect payment.
-            // The existing trial stays active; it will be canceled in the
-            // checkout.session.completed webhook after successful payment.
-            console.log(`🔄 Trial user upgrading — creating checkout session to collect payment (trial stays active)`);
+            console.log(`🔄 ${isFreePlan ? 'Free' : 'Trial'} user upgrading — creating checkout session to collect payment`);
           }
 
-          if (!isTrialing) {
+          if (!isTrialing && !isFreePlan) {
             // If they're trying to subscribe to the same plan, block it
             if (targetPlan && targetPlan === currentPlan) {
               console.log('⚠️ User already has an active subscription for the same plan:', existingSubscription);

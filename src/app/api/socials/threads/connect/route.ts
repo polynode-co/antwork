@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
           .get();
 
         if (activeAccountsSnapshot.size >= 5) {
-          const redirectUrl = `${process.env.APP_URL}/onboarding?error=account_limit_reached`;
+          const redirectUrl = `${process.env.APP_URL}/home?error=account_limit_reached`;
           return NextResponse.redirect(redirectUrl);
         }
       } catch (error) {

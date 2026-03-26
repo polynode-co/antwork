@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter, useParams } from 'next/navigation';
@@ -32,32 +31,25 @@ export function GuidedTour() {
   // Define tour steps
   const steps: TourStep[] = useMemo(() => [
     {
-      id: 'navChat',
-      target: '[data-tour="nav-chat"]',
-      title: tSteps('navChat.title'),
-      description: tSteps('navChat.description'),
-      position: 'bottom',
+      id: 'compose',
+      target: '[data-tour="compose"]',
+      title: tSteps('compose.title'),
+      description: tSteps('compose.description'),
+      position: 'right',
+      action: () => router.push(`/workspace/${workspaceId}/compose`),
     },
     {
-      id: 'navCompose',
-      target: '[data-tour="nav-compose"]',
-      title: tSteps('navCompose.title'),
-      description: tSteps('navCompose.description'),
+      id: 'composeEditor',
+      target: '[data-tour="compose-editor"]',
+      title: tSteps('composeEditor.title'),
+      description: tSteps('composeEditor.description'),
       position: 'bottom',
-      action: () => router.push(`/workspace/${workspaceId}/compose`),
     },
     {
       id: 'composeScheduleTab',
       target: '[data-tour="compose-schedule-tab"]',
       title: tSteps('composeScheduleTab.title'),
       description: tSteps('composeScheduleTab.description'),
-      position: 'bottom',
-    },
-    {
-      id: 'composeAiTab',
-      target: '[data-tour="compose-ai-tab"]',
-      title: tSteps('composeAiTab.title'),
-      description: tSteps('composeAiTab.description'),
       position: 'bottom',
     },
     {
@@ -68,34 +60,42 @@ export function GuidedTour() {
       position: 'bottom',
     },
     {
-      id: 'navPosts',
-      target: '[data-tour="nav-posts"]',
-      title: tSteps('navPosts.title'),
-      description: tSteps('navPosts.description'),
-      position: 'bottom',
+      id: 'posts',
+      target: '[data-tour="posts"]',
+      title: tSteps('posts.title'),
+      description: tSteps('posts.description'),
+      position: 'right',
       action: () => router.push(`/workspace/${workspaceId}/posts`),
     },
     {
-      id: 'navCalendar',
-      target: '[data-tour="nav-calendar"]',
-      title: tSteps('navCalendar.title'),
-      description: tSteps('navCalendar.description'),
-      position: 'bottom',
+      id: 'calendar',
+      target: '[data-tour="calendar"]',
+      title: tSteps('calendar.title'),
+      description: tSteps('calendar.description'),
+      position: 'right',
       action: () => router.push(`/workspace/${workspaceId}/calendar`),
     },
     {
-      id: 'navSocials',
-      target: '[data-tour="nav-socials"]',
-      title: tSteps('navSocials.title'),
-      description: tSteps('navSocials.description'),
+      id: 'media',
+      target: '[data-tour="media"]',
+      title: tSteps('media.title'),
+      description: tSteps('media.description'),
+      position: 'right',
+      action: () => router.push(`/workspace/${workspaceId}/media`),
+    },
+    {
+      id: 'socials',
+      target: '[data-tour="socials-page"]',
+      title: tSteps('socials.title'),
+      description: tSteps('socials.description'),
       position: 'bottom',
       action: () => router.push(`/workspace/${workspaceId}/socials`),
     },
     {
-      id: 'navAnalytics',
-      target: '[data-tour="nav-analytics"]',
-      title: tSteps('navAnalytics.title'),
-      description: tSteps('navAnalytics.description'),
+      id: 'analytics',
+      target: '[data-tour="quick-stats"]',
+      title: tSteps('analytics.title'),
+      description: tSteps('analytics.description'),
       position: 'bottom',
       action: () => router.push(`/workspace/${workspaceId}/analytics`),
     },
@@ -205,6 +205,10 @@ export function GuidedTour() {
         left = rect.right + 10;
         break;
     }
+
+    // Clamp top so tooltip doesn't overflow viewport
+    const minTop = position === 'right' || position === 'left' ? 120 : 10;
+    top = Math.max(minTop, top);
 
     setTooltipPosition({ top, left });
     setTooltipStyle(position);
@@ -322,7 +326,6 @@ export function GuidedTour() {
     <>
       {/* Overlay */}
       <div className="fixed inset-0 z-[9998] pointer-events-none">
-        {/* Dark overlay with cutout */}
         <svg className="absolute inset-0 w-full h-full">
           <defs>
             <mask id="tour-mask">
@@ -332,7 +335,7 @@ export function GuidedTour() {
                 y={targetRect.top - 4}
                 width={targetRect.width + 8}
                 height={targetRect.height + 8}
-                rx="8"
+                rx="4"
                 fill="black"
               />
             </mask>
@@ -342,20 +345,21 @@ export function GuidedTour() {
             y="0"
             width="100%"
             height="100%"
-            fill="rgba(0, 0, 0, 0.7)"
+            fill="rgba(0, 0, 0, 0.75)"
             mask="url(#tour-mask)"
             className="pointer-events-auto"
           />
         </svg>
 
-        {/* Highlight border around target */}
+        {/* Highlight border */}
         <div
-          className="absolute border-4 border-palette-gold rounded-lg animate-pulse pointer-events-none"
+          className="absolute border-2 border-palette-orange rounded pointer-events-none"
           style={{
             top: targetRect.top - 4,
             left: targetRect.left - 4,
             width: targetRect.width + 8,
             height: targetRect.height + 8,
+            boxShadow: '0 0 0 2px rgba(249, 115, 22, 0.2)',
           }}
         />
       </div>
@@ -373,87 +377,88 @@ export function GuidedTour() {
             'translate(-100%, -50%)',
         }}
       >
-        <div className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/20 rounded-lg shadow-xl p-4 max-w-sm">
-          {/* Close button */}
+        <div className="bg-[#0F0F0F] border border-[#2a2a2a] shadow-2xl p-4 max-w-sm">
+          {/* Close */}
           <button
             onClick={skipTour}
-            className="absolute top-2 right-2 p-1 hover:bg-gray-100 dark:hover:bg-palette-dark rounded-full transition-colors"
+            className="absolute top-3 right-3 p-0.5 hover:bg-[#1a1a1a] transition-colors"
           >
-            <X className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+            <X className="h-3.5 w-3.5 text-[#4B5563]" />
           </button>
+
+          {/* Step indicator */}
+          <div className="flex items-center gap-1.5 mb-3">
+            <span className="font-jetbrains text-[10px] text-palette-orange tracking-wider">
+              {'// '}{t('stepProgress', { current: currentStep + 1, total: steps.length })}
+            </span>
+          </div>
 
           {/* Content */}
           <div className="mb-4">
-            <h3 className="text-lg font-semibold text-palette-navy dark:text-palette-cream mb-2">
+            <h3 className="font-jetbrains text-sm font-bold text-[#FAFAFA] mb-1.5 lowercase">
               {step.title}
             </h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="font-ibm-plex text-xs text-[#6B7280] leading-relaxed">
               {step.description}
             </p>
           </div>
 
-          {/* Progress and navigation */}
-          <div className="flex items-center justify-between">
-            <div className="text-xs text-gray-500 dark:text-gray-400">
-              {t('stepProgress', { current: currentStep + 1, total: steps.length })}
-            </div>
-            <div className="flex gap-2">
-              {currentStep > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handlePrevious}
-                  className="bg-white dark:bg-palette-dark border-gray-300 dark:border-palette-cream/20 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-palette-dark-lighter"
-                >
-                  {t('previous')}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                onClick={handleNext}
-                className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold"
-              >
-                {currentStep === steps.length - 1 ? t('finish') : t('next')}
-              </Button>
-            </div>
+          {/* Progress dots */}
+          <div className="flex items-center gap-1 mb-4">
+            {steps.map((_, i) => (
+              <div
+                key={i}
+                className={`h-1 rounded-full transition-all ${
+                  i === currentStep
+                    ? 'w-4 bg-palette-orange'
+                    : i < currentStep
+                    ? 'w-1.5 bg-palette-orange/40'
+                    : 'w-1.5 bg-[#2a2a2a]'
+                }`}
+              />
+            ))}
           </div>
 
-          {/* Skip button */}
-          <button
-            onClick={skipTour}
-            className="mt-3 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 underline w-full text-center"
-          >
-            {t('skipTour')}
-          </button>
+          {/* Navigation */}
+          <div className="flex items-center justify-between">
+            <button
+              onClick={skipTour}
+              className="font-jetbrains text-[10px] text-[#4B5563] hover:text-[#9CA3AF] transition-colors"
+            >
+              {t('skipTour')}
+            </button>
+            <div className="flex gap-2">
+              {currentStep > 0 && (
+                <button
+                  onClick={handlePrevious}
+                  className="font-jetbrains text-xs text-[#9CA3AF] hover:text-[#FAFAFA] px-3 py-1.5 border border-[#2a2a2a] hover:border-[#444] transition-colors"
+                >
+                  {t('previous')}
+                </button>
+              )}
+              <button
+                onClick={handleNext}
+                className="font-jetbrains text-xs font-semibold text-[#0A0A0A] bg-palette-orange hover:bg-palette-orange/90 px-4 py-1.5 transition-colors"
+              >
+                {currentStep === steps.length - 1 ? t('finish') : t('next')}
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Pointer arrow */}
+        {/* Arrow */}
         <div
           className={`absolute w-0 h-0 ${
-            tooltipStyle === 'bottom' ? 'border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-b-[8px] border-b-white dark:border-b-palette-dark-lighter' :
-            tooltipStyle === 'top' ? 'border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[8px] border-t-white dark:border-t-palette-dark-lighter' :
-            tooltipStyle === 'right' ? 'border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-r-[8px] border-r-white dark:border-r-palette-dark-lighter' :
-            'border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-l-[8px] border-l-white dark:border-l-palette-dark-lighter'
+            tooltipStyle === 'bottom' ? 'border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-b-[8px] border-b-[#0F0F0F]' :
+            tooltipStyle === 'top' ? 'border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[8px] border-t-[#0F0F0F]' :
+            tooltipStyle === 'right' ? 'border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-r-[8px] border-r-[#0F0F0F]' :
+            'border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-l-[8px] border-l-[#0F0F0F]'
           }`}
           style={{
-            ...(tooltipStyle === 'bottom' && {
-              top: -8,
-              left: arrowOffset,
-            }),
-            ...(tooltipStyle === 'top' && {
-              bottom: -8,
-              left: arrowOffset,
-            }),
-            ...(tooltipStyle === 'right' && {
-              left: -8,
-              top: '50%',
-              transform: 'translateY(-50%)',
-            }),
-            ...(tooltipStyle === 'left' && {
-              right: -8,
-              top: '50%',
-              transform: 'translateY(-50%)',
-            }),
+            ...(tooltipStyle === 'bottom' && { top: -8, left: arrowOffset }),
+            ...(tooltipStyle === 'top' && { bottom: -8, left: arrowOffset }),
+            ...(tooltipStyle === 'right' && { left: -8, top: '50%', transform: 'translateY(-50%)' }),
+            ...(tooltipStyle === 'left' && { right: -8, top: '50%', transform: 'translateY(-50%)' }),
           }}
         />
       </div>

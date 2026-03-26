@@ -242,11 +242,11 @@ export async function GET(request: NextRequest) {
         }
 
         // Redirect back to onboarding with success
-        return NextResponse.redirect(`${process.env.APP_URL}/onboarding?success=youtube_connected`);
+        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?success=youtube_connected`);
       } catch (autoConnectError) {
         console.error('Error auto-connecting YouTube account during onboarding:', autoConnectError);
         // Redirect back to onboarding with error if auto-connect fails
-        return NextResponse.redirect(`${process.env.APP_URL}/onboarding?error=youtube_connection_failed`);
+        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=youtube_connection_failed`);
       }
     }
 
@@ -277,7 +277,7 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/onboarding?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
       : workspaceId
         ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
         : `${process.env.APP_URL}/home?error=connection_failed`;

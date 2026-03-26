@@ -206,7 +206,7 @@ export async function GET(request: NextRequest) {
 
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding
-      ? `/onboarding?success=x_connected`
+      ? `/workspace/${workspaceId}/socials?success=x_connected`
       : `/workspace/${workspaceId}/socials?success=x_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`)
   } catch (e) {

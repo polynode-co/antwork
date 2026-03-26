@@ -19,13 +19,15 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
   // Show rail only on workspace pages (not onboarding, home, etc.)
   const showRail = isWorkspacePage && !isSelectPage && !!currentWorkspace
 
+  if (!showRail) {
+    return <>{children}</>
+  }
+
   return (
     <div className="flex h-svh w-full">
-      {showRail && (
-        <TooltipProvider delayDuration={0}>
-          <WorkspaceRail />
-        </TooltipProvider>
-      )}
+      <TooltipProvider delayDuration={0}>
+        <WorkspaceRail />
+      </TooltipProvider>
       <div className="flex-1 min-w-0">
         {children}
       </div>

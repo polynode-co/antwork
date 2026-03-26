@@ -152,10 +152,10 @@ export default function UsagePage() {
           <div className="flex items-center gap-2 px-4 py-2 border border-[#2a2a2a]">
             <Crown className="w-3.5 h-3.5 text-palette-orange" />
             <span className="font-jetbrains text-xs font-semibold text-[#FAFAFA]">
-              {getPlanDisplayName(plan)} {t('plan').toLowerCase()}
+              {getPlanDisplayName(plan)}
             </span>
             <span className="font-jetbrains text-[10px] font-semibold text-emerald-500">
-              {subscriptionStatus === 'active' ? 'active' : subscriptionStatus}
+              {t(`statuses.${subscriptionStatus}`)}
             </span>
             {isTrialing && trialEnd && (
               <span className="font-jetbrains text-[10px] text-[#4B5563]">

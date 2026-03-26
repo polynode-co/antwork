@@ -2,6 +2,7 @@
 
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useSubscription } from '@/hooks/use-subscription'
 import { useRouter } from '@/i18n/routing'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -15,11 +16,14 @@ import { WorkspaceSetupForm, WorkspaceSetupResult } from '@/components/onboardin
 
 export default function NewWorkspacePage() {
   const { user } = useAuth()
-  const { refreshData, setCurrentWorkspace } = useWorkspace()
+  const { workspaces } = useWorkspace()
+  const { subscription } = useSubscription()
   const router = useRouter()
   const params = useParams()
   const locale = (params.locale as string) || 'en'
   const t = useTranslations('workspaceNew')
+  const isFirstWorkspace = workspaces.length === 0
+  const needsFreeTrial = isFirstWorkspace && (!subscription || subscription.plan === 'free')
 
   const handleSubmit = async (result: WorkspaceSetupResult) => {
     if (!user?.uid) {
@@ -73,13 +77,23 @@ export default function NewWorkspacePage() {
         } catch { /* fire and forget */ }
       }
 
-      // 4. Refresh workspace list, set as current, and redirect
-      await refreshData()
-      // Set the new workspace as current so the layout picks it up
-      const newWorkspace = { id: workspaceId, name: result.workspaceName } as Parameters<typeof setCurrentWorkspace>[0]
-      if (newWorkspace) await setCurrentWorkspace(newWorkspace)
+      // 4. Activate free trial for first-time users
+      if (needsFreeTrial) {
+        try {
+          const token = await user.getIdToken()
+          await fetch('/api/user/activate-free-plan', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+          })
+        } catch (e) {
+          console.error('Free trial activation failed:', e)
+        }
+      }
+
+      // 5. Redirect to new workspace (hard redirect to ensure auth guard picks up new subscription)
       toast.success(t('created'))
-      router.push(`/workspace/${workspaceId}/compose`)
+      const showTour = needsFreeTrial ? '?showTour=true' : ''
+      window.location.href = `/workspace/${workspaceId}/compose${showTour}`
     } catch (error) {
       console.error('Error creating workspace:', error)
       toast.error(t('createError'))

@@ -14,7 +14,7 @@ import {
   sendPasswordResetEmail,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { auth, googleProvider, db } from '@/lib/firebase';
+import { auth, googleProvider, githubProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
 import { posthogAnalytics } from '@/lib/analytics';
 import { getConfig } from '@/lib/config';
@@ -26,6 +26,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<UserCredential>;
   signUp: (email: string, password: string, displayName?: string) => Promise<UserCredential>;
   signInWithGoogle: () => Promise<UserCredential>;
+  signInWithGithub: () => Promise<UserCredential>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   refreshUserProfile: () => Promise<void>;
@@ -86,6 +87,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
           photoURL,
           createdAt,
           updatedAt: createdAt,
+          // Default to free plan for new users
+          plan: 'free',
+          subscriptionStatus: 'active',
           ...additionalData,
         }, { merge: true });
 
@@ -247,6 +251,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return result;
   };
 
+  // Sign in with GitHub
+  const signInWithGithub = async (): Promise<UserCredential> => {
+    const result = await signInWithPopup(auth, githubProvider);
+
+    // GitHub may not return an email if user's email is private
+    // In that case, allow sign-in (email allowlist only applies when email is available)
+    if (result.user?.email) {
+      if (!isAllowedUser(result.user.email)) {
+        await signOut(auth);
+        throw new Error('Access is restricted to allowed users only');
+      }
+    }
+
+    return result;
+  };
+
   // Logout
   const logout = async (): Promise<void> => {
     try {
@@ -346,22 +366,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (user) {
           let profile: UserProfile | null = null;
 
-          // Only fetch/create profile for verified users
-          // Unverified email/password users don't have profiles in Firestore yet,
-          // and calling Firestore during auth transitions can cause permission errors
-          if (user.emailVerified) {
+          // Fetch/create profile for verified users and OAuth users (Google, GitHub)
+          // OAuth users may have emailVerified: false but are still trusted
+          const isOAuthUser = user.providerData.some(
+            (p) => p.providerId === 'google.com' || p.providerId === 'github.com'
+          );
+          if (user.emailVerified || isOAuthUser) {
             profile = await fetchUserProfile(user.uid);
 
             if (!profile) {
-              console.log('✅ Email verified - creating user profile for', user.email);
+              console.log('✅ Creating user profile for', user.email);
               profile = await createUserProfile(user);
             }
           }
 
           setUserProfile(profile);
 
-          // Identify user in PostHog when they sign in and email is verified
-          if (user.emailVerified) {
+          // Identify user in PostHog when they sign in
+          if (user.emailVerified || isOAuthUser) {
             // Helper to safely convert Firestore Timestamp or Date to ISO string
             const getCreatedAtISO = () => {
               if (!profile?.createdAt) return undefined
@@ -416,6 +438,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     signIn,
     signUp,
     signInWithGoogle,
+    signInWithGithub,
     logout,
     updateUserProfile,
     refreshUserProfile,

@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import Image from 'next/image';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 
@@ -130,8 +131,22 @@ export function Footer({ className }: FooterProps) {
               &copy; {currentYear} antwork.io
             </span>
             <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2 font-jetbrains text-xs text-[#4B5563] lowercase">
+                <span>{t('builtBy')}</span>
+                <Image
+                  src="/profile-croped.jpg"
+                  alt="Iker"
+                  width={24}
+                  height={24}
+                  className="h-6 w-6 rounded-full border border-[#1a1a1a] object-cover"
+                />
+                <span className="text-[#6B7280]">iker</span>
+              </div>
+              <span className="font-jetbrains text-xs text-[#4B5563] lowercase">
+                {t('findMeOn')}
+              </span>
               <a
-                href="https://github.com/antwork-io"
+                href="https://github.com/iker-gonzalez"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-jetbrains text-xs text-[#4B5563] hover:text-[#FAFAFA] transition-colors lowercase"
@@ -139,12 +154,20 @@ export function Footer({ className }: FooterProps) {
                 github
               </a>
               <a
-                href="https://x.com/antwork_io"
+                href="https://x.com/ikerbuilds"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-jetbrains text-xs text-[#4B5563] hover:text-[#FAFAFA] transition-colors lowercase"
               >
                 x/twitter
+              </a>
+              <a
+                href="https://www.linkedin.com/in/ikgonzal/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-jetbrains text-xs text-[#4B5563] hover:text-[#FAFAFA] transition-colors lowercase"
+              >
+                linkedin
               </a>
             </div>
           </div>

@@ -89,8 +89,12 @@ export function AuthGuard({ children }: AuthGuardProps) {
       return { status: 'not_authenticated' };
     }
 
-    // Email not verified
-    if (!user.emailVerified) {
+    // Email not verified — skip for OAuth providers (Google, GitHub) since
+    // they authenticate through a trusted third party
+    const isOAuthUser = user.providerData.some(
+      (p) => p.providerId === 'google.com' || p.providerId === 'github.com'
+    );
+    if (!user.emailVerified && !isOAuthUser) {
       return { status: 'email_not_verified' };
     }
 
@@ -107,9 +111,9 @@ export function AuthGuard({ children }: AuthGuardProps) {
       return { status: 'loading' };
     }
 
-    // Email verified but no profile yet (userProfile is null for new users)
+    // Profile not loaded yet — keep loading (profile creation is async)
     if (userProfile === null) {
-      return { status: 'email_not_verified' };
+      return { status: 'loading' };
     }
 
     // Subscription fetch error - allow graceful degradation
@@ -152,7 +156,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
     const redirectMap: Partial<Record<AuthState['status'], string>> = {
       not_authenticated: '/login',
       email_not_verified: '/login',
-      payment_required: '/onboarding',
+      payment_required: '/workspace/new',
       subscription_expired: '/billing',
       subscription_past_due: '/billing',
     };

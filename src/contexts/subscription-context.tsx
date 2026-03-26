@@ -133,7 +133,11 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
   const fetchSubscription = useCallback(async (showLoading = true): Promise<void> => {
     const currentUser = userRef.current;
     if (!currentUser) return;
-    if (!currentUser.emailVerified) return; // Don't fetch subscription for unverified users
+    // Allow OAuth users (Google, GitHub) even if emailVerified is false
+    const isOAuthUser = currentUser.providerData.some(
+      (p) => p.providerId === 'google.com' || p.providerId === 'github.com'
+    );
+    if (!currentUser.emailVerified && !isOAuthUser) return;
     if (fetchingRef.current) return; // Prevent concurrent fetches
 
     fetchingRef.current = true;
@@ -270,7 +274,9 @@ export function useSubscriptionHelpers() {
     }
 
     const limits = getSubscriptionLimits(subscription.plan);
-    return limits[feature] === true || (typeof limits[feature] === 'number' && limits[feature] > 0);
+    const value = limits[feature];
+    if (value === null) return true; // null means unlimited
+    return typeof value === 'number' ? value > 0 : false;
   }, [subscription]);
 
   const canCreateWorkspace = useCallback((): boolean => {

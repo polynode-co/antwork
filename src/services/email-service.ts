@@ -56,6 +56,7 @@ export interface WelcomeEmailData {
 export class EmailService {
   // Using mail.antwork.io subdomain (verified in Resend)
   private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Iker from antwork <hello@mail.antwork.io>';
+  private static replyToEmail = 'iker.gonzalez@antwork.io';
   private static adminEmail = process.env.ADMIN_EMAIL || 'hello@antwork.io';
 
   // Lazy initialization of Resend client to avoid build-time errors
@@ -71,15 +72,16 @@ export class EmailService {
       const resend = this.getResendClient();
       const locale = data.locale === 'es' ? 'es' : 'en';
       const subject = locale === 'es'
-        ? '¡Bienvenido a Antwork! 🚀'
-        : 'Welcome to Antwork! 🚀';
+        ? 'bienvenido a antwork'
+        : 'welcome to antwork';
       const templateName = `welcome-email-${locale}`;
       const result = await resend.emails.send({
         from: this.fromEmail,
+        replyTo: this.replyToEmail,
         to: data.email,
         subject,
-        html: TemplateEngine.render(templateName, {
-          displayName: data.displayName || (locale === 'es' ? 'amigo' : 'there'),
+        text: TemplateEngine.render(templateName, {
+          displayName: (data.displayName || (locale === 'es' ? 'amigo' : 'there')).split(' ')[0],
           currentYear: new Date().getFullYear().toString(),
         }),
       });
@@ -106,9 +108,10 @@ export class EmailService {
       const resend = this.getResendClient();
       const result = await resend.emails.send({
         from: this.fromEmail,
+        replyTo: this.replyToEmail,
         to: this.adminEmail,
         subject: `🎉 New User Signup - ${data.displayName || data.email}`,
-        html: TemplateEngine.render('new-user-notification', {
+        text: TemplateEngine.render('new-user-notification', {
           displayName: data.displayName || 'Not provided',
           email: data.email,
           userId: data.userId,
@@ -248,6 +251,7 @@ export class EmailService {
       
       const result = await resend.emails.send({
         from: this.fromEmail,
+        replyTo: this.replyToEmail,
         to: data.invitedEmail,
         subject: `You've been invited to join ${data.workspaceName} on Antwork`,
         html,
@@ -268,10 +272,11 @@ export class EmailService {
       const resend = this.getResendClient();
       const result = await resend.emails.send({
         from: this.fromEmail,
+        replyTo: this.replyToEmail,
         to: data.email,
         subject: 'Verify Your Data Deletion Request - Antwork',
-        html: TemplateEngine.render('data-deletion-verification', {
-          displayName: data.displayName || 'there',
+        text: TemplateEngine.render('data-deletion-verification', {
+          displayName: (data.displayName || 'there').split(' ')[0],
           verificationLink: data.verificationLink,
           currentYear: new Date().getFullYear().toString(),
         }),
@@ -368,6 +373,7 @@ export class EmailService {
 
       const result = await resend.emails.send({
         from: this.fromEmail,
+        replyTo: this.replyToEmail,
         to: this.adminEmail,
         subject: `🗑️ Data Deletion Request - ${data.requestorEmail} (${data.accounts.length} account(s))`,
         html,
@@ -458,6 +464,7 @@ export class EmailService {
 
       const result = await resend.emails.send({
         from: this.fromEmail,
+        replyTo: this.replyToEmail,
         to: data.email,
         subject: '✅ Your Data Deletion Request Has Been Completed - Antwork',
         html,

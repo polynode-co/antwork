@@ -6,7 +6,7 @@ import { useWorkspace } from '@/contexts/workspace-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Trash2, AlertTriangle, Building2, ImageIcon, Loader2 } from 'lucide-react';
+import { Trash2, AlertTriangle, Building2, ImageIcon, Loader2, Globe } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { CorporateButton } from '@/components/ui/corporate-button';
@@ -21,6 +21,7 @@ import { getImageUrl } from '@/lib/image-utils';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { BrandDNA } from '@/types/database';
+import { validateWebsiteFormat, normalizeWebsiteUrl } from '@/lib/website-validation';
 
 type WorkspaceTab = 'general' | 'delete';
 
@@ -39,6 +40,9 @@ export default function WorkspaceSettingsPage() {
 
   // Workspace state
   const [workspaceName, setWorkspaceName] = useState(currentWorkspace?.name || '');
+  const [website, setWebsite] = useState('');
+  const [initialWebsite, setInitialWebsite] = useState('');
+  const [websiteError, setWebsiteError] = useState<string | null>(null);
   const [isUpdatingWorkspace, setIsUpdatingWorkspace] = useState(false);
   const [isDeletingWorkspace, setIsDeletingWorkspace] = useState(false);
 
@@ -53,28 +57,58 @@ export default function WorkspaceSettingsPage() {
     }
   }, [currentWorkspace?.name]);
 
-  // Load logo
+  // Load logo and website from brand_dna
   useEffect(() => {
-    const loadLogo = async () => {
+    const loadBrandData = async () => {
       if (!workspaceId) return;
       try {
         const brandDoc = await getDoc(doc(db, 'brand_dna', workspaceId));
         if (brandDoc.exists()) {
           const brandDna = brandDoc.data() as BrandDNA;
           setLogoUrl(brandDna.brandIdentity?.branding?.logo || null);
+          const savedWebsite = brandDna.brandIdentity?.website || '';
+          setWebsite(savedWebsite);
+          setInitialWebsite(savedWebsite);
         }
       } catch (error) {
-        console.error('Error loading logo:', error);
+        console.error('Error loading brand data:', error);
       }
     };
-    loadLogo();
+    loadBrandData();
   }, [workspaceId]);
+
+  const handleWebsiteChange = (value: string) => {
+    setWebsite(value);
+    if (value.trim()) {
+      const error = validateWebsiteFormat(value);
+      setWebsiteError(error);
+    } else {
+      setWebsiteError(null);
+    }
+  };
 
   const handleUpdateWorkspace = async () => {
     if (!user || !workspaceId || !workspaceName.trim()) return;
+    if (websiteError) return;
     setIsUpdatingWorkspace(true);
     try {
       await DatabaseService.updateWorkspace(workspaceId, { name: workspaceName.trim() });
+
+      // Save website to brand_dna if changed
+      const normalizedWebsite = normalizeWebsiteUrl(website);
+      if (normalizedWebsite !== initialWebsite) {
+        const brandRef = doc(db, 'brand_dna', workspaceId);
+        const brandSnap = await getDoc(brandRef);
+        await setDoc(brandRef, {
+          brandIdentity: {
+            ...(brandSnap.exists() ? brandSnap.data().brandIdentity : {}),
+            website: normalizedWebsite,
+          },
+        }, { merge: true });
+        setInitialWebsite(normalizedWebsite);
+        setWebsite(normalizedWebsite);
+      }
+
       await refreshData();
       toast.success(t('updateSuccess'));
     } catch (error) {
@@ -259,9 +293,32 @@ export default function WorkspaceSettingsPage() {
                   />
                 </div>
 
+                {/* Website */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="workspace-website" className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase">
+                    {t('website')} <span className="text-[#374151] font-normal">({t('optional')})</span>
+                  </Label>
+                  <div className="relative">
+                    <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#4B5563]" />
+                    <Input
+                      id="workspace-website"
+                      type="text"
+                      value={website}
+                      onChange={(e) => handleWebsiteChange(e.target.value)}
+                      placeholder={t('websitePlaceholder')}
+                      className={cn(inputClass, "pl-9", websiteError && "border-red-500/50 focus:border-red-500/50")}
+                    />
+                  </div>
+                  {websiteError ? (
+                    <p className="font-jetbrains text-[10px] text-red-400">{t('invalidWebsite')}</p>
+                  ) : (
+                    <p className="font-jetbrains text-[10px] text-[#4B5563]">{t('websiteHelp')}</p>
+                  )}
+                </div>
+
                 <CorporateButton
                   onClick={handleUpdateWorkspace}
-                  disabled={!workspaceName.trim() || workspaceName.trim() === currentWorkspace?.name || isUpdatingWorkspace}
+                  disabled={!workspaceName.trim() || !!websiteError || (workspaceName.trim() === currentWorkspace?.name && normalizeWebsiteUrl(website) === initialWebsite) || isUpdatingWorkspace}
                   loading={isUpdatingWorkspace}
                 >
                   {isUpdatingWorkspace ? t('updating') : t('saveChanges')}

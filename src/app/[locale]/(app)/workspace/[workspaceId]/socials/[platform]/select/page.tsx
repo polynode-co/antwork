@@ -216,7 +216,7 @@ export default function SocialAccountSelectPage() {
       console.error('Error fetching account data:', error);
       toast.error(`Failed to load ${config.accountLabelPlural.toLowerCase()}. Please try connecting again.`);
       // Redirect based on onboarding mode
-      router.push(isOnboardingRef.current ? '/onboarding' : `/workspace/${workspaceId}/socials`);
+      router.push(`/workspace/${workspaceId}/socials`);
     } finally {
       setLoading(false);
     }
@@ -302,7 +302,7 @@ export default function SocialAccountSelectPage() {
       // Redirect based on onboarding flag
       // Note: Toast will be shown on the destination page using translated messages
       if (responseData.onboarding) {
-        router.push(`/onboarding?success=${platform}_connected`);
+        router.push(`/workspace/${workspaceId}/socials?success=${platform}_connected`);
       } else {
         router.push(`/workspace/${workspaceId}/socials?success=${platform}_connected`);
       }
@@ -328,7 +328,7 @@ export default function SocialAccountSelectPage() {
           </div>
           <div className="mt-8 flex justify-center">
             <Button
-              onClick={() => router.push(isOnboarding ? '/onboarding' : `/workspace/${workspaceId}/socials`)}
+              onClick={() => router.push(`/workspace/${workspaceId}/socials`)}
               className={isOnboarding ? 'bg-palette-orange hover:bg-palette-orange/90 text-white' : ''}
             >
               {isOnboarding ? 'Back to Onboarding' : 'Back to Social Accounts'}
@@ -491,7 +491,7 @@ export default function SocialAccountSelectPage() {
           <Button
             variant="outline"
             size="lg"
-            onClick={() => router.push(isOnboarding ? '/onboarding' : `/workspace/${workspaceId}/socials`)}
+            onClick={() => router.push(`/workspace/${workspaceId}/socials`)}
             disabled={saving}
             className="px-8 shadow-md bg-white dark:bg-palette-dark hover:bg-gray-50 dark:hover:bg-palette-cream/5 border-gray-300 dark:border-palette-cream/20"
           >

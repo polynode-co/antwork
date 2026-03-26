@@ -172,6 +172,11 @@
     "logoUpdated": "Workspace icon updated",
     "logoUploadError": "Failed to upload icon",
     "logoTooLarge": "Image must be under 5MB",
+    "website": "Website",
+    "optional": "optional",
+    "websitePlaceholder": "example.com",
+    "websiteHelp": "Your brand's website — used for brand extraction and AI context",
+    "invalidWebsite": "Please enter a valid URL",
     "deleteWarning": "This action cannot be easily undone",
     "deleteDescription": "Deleting a workspace deactivates it. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it before permanent deletion.",
     "deleteConfirmDescription": "This will deactivate your workspace. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it.",
@@ -1042,7 +1047,9 @@
       }
     },
     "footer": {
-      "description": "AI social media post generator that matches your brand voice. Social media automation tools for 8+ platforms.",
+      "description": "Create, schedule, and publish content with your own voice across 8+ platforms — all from your favorite AI.",
+      "builtBy": "Built by",
+      "findMeOn": "Find me on:",
       "sections": {
         "product": "Product",
         "compare": "Compare",
@@ -1960,7 +1967,8 @@
       "passwordTooShort": "Password is too short. Please use at least 6 characters.",
       "emailRequired": "Email address is required. Please enter your email address to continue.",
       "notAuthorized": "This email is not authorized for beta access. Please contact support if you believe this is an error.",
-      "failedToSendVerification": "Failed to send verification email. Please check your connection and try again."
+      "failedToSendVerification": "Failed to send verification email. Please check your connection and try again.",
+      "accountExistsWithDifferentCredential": "An account already exists with the same email but a different sign-in method. Please sign in using the provider you originally used (Google, GitHub, or email)."
     },
     "hardcoded": {
       "accountCreated": "Account created! Check your email to verify your account.",
@@ -1968,7 +1976,8 @@
       "verificationDesc": "We have sent a new verification email to",
       "verificationResend": "To resend again, please sign in with your email and password.",
       "continueWithGithub": "Continue with GitHub"
-    }
+    },
+    "lastUsed": "last used"
   },
   "analytics": {
     "quickStats": {
@@ -2732,6 +2741,15 @@
       "pro": "Pro",
       "business": "Business",
       "free": "Free"
+    },
+    "statuses": {
+      "active": "active",
+      "trialing": "trial",
+      "canceled": "canceled",
+      "past_due": "past due",
+      "unpaid": "unpaid",
+      "incomplete": "incomplete",
+      "incomplete_expired": "expired"
     }
   },
   "billing": {
@@ -4938,41 +4956,41 @@
       "finish": "Got it!",
       "skipTour": "Skip tour",
       "steps": {
-        "navChat": {
-          "title": "AI Chat Assistant",
-          "description": "Chat with your AI agent to brainstorm content ideas, draft posts, suggest hashtags, or ask about your brand strategy. It knows your brand voice and helps you create on-brand content in seconds."
+        "compose": {
+          "title": "compose",
+          "description": "write and publish posts. the editor supports multi-platform text with character limits. write once, publish to all connected accounts."
         },
-        "navCompose": {
-          "title": "Compose",
-          "description": "Write, edit, and publish your posts here. The editor supports multi-platform text with character limits per platform. Write once and publish to all your connected social accounts simultaneously."
+        "composeEditor": {
+          "title": "editor",
+          "description": "type your post here. add media, hashtags, and select target platforms. the editor validates character limits per platform in real time."
         },
         "composeScheduleTab": {
-          "title": "Schedule & Publish",
-          "description": "Select which social accounts to post to, pick a date and time, then publish immediately or schedule for later. Your post will be automatically sent to all selected platforms."
-        },
-        "composeAiTab": {
-          "title": "AI Post Writer",
-          "description": "Type a prompt to generate, rewrite, or refine your post. The AI knows your brand voice and optimizes text for each platform's best practices and character limits."
+          "title": "schedule & publish",
+          "description": "pick which accounts to post to, set a date and time, then publish now or schedule for later."
         },
         "composePreviewTab": {
-          "title": "Preview",
-          "description": "See exactly how your post will look on each platform before publishing. Check formatting, character limits, and media layout across LinkedIn, X, Instagram, and more."
+          "title": "preview",
+          "description": "see how your post will look on each platform before publishing. check formatting, media layout, and character limits."
         },
-        "navPosts": {
-          "title": "Posts",
-          "description": "View and manage all your posts in one place — drafts, scheduled, published, and failed. Filter by status or platform, and click any post to edit or reschedule it."
+        "posts": {
+          "title": "posts",
+          "description": "all your posts in one place — drafts, scheduled, published, and failed. filter by status or platform."
         },
-        "navCalendar": {
-          "title": "Content Calendar",
-          "description": "See all your scheduled and published content on a visual calendar. Click on any day to schedule a new post, or drag posts to reschedule them."
+        "calendar": {
+          "title": "content calendar",
+          "description": "visual calendar of scheduled and published content. click any day to create a post, or drag to reschedule."
         },
-        "navAnalytics": {
-          "title": "Analytics",
-          "description": "Track engagement, impressions, published posts, and top-performing platforms — all at a glance. Monitor your social media performance over time."
+        "media": {
+          "title": "media library",
+          "description": "upload and manage images and videos. attach media to posts for visual platforms like instagram and tiktok."
         },
-        "navSocials": {
-          "title": "Social Accounts",
-          "description": "Connect and manage your social media accounts — LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, and Pinterest. Posts will be published directly to the platforms you connect."
+        "socials": {
+          "title": "social accounts",
+          "description": "connect and manage your social media accounts. posts publish directly to the platforms you connect here."
+        },
+        "analytics": {
+          "title": "analytics",
+          "description": "track engagement, impressions, and top-performing content. monitor your social media performance over time."
         }
       }
     }
@@ -5229,22 +5247,6 @@
       "maxWorkspaces": {
         "title": "Multiple Workspaces",
         "description": "Create unlimited workspaces to scale your business"
-      },
-      "hasAdvancedAnalytics": {
-        "title": "Advanced Analytics",
-        "description": "Get detailed insights and performance metrics"
-      },
-      "hasPrioritySupport": {
-        "title": "Priority Support",
-        "description": "Get faster responses and dedicated assistance"
-      },
-      "hasWhiteLabelReports": {
-        "title": "White Label Reports",
-        "description": "Customize reports with your branding"
-      },
-      "hasCustomIntegrations": {
-        "title": "Custom Integrations",
-        "description": "Connect with your favorite tools and services"
       },
       "default": {
         "title": "Premium Feature",
@@ -8486,5 +8488,10 @@
         "navPrev": "analytics"
       }
     }
+  },
+  "sidebar": {
+    "freePlan": "free plan",
+    "freePlanUpgrade": "free plan — upgrade for more",
+    "upgrade": "upgrade"
   }
 }

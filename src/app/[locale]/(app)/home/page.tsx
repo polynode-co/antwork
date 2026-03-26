@@ -34,6 +34,7 @@ function HomeRedirectContent() {
   }, []);
 
   useEffect(() => {
+    console.log('[Home] Loading states:', { mounted, authLoading, workspaceLoading, subscriptionLoading, hasRedirected, hasUser: !!user, hasSubscription: !!subscription });
     if (!mounted || authLoading || workspaceLoading || subscriptionLoading || hasRedirected) return;
 
     const handleRedirect = async () => {
@@ -150,15 +151,21 @@ function HomeRedirectContent() {
       // Mark as redirected to prevent re-running
       setHasRedirected(true);
 
-      // IMPORTANT: Check subscription first - no subscription means user is still in onboarding
-      // A workspace may exist during onboarding (created early), but user hasn't completed payment yet
+      // No subscription at all → onboarding
       if (!subscription) {
         console.log('[Home] No subscription found, redirecting to onboarding');
-        router.replace('/onboarding');
+        router.replace('/workspace/new');
         return;
       }
 
-      // User has subscription - redirect to workspace dashboard
+      // Has subscription but no workspaces → first-time user, go to onboarding
+      if (workspaces.length === 0) {
+        console.log('[Home] No workspaces found, redirecting to onboarding');
+        router.replace('/workspace/new');
+        return;
+      }
+
+      // User has subscription + workspace — redirect to workspace dashboard
       if (targetWorkspace) {
         // Clear onboarding redirect flags since we successfully found a workspace
         if (user?.uid) {
@@ -183,7 +190,7 @@ function HomeRedirectContent() {
         localStorage.removeItem('onboarding_workspace_id');
         localStorage.removeItem('is_onboarding');
 
-        router.replace('/onboarding?recovery=true');
+        router.replace('/workspace/new');
       }
     };
 

@@ -292,9 +292,10 @@ export async function GET(request: NextRequest) {
           const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
           await checkSocialAccountLimit(userId);
         } catch (error) {
-          console.error('Social account limit reached:', error);
-          // Skip this account but continue with others
-          continue;
+          const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
+          return NextResponse.redirect(
+            `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(errorMessage)}`
+          );
         }
         
         // Create new account
@@ -357,7 +358,7 @@ export async function GET(request: NextRequest) {
 
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding
-      ? `/onboarding?success=instagram_connected`
+      ? `/workspace/${workspaceId}/socials?success=instagram_connected`
       : `/workspace/${workspaceId}/socials?success=instagram_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
