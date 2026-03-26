@@ -7,14 +7,15 @@ import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context';
 import { useSubscription } from '@/hooks/use-subscription';
 import { StripeCheckoutButton } from '@/components/ui/stripe-checkout-button';
-import { getMonthlyPriceId } from '@/lib/stripe-price-ids';
+import { getMonthlyPriceId, getYearlyPriceId } from '@/lib/stripe-price-ids';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { StripeService } from '@/services/stripe-service';
 import { Loader2, CreditCard, ArrowRight, ShieldCheck, Check, Zap } from 'lucide-react';
 import { CodeBlock } from '@/components/docs/code-block';
 
-const planOrder: ('starter' | 'pro' | 'business')[] = ['starter', 'pro', 'business'];
+const planOrder: ('free' | 'starter' | 'pro' | 'business')[] = ['free', 'starter', 'pro', 'business'];
+const paidPlanOrder: ('starter' | 'pro' | 'business')[] = ['starter', 'pro', 'business'];
 
 const featureKeys: Record<string, string[]> = {
   starter: ['socialAccounts', 'posts', 'brandDna', 'mcpAccess'],
@@ -33,6 +34,7 @@ export default function PricingPage() {
   const currentPlan = user ? getCurrentPlan() : null;
   const t = useTranslations('landing.pricing');
   const [loadingPortal, setLoadingPortal] = useState<string | null>(null);
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
 
   const isSubscriptionActive = subscription?.subscriptionStatus === 'active';
   const hasPlan = user && subscription && subscription.plan && isSubscriptionActive;
@@ -62,9 +64,9 @@ export default function PricingPage() {
 
   const getPlanStatus = (planId: 'starter' | 'pro' | 'business') => {
     if (loading) return 'choose';
+    if (!currentPlan || currentPlan === 'free') return 'choose';
     if (hasPlan && planId === currentPlan) return 'current';
-    if (!hasPlan || !currentPlan) return 'choose';
-    if (planId === currentPlan) return 'current';
+    if (!hasPlan) return 'choose';
     const currentIndex = planOrder.indexOf(currentPlan);
     const planIndex = planOrder.indexOf(planId);
     return planIndex > currentIndex ? 'upgrade' : 'downgrade';
@@ -99,9 +101,10 @@ export default function PricingPage() {
     }
 
     if (user && status === 'choose') {
+      const priceId = billingCycle === 'yearly' ? getYearlyPriceId(planId) : getMonthlyPriceId(planId);
       return (
         <StripeCheckoutButton
-          priceId={getMonthlyPriceId(planId)}
+          priceId={priceId}
           className={baseClass}
           isBusiness={isPopular}
           onError={(error) => toast.error(error)}
@@ -171,10 +174,37 @@ export default function PricingPage() {
         {/* Pricing Cards */}
         <section className="py-16 sm:py-20 lg:py-24 px-4 sm:px-8">
           <div className="max-w-7xl mx-auto">
-            <div className="text-center mb-12 space-y-3">
-              <span className="font-jetbrains text-[11px] font-semibold text-palette-orange tracking-wider">{t('section.label')}</span>
-              <h2 className="font-jetbrains text-2xl sm:text-3xl font-bold text-[#FAFAFA]">{t('section.title')}</h2>
-              <p className="font-jetbrains text-sm text-[#6B7280]">{t('section.subtitle')}</p>
+            <div className="text-center mb-12 space-y-5">
+              <div className="space-y-3">
+                <span className="font-jetbrains text-[11px] font-semibold text-palette-orange tracking-wider">{t('section.label')}</span>
+                <h2 className="font-jetbrains text-2xl sm:text-3xl font-bold text-[#FAFAFA]">{t('section.title')}</h2>
+                <p className="font-jetbrains text-sm text-[#6B7280]">{t('section.subtitle')}</p>
+              </div>
+
+              {/* Billing cycle toggle */}
+              <div className="inline-flex items-center bg-[#0F0F0F] border border-[#1a1a1a] p-1">
+                <button
+                  onClick={() => setBillingCycle('monthly')}
+                  className={`font-jetbrains text-xs px-5 py-2 transition-colors ${
+                    billingCycle === 'monthly'
+                      ? 'bg-[#1a1a1a] text-[#FAFAFA] font-medium'
+                      : 'text-[#6B7280] hover:text-[#9CA3AF]'
+                  }`}
+                >
+                  {t('billing.monthly')}
+                </button>
+                <button
+                  onClick={() => setBillingCycle('yearly')}
+                  className={`font-jetbrains text-xs px-5 py-2 transition-colors flex items-center gap-2 ${
+                    billingCycle === 'yearly'
+                      ? 'bg-[#1a1a1a] text-[#FAFAFA] font-medium'
+                      : 'text-[#6B7280] hover:text-[#9CA3AF]'
+                  }`}
+                >
+                  {t('billing.yearly')}
+                  <span className="font-jetbrains text-[10px] text-palette-orange font-semibold">{t('billing.save20')}</span>
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-20">
@@ -186,6 +216,9 @@ export default function PricingPage() {
                     <span className="font-jetbrains text-4xl font-bold text-[#FAFAFA]">{t('freeTier.price')}</span>
                     <span className="font-jetbrains text-sm text-[#4B5563] mb-1">{t('cardLabels.perMonth')}</span>
                   </div>
+                  {billingCycle === 'yearly' && (
+                    <p className="font-jetbrains text-[11px] text-palette-orange">{t('freeTier.stillFree')}</p>
+                  )}
                   <p className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">{t('freeTier.desc')}</p>
                   <button onClick={() => router.push('/login')} className="w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#9CA3AF] hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors">
                     {t('freeTier.cta')}
@@ -206,7 +239,7 @@ export default function PricingPage() {
               </div>
 
               {/* Paid tiers */}
-              {planOrder.map((planId) => {
+              {paidPlanOrder.map((planId) => {
                 const plan = PLANS[planId];
                 const isPopular = plan.isPopular;
                 const tierKey = planId === 'business' ? 'agency' : planId;
@@ -221,9 +254,21 @@ export default function PricingPage() {
                     <div className="p-6 sm:p-8 space-y-4">
                       <span className="font-jetbrains text-[13px] font-semibold text-[#6B7280] tracking-wider lowercase">{t(`tierLabels.${tierKey}`)}</span>
                       <div className="flex items-end gap-2">
-                        <span className="font-jetbrains text-4xl font-bold text-[#FAFAFA]">{plan.price}</span>
-                        <span className="font-jetbrains text-sm text-[#4B5563] mb-1">{t('cardLabels.perMonth')}</span>
+                        {billingCycle === 'yearly' ? (
+                          <>
+                            <span className="font-jetbrains text-4xl font-bold text-[#FAFAFA]">${Math.round(plan.yearlyPrice / 12)}</span>
+                            <span className="font-jetbrains text-sm text-[#4B5563] mb-1">{t('cardLabels.perMonth')}</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="font-jetbrains text-4xl font-bold text-[#FAFAFA]">${plan.monthlyPrice}</span>
+                            <span className="font-jetbrains text-sm text-[#4B5563] mb-1">{t('cardLabels.perMonth')}</span>
+                          </>
+                        )}
                       </div>
+                      {billingCycle === 'yearly' && (
+                        <p className="font-jetbrains text-[11px] text-palette-orange">${plan.yearlyPrice}{t('billing.billedYearly')}</p>
+                      )}
                       <p className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">{t(`planDescriptions.${planId}`)}</p>
                       {renderPlanButton(planId)}
                     </div>

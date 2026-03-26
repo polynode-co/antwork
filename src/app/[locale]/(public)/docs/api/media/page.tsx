@@ -30,6 +30,16 @@ export default function MediaApiPage() {
         { name: 'media_urls', type: 'string[]', required: true, desc: t('attachMedia.paramMediaUrls') },
       ],
     },
+    {
+      name: 'upload_media',
+      desc: t('uploadMedia.desc'),
+      example: { prompt: t('uploadMedia.prompt'), tool: 'antwork.upload_media', result: t('uploadMedia.result'), info: t('uploadMedia.info') },
+      params: [
+        { name: 'image_url', type: 'string', required: false, desc: t('uploadMedia.paramImageUrl') },
+        { name: 'image_base64', type: 'string', required: false, desc: t('uploadMedia.paramImageBase64') },
+        { name: 'mime_type', type: 'string', required: false, desc: t('uploadMedia.paramMimeType') },
+      ],
+    },
   ]
 
   return (

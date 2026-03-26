@@ -30,7 +30,7 @@ export function PricingSection() {
     return {
       name: tPlan('name'),
       description: tPlan('description'),
-      price: PLANS[planId].price,
+      price: `$${PLANS[planId].monthlyPrice}`,
       features,
       isPopular: PLANS[planId].isPopular,
     };

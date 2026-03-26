@@ -27,6 +27,20 @@ export default function BrandDnaApiPage() {
         { name: 'workspace_id', type: 'string', required: false, desc: t('getVoiceProfiles.paramWorkspaceId') },
       ],
     },
+    {
+      name: 'update_brand_guidelines',
+      desc: t('updateBrandGuidelines.desc'),
+      example: { prompt: t('updateBrandGuidelines.prompt'), tool: 'antwork.update_brand_guidelines', result: t('updateBrandGuidelines.result'), info: t('updateBrandGuidelines.info') },
+      params: [
+        { name: 'tone_of_voice', type: 'string[]', required: false, desc: t('updateBrandGuidelines.paramToneOfVoice') },
+        { name: 'target_audience', type: 'string[]', required: false, desc: t('updateBrandGuidelines.paramTargetAudience') },
+        { name: 'main_goals', type: 'string[]', required: false, desc: t('updateBrandGuidelines.paramMainGoals') },
+        { name: 'additional_guidance', type: 'string', required: false, desc: t('updateBrandGuidelines.paramAdditionalGuidance') },
+        { name: 'language', type: 'string', required: false, desc: t('updateBrandGuidelines.paramLanguage') },
+        { name: 'include_hashtags', type: 'string', required: false, desc: t('updateBrandGuidelines.paramIncludeHashtags') },
+        { name: 'include_emojis', type: 'string', required: false, desc: t('updateBrandGuidelines.paramIncludeEmojis') },
+      ],
+    },
   ]
 
   return (

@@ -1206,12 +1206,13 @@
         "features": {
           "socialAccounts": "2 cuentas sociales",
           "posts": "20 posts / mes",
-          "mcpAccess": "todas las herramientas mcp",
-          "brandDna": "adn de marca y voz"
-        }
+          "brandDna": "brand dna y voz",
+          "mcpAccess": "todas las herramientas mcp"
+        },
+        "stillFree": "sigue siendo gratis :)"
       },
       "planDescriptions": {
-        "starter": "para creadores individuales.",
+        "starter": "para creadores independientes.",
         "pro": "para marcas en crecimiento.",
         "business": "para agencias y equipos."
       },
@@ -1219,19 +1220,19 @@
         "starter": {
           "socialAccounts": "5 cuentas sociales",
           "posts": "100 posts / mes",
-          "brandDna": "adn de marca y voz",
+          "brandDna": "brand dna y voz",
           "mcpAccess": "todas las herramientas mcp"
         },
         "pro": {
           "socialAccounts": "15 cuentas sociales",
           "unlimitedPosts": "posts ilimitados",
-          "brandDna": "adn de marca y voz",
+          "brandDna": "brand dna y voz",
           "mcpAccess": "todas las herramientas mcp"
         },
         "business": {
           "socialAccounts": "50 cuentas sociales",
           "unlimitedPosts": "posts ilimitados",
-          "brandDna": "adn de marca y voz",
+          "brandDna": "brand dna y voz",
           "mcpAccess": "todas las herramientas mcp",
           "support": "soporte prioritario"
         }
@@ -1261,6 +1262,12 @@
       "errors": {
         "portalUnable": "No se puede abrir el portal de facturación.",
         "portalFailed": "Error al abrir el portal de facturación. Inténtalo de nuevo."
+      },
+      "billing": {
+        "monthly": "mensual",
+        "yearly": "anual",
+        "save20": "-20%",
+        "billedYearly": "/año — facturado anualmente"
       }
     },
     "brandedVisuals": {
@@ -8178,6 +8185,30 @@
       "posts": {
         "title": "posts",
         "subtitle": "crea, lista, actualiza y gestiona publicaciones en redes sociales en todas las plataformas conectadas.",
+        "generatePost": {
+          "desc": "genera contenido de post con ia basado en el brand dna y perfiles de voz del workspace. opcionalmente crea un borrador automáticamente.",
+          "prompt": "escribe un post de linkedin sobre el lanzamiento de nuestra nueva api",
+          "result": "post generado y borrador creado",
+          "info": "postId: \"abc123\", 1 variante generada",
+          "paramTopic": "sobre qué debe ser el post (ej., \"lanzamiento de producto\", \"consejos del sector\")",
+          "paramPlatforms": "plataformas objetivo. si se omite, usa todas las plataformas conectadas",
+          "paramGoal": "objetivo del post: \"Educate\", \"Engage\", \"Promote\" o \"Entertain\"",
+          "paramLanguage": "idioma del contenido (ej., \"English\", \"Spanish\"). por defecto: idioma de la marca",
+          "paramNumVariants": "número de variantes de texto a generar (1-3, por defecto: 1)",
+          "paramAutoCreateDraft": "si es true, crea un borrador con la primera variante (por defecto: true)"
+        },
+        "createCampaign": {
+          "desc": "genera una campaña de contenido multi-post con ia. crea una serie de posts alrededor de un tema, cada uno con un ángulo diferente (anuncio, tutorial, behind-the-scenes, testimonio, cta).",
+          "prompt": "crea una campaña de 5 posts sobre el lanzamiento de nuestro producto esta semana",
+          "result": "campaña generada: 5 posts creados como borradores",
+          "info": "postIds: [\"abc\", \"def\", \"ghi\", \"jkl\", \"mno\"]",
+          "paramTopic": "tema de la campaña (ej., \"semana de lanzamiento\", \"promoción navideña\")",
+          "paramNumPosts": "número de posts a generar (2-10, por defecto: 5)",
+          "paramPlatforms": "plataformas objetivo. si se omite, usa todas las plataformas conectadas",
+          "paramGoal": "objetivo de la campaña: \"Educate\", \"Engage\", \"Promote\" o \"Entertain\"",
+          "paramLanguage": "idioma del contenido. por defecto: idioma de la marca",
+          "paramAutoCreateDrafts": "si es true, crea borradores para todo el contenido generado (por defecto: true)"
+        },
         "createPost": {
           "desc": "crea un nuevo borrador de post en tu workspace. soporta segmentación multi-plataforma y programación.",
           "prompt": "crea un post de linkedin sobre nuestro nuevo lanzamiento de api",
@@ -8255,12 +8286,30 @@
           "paramPlatforms": "plataformas para el nuevo post",
           "paramText": "texto para el nuevo post"
         },
+        "searchPosts": {
+          "desc": "busca posts por palabra clave, estado, plataforma o rango de fechas. busca en el texto del post y el título del tema.",
+          "prompt": "encuentra todos los posts sobre lanzamiento de producto de la semana pasada",
+          "result": "4 posts encontrados con \"lanzamiento de producto\"",
+          "info": "2 publicados, 1 programado, 1 borrador",
+          "paramQuery": "palabra clave para buscar en el texto del post (sin distinción de mayúsculas)",
+          "paramStatus": "filtrar por estado: \"draft\", \"scheduled\", \"published\" o \"failed\"",
+          "paramPlatform": "filtrar por plataforma (ej., \"linkedin\", \"x\")",
+          "paramDateFrom": "filtrar posts desde esta fecha (ej., \"2026-03-01\")",
+          "paramDateTo": "filtrar posts hasta esta fecha (ej., \"2026-03-31\")",
+          "paramLimit": "máximo de posts a devolver (por defecto: 20, máx: 50)"
+        },
         "navPrev": "workspace",
         "navNext": "cuentas sociales"
       },
       "socialAccounts": {
         "title": "cuentas sociales",
         "subtitle": "ve las cuentas de redes sociales conectadas a un workspace. las cuentas se conectan a través del dashboard de antwork vía oauth.",
+        "getPlatformLimits": {
+          "desc": "obtiene límites de caracteres, tipos de media soportados y especificaciones para todas las plataformas. úsalo para entender las restricciones antes de crear o generar posts.",
+          "prompt": "¿cuáles son los límites de caracteres de cada plataforma?",
+          "result": "especificaciones de 8 plataformas devueltas",
+          "info": "x: 280 chars, linkedin: 3000 chars, instagram: 2200 chars..."
+        },
         "listSocialAccounts": {
           "desc": "recupera las cuentas de redes sociales activas conectadas a un workspace. devuelve plataforma, nombre de cuenta y handle de cada conexión.",
           "prompt": "¿qué cuentas sociales tengo conectadas?",
@@ -8292,6 +8341,15 @@
           "paramPostId": "el id del post al que adjuntar",
           "paramMediaUrls": "lista de urls de medios (de list_media o firebase storage)"
         },
+        "uploadMedia": {
+          "desc": "sube una imagen a la biblioteca multimedia del workspace desde una url o datos base64. la imagen se almacena en firebase storage y se añade a la biblioteca.",
+          "prompt": "sube esta captura de producto a mi biblioteca multimedia",
+          "result": "imagen subida",
+          "info": "url: https://storage.googleapis.com/...",
+          "paramImageUrl": "url pública de la imagen a subir. antwork la descargará y almacenará",
+          "paramImageBase64": "datos de imagen codificados en base64 (alternativa a image_url)",
+          "paramMimeType": "tipo mime para subidas base64 (por defecto: \"image/png\")"
+        },
         "navPrev": "cuentas sociales",
         "navNext": "brand dna"
       },
@@ -8311,6 +8369,19 @@
           "result": "2 perfiles de voz encontrados",
           "info": "linkedin: profesional formato largo, x: conciso casual",
           "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno"
+        },
+        "updateBrandGuidelines": {
+          "desc": "actualiza las directrices de contenido de marca del workspace. solo se actualizan los campos proporcionados; los demás no cambian.",
+          "prompt": "actualiza el tono de mi marca para que sea más casual y cercano",
+          "result": "directrices de marca actualizadas",
+          "info": "actualizado: toneOfVoice",
+          "paramToneOfVoice": "descriptores de tono de marca, ej. [\"professional\", \"friendly\"]",
+          "paramTargetAudience": "segmentos de audiencia objetivo, ej. [\"startup founders\", \"developers\"]",
+          "paramMainGoals": "objetivos de contenido, ej. [\"build authority\", \"drive signups\"]",
+          "paramAdditionalGuidance": "guía libre para la generación de contenido",
+          "paramLanguage": "idioma preferido del contenido (ej., \"English\", \"Spanish\")",
+          "paramIncludeHashtags": "preferencia de hashtags: \"yes\", \"no\" o \"sometimes\"",
+          "paramIncludeEmojis": "preferencia de emojis: \"yes\", \"no\" o \"sometimes\""
         },
         "navPrev": "media",
         "navNext": "analíticas"
@@ -8353,6 +8424,14 @@
           "info": "programado para 2026-04-01T09:00:00Z",
           "paramPostId": "el id del post a programar",
           "paramScheduledFor": "cuándo publicar (ej. \"2026-04-01T10:00:00Z\")"
+        },
+        "getCalendar": {
+          "desc": "obtiene los posts programados y publicados como vista de calendario, agrupados por fecha. útil para ver qué viene y encontrar huecos en la programación.",
+          "prompt": "muéstrame qué hay programado para la próxima semana",
+          "result": "12 posts en 5 días",
+          "info": "2026-03-24: 3 posts, 2026-03-25: 2 posts, ...",
+          "paramDateFrom": "fecha de inicio (ej., \"2026-03-24\"). por defecto: hoy",
+          "paramDateTo": "fecha de fin (ej., \"2026-03-31\"). por defecto: 7 días desde el inicio"
         },
         "navPrev": "analíticas"
       }

@@ -1,7 +1,7 @@
 import { getAdminDb, getAdminAuth, admin } from '@/lib/firebase-admin';
 import Stripe from 'stripe';
 import { getPlanFromPriceId, getPlanFromProductId } from '@/lib/stripe-price-ids';
-import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan, TRIAL_AI_CREDITS } from '@/lib/subscription-limits';
+import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } from '@/lib/subscription-limits';
 import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
 
 const adminDb = getAdminDb();
@@ -11,7 +11,7 @@ export interface UserSubscription {
   stripeCustomerId: string;
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
-  plan: 'starter' | 'pro' | 'business';
+  plan: 'free' | 'starter' | 'pro' | 'business';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;
@@ -21,7 +21,6 @@ export interface UserSubscription {
 export interface SubscriptionLimits {
   maxSocialAccounts: number;
   maxScheduledPosts: number | null; // null means unlimited
-  maxAICredits: number;
   maxWorkspaceMembers?: number;
   hasAdvancedAnalytics: boolean;
   hasPrioritySupport: boolean;
@@ -177,6 +176,11 @@ export class SubscriptionService {
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       const userDoc = await userRef.get();
       const userData = userDoc.exists ? userDoc.data() : null;
+
+      // Free plan users have no Stripe subscription — skip sync
+      if (userData?.plan === 'free' && userData?.subscriptionStatus === 'active') {
+        return null;
+      }
 
       // Throttle: skip if checked within last 60 seconds
       const lastCheck = userData?.lastStripeCheckAt;
@@ -441,14 +445,13 @@ export class SubscriptionService {
       const subscription = await this.getUserSubscription(userId);
       
       if (!subscription) {
-        return 'starter'; // Default to starter plan
+        return 'free'; // Default to free plan
       }
-      
-      // Return the user's actual chosen plan (trial users also get their plan's limits, except AI credits)
+
       return subscription.plan;
     } catch (error) {
       console.error('❌ Error getting effective plan:', error);
-      return 'starter'; // Default to starter plan
+      return 'free'; // Default to free plan
     }
   }
 
@@ -792,37 +795,11 @@ export class SubscriptionService {
   }
 
   /**
-   * Get AI credits remaining for a user
-   * Uses Admin SDK for server-side operations
-   * Trial users get their chosen plan's limits except AI credits (uses TRIAL_AI_CREDITS constant)
+   * Get AI credits remaining for a user (deprecated — AI engine disabled)
    */
-  static async getAICreditsRemaining(userId: string): Promise<number> {
-    try {
-      const subscription = await this.getUserSubscription(userId);
-      
-      // Get the plan (use actual plan even for trial users)
-      const plan: UserSubscription['plan'] = subscription?.plan || 'starter';
-      const isTrialing = subscription?.subscriptionStatus === 'trialing';
-      
-      // Get limits - trial users get their plan's limits but with fixed trial AI credits
-      const limits = this.getSubscriptionLimits(plan);
-      const maxAICredits = isTrialing ? TRIAL_AI_CREDITS : limits.maxAICredits;
-
-      const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
-      const userDoc = await userRef.get();
-
-      if (!userDoc.exists) {
-        return maxAICredits;
-      }
-
-      const userData = userDoc.data();
-      const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
-
-      return Math.max(0, maxAICredits - creditsUsed);
-    } catch (error) {
-      console.error('❌ Error getting AI credits remaining:', error);
-      return 0;
-    }
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  static async getAICreditsRemaining(_userId: string): Promise<number> {
+    return 0;
   }
 
   /**

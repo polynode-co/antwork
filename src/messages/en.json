@@ -1206,9 +1206,10 @@
         "features": {
           "socialAccounts": "2 social accounts",
           "posts": "20 posts / month",
-          "mcpAccess": "all mcp tools",
-          "brandDna": "brand dna & voice"
-        }
+          "brandDna": "brand dna & voice",
+          "mcpAccess": "all mcp tools"
+        },
+        "stillFree": "still free :)"
       },
       "planDescriptions": {
         "starter": "for solo creators.",
@@ -1261,6 +1262,12 @@
       "errors": {
         "portalUnable": "Unable to open billing portal.",
         "portalFailed": "Failed to open billing portal. Please try again."
+      },
+      "billing": {
+        "monthly": "monthly",
+        "yearly": "yearly",
+        "save20": "-20%",
+        "billedYearly": "/year — billed annually"
       }
     },
     "brandedVisuals": {
@@ -8156,6 +8163,30 @@
       "posts": {
         "title": "posts",
         "subtitle": "create, list, update, and manage social media posts across all connected platforms.",
+        "generatePost": {
+          "desc": "generate on-brand post content using ai based on the workspace's brand dna and voice profiles. optionally creates a draft post automatically.",
+          "prompt": "write a linkedin post about our new api launch",
+          "result": "post generated and draft created",
+          "info": "postId: \"abc123\", 1 variant generated",
+          "paramTopic": "what the post should be about (e.g., \"product launch\", \"industry tips\")",
+          "paramPlatforms": "target platforms. if omitted, uses all connected platforms",
+          "paramGoal": "post goal: \"Educate\", \"Engage\", \"Promote\", or \"Entertain\"",
+          "paramLanguage": "language for the content (e.g., \"English\", \"Spanish\"). defaults to brand language",
+          "paramNumVariants": "number of text variants to generate (1-3, default: 1)",
+          "paramAutoCreateDraft": "if true, creates a draft post with the first variant (default: true)"
+        },
+        "createCampaign": {
+          "desc": "generate a multi-post content campaign using ai. creates a series of posts around a theme, each with a different angle (announcement, how-to, behind-the-scenes, testimonial, cta).",
+          "prompt": "create a 5-post campaign about our product launch this week",
+          "result": "campaign generated: 5 posts created as drafts",
+          "info": "postIds: [\"abc\", \"def\", \"ghi\", \"jkl\", \"mno\"]",
+          "paramTopic": "campaign theme (e.g., \"product launch week\", \"holiday promotion\")",
+          "paramNumPosts": "number of posts to generate (2-10, default: 5)",
+          "paramPlatforms": "target platforms. if omitted, uses all connected platforms",
+          "paramGoal": "campaign goal: \"Educate\", \"Engage\", \"Promote\", or \"Entertain\"",
+          "paramLanguage": "language for content. defaults to brand language",
+          "paramAutoCreateDrafts": "if true, creates draft posts for all generated content (default: true)"
+        },
         "createPost": {
           "desc": "create a new draft post in your workspace. supports multi-platform targeting and scheduling.",
           "prompt": "create a linkedin post about our new api launch",
@@ -8233,12 +8264,30 @@
           "paramPlatforms": "override platforms for the new post",
           "paramText": "override text for the new post"
         },
+        "searchPosts": {
+          "desc": "search posts by keyword, status, platform, or date range. matches against post text and topic title.",
+          "prompt": "find all posts about product launch from last week",
+          "result": "4 posts found matching \"product launch\"",
+          "info": "2 published, 1 scheduled, 1 draft",
+          "paramQuery": "search keyword to match against post text (case-insensitive)",
+          "paramStatus": "filter by status: \"draft\", \"scheduled\", \"published\", or \"failed\"",
+          "paramPlatform": "filter by platform (e.g., \"linkedin\", \"x\")",
+          "paramDateFrom": "filter posts from this date (e.g., \"2026-03-01\")",
+          "paramDateTo": "filter posts until this date (e.g., \"2026-03-31\")",
+          "paramLimit": "max posts to return (default: 20, max: 50)"
+        },
         "navPrev": "workspace",
         "navNext": "social accounts"
       },
       "socialAccounts": {
         "title": "social accounts",
         "subtitle": "view connected social media accounts for a workspace. accounts are connected through the antwork dashboard via oauth.",
+        "getPlatformLimits": {
+          "desc": "get character limits, supported media types, and content specs for all platforms. use this to understand platform constraints before creating or generating posts.",
+          "prompt": "what are the character limits for each platform?",
+          "result": "specs for 8 platforms returned",
+          "info": "x: 280 chars, linkedin: 3000 chars, instagram: 2200 chars..."
+        },
         "listSocialAccounts": {
           "desc": "retrieve active social media accounts connected to a workspace. returns platform, account name, and handle for each connection.",
           "prompt": "what social accounts do i have connected?",
@@ -8270,6 +8319,15 @@
           "paramPostId": "the post id to attach media to",
           "paramMediaUrls": "list of media urls (from list_media or firebase storage)"
         },
+        "uploadMedia": {
+          "desc": "upload an image to the workspace media library from a url or base64 data. the image is stored in firebase storage and added to the media library.",
+          "prompt": "upload this product screenshot to my media library",
+          "result": "image uploaded",
+          "info": "url: https://storage.googleapis.com/...",
+          "paramImageUrl": "public url of the image to upload. antwork will download and store it",
+          "paramImageBase64": "base64-encoded image data (alternative to image_url)",
+          "paramMimeType": "mime type for base64 uploads (default: \"image/png\")"
+        },
         "navPrev": "social accounts",
         "navNext": "brand dna"
       },
@@ -8289,6 +8347,19 @@
           "result": "2 voice profiles found",
           "info": "linkedin: professional long-form, x: concise casual",
           "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "updateBrandGuidelines": {
+          "desc": "update the workspace's brand content guidelines. only the provided fields are updated; others remain unchanged.",
+          "prompt": "update my brand tone to be more casual and friendly",
+          "result": "brand guidelines updated",
+          "info": "updated: toneOfVoice",
+          "paramToneOfVoice": "brand tone descriptors, e.g. [\"professional\", \"friendly\"]",
+          "paramTargetAudience": "target audience segments, e.g. [\"startup founders\", \"developers\"]",
+          "paramMainGoals": "content goals, e.g. [\"build authority\", \"drive signups\"]",
+          "paramAdditionalGuidance": "free-text guidance for content generation",
+          "paramLanguage": "preferred content language (e.g., \"English\", \"Spanish\")",
+          "paramIncludeHashtags": "hashtag preference: \"yes\", \"no\", or \"sometimes\"",
+          "paramIncludeEmojis": "emoji preference: \"yes\", \"no\", or \"sometimes\""
         },
         "navPrev": "media",
         "navNext": "analytics"
@@ -8331,6 +8402,14 @@
           "info": "scheduled for 2026-04-01T09:00:00Z",
           "paramPostId": "the post id to schedule",
           "paramScheduledFor": "when to publish (e.g. \"2026-04-01T10:00:00Z\")"
+        },
+        "getCalendar": {
+          "desc": "get scheduled and published posts as a calendar view, grouped by date. useful for seeing what's coming up and finding gaps in the content schedule.",
+          "prompt": "show me what's scheduled for next week",
+          "result": "12 posts across 5 days",
+          "info": "2026-03-24: 3 posts, 2026-03-25: 2 posts, ...",
+          "paramDateFrom": "start date (e.g., \"2026-03-24\"). defaults to today",
+          "paramDateTo": "end date (e.g., \"2026-03-31\"). defaults to 7 days from start"
         },
         "navPrev": "analytics"
       }

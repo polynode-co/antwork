@@ -68,15 +68,16 @@ export class StripeService {
 export const PRICING_TIERS: PricingTier[] = [
   {
     id: 'starter',
-    name: 'Starter',
+    name: 'Solo',
     price: {
       monthly: 19,
-      yearly: 182.40, // $19/month × 12 months × 0.8 (20% discount) = $182.40
+      yearly: 182.40,
     },
     features: [
       '5 social accounts',
-      '100 scheduled posts',
-      'AI assistant',
+      '100 posts / month',
+      'Brand DNA & voice',
+      'All MCP tools',
     ],
     stripePriceId: {
       monthly: STRIPE_PRICE_IDS.starter.monthly,
@@ -85,16 +86,16 @@ export const PRICING_TIERS: PricingTier[] = [
   },
   {
     id: 'pro',
-    name: 'Pro',
+    name: 'Grow',
     price: {
-      monthly: 39,
-      yearly: 374.40, // $39/month × 12 months × 0.8 (20% discount) = $374.40
+      monthly: 49,
+      yearly: 470.40,
     },
     features: [
-      '20 social accounts',
-      'Unlimited scheduled posts',
-      'Content plan generation',
-      'Brand DNA',
+      '15 social accounts',
+      'Unlimited posts',
+      'Brand DNA & voice',
+      'All MCP tools',
     ],
     stripePriceId: {
       monthly: STRIPE_PRICE_IDS.pro.monthly,
@@ -103,15 +104,16 @@ export const PRICING_TIERS: PricingTier[] = [
   },
   {
     id: 'business',
-    name: 'Business',
+    name: 'Scale',
     price: {
-      monthly: 79,
-      yearly: 758.40, // $79/month × 12 months × 0.8 (20% discount) = $758.40
+      monthly: 99,
+      yearly: 950.40,
     },
     features: [
-      '75 social accounts',
-      'Unlimited scheduled posts',
-      'Team collaboration',
+      '50 social accounts',
+      'Unlimited posts',
+      'Brand DNA & voice',
+      'All MCP tools',
       'Priority support',
     ],
     stripePriceId: {

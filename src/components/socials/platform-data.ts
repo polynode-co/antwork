@@ -161,7 +161,9 @@ const allPlatforms: PlatformConfig[] = [
     specs: [
       { label: { en: 'max characters', es: 'caracteres máx.' }, value: '5,000' },
       { label: { en: 'images per post', es: 'imágenes por post' }, value: '1' },
-      { label: { en: 'post types', es: 'tipos de post' }, value: 'text, image' },
+      { label: { en: 'post types', es: 'tipos de post' }, value: 'text, image, video' },
+      { label: { en: 'video formats', es: 'formatos de video' }, value: 'MP4, MOV, AVI, WMV, WebM' },
+      { label: { en: 'max video size', es: 'tamaño máx. video' }, value: '256 GB' },
       { label: { en: 'requirements', es: 'requisitos' }, value: '500+ subscribers' },
     ],
   },

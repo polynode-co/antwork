@@ -4,7 +4,7 @@ import { SubscriptionService } from '@/services/subscription-service';
 import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { retryStripeCall } from '@/lib/stripe-retry';
-import { TRIAL_PERIOD_DAYS, SUBSCRIPTION_LIMITS } from '@/lib/stripe-config';
+import { SUBSCRIPTION_LIMITS } from '@/lib/stripe-config';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 export async function POST(request: NextRequest) {
@@ -248,38 +248,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Determine trial days:
-    // - New customers: apply full trial period
-    // - Returning customers (any previous subscription): no trial
-    let trialDays = 0;
-
-    if (stripeCustomerId) {
-      // Check Stripe subscription history for non-free-trial users
-      try {
-        const allSubscriptions = await retryStripeCall(async () =>
-          stripe.subscriptions.list({
-            customer: stripeCustomerId,
-            limit: 100,
-            status: 'all'
-          })
-        );
-
-        if (allSubscriptions.data.length > 0) {
-          console.log('🔍 Customer has previous subscription history, skipping trial period');
-          trialDays = 0;
-        } else {
-          console.log('✅ New customer - no previous subscriptions, will apply full trial');
-          trialDays = TRIAL_PERIOD_DAYS;
-        }
-      } catch (error) {
-        console.error('❌ Error checking subscription history:', error);
-        trialDays = 0;
-      }
-    } else {
-      // No customer ID means this is likely a brand new customer - apply full trial
-      console.log('✅ No Stripe customer ID - new customer, will apply full trial');
-      trialDays = TRIAL_PERIOD_DAYS;
-    }
+    // No trial period — free plan is permanent, paid plans start billing immediately
 
     // Create checkout session
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
@@ -315,8 +284,6 @@ export async function POST(request: NextRequest) {
       },
       payment_method_collection: 'always',
       subscription_data: {
-        // Only apply trial for new customers (no previous subscription history)
-        ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
         metadata: {
           firebase_uid: customerId,
           ...metadata

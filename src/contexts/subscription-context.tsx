@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
-import { getSubscriptionLimits, SubscriptionLimits, TRIAL_AI_CREDITS } from '@/lib/subscription-limits';
+import { getSubscriptionLimits, SubscriptionLimits } from '@/lib/subscription-limits';
 
 // UserSubscription type - same as in use-subscription.ts
 export type UserSubscription = {
@@ -10,7 +10,7 @@ export type UserSubscription = {
   stripeCustomerId: string;
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
-  plan: 'starter' | 'pro' | 'business';
+  plan: 'free' | 'starter' | 'pro' | 'business';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;
@@ -284,25 +284,16 @@ export function useSubscriptionHelpers() {
   }, []);
 
   const getCurrentPlan = useCallback((): UserSubscription['plan'] => {
-    return subscription?.plan || 'starter';
+    return subscription?.plan || 'free';
   }, [subscription?.plan]);
 
   const getEffectivePlan = useCallback((): UserSubscription['plan'] => {
-    return subscription?.plan || 'starter';
+    return subscription?.plan || 'free';
   }, [subscription?.plan]);
 
   const getSubscriptionLimitsForPlan = useCallback((): SubscriptionLimits => {
-    const planLimits = getSubscriptionLimits(getEffectivePlan());
-
-    if (subscription?.subscriptionStatus === 'trialing') {
-      return {
-        ...planLimits,
-        maxAICredits: TRIAL_AI_CREDITS,
-      };
-    }
-
-    return planLimits;
-  }, [subscription?.subscriptionStatus, getEffectivePlan]);
+    return getSubscriptionLimits(getEffectivePlan());
+  }, [getEffectivePlan]);
 
   const isActive = useCallback((): boolean => {
     return subscription?.subscriptionStatus === 'active';

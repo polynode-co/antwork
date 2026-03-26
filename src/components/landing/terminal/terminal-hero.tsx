@@ -17,14 +17,14 @@ const mcpClients = [
 ]
 
 const socialPlatforms = [
-  { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
-  { name: 'X', logo: '/x-logo.svg', invert: true },
-  { name: 'Instagram', logo: '/Instagram_logo_2022.svg.webp', unoptimized: true },
-  { name: 'Facebook', logo: '/facebook-logo.svg' },
-  { name: 'YouTube', logo: '/youtube-logo.svg' },
-  { name: 'TikTok', logo: '/tiktok-logo.svg', invert: true },
-  { name: 'Threads', logo: '/threads-white-icon.webp', unoptimized: true },
-  { name: 'Pinterest', logo: '/pinterest-logo.svg' },
+  { name: 'LinkedIn', logo: '/linkedin-logo.svg', href: '/socials/linkedin' },
+  { name: 'X', logo: '/x-logo.svg', invert: true, href: '/socials/x' },
+  { name: 'Instagram', logo: '/Instagram_logo_2022.svg.webp', unoptimized: true, href: '/socials/instagram' },
+  { name: 'Facebook', logo: '/facebook-logo.svg', href: '/socials/facebook' },
+  { name: 'YouTube', logo: '/youtube-logo.svg', href: '/socials/youtube' },
+  { name: 'TikTok', logo: '/tiktok-logo.svg', invert: true, href: '/socials/tiktok' },
+  { name: 'Threads', logo: '/threads-white-icon.webp', unoptimized: true, href: '/socials/threads' },
+  { name: 'Pinterest', logo: '/pinterest-logo.svg', href: '/socials/pinterest' },
 ]
 
 function LogoCard({ name, logo, invert, unoptimized, href }: { name: string; logo: string; invert?: boolean; unoptimized?: boolean; href?: string }) {

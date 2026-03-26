@@ -12,6 +12,12 @@ export default function SocialAccountsApiPage() {
 
   const tools = [
     {
+      name: 'get_platform_limits',
+      desc: t('getPlatformLimits.desc'),
+      example: { prompt: t('getPlatformLimits.prompt'), tool: 'antwork.get_platform_limits', result: t('getPlatformLimits.result'), info: t('getPlatformLimits.info') },
+      params: [],
+    },
+    {
       name: 'list_social_accounts',
       desc: t('listSocialAccounts.desc'),
       example: { prompt: t('listSocialAccounts.prompt'), tool: 'antwork.list_social_accounts', result: t('listSocialAccounts.result'), info: t('listSocialAccounts.info') },

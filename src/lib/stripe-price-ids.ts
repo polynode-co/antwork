@@ -23,24 +23,19 @@ import prdPriceIds from '../../config/stripe/price-ids.prd.json';
 // Fallback price IDs (used if JSON file doesn't exist)
 const FALLBACK_PRICE_IDS = {
   starter: {
-    productId: 'prod_TZXfs2FJcfuhEc',
-    monthly: 'price_1ScObhAwwjzkYRxRAqvtCZG7',
-    yearly: 'price_1ScObhAwwjzkYRxRlF1P7QzS',
+    productId: 'prod_UDdaRSg0Rw7Lvp',
+    monthly: 'price_1TFCJUAwwjzkYRxRJPZIH1U6',
+    yearly: 'price_1TFCJUAwwjzkYRxRV6v3ULP2',
   },
   pro: {
-    productId: 'prod_TZXftjWAfk4SWN',
-    monthly: 'price_1ScObhAwwjzkYRxR4DT2Lmgk',
-    yearly: 'price_1ScObhAwwjzkYRxRFXGJyJK9',
+    productId: 'prod_UDdaR0Pexwv8JE',
+    monthly: 'price_1TFCJUAwwjzkYRxRMLHjSaUm',
+    yearly: 'price_1TFCJUAwwjzkYRxRTIP5i6c5',
   },
   business: {
-    productId: 'prod_TZXfzy0Z2OfSQJ',
-    monthly: 'price_1ScObhAwwjzkYRxRdWNZSWNl',
-    yearly: 'price_1ScObhAwwjzkYRxRbU9rpVXN',
-  },
-  aiCredits: {
-    productId: 'prod_TahRAHO86HSCf7',
-    metered: 'price_1SdW2FAwwjzkYRxRMHzqoqTE',
-    meterEventName: 'ai_credits_used',
+    productId: 'prod_UDdaNB9oqQwDwQ',
+    monthly: 'price_1TFCJVAwwjzkYRxRXkBny137',
+    yearly: 'price_1TFCJVAwwjzkYRxRQLwECjy9',
   },
 } as const;
 
@@ -48,14 +43,24 @@ const FALLBACK_PRICE_IDS = {
 const config = getConfig();
 const environment = config.environment;
 
+// Map Terraform JSON keys (solo/grow/scale) to internal plan names (starter/pro/business)
+function mapJsonToInternal(json: Record<string, Record<string, string>>): typeof FALLBACK_PRICE_IDS {
+  // Support both old (starter/pro/business) and new (solo/grow/scale) key names
+  return {
+    starter: json.starter || json.solo || FALLBACK_PRICE_IDS.starter,
+    pro: json.pro || json.grow || FALLBACK_PRICE_IDS.pro,
+    business: json.business || json.scale || FALLBACK_PRICE_IDS.business,
+  } as typeof FALLBACK_PRICE_IDS;
+}
+
 // Select the appropriate price IDs based on environment
 // Use static imports (files should exist at build time), fallback to hardcoded values
 let priceIdsFromJson: typeof FALLBACK_PRICE_IDS;
 
 if (environment === 'dev') {
-  priceIdsFromJson = (devPriceIds as typeof FALLBACK_PRICE_IDS) || FALLBACK_PRICE_IDS;
+  priceIdsFromJson = mapJsonToInternal(devPriceIds) || FALLBACK_PRICE_IDS;
 } else if (environment === 'prd') {
-  priceIdsFromJson = (prdPriceIds as typeof FALLBACK_PRICE_IDS) || FALLBACK_PRICE_IDS;
+  priceIdsFromJson = mapJsonToInternal(prdPriceIds) || FALLBACK_PRICE_IDS;
 } else {
   priceIdsFromJson = FALLBACK_PRICE_IDS;
 }
@@ -66,7 +71,6 @@ const priceIds = (priceIdsFromJson || FALLBACK_PRICE_IDS) as {
   readonly starter: { readonly productId: string; readonly monthly: string; readonly yearly: string };
   readonly pro: { readonly productId: string; readonly monthly: string; readonly yearly: string };
   readonly business: { readonly productId: string; readonly monthly: string; readonly yearly: string };
-  readonly aiCredits: { readonly productId: string; readonly metered: string; readonly meterEventName: string };
 };
 
 export const STRIPE_PRICE_IDS = priceIds;
@@ -78,8 +82,7 @@ export function getPriceIds(plan: keyof typeof STRIPE_PRICE_IDS) {
   return STRIPE_PRICE_IDS[plan];
 }
 
-// Type for plans that have monthly/yearly pricing (excludes aiCredits)
-type SubscriptionPlan = Exclude<keyof typeof STRIPE_PRICE_IDS, 'aiCredits'>;
+type SubscriptionPlan = keyof typeof STRIPE_PRICE_IDS;
 
 /**
  * Get monthly price ID for a plan
@@ -107,11 +110,6 @@ export function getAllPriceIdsForPlan(plan: SubscriptionPlan): string[] {
  */
 export function getPlanFromPriceId(priceId: string): SubscriptionPlan | null {
   for (const [plan, prices] of Object.entries(STRIPE_PRICE_IDS)) {
-    if (plan === 'aiCredits') {
-      // Skip aiCredits in plan lookup
-      continue;
-    }
-    // Type assertion: after skipping aiCredits, we know prices has monthly/yearly
     const subscriptionPrices = prices as { monthly: string; yearly: string };
     if (subscriptionPrices.monthly === priceId || subscriptionPrices.yearly === priceId) {
       return plan as SubscriptionPlan;
@@ -126,9 +124,6 @@ export function getPlanFromPriceId(priceId: string): SubscriptionPlan | null {
  */
 export function getPlanFromProductId(productId: string): SubscriptionPlan | null {
   for (const [plan, prices] of Object.entries(STRIPE_PRICE_IDS)) {
-    if (plan === 'aiCredits') {
-      continue;
-    }
     const planPrices = prices as { productId: string };
     if (planPrices.productId === productId) {
       return plan as SubscriptionPlan;
@@ -137,24 +132,4 @@ export function getPlanFromProductId(productId: string): SubscriptionPlan | null
   return null;
 }
 
-/**
- * Get AI Credits metered price ID
- */
-export function getAICreditsMeteredPriceId(): string {
-  return STRIPE_PRICE_IDS.aiCredits.metered;
-}
-
-/**
- * Get AI Credits product ID
- */
-export function getAICreditsProductId(): string {
-  return STRIPE_PRICE_IDS.aiCredits.productId;
-}
-
-/**
- * Get AI Credits meter event name (for Stripe Billing Meters API)
- */
-export function getAICreditsMeterEventName(): string {
-  return STRIPE_PRICE_IDS.aiCredits.meterEventName;
-}
 

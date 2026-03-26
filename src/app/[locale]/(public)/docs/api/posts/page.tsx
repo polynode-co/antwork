@@ -12,6 +12,32 @@ export default function PostsApiPage() {
 
   const tools = [
     {
+      name: 'generate_post',
+      desc: t('generatePost.desc'),
+      example: { prompt: t('generatePost.prompt'), tool: 'antwork.generate_post', result: t('generatePost.result'), info: t('generatePost.info') },
+      params: [
+        { name: 'topic', type: 'string', required: true, desc: t('generatePost.paramTopic') },
+        { name: 'platforms', type: 'string[]', required: false, desc: t('generatePost.paramPlatforms') },
+        { name: 'goal', type: 'string', required: false, desc: t('generatePost.paramGoal') },
+        { name: 'language', type: 'string', required: false, desc: t('generatePost.paramLanguage') },
+        { name: 'num_variants', type: 'number', required: false, desc: t('generatePost.paramNumVariants') },
+        { name: 'auto_create_draft', type: 'boolean', required: false, desc: t('generatePost.paramAutoCreateDraft') },
+      ],
+    },
+    {
+      name: 'create_campaign',
+      desc: t('createCampaign.desc'),
+      example: { prompt: t('createCampaign.prompt'), tool: 'antwork.create_campaign', result: t('createCampaign.result'), info: t('createCampaign.info') },
+      params: [
+        { name: 'topic', type: 'string', required: true, desc: t('createCampaign.paramTopic') },
+        { name: 'num_posts', type: 'number', required: false, desc: t('createCampaign.paramNumPosts') },
+        { name: 'platforms', type: 'string[]', required: false, desc: t('createCampaign.paramPlatforms') },
+        { name: 'goal', type: 'string', required: false, desc: t('createCampaign.paramGoal') },
+        { name: 'language', type: 'string', required: false, desc: t('createCampaign.paramLanguage') },
+        { name: 'auto_create_drafts', type: 'boolean', required: false, desc: t('createCampaign.paramAutoCreateDrafts') },
+      ],
+    },
+    {
       name: 'create_post',
       desc: t('createPost.desc'),
       example: { prompt: t('createPost.prompt'), tool: 'antwork.create_post', result: t('createPost.result'), info: t('createPost.info') },
@@ -95,6 +121,19 @@ export default function PostsApiPage() {
         { name: 'post_id', type: 'string', required: true, desc: t('duplicatePost.paramPostId') },
         { name: 'platforms', type: 'string[]', required: false, desc: t('duplicatePost.paramPlatforms') },
         { name: 'text', type: 'string', required: false, desc: t('duplicatePost.paramText') },
+      ],
+    },
+    {
+      name: 'search_posts',
+      desc: t('searchPosts.desc'),
+      example: { prompt: t('searchPosts.prompt'), tool: 'antwork.search_posts', result: t('searchPosts.result'), info: t('searchPosts.info') },
+      params: [
+        { name: 'query', type: 'string', required: true, desc: t('searchPosts.paramQuery') },
+        { name: 'status', type: 'string', required: false, desc: t('searchPosts.paramStatus') },
+        { name: 'platform', type: 'string', required: false, desc: t('searchPosts.paramPlatform') },
+        { name: 'date_from', type: 'iso 8601', required: false, desc: t('searchPosts.paramDateFrom') },
+        { name: 'date_to', type: 'iso 8601', required: false, desc: t('searchPosts.paramDateTo') },
+        { name: 'limit', type: 'number', required: false, desc: t('searchPosts.paramLimit') },
       ],
     },
   ]

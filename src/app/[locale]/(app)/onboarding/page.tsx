@@ -928,9 +928,9 @@ function OnboardingPageContent() {
     isCompletingOnboarding.current = true;
 
     try {
-      // Activate free trial
+      // Activate free plan
       const token = await user.getIdToken();
-      const response = await fetch('/api/user/activate-free-trial', {
+      const response = await fetch('/api/user/activate-free-plan', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

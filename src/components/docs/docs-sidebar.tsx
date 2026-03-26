@@ -35,7 +35,7 @@ export const navSections = [
     label: 'api reference',
     labelKey: 'apiReference',
     items: [
-      { href: '/docs/api/analytics', label: 'analytics', tKey: 'api.analytics.title' },
+{ href: '/docs/api/analytics', label: 'analytics', tKey: 'api.analytics.title' },
       { href: '/docs/api/brand-dna', label: 'brand dna', tKey: 'api.brandDna.title' },
       { href: '/docs/api/media', label: 'media', tKey: 'api.media.title' },
       { href: '/docs/api/posts', label: 'posts', tKey: 'api.posts.title' },

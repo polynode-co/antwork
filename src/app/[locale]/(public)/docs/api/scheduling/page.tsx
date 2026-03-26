@@ -28,6 +28,15 @@ export default function SchedulingApiPage() {
         { name: 'scheduled_for', type: 'iso 8601', required: true, desc: t('schedulePost.paramScheduledFor') },
       ],
     },
+    {
+      name: 'get_calendar',
+      desc: t('getCalendar.desc'),
+      example: { prompt: t('getCalendar.prompt'), tool: 'antwork.get_calendar', result: t('getCalendar.result'), info: t('getCalendar.info') },
+      params: [
+        { name: 'date_from', type: 'iso 8601', required: false, desc: t('getCalendar.paramDateFrom') },
+        { name: 'date_to', type: 'iso 8601', required: false, desc: t('getCalendar.paramDateTo') },
+      ],
+    },
   ]
 
   return (

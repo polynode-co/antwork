@@ -5,29 +5,29 @@
  * These limits are used for quota enforcement and usage tracking.
  */
 
-export type PlanType = 'starter' | 'pro' | 'business';
+export type PlanType = 'free' | 'starter' | 'pro' | 'business';
 
 export interface PlanLimits {
   socialAccounts: number;
   scheduledPosts: number | null; // null means unlimited
-  aiCredits: number; // kept for backward compat, set to 0 (AI engine disabled)
 }
 
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
+  free: {
+    socialAccounts: 2,
+    scheduledPosts: 20,
+  },
   starter: {
     socialAccounts: 5,
     scheduledPosts: 100,
-    aiCredits: 0,
   },
   pro: {
     socialAccounts: 15,
     scheduledPosts: null, // unlimited
-    aiCredits: 0,
   },
   business: {
     socialAccounts: 50,
     scheduledPosts: null, // unlimited
-    aiCredits: 0,
   },
 };
 
