@@ -14,13 +14,13 @@ export const PLANS = {
     ],
     isPopular: false,
   },
-  starter: {
-    id: 'starter' as const,
+  solo: {
+    id: 'solo' as const,
     name: 'Solo',
     description: 'Solo creators',
     onboardingDescription: 'Best for individual content creators',
     monthlyPrice: 19,
-    yearlyPrice: 190, // ~$15.83/mo — save 20%
+    yearlyPrice: 182, // ~$15/mo — save 20%
     features: [
       '5 social accounts',
       '100 posts / month',
@@ -29,13 +29,13 @@ export const PLANS = {
     ],
     isPopular: false,
   },
-  pro: {
-    id: 'pro' as const,
+  grow: {
+    id: 'grow' as const,
     name: 'Grow',
     description: 'Growing brands',
     onboardingDescription: 'Best for startups and growing brands',
     monthlyPrice: 49,
-    yearlyPrice: 470, // ~$39.17/mo — save 20%
+    yearlyPrice: 470, // ~$39/mo — save 20%
     features: [
       '15 social accounts',
       'Unlimited posts',
@@ -44,13 +44,13 @@ export const PLANS = {
     ],
     isPopular: true,
   },
-  business: {
-    id: 'business' as const,
+  scale: {
+    id: 'scale' as const,
     name: 'Scale',
     description: 'Agencies & teams',
     onboardingDescription: 'Best for agencies managing multiple brands',
     monthlyPrice: 99,
-    yearlyPrice: 950, // ~$79.17/mo — save 20%
+    yearlyPrice: 950, // ~$79/mo — save 20%
     features: [
       '50 social accounts',
       'Unlimited posts',

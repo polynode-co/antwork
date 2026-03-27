@@ -57,7 +57,7 @@ export class EmailService {
   // Using mail.antwork.io subdomain (verified in Resend)
   private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Iker from antwork <hello@mail.antwork.io>';
   private static replyToEmail = 'iker.gonzalez@antwork.io';
-  private static adminEmail = process.env.ADMIN_EMAIL || 'hello@antwork.io';
+  private static adminEmail = process.env.ADMIN_EMAIL || 'iker.gonzalez@antwork.io';
 
   // Lazy initialization of Resend client to avoid build-time errors
   private static getResendClient(): Resend {
@@ -80,7 +80,7 @@ export class EmailService {
         replyTo: this.replyToEmail,
         to: data.email,
         subject,
-        text: TemplateEngine.render(templateName, {
+        html: TemplateEngine.render(templateName, {
           displayName: (data.displayName || (locale === 'es' ? 'amigo' : 'there')).split(' ')[0],
           currentYear: new Date().getFullYear().toString(),
         }),
@@ -449,7 +449,7 @@ export class EmailService {
             </div>
 
             <p style="font-size: 14px; color: #666; margin-bottom: 0;">
-              If you have any questions, please contact our support team at <strong>hello@antwork.io</strong>.
+              If you have any questions, please contact our support team at <strong>iker.gonzalez@antwork.io</strong>.
             </p>
 
             <p style="font-size: 14px; color: #666; margin-top: 20px; text-align: center;">

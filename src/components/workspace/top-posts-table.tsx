@@ -2,10 +2,9 @@
 
 import * as React from 'react'
 import Image from 'next/image'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useTranslations } from 'next-intl'
-import { Heart, MessageCircle, Repeat2, Eye, Trophy } from 'lucide-react'
+import { Heart, MessageCircle } from 'lucide-react'
 import { formatMetricNumber, getPlatformLogo, getPlatformDisplayName } from '@/components/posts/shared/table-utils'
 
 interface TopPostsTableProps {
@@ -72,91 +71,72 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
     return ranked.sort((a, b) => b.totalEngagement - a.totalEngagement).slice(0, 5)
   }, [posts, socialAccounts, dateRange])
 
-  const getRankStyle = (index: number) => {
-    if (index === 0) return 'text-yellow-500'
-    if (index === 1) return 'text-gray-400'
-    if (index === 2) return 'text-amber-600'
-    return 'text-gray-300 dark:text-gray-600'
-  }
-
   return (
-    <Card className="border-gray-200 dark:border-[#222222] bg-white dark:bg-[#141414]">
-      <CardHeader>
-        <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
-        <CardDescription>{t('description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {topPosts.length === 0 ? (
-          <div className="flex items-center justify-center h-[120px] text-gray-500 dark:text-gray-400">
-            <p>{t('noPosts')}</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 dark:border-[#222222]">
-                  <th className="text-left py-2 pr-2 text-gray-500 dark:text-gray-400 font-medium w-8">#</th>
-                  <th className="text-left py-2 pr-4 text-gray-500 dark:text-gray-400 font-medium">{t('post')}</th>
-                  <th className="text-left py-2 px-3 text-gray-500 dark:text-gray-400 font-medium">{t('platforms')}</th>
-                  <th className="text-right py-2 px-3 text-gray-500 dark:text-gray-400 font-medium">
-                    <Heart className="h-3.5 w-3.5 inline text-pink-500" />
-                  </th>
-                  <th className="text-right py-2 px-3 text-gray-500 dark:text-gray-400 font-medium">
-                    <MessageCircle className="h-3.5 w-3.5 inline text-blue-500" />
-                  </th>
-                  <th className="text-right py-2 px-3 text-gray-500 dark:text-gray-400 font-medium">
-                    <Repeat2 className="h-3.5 w-3.5 inline text-green-500" />
-                  </th>
-                  <th className="text-right py-2 px-3 text-gray-500 dark:text-gray-400 font-medium">
-                    <Eye className="h-3.5 w-3.5 inline text-gray-500 dark:text-gray-400" />
-                  </th>
-                  <th className="text-right py-2 pl-3 text-gray-500 dark:text-gray-400 font-medium">{t('total')}</th>
+    <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
+      <div className="px-5 pt-4 pb-2">
+        <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{t('title')}</p>
+      </div>
+      {topPosts.length === 0 ? (
+        <div className="flex items-center justify-center h-[120px] text-[#4B5563]">
+          <p className="font-jetbrains text-xs">{t('noPosts')}</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-[#1a1a1a]">
+                <th className="text-left py-2 px-5 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase w-8">#</th>
+                <th className="text-left py-2 pr-4 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase">{t('post')}</th>
+                <th className="text-left py-2 px-3 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase">{t('platforms')}</th>
+                <th className="text-right py-2 px-2 text-[#333333]">
+                  <Heart className="h-3 w-3 inline text-pink-500" />
+                </th>
+                <th className="text-right py-2 px-2 text-[#333333]">
+                  <MessageCircle className="h-3 w-3 inline text-blue-500" />
+                </th>
+                <th className="text-right py-2 px-5 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase">{t('total')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {topPosts.map((item, index) => (
+                <tr key={item.post.id} className="border-b border-[#1a1a1a] last:border-0">
+                  <td className="py-2.5 px-5">
+                    <span className="font-jetbrains text-xs font-bold text-palette-orange" style={{ opacity: 1 - index * 0.2 }}>{index + 1}</span>
+                  </td>
+                  <td className="py-2.5 pr-4 max-w-[300px]">
+                    <p className="text-[#CCCCCC] truncate font-inter text-[11px]">
+                      {item.post.content.text.slice(0, 80)}{item.post.content.text.length > 80 ? '…' : ''}
+                    </p>
+                    <p className="font-jetbrains text-[9px] text-[#333333] mt-0.5">
+                      {item.post.scheduledFor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </p>
+                  </td>
+                  <td className="py-2.5 px-3">
+                    <div className="flex items-center gap-1">
+                      {Array.from(new Set(item.platforms)).map(platform => (
+                        getPlatformLogo(platform) && (
+                          <Image
+                            key={platform}
+                            src={getPlatformLogo(platform)!}
+                            alt={getPlatformDisplayName(platform)}
+                            width={14}
+                            height={14}
+                            className="rounded"
+                            title={getPlatformDisplayName(platform)}
+                          />
+                        )
+                      ))}
+                    </div>
+                  </td>
+                  <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#4B5563]">{formatMetricNumber(item.likes)}</td>
+                  <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#4B5563]">{formatMetricNumber(item.comments)}</td>
+                  <td className="text-right py-2.5 px-5 font-jetbrains text-[11px] tabular-nums font-medium text-white">{formatMetricNumber(item.totalEngagement)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {topPosts.map((item, index) => (
-                  <tr key={item.post.id} className="border-b border-gray-100 dark:border-[#1a1a1a] last:border-0">
-                    <td className="py-3 pr-2">
-                      <Trophy className={`h-4 w-4 ${getRankStyle(index)}`} />
-                    </td>
-                    <td className="py-3 pr-4 max-w-[300px]">
-                      <p className="text-gray-900 dark:text-white truncate text-sm">
-                        {item.post.content.text.slice(0, 80)}{item.post.content.text.length > 80 ? '…' : ''}
-                      </p>
-                      <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
-                        {item.post.scheduledFor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                        {item.post.goal && <span className="ml-2 text-purple-500 dark:text-purple-400">{item.post.goal}</span>}
-                      </p>
-                    </td>
-                    <td className="py-3 px-3">
-                      <div className="flex items-center gap-1">
-                        {Array.from(new Set(item.platforms)).map(platform => (
-                          getPlatformLogo(platform) && (
-                            <Image
-                              key={platform}
-                              src={getPlatformLogo(platform)!}
-                              alt={getPlatformDisplayName(platform)}
-                              width={16}
-                              height={16}
-                              className="rounded"
-                              title={getPlatformDisplayName(platform)}
-                            />
-                          )
-                        ))}
-                      </div>
-                    </td>
-                    <td className="text-right py-3 px-3 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(item.likes)}</td>
-                    <td className="text-right py-3 px-3 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(item.comments)}</td>
-                    <td className="text-right py-3 px-3 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(item.shares)}</td>
-                    <td className="text-right py-3 px-3 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(item.impressions)}</td>
-                    <td className="text-right py-3 pl-3 tabular-nums font-semibold text-gray-900 dark:text-white">{formatMetricNumber(item.totalEngagement)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   )
 }

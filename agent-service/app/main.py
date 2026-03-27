@@ -14,6 +14,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.agent.types import ChatRequest
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_user_context
+from app.oauth.storage import update_client_last_active
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
 from app.streaming.sse_handler import stream_agent_chat
@@ -124,6 +125,16 @@ class MCPRoutingMiddleware:
 
         # Set user context for MCP tools (via contextvars)
         set_user_context(token_data["userId"])
+
+        # Track MCP client activity (fire-and-forget)
+        client_id = token_data.get("clientId")
+        if client_id:
+            import threading
+            threading.Thread(
+                target=update_client_last_active,
+                args=(client_id, token_data["userId"]),
+                daemon=True,
+            ).start()
 
         # Delegate to MCP session manager (ASGI handler)
         await mcp_server.session_manager.handle_request(scope, receive, send)

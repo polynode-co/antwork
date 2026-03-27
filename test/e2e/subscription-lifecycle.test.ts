@@ -125,7 +125,7 @@ describe('Subscription Lifecycle E2E', () => {
         const savedSubscription = await getSubscriptionState(testUserId);
         expect(savedSubscription).toBeDefined();
         expect(savedSubscription?.subscriptionId).toBe(subscription.id);
-        expect(savedSubscription?.plan).toBe('starter');
+        expect(savedSubscription?.plan).toBe('solo');
       }
     });
   });
@@ -183,7 +183,7 @@ describe('Subscription Lifecycle E2E', () => {
       // Requires existing subscription
 
       await createTestUser(testUserId, {
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'active',
       });
 
@@ -236,7 +236,7 @@ describe('Subscription Lifecycle E2E', () => {
 
       // Verify upgrade
       const savedSubscription = await getSubscriptionState(testUserId);
-      expect(savedSubscription?.plan).toBe('pro');
+      expect(savedSubscription?.plan).toBe('grow');
     });
   });
 
@@ -246,7 +246,7 @@ describe('Subscription Lifecycle E2E', () => {
       // Requires existing subscription
 
       await createTestUser(testUserId, {
-        plan: 'pro',
+        plan: 'grow',
         subscriptionStatus: 'active',
       });
 
@@ -300,7 +300,7 @@ describe('Subscription Lifecycle E2E', () => {
 
       // Verify downgrade
       const savedSubscription = await getSubscriptionState(testUserId);
-      expect(savedSubscription?.plan).toBe('starter');
+      expect(savedSubscription?.plan).toBe('solo');
       
       // Note: In real scenario, downgrade might be scheduled for period end
       // This depends on Stripe subscription update behavior
@@ -310,7 +310,7 @@ describe('Subscription Lifecycle E2E', () => {
   describe('Cancellation Flow', () => {
     it.skip('should handle immediate cancellation', async () => {
       await createTestUser(testUserId, {
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'active',
       });
 
@@ -358,7 +358,7 @@ describe('Subscription Lifecycle E2E', () => {
 
     it.skip('should handle end-of-period cancellation', async () => {
       await createTestUser(testUserId, {
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'active',
       });
 
@@ -416,7 +416,7 @@ describe('Subscription Lifecycle E2E', () => {
       // Requires subscription with failing payment method
 
       await createTestUser(testUserId, {
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'active',
       });
 

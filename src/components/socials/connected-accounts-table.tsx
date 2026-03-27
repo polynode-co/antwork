@@ -37,26 +37,26 @@ interface ConnectedAccountsTableProps {
 type SortColumn = 'platform' | 'name' | 'connectedDate' | 'lastSync';
 type SortOrder = 'asc' | 'desc';
 
-const getPlatformIcon = (platform: string) => {
+const getPlatformIcon = (platform: string): { src: string; invert?: boolean; unoptimized?: boolean } => {
   switch (platform) {
     case 'linkedin':
-      return { icon: 'in', isImage: false };
+      return { src: '/linkedin-logo.svg' };
     case 'x':
-      return { icon: '𝕏', isImage: false };
+      return { src: '/x-logo.svg', invert: true };
     case 'facebook':
-      return { icon: 'f', isImage: false };
+      return { src: '/facebook-logo.svg' };
     case 'threads':
-      return { icon: '/threads-logo.webp', isImage: true };
+      return { src: '/threads-white-icon.webp', unoptimized: true };
     case 'youtube':
-      return { icon: '/youtube-logo.svg', isImage: true };
+      return { src: '/youtube-logo.svg' };
     case 'instagram':
-      return { icon: '/instagram-logo.png', isImage: true };
+      return { src: '/Instagram_logo_2022.svg.webp', unoptimized: true };
     case 'tiktok':
-      return { icon: '/tiktok-logo.svg', isImage: true };
+      return { src: '/tiktok-logo.svg', invert: true };
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', isImage: true };
+      return { src: '/pinterest-logo.svg' };
     default:
-      return { icon: '?', isImage: false };
+      return { src: '' };
   }
 };
 
@@ -373,38 +373,19 @@ export function ConnectedAccountsTable({
                     <div className="flex items-center gap-3">
                       <div className="relative">
                         <div
-                          className="w-7 h-7 rounded flex items-center justify-center"
-                          style={{
-                            backgroundColor: account.platform === 'linkedin' ? '#0077B5' :
-                                           account.platform === 'youtube' ? '#FF0000' :
-                                           account.platform === 'facebook' ? '#1877F2' :
-                                           account.platform === 'x' ? '#1a1a1a' :
-                                           account.platform === 'threads' ? '#1a1a1a' :
-                                           account.platform === 'tiktok' ? '#1a1a1a' :
-                                           account.platform === 'pinterest' ? '#E60023' :
-                                           account.platform === 'instagram' ? '#E1306C' :
-                                           '#1a1a1a',
-                            ...(account.platform === 'x' || account.platform === 'threads' || account.platform === 'tiktok' ? {
-                              border: '1px solid #2a2a2a'
-                            } : {})
-                          }}
+                          className="w-7 h-7 rounded flex items-center justify-center bg-[#1a1a1a] border border-[#2a2a2a]"
                         >
-                          {platformIcon.isImage ? (
-                            <Image
-                              src={platformIcon.icon}
-                              alt={account.platform}
-                              width={14}
-                              height={14}
-                              className={cn(
-                                'object-contain',
-                                account.platform === 'tiktok' ? 'brightness-0 invert' : '',
-                              )}
-                            />
-                          ) : (
-                            <span className="text-white font-jetbrains font-bold text-[9px]">
-                              {platformIcon.icon}
-                            </span>
-                          )}
+                          <Image
+                            src={platformIcon.src}
+                            alt={account.platform}
+                            width={16}
+                            height={16}
+                            className={cn(
+                              'object-contain',
+                              platformIcon.invert && 'brightness-0 invert',
+                            )}
+                            unoptimized={platformIcon.unoptimized}
+                          />
                         </div>
                       </div>
                     </div>

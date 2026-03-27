@@ -139,7 +139,7 @@ export async function checkMonthlyPostLimit(userId: string): Promise<void> {
   const postsSnapshot = await adminDb
     .collection('posts')
     .where('ownerId', '==', userId)
-    .where('status', 'in', ['published', 'scheduled'])
+    .where('status', '==', 'published')
     .where('createdAt', '>=', cycleStart)
     .get();
 
@@ -170,7 +170,7 @@ export async function getMonthlyPostUsage(userId: string): Promise<{ current: nu
   const postsSnapshot = await adminDb
     .collection('posts')
     .where('ownerId', '==', userId)
-    .where('status', 'in', ['published', 'scheduled'])
+    .where('status', '==', 'published')
     .where('createdAt', '>=', cycleStart)
     .get();
 

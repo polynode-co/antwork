@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     }
 
     const userData = userDoc.data();
-    const userPlan = (userData?.plan as 'starter' | 'pro' | 'business') || 'starter'; // User's chosen plan
+    const userPlan = (userData?.plan as 'solo' | 'grow' | 'scale') || 'solo'; // User's chosen plan
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
     // Get billing cycle reset date and trial end date from subscription
     let billingCycleResetDate: Date | null = null;
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
       .get();
     const socialAccountsCount = socialAccountsSnapshot.size;
 
-    // Count posts published/scheduled in current billing cycle
+    // Count posts published in current billing cycle
     let cycleStart: Date;
     if (userData?.currentPeriodStart) {
       const ts = userData.currentPeriodStart;
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
     const monthlyPostsSnapshot = await adminDb
       .collection('posts')
       .where('ownerId', '==', userId)
-      .where('status', 'in', ['published', 'scheduled'])
+      .where('status', '==', 'published')
       .where('createdAt', '>=', cycleStart)
       .get();
     const monthlyPostsCount = monthlyPostsSnapshot.size;

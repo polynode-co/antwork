@@ -44,12 +44,12 @@ jest.mock('@/lib/stripe-price-ids', () => ({
   getPlanFromPriceId: jest.fn((priceId: string) => {
     // Map test price IDs to plans
     const priceMap: Record<string, string> = {
-      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter', // starter monthly
-      'price_1ScObhAwwjzkYRxRlF1P7QzS': 'starter', // starter yearly
-      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',  // pro monthly
-      'price_1ScObhAwwjzkYRxRFXGJyJK9': 'pro',  // pro yearly
-      'price_1ScObhAwwjzkYRxRdWNZSWNl': 'business', // business monthly
-      'price_1ScObhAwwjzkYRxRbU9rpVXN': 'business', // business yearly
+      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo', // starter monthly
+      'price_1ScObhAwwjzkYRxRlF1P7QzS': 'solo', // starter yearly
+      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',  // pro monthly
+      'price_1ScObhAwwjzkYRxRFXGJyJK9': 'grow',  // pro yearly
+      'price_1ScObhAwwjzkYRxRdWNZSWNl': 'scale', // business monthly
+      'price_1ScObhAwwjzkYRxRbU9rpVXN': 'scale', // business yearly
     };
     return priceMap[priceId] || null;
   }),
@@ -196,7 +196,7 @@ describe('POST /api/stripe/create-checkout-session', () => {
     // Mock: User already has active subscription to starter plan
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
-      plan: 'starter',
+      plan: 'solo',
       subscriptionStatus: 'active',
       subscriptionId: 'sub_existing_123',
     });
@@ -230,7 +230,7 @@ describe('POST /api/stripe/create-checkout-session', () => {
     // Mock: User has active starter subscription
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
-      plan: 'starter',
+      plan: 'solo',
       subscriptionStatus: 'active',
     });
 
@@ -315,7 +315,7 @@ describe('POST /api/stripe/create-checkout-session', () => {
     // Mock: User has active pro subscription
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
-      plan: 'pro',
+      plan: 'grow',
       subscriptionStatus: 'active',
     });
 

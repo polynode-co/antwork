@@ -399,7 +399,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
       <div className="w-full max-w-md space-y-8">
         {/* Header */}
         <div className="flex flex-col items-center gap-4">
-          <AntworkLogo size="lg" />
+          <AntworkLogo size="lg" className="hidden md:flex" />
           <div className="text-center space-y-2">
             <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
               {isSignUp ? t('createAccountTitle') : t('signInTitle')}

@@ -16,8 +16,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface UsageData {
-  plan: 'starter' | 'pro' | 'business';
-  effectivePlan?: 'starter' | 'pro' | 'business';
+  plan: 'solo' | 'grow' | 'scale';
+  effectivePlan?: 'solo' | 'grow' | 'scale';
   subscriptionStatus: string;
   billingCycleResetDate?: string | null;
   trialEnd?: string | null;
@@ -95,9 +95,9 @@ export default function UsagePage() {
 
   const getPlanDisplayName = (plan: string): string => {
     const planNames: Record<string, string> = {
-      starter: tPlans('starter'),
-      pro: tPlans('pro'),
-      business: tPlans('business'),
+      solo: tPlans('solo'),
+      grow: tPlans('grow'),
+      scale: tPlans('scale'),
       free: tPlans('free')
     };
     return planNames[plan] || tPlans('free');

@@ -35,7 +35,10 @@ def verify_oauth_token(token: str) -> dict[str, Any] | None:
     scope_str = payload.get("scope", "")
     scopes = scope_str.split() if scope_str else []
 
+    client_id = payload.get("client_id")
+
     return {
         "userId": user_id,
         "scopes": scopes,
+        "clientId": client_id,
     }

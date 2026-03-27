@@ -23,7 +23,7 @@ describeIf('Tax Calculation E2E Tests', () => {
   let createdResources: Array<{ type: 'customer' | 'session'; id: string }> = [];
 
   const STRIPE_PRICE_IDS = {
-    starter: {
+    solo: {
       monthly: process.env.NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID!,
     },
   };
@@ -116,7 +116,7 @@ describeIf('Tax Calculation E2E Tests', () => {
         customer: customer.id,
         mode: 'subscription',
         line_items: [{
-          price: STRIPE_PRICE_IDS.starter.monthly,
+          price: STRIPE_PRICE_IDS.solo.monthly,
           quantity: 1,
         }],
         success_url: 'http://localhost:3000/success',
@@ -147,7 +147,7 @@ describeIf('Tax Calculation E2E Tests', () => {
         customer: customer.id,
         mode: 'subscription',
         line_items: [{
-          price: STRIPE_PRICE_IDS.starter.monthly,
+          price: STRIPE_PRICE_IDS.solo.monthly,
           quantity: 1,
         }],
         success_url: 'http://localhost:3000/success',
@@ -179,7 +179,7 @@ describeIf('Tax Calculation E2E Tests', () => {
         customer: customer.id,
         mode: 'subscription',
         line_items: [{
-          price: STRIPE_PRICE_IDS.starter.monthly,
+          price: STRIPE_PRICE_IDS.solo.monthly,
           quantity: 1,
         }],
         success_url: 'http://localhost:3000/success',
@@ -219,7 +219,7 @@ describeIf('Tax Calculation E2E Tests', () => {
         customer: customer.id,
         mode: 'subscription',
         line_items: [{
-          price: STRIPE_PRICE_IDS.starter.monthly,
+          price: STRIPE_PRICE_IDS.solo.monthly,
           quantity: 1,
         }],
         success_url: 'http://localhost:3000/success',
@@ -254,7 +254,7 @@ describeIf('Tax Calculation E2E Tests', () => {
         customer: customer.id,
         mode: 'subscription',
         line_items: [{
-          price: STRIPE_PRICE_IDS.starter.monthly,
+          price: STRIPE_PRICE_IDS.solo.monthly,
           quantity: 1,
         }],
         success_url: 'http://localhost:3000/success',
@@ -286,7 +286,7 @@ describeIf('Tax Calculation E2E Tests', () => {
         customer: customer.id,
         mode: 'subscription',
         line_items: [{
-          price: STRIPE_PRICE_IDS.starter.monthly,
+          price: STRIPE_PRICE_IDS.solo.monthly,
           quantity: 1,
         }],
         success_url: 'http://localhost:3000/success',
@@ -318,7 +318,7 @@ describeIf('Tax Calculation E2E Tests', () => {
       const invoiceItem = await stripe.invoiceItems.create({
         customer: customer.id,
         pricing: {
-          price: STRIPE_PRICE_IDS.starter.monthly,
+          price: STRIPE_PRICE_IDS.solo.monthly,
         },
       });
 

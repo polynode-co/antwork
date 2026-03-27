@@ -9,7 +9,7 @@
 
 import { PLAN_LIMITS } from './plan-limits';
 
-export type SubscriptionPlan = 'free' | 'starter' | 'pro' | 'business';
+export type SubscriptionPlan = 'free' | 'solo' | 'grow' | 'scale';
 
 export interface SubscriptionLimits {
   maxSocialAccounts: number;

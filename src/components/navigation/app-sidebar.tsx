@@ -16,8 +16,7 @@ import {
   PenTool,
   Image as ImageIcon,
   RotateCcw,
-
-  Share2,
+  LayoutGrid,
 } from "lucide-react"
 
 import {
@@ -130,19 +129,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           {isCollapsed ? (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <div
                   data-tour="workspace-dropdown"
-                  onClick={() => currentWorkspace && router.push(`/workspace/${currentWorkspace.id}/settings`)}
-                  className="flex items-center justify-center w-full p-2 hover:bg-[#1a1a1a] transition-all"
+                  className="flex items-center justify-center w-full p-2"
                 >
-                  <Settings className="h-4 w-4 text-[#4B5563]" />
-                </button>
+                  <span className="font-jetbrains text-[12px] font-bold text-[#FF6D1F]">&gt;_</span>
+                </div>
               </TooltipTrigger>
               <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
                 <p>{currentWorkspace?.name || t('selectWorkspace')}</p>
               </TooltipContent>
             </Tooltip>
-          ) : (
+          ) : hasDeletedWorkspaces ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
@@ -160,22 +158,24 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <DropdownMenuContent align="start" className="w-52 bg-[#0F0F0F] border-[#2a2a2a] rounded-none shadow-2xl p-1">
                 <DropdownMenuItem
                   className="font-jetbrains text-[11px] text-[#9CA3AF] hover:!bg-[#1a1a1a] cursor-pointer gap-2 py-2"
-                  onClick={() => currentWorkspace && router.push(`/workspace/${currentWorkspace.id}/workspace-settings`)}
+                  onClick={() => setRestoreDialogOpen(true)}
                 >
-                  <Settings className="h-3.5 w-3.5 text-[#4B5563]" />
-                  {t('settings')}
+                  <RotateCcw className="h-3.5 w-3.5 text-[#4B5563]" />
+                  {t('restoreWorkspace')}
                 </DropdownMenuItem>
-                {hasDeletedWorkspaces && (
-                  <DropdownMenuItem
-                    className="font-jetbrains text-[11px] text-[#9CA3AF] hover:!bg-[#1a1a1a] cursor-pointer gap-2 py-2"
-                    onClick={() => setRestoreDialogOpen(true)}
-                  >
-                    <RotateCcw className="h-3.5 w-3.5 text-[#4B5563]" />
-                    {t('restoreWorkspace')}
-                  </DropdownMenuItem>
-                )}
               </DropdownMenuContent>
             </DropdownMenu>
+          ) : (
+            <div
+              data-tour="workspace-dropdown"
+              className="flex items-center gap-2 w-full px-1 min-w-0 p-2"
+            >
+              <div className="flex-1 min-w-0 text-left">
+                <div className="font-jetbrains text-[12px] font-semibold text-[#FAFAFA] truncate">
+                  {currentWorkspace?.name || t('selectWorkspace')}
+                </div>
+              </div>
+            </div>
           )}
         </SidebarHeader>
         
@@ -185,7 +185,38 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {currentWorkspace && (
           <div>
             <div className="space-y-0.5">
-              {/* Agent — disabled (AI engine removed, users connect via MCP clients) */}
+              {/* Dashboard */}
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/dashboard`)}
+                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
+                        pathname?.includes('/dashboard')
+                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
+                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
+                      }`}
+                    >
+                      <LayoutGrid className="h-4 w-4 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
+                    <p>{t('dashboard')}</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <button
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/dashboard`)}
+                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
+                    pathname?.includes('/dashboard')
+                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
+                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
+                  }`}
+                >
+                  <LayoutGrid className="h-4 w-4 flex-shrink-0" />
+                  <span className="font-jetbrains text-[11px] font-medium">{t('dashboard')}</span>
+                </button>
+              )}
 
               {/* Compose View */}
               {isCollapsed ? (
@@ -323,39 +354,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </button>
               )}
 
-              {/* Socials View */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials`)}
-                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
-                        pathname?.includes('/socials')
-                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                      }`}
-                    >
-                      <Share2 className="h-4 w-4 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-                    <p>{t('socials')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials`)}
-                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
-                    pathname?.includes('/socials')
-                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  <Share2 className="h-4 w-4 flex-shrink-0" />
-                  <span className="font-jetbrains text-[11px] font-medium">{t('socials')}</span>
-                </button>
-              )}
-
               {/* Analytics */}
               {isCollapsed ? (
                 <Tooltip>
@@ -386,6 +384,39 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 >
                   <BarChart3 className="h-4 w-4 flex-shrink-0" />
                   <span className="font-jetbrains text-[11px] font-medium">{t('analytics')}</span>
+                </button>
+              )}
+
+              {/* Settings */}
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/workspace-settings`)}
+                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
+                        pathname?.includes('/workspace-settings')
+                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
+                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
+                      }`}
+                    >
+                      <Settings className="h-4 w-4 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
+                    <p>{t('settings')}</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <button
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/workspace-settings`)}
+                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
+                    pathname?.includes('/workspace-settings')
+                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
+                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
+                  }`}
+                >
+                  <Settings className="h-4 w-4 flex-shrink-0" />
+                  <span className="font-jetbrains text-[11px] font-medium">{t('settings')}</span>
                 </button>
               )}
 

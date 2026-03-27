@@ -201,9 +201,9 @@ export function MobileBottomNav() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => router.push(`/workspace/${currentWorkspace?.id}/usage`)} className="cursor-pointer">
+              <DropdownMenuItem onClick={() => router.push(`/workspace/${currentWorkspace?.id}/dashboard`)} className="cursor-pointer">
                 <TrendingUp className="w-4 h-4 mr-2" />
-                Usage & Quotas
+                Dashboard
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push('/billing')} className="cursor-pointer">
                 <CreditCard className="w-4 h-4 mr-2" />

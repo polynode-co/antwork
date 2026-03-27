@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
 
   if (!clientId || !redirectUri) {
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=tiktok_config_missing`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=tiktok_config_missing`
       : `${process.env.APP_URL}/home?error=tiktok_config_missing`;
     return NextResponse.redirect(redirectUrl);
   }

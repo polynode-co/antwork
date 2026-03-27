@@ -136,7 +136,7 @@ export default async function PrivacyPolicyPage({
             {' '}{tSections('yourRights.dataDeletion.content2')}
           </P>
           <P>
-            {tSections('yourRights.contact')} <a href="mailto:hello@antwork.io" className="text-palette-orange hover:underline">hello@antwork.io</a>.
+            {tSections('yourRights.contact')} <a href="mailto:iker.gonzalez@antwork.io" className="text-palette-orange hover:underline">iker.gonzalez@antwork.io</a>.
             {' '}{tSections('yourRights.contactNote')}
           </P>
         </>
@@ -226,7 +226,7 @@ export default async function PrivacyPolicyPage({
       subtitle={t('subtitle').toLowerCase()}
       lastUpdated={new Date().toLocaleDateString(locale, { month: 'long', year: 'numeric' }).toLowerCase()}
       sections={sections}
-      contactEmail="hello@antwork.io"
+      contactEmail="iker.gonzalez@antwork.io"
     />
   );
 }

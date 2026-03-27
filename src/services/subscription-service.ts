@@ -11,7 +11,7 @@ export interface UserSubscription {
   stripeCustomerId: string;
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
-  plan: 'free' | 'starter' | 'pro' | 'business';
+  plan: 'free' | 'solo' | 'grow' | 'scale';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;
@@ -435,10 +435,10 @@ export class SubscriptionService {
   static async getCurrentPlan(userId: string): Promise<UserSubscription['plan']> {
     try {
       const subscription = await this.getUserSubscription(userId);
-      return subscription?.plan || 'starter'; // Default to starter plan
+      return subscription?.plan || 'solo'; // Default to starter plan
     } catch (error) {
       console.error('❌ Error getting current plan:', error);
-      return 'starter'; // Default to starter plan
+      return 'solo'; // Default to starter plan
     }
   }
 
@@ -557,7 +557,7 @@ export class SubscriptionService {
         stripeCustomerId: admin.firestore.FieldValue.delete(),
         subscriptionId: admin.firestore.FieldValue.delete(),
         subscriptionStatus: 'canceled',
-        plan: 'starter', // Reset to starter plan
+        plan: 'solo', // Reset to starter plan
         updatedAt: admin.firestore.Timestamp.now(),
       });
 

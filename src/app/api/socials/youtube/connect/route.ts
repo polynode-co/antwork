@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   if (!clientId) {
     // Redirect to socials page with error, or home if workspaceId not available
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=youtube_config_missing`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=youtube_config_missing`
       : `${process.env.APP_URL}/home?error=youtube_config_missing`;
     return NextResponse.redirect(redirectUrl);
   }

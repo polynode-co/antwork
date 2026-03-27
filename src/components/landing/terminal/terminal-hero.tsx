@@ -52,6 +52,33 @@ function LogoCard({ name, logo, invert, unoptimized, href }: { name: string; log
   return content
 }
 
+function DataFlowLine({ direction = 'right' }: { direction?: 'left' | 'right' }) {
+  return (
+    <div className="relative w-[72px] h-[2px] overflow-hidden">
+      {/* Static track */}
+      <div className="absolute inset-0 bg-[#222]" />
+      {/* Animated dot */}
+      <div
+        className={`absolute top-0 h-full w-3 rounded-full ${
+          direction === 'right' ? 'animate-data-flow-right' : 'animate-data-flow-left'
+        }`}
+        style={{
+          background: 'linear-gradient(90deg, transparent, #E8813A, transparent)',
+        }}
+      />
+      {/* Second dot, staggered */}
+      <div
+        className={`absolute top-0 h-full w-3 rounded-full ${
+          direction === 'right' ? 'animate-data-flow-right-delayed' : 'animate-data-flow-left-delayed'
+        }`}
+        style={{
+          background: 'linear-gradient(90deg, transparent, #E8813A, transparent)',
+        }}
+      />
+    </div>
+  )
+}
+
 function BridgeDiagram() {
   return (
     <div className="flex items-center justify-center w-full max-w-[1200px] mx-auto">
@@ -71,13 +98,13 @@ function BridgeDiagram() {
 
       {/* Center — Hub */}
       <div className="flex items-center gap-3 shrink-0 mx-4">
-        <span className="font-jetbrains text-[10px] text-[#333] tracking-widest">──────</span>
+        <DataFlowLine direction="right" />
         <div className="flex flex-col items-center gap-1 bg-palette-orange rounded-xl px-6 py-5">
           <span className="font-jetbrains text-[22px] font-bold text-[#0A0A0A]">&gt;_</span>
           <span className="font-jetbrains text-[14px] font-bold text-[#0A0A0A]">antwork</span>
           <span className="font-jetbrains text-[9px] text-[#0A0A0A]/50">mcp server</span>
         </div>
-        <span className="font-jetbrains text-[10px] text-[#333] tracking-widest">──────</span>
+        <DataFlowLine direction="right" />
       </div>
 
       {/* Right — Social Platforms */}
@@ -152,7 +179,10 @@ export default function TerminalHero() {
           </div>
         </div>
 
-        <div className="w-px h-8 bg-[#2a2a2a] my-1" />
+        <div className="relative w-[2px] h-8 my-1 overflow-hidden">
+          <div className="absolute inset-0 bg-[#222]" />
+          <div className="absolute left-0 w-full h-3 rounded-full animate-data-flow-down" style={{ background: 'linear-gradient(180deg, transparent, #E8813A, transparent)' }} />
+        </div>
 
         <div className="flex flex-col items-center gap-1 bg-palette-orange rounded-xl px-8 py-5">
           <span className="font-jetbrains text-[22px] font-bold text-[#0A0A0A]">&gt;_</span>
@@ -160,7 +190,10 @@ export default function TerminalHero() {
           <span className="font-jetbrains text-[9px] text-[#0A0A0A]/50">mcp server</span>
         </div>
 
-        <div className="w-px h-8 bg-[#2a2a2a] my-1" />
+        <div className="relative w-[2px] h-8 my-1 overflow-hidden">
+          <div className="absolute inset-0 bg-[#222]" />
+          <div className="absolute left-0 w-full h-3 rounded-full animate-data-flow-down" style={{ background: 'linear-gradient(180deg, transparent, #E8813A, transparent)' }} />
+        </div>
 
         <div className="flex flex-col gap-2 w-full">
           <div className="flex gap-2 justify-center">

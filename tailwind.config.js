@@ -127,12 +127,35 @@ module.exports = {
 					backgroundColor: '#FF6D1F',
 					borderColor: '#FF6D1F'
 				}
+			},
+			'data-flow-right': {
+				'0%': { left: '-12px', opacity: '0' },
+				'10%': { opacity: '1' },
+				'90%': { opacity: '1' },
+				'100%': { left: '100%', opacity: '0' }
+			},
+			'data-flow-left': {
+				'0%': { right: '-12px', opacity: '0' },
+				'10%': { opacity: '1' },
+				'90%': { opacity: '1' },
+				'100%': { right: '100%', opacity: '0' }
+			},
+			'data-flow-down': {
+				'0%': { top: '-12px', opacity: '0' },
+				'10%': { opacity: '1' },
+				'90%': { opacity: '1' },
+				'100%': { top: '100%', opacity: '0' }
 			}
   		},
   		animation: {
   			'accordion-down': 'accordion-down 0.2s ease-out',
   			'accordion-up': 'accordion-up 0.2s ease-out',
-  			'flash-gold': 'flash-gold 0.5s ease-in-out'
+  			'flash-gold': 'flash-gold 0.5s ease-in-out',
+  			'data-flow-right': 'data-flow-right 2s ease-in-out infinite',
+  			'data-flow-right-delayed': 'data-flow-right 2s ease-in-out 1s infinite',
+  			'data-flow-left': 'data-flow-left 2s ease-in-out infinite',
+  			'data-flow-left-delayed': 'data-flow-left 2s ease-in-out 1s infinite',
+  			'data-flow-down': 'data-flow-down 2s ease-in-out infinite'
   		}
   	}
   },

@@ -95,10 +95,10 @@ export function Footer({ className }: FooterProps) {
               {t('description')}
             </p>
             <a
-              href="mailto:hello@antwork.io"
+              href="mailto:iker.gonzalez@antwork.io"
               className="inline-block font-jetbrains text-xs text-[#6B7280] hover:text-palette-orange transition-colors lowercase"
             >
-              hello@antwork.io
+              iker.gonzalez@antwork.io
             </a>
           </div>
 

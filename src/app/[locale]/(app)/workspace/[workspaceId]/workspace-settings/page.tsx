@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Trash2, AlertTriangle, Building2, ImageIcon, Loader2, Globe } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { CorporateButton } from '@/components/ui/corporate-button';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
@@ -43,7 +42,7 @@ export default function WorkspaceSettingsPage() {
   const [website, setWebsite] = useState('');
   const [initialWebsite, setInitialWebsite] = useState('');
   const [websiteError, setWebsiteError] = useState<string | null>(null);
-  const [isUpdatingWorkspace, setIsUpdatingWorkspace] = useState(false);
+  const [, setIsUpdatingWorkspace] = useState(false);
   const [isDeletingWorkspace, setIsDeletingWorkspace] = useState(false);
 
   // Logo state
@@ -287,6 +286,7 @@ export default function WorkspaceSettingsPage() {
                     type="text"
                     value={workspaceName}
                     onChange={(e) => setWorkspaceName(e.target.value)}
+                    onBlur={() => handleUpdateWorkspace()}
                     placeholder={t('workspaceNamePlaceholder')}
                     maxLength={FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME}
                     className={inputClass}
@@ -305,6 +305,7 @@ export default function WorkspaceSettingsPage() {
                       type="text"
                       value={website}
                       onChange={(e) => handleWebsiteChange(e.target.value)}
+                      onBlur={() => handleUpdateWorkspace()}
                       placeholder={t('websitePlaceholder')}
                       className={cn(inputClass, "pl-9", websiteError && "border-red-500/50 focus:border-red-500/50")}
                     />
@@ -316,13 +317,6 @@ export default function WorkspaceSettingsPage() {
                   )}
                 </div>
 
-                <CorporateButton
-                  onClick={handleUpdateWorkspace}
-                  disabled={!workspaceName.trim() || !!websiteError || (workspaceName.trim() === currentWorkspace?.name && normalizeWebsiteUrl(website) === initialWebsite) || isUpdatingWorkspace}
-                  loading={isUpdatingWorkspace}
-                >
-                  {isUpdatingWorkspace ? t('updating') : t('saveChanges')}
-                </CorporateButton>
               </div>
             )}
 

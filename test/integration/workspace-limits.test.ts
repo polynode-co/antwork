@@ -38,15 +38,15 @@ jest.mock('@/services/subscription-service', () => ({
     convertStripeSubscription: jest.fn(() => ({
       userId: 'test_user_123',
       subscriptionId: 'sub_test_123',
-      plan: 'starter',
+      plan: 'solo',
       subscriptionStatus: 'active',
     })),
     mapStripePriceToPlan: jest.fn((priceId: string) => {
       const priceMap: Record<string, string> = {
-        'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter',
-        'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',
+        'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+        'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
       };
-      return priceMap[priceId] || 'starter';
+      return priceMap[priceId] || 'solo';
     }),
     updateSubscriptionStatus: jest.fn(),
     saveSubscription: jest.fn(),
@@ -64,8 +64,8 @@ jest.mock('@/services/datastore-limit-service', () => ({
 jest.mock('@/lib/stripe-price-ids', () => ({
   getPlanFromPriceId: jest.fn((priceId: string) => {
     const priceMap: Record<string, string> = {
-      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter',
-      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',
+      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
     };
     return priceMap[priceId] || null;
   }),
@@ -99,7 +99,7 @@ describe('Workspace Limits Updates', () => {
     // Previous subscription: Starter
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
-      plan: 'starter',
+      plan: 'solo',
       subscriptionStatus: 'active',
     });
 
@@ -143,7 +143,7 @@ describe('Workspace Limits Updates', () => {
     // Verify limits updated for Pro plan
     expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
       'test_user_123',
-      'pro',
+      'grow',
       false // Not trialing
     );
   });
@@ -160,7 +160,7 @@ describe('Workspace Limits Updates', () => {
     // Previous subscription: Pro
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
-      plan: 'pro',
+      plan: 'grow',
       subscriptionStatus: 'active',
     });
 
@@ -204,7 +204,7 @@ describe('Workspace Limits Updates', () => {
     // Verify limits updated for Starter plan
     expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
       'test_user_123',
-      'starter',
+      'solo',
       false
     );
   });
@@ -261,7 +261,7 @@ describe('Workspace Limits Updates', () => {
     // Verify limits updated for Starter plan with trial
     expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
       'test_user_123',
-      'starter',
+      'solo',
       true // Trialing
     );
   });
@@ -278,7 +278,7 @@ describe('Workspace Limits Updates', () => {
     // Previous subscription: Starter
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
-      plan: 'starter',
+      plan: 'solo',
       subscriptionStatus: 'active',
     });
 

@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=youtube_auth_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=youtube_auth_failed`
       : `${process.env.APP_URL}/home?error=youtube_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=youtube_config_missing`
+        `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=youtube_config_missing`
       );
     }
 
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
       const errorData = await tokenResponse.text();
       console.error('YouTube token exchange failed:', errorData);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=token_exchange_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=token_exchange_failed`
       );
     }
 
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
       const errorText = await channelResponse.text();
       console.error('Failed to fetch YouTube channel:', errorText);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=channel_fetch_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=channel_fetch_failed`
       );
     }
 
@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
     
     if (!channelData.items || channelData.items.length === 0) {
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=no_channel_found`
+        `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=no_channel_found`
       );
     }
 
@@ -242,11 +242,11 @@ export async function GET(request: NextRequest) {
         }
 
         // Redirect back to onboarding with success
-        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?success=youtube_connected`);
+        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=youtube_connected`);
       } catch (autoConnectError) {
         console.error('Error auto-connecting YouTube account during onboarding:', autoConnectError);
         // Redirect back to onboarding with error if auto-connect fails
-        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=youtube_connection_failed`);
+        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=youtube_connection_failed`);
       }
     }
 
@@ -277,9 +277,9 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=connection_failed`
       : workspaceId
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=connection_failed`
         : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }

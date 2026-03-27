@@ -67,11 +67,11 @@ export class StripeService {
 // Pricing tiers configuration with Stripe price IDs
 export const PRICING_TIERS: PricingTier[] = [
   {
-    id: 'starter',
+    id: 'solo',
     name: 'Solo',
     price: {
       monthly: 19,
-      yearly: 182.40,
+      yearly: 182,
     },
     features: [
       '5 social accounts',
@@ -80,16 +80,16 @@ export const PRICING_TIERS: PricingTier[] = [
       'All MCP tools',
     ],
     stripePriceId: {
-      monthly: STRIPE_PRICE_IDS.starter.monthly,
-      yearly: STRIPE_PRICE_IDS.starter.yearly,
+      monthly: STRIPE_PRICE_IDS.solo.monthly,
+      yearly: STRIPE_PRICE_IDS.solo.yearly,
     },
   },
   {
-    id: 'pro',
+    id: 'grow',
     name: 'Grow',
     price: {
       monthly: 49,
-      yearly: 470.40,
+      yearly: 470,
     },
     features: [
       '15 social accounts',
@@ -98,16 +98,16 @@ export const PRICING_TIERS: PricingTier[] = [
       'All MCP tools',
     ],
     stripePriceId: {
-      monthly: STRIPE_PRICE_IDS.pro.monthly,
-      yearly: STRIPE_PRICE_IDS.pro.yearly,
+      monthly: STRIPE_PRICE_IDS.grow.monthly,
+      yearly: STRIPE_PRICE_IDS.grow.yearly,
     },
   },
   {
-    id: 'business',
+    id: 'scale',
     name: 'Scale',
     price: {
       monthly: 99,
-      yearly: 950.40,
+      yearly: 950,
     },
     features: [
       '50 social accounts',
@@ -117,8 +117,8 @@ export const PRICING_TIERS: PricingTier[] = [
       'Priority support',
     ],
     stripePriceId: {
-      monthly: STRIPE_PRICE_IDS.business.monthly,
-      yearly: STRIPE_PRICE_IDS.business.yearly,
+      monthly: STRIPE_PRICE_IDS.scale.monthly,
+      yearly: STRIPE_PRICE_IDS.scale.yearly,
     },
   },
 ]; 

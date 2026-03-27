@@ -42,7 +42,7 @@ export function DocsLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile nav drawer */}
       <div
         className={cn(
-          'fixed top-[65px] left-0 bottom-0 z-50 w-[280px] bg-[#0A0A0A] border-r border-[#1a1a1a] transform transition-transform duration-200 ease-out md:hidden overflow-y-auto',
+          'fixed top-[65px] left-0 bottom-0 z-50 w-[280px] bg-[#0A0A0A] border-r border-[#1a1a1a] transform transition-transform duration-200 ease-out md:hidden overflow-y-auto docs-scrollbar',
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >

@@ -51,6 +51,35 @@ def get_client(client_id: str) -> dict[str, Any] | None:
     return data
 
 
+def update_client_last_active(client_id: str, user_id: str) -> None:
+    """Update last_active_at timestamp and user_id on an OAuth client (fire-and-forget)."""
+    try:
+        get_db().collection(CLIENTS_COLLECTION).document(client_id).update({
+            "last_active_at": SERVER_TIMESTAMP,
+            "last_active_user_id": user_id,
+        })
+    except Exception:
+        pass  # Non-critical, don't block request
+
+
+def get_clients_by_user(user_id: str) -> list[dict[str, Any]]:
+    """Get all OAuth clients that a user has used."""
+    from google.cloud.firestore_v1.base_query import FieldFilter
+
+    docs = (
+        get_db()
+        .collection(CLIENTS_COLLECTION)
+        .where(filter=FieldFilter("last_active_user_id", "==", user_id))
+        .stream()
+    )
+    results = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        data["client_id"] = doc.id
+        results.append(data)
+    return results
+
+
 # --- Authorization Requests (auth codes) ---
 
 def create_auth_request(

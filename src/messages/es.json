@@ -110,6 +110,7 @@
   },
   "navigation": {
     "home": "Inicio",
+    "dashboard": "Dashboard",
     "login": "Iniciar Sesión",
     "signIn": "Iniciar Sesión",
     "signOut": "Cerrar Sesión",
@@ -1126,7 +1127,7 @@
         }
       },
       "plans": {
-        "starter": {
+        "solo": {
           "name": "Starter",
           "description": "Creadores y fundadores",
           "features": {
@@ -1142,7 +1143,7 @@
             "contentCalendar": "Calendario de contenido"
           }
         },
-        "pro": {
+        "grow": {
           "name": "Pro",
           "description": "Equipos en crecimiento",
           "features": {
@@ -1159,7 +1160,7 @@
             "teamMembers": "Miembros del equipo"
           }
         },
-        "business": {
+        "scale": {
           "name": "Business",
           "description": "Organizaciones multi-marca",
           "features": {
@@ -1279,24 +1280,24 @@
         "stillFree": "sigue siendo gratis :)"
       },
       "planDescriptions": {
-        "starter": "para creadores independientes.",
-        "pro": "para marcas en crecimiento.",
-        "business": "para agencias y equipos."
+        "solo": "para creadores independientes.",
+        "grow": "para marcas en crecimiento.",
+        "scale": "para agencias y equipos."
       },
       "planFeatures": {
-        "starter": {
+        "solo": {
           "socialAccounts": "5 cuentas sociales",
           "posts": "100 posts / mes",
           "brandDna": "brand dna y voz",
           "mcpAccess": "todas las herramientas mcp"
         },
-        "pro": {
+        "grow": {
           "socialAccounts": "15 cuentas sociales",
           "unlimitedPosts": "posts ilimitados",
           "brandDna": "brand dna y voz",
           "mcpAccess": "todas las herramientas mcp"
         },
-        "business": {
+        "scale": {
           "socialAccounts": "50 cuentas sociales",
           "unlimitedPosts": "posts ilimitados",
           "brandDna": "brand dna y voz",
@@ -1305,8 +1306,8 @@
         }
       },
       "tierLabels": {
-        "starter": "solo",
-        "pro": "grow",
+        "solo": "solo",
+        "grow": "grow",
         "agency": "scale"
       },
       "cardLabels": {
@@ -1379,13 +1380,15 @@
       },
       "howItWorks": {
         "label": "// cómo_funciona",
-        "title": "tres pasos. cero interfaz.",
-        "step1Title": "conecta tus cuentas",
-        "step1Desc": "vincula linkedin, x, instagram, facebook y tiktok. antwork aprende tu voz de marca a partir de tu contenido existente.",
-        "step2Title": "conecta tu workspace",
-        "step2Desc": "conecta tus herramientas de ia vía oauth. sin api keys — solo añade la url del servidor y autoriza.",
-        "step3Title": "deja que tu ia publique",
-        "step3Desc": "claude code, agentes personalizados o scripts. crea borradores, programa posts, consulta analíticas. todo programático, todo con tu voz."
+        "title": "cuatro pasos. listo para publicar.",
+        "step1Title": "regístrate",
+        "step1Desc": "<signup>crea tu cuenta</signup> con google o github. sin tarjeta de crédito — empieza con una prueba gratuita.",
+        "step2Title": "conecta tus redes",
+        "step2Desc": "vincula linkedin, x, instagram, facebook, tiktok, youtube, threads o pinterest. una cuenta es suficiente para empezar.",
+        "step3Title": "conecta tu herramienta de ia",
+        "step3Desc": "añade el servidor mcp de antwork a <claude>claude</claude>, <chatgpt>chatgpt</chatgpt>, <cursor>cursor</cursor>, <vscode>vs code</vscode>, <openclaw>openclaw</openclaw> o cualquier cliente compatible con mcp.",
+        "step4Title": "empieza a publicar",
+        "step4Desc": "crea borradores, programa posts, consulta analíticas — todo desde tu ia, todo con tu voz."
       },
       "tools": {
         "label": "// herramientas_disponibles",
@@ -2186,7 +2189,7 @@
               "label": "Tipo de Marca",
               "placeholder": "Seleccionar tipo",
               "personal": "Personal",
-              "business": "Negocio"
+              "scale": "Escala"
             },
             "industry": {
               "label": "Industria",
@@ -2737,9 +2740,9 @@
       "viewPlans": "Ver Planes"
     },
     "plans": {
-      "starter": "Starter",
-      "pro": "Pro",
-      "business": "Business",
+      "solo": "Solo",
+      "grow": "Grow",
+      "scale": "Scale",
       "free": "Gratis"
     },
     "statuses": {
@@ -5208,7 +5211,7 @@
     },
     "brandTypes": {
       "personal": "Personal",
-      "business": "Empresa"
+      "scale": "Escala"
     },
     "referralSources": {
       "socialMedia": "Redes Sociales",
@@ -7861,6 +7864,7 @@
     "backToLogin": "Volver al Inicio de Sesión"
   },
   "docs": {
+    "title": "Documentación",
     "sidebar": {
       "searchPlaceholder": "buscar...",
       "gettingStarted": "primeros pasos",

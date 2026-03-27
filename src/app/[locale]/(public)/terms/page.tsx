@@ -205,7 +205,7 @@ export default async function TermsPage({
       subtitle={t('subtitle').toLowerCase()}
       lastUpdated={new Date().toLocaleDateString(locale, { month: 'long', year: 'numeric' }).toLowerCase()}
       sections={sections}
-      contactEmail="hello@antwork.io"
+      contactEmail="iker.gonzalez@antwork.io"
     />
   );
 }

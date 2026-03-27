@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
         console.error('Failed to decode state:', e);
       }
       const redirectUrl = workspaceId 
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=threads_auth_failed`
         : `${process.env.APP_URL}/home?error=threads_auth_failed`;
       return NextResponse.redirect(redirectUrl);
     }
@@ -84,7 +84,7 @@ export async function GET(request: NextRequest) {
     
     if (!userId || !workspaceId) {
       console.error('Missing userId or workspaceId in state');
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId || ''}/socials?error=threads_auth_invalid`);
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId || ''}/dashboard?error=threads_auth_invalid`);
     }
 
     // Exchange code for access token
@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
     
     if (!tokenResponse.access_token) {
       console.error('Failed to get access token from Threads');
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=threads_auth_failed`);
     }
 
     // Get user profile from Threads
@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
     
     if (!profileResponse.id) {
       console.error('Failed to get Threads profile');
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=threads_auth_failed`);
     }
 
     // Get app-scoped user ID for data deletion matching
@@ -144,8 +144,8 @@ export async function GET(request: NextRequest) {
 
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding
-      ? `/workspace/${workspaceId}/socials?success=threads_connected`
-      : `/workspace/${workspaceId}/socials?success=threads_connected`;
+      ? `/workspace/${workspaceId}/dashboard?success=threads_connected`
+      : `/workspace/${workspaceId}/dashboard?success=threads_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
 
   } catch (error) {
@@ -161,7 +161,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=connection_failed`
       : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }

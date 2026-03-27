@@ -1,15 +1,35 @@
 'use client'
 
-import React from 'react'
+import React, { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/routing'
 
 export default function HowItWorks() {
   const t = useTranslations('landing.terminal.howItWorks')
 
-  const steps = [
-    { num: '[1]', title: t('step1Title'), desc: t('step1Desc') },
+  const linkClass = 'text-palette-orange hover:underline'
+
+  const steps: { num: string; title: string; desc: ReactNode }[] = [
+    {
+      num: '[1]',
+      title: t('step1Title'),
+      desc: t.rich('step1Desc', {
+        signup: (chunks) => <Link href="/login" className={linkClass}>{chunks}</Link>,
+      }),
+    },
     { num: '[2]', title: t('step2Title'), desc: t('step2Desc') },
-    { num: '[3]', title: t('step3Title'), desc: t('step3Desc') },
+    {
+      num: '[3]',
+      title: t('step3Title'),
+      desc: t.rich('step3Desc', {
+        claude: (chunks) => <Link href="/docs/mcp/claude-desktop" className={linkClass}>{chunks}</Link>,
+        chatgpt: (chunks) => <Link href="/docs/mcp/chatgpt" className={linkClass}>{chunks}</Link>,
+        cursor: (chunks) => <Link href="/docs/mcp/cursor" className={linkClass}>{chunks}</Link>,
+        vscode: (chunks) => <Link href="/docs/mcp/vscode" className={linkClass}>{chunks}</Link>,
+        openclaw: (chunks) => <Link href="/docs/mcp/openclaw" className={linkClass}>{chunks}</Link>,
+      }),
+    },
+    { num: '[4]', title: t('step4Title'), desc: t('step4Desc') },
   ]
 
   return (
@@ -19,7 +39,7 @@ export default function HowItWorks() {
         {t('title')}
       </h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 w-full max-w-[1200px]">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 w-full max-w-[1200px]">
         {steps.map((step) => (
           <div key={step.num} className="flex flex-col gap-4 p-8 border border-[#2a2a2a]">
             <span className="font-jetbrains text-sm font-bold text-palette-orange">{step.num}</span>

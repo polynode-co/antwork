@@ -174,7 +174,7 @@ function HomeRedirectContent() {
         }
 
         // Preserve showTour parameter if present
-        const redirectUrl = `/workspace/${targetWorkspace.id}/compose`;
+        const redirectUrl = `/workspace/${targetWorkspace.id}/dashboard`;
         const finalUrl = showTour === 'true' ? `${redirectUrl}?showTour=true` : redirectUrl;
         router.replace(finalUrl);
       } else {

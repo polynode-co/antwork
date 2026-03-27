@@ -199,17 +199,17 @@ export function ContactForm() {
                 </div>
                 <div className="space-y-4">
                   <a
-                    href="mailto:hello@antwork.io"
+                    href="mailto:iker.gonzalez@antwork.io"
                     className="flex items-center gap-3 p-3 bg-[#0A0A0A] border border-[#2a2a2a] hover:border-palette-orange/30 transition-colors group"
                   >
                     <span className="font-jetbrains text-xs font-bold text-palette-orange">$</span>
                     <div>
                       <p className="font-jetbrains text-[10px] text-[#4B5563] uppercase tracking-wider">{t('info.email').toLowerCase()}</p>
-                      <p className="font-jetbrains text-[13px] text-[#FAFAFA] group-hover:text-palette-orange transition-colors">hello@antwork.io</p>
+                      <p className="font-jetbrains text-[13px] text-[#FAFAFA] group-hover:text-palette-orange transition-colors">iker.gonzalez@antwork.io</p>
                     </div>
                   </a>
                   <a
-                    href="https://www.linkedin.com/company/antworkx/"
+                    href="https://www.linkedin.com/in/ikgonzal/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 p-3 bg-[#0A0A0A] border border-[#2a2a2a] hover:border-palette-orange/30 transition-colors group"
@@ -217,7 +217,19 @@ export function ContactForm() {
                     <span className="font-jetbrains text-xs font-bold text-palette-orange">$</span>
                     <div>
                       <p className="font-jetbrains text-[10px] text-[#4B5563] uppercase tracking-wider">{t('info.linkedin').toLowerCase()}</p>
-                      <p className="font-jetbrains text-[13px] text-[#FAFAFA] group-hover:text-palette-orange transition-colors">@antworkx</p>
+                      <p className="font-jetbrains text-[13px] text-[#FAFAFA] group-hover:text-palette-orange transition-colors">@ikgonzal</p>
+                    </div>
+                  </a>
+                  <a
+                    href="https://x.com/ikerbuilds"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 p-3 bg-[#0A0A0A] border border-[#2a2a2a] hover:border-palette-orange/30 transition-colors group"
+                  >
+                    <span className="font-jetbrains text-xs font-bold text-palette-orange">$</span>
+                    <div>
+                      <p className="font-jetbrains text-[10px] text-[#4B5563] uppercase tracking-wider">x / twitter</p>
+                      <p className="font-jetbrains text-[13px] text-[#FAFAFA] group-hover:text-palette-orange transition-colors">@ikerbuilds</p>
                     </div>
                   </a>
                 </div>
