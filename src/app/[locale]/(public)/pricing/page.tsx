@@ -17,12 +17,12 @@ const planOrder: ('free' | 'solo' | 'grow' | 'scale')[] = ['free', 'solo', 'grow
 const paidPlanOrder: ('solo' | 'grow' | 'scale')[] = ['solo', 'grow', 'scale'];
 
 const featureKeys: Record<string, string[]> = {
-  solo: ['socialAccounts', 'posts', 'brandDna', 'mcpAccess'],
-  grow: ['socialAccounts', 'unlimitedPosts', 'brandDna', 'mcpAccess'],
-  scale: ['socialAccounts', 'unlimitedPosts', 'brandDna', 'mcpAccess', 'support'],
+  solo: ['socialAccounts', 'posts', 'aiImages', 'brandDna', 'mcpAccess'],
+  grow: ['socialAccounts', 'unlimitedPosts', 'aiImages', 'brandDna', 'mcpAccess'],
+  scale: ['socialAccounts', 'unlimitedPosts', 'aiImages', 'brandDna', 'mcpAccess', 'support'],
 };
 
-const freeFeatureKeys = ['socialAccounts', 'posts', 'brandDna', 'mcpAccess'];
+const freeFeatureKeys = ['socialAccounts', 'posts', 'aiImages', 'brandDna', 'mcpAccess'];
 
 
 export default function PricingPage() {
@@ -172,9 +172,23 @@ export default function PricingPage() {
                     <p className="font-jetbrains text-[11px] text-palette-orange">{t('freeTier.stillFree')}</p>
                   )}
                   <p className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">{t('freeTier.desc')}</p>
-                  <button onClick={() => router.push('/login')} className="w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#9CA3AF] hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors">
-                    {t('freeTier.cta')}
-                  </button>
+                  {currentPlan === 'free' ? (
+                    <button disabled className="w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#4B5563] opacity-50 cursor-not-allowed">
+                      {t('cardLabels.currentPlan')}
+                    </button>
+                  ) : hasPlan ? (
+                    <button onClick={() => handleOpenCustomerPortal('free')} disabled={loadingPortal === 'free'} className="w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#9CA3AF] hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors">
+                      {loadingPortal === 'free' ? (
+                        <><Loader2 className="w-4 h-4 mr-2 animate-spin inline" />{t('buttons.loading')}</>
+                      ) : (
+                        <><CreditCard className="w-4 h-4 mr-2 inline" />{t('buttons.downgrade')}<ArrowRight className="w-4 h-4 ml-2 inline" /></>
+                      )}
+                    </button>
+                  ) : (
+                    <button onClick={() => router.push('/login')} className="w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#9CA3AF] hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors">
+                      {t('freeTier.cta')}
+                    </button>
+                  )}
                 </div>
                 <div className="h-px bg-[#1a1a1a]" />
                 <div className="p-6 sm:p-8 space-y-3 flex-1">

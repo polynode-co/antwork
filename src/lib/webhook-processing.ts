@@ -426,15 +426,14 @@ async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Su
             await SubscriptionService.saveSubscription(userId, subscriptionData);
             console.log(`[Webhook] ✅ Updated Firestore with active subscription ${activeSubscription.id}`);
           } else {
-            // No other active subscriptions - set to canceled
-            console.log(`[Webhook] 💾 No other active subscriptions found, updating status to 'canceled' for user ${userId}`);
-            await SubscriptionService.updateSubscriptionStatus(userId, 'canceled');
-            console.log(`[Webhook] ✅ Updated subscription status to 'canceled' in Firestore`);
+            // No other active subscriptions — graceful downgrade to free plan
+            console.log(`[Webhook] 💾 No other active subscriptions found, downgrading user ${userId} to free plan`);
+            await SubscriptionService.downgradeToFreePlan(userId);
+            console.log(`[Webhook] ✅ Downgraded user to free plan`);
           }
         } catch (checkError) {
           console.error(`[Webhook] ❌ Error checking for other active subscriptions:`, checkError);
-          // Fall back to setting status to canceled
-          await SubscriptionService.updateSubscriptionStatus(userId, 'canceled');
+          await SubscriptionService.downgradeToFreePlan(userId);
         }
       } else if (existingSubscription) {
         // The deleted subscription is NOT the one in Firestore (e.g., old subscription after plan upgrade)

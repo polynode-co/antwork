@@ -207,9 +207,8 @@ function HomeRedirectContent() {
 }
 
 export default function HomeRedirect() {
-  const t = useTranslations('common');
   return (
-    <Suspense fallback={<BrandedLoading message={t('loadingDashboard')} />}>
+    <Suspense fallback={<BrandedLoading />}>
       <HomeRedirectContent />
     </Suspense>
   );

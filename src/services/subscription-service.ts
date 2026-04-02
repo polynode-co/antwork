@@ -384,6 +384,26 @@ export class SubscriptionService {
   }
 
   /**
+   * Downgrade a user to the free plan (e.g. after subscription cancellation).
+   * Clears Stripe subscription fields and sets plan to free with active status.
+   */
+  static async downgradeToFreePlan(userId: string): Promise<void> {
+    const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
+    const now = admin.firestore.Timestamp.now();
+    await userRef.set({
+      plan: 'free',
+      subscriptionStatus: 'active',
+      subscriptionId: null,
+      cancelAtPeriodEnd: false,
+      currentPeriodStart: null,
+      currentPeriodEnd: null,
+      trialEnd: null,
+      updatedAt: now,
+      lastSyncedAt: now,
+    }, { merge: true });
+  }
+
+  /**
    * Check if user can access a specific workspace stage
    * DEVELOPMENT MODE: All stages are accessible without subscription
    */

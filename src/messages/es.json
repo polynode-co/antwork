@@ -1249,6 +1249,7 @@
         "features": {
           "socialAccounts": "2 cuentas sociales",
           "posts": "20 posts / mes",
+          "aiImages": "5 imágenes IA / mes",
           "brandDna": "brand dna y voz",
           "mcpAccess": "todas las herramientas mcp"
         },
@@ -1263,18 +1264,21 @@
         "solo": {
           "socialAccounts": "5 cuentas sociales",
           "posts": "100 posts / mes",
+          "aiImages": "50 imágenes IA / mes",
           "brandDna": "brand dna y voz",
           "mcpAccess": "todas las herramientas mcp"
         },
         "grow": {
           "socialAccounts": "15 cuentas sociales",
           "unlimitedPosts": "posts ilimitados",
+          "aiImages": "200 imágenes IA / mes",
           "brandDna": "brand dna y voz",
           "mcpAccess": "todas las herramientas mcp"
         },
         "scale": {
           "socialAccounts": "50 cuentas sociales",
           "unlimitedPosts": "posts ilimitados",
+          "aiImages": "500 imágenes IA / mes",
           "brandDna": "brand dna y voz",
           "mcpAccess": "todas las herramientas mcp",
           "support": "soporte prioritario"

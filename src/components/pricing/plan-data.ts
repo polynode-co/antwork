@@ -9,6 +9,7 @@ export const PLANS = {
     features: [
       '2 social accounts',
       '20 posts / month',
+      '5 AI images / month',
       'Brand DNA & voice',
       'All MCP tools',
     ],
@@ -24,6 +25,7 @@ export const PLANS = {
     features: [
       '5 social accounts',
       '100 posts / month',
+      '50 AI images / month',
       'Brand DNA & voice',
       'All MCP tools',
     ],
@@ -39,6 +41,7 @@ export const PLANS = {
     features: [
       '15 social accounts',
       'Unlimited posts',
+      '200 AI images / month',
       'Brand DNA & voice',
       'All MCP tools',
     ],
@@ -54,6 +57,7 @@ export const PLANS = {
     features: [
       '50 social accounts',
       'Unlimited posts',
+      '500 AI images / month',
       'Brand DNA & voice',
       'All MCP tools',
       'Priority support',
