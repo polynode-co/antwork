@@ -19,7 +19,10 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from app.firestore.brand_dna import get_workspace_brand_dna, update_brand_dna
+from mcp.types import ImageContent, TextContent
+
 from app.mcp.generate import generate_post_content, generate_campaign_posts, PLATFORM_LIMITS
+from app.mcp.image_gen import generate_image as _generate_image_vertex
 from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
@@ -102,7 +105,11 @@ mcp = FastMCP(
         "AI content generation:\n"
         "- Use generate_post to create on-brand content from a topic. It uses Brand DNA and voice profiles.\n"
         "- Use create_campaign to generate a multi-post content plan around a theme.\n"
-        "- Both tools auto-create drafts by default — follow up with schedule_post or publish_post."
+        "- Both tools auto-create drafts by default — follow up with schedule_post or publish_post.\n\n"
+        "Image generation:\n"
+        "- Use generate_image to create images with AI. Images are auto-saved to the media library.\n"
+        "- To iterate on an image, pass the URL from a previous generate_image result as reference_image_url.\n"
+        "- Use attach_media to add a generated image to a post."
     ),
     stateless_http=True,
     json_response=True,
@@ -666,6 +673,11 @@ async def upload_media(
     if not image_url and not image_base64:
         return {"error": "Provide either image_url or image_base64."}
     try:
+        logger.info(
+            "[MCP upload_media] workspace=%s, has_url=%s, has_base64=%s (len=%d), mime=%s",
+            wid, bool(image_url), bool(image_base64),
+            len(image_base64) if image_base64 else 0, mime_type,
+        )
         if image_url:
             url = await asyncio.to_thread(upload_from_url, wid, image_url, prefix="upload")
             if not url:
@@ -674,6 +686,7 @@ async def upload_media(
             url = await asyncio.to_thread(
                 upload_image_to_storage, wid, image_base64, mime_type
             )
+        logger.info("[MCP upload_media] Uploaded to: %s", url)
         # Add to media library
         from google.cloud.firestore_v1 import SERVER_TIMESTAMP
         from app.firestore.client import get_db
@@ -687,9 +700,10 @@ async def upload_media(
                 "uploadedAt": SERVER_TIMESTAMP,
             })
         )
+        logger.info("[MCP upload_media] Media doc created: %s", doc_ref.id)
         return {"success": True, "url": url, "mediaId": doc_ref.id}
     except Exception as e:
-        logger.error("[MCP upload_media] Error: %s", e)
+        logger.error("[MCP upload_media] Error: %s", e, exc_info=True)
         return {"error": "Failed to upload media. Please try again."}
 
 
@@ -1098,3 +1112,103 @@ async def get_platform_limits() -> dict:
         "pinterest": {"maxChars": 500, "postTypes": ["image", "video"], "maxImages": 1, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "2 GB", "requiresMedia": True},
     }
     return {"platforms": specs}
+
+
+# ---------------------------------------------------------------------------
+# Image generation tools
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+async def generate_image(
+    prompt: str,
+    workspace_id: str | None = None,
+    reference_image_url: str | None = None,
+    aspect_ratio: str | None = None,
+    style: str | None = None,
+) -> list:
+    """Generate an image using AI and save it to the workspace media library.
+
+    Returns the generated image inline so you can preview it, along with
+    the media library URL. Use attach_media to add the image to a post.
+
+    For iteration: pass reference_image_url (a URL from a previous
+    generate_image call or from the media library) to modify an existing image.
+
+    Args:
+        prompt: Detailed description of the image to generate (e.g., "minimalist social media banner with gradient background and bold typography saying 'Launch Day'").
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        reference_image_url: URL of an existing image to use as reference for iteration. Pass a URL from a previous generate_image result or from the media library.
+        aspect_ratio: Desired aspect ratio (e.g., "1:1", "16:9", "9:16", "4:5"). Defaults to "1:1".
+        style: Visual style hint (e.g., "photorealistic", "illustration", "flat design", "3d render", "watercolor"). Added to the prompt automatically.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return [TextContent(type="text", text=json.dumps(wid))]
+
+    # Build the full prompt with optional style
+    full_prompt = prompt
+    if style:
+        full_prompt = f"{prompt}. Style: {style}."
+    if aspect_ratio:
+        full_prompt = f"{full_prompt} Aspect ratio: {aspect_ratio}."
+
+    # Download reference image if provided
+    ref_base64 = None
+    ref_mime = None
+    if reference_image_url:
+        try:
+            import base64 as b64
+            import httpx
+            resp = await asyncio.to_thread(
+                lambda: httpx.get(reference_image_url, timeout=15, follow_redirects=True)
+            )
+            resp.raise_for_status()
+            ref_base64 = b64.b64encode(resp.content).decode("utf-8")
+            ref_mime = resp.headers.get("content-type", "image/png").split(";")[0].strip()
+        except Exception as e:
+            logger.warning("[MCP generate_image] Failed to download reference image: %s", e)
+
+    # Generate the image
+    result = await asyncio.to_thread(
+        _generate_image_vertex,
+        prompt=full_prompt,
+        reference_image_base64=ref_base64,
+        reference_mime_type=ref_mime,
+        aspect_ratio=aspect_ratio,
+    )
+
+    if not result:
+        return [TextContent(type="text", text=json.dumps({
+            "error": "Failed to generate image. Try a different prompt or try again."
+        }))]
+
+    image_base64, mime_type = result
+
+    # Upload to media library
+    try:
+        url = await asyncio.to_thread(
+            upload_image_to_storage, wid, image_base64, mime_type
+        )
+        from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+        from app.firestore.client import get_db
+        db = get_db()
+        ext = mime_type.split("/")[-1] if "/" in mime_type else "png"
+        _, doc_ref = await asyncio.to_thread(
+            lambda: db.collection("media").add({
+                "workspaceId": wid,
+                "url": url,
+                "name": f"ai-generated.{ext}",
+                "type": "image",
+                "uploadedAt": SERVER_TIMESTAMP,
+            })
+        )
+        media_info = {"url": url, "mediaId": doc_ref.id}
+    except Exception as e:
+        logger.error("[MCP generate_image] Failed to save to media library: %s", e)
+        media_info = {"error": "Image generated but failed to save to media library."}
+
+    return [
+        ImageContent(type="image", data=image_base64, mimeType=mime_type),
+        TextContent(type="text", text=json.dumps(media_info)),
+    ]

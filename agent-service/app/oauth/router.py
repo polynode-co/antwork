@@ -283,6 +283,7 @@ def _handle_refresh_token(body: TokenRequest) -> dict:
 
     token_data = verify_refresh_token(body.refresh_token)
     if not token_data:
+        logger.warning("[OAuth] Refresh token rejected (token=%s...)", body.refresh_token[:12] if body.refresh_token else "None")
         raise HTTPException(400, "Invalid or expired refresh token")
 
     # Revoke old refresh token (rotation)

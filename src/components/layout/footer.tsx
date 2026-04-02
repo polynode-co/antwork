@@ -11,16 +11,6 @@ interface FooterProps {
 
 const footerSections = [
   {
-    labelKey: 'sections.product' as const,
-    links: [
-      { href: '/features' as const, labelKey: 'links.features' as const },
-      { href: '/tools' as const, labelKey: 'links.freeTools' as const },
-      { href: '/pricing' as const, labelKey: 'links.pricing' as const },
-      { href: '/docs' as const, labelKey: 'links.docs' as const },
-      { href: '/blog' as const, labelKey: 'links.blog' as const },
-    ],
-  },
-  {
     labelKey: 'sections.integrations' as const,
     links: [
       { href: '/docs/mcp/claude-code' as const, label: 'claude code' },
@@ -48,11 +38,13 @@ const footerSections = [
     ],
   },
   {
-    labelKey: 'sections.compare' as const,
+    labelKey: 'sections.product' as const,
     links: [
-      { href: '/compare/antwork-vs-hootsuite' as const, label: 'vs hootsuite' },
-      { href: '/compare/antwork-vs-buffer' as const, label: 'vs buffer' },
-      { href: '/compare/antwork-vs-sprout-social' as const, label: 'vs sprout social' },
+      { href: '/features' as const, labelKey: 'links.features' as const },
+      { href: '/tools' as const, labelKey: 'links.freeTools' as const },
+      { href: '/pricing' as const, labelKey: 'links.pricing' as const },
+      { href: '/docs' as const, labelKey: 'links.docs' as const },
+      { href: '/blog' as const, labelKey: 'links.blog' as const },
     ],
   },
   {
@@ -72,6 +64,14 @@ const footerSections = [
       { href: '/login' as const, labelKey: 'links.signIn' as const },
       { href: '/privacy' as const, labelKey: 'links.privacyPolicy' as const },
       { href: '/terms' as const, labelKey: 'links.termsOfService' as const },
+    ],
+  },
+  {
+    labelKey: 'sections.compare' as const,
+    links: [
+      { href: '/compare/antwork-vs-hootsuite' as const, label: 'vs hootsuite' },
+      { href: '/compare/antwork-vs-buffer' as const, label: 'vs buffer' },
+      { href: '/compare/antwork-vs-sprout-social' as const, label: 'vs sprout social' },
     ],
   },
 ];
@@ -142,7 +142,7 @@ export function Footer({ className }: FooterProps) {
                 />
                 <span className="text-[#6B7280]">iker</span>
               </div>
-              <span className="font-jetbrains text-xs text-[#4B5563] lowercase">
+              <span className="hidden md:inline font-jetbrains text-xs text-[#4B5563] lowercase">
                 {t('findMeOn')}
               </span>
               <a

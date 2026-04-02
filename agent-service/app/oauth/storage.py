@@ -22,6 +22,7 @@ REFRESH_TOKENS_COLLECTION = "oauth_refresh_tokens"
 # TTLs
 AUTH_CODE_TTL = timedelta(minutes=10)
 REFRESH_TOKEN_TTL = timedelta(days=30)
+REFRESH_ROTATION_GRACE = timedelta(seconds=30)  # Grace period for concurrent refresh attempts
 
 
 def _hash(value: str) -> str:
@@ -162,25 +163,46 @@ def store_refresh_token(
 
 
 def verify_refresh_token(token: str) -> dict[str, Any] | None:
-    """Verify a refresh token. Returns metadata or None."""
+    """Verify a refresh token. Returns metadata or None.
+
+    Supports a grace period after rotation: if the token has been rotated
+    but is still within REFRESH_ROTATION_GRACE seconds, it remains valid.
+    This prevents failures when MCP clients send concurrent refresh requests.
+    """
     token_hash = _hash(token)
     doc = get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).get()
     if not doc.exists:
         return None
     data = doc.to_dict() or {}
+    now = datetime.now(timezone.utc)
     expires_at = datetime.fromisoformat(data["expires_at"])
-    if datetime.now(timezone.utc) > expires_at:
+    if now > expires_at:
         get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).delete()
         return None
+    # Check if token was soft-revoked (rotated) but still within grace period
+    revoked_at = data.get("revoked_at")
+    if revoked_at:
+        revoked_time = datetime.fromisoformat(revoked_at)
+        if now > revoked_time + REFRESH_ROTATION_GRACE:
+            get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).delete()
+            return None
+        logger.info("[OAuth] Refresh token reused within grace period (rotated %s ago)", now - revoked_time)
     return data
 
 
 def revoke_refresh_token(token: str) -> bool:
-    """Revoke a refresh token."""
+    """Soft-revoke a refresh token by marking it with a revoked_at timestamp.
+
+    The token remains valid for REFRESH_ROTATION_GRACE seconds to handle
+    concurrent refresh attempts from MCP clients.
+    """
     token_hash = _hash(token)
     doc_ref = get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash)
     doc = doc_ref.get()
     if not doc.exists:
         return False
-    doc_ref.delete()
+    data = doc.to_dict() or {}
+    if data.get("revoked_at"):
+        return True  # Already revoked, skip update
+    doc_ref.update({"revoked_at": datetime.now(timezone.utc).isoformat()})
     return True

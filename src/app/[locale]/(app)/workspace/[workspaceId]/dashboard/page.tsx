@@ -253,11 +253,17 @@ export default function DashboardPage() {
             <h2 className="font-jetbrains text-lg font-bold text-[#FAFAFA]">
               {'// connect ai'}
             </h2>
-            {mcpClients.length > 0 && (
-              <span className="font-jetbrains text-[10px] font-semibold text-emerald-500 px-2 py-0.5 bg-emerald-500/10 rounded">
-                {mcpClients.length} connected
-              </span>
-            )}
+            {mcpClients.length > 0 && mcpClients.map((client) => {
+              const matchedMcp = MCP_CLIENTS.find((m) => client.clientName.toLowerCase().includes(m.name.toLowerCase()))
+              return (
+                <span key={client.clientId} className="inline-flex items-center gap-1.5 font-jetbrains text-[10px] font-semibold text-emerald-500 px-2 py-0.5 bg-emerald-500/10 rounded">
+                  {matchedMcp && (
+                    <Image src={matchedMcp.logo} alt="" width={12} height={12} className={`object-contain ${matchedMcp.invert ? 'brightness-0 invert' : ''}`} />
+                  )}
+                  {client.clientName}
+                </span>
+              )
+            })}
           </div>
           <p className="font-jetbrains text-[11px] text-[#4B5563]">
             click on a client to learn how to connect it to antwork via mcp

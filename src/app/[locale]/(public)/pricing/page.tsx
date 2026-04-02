@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { PLANS } from "@/components/pricing/plan-data";
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context';
@@ -12,6 +12,168 @@ import { useTranslations } from 'next-intl';
 import { StripeService } from '@/services/stripe-service';
 import { Loader2, CreditCard, ArrowRight, ShieldCheck, Check, Zap } from 'lucide-react';
 import { CodeBlock } from '@/components/docs/code-block';
+import Image from 'next/image';
+
+const mcpClients = [
+  {
+    name: 'Claude Code',
+    logo: '/mcp-clients/claude-code-logo.svg',
+    title: 'terminal',
+    command: `claude mcp add antwork \\
+  --transport http \\
+  https://api.antwork.io/mcp`,
+    render: () => (
+      <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
+        <span className="text-[#FAFAFA]">$ claude mcp add antwork \</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'  '}--transport http \</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'  '}https://api.antwork.io/mcp</span>{'\n\n'}
+        <span className="text-[#6B7280]">{'  '}[<span className="text-palette-orange">done</span>] connected to antwork mcp server</span>{'\n'}
+        <span className="text-[#6B7280]">{'  '}[<span className="text-[#06B6D4]">info</span>] 19 tools available</span>
+      </pre>
+    ),
+  },
+  {
+    name: 'Claude Desktop',
+    logo: '/mcp-clients/claude-logo.svg',
+    title: 'claude desktop',
+    command: `name: antwork\nServer URL: https://api.antwork.io/mcp`,
+    render: () => (
+      <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
+        <span className="text-[#6B7280]">{'// '}Settings → Developer → Add MCP Server</span>{'\n\n'}
+        <span className="text-[#FAFAFA]">Name{'       '}</span><span className="text-palette-orange">antwork</span>{'\n'}
+        <span className="text-[#FAFAFA]">Server URL{'  '}</span><span className="text-palette-orange">https://api.antwork.io/mcp</span>
+      </pre>
+    ),
+  },
+  {
+    name: 'ChatGPT',
+    logo: '/mcp-clients/chatgpt-logo.png',
+    invert: true,
+    title: 'chatgpt',
+    command: `name: antwork\nmcp server url: https://api.antwork.io/mcp`,
+    render: () => (
+      <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
+        <span className="text-[#6B7280]">{'// '}Settings → Connected MCP Servers → Add</span>{'\n\n'}
+        <span className="text-[#FAFAFA]">Name{'            '}</span><span className="text-palette-orange">antwork</span>{'\n'}
+        <span className="text-[#FAFAFA]">MCP Server URL{'  '}</span><span className="text-palette-orange">https://api.antwork.io/mcp</span>{'\n'}
+        <span className="text-[#FAFAFA]">Authentication{'  '}</span><span className="text-palette-orange">OAuth</span>
+      </pre>
+    ),
+  },
+  {
+    name: 'Cursor',
+    logo: '/cursor-logo.png',
+    title: '.cursor/mcp.json',
+    command: `{
+  "mcpServers": {
+    "antwork": {
+      "url": "https://api.antwork.io/mcp"
+    }
+  }
+}`,
+    render: () => (
+      <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
+        <span className="text-[#6B7280]">{'{'}</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'  '}&quot;mcpServers&quot;</span><span className="text-[#6B7280]">: {'{'}</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'    '}&quot;antwork&quot;</span><span className="text-[#6B7280]">: {'{'}</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'      '}&quot;url&quot;</span><span className="text-[#6B7280]">: </span><span className="text-palette-orange">&quot;https://api.antwork.io/mcp&quot;</span>{'\n'}
+        <span className="text-[#6B7280]">{'    }'}</span>{'\n'}
+        <span className="text-[#6B7280]">{'  }'}</span>{'\n'}
+        <span className="text-[#6B7280]">{'}'}</span>
+      </pre>
+    ),
+  },
+  {
+    name: 'VS Code',
+    logo: '/vscode-logo.png',
+    title: '.vscode/mcp.json',
+    command: `{
+  "servers": {
+    "antwork": {
+      "type": "http",
+      "url": "https://api.antwork.io/mcp"
+    }
+  }
+}`,
+    render: () => (
+      <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
+        <span className="text-[#6B7280]">{'{'}</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'  '}&quot;servers&quot;</span><span className="text-[#6B7280]">: {'{'}</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'    '}&quot;antwork&quot;</span><span className="text-[#6B7280]">: {'{'}</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'      '}&quot;type&quot;</span><span className="text-[#6B7280]">: </span><span className="text-palette-orange">&quot;http&quot;</span><span className="text-[#6B7280]">,</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'      '}&quot;url&quot;</span><span className="text-[#6B7280]">: </span><span className="text-palette-orange">&quot;https://api.antwork.io/mcp&quot;</span>{'\n'}
+        <span className="text-[#6B7280]">{'    }'}</span>{'\n'}
+        <span className="text-[#6B7280]">{'  }'}</span>{'\n'}
+        <span className="text-[#6B7280]">{'}'}</span>
+      </pre>
+    ),
+  },
+  {
+    name: 'Windsurf',
+    logo: '/mcp-clients/windsurf-logo.png',
+    title: 'windsurf mcp config',
+    command: `{
+  "mcpServers": {
+    "antwork": {
+      "serverUrl": "https://api.antwork.io/mcp"
+    }
+  }
+}`,
+    render: () => (
+      <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
+        <span className="text-[#6B7280]">{'{'}</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'  '}&quot;mcpServers&quot;</span><span className="text-[#6B7280]">: {'{'}</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'    '}&quot;antwork&quot;</span><span className="text-[#6B7280]">: {'{'}</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'      '}&quot;serverUrl&quot;</span><span className="text-[#6B7280]">: </span><span className="text-palette-orange">&quot;https://api.antwork.io/mcp&quot;</span>{'\n'}
+        <span className="text-[#6B7280]">{'    }'}</span>{'\n'}
+        <span className="text-[#6B7280]">{'  }'}</span>{'\n'}
+        <span className="text-[#6B7280]">{'}'}</span>
+      </pre>
+    ),
+  },
+  {
+    name: 'Gemini CLI',
+    logo: '/mcp-clients/gemini-logo.png',
+    title: 'terminal',
+    command: `gemini mcp add --transport http antwork https://api.antwork.io/mcp`,
+    render: () => (
+      <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
+        <span className="text-[#FAFAFA]">$ gemini mcp add \</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'  '}--transport http \</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'  '}antwork https://api.antwork.io/mcp</span>{'\n\n'}
+        <span className="text-[#6B7280]">{'  '}[<span className="text-palette-orange">done</span>] server added</span>
+      </pre>
+    ),
+  },
+  {
+    name: 'JetBrains',
+    logo: '/jetbrains-logo.png',
+    title: 'jetbrains ide',
+    command: `Server URL: https://api.antwork.io/mcp`,
+    render: () => (
+      <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
+        <span className="text-[#6B7280]">{'// '}Settings → Tools → AI Assistant → MCP Servers</span>{'\n\n'}
+        <span className="text-[#FAFAFA]">Name{'       '}</span><span className="text-palette-orange">antwork</span>{'\n'}
+        <span className="text-[#FAFAFA]">Type{'       '}</span><span className="text-palette-orange">HTTP</span>{'\n'}
+        <span className="text-[#FAFAFA]">Server URL{'  '}</span><span className="text-palette-orange">https://api.antwork.io/mcp</span>
+      </pre>
+    ),
+  },
+  {
+    name: 'OpenClaw',
+    logo: '/openclaw-logo.png',
+    title: 'terminal',
+    command: `mcporter config add antwork --url https://api.antwork.io/mcp --auth oauth --scope home`,
+    render: () => (
+      <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
+        <span className="text-[#FAFAFA]">$ mcporter config add antwork \</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'  '}--url https://api.antwork.io/mcp \</span>{'\n'}
+        <span className="text-[#FAFAFA]">{'  '}--auth oauth --scope home</span>{'\n\n'}
+        <span className="text-[#6B7280]">{'  '}[<span className="text-palette-orange">done</span>] server registered</span>
+      </pre>
+    ),
+  },
+];
 
 const planOrder: ('free' | 'solo' | 'grow' | 'scale')[] = ['free', 'solo', 'grow', 'scale'];
 const paidPlanOrder: ('solo' | 'grow' | 'scale')[] = ['solo', 'grow', 'scale'];
@@ -120,10 +282,18 @@ export default function PricingPage() {
     );
   };
 
-  const mcpCommand = `claude mcp add antwork \\
-  --transport http \\
-  --header "X-API-Key: ak_your_key_here" \\
-  https://api.antwork.io/mcp`;
+  const [activeClient, setActiveClient] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const nextClient = useCallback(() => {
+    setActiveClient((prev) => (prev + 1) % mcpClients.length);
+  }, []);
+
+  useEffect(() => {
+    if (isPaused) return;
+    const interval = setInterval(nextClient, 4000);
+    return () => clearInterval(interval);
+  }, [isPaused, nextClient]);
 
   return (
     <div className="bg-[#0A0A0A] min-h-screen">
@@ -256,17 +426,53 @@ export default function PricingPage() {
             <span className="font-jetbrains text-[11px] font-semibold text-palette-orange tracking-wider">{t('codeDemo.label')}</span>
             <h2 className="font-jetbrains text-2xl sm:text-3xl font-bold text-[#FAFAFA]">{t('codeDemo.title')}</h2>
             <p className="font-jetbrains text-sm text-[#6B7280] max-w-xl mx-auto">{t('codeDemo.subtitle')}</p>
-            <div className="text-left max-w-2xl mx-auto">
-              <CodeBlock title="terminal" code={mcpCommand}>
-                <pre className="font-jetbrains text-[13px] leading-relaxed whitespace-pre">
-                  <span className="text-[#FAFAFA]">$ claude mcp add antwork \</span>{'\n'}
-                  <span className="text-[#FAFAFA]">{'  '}--transport http \</span>{'\n'}
-                  <span className="text-palette-orange">{'  '}--header &quot;X-API-Key: ak_your_key_here&quot; \</span>{'\n'}
-                  <span className="text-[#FAFAFA]">{'  '}https://api.antwork.io/mcp</span>{'\n\n'}
-                  <span className="text-[#6B7280]">{'  '}[<span className="text-palette-orange">done</span>] connected to antwork mcp server</span>{'\n'}
-                  <span className="text-[#6B7280]">{'  '}[<span className="text-[#06B6D4]">info</span>] 14 tools available</span>
-                </pre>
+
+            {/* Client selector tabs */}
+            <div className="flex items-center justify-center flex-wrap gap-2 sm:gap-3 max-w-2xl mx-auto">
+              {mcpClients.map((client, i) => (
+                <button
+                  key={client.name}
+                  onClick={() => { setActiveClient(i); setIsPaused(true); }}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 transition-all duration-300 border ${
+                    i === activeClient
+                      ? 'border-[#2a2a2a] bg-[#141414]'
+                      : 'border-transparent opacity-40 hover:opacity-70'
+                  }`}
+                >
+                  <Image
+                    src={client.logo}
+                    alt={client.name}
+                    width={18}
+                    height={18}
+                    className={`w-[18px] h-[18px] object-contain ${client.invert ? 'brightness-0 invert' : ''}`}
+                  />
+                  <span className="font-jetbrains text-[10px] text-[#FAFAFA] hidden sm:inline">{client.name}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Code block */}
+            <div
+              className="text-left max-w-2xl mx-auto"
+              onMouseEnter={() => setIsPaused(true)}
+              onMouseLeave={() => setIsPaused(false)}
+            >
+              <CodeBlock title={mcpClients[activeClient].title} code={mcpClients[activeClient].command}>
+                {mcpClients[activeClient].render()}
               </CodeBlock>
+            </div>
+
+            {/* Progress dots */}
+            <div className="flex items-center justify-center gap-2">
+              {mcpClients.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => { setActiveClient(i); setIsPaused(true); }}
+                  className={`h-1 transition-all duration-300 ${
+                    i === activeClient ? 'w-6 bg-palette-orange' : 'w-2 bg-[#2a2a2a] hover:bg-[#3a3a3a]'
+                  }`}
+                />
+              ))}
             </div>
           </div>
         </section>

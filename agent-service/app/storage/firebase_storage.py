@@ -16,12 +16,25 @@ from app.config import FIREBASE_STORAGE_BUCKET
 logger = logging.getLogger(__name__)
 
 
+def _strip_data_uri(data: str) -> tuple[str, str | None]:
+    """Strip data URI prefix (e.g. 'data:image/png;base64,...') and return (raw_b64, detected_mime)."""
+    match = re.match(r"^data:([^;]+);base64,", data)
+    if match:
+        return data[match.end():], match.group(1)
+    return data, None
+
+
 def upload_image_to_storage(
     workspace_id: str,
     image_base64: str,
     mime_type: str = "image/png",
 ) -> str:
     """Upload a base64-encoded image to Firebase Storage and return a public URL."""
+    # Strip data URI prefix if present (e.g. from MCP clients sending inline images)
+    raw_b64, detected_mime = _strip_data_uri(image_base64)
+    if detected_mime:
+        mime_type = detected_mime
+
     ext = mime_type.split("/")[1] if "/" in mime_type else "png"
     file_name = f"ai-generated-{int(time.time() * 1000)}.{ext}"
     storage_path = f"workspaces/{workspace_id}/media/{file_name}"
@@ -29,7 +42,8 @@ def upload_image_to_storage(
     bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
     blob = bucket.blob(storage_path)
 
-    image_bytes = base64.b64decode(image_base64)
+    image_bytes = base64.b64decode(raw_b64)
+    logger.info("Uploading %d bytes to %s", len(image_bytes), storage_path)
     blob.upload_from_string(image_bytes, content_type=mime_type)
 
     encoded_path = quote(storage_path, safe="")

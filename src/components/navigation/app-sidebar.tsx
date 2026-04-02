@@ -22,6 +22,7 @@ import {
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
   useSidebar,
 } from "@/components/ui/sidebar"
@@ -77,7 +78,7 @@ function UpgradeBanner({ isCollapsed }: { isCollapsed: boolean }) {
   return (
     <button
       onClick={() => router.push('/pricing')}
-      className="w-full flex items-center gap-2 px-3 py-2.5 mt-4 transition-all bg-[#FF6D1F]/10 hover:bg-[#FF6D1F]/15 border border-[#FF6D1F]/20"
+      className="w-full flex items-center gap-2 px-3 py-2.5 transition-all bg-[#FF6D1F]/10 hover:bg-[#FF6D1F]/15 border border-[#FF6D1F]/20"
     >
       <Crown className="h-3 w-3 flex-shrink-0 text-palette-orange" />
       <span className="font-jetbrains text-[11px] font-medium truncate text-[#9CA3AF]">
@@ -420,14 +421,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </button>
               )}
 
-              {/* Upgrade banner */}
-              <UpgradeBanner isCollapsed={isCollapsed} />
 
             </div>
           </div>
         )}
 
         </SidebarContent>
+
+        {currentWorkspace && (
+          <SidebarFooter className="p-2">
+            <UpgradeBanner isCollapsed={isCollapsed} />
+          </SidebarFooter>
+        )}
       </TooltipProvider>
       
       {/* Restore Workspace Dialog */}
