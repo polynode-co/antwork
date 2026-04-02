@@ -85,6 +85,14 @@ class MCPRoutingMiddleware:
             await self.app(scope, receive, send)
             return
 
+        method = scope.get("method", "?")
+        content_length = None
+        headers_raw = dict(scope.get("headers", []))
+        cl = headers_raw.get(b"content-length", b"").decode()
+        if cl:
+            content_length = int(cl)
+        logger.info("[MCP middleware] %s /mcp content-length=%s", method, content_length)
+
         # Extract Authorization: Bearer token
         headers = dict(scope.get("headers", []))
         auth_header = headers.get(b"authorization", b"").decode().strip()
