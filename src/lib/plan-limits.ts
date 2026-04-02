@@ -10,24 +10,29 @@ export type PlanType = 'free' | 'solo' | 'grow' | 'scale';
 export interface PlanLimits {
   socialAccounts: number;
   scheduledPosts: number | null; // null means unlimited
+  imageGenerations: number | null; // null means unlimited
 }
 
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   free: {
     socialAccounts: 2,
     scheduledPosts: 20,
+    imageGenerations: 5,
   },
   solo: {
     socialAccounts: 5,
     scheduledPosts: 100,
+    imageGenerations: 50,
   },
   grow: {
     socialAccounts: 15,
     scheduledPosts: null, // unlimited
+    imageGenerations: 200,
   },
   scale: {
     socialAccounts: 50,
     scheduledPosts: null, // unlimited
+    imageGenerations: 500,
   },
 };
 

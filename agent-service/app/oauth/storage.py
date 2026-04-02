@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 CLIENTS_COLLECTION = "oauth_clients"
 AUTH_REQUESTS_COLLECTION = "oauth_auth_requests"
 REFRESH_TOKENS_COLLECTION = "oauth_refresh_tokens"
+TOOL_CALLS_COLLECTION = "mcp_tool_calls"
 
 # TTLs
 AUTH_CODE_TTL = timedelta(minutes=10)
@@ -50,6 +51,31 @@ def get_client(client_id: str) -> dict[str, Any] | None:
     data = doc.to_dict() or {}
     data["client_id"] = doc.id
     return data
+
+
+def log_tool_call(user_id: str, client_id: str, client_name: str, tool_name: str) -> None:
+    """Log an MCP tool call to Firestore (fire-and-forget)."""
+    try:
+        get_db().collection(TOOL_CALLS_COLLECTION).add({
+            "userId": user_id,
+            "clientId": client_id,
+            "clientName": client_name,
+            "toolName": tool_name,
+            "calledAt": SERVER_TIMESTAMP,
+        })
+    except Exception:
+        pass  # Non-critical
+
+
+def get_client_name(client_id: str) -> str:
+    """Look up client name by ID. Returns 'Unknown' if not found."""
+    try:
+        doc = get_db().collection(CLIENTS_COLLECTION).document(client_id).get()
+        if doc.exists:
+            return (doc.to_dict() or {}).get("client_name", "Unknown")
+    except Exception:
+        pass
+    return "Unknown"
 
 
 def update_client_last_active(client_id: str, user_id: str) -> None:

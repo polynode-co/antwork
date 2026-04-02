@@ -78,6 +78,15 @@ export async function GET(request: NextRequest) {
       .get();
     const monthlyPostsCount = monthlyPostsSnapshot.size;
 
+    // Count AI-generated images in current billing cycle
+    const imageGenSnapshot = await adminDb
+      .collection('media')
+      .where('ownerId', '==', userId)
+      .where('source', '==', 'ai')
+      .where('uploadedAt', '>=', cycleStart)
+      .get();
+    const imageGenCount = imageGenSnapshot.size;
+
     // Build response
     const usageData = {
       plan: userPlan,
@@ -93,6 +102,10 @@ export async function GET(request: NextRequest) {
         monthlyPosts: {
           current: monthlyPostsCount,
           limit: limits.scheduledPosts,
+        },
+        imageGenerations: {
+          current: imageGenCount,
+          limit: limits.imageGenerations,
         },
       },
     };

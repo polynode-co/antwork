@@ -54,6 +54,7 @@ export default function DashboardPage() {
   const [usageData, setUsageData] = useState<UsageData | null>(null)
   const [usageLoading, setUsageLoading] = useState(true)
   const [mcpClients, setMcpClients] = useState<{ clientId: string; clientName: string; lastActiveAt: string | null }[]>([])
+  const [mcpActivity, setMcpActivity] = useState<{ clientName: string; toolName: string; calledAt: string | null }[]>([])
 
   useEffect(() => {
     if (authLoading || !user) return
@@ -62,9 +63,10 @@ export default function DashboardPage() {
       setUsageLoading(true)
       try {
         const token = await user.getIdToken()
-        const [usageRes, mcpRes] = await Promise.all([
+        const [usageRes, mcpRes, activityRes] = await Promise.all([
           fetch('/api/user/usage', { headers: { 'Authorization': `Bearer ${token}` } }),
           fetch('/api/user/mcp-clients', { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch('/api/user/mcp-activity', { headers: { 'Authorization': `Bearer ${token}` } }),
         ])
         if (usageRes.ok) {
           setUsageData(await usageRes.json())
@@ -72,6 +74,10 @@ export default function DashboardPage() {
         if (mcpRes.ok) {
           const mcpData = await mcpRes.json()
           setMcpClients(mcpData.clients || [])
+        }
+        if (activityRes.ok) {
+          const activityData = await activityRes.json()
+          setMcpActivity(activityData.activity || [])
         }
       } catch (error) {
         console.error('Error fetching dashboard data:', error)
@@ -253,7 +259,12 @@ export default function DashboardPage() {
             <h2 className="font-jetbrains text-lg font-bold text-[#FAFAFA]">
               {'// connect ai'}
             </h2>
-            {mcpClients.length > 0 && mcpClients.map((client) => {
+            {mcpClients.length > 0 && Array.from(
+              mcpClients.reduce((map, client) => {
+                if (!map.has(client.clientName)) map.set(client.clientName, client)
+                return map
+              }, new Map<string, typeof mcpClients[0]>()).values()
+            ).map((client) => {
               const matchedMcp = MCP_CLIENTS.find((m) => client.clientName.toLowerCase().includes(m.name.toLowerCase()))
               return (
                 <span key={client.clientId} className="inline-flex items-center gap-1.5 font-jetbrains text-[10px] font-semibold text-emerald-500 px-2 py-0.5 bg-emerald-500/10 rounded">
@@ -265,28 +276,18 @@ export default function DashboardPage() {
               )
             })}
           </div>
-          <p className="font-jetbrains text-[11px] text-[#4B5563]">
-            click on a client to learn how to connect it to antwork via mcp
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-            {MCP_CLIENTS.map((mcp) => {
-              const connectedClient = mcpClients.find((c) => {
-                const name = c.clientName.toLowerCase()
-                return name.includes(mcp.name.toLowerCase())
-              })
-              const isConnected = !!connectedClient
-
-              return (
-                <Link
-                  key={mcp.name}
-                  href={mcp.href}
-                  className={`group flex flex-col items-center gap-2 p-3 rounded-lg border transition-colors ${
-                    isConnected
-                      ? 'bg-[#0F0F0F] border-emerald-500/30 hover:border-emerald-500/50'
-                      : 'bg-[#0F0F0F] border-[#1a1a1a] hover:border-[#2a2a2a]'
-                  }`}
-                >
-                  <div className="relative">
+          {mcpClients.length === 0 && (
+            <>
+              <p className="font-jetbrains text-[11px] text-[#4B5563]">
+                click on a client to learn how to connect it to antwork via mcp
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+                {MCP_CLIENTS.map((mcp) => (
+                  <Link
+                    key={mcp.name}
+                    href={mcp.href}
+                    className="group flex flex-col items-center gap-2 p-3 rounded-lg border bg-[#0F0F0F] border-[#1a1a1a] hover:border-[#2a2a2a] transition-colors"
+                  >
                     <div className="w-9 h-9 rounded-lg bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center group-hover:border-[#3a3a3a] transition-colors">
                       <Image
                         src={mcp.logo}
@@ -296,22 +297,50 @@ export default function DashboardPage() {
                         className={`object-contain opacity-60 group-hover:opacity-100 transition-opacity ${mcp.invert ? 'brightness-0 invert' : ''}`}
                       />
                     </div>
-                    {isConnected && (
-                      <div className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[#0F0F0F]" />
-                    )}
-                  </div>
-                  <span className="font-jetbrains text-[9px] text-[#4B5563] group-hover:text-[#9CA3AF] transition-colors text-center leading-tight">
-                    {mcp.name}
-                  </span>
-                  {isConnected && connectedClient?.lastActiveAt && (
-                    <span className="font-jetbrains text-[8px] text-emerald-500/70">
-                      {getRelativeTime(connectedClient.lastActiveAt)}
+                    <span className="font-jetbrains text-[9px] text-[#4B5563] group-hover:text-[#9CA3AF] transition-colors text-center leading-tight">
+                      {mcp.name}
                     </span>
-                  )}
-                </Link>
-              )
-            })}
-          </div>
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* MCP Activity Log */}
+          {mcpActivity.length > 0 && (
+            <div className="mt-4 border border-[#1a1a1a] rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-[#1a1a1a] bg-[#0A0A0A]">
+                    <th className="text-left font-jetbrains text-[10px] font-semibold text-[#4B5563] px-4 py-2 uppercase tracking-wider">client</th>
+                    <th className="text-left font-jetbrains text-[10px] font-semibold text-[#4B5563] px-4 py-2 uppercase tracking-wider">tool</th>
+                    <th className="text-right font-jetbrains text-[10px] font-semibold text-[#4B5563] px-4 py-2 uppercase tracking-wider">time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mcpActivity.slice(0, 20).map((entry, i) => {
+                    const matchedMcp = MCP_CLIENTS.find((m) => entry.clientName.toLowerCase().includes(m.name.toLowerCase()))
+                    return (
+                      <tr key={i} className="border-b border-[#1a1a1a] last:border-0 hover:bg-[#111]">
+                        <td className="px-4 py-2 flex items-center gap-2">
+                          {matchedMcp && (
+                            <Image src={matchedMcp.logo} alt="" width={14} height={14} className={`object-contain ${matchedMcp.invert ? 'brightness-0 invert' : ''}`} />
+                          )}
+                          <span className="font-jetbrains text-[11px] text-[#9CA3AF]">{entry.clientName}</span>
+                        </td>
+                        <td className="px-4 py-2">
+                          <span className="font-jetbrains text-[11px] text-palette-orange">{entry.toolName}</span>
+                        </td>
+                        <td className="px-4 py-2 text-right">
+                          <span className="font-jetbrains text-[10px] text-[#4B5563]">{getRelativeTime(entry.calledAt)}</span>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </div>

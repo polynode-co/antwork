@@ -45,10 +45,65 @@ logger = logging.getLogger(__name__)
 VALID_PLATFORMS = {"linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"}
 VALID_STATUSES = {"draft", "scheduled"}
 
+# Image generation limits per plan (must match src/lib/plan-limits.ts)
+IMAGE_GEN_LIMITS: dict[str, int | None] = {
+    "free": 5,
+    "solo": 50,
+    "grow": 200,
+    "scale": 500,
+}
+
 NO_WORKSPACE_MSG = (
     "You have multiple workspaces. Call list_workspaces to see them, "
     "then pass the workspace name or ID to this tool."
 )
+
+
+async def _check_image_gen_quota(user_id: str) -> dict | None:
+    """Check if user has remaining image generation quota.
+
+    Returns an error dict if limit reached, or None if OK.
+    """
+    from app.firestore.client import get_db
+
+    db = get_db()
+    user_doc = await asyncio.to_thread(lambda: db.collection("users").doc(user_id).get())
+    user_data = user_doc.to_dict() or {}
+    plan = user_data.get("plan", "free")
+    limit = IMAGE_GEN_LIMITS.get(plan, 5)
+
+    if limit is None:
+        return None
+
+    # Resolve billing cycle start
+    cycle_start = None
+    for field in ("currentPeriodStart", "trialStartDate", "createdAt"):
+        val = user_data.get(field)
+        if val is not None:
+            cycle_start = val if isinstance(val, datetime) else val
+            break
+    if cycle_start is None:
+        from datetime import date
+        today = date.today()
+        cycle_start = datetime(today.year, today.month, 1, tzinfo=timezone.utc)
+
+    media_query = (
+        db.collection("media")
+        .where("ownerId", "==", user_id)
+        .where("source", "==", "ai")
+        .where("uploadedAt", ">=", cycle_start)
+    )
+    docs = await asyncio.to_thread(lambda: media_query.get())
+    current = len(docs)
+
+    if current >= limit:
+        return {
+            "error": f"Monthly image generation limit reached ({current}/{limit}). "
+                     f"Upgrade your plan for more AI-generated images.",
+            "current": current,
+            "limit": limit,
+        }
+    return None
 
 
 async def _resolve_wid(workspace_id: str | None) -> str | dict:
@@ -1151,6 +1206,12 @@ async def generate_image(
     if isinstance(wid, dict):
         return [TextContent(type="text", text=json.dumps(wid))]
 
+    # Check image generation quota
+    user_id = get_user_id()
+    quota_err = await _check_image_gen_quota(user_id)
+    if quota_err:
+        return [TextContent(type="text", text=json.dumps(quota_err))]
+
     # Build the full prompt with optional style
     full_prompt = prompt
     if style:
@@ -1202,9 +1263,11 @@ async def generate_image(
         _, doc_ref = await asyncio.to_thread(
             lambda: db.collection("media").add({
                 "workspaceId": wid,
+                "ownerId": user_id,
                 "url": url,
                 "name": f"ai-generated.{ext}",
                 "type": "image",
+                "source": "ai",
                 "uploadedAt": SERVER_TIMESTAMP,
             })
         )

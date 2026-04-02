@@ -14,7 +14,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.agent.types import ChatRequest
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_user_context
-from app.oauth.storage import update_client_last_active
+from app.oauth.storage import update_client_last_active, log_tool_call, get_client_name
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
 from app.streaming.sse_handler import stream_agent_chat
@@ -144,8 +144,37 @@ class MCPRoutingMiddleware:
                 daemon=True,
             ).start()
 
-        # Delegate to MCP session manager (ASGI handler)
-        await mcp_server.session_manager.handle_request(scope, receive, send)
+        # Buffer request body to detect tool calls while passing it to the handler
+        body_chunks: list[bytes] = []
+        original_receive = receive
+
+        async def buffering_receive():
+            message = await original_receive()
+            if message.get("type") == "http.request":
+                body_chunks.append(message.get("body", b""))
+            return message
+
+        # Delegate to MCP session manager (handler consumes body via buffering_receive)
+        await mcp_server.session_manager.handle_request(scope, buffering_receive, send)
+
+        # After request is handled, check if it was a tool call and log it
+        if client_id and body_chunks:
+            try:
+                import json as _json
+                raw = b"".join(body_chunks)
+                if raw:
+                    payload = _json.loads(raw)
+                    if isinstance(payload, dict) and payload.get("method") == "tools/call":
+                        tool_name = (payload.get("params") or {}).get("name", "unknown")
+                        user_id = token_data["userId"]
+                        client_name = get_client_name(client_id)
+                        threading.Thread(
+                            target=log_tool_call,
+                            args=(user_id, client_id, client_name, tool_name),
+                            daemon=True,
+                        ).start()
+            except Exception:
+                pass  # Don't break request handling for logging
 
 
 app = FastAPI(title="Antwork Agent Service", version="0.1.0", lifespan=lifespan)

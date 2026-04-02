@@ -177,5 +177,62 @@ export async function getMonthlyPostUsage(userId: string): Promise<{ current: nu
   return { current: postsSnapshot.size, limit };
 }
 
+/**
+ * Check if user can generate a new image (monthly image generation limit).
+ * Counts AI-generated images in the current billing cycle.
+ * @throws Error if limit is reached
+ */
+export async function checkImageGenerationLimit(userId: string): Promise<void> {
+  const adminDb = getAdminDb();
 
+  const plan = await getEffectivePlan(userId);
+  const limit = PLAN_LIMITS[plan].imageGenerations;
 
+  if (limit === null) {
+    return;
+  }
+
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  const cycleStart = resolveBillingCycleStart(userData);
+
+  // Count AI-generated images (source: "ai") since cycle start
+  const mediaSnapshot = await adminDb
+    .collection('media')
+    .where('ownerId', '==', userId)
+    .where('source', '==', 'ai')
+    .where('uploadedAt', '>=', cycleStart)
+    .get();
+
+  const currentCount = mediaSnapshot.size;
+
+  if (currentCount >= limit) {
+    throw new Error(
+      `Monthly image generation limit reached (${currentCount}/${limit}). Upgrade your plan for more AI-generated images.`
+    );
+  }
+}
+
+/**
+ * Get current image generation usage for a user.
+ * Returns { current, limit } where limit is null for unlimited.
+ */
+export async function getImageGenerationUsage(userId: string): Promise<{ current: number; limit: number | null }> {
+  const adminDb = getAdminDb();
+
+  const plan = await getEffectivePlan(userId);
+  const limit = PLAN_LIMITS[plan].imageGenerations;
+
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  const cycleStart = resolveBillingCycleStart(userData);
+
+  const mediaSnapshot = await adminDb
+    .collection('media')
+    .where('ownerId', '==', userId)
+    .where('source', '==', 'ai')
+    .where('uploadedAt', '>=', cycleStart)
+    .get();
+
+  return { current: mediaSnapshot.size, limit };
+}
