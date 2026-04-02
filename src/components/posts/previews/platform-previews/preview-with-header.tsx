@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Sun, Moon } from 'lucide-react'
 import { usePreviewTheme } from './use-preview-theme'
 import { SocialAccount } from '@/types/database'
-import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
+import { getPlatformLogo, getPlatformDisplayName, platformLogoNeedsInvert } from '@/lib/platform-utils'
 
 interface PreviewWithHeaderProps {
   account: SocialAccount
@@ -43,7 +43,7 @@ export function PreviewWithHeader({ account, children }: PreviewWithHeaderProps)
               alt={displayName}
               width={20}
               height={20}
-              className="object-contain w-full h-full"
+              className={`object-contain w-full h-full ${platformLogoNeedsInvert(account.platform) ? 'dark:invert' : ''}`}
             />
           </div>
         )}

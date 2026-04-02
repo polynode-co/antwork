@@ -446,7 +446,7 @@ export function PostsTableView({
                                       alt={platform.label}
                                       width={16}
                                       height={16}
-                                      className="object-contain w-full h-full"
+                                      className={`object-contain w-full h-full ${platform.value === 'x' || platform.value === 'tiktok' || platform.value === 'threads' ? 'dark:invert' : ''}`}
                                     />
                                   </div>
                                 )}
@@ -593,7 +593,7 @@ export function PostsTableView({
                                             alt={displayName}
                                             width={18}
                                             height={18}
-                                            className="object-contain"
+                                            className={`object-contain ${pa.platform === 'x' || pa.platform === 'tiktok' || pa.platform === 'threads' ? 'dark:invert' : ''}`}
                                           />
                                           {/* Status indicator overlay - bottom right corner with spacing */}
                                           {platformStatus === 'success' && (

@@ -54,6 +54,8 @@ function UpgradeBanner({ isCollapsed }: { isCollapsed: boolean }) {
   const plan = getCurrentPlan()
   const justPaid = typeof window !== 'undefined' && localStorage.getItem('antwork_payment_completed') === 'true'
 
+  console.log('[UpgradeBanner] plan:', plan, 'justPaid:', justPaid)
+
   // Only show for free plan users
   if (justPaid || plan !== 'free') return null
 

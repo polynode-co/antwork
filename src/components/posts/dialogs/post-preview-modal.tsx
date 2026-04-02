@@ -35,7 +35,7 @@ import {
   formatMetricNumber,
 } from '@/components/posts/shared/table-utils'
 import { getImageUrl } from '@/lib/image-utils'
-import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
+import { getPlatformLogo, getPlatformDisplayName, platformLogoNeedsInvert } from '@/lib/platform-utils'
 import { MediaPreviewDialog } from './media-preview-dialog'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { canEditOrDeletePost } from '@/lib/utils'
@@ -303,7 +303,7 @@ export function PostPreviewModal({
                         {platformLogo && (
                           <div className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-[#0A0A0A] border-2 border-[#0A0A0A] flex items-center justify-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={platformLogo} alt={platform} className="w-2.5 h-2.5 object-contain" />
+                            <img src={platformLogo} alt={platform} className={`w-2.5 h-2.5 object-contain ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`} />
                           </div>
                         )}
                       </div>
@@ -408,7 +408,7 @@ export function PostPreviewModal({
                         <div className="flex items-center gap-2 mb-2">
                           {platformLogo && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={platformLogo} alt={platform} className="w-3.5 h-3.5 object-contain" />
+                            <img src={platformLogo} alt={platform} className={`w-3.5 h-3.5 object-contain ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`} />
                           )}
                           <span className="text-xs font-semibold text-[#aaa]">{getPlatformDisplayName(platform)}</span>
                         </div>

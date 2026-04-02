@@ -29,6 +29,13 @@ export function getPlatformLogo(platform: string): string | null {
 }
 
 /**
+ * Whether the platform logo needs to be inverted (brightness-0 invert) on dark backgrounds.
+ */
+export function platformLogoNeedsInvert(platform: string): boolean {
+  return platform === 'x' || platform === 'tiktok' || platform === 'threads'
+}
+
+/**
  * Get the display name for a given platform
  */
 export function getPlatformDisplayName(platform: string): string {

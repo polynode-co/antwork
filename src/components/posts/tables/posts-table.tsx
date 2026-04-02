@@ -455,7 +455,7 @@ export function PostsTable({
                                         alt={displayName}
                                         width={16}
                                         height={16}
-                                        className="object-contain w-full h-full"
+                                        className={`object-contain w-full h-full ${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'dark:invert' : ''}`}
                                       />
                                     </div>
                                   ) : (

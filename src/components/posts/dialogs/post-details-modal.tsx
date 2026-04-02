@@ -28,7 +28,7 @@ import {
 import { getPostPlatformAccounts, getPlatformStatus, getPublishedUrl, getPostOverallStatus, formatMetricNumber } from '@/components/posts/shared/table-utils'
 import { POST_STATUS_COLORS, type PostStatus } from '@/lib/status-constants'
 import { getImageUrl } from '@/lib/image-utils'
-import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
+import { getPlatformLogo, getPlatformDisplayName, platformLogoNeedsInvert } from '@/lib/platform-utils'
 import { MediaPreviewDialog } from './media-preview-dialog'
 import { DeletePostConfirmationDialog } from './delete-post-confirmation-dialog'
 import { canEditOrDeletePost } from '@/lib/utils'
@@ -331,7 +331,7 @@ export function PostDetailsModal({
                         {platformLogo && (
                           <div className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-white dark:bg-[#1a1a1a] border-[1.5px] border-white dark:border-[#1a1a1a] flex items-center justify-center shadow-sm">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={platformLogo} alt={platform} className="w-2.5 h-2.5 object-contain" />
+                            <img src={platformLogo} alt={platform} className={`w-2.5 h-2.5 object-contain ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`} />
                           </div>
                         )}
                       </div>
@@ -446,7 +446,7 @@ export function PostDetailsModal({
                         <div className="flex items-center gap-2 mb-2">
                           {platformLogo && (
                             /* eslint-disable-next-line @next/next/no-img-element */
-                            <img src={platformLogo} alt={platform} className="w-4 h-4 object-contain" />
+                            <img src={platformLogo} alt={platform} className={`w-4 h-4 object-contain ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`} />
                           )}
                           <span className="text-xs font-semibold text-gray-700 dark:text-white/70">
                             {getPlatformDisplayName(platform)}
