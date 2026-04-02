@@ -4,7 +4,7 @@ import * as React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { Plus, LogOut, TrendingUp, CreditCard, Settings } from "lucide-react"
+import { Plus, LogOut, CreditCard, Settings } from "lucide-react"
 import {
   DndContext,
   closestCenter,
@@ -121,13 +121,6 @@ function UserAvatarMenu() {
           </div>
         </div>
         <div className="py-1">
-          <DropdownMenuItem
-            onClick={() => router.push(currentWorkspace ? `/workspace/${currentWorkspace.id}/usage` : '/usage')}
-            className={menuItemClasses}
-          >
-            <TrendingUp />
-            {t('usage')}
-          </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => router.push('/billing')}
             className={menuItemClasses}

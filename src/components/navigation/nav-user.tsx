@@ -4,7 +4,6 @@ import {
   LogOutIcon,
   MoreVerticalIcon,
   Settings,
-  TrendingUp,
   CreditCard,
 } from "lucide-react"
 
@@ -144,13 +143,6 @@ export function NavUser() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuGroup className="py-1">
-              <DropdownMenuItem
-                onClick={() => router.push(currentWorkspace ? `/workspace/${currentWorkspace.id}/usage` : '/usage')}
-                className={menuItemClasses}
-              >
-                <TrendingUp />
-                {t('usage')}
-              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => router.push('/billing')}
                 className={menuItemClasses}

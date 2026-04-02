@@ -2638,7 +2638,13 @@
     },
     "monthlyPosts": {
       "title": "Posts Este Mes",
-      "unlimited": "Ilimitados"
+      "unlimited": "Ilimitados",
+      "resetsOn": "Se renueva {date}"
+    },
+    "imageGenerations": {
+      "title": "Imágenes IA Este Mes",
+      "unlimited": "Ilimitadas",
+      "resetsOn": "Se renueva {date}"
     },
     "workspaces": {
       "title": "Espacios de Trabajo",

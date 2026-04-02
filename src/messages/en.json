@@ -2638,7 +2638,13 @@
     },
     "monthlyPosts": {
       "title": "Posts This Month",
-      "unlimited": "Unlimited"
+      "unlimited": "Unlimited",
+      "resetsOn": "Resets {date}"
+    },
+    "imageGenerations": {
+      "title": "AI Images This Month",
+      "unlimited": "Unlimited",
+      "resetsOn": "Resets {date}"
     },
     "workspaces": {
       "title": "Workspaces",

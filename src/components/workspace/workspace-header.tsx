@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import {
   Search, HelpCircle, Bell, Plus, FileText, Mail, Building2, ArrowRight,
   ChevronDown, Settings, RotateCcw, BarChart3, Calendar, PenTool, Share2,
-  Image as ImageIcon, LogOut, TrendingUp, CreditCard, Users,
+  Image as ImageIcon, LogOut, CreditCard, Users,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -622,10 +622,6 @@ export function WorkspaceHeader() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={() => router.push(`/workspace/${currentWorkspace?.id}/usage`)} className="cursor-pointer">
-                    <TrendingUp className="w-4 h-4 mr-2" />
-                    {tNav('usage')}
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => router.push('/billing')} className="cursor-pointer">
                     <CreditCard className="w-4 h-4 mr-2" />
                     {tNav('billing')}
