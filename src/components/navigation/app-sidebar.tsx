@@ -54,10 +54,13 @@ function UpgradeBanner({ isCollapsed }: { isCollapsed: boolean }) {
   const plan = getCurrentPlan()
   const justPaid = typeof window !== 'undefined' && localStorage.getItem('antwork_payment_completed') === 'true'
 
-  console.warn('[UpgradeBanner] plan:', plan, 'justPaid:', justPaid)
+  // Clear stale payment flag if user is still on free plan
+  if (justPaid && plan === 'free') {
+    localStorage.removeItem('antwork_payment_completed')
+  }
 
-  // Only show for free plan users
-  if (justPaid || plan !== 'free') return null
+  // Only show for free plan users (hide briefly after checkout to avoid flicker)
+  if (plan !== 'free') return null
 
   if (isCollapsed) {
     return (

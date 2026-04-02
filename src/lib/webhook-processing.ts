@@ -165,7 +165,7 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
           console.log(`[Webhook] ✅ No existing subscription found in Firestore for user ${userId}`);
         }
         
-        if (existingSubscription && ['active', 'trialing'].includes(existingSubscription.subscriptionStatus)) {
+        if (existingSubscription && ['active', 'trialing'].includes(existingSubscription.subscriptionStatus) && existingSubscription.subscriptionId) {
           if (existingSubscription.subscriptionId !== subscription.id) {
             // If the existing subscription is trialing and the new one is active,
             // this is a legitimate trial-to-paid conversion — NOT a duplicate

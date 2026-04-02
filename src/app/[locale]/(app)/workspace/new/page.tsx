@@ -93,7 +93,7 @@ export default function NewWorkspacePage() {
       // 5. Redirect to new workspace (hard redirect to ensure auth guard picks up new subscription)
       toast.success(t('created'))
       const showTour = needsFreeTrial ? '?showTour=true' : ''
-      window.location.href = `/workspace/${workspaceId}/compose${showTour}`
+      window.location.href = `/workspace/${workspaceId}/dashboard${showTour}`
     } catch (error) {
       console.error('Error creating workspace:', error)
       toast.error(t('createError'))

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
@@ -17,6 +17,7 @@ import { useTranslations } from 'next-intl';
 function HomeRedirectContent() {
   const [mounted, setMounted] = useState(false);
   const [hasRedirected, setHasRedirected] = useState(false);
+  const toastShownRef = useRef(false);
   const { loading: authLoading, userProfile, user } = useAuth();
   const {
     currentWorkspace,
@@ -48,7 +49,9 @@ function HomeRedirectContent() {
       const workspaceId = searchParams.get('workspaceId');
       const showTour = searchParams.get('showTour');
 
-      if (success) {
+      if (success && !toastShownRef.current) {
+        toastShownRef.current = true;
+
         // Refresh subscription data for subscription-related success events
         const subscriptionSuccessEvents = [
           'subscription_created',
@@ -96,7 +99,8 @@ function HomeRedirectContent() {
             await setCurrentWorkspace(workspace);
           }
         }
-      } else if (error) {
+      } else if (error && !toastShownRef.current) {
+        toastShownRef.current = true;
         let errorMessage = 'Connection failed. Please try again.';
         if (error === 'linkedin_auth_failed') {
           errorMessage = `LinkedIn authentication failed${message ? `: ${message}` : '.'}`;
