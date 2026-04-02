@@ -70,7 +70,7 @@ const KNOWN_COLLECTIONS = [
   'users',
   'oauth_sessions',
   'ai_chat_history',
-  'ai_credit_usage',
+
   'brand_extractions',
   'notifications',
   'url_maps',

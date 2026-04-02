@@ -47,26 +47,6 @@
       "discardAllButton": "Descartar Todas",
       "post": "publicación",
       "posts": "publicaciones"
-    },
-    "aiCredits": {
-      "insufficientCredits": "Créditos de IA Agotados",
-      "creditsExhausted": "Se han agotado tus créditos de IA. Activa Pago por uso para continuar usando funciones de IA, o espera a tu próximo ciclo de facturación.",
-      "trialCreditsExhausted": "Has usado todos tus créditos de IA de prueba. Activa tu suscripción ahora para obtener más créditos y desbloquear todas las funciones.",
-      "enablePayAsYouGo": "Activar Pago por uso",
-      "activateSubscription": "Activar Suscripción",
-      "viewUsage": "Ver Uso",
-      "payAsYouGoEnabled": "¡Pago por uso activado!",
-      "payAsYouGoEnabledDescription": "Ahora puedes continuar usando funciones de IA. Los créditos adicionales se facturarán a €0.02 por crédito.",
-      "lowCreditsTitle": "Créditos de IA Bajos",
-      "lowCreditsDescription": "Te quedan {remaining} créditos ({percentage}%). Considera activar Pago por uso para evitar interrupciones.",
-      "trialNotAllowed": "El pago por uso no está disponible durante el período de prueba. Por favor espera a que tu suscripción se active.",
-      "enablePayAsYouGoError": "Error al activar el pago por uso",
-      "activatingSubscription": "Activando suscripción...",
-      "subscriptionActivated": "¡Suscripción Activada!",
-      "subscriptionActivatedDescription": "Tu período de prueba ha terminado y tu suscripción está activa. ¡Disfruta de todas las funciones!",
-      "activateSubscriptionError": "Error al activar la suscripción. Por favor, inténtalo de nuevo.",
-      "notOnTrial": "No estás actualmente en un período de prueba.",
-      "noSubscription": "No se encontró ninguna suscripción. Por favor, suscríbete primero."
     }
   },
   "commandPalette": {
@@ -1113,7 +1093,7 @@
         "featureTooltips": {
           "socialAccounts": "Conecta Instagram, X, LinkedIn, Facebook y más",
           "scheduledPosts": "Posts en cola para publicación automática en el horario elegido",
-          "aiCredits": "Cada crédito ≈ 1 post generado por IA. Paga por uso más allá de tu plan",
+
           "unlimitedWorkspaces": "Crea todos los workspaces que necesites, cada uno con su propia marca y configuración",
           "brandDna": "La IA aprende la voz, tono y estilo únicos de tu marca para generar contenido fiel a ella",
           "aiAssistant": "Chatea con IA para crear, refinar y optimizar posts usando los datos de tu marca y búsqueda web",
@@ -1133,7 +1113,7 @@
           "features": {
             "socialAccounts": "5 cuentas sociales",
             "scheduledPosts": "100 posts programados",
-            "aiCredits": "200 créditos de IA/mes",
+
             "unlimitedWorkspaces": "Workspaces ilimitados",
             "brandDna": "ADN de Marca y voz",
             "aiAssistant": "Asistente de IA",
@@ -1149,7 +1129,7 @@
           "features": {
             "socialAccounts": "20 cuentas sociales",
             "scheduledPosts": "Posts programados ilimitados",
-            "aiCredits": "800 créditos de IA/mes",
+
             "unlimitedWorkspaces": "Workspaces ilimitados",
             "brandDna": "ADN de Marca y voz",
             "aiAssistant": "Asistente de IA",
@@ -1166,7 +1146,7 @@
           "features": {
             "socialAccounts": "75 cuentas sociales",
             "scheduledPosts": "Posts programados ilimitados",
-            "aiCredits": "3,000 créditos de IA/mes",
+
             "unlimitedWorkspaces": "Workspaces ilimitados",
             "brandDna": "ADN de Marca y voz",
             "aiAssistant": "Asistente de IA",
@@ -1214,9 +1194,7 @@
           "mediaLibrary": "Biblioteca multimedia",
           "contentCalendar": "Calendario de contenido",
           "unlimitedWorkspaces": "Workspaces ilimitados",
-          "aiCreditsPerMonth": "Créditos de IA por mes",
-          "aiCreditsMo": "Créditos de IA/mes",
-          "aiCreditTopUps": "Recargas de créditos de IA",
+
           "indexedPages": "Páginas indexadas",
           "workspaces": "Espacios de trabajo",
           "teamMembers": "Miembros del equipo",
@@ -1238,10 +1216,7 @@
           "dash": "—"
         },
         "tooltip": {
-          "aiCredits": "1 crédito de IA ≈ 1 post generado por IA. Los créditos se basan en el uso real de tokens de nuestro modelo de IA (Gemini 2.0 Flash).",
-          "aiCreditsShort": "1 crédito ≈ 1 post de IA",
-          "aiCreditTopUps": "Compra créditos de IA adicionales en cualquier momento: +1,000 créditos por €15 o +5,000 créditos por €59. Nunca te quedes sin contenido generado por IA.",
-          "aiCreditTopUpsShort": "Compra créditos extra: +1K (€15), +5K (€59)",
+
           "aiChatAssistant": "Chat impulsado por IA con búsqueda de marca (usando los datos de tu sitio web) y capacidades de búsqueda web para refinamiento y creación de contenido.",
           "aiImageGeneration": "Genera imágenes usando IA para complementar tus publicaciones en redes sociales.",
           "contentVariety": "Mecanismos avanzados de variedad de contenido que incluyen 8 ángulos de contenido y 8 estilos de gancho para garantizar publicaciones únicas y atractivas."
@@ -1379,7 +1354,7 @@
         "socialPlatformsLabel": "// plataformas sociales"
       },
       "howItWorks": {
-        "label": "// cómo_funciona",
+        "label": "// paso_a_paso",
         "title": "cuatro pasos. listo para publicar.",
         "step1Title": "regístrate",
         "step1Desc": "<signup>crea tu cuenta</signup> con google o github. sin tarjeta de crédito — empieza con una prueba gratuita.",
@@ -1389,6 +1364,11 @@
         "step3Desc": "añade el servidor mcp de antwork a <claude>claude</claude>, <chatgpt>chatgpt</chatgpt>, <cursor>cursor</cursor>, <vscode>vs code</vscode>, <openclaw>openclaw</openclaw> o cualquier cliente compatible con mcp.",
         "step4Title": "empieza a publicar",
         "step4Desc": "crea borradores, programa posts, consulta analíticas — todo desde tu ia, todo con tu voz."
+      },
+      "mcpConnect": {
+        "label": "// cómo funciona",
+        "title": "un comando. acceso total.",
+        "subtitle": "conecta antwork a cualquier cliente mcp y empieza a gestionar redes sociales con agentes de ia."
       },
       "tools": {
         "label": "// herramientas_disponibles",
@@ -1835,15 +1815,11 @@
         "billing": {
           "title": "Facturación",
           "content1": "Ciertas funciones del Servicio requieren pago. Aceptas proporcionar información de compra y cuenta actual, completa y precisa. Aceptas actualizar prontamente la información de tu cuenta y pago según sea necesario.",
-          "content2": "Los planes de suscripción incluyen diferentes límites para cuentas sociales, posts programados, créditos de IA y espacios de trabajo. El uso se rastrea en tiempo real y se muestra en la configuracion de tu cuenta. Si excedes los límites de tu plan, ciertas funciones pueden estar restringidas hasta que actualices tu plan o se renueve tu ciclo de facturación."
-        },
-        "aiCredits": {
-          "title": "Créditos de IA",
-          "content": "Los créditos de IA se consumen cuando usas funciones con IA como generación de contenido y planificación de campañas. Los créditos se calculan basados en el uso real de tokens de nuestros modelos de IA. Los créditos no utilizados no se transfieren al siguiente ciclo de facturación a menos que se especifique lo contrario en tu plan. Los créditos se restablecen al comienzo de cada ciclo de facturación."
+          "content2": "Los planes de suscripción incluyen diferentes límites para cuentas sociales, posts programados y espacios de trabajo. El uso se rastrea en tiempo real y se muestra en la configuracion de tu cuenta. Si excedes los límites de tu plan, ciertas funciones pueden estar restringidas hasta que actualices tu plan o se renueve tu ciclo de facturación."
         },
         "cancellation": {
           "title": "Cancelación y Reembolsos",
-          "content": "Puedes cancelar tu suscripción en cualquier momento a través de la configuración de tu cuenta. Los reembolsos se manejan caso por caso según nuestra política de reembolsos. No se proporcionarán reembolsos por períodos de suscripción parciales o créditos de IA no utilizados."
+          "content": "Puedes cancelar tu suscripción en cualquier momento a través de la configuración de tu cuenta. Los reembolsos se manejan caso por caso según nuestra política de reembolsos. No se proporcionarán reembolsos por períodos de suscripción parciales."
         }
       },
       "termination": {
@@ -2664,61 +2640,15 @@
       "title": "Posts Este Mes",
       "unlimited": "Ilimitados"
     },
-    "aiCredits": {
-      "title": "Créditos de IA",
-      "description": "Créditos de generación de IA disponibles",
-      "credits": "créditos",
-      "available": "Créditos Disponibles",
-      "used": "Usados: {count} créditos este ciclo de facturación",
-      "resetsOn": "Se restablece el {date}",
-      "overage": "Exceso: {count} créditos más allá de tu plan",
-      "estimatedCharge": "Cargo estimado: €{amount} (€0.02 por crédito)",
-      "exceeded": "Has excedido tu asignación mensual. Los créditos adicionales se facturan a €0.02 por crédito.",
-      "exceededWithCharge": "Has excedido tu asignación mensual. Los créditos adicionales se facturan a €0.02 por crédito. Cargo estimado este ciclo: €{amount}.",
-      "allUsed": "Has usado todos tus créditos de IA. Actualiza para más créditos o espera al próximo ciclo de facturación.",
-      "allUsedTrial": "Has usado todos tus créditos de IA de prueba. Activa tu suscripción para continuar usando las funciones de IA.",
-      "runningLow": "Te estás quedando sin créditos de IA. Los créditos adicionales más allá de tu plan se facturarán a €0.02 por crédito.",
-      "activateSubscription": "Activar Suscripción"
-    },
-    "payAsYouGo": {
-      "title": "Pago por uso",
-      "tooltip": "Cuando está activado, puedes continuar usando funciones de IA después de agotar tus créditos mensuales. El uso adicional se facturará a €0.02 por crédito al final de tu ciclo de facturación.",
-      "trialTooltip": "El pago por uso no está disponible durante tu período de prueba. Estará disponible una vez que tu suscripción esté activa.",
-      "enabled": "Pago por uso activado. Los créditos de IA adicionales se facturarán a €0.02 por crédito.",
-      "disabled": "Pago por uso desactivado. Las funciones de IA no estarán disponibles cuando se agoten los créditos."
-    },
     "workspaces": {
       "title": "Espacios de Trabajo",
       "description": "Espacios de trabajo activos que posees",
       "workspaces": "espacios de trabajo",
       "limitReached": "Has alcanzado el límite de espacios de trabajo. Actualiza para crear más espacios de trabajo."
     },
-    "aiCreditHistory": {
-      "title": "Historial de Uso de Créditos de IA",
-      "description": "Operaciones recientes que consumieron créditos de IA",
-      "noRecords": "Aún no se ha registrado ningún uso de créditos de IA",
-      "headers": {
-        "dateTime": "Fecha y Hora",
-        "workspace": "Espacio de Trabajo",
-        "operation": "Operación",
-        "credits": "Créditos",
-        "tokens": "Tokens"
-      },
-      "filters": {
-        "allWorkspaces": "Todos los Espacios",
-        "allOperations": "Todas las Operaciones"
-      },
-      "credit": "crédito",
-      "credits": "créditos",
-      "type": {
-        "header": "Tipo",
-        "included": "Incluido",
-        "payAsYouGo": "Pago por uso"
-      }
-    },
     "trialBanner": {
-      "title": "Período de Prueba - Plan {plan} con 300 Créditos de IA:",
-      "description": "Durante tu período de prueba, tienes acceso a los límites del plan {plan} mostrados a continuación, con 300 créditos de IA. Después de que termine tu prueba y se confirme el pago, obtendrás la asignación completa de créditos de IA de tu plan {plan}.",
+      "title": "Período de Prueba - Plan {plan}:",
+      "description": "Durante tu período de prueba, tienes acceso a los límites del plan {plan} mostrados a continuación. Después de que termine tu prueba y se confirme el pago, obtendrás todas las funciones de tu plan {plan}.",
       "daysLeft": "Aún tienes {days} días restantes en tu período de prueba."
     },
     "pagination": {
@@ -2728,8 +2658,6 @@
       "rowsPerPage": "Filas por página:"
     },
     "tooltips": {
-      "aiCredits": "Los créditos de IA se consumen al generar contenido, refinar texto o crear campañas. Los créditos se restablecen mensualmente en la fecha de tu ciclo de facturación.",
-      "aiCreditsOverage": "Has usado más créditos de los que incluye tu plan. Los créditos adicionales cuestan €0.02 por crédito (€20 por 1,000 créditos).",
       "socialAccountsLimit": "Tu plan permite {limit} cuentas de redes sociales conectadas. Actualiza para conectar más plataformas.",
       "scheduledPostsUnlimited": "Programa tantos posts como necesites sin restricciones en tu plan actual.",
       "scheduledPostsLimit": "Tu plan permite {limit} posts programados. Actualiza para más capacidad."

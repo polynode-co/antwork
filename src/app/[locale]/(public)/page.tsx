@@ -9,6 +9,7 @@ import HowItWorks from '@/components/landing/terminal/how-it-works';
 import McpToolsGrid from '@/components/landing/terminal/mcp-tools-grid';
 import IntegrationsSection from '@/components/landing/terminal/integrations-section';
 import FinalCta from '@/components/landing/terminal/final-cta';
+import McpConnectSection from '@/components/landing/terminal/mcp-connect-section';
 
 // Enable ISR for caching benefits without build-time rendering issues
 export const revalidate = 3600;
@@ -41,6 +42,7 @@ export default async function LandingPage({
   return (
     <div className="bg-[#0A0A0A] min-h-screen">
       <TerminalHero />
+      <McpConnectSection />
       <HowItWorks />
       <IntegrationsSection />
       <McpToolsGrid />

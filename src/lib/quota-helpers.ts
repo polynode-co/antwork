@@ -177,26 +177,5 @@ export async function getMonthlyPostUsage(userId: string): Promise<{ current: nu
   return { current: postsSnapshot.size, limit };
 }
 
-/**
- * Check if user has pay-as-you-go enabled
- */
-async function hasPayAsYouGoEnabled(userId: string): Promise<boolean> {
-  const adminDb = getAdminDb();
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  return userData?.payAsYouGoEnabled === true;
-}
 
-/**
- * Check if user has sufficient AI credits (deprecated — AI engine disabled)
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function checkAICredits(_userId: string, _requiredCredits: number): Promise<void> {
-  // AI engine disabled — no credit checks needed
-}
-
-/**
- * Export helper for checking pay-as-you-go status (used by API routes)
- */
-export { hasPayAsYouGoEnabled };
 

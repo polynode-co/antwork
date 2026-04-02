@@ -358,15 +358,8 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
       const trialEnded = previousTrialing && !isTrialing && subscription.status === 'active';
 
       if (plan && (previousPlan !== plan || previousTrialing !== isTrialing || trialEnded)) {
-        // Reset AI credits when trial ends - trial usage doesn't count against paid subscription
-        if (trialEnded) {
-          console.log(`🔄 [Webhook] Trial ended for user ${userId}, resetting AI credits`);
-          await SubscriptionService.resetAICredits(userId);
-          console.log(`✅ [Webhook] AI credits reset for user ${userId} (trial → active)`);
-        }
+        // Plan or trial status changed — no credit reset needed (credit system removed)
       }
-
-      // Note: Billing cycle credit reset is handled by invoice.payment_succeeded
       // with billing_reason='subscription_cycle' (basil API 2025+)
     } else {
       // FIX: Log warning when userId is missing
@@ -546,13 +539,6 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
       await SubscriptionService.saveSubscription(userId, subscriptionData);
       console.log(`[Webhook] ✅ Successfully saved subscription ${subscription.id} to Firestore`);
 
-      // Reset AI credits when converting from trial to paid subscription
-      // This ensures credits start fresh on the paid plan's allowance
-      if (subscription.status === 'active') {
-        console.log(`[Webhook] 🔄 Resetting AI credits for user ${userId} (new paid subscription)`);
-        await SubscriptionService.resetAICredits(userId);
-        console.log(`[Webhook] ✅ AI credits reset for user ${userId}`);
-      }
     } else {
       console.log('[Webhook] ⚠️ No subscription in checkout session');
     }
@@ -636,13 +622,6 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
         // - 'subscription_update' = payment due to subscription changes
         const billingReason = (invoice as unknown as { billing_reason?: string }).billing_reason;
         console.log(`[Webhook] Invoice billing_reason: ${billingReason}`);
-
-        if (billingReason === 'subscription_cycle' || billingReason === 'subscription_create') {
-          // Reset AI credits on new billing cycle OR new subscription (e.g. trial → paid)
-          console.log(`🔄 [Webhook] ${billingReason === 'subscription_create' ? 'New subscription' : 'New billing cycle'} payment for user ${userId}, resetting AI credits`);
-          await SubscriptionService.resetAICredits(userId);
-          console.log(`✅ [Webhook] AI credits reset for user ${userId}`);
-        }
 
         console.log(`✅ [Webhook] Payment succeeded for user ${userId}, subscription status: ${subscription.status}`);
       } else {

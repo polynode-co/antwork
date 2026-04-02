@@ -15,7 +15,6 @@ import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
-// AgentChat disabled — AI delegated to MCP clients
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -93,16 +92,7 @@ interface ComposeSidebarProps {
   onMarkAsDraft?: () => void
   onDiscard?: () => void
   onClearDecision?: () => void
-  // AI Chat props
-  chatResetKey?: number
-  workspaceId?: string
-  onAcceptAISuggestion?: (text: string) => void
-  onDirectTextApply?: (text: string, platforms?: string[]) => void
-  onMediaUpdate?: (mediaUrls: string[]) => void
-  onAcceptAllSuggestions?: (postId: string) => void
-  onDiscardAllSuggestions?: (postId: string) => void
-  allChunksResolved?: boolean
-  // Platform optimization context for AI chat
+  // Platform optimization context
   isPlatformOptimized?: boolean
   optimizedPlatformTexts?: Record<string, string>
   activePlatformTab?: string | null
@@ -129,7 +119,6 @@ interface ComposeSidebarProps {
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
   // Callback to report which platforms are in reels section (for validation)
   onReelsPlatformsChange?: (platforms: string[]) => void
-  // Validation context for AI chat
   validationErrors?: string[]
   platformCharacterLimit?: number
   isReadOnly?: boolean
@@ -189,16 +178,7 @@ export function ComposeSidebar({
   onMarkAsDraft,
   onDiscard,
   onClearDecision,
-  // AI Chat props
-  chatResetKey: _chatResetKey = 0, // eslint-disable-line @typescript-eslint/no-unused-vars
-  workspaceId, // eslint-disable-line @typescript-eslint/no-unused-vars
-  onAcceptAISuggestion: _onAcceptAISuggestion, // eslint-disable-line @typescript-eslint/no-unused-vars
-  onDirectTextApply: _onDirectTextApply, // eslint-disable-line @typescript-eslint/no-unused-vars
-  onMediaUpdate: _onMediaUpdate, // eslint-disable-line @typescript-eslint/no-unused-vars
-  onAcceptAllSuggestions: _onAcceptAllSuggestions, // eslint-disable-line @typescript-eslint/no-unused-vars
-  onDiscardAllSuggestions: _onDiscardAllSuggestions, // eslint-disable-line @typescript-eslint/no-unused-vars
-  allChunksResolved: _allChunksResolved = false, // eslint-disable-line @typescript-eslint/no-unused-vars
-  // Platform optimization context for AI chat
+  // Platform optimization context
   isPlatformOptimized = false,
   optimizedPlatformTexts = {},
   activePlatformTab,
@@ -217,9 +197,10 @@ export function ComposeSidebar({
   xCommunityConfigs,
   onXCommunityConfigChange,
   onReelsPlatformsChange,
-  // Validation context for AI chat
-  validationErrors = [], // eslint-disable-line @typescript-eslint/no-unused-vars
-  platformCharacterLimit, // eslint-disable-line @typescript-eslint/no-unused-vars
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  validationErrors = [],
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  platformCharacterLimit,
   isReadOnly = false,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
@@ -243,8 +224,6 @@ export function ComposeSidebar({
   // Build preview text from suggestions if available
   const postId = post?.id || draftPost?.id || 'draft-preview'
   const suggestions = textSuggestions.get(postId)
-
-  // ADK session ID disabled — AI delegated to MCP clients
 
   // Convert activePlatformTab (account ID) to platform name for optimizedPlatformTexts lookup
   const activePlatformKey = React.useMemo(() => {
@@ -584,8 +563,6 @@ export function ComposeSidebar({
           )}
         </TabsContent>
         
-        {/* AI tab disabled — users connect via MCP clients */}
-
         <TabsContent value="schedule" className="flex-1 overflow-y-auto overflow-x-hidden m-0 mt-0 pl-4 pr-6 py-6 compose-sidebar-scrollbar">
           <div className="flex flex-col gap-6 w-full min-w-0">
             <ComposeActions

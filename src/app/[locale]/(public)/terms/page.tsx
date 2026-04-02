@@ -124,8 +124,6 @@ export default async function TermsPage({
           <Sub>{tSections('payments.billing.title')}</Sub>
           <P>{tSections('payments.billing.content1')}</P>
           <P>{tSections('payments.billing.content2')}</P>
-          <Sub>{tSections('payments.aiCredits.title')}</Sub>
-          <P>{tSections('payments.aiCredits.content')}</P>
           <Sub>{tSections('payments.cancellation.title')}</Sub>
           <P>{tSections('payments.cancellation.content')}</P>
         </>

@@ -18,6 +18,7 @@ export default function OAuthConsentPage() {
   const searchParams = useSearchParams()
   const { user, loading: authLoading } = useAuth()
   const [submitting, setSubmitting] = useState(false)
+  const [authorized, setAuthorized] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const code = searchParams.get('code') || ''
   const clientId = searchParams.get('client_id') || ''
@@ -94,11 +95,40 @@ export default function OAuthConsentPage() {
       const data = await response.json()
       if (data.redirect_uri) {
         window.location.href = data.redirect_uri
+        // For non-http redirects (custom protocols, localhost callbacks),
+        // the browser stays on this page after opening the external app.
+        // Show a success state so the user knows it worked.
+        setTimeout(() => {
+          setAuthorized(true)
+          setSubmitting(false)
+        }, 1500)
+      } else {
+        throw new Error('No redirect URI received')
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
       setSubmitting(false)
     }
+  }
+
+  if (authorized) {
+    return (
+      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center p-4">
+        <div className="w-full max-w-md">
+          <div className="bg-[#141414] border border-[#222222] rounded-2xl overflow-hidden p-8 text-center space-y-4">
+            <div className="flex justify-center mb-2">
+              <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center">
+                <Check className="w-6 h-6 text-green-500" />
+              </div>
+            </div>
+            <h1 className="text-xl font-bold text-white">Connected!</h1>
+            <p className="text-sm text-[#777777]">
+              {clientName} has been authorized. You can close this tab and return to the app.
+            </p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (

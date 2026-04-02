@@ -107,9 +107,10 @@ mcp = FastMCP(
         "- Use create_campaign to generate a multi-post content plan around a theme.\n"
         "- Both tools auto-create drafts by default — follow up with schedule_post or publish_post.\n\n"
         "Image generation:\n"
-        "- Use generate_image to create images with AI. Images are auto-saved to the media library.\n"
+        "- Use generate_image to create images with AI. Images are auto-saved to the media library — do NOT call upload_media after generate_image.\n"
         "- To iterate on an image, pass the URL from a previous generate_image result as reference_image_url.\n"
-        "- Use attach_media to add a generated image to a post."
+        "- Use attach_media to add a generated image to a post.\n"
+        "- For upload_media, always prefer image_url over image_base64 to avoid timeouts with large payloads."
     ),
     stateless_http=True,
     json_response=True,
@@ -657,14 +658,17 @@ async def upload_media(
 ) -> dict:
     """Upload an image to the workspace media library.
 
-    Provide either an image URL or base64-encoded image data. The image
-    is uploaded to Firebase Storage and added to the media library. Use
-    the returned URL with attach_media to add it to a post.
+    IMPORTANT: Prefer image_url over image_base64 whenever possible.
+    Base64 uploads with large payloads may time out. If you have a URL
+    (e.g., from generate_image), use image_url instead.
+
+    Note: generate_image already saves to the media library automatically —
+    do NOT call upload_media after generate_image.
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        image_url: Public URL of the image to upload. Antwork will download and store it.
-        image_base64: Base64-encoded image data (alternative to image_url).
+        image_url: Public URL of the image to upload. Antwork will download and store it. PREFERRED method.
+        image_base64: Base64-encoded image data. Only use for small images when no URL is available.
         mime_type: MIME type for base64 uploads (default "image/png").
     """
     wid = await _resolve_wid(workspace_id)
@@ -1129,8 +1133,9 @@ async def generate_image(
 ) -> list:
     """Generate an image using AI and save it to the workspace media library.
 
-    Returns the generated image inline so you can preview it, along with
-    the media library URL. Use attach_media to add the image to a post.
+    The image is AUTOMATICALLY uploaded to the media library. Do NOT call
+    upload_media after this — the returned URL is already stored. Use
+    attach_media with the returned URL to add the image to a post.
 
     For iteration: pass reference_image_url (a URL from a previous
     generate_image call or from the media library) to modify an existing image.

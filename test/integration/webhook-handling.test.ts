@@ -48,7 +48,6 @@ jest.mock('@/services/subscription-service', () => ({
     saveSubscription: jest.fn(),
     updateSubscriptionStatus: jest.fn(),
     clearSubscriptionData: jest.fn(),
-    resetAICredits: jest.fn(),
   },
 }));
 
@@ -364,7 +363,7 @@ describe('POST /api/stripe/webhook', () => {
 
       await POST(request);
 
-      expect(SubscriptionService.resetAICredits).toHaveBeenCalledWith('test_user_123');
+
     });
   });
 
@@ -532,7 +531,7 @@ describe('POST /api/stripe/webhook', () => {
 
       await POST(request);
 
-      expect(SubscriptionService.resetAICredits).toHaveBeenCalledWith('test_user_123');
+
     });
   });
 });

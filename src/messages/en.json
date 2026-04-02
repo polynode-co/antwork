@@ -47,26 +47,6 @@
       "discardAllButton": "Discard All",
       "post": "post",
       "posts": "posts"
-    },
-    "aiCredits": {
-      "insufficientCredits": "AI Credits Exhausted",
-      "creditsExhausted": "You've run out of AI credits. Enable Pay as you go to continue using AI features, or wait for your next billing cycle.",
-      "trialCreditsExhausted": "You've used all your trial AI credits. Activate your subscription now to get more credits and unlock all features.",
-      "enablePayAsYouGo": "Enable Pay as you go",
-      "activateSubscription": "Activate Subscription",
-      "viewUsage": "View Usage",
-      "payAsYouGoEnabled": "Pay as you go enabled!",
-      "payAsYouGoEnabledDescription": "You can now continue using AI features. Additional credits will be billed at €0.02 per credit.",
-      "lowCreditsTitle": "Running Low on AI Credits",
-      "lowCreditsDescription": "You have {remaining} credits remaining ({percentage}%). Consider enabling Pay as you go to avoid interruption.",
-      "trialNotAllowed": "Pay as you go is not available during trial. Please wait for your subscription to activate.",
-      "enablePayAsYouGoError": "Failed to enable pay as you go",
-      "activatingSubscription": "Activating subscription...",
-      "subscriptionActivated": "Subscription Activated!",
-      "subscriptionActivatedDescription": "Your trial has ended and your subscription is now active. Enjoy all the features!",
-      "activateSubscriptionError": "Failed to activate subscription. Please try again.",
-      "notOnTrial": "You're not currently on a trial.",
-      "noSubscription": "No subscription found. Please subscribe first."
     }
   },
   "commandPalette": {
@@ -1113,7 +1093,7 @@
         "featureTooltips": {
           "socialAccounts": "Connect Instagram, X, LinkedIn, Facebook & more",
           "scheduledPosts": "Posts queued for automatic publishing at your chosen time",
-          "aiCredits": "Each credit ≈ 1 AI-generated post. Pay as you go beyond your plan's allowance",
+
           "unlimitedWorkspaces": "Create as many workspaces as you need, each with its own brand and settings",
           "brandDna": "AI learns your unique brand voice, tone & style to generate on-brand content",
           "aiAssistant": "Chat with AI to create, refine and optimize posts using your brand data and web search",
@@ -1133,7 +1113,7 @@
           "features": {
             "socialAccounts": "5 social accounts",
             "scheduledPosts": "100 scheduled posts",
-            "aiCredits": "200 AI credits/month",
+
             "unlimitedWorkspaces": "Unlimited workspaces",
             "brandDna": "Brand DNA & voice",
             "aiAssistant": "AI assistant",
@@ -1149,7 +1129,7 @@
           "features": {
             "socialAccounts": "20 social accounts",
             "scheduledPosts": "Unlimited scheduled posts",
-            "aiCredits": "800 AI credits/month",
+
             "unlimitedWorkspaces": "Unlimited workspaces",
             "brandDna": "Brand DNA & voice",
             "aiAssistant": "AI assistant",
@@ -1166,7 +1146,7 @@
           "features": {
             "socialAccounts": "75 social accounts",
             "scheduledPosts": "Unlimited scheduled posts",
-            "aiCredits": "3,000 AI credits/month",
+
             "unlimitedWorkspaces": "Unlimited workspaces",
             "brandDna": "Brand DNA & voice",
             "aiAssistant": "AI assistant",
@@ -1214,9 +1194,7 @@
           "mediaLibrary": "Media library",
           "contentCalendar": "Content calendar",
           "unlimitedWorkspaces": "Unlimited workspaces",
-          "aiCreditsPerMonth": "AI credits per month",
-          "aiCreditsMo": "AI credits/mo",
-          "aiCreditTopUps": "AI credit top-ups",
+
           "indexedPages": "Indexed pages",
           "workspaces": "Workspaces",
           "teamMembers": "Team members",
@@ -1238,10 +1216,7 @@
           "dash": "—"
         },
         "tooltip": {
-          "aiCredits": "1 AI credit ≈ 1 AI-generated post. Credits are based on actual token usage from our AI model (Gemini 2.0 Flash).",
-          "aiCreditsShort": "1 credit ≈ 1 AI post",
-          "aiCreditTopUps": "Purchase additional AI credits anytime: +1,000 credits for €15 or +5,000 credits for €59. Never run out of AI-powered content.",
-          "aiCreditTopUpsShort": "Buy extra credits: +1K (€15), +5K (€59)",
+
           "aiChatAssistant": "AI-powered chat with brand search (using your website data) and web search capabilities for content refinement and creation.",
           "aiImageGeneration": "Generate images using AI to complement your social media posts.",
           "contentVariety": "Advanced content variety mechanisms including 8 content angles and 8 hook styles to ensure unique and engaging posts."
@@ -1379,7 +1354,7 @@
         "socialPlatformsLabel": "// social platforms"
       },
       "howItWorks": {
-        "label": "// how_it_works",
+        "label": "// step_by_step",
         "title": "four steps. ready to post.",
         "step1Title": "sign up",
         "step1Desc": "<signup>create your account</signup> with google or github. no credit card required — start with a free trial.",
@@ -1389,6 +1364,11 @@
         "step3Desc": "add the antwork mcp server to <claude>claude</claude>, <chatgpt>chatgpt</chatgpt>, <cursor>cursor</cursor>, <vscode>vs code</vscode>, <openclaw>openclaw</openclaw>, or any mcp-compatible client.",
         "step4Title": "start posting",
         "step4Desc": "create drafts, schedule posts, pull analytics — all from your ai, all in your voice."
+      },
+      "mcpConnect": {
+        "label": "// how it works",
+        "title": "one command. full access.",
+        "subtitle": "connect antwork to any mcp client and start managing social media with ai agents."
       },
       "tools": {
         "label": "// available_tools",
@@ -1835,15 +1815,11 @@
         "billing": {
           "title": "Billing",
           "content1": "Certain features of the Service require payment. You agree to provide current, complete, and accurate purchase and account information. You agree to promptly update your account and payment information as needed.",
-          "content2": "Subscription plans include different limits for social accounts, scheduled posts, AI credits, and workspaces. Usage is tracked in real-time and displayed in your account dashboard. If you exceed your plan limits, certain features may be restricted until you upgrade your plan or your billing cycle renews."
-        },
-        "aiCredits": {
-          "title": "AI Credits",
-          "content": "AI credits are consumed when you use AI-powered features such as content generation and campaign planning. Credits are calculated based on actual token usage from our AI models. Unused credits do not roll over to the next billing cycle unless otherwise specified in your plan. Credits reset at the beginning of each billing cycle."
+          "content2": "Subscription plans include different limits for social accounts, scheduled posts, and workspaces. Usage is tracked in real-time and displayed in your account dashboard. If you exceed your plan limits, certain features may be restricted until you upgrade your plan or your billing cycle renews."
         },
         "cancellation": {
           "title": "Cancellation and Refunds",
-          "content": "You may cancel your subscription at any time through your account settings. Refunds are handled on a case-by-case basis according to our refund policy. No refunds will be provided for partial subscription periods or unused AI credits."
+          "content": "You may cancel your subscription at any time through your account settings. Refunds are handled on a case-by-case basis according to our refund policy. No refunds will be provided for partial subscription periods."
         }
       },
       "termination": {
@@ -2664,61 +2640,15 @@
       "title": "Posts This Month",
       "unlimited": "Unlimited"
     },
-    "aiCredits": {
-      "title": "AI Credits",
-      "description": "Available AI generation credits",
-      "credits": "credits",
-      "available": "Available Credits",
-      "used": "Used: {count} credits this billing cycle",
-      "resetsOn": "Resets on {date}",
-      "overage": "Overage: {count} credits beyond your plan",
-      "estimatedCharge": "Estimated charge: €{amount} (€0.02 per credit)",
-      "exceeded": "You've exceeded your monthly allocation. Additional credits are being billed at €0.02 per credit.",
-      "exceededWithCharge": "You've exceeded your monthly allocation. Additional credits are being billed at €0.02 per credit. Estimated charge this cycle: €{amount}.",
-      "allUsed": "You've used all your AI credits. Upgrade for more credits or wait for next billing cycle.",
-      "allUsedTrial": "You've used all your trial AI credits. Activate your subscription to continue using AI features.",
-      "runningLow": "You're running low on AI credits. Additional credits beyond your plan will be billed at €0.02 per credit.",
-      "activateSubscription": "Activate Subscription"
-    },
-    "payAsYouGo": {
-      "title": "Pay as you go",
-      "tooltip": "When enabled, you can continue using AI features after your monthly credits are exhausted. Additional usage will be billed at €0.02 per credit at the end of your billing cycle.",
-      "trialTooltip": "Pay as you go is not available during your trial period. It will be available once your subscription is active.",
-      "enabled": "Pay as you go enabled. Additional AI credits will be billed at €0.02 per credit.",
-      "disabled": "Pay as you go disabled. AI features will be unavailable when credits are exhausted."
-    },
     "workspaces": {
       "title": "Workspaces",
       "description": "Active workspaces you own",
       "workspaces": "workspaces",
       "limitReached": "You've reached your workspace limit. Upgrade to create more workspaces."
     },
-    "aiCreditHistory": {
-      "title": "AI Credit Usage History",
-      "description": "Recent operations that consumed AI credits",
-      "noRecords": "No AI credit usage recorded yet",
-      "headers": {
-        "dateTime": "Date & Time",
-        "workspace": "Workspace",
-        "operation": "Operation",
-        "credits": "Credits",
-        "tokens": "Tokens"
-      },
-      "filters": {
-        "allWorkspaces": "All Workspaces",
-        "allOperations": "All Operations"
-      },
-      "credit": "credit",
-      "credits": "credits",
-      "type": {
-        "header": "Type",
-        "included": "Included",
-        "payAsYouGo": "Pay as you go"
-      }
-    },
     "trialBanner": {
-      "title": "Trial Period - {plan} Plan with 300 AI Credits:",
-      "description": "During your trial, you have access to your {plan} plan limits shown below, with 300 AI credits. After your trial ends and payment is confirmed, you'll get the full AI credit allocation for your {plan} plan.",
+      "title": "Trial Period - {plan} Plan:",
+      "description": "During your trial, you have access to your {plan} plan limits shown below. After your trial ends and payment is confirmed, you'll get the full feature set for your {plan} plan.",
       "daysLeft": "You still have {days} days left in your trial."
     },
     "pagination": {
@@ -2728,8 +2658,6 @@
       "rowsPerPage": "Rows per page:"
     },
     "tooltips": {
-      "aiCredits": "AI credits are consumed when generating content, refining text, or creating campaigns. Credits reset monthly on your billing cycle date.",
-      "aiCreditsOverage": "You've used more credits than your plan includes. Additional credits cost €0.02 per credit (€20 per 1,000 credits).",
       "socialAccountsLimit": "Your plan allows {limit} connected social media accounts. Upgrade to connect more platforms.",
       "scheduledPostsUnlimited": "Schedule as many posts as you need without restrictions on your current plan.",
       "scheduledPostsLimit": "Your plan allows {limit} scheduled posts. Upgrade for more capacity."

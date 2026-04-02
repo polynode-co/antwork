@@ -18,7 +18,6 @@ export async function createTestUser(
     subscriptionId: string;
     subscriptionStatus: UserSubscription['subscriptionStatus'];
     plan: UserSubscription['plan'];
-    aiCreditsUsed: number;
   }>
 ): Promise<void> {
   const userRef = adminDb.collection('users').doc(userId);
@@ -30,7 +29,6 @@ export async function createTestUser(
       subscriptionId: data?.subscriptionId || '',
       subscriptionStatus: data?.subscriptionStatus || 'active',
       plan: data?.plan || 'solo',
-      aiCreditsUsed: data?.aiCreditsUsed || 0,
       createdAt: admin.firestore.Timestamp.now(),
       updatedAt: admin.firestore.Timestamp.now(),
     },

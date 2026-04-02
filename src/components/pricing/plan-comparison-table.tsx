@@ -83,11 +83,6 @@ export function PlanComparisonTable() {
       title: t('sections.ai'),
       rows: [
         {
-          label: t('features.aiCreditsPerMonth'),
-          tooltip: t('tooltip.aiCredits'),
-          values: ['200', '800', '3,000'],
-        },
-        {
           label: t('features.aiChatAssistant'),
           values: ['check', 'check', 'check'],
         },
