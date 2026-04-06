@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Sun, Moon, ExternalLink } from 'lucide-react'
 import { SocialAccount, ScheduledPost } from '@/types/database'
-import { getPlatformLogo } from '@/lib/platform-utils'
+import { getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
 import { usePreviewTheme } from './use-preview-theme'
 import { getPublishedUrl } from '@/components/posts/shared/table-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -165,7 +165,7 @@ export function MobilePhoneFrame({
                             alt={acc.platform}
                             width={20}
                             height={20}
-                            className="object-contain"
+                            className={`object-contain ${platformLogoNeedsInvert(acc.platform) ? 'dark:invert' : ''}`}
                           />
                         ) : (
                           <span className="text-xs font-semibold">{acc.platform.charAt(0).toUpperCase()}</span>

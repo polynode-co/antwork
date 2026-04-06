@@ -59,11 +59,9 @@ export async function POST(request: NextRequest) {
 
     // The webhook will handle updating Firestore, but we can also update immediately
     // for a faster UI response
-    // Reset AI credits to 0 since trial credits don't carry over to paid subscription
     await adminDb.collection('users').doc(userId).update({
       subscriptionStatus: updatedSubscription.status,
       trialEnd: null, // Clear trial end date
-      aiCreditsUsed: 0, // Reset AI credits - trial usage doesn't count against paid subscription
       updatedAt: new Date(),
     });
 

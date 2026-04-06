@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { PLAN_LIMITS } from '@/lib/plan-limits';
-import { TRIAL_AI_CREDITS } from '@/lib/subscription-limits';
 import { SubscriptionService } from '@/services/subscription-service';
 
 // Force dynamic rendering
@@ -29,10 +28,8 @@ export async function GET(request: NextRequest) {
     }
 
     const userData = userDoc.data();
-    const userPlan = (userData?.plan as 'starter' | 'pro' | 'business') || 'starter'; // User's chosen plan
+    const userPlan = (userData?.plan as 'solo' | 'grow' | 'scale') || 'solo'; // User's chosen plan
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
-    const aiCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
-
     // Get billing cycle reset date and trial end date from subscription
     let billingCycleResetDate: Date | null = null;
     let trialEnd: Date | null = null;
@@ -55,19 +52,6 @@ export async function GET(request: NextRequest) {
     // Get plan limits based on effective plan
     const limits = PLAN_LIMITS[effectivePlan];
     
-    // Trial users get fixed trial credits, non-trial users get their plan's credits
-    const isTrialing = subscriptionStatus === 'trialing';
-    const monthlyAllocation = isTrialing ? TRIAL_AI_CREDITS : limits.aiCredits;
-    
-    // Calculate overage credits (credits beyond monthly allocation)
-    // Only count overage if user has an active subscription
-    const overageCredits = subscriptionStatus === 'active' 
-      ? Math.max(0, aiCreditsUsed - monthlyAllocation)
-      : 0;
-    
-    // Calculate estimated charge for overage ($0.02 per credit)
-    const estimatedOverageCharge = overageCredits * 0.02;
-
     // Count social accounts owned by the user
     const socialAccountsSnapshot = await adminDb
       .collection('social_accounts')
@@ -76,18 +60,37 @@ export async function GET(request: NextRequest) {
       .get();
     const socialAccountsCount = socialAccountsSnapshot.size;
 
-    // Count scheduled posts (scheduled or draft status) owned by the user
-    const scheduledPostsSnapshot = await adminDb
+    // Count posts published in current billing cycle
+    let cycleStart: Date;
+    if (userData?.currentPeriodStart) {
+      const ts = userData.currentPeriodStart;
+      cycleStart = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+    } else {
+      const now = new Date();
+      cycleStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    }
+
+    const monthlyPostsSnapshot = await adminDb
       .collection('posts')
       .where('ownerId', '==', userId)
-      .where('status', 'in', ['scheduled', 'draft'])
+      .where('status', '==', 'published')
+      .where('createdAt', '>=', cycleStart)
       .get();
-    const scheduledPostsCount = scheduledPostsSnapshot.size;
+    const monthlyPostsCount = monthlyPostsSnapshot.size;
+
+    // Count AI-generated images in current billing cycle
+    const imageGenSnapshot = await adminDb
+      .collection('media')
+      .where('ownerId', '==', userId)
+      .where('source', '==', 'ai')
+      .where('uploadedAt', '>=', cycleStart)
+      .get();
+    const imageGenCount = imageGenSnapshot.size;
 
     // Build response
     const usageData = {
-      plan: userPlan, // User's chosen plan
-      effectivePlan, // Effective plan used for limits (same as plan now, trial users get their plan's limits except AI credits)
+      plan: userPlan,
+      effectivePlan,
       subscriptionStatus,
       billingCycleResetDate: billingCycleResetDate ? billingCycleResetDate.toISOString() : null,
       trialEnd: trialEnd ? trialEnd.toISOString() : null,
@@ -96,15 +99,13 @@ export async function GET(request: NextRequest) {
           current: socialAccountsCount,
           limit: limits.socialAccounts,
         },
-        scheduledPosts: {
-          current: scheduledPostsCount,
+        monthlyPosts: {
+          current: monthlyPostsCount,
           limit: limits.scheduledPosts,
         },
-        aiCredits: {
-          current: aiCreditsUsed, // Amount of credits used
-          limit: monthlyAllocation, // Total credits available (300 for trial, plan's credits for non-trial)
-          overage: overageCredits, // Credits beyond monthly allocation
-          estimatedCharge: estimatedOverageCharge, // Estimated charge for overage (in USD)
+        imageGenerations: {
+          current: imageGenCount,
+          limit: limits.imageGenerations,
         },
       },
     };

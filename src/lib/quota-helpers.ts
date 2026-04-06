@@ -7,7 +7,6 @@
 
 import { getAdminDb } from './firebase-admin';
 import { type PlanType, PLAN_LIMITS } from './plan-limits';
-import { TRIAL_AI_CREDITS } from './subscription-limits';
 
 /**
  * Get effective plan for a user
@@ -18,19 +17,7 @@ async function getEffectivePlan(userId: string): Promise<PlanType> {
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
   
-  // Return the user's actual plan (trial users also get their chosen plan's limits, except AI credits)
-  return (userData?.plan as PlanType) || 'starter';
-}
-
-/**
- * Check if user is currently in trial period
- */
-async function isUserTrialing(userId: string): Promise<boolean> {
-  const adminDb = getAdminDb();
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
-  return subscriptionStatus === 'trialing';
+  return (userData?.plan as PlanType) || 'free';
 }
 
 /**
@@ -98,94 +85,154 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
 }
 
 /**
- * Check if user can create a new scheduled post
+ * Resolve the billing cycle start date from user data.
+ * Priority: currentPeriodStart (Stripe) > trialStartDate > createdAt > calendar month start
+ */
+function resolveBillingCycleStart(userData: FirebaseFirestore.DocumentData | undefined): Date {
+  // 1. Stripe billing cycle start (most accurate)
+  if (userData?.currentPeriodStart) {
+    const ts = userData.currentPeriodStart;
+    return typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+  }
+
+  // 2. Trial start date (set when free trial is activated)
+  if (userData?.trialStartDate) {
+    const ts = userData.trialStartDate;
+    return typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+  }
+
+  // 3. Account creation date
+  if (userData?.createdAt) {
+    const ts = userData.createdAt;
+    return typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+  }
+
+  // 4. Last resort: start of current calendar month
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
+/**
+ * Check if user can publish a new post (monthly post limit).
+ * Counts posts published in the current billing cycle.
  * @throws Error if limit is reached
  */
-export async function checkScheduledPostLimit(userId: string): Promise<void> {
+export async function checkMonthlyPostLimit(userId: string): Promise<void> {
   const adminDb = getAdminDb();
-  
-  // Get effective plan (starter for trial users, actual plan otherwise)
+
+  // Get effective plan
   const plan = await getEffectivePlan(userId);
 
   const limit = PLAN_LIMITS[plan].scheduledPosts;
 
-  // Unlimited for business and agency plans (only applies to non-trial users)
+  // Unlimited for pro and business plans
   if (limit === null) {
     return;
   }
 
-  // Get current count of scheduled/draft posts
+  // Get billing cycle start from user's subscription
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  const cycleStart = resolveBillingCycleStart(userData);
+
+  // Count posts published since cycle start
   const postsSnapshot = await adminDb
     .collection('posts')
     .where('ownerId', '==', userId)
-    .where('status', 'in', ['scheduled', 'draft'])
+    .where('status', '==', 'published')
+    .where('createdAt', '>=', cycleStart)
     .get();
 
   const currentCount = postsSnapshot.size;
 
   if (currentCount >= limit) {
     throw new Error(
-      `Scheduled post limit reached. Your ${plan} plan allows ${limit} scheduled post${limit === 1 ? '' : 's'}. Please upgrade for more capacity.`
+      `Monthly post limit reached (${currentCount}/${limit}). Upgrade your plan for more posts.`
     );
   }
 }
 
 /**
- * Check if user has pay-as-you-go enabled
+ * Get current monthly post usage for a user.
+ * Returns { current, limit } where limit is null for unlimited.
  */
-async function hasPayAsYouGoEnabled(userId: string): Promise<boolean> {
-  const adminDb = getAdminDb();
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  return userData?.payAsYouGoEnabled === true;
-}
-
-/**
- * Check if user has sufficient AI credits
- * Trial users get TRIAL_AI_CREDITS regardless of their chosen plan
- * If pay-as-you-go is enabled, allows overage (will be billed at $0.02/credit)
- * @throws Error if insufficient credits and pay-as-you-go is disabled
- */
-export async function checkAICredits(userId: string, requiredCredits: number): Promise<void> {
+export async function getMonthlyPostUsage(userId: string): Promise<{ current: number; limit: number | null }> {
   const adminDb = getAdminDb();
 
-  // Get user's plan and trial status
   const plan = await getEffectivePlan(userId);
-  const isTrialing = await isUserTrialing(userId);
+  const limit = PLAN_LIMITS[plan].scheduledPosts;
 
-  // Get user's credits used and pay-as-you-go status
+  // Get billing cycle start
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
-  const payAsYouGoEnabled = userData?.payAsYouGoEnabled === true;
+  const cycleStart = resolveBillingCycleStart(userData);
 
-  // Trial users get fixed trial credits, non-trial users get their plan's credits
-  const totalCredits = isTrialing ? TRIAL_AI_CREDITS : PLAN_LIMITS[plan].aiCredits;
-  const creditsRemaining = totalCredits - creditsUsed;
+  const postsSnapshot = await adminDb
+    .collection('posts')
+    .where('ownerId', '==', userId)
+    .where('status', '==', 'published')
+    .where('createdAt', '>=', cycleStart)
+    .get();
 
-  if (creditsRemaining < requiredCredits) {
-    // If pay-as-you-go is enabled, allow usage (will be billed as overage)
-    if (payAsYouGoEnabled && !isTrialing) {
-      // Allow - overage will be recorded by recordAICreditUsage
-      return;
-    }
+  return { current: postsSnapshot.size, limit };
+}
 
-    // Trial users cannot enable pay-as-you-go
-    if (isTrialing) {
-      throw new Error(
-        `Insufficient AI credits. You've used all your trial credits. Please wait for your subscription to activate or upgrade your plan.`
-      );
-    }
+/**
+ * Check if user can generate a new image (monthly image generation limit).
+ * Counts AI-generated images in the current billing cycle.
+ * @throws Error if limit is reached
+ */
+export async function checkImageGenerationLimit(userId: string): Promise<void> {
+  const adminDb = getAdminDb();
 
-    // Pay-as-you-go not enabled - prompt user to enable it
+  const plan = await getEffectivePlan(userId);
+  const limit = PLAN_LIMITS[plan].imageGenerations;
+
+  if (limit === null) {
+    return;
+  }
+
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  const cycleStart = resolveBillingCycleStart(userData);
+
+  // Count AI-generated images (source: "ai") since cycle start
+  const mediaSnapshot = await adminDb
+    .collection('media')
+    .where('ownerId', '==', userId)
+    .where('source', '==', 'ai')
+    .where('uploadedAt', '>=', cycleStart)
+    .get();
+
+  const currentCount = mediaSnapshot.size;
+
+  if (currentCount >= limit) {
     throw new Error(
-      `Insufficient AI credits. Enable Pay as you go to continue using AI features at $0.02 per credit.`
+      `Monthly image generation limit reached (${currentCount}/${limit}). Upgrade your plan for more AI-generated images.`
     );
   }
 }
 
 /**
- * Export helper for checking pay-as-you-go status (used by API routes)
+ * Get current image generation usage for a user.
+ * Returns { current, limit } where limit is null for unlimited.
  */
-export { hasPayAsYouGoEnabled };
+export async function getImageGenerationUsage(userId: string): Promise<{ current: number; limit: number | null }> {
+  const adminDb = getAdminDb();
 
+  const plan = await getEffectivePlan(userId);
+  const limit = PLAN_LIMITS[plan].imageGenerations;
+
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  const cycleStart = resolveBillingCycleStart(userData);
+
+  const mediaSnapshot = await adminDb
+    .collection('media')
+    .where('ownerId', '==', userId)
+    .where('source', '==', 'ai')
+    .where('uploadedAt', '>=', cycleStart)
+    .get();
+
+  return { current: mediaSnapshot.size, limit };
+}

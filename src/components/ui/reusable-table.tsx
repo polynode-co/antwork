@@ -42,6 +42,7 @@ export interface ReusableTableProps<T extends TableRowData> {
   headers?: TableHeaderColumn[]
   customHeaders?: React.ReactNode
   footer?: React.ReactNode
+  cardClassName?: string
 }
 
 export function ReusableTable<T extends TableRowData>({
@@ -61,12 +62,13 @@ export function ReusableTable<T extends TableRowData>({
   headers,
   customHeaders,
   footer,
+  cardClassName,
 }: ReusableTableProps<T>) {
   const allSelected = data.length > 0 && selectedItems.size === data.length
 
   if (isLoading) {
     return (
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm">
+      <Card className={cardClassName || "border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm"}>
         {(title || showCheckboxes) && (
           <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
             <div className="flex items-center justify-between">
@@ -106,7 +108,7 @@ export function ReusableTable<T extends TableRowData>({
 
   if (data.length === 0 && emptyState) {
     return (
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm">
+      <Card className={cardClassName || "border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm"}>
         {(title || showCheckboxes) && (
           <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
             <div className="flex items-center justify-between">
@@ -141,7 +143,7 @@ export function ReusableTable<T extends TableRowData>({
   }
 
   return (
-    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm">
+    <Card className={cardClassName || "border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm"}>
       {(title || showCheckboxes) && (
         <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
           <div className="flex items-center justify-between">
@@ -187,7 +189,7 @@ export function ReusableTable<T extends TableRowData>({
             </div>
           </div>
         ) : null}
-        <div className="divide-y divide-gray-100 dark:divide-palette-cream/10">
+        <div className={cardClassName ? "" : "divide-y divide-gray-100 dark:divide-palette-cream/10"}>
           {data.map((row, index) => {
             const isSelected = selectedItems.has(row.id)
             const className = rowClassName

@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { PlatformOptimizationTabs } from './platform-optimization-tabs'
 import { SocialAccount } from '@/types/database'
@@ -74,8 +73,6 @@ export function PostContentEditor({
   pinterestBoardIds,
   topicTitle,
 }: PostContentEditorProps) {
-  const t = useTranslations('compose.editor.postContent')
-
   // Handler for platform text changes - used by PlatformOptimizationTabs
   const handlePlatformTextsChange = React.useCallback((texts: Record<string, string>) => {
     if (onPlatformTextsChange) {
@@ -85,26 +82,21 @@ export function PostContentEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Header */}
-      <div className="flex items-center justify-between px-1 flex-shrink-0">
-        <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream">
-          {t('title')}
-        </span>
-        <div className="flex items-center gap-2">
-          {topicTitle && (
-            <TooltipProvider delayDuration={200}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 truncate max-w-[180px]">
-                    {topicTitle}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{topicTitle}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          )}
+      {/* Topic badge - only shown when a topic is referenced */}
+      {topicTitle && (
+        <div className="flex items-center px-1 flex-shrink-0">
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 truncate max-w-[240px]">
+                  {topicTitle}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{topicTitle}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
-      </div>
+      )}
 
       {/* Platform Optimization Tabs with integrated Validation Bar */}
       <PlatformOptimizationTabs

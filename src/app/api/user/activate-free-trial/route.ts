@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create a real Stripe subscription with trial — no payment method needed
-    const starterPriceId = getMonthlyPriceId('starter');
+    const starterPriceId = getMonthlyPriceId('solo');
     const trialEnd = Math.floor(Date.now() / 1000) + TRIAL_PERIOD_DAYS * 24 * 60 * 60;
 
     const subscription = await stripe.subscriptions.create({
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
       subscriptionId: subscription.id,
       subscriptionStatus: subscription.status, // 'trialing'
       stripeCustomerId,
-      plan: 'starter',
+      plan: 'solo',
       currentPeriodStart: now,
       currentPeriodEnd: trialEndDate,
       trialEnd: trialEndDate,

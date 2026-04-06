@@ -129,21 +129,22 @@ export function SchedulePostModal({
                 <Button
                   variant="outline"
                   className={cn(
-                    "w-full justify-start text-left font-normal bg-white dark:bg-palette-dark border-gray-200 dark:border-palette-cream/10 text-palette-dark dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-palette-dark-lighter",
-                    !selectedDate && "text-palette-dark/50 dark:text-palette-cream/50"
+                    "w-full justify-start text-left font-medium font-[family-name:var(--font-jetbrains-mono)] bg-[#0F0F0F] border-[#222] text-[#9CA3AF] hover:bg-[#1a1a1a] hover:text-[#FAFAFA] hover:border-[#333] rounded-none",
+                    !selectedDate && "text-[#4B5563]"
                   )}
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <CalendarIcon className="mr-2 h-4 w-4 text-[#6B7280]" />
                   {selectedDate ? format(selectedDate, 'PPP') : <span>{t('pickDate')}</span>}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10" align="start">
+              <PopoverContent className="w-auto p-0 bg-[#0F0F0F] border border-[#222]" align="start">
                 <Calendar
                   mode="single"
                   selected={selectedDate}
                   onSelect={setSelectedDate}
                   initialFocus
                   disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                  className="border-0 bg-[#0F0F0F]"
                 />
               </PopoverContent>
             </Popover>
@@ -158,17 +159,17 @@ export function SchedulePostModal({
               type="time"
               value={selectedTime}
               onChange={(e) => setSelectedTime(e.target.value)}
-              className="w-full px-3 py-2 rounded-md border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark text-palette-dark dark:text-palette-cream focus:outline-none focus:ring-2 focus:ring-palette-orange focus:border-transparent"
+              className="w-full px-3 py-2 border border-[#222] bg-[#0F0F0F] text-[#9CA3AF] font-[family-name:var(--font-jetbrains-mono)] text-sm focus:outline-none focus:ring-1 focus:ring-[#FF6D1F] focus:border-[#FF6D1F] rounded-none"
             />
           </div>
 
           {/* Preview */}
           {selectedDate && selectedTime && (
-            <div className="p-3 rounded-md bg-gray-50 dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10">
-              <p className="text-xs text-palette-dark/70 dark:text-palette-cream/70 mb-1">
+            <div className="p-3 bg-[#0F0F0F] border border-[#222]">
+              <p className="text-xs text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)] mb-1">
                 {t('scheduledFor')}
               </p>
-              <p className="text-sm font-medium text-palette-dark dark:text-palette-cream">
+              <p className="text-sm font-medium text-[#FAFAFA] font-[family-name:var(--font-jetbrains-mono)]">
                 {format(selectedDate, 'EEEE, MMMM d, yyyy')} at {selectedTime}
               </p>
             </div>

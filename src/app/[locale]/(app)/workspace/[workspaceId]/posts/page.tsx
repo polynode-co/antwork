@@ -8,17 +8,16 @@ import { useTranslations } from 'next-intl'
 import {
   FileText,
   Plus,
-  Calendar,
-  ImageIcon,
 } from 'lucide-react'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
-import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
+import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   Select,
   SelectContent,
@@ -295,9 +294,10 @@ export default function PostsPage() {
   }
 
   return (
-    <div data-tour="posts-page" className="flex-1 overflow-auto bg-white dark:bg-palette-dark">
-      <div className="max-w-[1600px] mx-auto py-6 md:py-8">
-        {/* Header actions are integrated into the table header */}
+    <div data-tour="posts-page" className="flex-1 overflow-auto bg-white dark:bg-[#0A0A0A]">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 md:py-8">
+        {/* Page Title */}
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Posts</h2>
 
         {/* Table */}
         {/* Always show table if filters are applied, even if no matches - this keeps headers visible */}
@@ -388,65 +388,17 @@ export default function PostsPage() {
             ) : undefined}
           />
         ) : (
-          <div className="px-4 md:px-6">
-            <div className="bg-white dark:bg-palette-dark border-2 border-dashed border-palette-gold/30 dark:border-palette-gold/20 rounded-2xl p-8 md:p-12 relative overflow-hidden">
-              <div className="absolute inset-0 pointer-events-none">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-palette-gold/5 rounded-full blur-3xl"></div>
-                <div className="absolute bottom-0 left-0 w-24 h-24 bg-palette-blue/5 rounded-full blur-2xl"></div>
-              </div>
-
-              <div className="relative z-10">
-                <div className="flex justify-center mb-6">
-                  <div className="relative">
-                    <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/20 to-palette-blue/20 rounded-full blur-xl animate-pulse"></div>
-                    <div className="relative bg-gradient-to-br from-palette-gold/10 via-palette-blue/10 to-palette-gold/10 p-6 rounded-full border-2 border-palette-gold/30">
-                      <FileText className="w-12 h-12 text-palette-navy/60 dark:text-palette-cream/60" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-center mb-8">
-                  <h3 className="text-lg font-semibold text-palette-navy dark:text-palette-cream mb-2">
-                    {t('noPosts.title')}
-                  </h3>
-                  <p className="text-gray-600 dark:text-palette-cream/70 text-sm max-w-md mx-auto">
-                    {t('noPosts.description')}
-                  </p>
-                </div>
-
-                {/* Ghost placeholder post rows */}
-                <div className="flex flex-col gap-3 max-w-2xl mx-auto">
-                  {[1, 2, 3].map((i) => (
-                    <div
-                      key={i}
-                      className="opacity-30 bg-white dark:bg-palette-dark border-2 border-gray-200 dark:border-palette-cream/20 rounded-xl p-4 flex items-center gap-4"
-                      style={{ animationDelay: `${i * 150}ms` }}
-                    >
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-gray-200 dark:from-palette-cream/20 to-gray-300 dark:to-palette-cream/10 flex items-center justify-center flex-shrink-0">
-                        <ImageIcon className="w-5 h-5 text-gray-400 dark:text-palette-cream/50" />
-                      </div>
-                      <div className="flex-1 space-y-2">
-                        <div className="h-3 bg-gray-200 dark:bg-palette-cream/20 rounded-full w-3/4"></div>
-                        <div className="h-2 bg-gray-100 dark:bg-palette-cream/10 rounded-full w-1/2"></div>
-                      </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        <Calendar className="w-4 h-4 text-gray-400 dark:text-palette-cream/50" />
-                        <div className="h-2 bg-gray-200 dark:bg-palette-cream/20 rounded-full w-16"></div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="text-center mt-8">
-                  <CorporateButton
-                    onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    {t('createFirstPost')}
-                  </CorporateButton>
-                </div>
-              </div>
-            </div>
+          <div>
+            <EmptyState
+              icon={FileText}
+              title={t('noPosts.title')}
+              description={t('noPosts.description')}
+              action={{
+                label: t('createFirstPost'),
+                onClick: () => router.push(`/workspace/${workspaceId}/compose`),
+                icon: Plus,
+              }}
+            />
           </div>
         )}
 
@@ -475,19 +427,17 @@ export default function PostsPage() {
 
       {/* Post Details Modal */}
       {selectedPostForDetails && (
-        <PostDetailsModal
+        <PostPreviewModal
           post={selectedPostForDetails}
           socialAccounts={socialAccounts}
           open={!!selectedPostForDetails}
           onOpenChange={(open) => !open && setSelectedPostForDetails(null)}
-          onUpdate={async () => {
-            await refreshPosts()
-          }}
+          onUpdate={async () => { await refreshPosts() }}
         />
       )}
 
       {/* Delete Confirmation Dialog */}
-      <DeletePostConfirmationDialog
+      <ConfirmDialog
         open={showDeleteConfirmation}
         onOpenChange={(open) => {
           setShowDeleteConfirmation(open)
@@ -499,7 +449,12 @@ export default function PostsPage() {
           await handleDeleteConfirm()
           setShowDeleteConfirmation(false)
         }}
-        isDeleting={isDeleting}
+        isProcessing={isDeleting}
+        variant="danger"
+        title={t('delete.title')}
+        description={t('delete.message')}
+        confirmLabel={t('delete.confirm')}
+        processingLabel={t('delete.deleting')}
       />
     </div>
   )

@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { CheckCircle2, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react'
+import { AlertCircle, Image as ImageIcon } from 'lucide-react'
 import { SocialAccount } from '@/types/database'
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations'
 import {
@@ -280,8 +280,6 @@ export function ValidationBar({
     })
   }, [validations])
 
-  const invalidValidations = uniqueValidations.filter(v => !v.overallValid)
-  const errorCount = invalidValidations.length
 
   // Use refs for callbacks to avoid infinite re-render loops
   // (parent passes inline arrow functions that change identity every render)
@@ -318,40 +316,34 @@ export function ValidationBar({
     }
   }, [validations])
 
-  const [isExpanded, setIsExpanded] = React.useState(false)
-
   // Don't show validation bar if no platforms are selected
   if (selectedPlatforms.length === 0) {
     return null
   }
 
-  const hasExpandableContent = errorCount > 0
+  const mediaCount = mediaUrls.length
 
   return (
     <div className={cn(
-      "border rounded-xl overflow-hidden transition-all duration-200",
-      "bg-gray-50 dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10",
+      "overflow-hidden transition-all duration-200",
+      "bg-gray-50 dark:bg-[#0F0F0F] border-t border-gray-200 dark:border-[#222222]",
       className
     )}>
-      {/* Main bar */}
-      <div
-        className={cn(
-          "flex items-center gap-3 px-4 py-2.5",
-          hasExpandableContent && "cursor-pointer hover:bg-gray-100 dark:hover:bg-[#333]"
-        )}
-        onClick={() => hasExpandableContent && setIsExpanded(!isExpanded)}
-      >
-        {/* Platform icons with status indicators */}
-        <div className="flex items-center gap-1.5">
+      {/* Compact inline validation */}
+      <div className="flex items-center justify-between gap-3 px-4 py-2">
+        {/* Per-platform character counts */}
+        <div className="flex items-center gap-3">
           {uniqueValidations.map((validation) => {
             const platformIcon = getPlatformIcon(validation.platformName)
+            const isNearLimit = validation.textCount > validation.textMax * 0.9
+            const isOverLimit = validation.textCount > validation.textMax
             return (
               <TooltipProvider key={validation.platformName} delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <div className="relative">
+                    <div className="flex items-center gap-1.5">
                       <div className={cn(
-                        "w-7 h-7 rounded-md flex items-center justify-center text-white text-xs font-bold",
+                        "w-[14px] h-[14px] rounded-[3px] flex items-center justify-center text-white flex-shrink-0",
                         platformIcon.bgColor
                       )}>
                         {platformIcon.isImage ? (
@@ -359,27 +351,28 @@ export function ValidationBar({
                           <img
                             src={platformIcon.icon}
                             alt={validation.displayName}
-                            width={16}
-                            height={16}
+                            width={8}
+                            height={8}
                             className="object-contain"
                           />
                         ) : (
-                          <span className="text-[11px]">{platformIcon.icon}</span>
+                          <span className="text-[6px] font-bold">{platformIcon.icon}</span>
                         )}
                       </div>
-                      {/* Status indicator */}
-                      <div className={cn(
-                        "absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center border-2 border-gray-50 dark:border-[#2a2a2a]",
-                        validation.overallValid
-                          ? "bg-green-500"
-                          : "bg-amber-500"
+                      <span className={cn(
+                        "font-jetbrains text-[10px] tabular-nums",
+                        isOverLimit ? "text-red-500" :
+                        isNearLimit ? "text-amber-500" :
+                        validation.overallValid ? "text-emerald-500" : "text-[#333333]"
                       )}>
-                        {validation.overallValid ? (
-                          <CheckCircle2 className="w-2.5 h-2.5 text-white" />
-                        ) : (
-                          <AlertCircle className="w-2.5 h-2.5 text-white" />
-                        )}
-                      </div>
+                        {validation.textCount} / {validation.textMax.toLocaleString()}
+                      </span>
+                      {isNearLimit && !isOverLimit && (
+                        <AlertCircle className="w-[10px] h-[10px] text-amber-500" />
+                      )}
+                      {isOverLimit && (
+                        <AlertCircle className="w-[10px] h-[10px] text-red-500" />
+                      )}
                     </div>
                   </TooltipTrigger>
                   <TooltipContent side="top" className="bg-gray-900 text-white border-gray-800">
@@ -398,91 +391,14 @@ export function ValidationBar({
           })}
         </div>
 
-        {/* Status text */}
-        <div className="flex-1 min-w-0">
-          {allValid ? (
-            <p className="text-sm font-medium text-green-600 dark:text-green-400">
-              {t('validated')}
-            </p>
-          ) : (
-            <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
-              {errorCount === 1
-                ? t('errorsFoundSingular', { count: errorCount })
-                : t('errorsFoundPlural', { count: errorCount })
-              }
-            </p>
-          )}
+        {/* Media count */}
+        <div className="flex items-center gap-1.5">
+          <ImageIcon className={cn("w-3 h-3", mediaCount > 0 ? "text-palette-orange" : "text-[#333333]")} />
+          <span className={cn("font-jetbrains text-[10px]", mediaCount > 0 ? "text-palette-orange" : "text-[#333333]")}>
+            {mediaCount} media
+          </span>
         </div>
-
-        {/* Expand/collapse button */}
-        {hasExpandableContent && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              setIsExpanded(!isExpanded)
-            }}
-            className="flex-shrink-0 rounded-md p-1 hover:bg-gray-200 dark:hover:bg-[#444] transition-colors text-gray-500 dark:text-gray-400"
-            aria-label={isExpanded ? t('collapseErrors') : t('expandErrors')}
-          >
-            {isExpanded ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
-            )}
-          </button>
-        )}
       </div>
-
-      {/* Expandable error details */}
-      {isExpanded && hasExpandableContent && (
-        <div className="px-4 pb-3 pt-0 border-t border-gray-200 dark:border-palette-cream/10">
-          <div className="space-y-2 pt-3">
-            {invalidValidations.map((validation) => {
-              const platformIcon = getPlatformIcon(validation.platformName)
-              const errorMessage = !validation.textValid
-                ? `${validation.textCount} / ${validation.textMax} characters`
-                : validation.mediaError || validation.configError
-
-              return (
-                <div key={validation.platformName} className="flex items-center gap-3">
-                  {/* Platform icon */}
-                  <div className={cn(
-                    "w-6 h-6 rounded flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0",
-                    platformIcon.bgColor
-                  )}>
-                    {platformIcon.isImage ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={platformIcon.icon}
-                        alt={validation.displayName}
-                        width={14}
-                        height={14}
-                        className="object-contain"
-                      />
-                    ) : (
-                      <span>{platformIcon.icon}</span>
-                    )}
-                  </div>
-                  {/* Error message */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-gray-700 dark:text-gray-300">
-                      {!validation.textValid ? (
-                        <span>
-                          <span className="font-medium text-amber-600 dark:text-amber-400">{validation.textCount}</span>
-                          <span className="text-gray-500 dark:text-gray-400"> / {validation.textMax} characters</span>
-                        </span>
-                      ) : (
-                        <span className="text-amber-600 dark:text-amber-400">{errorMessage}</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

@@ -65,11 +65,11 @@ export default async function FontGeneratorPage({
       <FontGenerator />
 
       {/* About Section */}
-      <section className="py-16 bg-palette-dark">
+      <section className="py-16 bg-[#0A0A0A]">
         <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto space-y-8 text-palette-cream/80">
+          <div className="max-w-4xl mx-auto space-y-8 text-[#BBBBBB]">
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('howToUse.title')}
               </h2>
               <p className="mb-4">
@@ -81,7 +81,7 @@ export default async function FontGeneratorPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('whereToUse.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -92,31 +92,31 @@ export default async function FontGeneratorPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('popularStyles.title')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('popularStyles.boldItalic.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('popularStyles.boldItalic.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.boldItalic.description')}</p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('popularStyles.monospace.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('popularStyles.monospace.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.monospace.description')}</p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('popularStyles.cursiveScript.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('popularStyles.cursiveScript.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.cursiveScript.description')}</p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('popularStyles.outlinedBubble.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('popularStyles.outlinedBubble.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.outlinedBubble.description')}</p>
                 </div>
               </div>
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('tips.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -127,7 +127,7 @@ export default async function FontGeneratorPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('areTheySafe.title')}
               </h2>
               <p className="mb-4">

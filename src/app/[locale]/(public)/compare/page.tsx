@@ -41,36 +41,56 @@ export default async function ComparePage({
 
   const posts = await getAllComparePosts(locale);
 
-  const heroTitle = locale === 'es' ? 'Comparativas' : 'Comparisons';
+  const heroTitle = locale === 'es' ? 'Antwork vs el resto' : 'Antwork vs the rest';
   const heroDescription = locale === 'es'
-    ? 'Comparaciones detalladas entre Antwork y otras herramientas de gestión de redes sociales'
-    : 'Detailed comparisons between Antwork and other social media management tools';
+    ? 'Comparaciones honestas y detalladas entre Antwork y otras herramientas de gestión de redes sociales. Descubre cuál es la mejor para ti.'
+    : 'Honest, detailed comparisons between Antwork and other social media management tools. See which platform is right for you.';
   const noPosts = locale === 'es' ? 'Aún no hay comparativas. ¡Vuelve pronto!' : 'No comparisons yet. Check back soon!';
+  const sectionLabel = locale === 'es' ? '// TODAS LAS COMPARATIVAS' : '// ALL COMPARISONS';
+  const countLabel = locale === 'es'
+    ? `${posts.length} artículo${posts.length !== 1 ? 's' : ''}`
+    : `${posts.length} article${posts.length !== 1 ? 's' : ''}`;
 
   return (
-    <main className="bg-palette-dark min-h-screen"><div className="pt-32 pb-20">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h1 className="text-5xl font-black text-palette-cream mb-4">
-              {heroTitle}
-            </h1>
-            <p className="text-xl text-palette-cream/70 max-w-2xl mx-auto">
-              {heroDescription}
-            </p>
+    <main className="bg-[#0A0A0A] min-h-screen">
+      {/* Hero */}
+      <section className="flex flex-col items-center text-center pt-32 md:pt-40 pb-16 px-4">
+        <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px] mb-4">
+          {locale === 'es' ? '// COMPARATIVAS' : '// COMPARISONS'}
+        </span>
+        <h1 className="text-4xl sm:text-5xl md:text-[48px] font-bold text-white leading-tight mb-4">
+          {heroTitle}
+        </h1>
+        <p className="text-base text-[#777777] max-w-xl leading-relaxed">
+          {heroDescription}
+        </p>
+      </section>
+
+      {/* Grid */}
+      <section className="pb-20 px-4">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center justify-between mb-8">
+            <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
+              {sectionLabel}
+            </span>
+            <span className="font-jetbrains text-xs text-[#555555]">
+              {countLabel}
+            </span>
           </div>
 
           {posts.length === 0 ? (
             <div className="text-center py-20">
-              <p className="text-palette-cream/60">{noPosts}</p>
+              <p className="text-[#555555]">{noPosts}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {posts.map(post => (
                 <CompareCard key={post.slug} post={post} />
               ))}
             </div>
           )}
         </div>
-      </div></main>
+      </section>
+    </main>
   );
 }

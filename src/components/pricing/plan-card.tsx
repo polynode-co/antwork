@@ -18,7 +18,7 @@ export interface PlanFeature {
 }
 
 export interface PlanCardProps {
-  planId: 'starter' | 'pro' | 'business';
+  planId: 'solo' | 'grow' | 'scale';
   name: string;
   description: string;
   price: string;
@@ -34,17 +34,17 @@ export interface PlanCardProps {
 }
 
 const planConfig = {
-  starter: {
+  solo: {
     icon: Star,
     iconBgColor: 'bg-palette-orange/20',
     iconColor: 'text-palette-orange',
   },
-  pro: {
+  grow: {
     icon: Rocket,
     iconBgColor: 'bg-white',
     iconColor: 'text-palette-orange',
   },
-  business: {
+  scale: {
     icon: Building2,
     iconBgColor: 'bg-palette-orange/20',
     iconColor: 'text-palette-orange',

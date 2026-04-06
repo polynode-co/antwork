@@ -66,17 +66,17 @@ export default async function CharacterCounterPage({
       <CharacterCounter />
 
       {/* Character Limits Reference */}
-      <section className="py-16 bg-palette-dark">
+      <section className="py-16 bg-[#0A0A0A]">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto">
-            <h2 className="text-2xl font-bold text-palette-cream mb-6 text-center">
+            <h2 className="text-2xl font-bold text-white mb-6 text-center">
               {tAbout('characterLimits.title')}
             </h2>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-palette-dark-lighter p-6 rounded-lg border border-palette-cream/10">
-                <h3 className="font-bold text-palette-cream mb-3">{tLimits('x.name')}</h3>
-                <div className="space-y-2 text-sm text-palette-cream/80">
+              <div className="bg-[#141414] p-6 rounded-lg border border-[#222222]">
+                <h3 className="font-bold text-white mb-3">{tLimits('x.name')}</h3>
+                <div className="space-y-2 text-sm text-[#BBBBBB]">
                   <div className="flex justify-between">
                     <span>{tLimits('x.postRegular')}:</span>
                     <span className="text-palette-orange font-semibold">280 characters</span>
@@ -100,9 +100,9 @@ export default async function CharacterCounterPage({
                 </div>
               </div>
 
-              <div className="bg-palette-dark-lighter p-6 rounded-lg border border-palette-cream/10">
-                <h3 className="font-bold text-palette-cream mb-3">{tLimits('instagram.name')}</h3>
-                <div className="space-y-2 text-sm text-palette-cream/80">
+              <div className="bg-[#141414] p-6 rounded-lg border border-[#222222]">
+                <h3 className="font-bold text-white mb-3">{tLimits('instagram.name')}</h3>
+                <div className="space-y-2 text-sm text-[#BBBBBB]">
                   <div className="flex justify-between">
                     <span>{tLimits('instagram.caption')}:</span>
                     <span className="text-palette-orange font-semibold">2,200 characters</span>
@@ -126,9 +126,9 @@ export default async function CharacterCounterPage({
                 </div>
               </div>
 
-              <div className="bg-palette-dark-lighter p-6 rounded-lg border border-palette-cream/10">
-                <h3 className="font-bold text-palette-cream mb-3">{tLimits('linkedin.name')}</h3>
-                <div className="space-y-2 text-sm text-palette-cream/80">
+              <div className="bg-[#141414] p-6 rounded-lg border border-[#222222]">
+                <h3 className="font-bold text-white mb-3">{tLimits('linkedin.name')}</h3>
+                <div className="space-y-2 text-sm text-[#BBBBBB]">
                   <div className="flex justify-between">
                     <span>{tLimits('linkedin.post')}:</span>
                     <span className="text-palette-orange font-semibold">3,000 characters</span>
@@ -152,9 +152,9 @@ export default async function CharacterCounterPage({
                 </div>
               </div>
 
-              <div className="bg-palette-dark-lighter p-6 rounded-lg border border-palette-cream/10">
-                <h3 className="font-bold text-palette-cream mb-3">{tLimits('facebook.name')}</h3>
-                <div className="space-y-2 text-sm text-palette-cream/80">
+              <div className="bg-[#141414] p-6 rounded-lg border border-[#222222]">
+                <h3 className="font-bold text-white mb-3">{tLimits('facebook.name')}</h3>
+                <div className="space-y-2 text-sm text-[#BBBBBB]">
                   <div className="flex justify-between">
                     <span>{tLimits('facebook.post')}:</span>
                     <span className="text-palette-orange font-semibold">63,206 characters</span>
@@ -179,11 +179,11 @@ export default async function CharacterCounterPage({
       </section>
 
       {/* Tips Section */}
-      <section className="py-16 bg-palette-dark-lighter">
+      <section className="py-16 bg-[#141414]">
         <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto space-y-8 text-palette-cream/80">
+          <div className="max-w-4xl mx-auto space-y-8 text-[#BBBBBB]">
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">{tAbout('threadTips.title')}</h2>
+              <h2 className="text-2xl font-bold text-white mb-4">{tAbout('threadTips.title')}</h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
                 {(tAbout.raw('threadTips.items') as string[]).map((item, idx) => (
                   <li key={idx}>{item}</li>
@@ -192,7 +192,7 @@ export default async function CharacterCounterPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">{tAbout('characterCountTips.title')}</h2>
+              <h2 className="text-2xl font-bold text-white mb-4">{tAbout('characterCountTips.title')}</h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
                 {(tAbout.raw('characterCountTips.items') as string[]).map((item, idx) => (
                   <li key={idx}>{item}</li>
@@ -201,7 +201,7 @@ export default async function CharacterCounterPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">{tAbout('whyItMatters.title')}</h2>
+              <h2 className="text-2xl font-bold text-white mb-4">{tAbout('whyItMatters.title')}</h2>
               <p className="mb-4">
                 {tAbout('whyItMatters.paragraph1')}
               </p>

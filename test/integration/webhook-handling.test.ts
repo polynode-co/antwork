@@ -35,20 +35,19 @@ jest.mock('@/services/subscription-service', () => ({
     convertStripeSubscription: jest.fn(() => ({
       userId: 'test_user_123',
       subscriptionId: 'sub_test_123',
-      plan: 'starter',
+      plan: 'solo',
       subscriptionStatus: 'active',
     })),
     mapStripePriceToPlan: jest.fn((priceId: string) => {
       const priceMap: Record<string, string> = {
-        'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter',
-        'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',
+        'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+        'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
       };
-      return priceMap[priceId] || 'starter';
+      return priceMap[priceId] || 'solo';
     }),
     saveSubscription: jest.fn(),
     updateSubscriptionStatus: jest.fn(),
     clearSubscriptionData: jest.fn(),
-    resetAICredits: jest.fn(),
   },
 }));
 
@@ -63,8 +62,8 @@ jest.mock('@/services/datastore-limit-service', () => ({
 jest.mock('@/lib/stripe-price-ids', () => ({
   getPlanFromPriceId: jest.fn((priceId: string) => {
     const priceMap: Record<string, string> = {
-      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter',
-      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',
+      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
     };
     return priceMap[priceId] || null;
   }),
@@ -147,7 +146,7 @@ describe('POST /api/stripe/webhook', () => {
       SubscriptionService.convertStripeSubscription.mockReturnValue({
         userId: 'test_user_123',
         subscriptionId: 'sub_test_123',
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'active',
       });
 
@@ -192,7 +191,7 @@ describe('POST /api/stripe/webhook', () => {
       SubscriptionService.convertStripeSubscription.mockReturnValue({
         userId: 'test_user_123',
         subscriptionId: 'sub_test_123',
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'active',
       });
 
@@ -290,7 +289,7 @@ describe('POST /api/stripe/webhook', () => {
 
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'active',
       });
 
@@ -347,7 +346,7 @@ describe('POST /api/stripe/webhook', () => {
       // Mock: Previous subscription had different period start
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'active',
         currentPeriodStart: new Date(now * 1000),
       });
@@ -364,7 +363,7 @@ describe('POST /api/stripe/webhook', () => {
 
       await POST(request);
 
-      expect(SubscriptionService.resetAICredits).toHaveBeenCalledWith('test_user_123');
+
     });
   });
 
@@ -532,7 +531,7 @@ describe('POST /api/stripe/webhook', () => {
 
       await POST(request);
 
-      expect(SubscriptionService.resetAICredits).toHaveBeenCalledWith('test_user_123');
+
     });
   });
 });

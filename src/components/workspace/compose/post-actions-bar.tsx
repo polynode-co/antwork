@@ -25,7 +25,7 @@ export function PostActionsBar({
 
   return (
     <div className={cn(
-      "flex items-center justify-between gap-1.5 px-4 py-2 border-t border-gray-200 dark:border-palette-cream/10",
+      "flex items-center justify-between gap-1.5 px-4 py-2 border-t border-gray-200 dark:border-[#222222] bg-white dark:bg-[#0F0F0F]",
       isGenerating && "opacity-50 pointer-events-none"
     )}>
       {/* Left Side - Action Buttons */}
@@ -34,7 +34,7 @@ export function PostActionsBar({
           <button
             onClick={onSaveDraft}
             disabled={isSavingDraft || isGenerating}
-            className="flex items-center gap-1.5 text-[13px] text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 text-[13px] text-gray-500 dark:text-[#555555] hover:text-gray-700 dark:hover:text-[#999999] transition-colors disabled:opacity-50"
           >
             {isSavingDraft ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -47,7 +47,7 @@ export function PostActionsBar({
       </div>
 
       {/* Right Side - Character Count */}
-      <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-palette-cream/70">
+      <div className="flex items-center gap-1.5 font-jetbrains text-[11px] text-[#555555]">
         <span className={cn(
           "font-medium tabular-nums",
           characterCount > maxLength * 0.9 ? 'text-palette-orange' : '',
@@ -55,8 +55,8 @@ export function PostActionsBar({
         )}>
           {characterCount}
         </span>
-        <span className="text-gray-400 dark:text-palette-cream/50">/</span>
-        <span className="text-gray-400 dark:text-palette-cream/50">{maxLength}</span>
+        <span className="text-[#333333]">/</span>
+        <span className="text-[#333333]">{maxLength}</span>
       </div>
     </div>
   )

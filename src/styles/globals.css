@@ -29,14 +29,14 @@
   /* Dark mode using palette colors - matching landing page (src/app/[locale]/(public)/page.tsx)
    * Source of truth: src/lib/colors.ts
    * Colors: palette-dark (#222222), palette-dark-lighter (#2a2a2a), palette-cream (#FAF3E1), palette-orange (#FF6D1F) */
-  --background: 0 0% 13%; /* palette-dark (#222222) */
+  --background: 0 0% 4%; /* #0A0A0A - new dark bg */
   --foreground: 0 0% 98%; /* neutral white - no yellowish tint */
-  --card: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+  --card: 0 0% 8%; /* #141414 - card surfaces */
   --card-foreground: 0 0% 98%; /* neutral white - no yellowish tint */
-  --popover: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+  --popover: 0 0% 8%; /* #141414 - popover surfaces */
   --popover-foreground: 45 67% 94%; /* palette-cream */
   --primary: 18 100% 56%; /* palette-orange (#FF6D1F) - accent color */
-  --primary-foreground: 45 67% 94%; /* palette-cream for contrast */
+  --primary-foreground: 0 0% 4%; /* #0A0A0A - dark text on orange */
   --secondary: 0 0% 16%; /* palette-dark-lighter (#2a2a2a) - section backgrounds */
   --secondary-foreground: 45 67% 94%; /* palette-cream */
   --muted: 0 0% 16%; /* palette-dark-lighter (#2a2a2a) - section backgrounds */
@@ -58,14 +58,14 @@
   --chart-4: 43 74% 66%;
   --chart-5: 27 87% 67%;
   --radius: 0.625rem;
-  --sidebar: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
-  --sidebar-background: 0 0% 13%; /* palette-dark (#222222) - for Tailwind bg-sidebar class */
-  --sidebar-foreground: 45 67% 94%; /* palette-cream */
+  --sidebar: 0 0% 7%; /* #111111 - sidebar bg */
+  --sidebar-background: 0 0% 7%; /* #111111 */
+  --sidebar-foreground: 0 0% 98%; /* white */
   --sidebar-primary: 18 100% 56%; /* palette-orange (#FF6D1F) */
-  --sidebar-primary-foreground: 45 67% 94%; /* palette-cream */
-  --sidebar-accent: 0 0% 16%; /* palette-dark-lighter (#2a2a2a) - section backgrounds */
-  --sidebar-accent-foreground: 45 67% 94%; /* palette-cream */
-  --sidebar-border: 45 20% 25%; /* cream darkened */
+  --sidebar-primary-foreground: 0 0% 4%; /* #0A0A0A - dark text on orange */
+  --sidebar-accent: 0 0% 10%; /* #1a1a1a - hover/active bg */
+  --sidebar-accent-foreground: 0 0% 98%; /* white */
+  --sidebar-border: 0 0% 13%; /* #222222 */
   --sidebar-ring: 18 100% 56%; /* palette-orange (#FF6D1F) */
 }
 
@@ -165,13 +165,13 @@
   .dark {
     /* Dark mode sidebar colors - matching landing page
      * Source of truth: src/lib/colors.ts */
-    --sidebar-background: 0 0% 13%; /* palette-dark (#222222) - for Tailwind bg-sidebar class */
-    --sidebar-foreground: 45 67% 94%; /* palette-cream */
+    --sidebar-background: 0 0% 7%; /* #111111 */
+    --sidebar-foreground: 0 0% 98%; /* white */
     --sidebar-primary: 18 100% 56%; /* palette-orange (#FF6D1F) */
-    --sidebar-primary-foreground: 45 67% 94%; /* palette-cream */
-    --sidebar-accent: 0 0% 16%; /* palette-dark-lighter (#2a2a2a) - section backgrounds */
-    --sidebar-accent-foreground: 45 67% 94%; /* palette-cream */
-    --sidebar-border: 45 20% 25%; /* cream darkened */
+    --sidebar-primary-foreground: 0 0% 4%; /* #0A0A0A */
+    --sidebar-accent: 0 0% 10%; /* #1a1a1a */
+    --sidebar-accent-foreground: 0 0% 98%; /* white */
+    --sidebar-border: 0 0% 13%; /* #222222 */
     --sidebar-ring: 18 100% 56%; /* palette-orange (#FF6D1F) */
   }
 }
@@ -450,6 +450,33 @@ html {
   
   .dark [data-radix-dialog-content]::-webkit-scrollbar-corner {
     background: rgba(250, 243, 225, 0.05);
+  }
+
+  /* Docs sidebar scrollbar - always dark, thin and subtle */
+  .docs-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+  }
+
+  .docs-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .docs-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .docs-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+  }
+
+  .docs-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .docs-scrollbar::-webkit-scrollbar-thumb:active {
+    background: rgba(255, 255, 255, 0.25);
   }
 
   /* Smooth textarea height transitions */

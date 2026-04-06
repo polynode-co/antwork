@@ -36,7 +36,7 @@ interface ProductService {
 
 interface BrandData {
   brandName?: string
-  brandType?: 'personal' | 'business'
+  brandType?: 'personal' | 'scale'
   industry?: string
   competitiveDifferentiators?: string
   website?: string

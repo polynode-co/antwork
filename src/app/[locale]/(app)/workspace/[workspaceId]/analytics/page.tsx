@@ -1,22 +1,14 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
-import { BrandDNA, SocialAccount, ScheduledPost, PostMetrics } from '@/types/database'
+import { BrandDNA, PostMetrics } from '@/types/database'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import {
   Calendar,
-  TrendingUp,
-  Clock,
-  CheckCircle,
-  AlertCircle,
-  Info,
   Heart,
   Eye,
   MessageCircle,
@@ -25,7 +17,7 @@ import {
   MousePointerClick,
   Share2,
   Users,
-  Percent,
+  Globe,
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -34,42 +26,9 @@ import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-br
 import { toast } from 'sonner'
 import { getAggregatedMetrics, formatMetricNumber, getPlatformLogo, getPlatformDisplayName } from '@/components/posts/shared/table-utils'
 import { EngagementTrendChart } from '@/components/workspace/engagement-trend-chart'
-import { BestTimesHeatmap } from '@/components/workspace/best-times-heatmap'
-import { PlatformDistributionCard } from '@/components/workspace/content-goals-card'
 import { TopPostsTable } from '@/components/workspace/top-posts-table'
+import { BestTimesHeatmap } from '@/components/workspace/best-times-heatmap'
 
-// Helper function to extract platforms and accounts from a post
-const getPostPlatformAccounts = (
-  post: ScheduledPost,
-  socialAccounts: SocialAccount[]
-): Array<{ platform: string; account: SocialAccount | null }> => {
-  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
-  const result: Array<{ platform: string; account: SocialAccount | null }> = []
-  const seen = new Set<string>()
-
-  if (!post.platforms || post.platforms.length === 0) return result
-
-  for (const platformOrId of post.platforms) {
-    if (supportedPlatforms.includes(platformOrId)) {
-      const key = `platform-${platformOrId}`
-      if (!seen.has(key)) {
-        seen.add(key)
-        result.push({ platform: platformOrId, account: null })
-      }
-    } else {
-      const account = socialAccounts.find(acc => acc.id === platformOrId)
-      if (account && account.platform) {
-        const key = `account-${account.id}`
-        if (!seen.has(key)) {
-          seen.add(key)
-          result.push({ platform: account.platform, account })
-        }
-      }
-    }
-  }
-
-  return result
-}
 
 export default function WorkspaceAnalytics() {
   const {
@@ -174,11 +133,37 @@ export default function WorkspaceAnalytics() {
   }, [currentWorkspace, searchParams, workspaceId, router])
 
   const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
+  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set())
+  const [platformDropdownOpen, setPlatformDropdownOpen] = useState(false)
+  const platformDropdownRef = useRef<HTMLDivElement>(null)
+
+  const togglePlatform = useCallback((platform: string) => {
+    setSelectedPlatforms(prev => {
+      const next = new Set(prev)
+      if (next.has(platform)) {
+        next.delete(platform)
+      } else {
+        next.add(platform)
+      }
+      return next
+    })
+  }, [])
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (platformDropdownRef.current && !platformDropdownRef.current.contains(e.target as Node)) {
+        setPlatformDropdownOpen(false)
+      }
+    }
+    if (platformDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+      return () => document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [platformDropdownOpen])
   const tQuickStats = useTranslations('analytics.quickStats')
   const tEngagement = useTranslations('analytics.engagementCards')
   const tPlatformBreakdown = useTranslations('analytics.platformBreakdown')
-  const tPublicationStatus = useTranslations('analytics.publicationStatus')
-  const tRecentActivity = useTranslations('analytics.recentActivity')
 
   // Calculate date range based on selection
   const dateRangeDates = useMemo(() => {
@@ -197,83 +182,14 @@ export default function WorkspaceAnalytics() {
     [scheduledPosts, workspaceId]
   )
 
-  // Helper to get platform-specific status
-  const getPlatformStatus = useCallback((post: ScheduledPost, platform: string): 'success' | 'failed' | 'scheduled' | 'draft' => {
-    const status = post.platformStatus?.[platform as keyof typeof post.platformStatus]
-
-    if (post.status === 'draft') return 'draft'
-
-    const isPastScheduledTime = post.scheduledFor <= new Date()
-
-    if (post.status === 'scheduled' && !isPastScheduledTime) {
-      if (!status) return 'scheduled'
-    }
-
-    if (status === 'success') return 'success'
-    if (status === 'failed') return 'failed'
-
-    if (typeof status === 'object' && status !== null && 'status' in status) {
-      if (status.status === 'success') return 'success'
-      if (status.status === 'failed') return 'failed'
-    }
-
-    if (isPastScheduledTime) {
-      return 'failed'
-    }
-
-    return 'scheduled'
-  }, [])
-
-  // Expand posts into rows (one per platform/account) - filtered by date range
-  const expandedRows = useMemo(() => {
-    const rows: Array<{
-      post: ScheduledPost;
-      platform: string;
-      account: SocialAccount | null;
-      platformStatus: 'success' | 'failed' | 'scheduled' | 'draft';
-    }> = []
-    workspacePosts.forEach(post => {
-      const postDate = new Date(post.scheduledFor)
-      if (postDate < dateRangeDates.start || postDate > dateRangeDates.end) {
-        return
-      }
-
-      const platformAccounts = getPostPlatformAccounts(post, allSocialAccounts)
-      platformAccounts.forEach(({ platform, account }) => {
-        const platformStatus = getPlatformStatus(post, platform)
-        rows.push({
-          post,
-          platform,
-          account,
-          platformStatus
-        })
-      })
+  // Get available platforms from social accounts
+  const availablePlatforms = useMemo(() => {
+    const platforms = new Set<string>()
+    allSocialAccounts.forEach(acc => {
+      if (acc.platform) platforms.add(acc.platform)
     })
-    return rows
-  }, [workspacePosts, allSocialAccounts, getPlatformStatus, dateRangeDates])
-
-  // Get posts by status
-  const publishedPosts = expandedRows.filter(row => row.platformStatus === 'success').length
-  const scheduledPostsCount = expandedRows.filter(row => row.platformStatus === 'scheduled').length
-  const draftPosts = expandedRows.filter(row => row.platformStatus === 'draft').length
-  const failedPosts = expandedRows.filter(row => row.platformStatus === 'failed').length
-
-  // Get upcoming posts (within date range, future only)
-  const upcomingPosts = useMemo(() => {
-    const now = new Date()
-    return workspacePosts.filter(post => {
-      const postDate = new Date(post.scheduledFor)
-      return postDate > now && postDate <= dateRangeDates.end
-    }).length
-  }, [workspacePosts, dateRangeDates])
-
-  // Get recent activity (posts created within date range)
-  const recentActivity = useMemo(() => {
-    return workspacePosts.filter(post => {
-      const createdAt = new Date(post.createdAt)
-      return createdAt >= dateRangeDates.start && createdAt <= dateRangeDates.end
-    }).length
-  }, [workspacePosts, dateRangeDates])
+    return Array.from(platforms)
+  }, [allSocialAccounts])
 
   // Engagement metrics computation
   const engagementMetrics = useMemo(() => {
@@ -288,16 +204,10 @@ export default function WorkspaceAnalytics() {
     const platformTotals: Record<string, PostMetrics & { saves?: number; clicks?: number; bookmarks?: number; reach?: number }> = {}
 
     publishedInRange.forEach(post => {
-      const aggregated = getAggregatedMetrics(post)
-      if (aggregated) {
-        totalLikes += aggregated.likes
-        totalComments += aggregated.comments
-        totalShares += aggregated.shares
-        totalImpressions += aggregated.impressions
-      }
       // Per-platform breakdown
       if (post.platformMetrics) {
         for (const [platform, data] of Object.entries(post.platformMetrics)) {
+          if (selectedPlatforms.size > 0 && !selectedPlatforms.has(platform)) continue
           if (data?.metrics) {
             if (!platformTotals[platform]) {
               platformTotals[platform] = { likes: 0, comments: 0, shares: 0, impressions: 0, saves: 0, clicks: 0, bookmarks: 0, reach: 0 }
@@ -310,7 +220,19 @@ export default function WorkspaceAnalytics() {
             platformTotals[platform].clicks = (platformTotals[platform].clicks ?? 0) + (data.metrics.clicks ?? 0)
             platformTotals[platform].bookmarks = (platformTotals[platform].bookmarks ?? 0) + (data.metrics.bookmarks ?? 0)
             platformTotals[platform].reach = (platformTotals[platform].reach ?? 0) + (data.metrics.reach ?? 0)
+            totalLikes += data.metrics.likes ?? 0
+            totalComments += data.metrics.comments ?? 0
+            totalShares += data.metrics.shares ?? 0
+            totalImpressions += data.metrics.impressions ?? 0
           }
+        }
+      } else if (selectedPlatforms.size === 0) {
+        const aggregated = getAggregatedMetrics(post)
+        if (aggregated) {
+          totalLikes += aggregated.likes
+          totalComments += aggregated.comments
+          totalShares += aggregated.shares
+          totalImpressions += aggregated.impressions
         }
       }
     })
@@ -336,7 +258,7 @@ export default function WorkspaceAnalytics() {
       publishedCount: publishedInRange.length,
       topPlatform,
     }
-  }, [workspacePosts, dateRangeDates])
+  }, [workspacePosts, dateRangeDates, selectedPlatforms])
 
   if (!currentWorkspace) return null
 
@@ -355,129 +277,143 @@ export default function WorkspaceAnalytics() {
           }}
         />
       )}
-      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white dark:bg-palette-dark">
-            <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6">
+      <div className="flex-1 overflow-auto bg-[#0A0A0A]">
+            <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8 space-y-5">
               {/* Header + Date Range */}
-              <div>
-                <div className="mb-3 sm:mb-4 flex items-center justify-between">
-                  <div>
-                    <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
-                      {currentWorkspace?.name || "Workspace"} {tQuickStats('title')}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{tQuickStats('subtitle')}</p>
+              <div className="flex items-center justify-between">
+                <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
+                  {'// analytics'}
+                </h1>
+                <div className="flex items-center gap-2">
+                  <div className="relative" ref={platformDropdownRef}>
+                    <button
+                      onClick={() => setPlatformDropdownOpen(o => !o)}
+                      className="flex items-center gap-2 px-3 py-1.5 bg-[#141414] border border-[#222222] text-[#999999] font-inter text-xs min-w-[150px]"
+                    >
+                      {selectedPlatforms.size === 0 ? (
+                        <>
+                          <Globe className="h-3.5 w-3.5 text-[#777777]" />
+                          <span>all platforms</span>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-1">
+                            {Array.from(selectedPlatforms).map(p => (
+                              getPlatformLogo(p) ? (
+                                <Image key={p} src={getPlatformLogo(p)!} alt={p} width={14} height={14} className="rounded" />
+                              ) : null
+                            ))}
+                          </div>
+                          <span>{selectedPlatforms.size} selected</span>
+                        </>
+                      )}
+                      <svg className="h-3 w-3 ml-auto text-[#555555]" viewBox="0 0 12 12" fill="none"><path d="M3 5L6 8L9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    </button>
+                    {platformDropdownOpen && (
+                      <div className="absolute top-full right-0 mt-1 bg-[#141414] border border-[#222222] shadow-xl z-50 min-w-[180px]">
+                        <button
+                          onClick={() => setSelectedPlatforms(new Set())}
+                          className={`flex items-center gap-2 w-full px-3 py-2 text-left font-inter text-xs transition-colors ${
+                            selectedPlatforms.size === 0 ? 'text-white bg-[#1a1a1a]' : 'text-[#999999] hover:bg-[#1a1a1a]'
+                          }`}
+                        >
+                          <Globe className="h-3.5 w-3.5 text-[#555555]" />
+                          <span>all platforms</span>
+                        </button>
+                        {availablePlatforms.map(p => {
+                          const isSelected = selectedPlatforms.has(p)
+                          return (
+                            <button
+                              key={p}
+                              onClick={() => togglePlatform(p)}
+                              className={`flex items-center gap-2 w-full px-3 py-2 text-left font-inter text-xs transition-colors ${
+                                isSelected ? 'text-white bg-[#1a1a1a]' : 'text-[#999999] hover:bg-[#1a1a1a]'
+                              }`}
+                            >
+                              {getPlatformLogo(p) ? (
+                                <Image src={getPlatformLogo(p)!} alt={p} width={14} height={14} className="rounded" />
+                              ) : (
+                                <div className="w-3.5 h-3.5" />
+                              )}
+                              <span>{getPlatformDisplayName(p)}</span>
+                              {isSelected && <svg className="h-3 w-3 ml-auto text-white" viewBox="0 0 12 12" fill="none"><path d="M2 6L5 9L10 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label htmlFor="date-range" className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                      {tQuickStats('timeRange')}
-                    </label>
-                    <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
-                      <SelectTrigger id="date-range" className="w-[120px]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="7">{tQuickStats('last7Days')}</SelectItem>
-                        <SelectItem value="30">{tQuickStats('last30Days')}</SelectItem>
-                        <SelectItem value="90">{tQuickStats('last90Days')}</SelectItem>
-                        <SelectItem value="365">{tQuickStats('lastYear')}</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
+                    <SelectTrigger id="date-range" className="w-[140px] !bg-[#141414] !border-[#222222] !text-[#999999] !rounded-none">
+                      <Calendar className="h-3.5 w-3.5 mr-2 text-[#777777]" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="7">{tQuickStats('last7Days')}</SelectItem>
+                      <SelectItem value="30">{tQuickStats('last30Days')}</SelectItem>
+                      <SelectItem value="90">{tQuickStats('last90Days')}</SelectItem>
+                      <SelectItem value="365">{tQuickStats('lastYear')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Stat Cards */}
+              <div data-tour="quick-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Impressions */}
+                <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
+                  <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('totalImpressions')}</p>
+                  <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
+                    {formatMetricNumber(engagementMetrics.totalImpressions)}
+                  </p>
+                  <p className="font-jetbrains text-[11px] text-[#555555]">
+                    {engagementMetrics.publishedCount > 0
+                      ? `${formatMetricNumber(Math.round(engagementMetrics.totalImpressions / engagementMetrics.publishedCount))} ${tEngagement('avgPerPost')}`
+                      : tEngagement('noData')}
+                  </p>
+                </div>
+
+                {/* Engagement */}
+                <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
+                  <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('totalEngagement')}</p>
+                  <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
+                    {formatMetricNumber(engagementMetrics.totalEngagement)}
+                  </p>
+                  <div className="flex items-center gap-3 font-jetbrains text-[9px] text-[#4B5563]">
+                    <span className="flex items-center gap-1"><Heart className="h-3 w-3 text-pink-400" />{formatMetricNumber(engagementMetrics.totalLikes)}</span>
+                    <span className="flex items-center gap-1"><MessageCircle className="h-3 w-3 text-blue-400" />{formatMetricNumber(engagementMetrics.totalComments)}</span>
+                    <span className="flex items-center gap-1"><Repeat2 className="h-3 w-3 text-green-400" />{formatMetricNumber(engagementMetrics.totalShares)}</span>
                   </div>
                 </div>
 
-                {/* Engagement Scorecards */}
-                <div data-tour="quick-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
-                  {/* Total Engagement */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="p-2 bg-pink-100 dark:bg-pink-900/30 rounded-lg">
-                          <Heart className="h-5 w-5 text-pink-600 dark:text-pink-400" />
-                        </div>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('totalEngagement')}</span>
-                      </div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                        {formatMetricNumber(engagementMetrics.totalEngagement)}
-                      </p>
-                      <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-3 gap-2 text-xs">
-                        <div className="flex items-center gap-1">
-                          <Heart className="h-3 w-3 text-pink-500" />
-                          <span className="text-gray-500 dark:text-gray-400">{formatMetricNumber(engagementMetrics.totalLikes)}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <MessageCircle className="h-3 w-3 text-blue-500" />
-                          <span className="text-gray-500 dark:text-gray-400">{formatMetricNumber(engagementMetrics.totalComments)}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Repeat2 className="h-3 w-3 text-green-500" />
-                          <span className="text-gray-500 dark:text-gray-400">{formatMetricNumber(engagementMetrics.totalShares)}</span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                {/* Engagement Rate */}
+                <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
+                  <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('engagementRate')}</p>
+                  <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
+                    {engagementMetrics.totalImpressions > 0
+                      ? `${((engagementMetrics.totalEngagement / engagementMetrics.totalImpressions) * 100).toFixed(1)}%`
+                      : '—'}
+                  </p>
+                  <p className="font-jetbrains text-[11px] text-emerald-500">
+                    {engagementMetrics.totalImpressions > 0
+                      ? tEngagement('engRateFormula')
+                      : tEngagement('noData')}
+                  </p>
+                </div>
 
-                  {/* Total Impressions */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                          <Eye className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('totalImpressions')}</span>
-                      </div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                        {formatMetricNumber(engagementMetrics.totalImpressions)}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {engagementMetrics.publishedCount > 0
-                          ? `${formatMetricNumber(Math.round(engagementMetrics.totalImpressions / engagementMetrics.publishedCount))} ${tEngagement('avgPerPost')}`
-                          : tEngagement('noData')}
-                      </p>
-                    </CardContent>
-                  </Card>
-
-                  {/* Engagement Rate */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                          <Percent className="h-5 w-5 text-green-600 dark:text-green-400" />
-                        </div>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('engagementRate')}</span>
-                      </div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                        {engagementMetrics.totalImpressions > 0
-                          ? `${((engagementMetrics.totalEngagement / engagementMetrics.totalImpressions) * 100).toFixed(1)}%`
-                          : '—'}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {engagementMetrics.totalImpressions > 0
-                          ? tEngagement('engRateFormula')
-                          : tEngagement('noData')}
-                      </p>
-                    </CardContent>
-                  </Card>
-
-                  {/* Avg Engagement per Post */}
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300 h-full">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                          <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                        </div>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">{tEngagement('avgEngagement')}</span>
-                      </div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                        {engagementMetrics.publishedCount > 0
-                          ? formatMetricNumber(Math.round(engagementMetrics.totalEngagement / engagementMetrics.publishedCount))
-                          : '—'}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {engagementMetrics.publishedCount > 0
-                          ? `${engagementMetrics.publishedCount} ${tEngagement('publishedPosts').toLowerCase()}`
-                          : tEngagement('noData')}
-                      </p>
-                    </CardContent>
-                  </Card>
+                {/* Posts Published */}
+                <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
+                  <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('avgEngagement')}</p>
+                  <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
+                    {engagementMetrics.publishedCount > 0
+                      ? formatMetricNumber(Math.round(engagementMetrics.totalEngagement / engagementMetrics.publishedCount))
+                      : '—'}
+                  </p>
+                  <p className="font-jetbrains text-[11px] text-[#555555]">
+                    {engagementMetrics.publishedCount > 0
+                      ? `${engagementMetrics.publishedCount} ${tEngagement('publishedPosts').toLowerCase()}`
+                      : tEngagement('noData')}
+                  </p>
                 </div>
               </div>
 
@@ -488,14 +424,8 @@ export default function WorkspaceAnalytics() {
                 dateRange={parseInt(dateRange)}
               />
 
-              {/* Best Posting Times (full width) */}
-              <BestTimesHeatmap
-                posts={workspacePosts}
-                dateRange={parseInt(dateRange)}
-              />
-
               {/* Top Performing Posts + Platform Breakdown (2-col) */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4 lg:gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <TopPostsTable
                   posts={workspacePosts}
                   socialAccounts={allSocialAccounts}
@@ -509,209 +439,112 @@ export default function WorkspaceAnalytics() {
                   const hasBookmarks = totals.some(m => (m.bookmarks ?? 0) > 0)
                   const hasReach = totals.some(m => (m.reach ?? 0) > 0)
                   return (
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
-                    <CardHeader>
-                      <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPlatformBreakdown('title')}</CardTitle>
-                      <CardDescription>{tPlatformBreakdown('description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                          <thead>
-                            <tr className="border-b border-gray-200 dark:border-palette-cream/10">
-                              <th className="text-left py-2 pr-4 text-gray-500 dark:text-gray-400 font-medium">{tPlatformBreakdown('platform')}</th>
-                              <th className="text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-medium">
-                                <Heart className="h-3.5 w-3.5 inline text-pink-500" />
+                  <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
+                    <div className="px-5 pt-4 pb-2">
+                      <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{tPlatformBreakdown('title')}</p>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-[#1a1a1a]">
+                            <th className="text-left py-2 px-5 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase">{tPlatformBreakdown('platform')}</th>
+                            <th className="text-right py-2 px-2 text-[#333333]">
+                              <Heart className="h-3 w-3 inline text-pink-500" />
+                            </th>
+                            <th className="text-right py-2 px-2 text-[#333333]">
+                              <MessageCircle className="h-3 w-3 inline text-blue-500" />
+                            </th>
+                            <th className="text-right py-2 px-2 text-[#333333]">
+                              <Repeat2 className="h-3 w-3 inline text-green-500" />
+                            </th>
+                            <th className="text-right py-2 px-2 text-[#333333]">
+                              <Eye className="h-3 w-3 inline text-[#555555]" />
+                            </th>
+                            {hasSaves && (
+                              <th className="text-right py-2 px-2 text-[#333333]">
+                                <Bookmark className="h-3 w-3 inline text-orange-500" />
                               </th>
-                              <th className="text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-medium">
-                                <MessageCircle className="h-3.5 w-3.5 inline text-blue-500" />
+                            )}
+                            {hasClicks && (
+                              <th className="text-right py-2 px-2 text-[#333333]">
+                                <MousePointerClick className="h-3 w-3 inline text-cyan-500" />
                               </th>
-                              <th className="text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-medium">
-                                <Repeat2 className="h-3.5 w-3.5 inline text-green-500" />
+                            )}
+                            {hasBookmarks && (
+                              <th className="text-right py-2 px-2 text-[#333333]">
+                                <Share2 className="h-3 w-3 inline text-indigo-500" />
                               </th>
-                              <th className="text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-medium">
-                                <Eye className="h-3.5 w-3.5 inline text-gray-500 dark:text-gray-400" />
+                            )}
+                            {hasReach && (
+                              <th className="text-right py-2 px-2 text-[#333333]">
+                                <Users className="h-3 w-3 inline text-teal-500" />
                               </th>
+                            )}
+                            <th className="text-right py-2 px-5 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase">eng %</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {Object.entries(engagementMetrics.platformTotals)
+                            .sort(([, a], [, b]) => (b.likes + b.comments + b.shares) - (a.likes + a.comments + a.shares))
+                            .map(([platform, metrics]) => {
+                              const engagement = metrics.likes + metrics.comments + metrics.shares
+                              const engRate = metrics.impressions > 0 ? (engagement / metrics.impressions) * 100 : 0
+                              return (
+                            <tr key={platform} className="border-b border-[#1a1a1a] last:border-0">
+                              <td className="py-2.5 px-5">
+                                <div className="flex items-center gap-2">
+                                  {getPlatformLogo(platform) && (
+                                    <Image
+                                      src={getPlatformLogo(platform)!}
+                                      alt={platform}
+                                      width={18}
+                                      height={18}
+                                      className="rounded"
+                                    />
+                                  )}
+                                  <span className="font-inter text-[11px] text-[#CCCCCC]">{getPlatformDisplayName(platform)}</span>
+                                </div>
+                              </td>
+                              <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.likes)}</td>
+                              <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.comments)}</td>
+                              <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.shares)}</td>
+                              <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.impressions)}</td>
                               {hasSaves && (
-                                <th className="text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-medium">
-                                  <Bookmark className="h-3.5 w-3.5 inline text-orange-500" />
-                                </th>
+                                <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.saves ?? 0)}</td>
                               )}
                               {hasClicks && (
-                                <th className="text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-medium">
-                                  <MousePointerClick className="h-3.5 w-3.5 inline text-cyan-500" />
-                                </th>
+                                <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.clicks ?? 0)}</td>
                               )}
                               {hasBookmarks && (
-                                <th className="text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-medium">
-                                  <Share2 className="h-3.5 w-3.5 inline text-indigo-500" />
-                                </th>
+                                <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.bookmarks ?? 0)}</td>
                               )}
                               {hasReach && (
-                                <th className="text-right py-2 px-2 text-gray-500 dark:text-gray-400 font-medium">
-                                  <Users className="h-3.5 w-3.5 inline text-teal-500" />
-                                </th>
+                                <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.reach ?? 0)}</td>
                               )}
-                              <th className="text-right py-2 pl-2 text-gray-500 dark:text-gray-400 font-medium">
-                                <Percent className="h-3.5 w-3.5 inline text-purple-500" />
-                              </th>
+                              <td className="text-right py-2.5 px-5 font-jetbrains text-[11px] tabular-nums text-emerald-500 font-medium">{engRate > 0 ? `${engRate.toFixed(1)}%` : '—'}</td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {Object.entries(engagementMetrics.platformTotals)
-                              .sort(([, a], [, b]) => (b.likes + b.comments + b.shares) - (a.likes + a.comments + a.shares))
-                              .map(([platform, metrics]) => {
-                                const engagement = metrics.likes + metrics.comments + metrics.shares
-                                const engRate = metrics.impressions > 0 ? (engagement / metrics.impressions) * 100 : 0
-                                return (
-                              <tr key={platform} className="border-b border-gray-100 dark:border-palette-cream/5 last:border-0">
-                                <td className="py-3 pr-4">
-                                  <div className="flex items-center gap-2">
-                                    {getPlatformLogo(platform) && (
-                                      <Image
-                                        src={getPlatformLogo(platform)!}
-                                        alt={platform}
-                                        width={20}
-                                        height={20}
-                                        className="rounded"
-                                      />
-                                    )}
-                                    <span className="font-medium text-gray-900 dark:text-white">{getPlatformDisplayName(platform)}</span>
-                                  </div>
-                                </td>
-                                <td className="text-right py-3 px-2 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.likes)}</td>
-                                <td className="text-right py-3 px-2 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.comments)}</td>
-                                <td className="text-right py-3 px-2 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.shares)}</td>
-                                <td className="text-right py-3 px-2 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.impressions)}</td>
-                                {hasSaves && (
-                                  <td className="text-right py-3 px-2 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.saves ?? 0)}</td>
-                                )}
-                                {hasClicks && (
-                                  <td className="text-right py-3 px-2 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.clicks ?? 0)}</td>
-                                )}
-                                {hasBookmarks && (
-                                  <td className="text-right py-3 px-2 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.bookmarks ?? 0)}</td>
-                                )}
-                                {hasReach && (
-                                  <td className="text-right py-3 px-2 tabular-nums text-gray-700 dark:text-gray-300">{formatMetricNumber(metrics.reach ?? 0)}</td>
-                                )}
-                                <td className="text-right py-3 pl-2 tabular-nums text-gray-700 dark:text-gray-300">{engRate > 0 ? `${engRate.toFixed(1)}%` : '—'}</td>
-                              </tr>
-                                )
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    </CardContent>
-                  </Card>
+                              )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                   )
                 })() : (
-                  <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark">
-                    <CardHeader>
-                      <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPlatformBreakdown('title')}</CardTitle>
-                      <CardDescription>{tPlatformBreakdown('description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="flex items-center justify-center h-[120px] text-gray-500 dark:text-gray-400">
-                        <p>{tPlatformBreakdown('noMetricsYet')}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
+                  <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5">
+                    <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase mb-4">{tPlatformBreakdown('title')}</p>
+                    <div className="flex items-center justify-center h-[120px] text-[#4B5563]">
+                      <p className="font-jetbrains text-xs">{tPlatformBreakdown('noMetricsYet')}</p>
+                    </div>
+                  </div>
                 )}
               </div>
 
-              {/* Activity Overview (3-col) */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-6">
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300">
-                  <CardHeader>
-                    <div className="flex items-center gap-2">
-                      <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPublicationStatus('title')}</CardTitle>
-                      <TooltipProvider delayDuration={200}>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Info className="h-4 w-4 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-help" />
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-xs">
-                            <p>{tPublicationStatus('tooltip')}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </div>
-                    <CardDescription>{tPublicationStatus('description')}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-                        <span className="text-sm text-gray-500 dark:text-gray-400">{tPublicationStatus('published')}</span>
-                      </div>
-                      <Badge variant="secondary" className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
-                        {publishedPosts}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                        <span className="text-sm text-gray-500 dark:text-gray-400">{tPublicationStatus('scheduled')}</span>
-                      </div>
-                      <Badge variant="secondary" className="bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
-                        {scheduledPostsCount}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <AlertCircle className="h-4 w-4 text-yellow-600 dark:text-blue-400" />
-                        <span className="text-sm text-gray-500 dark:text-gray-400">{tPublicationStatus('drafts')}</span>
-                      </div>
-                      <Badge variant="secondary" className="bg-yellow-100 dark:bg-blue-900/30 text-yellow-800 dark:text-blue-300">
-                        {draftPosts}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                        <span className="text-sm text-gray-500 dark:text-gray-400">{tPublicationStatus('failed')}</span>
-                      </div>
-                      <Badge variant="secondary" className="bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">
-                        {failedPosts}
-                      </Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <PlatformDistributionCard
-                  posts={workspacePosts}
-                  socialAccounts={allSocialAccounts}
-                  dateRange={dateRangeDates}
-                />
-
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:shadow-lg transition-all duration-300">
-                  <CardHeader>
-                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tRecentActivity('title')}</CardTitle>
-                    <CardDescription>{tRecentActivity('description')}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <TrendingUp className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                        <span className="text-sm text-gray-500 dark:text-gray-400">{tRecentActivity('postsCreated')}</span>
-                      </div>
-                      <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300">
-                        {recentActivity}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-orange-600 dark:text-palette-orange" />
-                        <span className="text-sm text-gray-500 dark:text-gray-400">{tRecentActivity('upcomingPublications')}</span>
-                      </div>
-                      <Badge variant="secondary" className="bg-orange-100 dark:bg-palette-orange/20 text-orange-800 dark:text-palette-orange">
-                        {upcomingPosts}
-                      </Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
+              {/* Best Posting Times Heatmap */}
+              <BestTimesHeatmap
+                posts={workspacePosts}
+                dateRange={parseInt(dateRange)}
+              />
 
             </div>
       </div>

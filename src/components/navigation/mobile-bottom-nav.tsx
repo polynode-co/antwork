@@ -6,7 +6,6 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import {
-  MessageSquare,
   Calendar,
   FileText,
   User,
@@ -79,13 +78,6 @@ export function MobileBottomNav() {
   }
 
   const navItems = [
-    {
-      id: 'agent',
-      label: 'Chat',
-      icon: MessageSquare,
-      path: `/workspace/${workspaceId}/chat`,
-      matchPath: '/chat',
-    },
     {
       id: 'calendar',
       label: 'Calendar',
@@ -209,9 +201,9 @@ export function MobileBottomNav() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => router.push(`/workspace/${currentWorkspace?.id}/usage`)} className="cursor-pointer">
+              <DropdownMenuItem onClick={() => router.push(`/workspace/${currentWorkspace?.id}/dashboard`)} className="cursor-pointer">
                 <TrendingUp className="w-4 h-4 mr-2" />
-                Usage & Quotas
+                Dashboard
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push('/billing')} className="cursor-pointer">
                 <CreditCard className="w-4 h-4 mr-2" />

@@ -47,26 +47,6 @@
       "discardAllButton": "Discard All",
       "post": "post",
       "posts": "posts"
-    },
-    "aiCredits": {
-      "insufficientCredits": "AI Credits Exhausted",
-      "creditsExhausted": "You've run out of AI credits. Enable Pay as you go to continue using AI features, or wait for your next billing cycle.",
-      "trialCreditsExhausted": "You've used all your trial AI credits. Activate your subscription now to get more credits and unlock all features.",
-      "enablePayAsYouGo": "Enable Pay as you go",
-      "activateSubscription": "Activate Subscription",
-      "viewUsage": "View Usage",
-      "payAsYouGoEnabled": "Pay as you go enabled!",
-      "payAsYouGoEnabledDescription": "You can now continue using AI features. Additional credits will be billed at €0.02 per credit.",
-      "lowCreditsTitle": "Running Low on AI Credits",
-      "lowCreditsDescription": "You have {remaining} credits remaining ({percentage}%). Consider enabling Pay as you go to avoid interruption.",
-      "trialNotAllowed": "Pay as you go is not available during trial. Please wait for your subscription to activate.",
-      "enablePayAsYouGoError": "Failed to enable pay as you go",
-      "activatingSubscription": "Activating subscription...",
-      "subscriptionActivated": "Subscription Activated!",
-      "subscriptionActivatedDescription": "Your trial has ended and your subscription is now active. Enjoy all the features!",
-      "activateSubscriptionError": "Failed to activate subscription. Please try again.",
-      "notOnTrial": "You're not currently on a trial.",
-      "noSubscription": "No subscription found. Please subscribe first."
     }
   },
   "commandPalette": {
@@ -110,6 +90,7 @@
   },
   "navigation": {
     "home": "Home",
+    "dashboard": "Dashboard",
     "login": "Login",
     "signIn": "Sign In",
     "signOut": "Sign Out",
@@ -125,9 +106,12 @@
     "socials": "Socials",
     "team": "Team",
     "settings": "Settings",
+    "workspaceSettings": "Workspace Settings",
+    "userSettings": "User Settings",
     "usage": "Usage & Quotas",
     "billing": "Billing",
     "compose": "Compose",
+    "brandSetup": "Brand Setup",
     "overview": "Overview",
     "content": "Content",
     "configuration": "Configuration",
@@ -151,6 +135,68 @@
     "featureSchedulingDesc": "Schedule and visualize your content",
     "featureAiAgent": "AI Agent",
     "featureAiAgentDesc": "Chat with an AI that knows your brand"
+  },
+  "workspaceSettings": {
+    "title": "Workspace Settings",
+    "subtitle": "Manage your workspace name, icon, and preferences",
+    "general": "General",
+    "deleteWorkspace": "Delete Workspace",
+    "workspaceIcon": "Workspace Icon",
+    "uploadIcon": "Upload Icon",
+    "iconHelp": "PNG, JPG, SVG or WebP. Max 5MB.",
+    "workspaceName": "Workspace Name",
+    "workspaceNamePlaceholder": "Enter workspace name",
+    "saveChanges": "Save Changes",
+    "updating": "Updating...",
+    "updateSuccess": "Workspace updated",
+    "updateError": "Failed to update workspace",
+    "logoUpdated": "Workspace icon updated",
+    "logoUploadError": "Failed to upload icon",
+    "logoTooLarge": "Image must be under 5MB",
+    "website": "Website",
+    "optional": "optional",
+    "websitePlaceholder": "example.com",
+    "websiteHelp": "Your brand's website — used for brand extraction and AI context",
+    "invalidWebsite": "Please enter a valid URL",
+    "deleteWarning": "This action cannot be easily undone",
+    "deleteDescription": "Deleting a workspace deactivates it. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it before permanent deletion.",
+    "deleteConfirmDescription": "This will deactivate your workspace. All posts, social connections, and settings will become inaccessible. You have 30 days to restore it.",
+    "deleteSuccess": "Workspace deleted. You have 30 days to restore it.",
+    "deleteError": "Failed to delete workspace",
+    "deleting": "Deleting...",
+    "cancel": "Cancel"
+  },
+  "workspaceSetupForm": {
+    "workspaceName": "workspace name",
+    "workspaceNamePlaceholder": "my awesome brand",
+    "websiteUrl": "website",
+    "websitePlaceholder": "example.com",
+    "optional": "optional",
+    "language": "content language",
+    "brandExtractHint": "we'll extract your brand logo, colors, and typography",
+    "continue": "continue",
+    "creating": "creating...",
+    "validating": "validating...",
+    "validation": {
+      "invalidUrl": "please enter a valid url",
+      "domainNotFound": "domain not found — check the url and try again",
+      "websiteTimeout": "website took too long to respond, but we'll try to extract your brand",
+      "sslError": "ssl certificate issue detected, but we'll try to extract your brand",
+      "websiteUnreachable": "website is unreachable, but we'll try to extract your brand",
+      "tooShort": "url is too short",
+      "noTld": "please include a valid domain (e.g., example.com)",
+      "invalidCharacters": "url contains invalid characters",
+      "ipAddress": "please use a domain name instead of an ip address",
+      "localhost": "please use a public website url"
+    }
+  },
+  "workspaceNew": {
+    "title": "create a new workspace",
+    "subtitle": "set up a workspace for a brand or project",
+    "create": "create workspace",
+    "back": "← back",
+    "created": "workspace created",
+    "createError": "failed to create workspace"
   },
   "workspaceForm": {
     "createDialog": {
@@ -398,7 +444,7 @@
       "subtitle": "From signup to automated social media posting in minutes.",
       "step1Visual": {
         "createAccount": "Create Account",
-        "freeSignup": "Free 7-day trial",
+        "freeSignup": "Free plan available",
         "website": "Website",
         "socials": "Socials"
       },
@@ -447,7 +493,7 @@
         "item1": "Marketing teams",
         "item2": "SaaS founders"
       },
-      "cta": "Try It Free for 7 Days"
+      "cta": "Start Free"
     },
     "crossPosting": {
       "badge": "Cross-Posting",
@@ -509,7 +555,7 @@
         "addOpening": "Add opening:",
         "openingExample": "Consistent social media is hard.",
         "addCta": "Add CTA:",
-        "ctaExample": "Try free for 7 days",
+        "ctaExample": "Start free",
         "applyButton": "Apply",
         "ignoreButton": "Ignore"
       }
@@ -674,7 +720,7 @@
           "item3": "Multi-brand workspaces"
         }
       },
-      "cta": "Try Free for 7 Days"
+      "cta": "Start Free"
     },
     "faq": {
       "title": "Frequently Asked Questions",
@@ -720,7 +766,7 @@
           "popular": true
         },
         {
-          "question": "Is there a free trial?",
+          "question": "Is there a free plan?",
           "answer": "Yes — 7 days free with full access to the AI agent, all platforms, and unlimited content generation. No credit card required to start. Cancel anytime.",
           "popular": true
         },
@@ -732,8 +778,8 @@
       ]
     },
     "websiteInputCta": {
-      "button": "Try Free for 7 Days",
-      "noSignup": "7-day free trial",
+      "button": "Start Free",
+      "noSignup": "Free plan",
       "noCreditCard": "No credit card required",
       "cancelAnytime": "Cancel anytime"
     },
@@ -812,7 +858,7 @@
           "description": "Auto-post or review everything before publishing."
         }
       },
-      "cta": "Start Free Trial"
+      "cta": "Start Free"
     },
     "benefits": {
       "badge": "Before & After",
@@ -940,7 +986,7 @@
       "subtitle": "One agent. All platforms. From brand learning to publishing.",
       "cta": {
         "note": "New features are being added regularly based on user feedback.",
-        "button": "Start Free Trial"
+        "button": "Start Free"
       },
       "features": {
         "brandLearning": {
@@ -982,13 +1028,17 @@
       }
     },
     "footer": {
-      "description": "AI social media post generator that matches your brand voice. Social media automation tools for 8+ platforms.",
+      "description": "Create, schedule, and publish content with your own voice across 8+ platforms — all from your favorite AI.",
+      "builtBy": "Built by",
+      "findMeOn": "Find me on:",
       "sections": {
         "product": "Product",
         "compare": "Compare",
         "solutions": "Solutions",
         "company": "Company",
-        "legal": "Legal"
+        "legal": "Legal",
+        "integrations": "integrations",
+        "platforms": "platforms"
       },
       "links": {
         "features": "Features",
@@ -1006,7 +1056,8 @@
         "helpCenter": "Help Center",
         "signIn": "Sign In",
         "privacyPolicy": "Privacy Policy",
-        "termsOfService": "Terms of Service"
+        "termsOfService": "Terms of Service",
+        "docs": "docs"
       },
       "bottom": {
         "allRightsReserved": "All rights reserved.",
@@ -1018,7 +1069,7 @@
     "pricing": {
       "badge": "Pricing",
       "title": "Pricing",
-      "subtitle": "7-day free trial. Cancel anytime.",
+      "subtitle": "Free plan. Cancel anytime.",
       "buttons": {
         "currentPlan": "Current Plan",
         "choosePlan": "Choose Plan",
@@ -1042,7 +1093,7 @@
         "featureTooltips": {
           "socialAccounts": "Connect Instagram, X, LinkedIn, Facebook & more",
           "scheduledPosts": "Posts queued for automatic publishing at your chosen time",
-          "aiCredits": "Each credit ≈ 1 AI-generated post. Pay as you go beyond your plan's allowance",
+
           "unlimitedWorkspaces": "Create as many workspaces as you need, each with its own brand and settings",
           "brandDna": "AI learns your unique brand voice, tone & style to generate on-brand content",
           "aiAssistant": "Chat with AI to create, refine and optimize posts using your brand data and web search",
@@ -1056,13 +1107,13 @@
         }
       },
       "plans": {
-        "starter": {
+        "solo": {
           "name": "Starter",
           "description": "Creators & founders",
           "features": {
             "socialAccounts": "5 social accounts",
             "scheduledPosts": "100 scheduled posts",
-            "aiCredits": "200 AI credits/month",
+
             "unlimitedWorkspaces": "Unlimited workspaces",
             "brandDna": "Brand DNA & voice",
             "aiAssistant": "AI assistant",
@@ -1072,13 +1123,13 @@
             "contentCalendar": "Content calendar"
           }
         },
-        "pro": {
+        "grow": {
           "name": "Pro",
           "description": "Growing teams",
           "features": {
             "socialAccounts": "20 social accounts",
             "scheduledPosts": "Unlimited scheduled posts",
-            "aiCredits": "800 AI credits/month",
+
             "unlimitedWorkspaces": "Unlimited workspaces",
             "brandDna": "Brand DNA & voice",
             "aiAssistant": "AI assistant",
@@ -1089,13 +1140,13 @@
             "teamMembers": "Team members"
           }
         },
-        "business": {
+        "scale": {
           "name": "Business",
           "description": "Multi-brand organizations",
           "features": {
             "socialAccounts": "75 social accounts",
             "scheduledPosts": "Unlimited scheduled posts",
-            "aiCredits": "3,000 AI credits/month",
+
             "unlimitedWorkspaces": "Unlimited workspaces",
             "brandDna": "Brand DNA & voice",
             "aiAssistant": "AI assistant",
@@ -1143,9 +1194,7 @@
           "mediaLibrary": "Media library",
           "contentCalendar": "Content calendar",
           "unlimitedWorkspaces": "Unlimited workspaces",
-          "aiCreditsPerMonth": "AI credits per month",
-          "aiCreditsMo": "AI credits/mo",
-          "aiCreditTopUps": "AI credit top-ups",
+
           "indexedPages": "Indexed pages",
           "workspaces": "Workspaces",
           "teamMembers": "Team members",
@@ -1167,14 +1216,105 @@
           "dash": "—"
         },
         "tooltip": {
-          "aiCredits": "1 AI credit ≈ 1 AI-generated post. Credits are based on actual token usage from our AI model (Gemini 2.0 Flash).",
-          "aiCreditsShort": "1 credit ≈ 1 AI post",
-          "aiCreditTopUps": "Purchase additional AI credits anytime: +1,000 credits for €15 or +5,000 credits for €59. Never run out of AI-powered content.",
-          "aiCreditTopUpsShort": "Buy extra credits: +1K (€15), +5K (€59)",
+
           "aiChatAssistant": "AI-powered chat with brand search (using your website data) and web search capabilities for content refinement and creation.",
           "aiImageGeneration": "Generate images using AI to complement your social media posts.",
           "contentVariety": "Advanced content variety mechanisms including 8 content angles and 8 hook styles to ensure unique and engaging posts."
         }
+      },
+      "hero": {
+        "badge": "// now with mcp + api access",
+        "title": "build with antwork.",
+        "subtitle": "social media infrastructure for ai agents and developers.\npay for what you use. scale without limits.",
+        "ctaPrimary": "$ get started free",
+        "ctaSecondary": "// read the docs"
+      },
+      "metrics": {
+        "mcpTools": "mcp tools",
+        "platforms": "platforms",
+        "uptimeSla": "uptime sla",
+        "avgResponse": "avg response"
+      },
+      "section": {
+        "label": "// pricing",
+        "title": "simple, usage-based pricing",
+        "subtitle": "start free. upgrade when your agents need more power."
+      },
+      "freeTier": {
+        "name": "free",
+        "price": "$0",
+        "desc": "for builders exploring the api.",
+        "cta": "$ get started free",
+        "includes": "includes:",
+        "features": {
+          "socialAccounts": "2 social accounts",
+          "posts": "20 posts / month",
+          "aiImages": "5 AI images / month",
+          "brandDna": "brand dna & voice",
+          "mcpAccess": "all mcp tools"
+        },
+        "stillFree": "still free :)"
+      },
+      "planDescriptions": {
+        "solo": "for solo creators.",
+        "grow": "for growing brands.",
+        "scale": "for agencies & teams."
+      },
+      "planFeatures": {
+        "solo": {
+          "socialAccounts": "5 social accounts",
+          "posts": "100 posts / month",
+          "aiImages": "50 AI images / month",
+          "brandDna": "brand dna & voice",
+          "mcpAccess": "all mcp tools"
+        },
+        "grow": {
+          "socialAccounts": "15 social accounts",
+          "unlimitedPosts": "unlimited posts",
+          "aiImages": "200 AI images / month",
+          "brandDna": "brand dna & voice",
+          "mcpAccess": "all mcp tools"
+        },
+        "scale": {
+          "socialAccounts": "50 social accounts",
+          "unlimitedPosts": "unlimited posts",
+          "aiImages": "500 AI images / month",
+          "brandDna": "brand dna & voice",
+          "mcpAccess": "all mcp tools",
+          "support": "priority support"
+        }
+      },
+      "tierLabels": {
+        "solo": "solo",
+        "grow": "grow",
+        "agency": "scale"
+      },
+      "cardLabels": {
+        "perMonth": "/month",
+        "mostPopular": "// most popular",
+        "currentPlan": "// current plan",
+        "includes": "includes:"
+      },
+      "codeDemo": {
+        "label": "// how it works",
+        "title": "one command. full access.",
+        "subtitle": "connect antwork to any mcp client and start managing social media with ai agents."
+      },
+      "finalCta": {
+        "title": "ready to build?",
+        "subtitle": "connect in seconds. no credit card required.",
+        "primary": "$ get started free",
+        "secondary": "// talk to sales"
+      },
+      "errors": {
+        "portalUnable": "Unable to open billing portal.",
+        "portalFailed": "Failed to open billing portal. Please try again."
+      },
+      "billing": {
+        "monthly": "monthly",
+        "yearly": "yearly",
+        "save20": "-20%",
+        "billedYearly": "/year — billed annually"
       }
     },
     "brandedVisuals": {
@@ -1194,6 +1334,78 @@
           "label": "Playful",
           "brand": "Fun & Creative"
         }
+      }
+    },
+    "terminal": {
+      "hero": {
+        "badge": "// social media infrastructure",
+        "title": "connect any ai to any social platform.",
+        "subtitle": "connect your ai agents and workflows to every social platform.\nschedule, publish, and analyze — all from where you already work.",
+        "ctaPrimary": "$ start free",
+        "ctaSecondary": "read the docs >>",
+        "terminalLabel": "claude code",
+        "terminalPrompt": "$ claude",
+        "terminalCommand": "> create a linkedin post about our new api launch",
+        "terminalUsing": "using",
+        "terminalTool": "antwork.create_post",
+        "terminalEllipsis": " ...",
+        "terminalDone": "done",
+        "terminalResult": "] post created → scheduled for 9:00am",
+        "terminalInfo": "info",
+        "terminalPlatforms": "] platforms: linkedin, x, instagram",
+        "supportedPlatforms": "// supported_platforms",
+        "mcpClientsLabel": "// mcp clients",
+        "socialPlatformsLabel": "// social platforms"
+      },
+      "howItWorks": {
+        "label": "// step_by_step",
+        "title": "four steps. ready to post.",
+        "step1Title": "sign up",
+        "step1Desc": "<signup>create your account</signup> with google or github. no credit card required — start with a free trial.",
+        "step2Title": "connect your socials",
+        "step2Desc": "link linkedin, x, instagram, facebook, tiktok, youtube, threads, or pinterest. one account is enough to get started.",
+        "step3Title": "connect your ai tool",
+        "step3Desc": "add the antwork mcp server to <claude>claude</claude>, <chatgpt>chatgpt</chatgpt>, <cursor>cursor</cursor>, <vscode>vs code</vscode>, <openclaw>openclaw</openclaw>, or any mcp-compatible client.",
+        "step4Title": "start posting",
+        "step4Desc": "create drafts, schedule posts, pull analytics — all from your ai, all in your voice."
+      },
+      "mcpConnect": {
+        "label": "// how it works",
+        "title": "one command. full access.",
+        "subtitle": "connect antwork to any mcp client and start managing social media with ai agents."
+      },
+      "tools": {
+        "label": "// available_tools",
+        "title": "everything you need. one mcp server.",
+        "subtitle": "antwork exposes a complete set of tools via the model context protocol. your ai agent can do everything a human can do in the dashboard.",
+        "viewAllTools": "view all available tools >>",
+        "createPost": "draft posts with text, hashtags, platform targeting, and scheduling. supports linkedin, x, facebook, instagram, tiktok.",
+        "getPerformance": "pull engagement metrics, impressions, clicks, and reach across all platforms. feed the data back into your content strategy.",
+        "getBrandDna": "retrieve your brand voice, tone, audience, and content strategy. the ai uses this to write posts that sound like you.",
+        "listSocialAccounts": "see all connected platforms, account status, and voice profile analysis. know what you are working with before posting.",
+        "schedulePost": "set exact publish times or let antwork pick the optimal slot based on your audience engagement patterns.",
+        "getOptimalTimes": "ai-analyzed best times to post per platform per day. maximizes visibility based on your actual audience behavior."
+      },
+      "integrations": {
+        "label": "// integrations",
+        "title": "works where you work.",
+        "subtitle": "antwork runs as an mcp server. any client that supports the model context protocol can use it out of the box.",
+        "claudeCode": "add antwork as an mcp server. create and manage posts directly from your terminal while coding.",
+        "claudeDesktop": "connect via mcp in claude desktop. ask claude to draft, review, and publish posts conversationally.",
+        "cursor": "use antwork tools inside cursor. manage your social media without leaving your editor.",
+        "windsurf": "integrate antwork into your windsurf workflow. post, schedule, and analyze from your ide.",
+        "geminiCli": "connect antwork to gemini cli. manage your social media from google's ai-powered terminal.",
+        "chatGpt": "add antwork as an app in chatgpt. create and manage posts conversationally from openai's chat.",
+        "openclaw": "connect antwork to openclaw. run an always-on ai agent that manages your social media autonomously.",
+        "vscode": "use antwork tools inside vs code via copilot agent mode or extensions like cline and continue.",
+        "jetbrains": "connect antwork in intellij, webstorm, or any jetbrains ide. manage posts without leaving your editor."
+      },
+      "finalCta": {
+        "title": "stop clicking. start shipping.",
+        "subtitle": "your social media should run like your code. automated, version-controlled, and always on brand.",
+        "ctaPrimary": "$ start free",
+        "ctaSecondary": "view api docs >>",
+        "finePrint": "free plan. no credit card. cancel anytime."
       }
     }
   },
@@ -1607,15 +1819,11 @@
         "billing": {
           "title": "Billing",
           "content1": "Certain features of the Service require payment. You agree to provide current, complete, and accurate purchase and account information. You agree to promptly update your account and payment information as needed.",
-          "content2": "Subscription plans include different limits for social accounts, scheduled posts, AI credits, and workspaces. Usage is tracked in real-time and displayed in your account dashboard. If you exceed your plan limits, certain features may be restricted until you upgrade your plan or your billing cycle renews."
-        },
-        "aiCredits": {
-          "title": "AI Credits",
-          "content": "AI credits are consumed when you use AI-powered features such as content generation and campaign planning. Credits are calculated based on actual token usage from our AI models. Unused credits do not roll over to the next billing cycle unless otherwise specified in your plan. Credits reset at the beginning of each billing cycle."
+          "content2": "Subscription plans include different limits for social accounts, scheduled posts, and workspaces. Usage is tracked in real-time and displayed in your account dashboard. If you exceed your plan limits, certain features may be restricted until you upgrade your plan or your billing cycle renews."
         },
         "cancellation": {
           "title": "Cancellation and Refunds",
-          "content": "You may cancel your subscription at any time through your account settings. Refunds are handled on a case-by-case basis according to our refund policy. No refunds will be provided for partial subscription periods or unused AI credits."
+          "content": "You may cancel your subscription at any time through your account settings. Refunds are handled on a case-by-case basis according to our refund policy. No refunds will be provided for partial subscription periods."
         }
       },
       "termination": {
@@ -1742,8 +1950,17 @@
       "passwordTooShort": "Password is too short. Please use at least 6 characters.",
       "emailRequired": "Email address is required. Please enter your email address to continue.",
       "notAuthorized": "This email is not authorized for beta access. Please contact support if you believe this is an error.",
-      "failedToSendVerification": "Failed to send verification email. Please check your connection and try again."
-    }
+      "failedToSendVerification": "Failed to send verification email. Please check your connection and try again.",
+      "accountExistsWithDifferentCredential": "An account already exists with the same email but a different sign-in method. Please sign in using the provider you originally used (Google, GitHub, or email)."
+    },
+    "hardcoded": {
+      "accountCreated": "Account created! Check your email to verify your account.",
+      "verificationSent": "Verification Email Sent!",
+      "verificationDesc": "We have sent a new verification email to",
+      "verificationResend": "To resend again, please sign in with your email and password.",
+      "continueWithGithub": "Continue with GitHub"
+    },
+    "lastUsed": "last used"
   },
   "analytics": {
     "quickStats": {
@@ -1952,7 +2169,7 @@
               "label": "Brand Type",
               "placeholder": "Select type",
               "personal": "Personal",
-              "business": "Business"
+              "scale": "Scale"
             },
             "industry": {
               "label": "Industry",
@@ -2076,14 +2293,14 @@
               "neither": "Neither / N/A"
             },
             "ageRange": {
-              "label": "Age Range",
-              "placeholder": "Type and press Enter to add custom location...",
-              "allAges": "All ages",
               "1824": "18-24",
               "2534": "25-34",
               "3544": "35-44",
               "4554": "45-54",
               "5564": "55-64",
+              "label": "Age Range",
+              "placeholder": "Type and press Enter to add custom location...",
+              "allAges": "All ages",
               "65Plus": "65+"
             },
             "location": {
@@ -2259,33 +2476,34 @@
     "backToWorkspace": "Back to Workspace",
     "tabs": {
       "account": "Account",
+      "workspace": "Workspace",
       "language": "Language",
-      "apiKeys": "API Keys",
+      "apiKeys": "Connected Apps",
       "privacy": "Privacy & Data",
       "notifications": "Notifications",
       "deleteAccount": "Delete Account"
     },
     "apiKeys": {
-      "title": "API Keys",
-      "description": "Create API keys to connect external tools and AI agents to your workspaces via MCP. A single key grants access to all your workspaces.",
-      "labelField": "Key label",
+      "title": "Connected Apps",
+      "description": "Manage applications that have access to your workspaces via OAuth.",
+      "labelField": "App label",
       "labelPlaceholder": "e.g. Claude Code, Zapier, My App",
-      "createKey": "Create key",
-      "createSuccess": "API key created",
-      "createError": "Failed to create API key",
-      "existingKeys": "Active keys",
-      "loading": "Loading keys...",
-      "noKeys": "No API keys yet. Create one to get started.",
-      "untitled": "Untitled key",
-      "newKeyCreated": "Your new API key:",
-      "newKeyWarning": "Copy this key now. You won't be able to see it again.",
+      "createKey": "Connect app",
+      "createSuccess": "App connected",
+      "createError": "Failed to connect app",
+      "existingKeys": "Connected apps",
+      "loading": "Loading apps...",
+      "noKeys": "No connected apps yet. Connect one to get started.",
+      "untitled": "Untitled app",
+      "newKeyCreated": "App connected successfully.",
+      "newKeyWarning": "This app now has access to your workspaces.",
       "copied": "Copied to clipboard",
-      "deleteConfirmTitle": "Revoke API key?",
-      "deleteConfirmDescription": "Any integrations using this key will stop working immediately. This cannot be undone.",
+      "deleteConfirmTitle": "Revoke app access?",
+      "deleteConfirmDescription": "This app will lose access to your workspaces immediately. This cannot be undone.",
       "cancel": "Cancel",
-      "deleteKey": "Revoke key",
-      "deleteSuccess": "API key revoked",
-      "deleteError": "Failed to revoke API key"
+      "deleteKey": "Revoke access",
+      "deleteSuccess": "App access revoked",
+      "deleteError": "Failed to revoke app access"
     },
     "account": {
       "title": "Account Settings",
@@ -2422,28 +2640,15 @@
       "limitReached": "You've reached your scheduled posts limit. Upgrade for more capacity.",
       "unlimited": "Unlimited scheduled posts on your plan"
     },
-    "aiCredits": {
-      "title": "AI Credits",
-      "description": "Available AI generation credits",
-      "credits": "credits",
-      "available": "Available Credits",
-      "used": "Used: {count} credits this billing cycle",
-      "resetsOn": "Resets on {date}",
-      "overage": "Overage: {count} credits beyond your plan",
-      "estimatedCharge": "Estimated charge: €{amount} (€0.02 per credit)",
-      "exceeded": "You've exceeded your monthly allocation. Additional credits are being billed at €0.02 per credit.",
-      "exceededWithCharge": "You've exceeded your monthly allocation. Additional credits are being billed at €0.02 per credit. Estimated charge this cycle: €{amount}.",
-      "allUsed": "You've used all your AI credits. Upgrade for more credits or wait for next billing cycle.",
-      "allUsedTrial": "You've used all your trial AI credits. Activate your subscription to continue using AI features.",
-      "runningLow": "You're running low on AI credits. Additional credits beyond your plan will be billed at €0.02 per credit.",
-      "activateSubscription": "Activate Subscription"
+    "monthlyPosts": {
+      "title": "Posts This Month",
+      "unlimited": "Unlimited",
+      "resetsOn": "Resets {date}"
     },
-    "payAsYouGo": {
-      "title": "Pay as you go",
-      "tooltip": "When enabled, you can continue using AI features after your monthly credits are exhausted. Additional usage will be billed at €0.02 per credit at the end of your billing cycle.",
-      "trialTooltip": "Pay as you go is not available during your trial period. It will be available once your subscription is active.",
-      "enabled": "Pay as you go enabled. Additional AI credits will be billed at €0.02 per credit.",
-      "disabled": "Pay as you go disabled. AI features will be unavailable when credits are exhausted."
+    "imageGenerations": {
+      "title": "AI Images This Month",
+      "unlimited": "Unlimited",
+      "resetsOn": "Resets {date}"
     },
     "workspaces": {
       "title": "Workspaces",
@@ -2451,32 +2656,9 @@
       "workspaces": "workspaces",
       "limitReached": "You've reached your workspace limit. Upgrade to create more workspaces."
     },
-    "aiCreditHistory": {
-      "title": "AI Credit Usage History",
-      "description": "Recent operations that consumed AI credits",
-      "noRecords": "No AI credit usage recorded yet",
-      "headers": {
-        "dateTime": "Date & Time",
-        "workspace": "Workspace",
-        "operation": "Operation",
-        "credits": "Credits",
-        "tokens": "Tokens"
-      },
-      "filters": {
-        "allWorkspaces": "All Workspaces",
-        "allOperations": "All Operations"
-      },
-      "credit": "credit",
-      "credits": "credits",
-      "type": {
-        "header": "Type",
-        "included": "Included",
-        "payAsYouGo": "Pay as you go"
-      }
-    },
     "trialBanner": {
-      "title": "Trial Period - {plan} Plan with 300 AI Credits:",
-      "description": "During your trial, you have access to your {plan} plan limits shown below, with 300 AI credits. After your trial ends and payment is confirmed, you'll get the full AI credit allocation for your {plan} plan.",
+      "title": "Trial Period - {plan} Plan:",
+      "description": "During your trial, you have access to your {plan} plan limits shown below. After your trial ends and payment is confirmed, you'll get the full feature set for your {plan} plan.",
       "daysLeft": "You still have {days} days left in your trial."
     },
     "pagination": {
@@ -2486,8 +2668,6 @@
       "rowsPerPage": "Rows per page:"
     },
     "tooltips": {
-      "aiCredits": "AI credits are consumed when generating content, refining text, or creating campaigns. Credits reset monthly on your billing cycle date.",
-      "aiCreditsOverage": "You've used more credits than your plan includes. Additional credits cost €0.02 per credit (€20 per 1,000 credits).",
       "socialAccountsLimit": "Your plan allows {limit} connected social media accounts. Upgrade to connect more platforms.",
       "scheduledPostsUnlimited": "Schedule as many posts as you need without restrictions on your current plan.",
       "scheduledPostsLimit": "Your plan allows {limit} scheduled posts. Upgrade for more capacity."
@@ -2498,10 +2678,19 @@
       "viewPlans": "View Plans"
     },
     "plans": {
-      "starter": "Starter",
-      "pro": "Pro",
-      "business": "Business",
+      "solo": "Solo",
+      "grow": "Grow",
+      "scale": "Scale",
       "free": "Free"
+    },
+    "statuses": {
+      "active": "active",
+      "trialing": "trial",
+      "canceled": "canceled",
+      "past_due": "past due",
+      "unpaid": "unpaid",
+      "incomplete": "incomplete",
+      "incomplete_expired": "expired"
     }
   },
   "billing": {
@@ -3249,7 +3438,11 @@
     },
     "delete": {
       "success": "Post deleted successfully",
-      "error": "Failed to delete post"
+      "error": "Failed to delete post",
+      "title": "Delete Post",
+      "message": "Are you sure you want to delete this post? This action cannot be undone.",
+      "confirm": "Delete",
+      "deleting": "Deleting..."
     },
     "pagination": {
       "showing": "Showing {start} to {end} of {total} {post}",
@@ -3380,6 +3573,14 @@
       "comments": "Comments",
       "shares": "Shares",
       "impressions": "Impressions"
+    },
+    "preview": {
+      "title": "Post Preview",
+      "previewingAs": "Previewing as",
+      "noContent": "No content yet — start writing in the editor.",
+      "characterCount": "Character count",
+      "scheduledFor": "Scheduled for",
+      "media": "Media"
     }
   },
   "compose": {
@@ -3856,8 +4057,8 @@
     "deletingPost": "Removing post...",
     "searchingWeb": "Researching the latest info...",
     "generatingImage": "Creating your image...",
-    "creatingContentPlan": "Planning your content...",
-    "executingContentPlan": "Building your posts...",
+    "creatingContentPlan": "Creating content plan...",
+    "executingContentPlan": "Creating draft posts...",
     "clearChat": "Clear chat",
     "newChat": "New chat",
     "message": "message",
@@ -3901,8 +4102,6 @@
     "discardChanges": "Discard Changes",
     "addToPost": "Add to Post",
     "addedToPost": "Added to Post",
-    "creatingContentPlan": "Creating content plan...",
-    "executingContentPlan": "Creating draft posts...",
     "contentPlanTitle": "Content Plan — {days} days",
     "contentPlanTheme": "Theme: {theme}",
     "contentPlanCreateDrafts": "Create {count} Drafts",
@@ -4581,6 +4780,18 @@
         "loadingAccounts": "Loading accounts...",
         "requiredHint": "Connect at least 1 account to continue"
       },
+      "workspaceSetup": {
+        "title": "Workspace Setup",
+        "sidebarTitle": "Workspace Setup"
+      },
+      "connectAccounts": {
+        "title": "Connect Accounts",
+        "sidebarTitle": "Connect Accounts",
+        "description": "connect your social accounts to start posting, or use your favorite ai tools via mcp.",
+        "mcpTitle": "or connect via your ai tools",
+        "mcpSubtitle": "use antwork from claude, chatgpt, vs code, or any mcp client",
+        "skipAndContinue": "skip & continue"
+      },
       "samplePosts": {
         "title": "Your Sample Posts",
         "description": "We created sample posts based on your brand. Edit, remove, or keep them as drafts.",
@@ -4599,9 +4810,9 @@
       },
       "step5": {
         "title": "Pick a plan and start your trial",
-        "subtitle": "Start your free trial",
+        "subtitle": "Start free",
         "description": "You'll get {days} days for free - you can cancel anytime!",
-        "buttonText": "Start free trial"
+        "buttonText": "Start free"
       },
       "brandExtraction": {
         "title": "Analyzing your brand",
@@ -4628,7 +4839,7 @@
     },
     "brandTypes": {
       "personal": "Personal",
-      "business": "Business"
+      "scale": "Scale"
     },
     "referralSources": {
       "socialMedia": "Social Media",
@@ -4686,41 +4897,41 @@
       "finish": "Got it!",
       "skipTour": "Skip tour",
       "steps": {
-        "navChat": {
-          "title": "AI Chat Assistant",
-          "description": "Chat with your AI agent to brainstorm content ideas, draft posts, suggest hashtags, or ask about your brand strategy. It knows your brand voice and helps you create on-brand content in seconds."
+        "compose": {
+          "title": "compose",
+          "description": "write and publish posts. the editor supports multi-platform text with character limits. write once, publish to all connected accounts."
         },
-        "navCompose": {
-          "title": "Compose",
-          "description": "Write, edit, and publish your posts here. The editor supports multi-platform text with character limits per platform. Write once and publish to all your connected social accounts simultaneously."
+        "composeEditor": {
+          "title": "editor",
+          "description": "type your post here. add media, hashtags, and select target platforms. the editor validates character limits per platform in real time."
         },
         "composeScheduleTab": {
-          "title": "Schedule & Publish",
-          "description": "Select which social accounts to post to, pick a date and time, then publish immediately or schedule for later. Your post will be automatically sent to all selected platforms."
-        },
-        "composeAiTab": {
-          "title": "AI Post Writer",
-          "description": "Type a prompt to generate, rewrite, or refine your post. The AI knows your brand voice and optimizes text for each platform's best practices and character limits."
+          "title": "schedule & publish",
+          "description": "pick which accounts to post to, set a date and time, then publish now or schedule for later."
         },
         "composePreviewTab": {
-          "title": "Preview",
-          "description": "See exactly how your post will look on each platform before publishing. Check formatting, character limits, and media layout across LinkedIn, X, Instagram, and more."
+          "title": "preview",
+          "description": "see how your post will look on each platform before publishing. check formatting, media layout, and character limits."
         },
-        "navPosts": {
-          "title": "Posts",
-          "description": "View and manage all your posts in one place — drafts, scheduled, published, and failed. Filter by status or platform, and click any post to edit or reschedule it."
+        "posts": {
+          "title": "posts",
+          "description": "all your posts in one place — drafts, scheduled, published, and failed. filter by status or platform."
         },
-        "navCalendar": {
-          "title": "Content Calendar",
-          "description": "See all your scheduled and published content on a visual calendar. Click on any day to schedule a new post, or drag posts to reschedule them."
+        "calendar": {
+          "title": "content calendar",
+          "description": "visual calendar of scheduled and published content. click any day to create a post, or drag to reschedule."
         },
-        "navAnalytics": {
-          "title": "Analytics",
-          "description": "Track engagement, impressions, published posts, and top-performing platforms — all at a glance. Monitor your social media performance over time."
+        "media": {
+          "title": "media library",
+          "description": "upload and manage images and videos. attach media to posts for visual platforms like instagram and tiktok."
         },
-        "navSocials": {
-          "title": "Social Accounts",
-          "description": "Connect and manage your social media accounts — LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, and Pinterest. Posts will be published directly to the platforms you connect."
+        "socials": {
+          "title": "social accounts",
+          "description": "connect and manage your social media accounts. posts publish directly to the platforms you connect here."
+        },
+        "analytics": {
+          "title": "analytics",
+          "description": "track engagement, impressions, and top-performing content. monitor your social media performance over time."
         }
       }
     }
@@ -4978,29 +5189,13 @@
         "title": "Multiple Workspaces",
         "description": "Create unlimited workspaces to scale your business"
       },
-      "hasAdvancedAnalytics": {
-        "title": "Advanced Analytics",
-        "description": "Get detailed insights and performance metrics"
-      },
-      "hasPrioritySupport": {
-        "title": "Priority Support",
-        "description": "Get faster responses and dedicated assistance"
-      },
-      "hasWhiteLabelReports": {
-        "title": "White Label Reports",
-        "description": "Customize reports with your branding"
-      },
-      "hasCustomIntegrations": {
-        "title": "Custom Integrations",
-        "description": "Connect with your favorite tools and services"
-      },
       "default": {
         "title": "Premium Feature",
         "description": "This feature requires a Pro subscription"
       },
-      "startFreeTrial": "Start your free trial to access this feature",
+      "startFreeTrial": "Start free to access this feature",
       "upgradeToPro": "Upgrade to Pro to unlock this feature",
-      "startFreeTrialButton": "Start Free Trial",
+      "startFreeTrialButton": "Start Free",
       "upgradeToProButton": "Upgrade to Pro"
     },
     "errors": {
@@ -5031,13 +5226,20 @@
     },
     "learnMore": "Learn more",
     "template": {
-      "whyAntworkFor": "Why Antwork for {platformName}",
-      "streamlinePresence": "Streamline Your {platformName} Presence",
-      "useCases": "Use Cases",
-      "perfectForEveryTeam": "Perfect For Every Team",
-      "seeHowProfessionals": "See how different professionals use Antwork to master {platformName}",
-      "readyToStreamline": "Ready to Streamline Your {platformName} Content?",
-      "joinTeams": "Join teams who are already using Antwork to manage their {platformName} presence"
+      "allPlatforms": "all platforms",
+      "ctaStart": "$ start free",
+      "ctaDocs": "view docs >>",
+      "featuresLabel": "features",
+      "featuresTitle": "everything you need for {platform}.",
+      "howLabel": "how it works",
+      "howTitle": "three steps to {platform} publishing.",
+      "specsLabel": "platform specs",
+      "specsTitle": "{platform} content specs.",
+      "otherTitle": "also available on {count} other platforms.",
+      "otherSubtitle": "write once, publish everywhere. antwork supports cross-posting to all major social platforms.",
+      "ctaTitle": "ready to publish on {platform}?",
+      "ctaSubtitle": "start free. no credit card required.",
+      "ctaDocsplatform": "view {platform} docs >>"
     },
     "features": {
       "title": "Why Choose Multi-Platform Management",
@@ -5312,6 +5514,15 @@
         "case5": "Thought leaders starting meaningful conversations",
         "case6": "Brands connecting with audiences in a less formal environment"
       }
+    },
+    "hub": {
+      "label": "supported platforms",
+      "title": "publish to 8 social platforms.\none api. one dashboard.",
+      "subtitle": "antwork connects your ai agents and workflows to every major social network.\nschedule, publish, and analyze — all from one place.",
+      "ctaTitle": "ready to publish everywhere?",
+      "ctaSubtitle": "start free. no credit card required. connect all your platforms in minutes.",
+      "ctaStart": "$ start free",
+      "ctaDocs": "view docs >>"
     }
   },
   "about": {
@@ -5371,7 +5582,7 @@
     },
     "cta": {
       "title": "Want to Try It?",
-      "description": "7-day free trial. See if it actually sounds like you. No credit card needed to start.",
+      "description": "Free plan. See if it actually sounds like you. No credit card needed to start.",
       "button": "Try It Free",
       "contact": "Questions? Hit Me Up"
     }
@@ -5498,7 +5709,7 @@
       "tagline": "Social Media Management Software Built for Agencies",
       "audience": "Agencies",
       "description": "The social media management tool for agencies that need to scale. Manage unlimited clients from one dashboard with AI that learns each brand's unique voice. White label ready.",
-      "cta": "Start Your Free 7-Day Trial",
+      "cta": "Start Free",
       "challenges": {
         "challenge1": {
           "problem": "Switching between multiple social media management tools and client accounts wastes hours every day",
@@ -5638,13 +5849,13 @@
     "startups": {
       "meta": {
         "title": "Social Media Management for Startups | Antwork",
-        "description": "Social media management for startups that scales with you. AI learns your brand voice and publishes across 8+ platforms. Free 7-day trial.",
+        "description": "Social media management for startups that scales with you. AI learns your brand voice and publishes across 8+ platforms. Free plan available.",
         "keywords": "social media management for startups, social media marketing for startups, content marketing for startup, social media for startups, social media strategy for startups, startup social media management, social media management for small business, startup content marketing, ai social media for startups, startup brand voice"
       },
       "tagline": "Social Media Management Built for Startups",
       "audience": "Startups",
       "description": "You're building a product, not a media company. AI learns your brand voice and handles social media content marketing so you can focus on what matters — shipping your product.",
-      "cta": "Start Free Trial",
+      "cta": "Start Free",
       "challenges": {
         "challenge1": {
           "problem": "No dedicated social media manager — founders wear every hat including content marketing",
@@ -5674,7 +5885,7 @@
         },
         "feature3": {
           "title": "8+ Platform Publishing",
-          "description": "Publish to LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads, and Bluesky from one place. Each post is automatically optimized for the platform's format and audience."
+          "description": "Publish to LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads from one place. Each post is automatically optimized for the platform's format and audience."
         },
         "feature4": {
           "title": "Content Calendar & Scheduling",
@@ -5747,7 +5958,7 @@
         },
         "feature3": {
           "title": "Multi-Platform Publishing",
-          "description": "Publish to LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads, and Bluesky from one place. Digital content creator tools shouldn't mean switching between 8 different apps."
+          "description": "Publish to LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads from one place. Digital content creator tools shouldn't mean switching between 8 different apps."
         },
         "feature4": {
           "title": "Content Calendar & Scheduling",
@@ -5784,13 +5995,13 @@
     "businesses": {
       "meta": {
         "title": "Social Media for Small Business | Antwork",
-        "description": "Social media management for small business. AI learns your brand voice, creates content, and publishes across 8+ platforms. Free 7-day trial.",
+        "description": "Social media management for small business. AI learns your brand voice, creates content, and publishes across 8+ platforms. Free plan available.",
         "keywords": "social media management for small business, social media management tools for small business, social media tools for business, social media marketing tools for small business, brand management social media, social media management services for small business, best social media management tools for small business, social media management for business, social media tools for small business, brand management on social media"
       },
       "tagline": "Social Media Management for Small Business",
       "audience": "Businesses",
       "description": "You're running a business, not a social media agency. AI learns your brand voice and handles content creation, scheduling, and publishing across all platforms — so you can focus on growing your business.",
-      "cta": "Start Free Trial",
+      "cta": "Start Free",
       "challenges": {
         "challenge1": {
           "problem": "No time or budget for a dedicated social media manager — you're handling everything yourself",
@@ -5820,7 +6031,7 @@
         },
         "feature3": {
           "title": "8+ Platform Publishing",
-          "description": "Publish to LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads, and Bluesky from one dashboard. Social media management tools for small business shouldn't require switching between apps."
+          "description": "Publish to LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads from one dashboard. Social media management tools for small business shouldn't require switching between apps."
         },
         "feature4": {
           "title": "Content Calendar & Scheduling",
@@ -5921,7 +6132,7 @@
     },
     "cta": {
       "title": "Ready to Switch?",
-      "description": "Start your free trial and see why teams are choosing Antwork",
+      "description": "Start free and see why teams are choosing Antwork",
       "button": "Try Antwork Free"
     }
   },
@@ -6117,7 +6328,7 @@
       "cta": {
         "title": "Ready to Generate Your Brand Guidelines?",
         "description": "Join thousands of teams using AI to create brand style guidelines and maintain brand voice consistency across all channels.",
-        "button": "Start Free Trial"
+        "button": "Start Free"
       }
     },
     "aiContent": {
@@ -6381,7 +6592,7 @@
           },
           {
             "question": "Is there a free social media scheduling tool?",
-            "answer": "Antwork offers a free trial so you can test the full social media scheduling tool before committing. Unlike limited free schedulers, the trial gives you access to all features — multi-platform scheduling, content calendar, best time to post suggestions, AI content generation, and social media automation — across all 8 supported platforms."
+            "answer": "Antwork offers a free plan so you can test the full social media scheduling tool before committing. Unlike limited free schedulers, the trial gives you access to all features — multi-platform scheduling, content calendar, best time to post suggestions, AI content generation, and social media automation — across all 8 supported platforms."
           },
           {
             "question": "How does social media automation save time?",
@@ -6800,7 +7011,7 @@
       "cta": {
         "title": "Ready to Chat with Your Brand's AI Agent?",
         "description": "Start a conversation and let the agent handle content creation, analytics, and strategy — all in your brand voice.",
-        "button": "Start Free Trial"
+        "button": "Start Free"
       }
     }
   },
@@ -6871,7 +7082,7 @@
     "cta": {
       "tryAntwork": "Try Antwork Free",
       "learnMore": "Learn More",
-      "noCreditCard": "No credit card required • 7-day free trial"
+      "noCreditCard": "No credit card required • Free plan"
     },
     "engagementCalculator": {
       "title": "Engagement Rate Calculator",
@@ -6894,12 +7105,12 @@
         "topCompact": {
           "title": "Track Engagement Automatically",
           "description": "Antwork users track engagement automatically across all platforms",
-          "ctaText": "Start Free Trial"
+          "ctaText": "Start Free"
         },
         "bottom": {
           "title": "Ready to Boost Your Engagement?",
           "description": "Antwork helps you schedule posts at optimal times, generate engaging content with AI, and track performance across all platforms automatically.",
-          "ctaText": "Start Your Free Trial"
+          "ctaText": "Start Free"
         }
       },
       "about": {
@@ -7017,12 +7228,12 @@
         "topCompact": {
           "title": "Schedule Optimized Posts",
           "description": "Schedule optimized posts to X and 7 other platforms with Antwork",
-          "ctaText": "Start Free Trial"
+          "ctaText": "Start Free"
         },
         "bottom": {
           "title": "Schedule Your Perfectly-Sized Posts",
           "description": "Antwork automatically optimizes your content for each platform and schedules posts at the best times. Never worry about character limits again.",
-          "ctaText": "Start Your Free Trial"
+          "ctaText": "Start Free"
         }
       },
       "about": {
@@ -7135,12 +7346,12 @@
         "topCompact": {
           "title": "Generate Unlimited Captions",
           "description": "Save 10+ hours per week - Let Antwork AI generate all your social media captions automatically",
-          "ctaText": "Start Free Trial"
+          "ctaText": "Start Free"
         },
         "bottom": {
           "title": "Generate Unlimited Captions with Antwork",
           "description": "Stop spending hours on captions. Antwork's AI learns your brand voice and generates authentic, engaging captions for all your posts automatically.",
-          "ctaText": "Start Your Free Trial"
+          "ctaText": "Start Free"
         }
       },
       "about": {
@@ -7277,12 +7488,12 @@
         "topCompact": {
           "title": "Create Branded Content at Scale",
           "description": "Create branded content at scale with Antwork's AI-powered design tools",
-          "ctaText": "Start Free Trial"
+          "ctaText": "Start Free"
         },
         "bottom": {
           "title": "Take Your Social Media to the Next Level",
           "description": "Antwork helps you create stunning, on-brand content with AI-powered tools, schedule posts across 8+ platforms, and track performance automatically.",
-          "ctaText": "Start Your Free Trial"
+          "ctaText": "Start Free"
         }
       },
       "about": {
@@ -7398,12 +7609,12 @@
         "topCompact": {
           "title": "Optimize Images Automatically",
           "description": "Antwork automatically optimizes your images for each platform",
-          "ctaText": "Start Free Trial"
+          "ctaText": "Start Free"
         },
         "bottom": {
           "title": "Never Worry About Image Sizes Again",
           "description": "Antwork automatically resizes and optimizes your images for every platform. Schedule posts with perfectly-sized images across 8+ social networks.",
-          "ctaText": "Start Your Free Trial"
+          "ctaText": "Start Free"
         }
       },
       "about": {
@@ -7536,6 +7747,15 @@
       }
     }
   },
+  "blogListing": {
+    "label": "// BLOG",
+    "title": "Engineering the future\nof social media",
+    "subtitle": "Insights on AI agents, API architecture, and scaling content across platforms.",
+    "noPosts": "No posts yet. Check back soon!",
+    "latestPosts": "// LATEST POSTS",
+    "postCount": "{count} posts",
+    "featured": "FEATURED"
+  },
   "blogPost": {
     "backToBlog": "← Back to Blog",
     "relatedPosts": "Related Posts",
@@ -7558,5 +7778,662 @@
     "expiredError": "This verification link has expired. Please sign in and request a new verification email.",
     "genericError": "Something went wrong verifying your email. Please try again or request a new verification link.",
     "backToLogin": "Back to Login"
+  },
+  "docs": {
+    "title": "Documentation",
+    "sidebar": {
+      "searchPlaceholder": "search...",
+      "gettingStarted": "getting started",
+      "mcpIntegrations": "mcp integrations",
+      "apiReference": "api reference"
+    },
+    "nav": {
+      "next": "next >>",
+      "previous": "<< previous"
+    },
+    "common": {
+      "parameters": "parameters",
+      "required": "required",
+      "optional": "optional"
+    },
+    "quickstart": {
+      "title": "quickstart",
+      "subtitle": "connect and start managing social media posts in under 2 minutes.",
+      "toc": {
+        "createAnAccount": "create an account",
+        "generateAnApiKey": "connect your tools",
+        "connectYourMcpClient": "connect your mcp client",
+        "createYourFirstPost": "create your first post"
+      },
+      "createAnAccount": {
+        "heading": "create an account",
+        "content": "sign up at antwork.io and connect at least one social media account. antwork will analyze your existing content to learn your brand voice."
+      },
+      "generateAnApiKey": {
+        "heading": "connect your tools",
+        "content": "add the server url to your mcp client. oauth authentication happens automatically via your browser.",
+        "callout": "no api keys or tokens to manage. authentication is handled securely via oauth 2.1."
+      },
+      "connectYourMcpClient": {
+        "heading": "connect your mcp client",
+        "content": "add antwork to your preferred mcp client. no api key needed — authentication is handled via oauth. your browser will open to log in and approve permissions on first use.",
+        "chatGptLabel": "chatgpt",
+        "chatGptSummary": "settings > developer mode > apps > create app with oauth",
+        "claudeCodeLabel": "claude code",
+        "claudeCodeSummary": "claude mcp add antwork --transport http https://api.antwork.io/mcp",
+        "claudeDesktopLabel": "claude desktop",
+        "claudeDesktopSummary": "customize > connectors > add custom connector",
+        "cursorLabel": "cursor",
+        "cursorSummary": "add antwork url to .cursor/mcp.json, then connect via tools & mcp",
+        "geminiCliLabel": "gemini cli",
+        "geminiCliSummary": "gemini mcp add --transport http antwork https://api.antwork.io/mcp",
+        "windsurfLabel": "windsurf",
+        "windsurfSummary": "add antwork serverUrl to windsurf mcp config",
+        "openclawLabel": "openclaw",
+        "openclawSummary": "mcporter config add antwork --url https://api.antwork.io/mcp --auth oauth",
+        "vscodeLabel": "vs code",
+        "vscodeSummary": "add antwork to .vscode/mcp.json, then use copilot agent mode",
+        "jetbrainsLabel": "jetbrains",
+        "jetbrainsSummary": "settings > tools > ai assistant > mcp servers > add http server"
+      },
+      "createYourFirstPost": {
+        "heading": "create your first post",
+        "content": "once connected, ask your ai to create a post. it will use your brand voice, pick the best time, and target the right platforms."
+      },
+      "navNext": "authentication"
+    },
+    "authentication": {
+      "title": "authentication",
+      "subtitle": "all requests to the antwork mcp server use oauth 2.1 authentication. connect securely via your browser.",
+      "toc": {
+        "creatingAnApiKey": "connecting your tools",
+        "usingYourKey": "using your key",
+        "keyFormat": "key format"
+      },
+      "creatingAnApiKey": {
+        "heading": "connecting your tools",
+        "step1": "go to your workspace settings",
+        "step2": "add the mcp server url",
+        "step3": "authorize via your browser when prompted",
+        "step4": "your client is now connected. no keys to copy."
+      },
+      "usingYourKey": {
+        "heading": "using your key",
+        "content": "authentication is handled automatically. no manual headers or tokens needed."
+      },
+      "keyFormat": {
+        "heading": "key format",
+        "content": "access tokens are short-lived jwts that refresh automatically. no secrets to manage."
+      },
+      "navPrev": "quickstart",
+      "navNext": "claude code"
+    },
+    "mcp": {
+      "claudeCode": {
+        "breadcrumb": "mcp integrations",
+        "title": "claude code",
+        "subtitle": "connect antwork to claude code via mcp. create, schedule, and manage social media posts directly from your terminal.",
+        "toc": {
+          "step1": "add mcp server",
+          "step2": "authenticate",
+          "step3": "verify",
+          "usage": "usage",
+          "prerequisites": "prerequisites"
+        },
+        "config": {
+          "step1": "run the following command to add antwork as a remote mcp server:",
+          "step2": "launch claude code and run the /mcp command to authenticate with antwork:",
+          "step2result": "your browser will open for the oauth consent screen. log in if needed, then approve the permissions. once approved, claude code stores your tokens and refreshes them automatically.",
+          "step3": "verify it works by asking claude to list your connected accounts:"
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "once configured, you can use antwork tools in claude code. ask claude to create posts, check analytics, or schedule content directly from your terminal."
+        },
+        "navPrev": "authentication",
+        "navNext": "claude desktop",
+        "prerequisites": {
+          "item1": "Claude Code CLI installed (npm install -g @anthropic-ai/claude-code)",
+          "item2": "An antwork account with at least one workspace"
+        }
+      },
+      "claudeDesktop": {
+        "breadcrumb": "mcp integrations",
+        "title": "claude desktop",
+        "subtitle": "connect antwork to claude desktop via mcp. draft, review, and publish social media posts conversationally.",
+        "toc": {
+          "step1": "open connectors",
+          "step2": "add custom connector",
+          "step3": "enter details",
+          "step4": "authorize",
+          "usage": "usage",
+          "prerequisites": "prerequisites"
+        },
+        "config": {
+          "step1": "Open Claude Desktop. Click Customize (bottom-left) then select Connectors.",
+          "step2": "Click the + button in the top-right corner, then select Add custom connector.",
+          "step3": "Fill in the connector details:",
+          "step4": "Click Add. Your browser will open for you to log in and approve permissions. Once approved, Antwork appears under your Web connectors with 21 tools available.",
+          "result": "The connection is now active. Tokens are refreshed automatically — no maintenance needed."
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "you can now ask claude to manage your social media directly from any chat:",
+          "examplePromptsLabel": "example prompts:",
+          "example1": "create a linkedin post about our product launch",
+          "example2": "show me my best performing posts this week",
+          "example3": "schedule a post for tomorrow at the optimal time"
+        },
+        "navPrev": "claude code",
+        "navNext": "cursor",
+        "prerequisites": {
+          "item1": "Claude Desktop app installed",
+          "item2": "An antwork account with at least one workspace"
+        }
+      },
+      "cursor": {
+        "breadcrumb": "mcp integrations",
+        "title": "cursor",
+        "subtitle": "use antwork tools inside cursor. manage your social media without leaving your editor.",
+        "toc": {
+          "step1": "open mcp settings",
+          "step2": "add server config",
+          "step3": "connect",
+          "step4": "authorize",
+          "usage": "usage",
+          "prerequisites": "prerequisites"
+        },
+        "config": {
+          "step1": "Open Cursor > Settings > Cursor Settings > Tools & MCP. Click New MCP Server.",
+          "step2": "Cursor opens the .cursor/mcp.json file in the editor. Add the antwork entry below, then save the file.",
+          "step3": "Go back to the Tools & MCP tab. Antwork will appear in the server list with a Connect button. Click it.",
+          "step4": "Your browser opens for the OAuth consent screen. Log in if needed, then approve the permissions.",
+          "result": "Antwork MCP is now connected to Cursor. All 21 tools are available in Cursor AI chat. Tokens refresh automatically."
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "once configured, you can use antwork tools in cursor ai chat. ask cursor to create posts, check analytics, or schedule content while you code."
+        },
+        "navPrev": "claude desktop",
+        "navNext": "windsurf",
+        "prerequisites": {
+          "item1": "Cursor IDE installed",
+          "item2": "An antwork account with at least one workspace"
+        }
+      },
+      "windsurf": {
+        "breadcrumb": "mcp integrations",
+        "title": "windsurf",
+        "subtitle": "integrate antwork into your windsurf workflow. post, schedule, and analyze social media from your ide.",
+        "toc": {
+          "configuration": "configuration",
+          "usage": "usage",
+          "prerequisites": "prerequisites"
+        },
+        "configuration": {
+          "heading": "configuration",
+          "content": "open windsurf settings and add antwork as an mcp server. windsurf supports the streamable http transport:"
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "after adding the server, windsurf ai assistant (cascade) can use all antwork tools. ask it to create posts, pull analytics, or manage your social accounts."
+        },
+        "navPrev": "cursor",
+        "navNext": "openclaw",
+        "prerequisites": {
+          "item1": "Windsurf IDE installed",
+          "item2": "An antwork account with at least one workspace"
+        }
+      },
+      "openclaw": {
+        "breadcrumb": "mcp integrations",
+        "title": "openclaw",
+        "subtitle": "connect antwork to openclaw or myclaw. run an always-on ai agent that manages your social media autonomously.",
+        "toc": {
+          "prerequisites": "prerequisites",
+          "step1": "add antwork server",
+          "step2": "authenticate",
+          "step3": "verify connection",
+          "step4": "alternative: natural language",
+          "usage": "usage"
+        },
+        "prerequisites": {
+          "item1": "OpenClaw installed and running (openclaw gateway start)",
+          "item2": "An antwork account with at least one workspace",
+          "item3": "mcporter CLI — ask your OpenClaw agent to install it, or run manually:"
+        },
+        "config": {
+          "step1": "Use mcporter to register the antwork MCP server. This stores the server config in ~/.mcporter/mcporter.json.",
+          "step2": "Run the OAuth flow to authenticate with your antwork account:",
+          "step2detail": "Your browser will open for you to log in and approve permissions. Tokens are stored and refreshed automatically.",
+          "step3": "Confirm antwork is connected and all tools are available:",
+          "step3detail": "You should see 21 tools listed. If you get a 401 error, re-run mcporter auth antwork.",
+          "step4": "Alternatively, you can skip the terminal commands and ask your OpenClaw agent directly:",
+          "mcporterPrompt": "connect the antwork mcp server at https://api.antwork.io/mcp with oauth"
+        },
+        "usage": {
+          "content": "once connected, openclaw can use all 21 antwork tools. ask it to manage your social media:",
+          "examplePromptsLabel": "example prompts:",
+          "example1": "draft a linkedin post about our new feature and schedule it for tomorrow",
+          "example2": "check which posts performed best this week and suggest improvements",
+          "example3": "create a 5-day content plan for our product launch"
+        },
+        "navPrev": "windsurf",
+        "navNext": "vs code"
+      },
+      "vscode": {
+        "breadcrumb": "mcp integrations",
+        "title": "vs code",
+        "subtitle": "use antwork tools inside vs code via github copilot agent mode. manage your social media without leaving your editor.",
+        "toc": {
+          "prerequisites": "prerequisites",
+          "step1": "create mcp config",
+          "step2": "enable agent mode",
+          "step3": "authorize",
+          "usage": "usage"
+        },
+        "prerequisites": {
+          "item1": "VS Code 1.99 or later",
+          "item2": "GitHub Copilot extension installed and active",
+          "item3": "An antwork account with at least one workspace"
+        },
+        "config": {
+          "step1": "Create a .vscode/mcp.json file in your project root (or open Settings > Features > Chat > MCP Servers to add it globally).",
+          "step2": "Open the Copilot chat panel and switch to Agent mode using the mode picker at the top of the chat input.",
+          "step3": "The first time you use an antwork tool, VS Code will open your browser for the OAuth consent screen. Log in and approve the permissions.",
+          "result": "Antwork MCP is now connected to VS Code. All tools are available in Copilot agent mode. Tokens refresh automatically."
+        },
+        "usage": {
+          "content": "once configured, you can use antwork tools in copilot agent mode. ask copilot to create posts, check analytics, or schedule content while you code."
+        },
+        "navPrev": "openclaw",
+        "navNext": "jetbrains"
+      },
+      "jetbrains": {
+        "breadcrumb": "mcp integrations",
+        "title": "jetbrains",
+        "subtitle": "connect antwork in intellij, webstorm, pycharm, or any jetbrains ide. manage posts without leaving your editor.",
+        "toc": {
+          "prerequisites": "prerequisites",
+          "step1": "open mcp settings",
+          "step2": "add antwork server",
+          "step3": "authorize",
+          "usage": "usage"
+        },
+        "prerequisites": {
+          "item1": "Any JetBrains IDE (2025.1 or later)",
+          "item2": "AI Assistant plugin enabled",
+          "item3": "An antwork account with at least one workspace"
+        },
+        "config": {
+          "step1": "Open Settings > Tools > AI Assistant > MCP Servers.",
+          "step2": "Click the + button, select HTTP/SSE, and set the URL to https://api.antwork.io/mcp. Click OK to save.",
+          "step3": "The first time you use an antwork tool, your browser will open for the OAuth consent screen. Log in and approve the permissions.",
+          "result": "Antwork MCP is now connected to your JetBrains IDE. All tools are available in the AI Assistant chat. Tokens refresh automatically."
+        },
+        "usage": {
+          "content": "once configured, you can use antwork tools in the ai assistant chat. ask it to create posts, check analytics, or schedule content while you code."
+        },
+        "navPrev": "vs code",
+        "navNext": "docs home"
+      },
+      "geminiCli": {
+        "breadcrumb": "mcp integrations",
+        "title": "gemini cli",
+        "subtitle": "add antwork as an mcp server in gemini cli. create, schedule, and manage social media posts from google's ai terminal.",
+        "toc": {
+          "step1": "install gemini cli",
+          "step2": "add mcp server",
+          "step3": "authenticate",
+          "usage": "usage",
+          "prerequisites": "prerequisites"
+        },
+        "config": {
+          "step1": "install gemini cli globally via npm if you haven't already:",
+          "step2": "run the following command to add antwork as a remote mcp server:",
+          "step3": "authenticate with antwork by running the /mcp auth command inside gemini cli:",
+          "result": "your browser will open for the oauth consent screen. log in if needed, then approve the permissions. once approved, gemini cli stores your tokens and refreshes them automatically."
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "once configured, you can use antwork tools in gemini cli. ask gemini to create posts, check analytics, or schedule content directly from your terminal."
+        },
+        "navPrev": "windsurf",
+        "navNext": "chatgpt",
+        "prerequisites": {
+          "item1": "Node.js 18+ installed",
+          "item2": "An antwork account with at least one workspace"
+        }
+      },
+      "chatGpt": {
+        "breadcrumb": "mcp integrations",
+        "title": "chatgpt",
+        "subtitle": "connect antwork to chatgpt via mcp. create, schedule, and manage social media posts conversationally from openai's chat interface.",
+        "toc": {
+          "step1": "open settings",
+          "step2": "enable developer mode",
+          "step3": "create app",
+          "step4": "fill in details",
+          "step5": "confirm & create",
+          "step6": "authorize",
+          "usage": "usage",
+          "prerequisites": "prerequisites"
+        },
+        "config": {
+          "step1": "open chatgpt. click your profile icon (bottom-left), then select Settings.",
+          "step2": "in the settings sidebar, find the Developer Mode toggle and enable it. this unlocks the Apps tab where you can add MCP servers.",
+          "step3": "navigate to the Apps tab in the sidebar, then click Create App.",
+          "step4": "fill in the app details as follows:",
+          "step5": "check the confirmation checkbox acknowledging the unreviewed server warning, then click Create.",
+          "step6": "after creation, your browser redirects to the antwork consent screen. log in if you're not already signed in, then approve the permissions. once approved, you're redirected back to chatgpt."
+        },
+        "troubleshooting": {
+          "heading": "troubleshooting",
+          "content": "if chatgpt does not detect the antwork tools after authorization, try hard-refreshing the page (cmd+shift+r / ctrl+shift+r) or start a new chat."
+        },
+        "usage": {
+          "heading": "usage",
+          "content": "once connected, you can ask chatgpt to manage your social media. create posts, check analytics, schedule content, or pull your brand voice — all from the chat interface."
+        },
+        "navPrev": "gemini cli",
+        "navNext": "workspace",
+        "prerequisites": {
+          "item1": "ChatGPT Plus, Team, or Enterprise subscription",
+          "item2": "An antwork account with at least one workspace"
+        }
+      }
+    },
+    "api": {
+      "workspace": {
+        "title": "workspace",
+        "subtitle": "discover workspaces, retrieve settings, and get a full overview of your workspace context including brand identity and connected accounts.",
+        "whoami": {
+          "desc": "get the current authenticated user profile. returns user id, email, display name, and subscription status.",
+          "prompt": "who am i?",
+          "result": "user identified",
+          "info": "email: john@acme.com, plan: pro"
+        },
+        "listWorkspaces": {
+          "desc": "list all workspaces the authenticated user belongs to. call this first if you need to know which workspaces are available.",
+          "prompt": "what workspaces do i have?",
+          "result": "2 workspaces found",
+          "info": "\"Acme Inc\", \"Side Project\""
+        },
+        "getWorkspaceContext": {
+          "desc": "get an overview of a workspace. returns workspace name, brand identity, connected platforms, voice profiles summary, and post stats.",
+          "prompt": "give me an overview of my workspace",
+          "result": "workspace: \"Acme Inc\"",
+          "info": "3 connected accounts, 12 posts",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "getWorkspaceSettings": {
+          "desc": "retrieve workspace settings including posting schedule and connected platforms.",
+          "prompt": "show me my workspace settings",
+          "result": "settings retrieved",
+          "info": "posting schedule: Mon-Fri 9am, 12pm, 5pm",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "navPrev": "chatgpt",
+        "navNext": "posts"
+      },
+      "posts": {
+        "title": "posts",
+        "subtitle": "create, list, update, and manage social media posts across all connected platforms.",
+        "generatePost": {
+          "desc": "generate on-brand post content using ai based on the workspace's brand dna and voice profiles. optionally creates a draft post automatically.",
+          "prompt": "write a linkedin post about our new api launch",
+          "result": "post generated and draft created",
+          "info": "postId: \"abc123\", 1 variant generated",
+          "paramTopic": "what the post should be about (e.g., \"product launch\", \"industry tips\")",
+          "paramPlatforms": "target platforms. if omitted, uses all connected platforms",
+          "paramGoal": "post goal: \"Educate\", \"Engage\", \"Promote\", or \"Entertain\"",
+          "paramLanguage": "language for the content (e.g., \"English\", \"Spanish\"). defaults to brand language",
+          "paramNumVariants": "number of text variants to generate (1-3, default: 1)",
+          "paramAutoCreateDraft": "if true, creates a draft post with the first variant (default: true)"
+        },
+        "createCampaign": {
+          "desc": "generate a multi-post content campaign using ai. creates a series of posts around a theme, each with a different angle (announcement, how-to, behind-the-scenes, testimonial, cta).",
+          "prompt": "create a 5-post campaign about our product launch this week",
+          "result": "campaign generated: 5 posts created as drafts",
+          "info": "postIds: [\"abc\", \"def\", \"ghi\", \"jkl\", \"mno\"]",
+          "paramTopic": "campaign theme (e.g., \"product launch week\", \"holiday promotion\")",
+          "paramNumPosts": "number of posts to generate (2-10, default: 5)",
+          "paramPlatforms": "target platforms. if omitted, uses all connected platforms",
+          "paramGoal": "campaign goal: \"Educate\", \"Engage\", \"Promote\", or \"Entertain\"",
+          "paramLanguage": "language for content. defaults to brand language",
+          "paramAutoCreateDrafts": "if true, creates draft posts for all generated content (default: true)"
+        },
+        "createPost": {
+          "desc": "create a new draft post in your workspace. supports multi-platform targeting and scheduling.",
+          "prompt": "create a linkedin post about our new api launch",
+          "result": "post created",
+          "info": "postId: \"V99wcx7vjNo...\"",
+          "paramText": "the post content",
+          "paramPlatforms": "target platforms (e.g. [\"linkedin\", \"x\"])",
+          "paramHashtags": "hashtags without the # prefix",
+          "paramGoal": "post goal (e.g. \"Educate\", \"Engage\", \"Promote\")",
+          "paramScheduledFor": "schedule datetime (e.g. \"2026-04-01T10:00:00Z\")"
+        },
+        "listPosts": {
+          "desc": "list all posts in your workspace with optional filtering by status.",
+          "prompt": "show me my draft posts",
+          "result": "5 draft posts found",
+          "info": "filtered by status: draft",
+          "paramStatus": "filter by status (draft, scheduled, published, failed)",
+          "paramLimit": "max results to return (default: 20)"
+        },
+        "getPost": {
+          "desc": "retrieve a single post by id with full details.",
+          "prompt": "get the details of post V99wcx7vjNo",
+          "result": "post retrieved",
+          "info": "status: draft, platforms: linkedin, x",
+          "paramPostId": "the post id"
+        },
+        "updatePost": {
+          "desc": "update an existing post.",
+          "prompt": "change that post to target twitter instead",
+          "result": "post updated",
+          "info": "updatedFields: platforms",
+          "paramPostId": "the post id to update",
+          "paramText": "new post text",
+          "paramPlatforms": "updated platform list",
+          "paramHashtags": "updated hashtags without # prefix",
+          "paramGoal": "updated goal",
+          "paramStatus": "\"draft\" or \"scheduled\"",
+          "paramScheduledFor": "schedule datetime"
+        },
+        "deletePost": {
+          "desc": "permanently delete a draft post.",
+          "prompt": "delete that draft post",
+          "result": "post deleted",
+          "info": "postId: \"V99wcx7vjNo...\"",
+          "paramPostId": "the post id to delete"
+        },
+        "publishPost": {
+          "desc": "immediately publish a draft post to all targeted platforms.",
+          "prompt": "publish my latest post now",
+          "result": "post published",
+          "info": "published to: linkedin, x",
+          "paramPostId": "the post id to publish"
+        },
+        "schedulePost": {
+          "desc": "schedule a draft post for future publication.",
+          "prompt": "schedule that post for tomorrow at 9am",
+          "result": "post scheduled",
+          "info": "scheduled for 2026-04-01T09:00:00Z",
+          "paramPostId": "the post id to schedule",
+          "paramScheduledFor": "when to publish"
+        },
+        "retryFailedPost": {
+          "desc": "retry a post that failed to publish.",
+          "prompt": "retry that failed linkedin post",
+          "result": "post retried",
+          "info": "publishing to: linkedin",
+          "paramPostId": "the failed post id to retry"
+        },
+        "duplicatePost": {
+          "desc": "duplicate an existing post, optionally changing platforms or text.",
+          "prompt": "duplicate that post but target instagram instead",
+          "result": "post duplicated",
+          "info": "new postId: \"Xa2bcd9eFg...\"",
+          "paramPostId": "the source post id to duplicate",
+          "paramPlatforms": "override platforms for the new post",
+          "paramText": "override text for the new post"
+        },
+        "searchPosts": {
+          "desc": "search posts by keyword, status, platform, or date range. matches against post text and topic title.",
+          "prompt": "find all posts about product launch from last week",
+          "result": "4 posts found matching \"product launch\"",
+          "info": "2 published, 1 scheduled, 1 draft",
+          "paramQuery": "search keyword to match against post text (case-insensitive)",
+          "paramStatus": "filter by status: \"draft\", \"scheduled\", \"published\", or \"failed\"",
+          "paramPlatform": "filter by platform (e.g., \"linkedin\", \"x\")",
+          "paramDateFrom": "filter posts from this date (e.g., \"2026-03-01\")",
+          "paramDateTo": "filter posts until this date (e.g., \"2026-03-31\")",
+          "paramLimit": "max posts to return (default: 20, max: 50)"
+        },
+        "navPrev": "workspace",
+        "navNext": "social accounts"
+      },
+      "socialAccounts": {
+        "title": "social accounts",
+        "subtitle": "view connected social media accounts for a workspace. accounts are connected through the antwork dashboard via oauth.",
+        "getPlatformLimits": {
+          "desc": "get character limits, supported media types, and content specs for all platforms. use this to understand platform constraints before creating or generating posts.",
+          "prompt": "what are the character limits for each platform?",
+          "result": "specs for 8 platforms returned",
+          "info": "x: 280 chars, linkedin: 3000 chars, instagram: 2200 chars..."
+        },
+        "listSocialAccounts": {
+          "desc": "retrieve active social media accounts connected to a workspace. returns platform, account name, and handle for each connection.",
+          "prompt": "what social accounts do i have connected?",
+          "result": "3 connected accounts",
+          "info": "linkedin: @johndoe, x: @johndoe, instagram: @johndoe",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "supportedPlatforms": "antwork supports connecting accounts from the following platforms:",
+        "navPrev": "posts",
+        "navNext": "media"
+      },
+      "media": {
+        "title": "media",
+        "subtitle": "browse the workspace media library and attach images or videos to posts. visual platforms like instagram, tiktok, and pinterest require at least one media file.",
+        "listMedia": {
+          "desc": "list media files in the workspace media library. returns uploaded images and videos with urls that can be attached to posts.",
+          "prompt": "show me my uploaded images",
+          "result": "8 media files found",
+          "info": "6 images, 2 videos",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramMediaType": "filter by type: \"image\", \"video\", \"pdf\", or null for all",
+          "paramLimit": "max items to return (default: 30, max: 50)"
+        },
+        "attachMedia": {
+          "desc": "attach media (images or videos) to an existing post. replaces any existing media on the post. required for visual platforms like instagram, tiktok, and pinterest.",
+          "prompt": "attach our latest product image to that post",
+          "result": "media attached",
+          "info": "1 image added to post",
+          "paramPostId": "the post id to attach media to",
+          "paramMediaUrls": "list of media urls (from list_media or firebase storage)"
+        },
+        "uploadMedia": {
+          "desc": "upload an image to the workspace media library from a url or base64 data. the image is stored in firebase storage and added to the media library.",
+          "prompt": "upload this product screenshot to my media library",
+          "result": "image uploaded",
+          "info": "url: https://storage.googleapis.com/...",
+          "paramImageUrl": "public url of the image to upload. antwork will download and store it",
+          "paramImageBase64": "base64-encoded image data (alternative to image_url)",
+          "paramMimeType": "mime type for base64 uploads (default: \"image/png\")"
+        },
+        "navPrev": "social accounts",
+        "navNext": "brand dna"
+      },
+      "brandDna": {
+        "title": "brand dna",
+        "subtitle": "access your brand strategy and per-platform voice profiles. brand dna is automatically extracted from your website and social accounts during onboarding.",
+        "getBrandDna": {
+          "desc": "retrieve the brand strategy for a workspace. returns brand identity (name, website, colors, logo) and content guidelines (target audience, goals, tone of voice, key messages).",
+          "prompt": "what is my brand tone of voice?",
+          "result": "brand: \"Acme Inc\"",
+          "info": "tone: professional, approachable, innovative",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "getVoiceProfiles": {
+          "desc": "retrieve per-platform voice profiles derived from historical posts. each profile captures the writing style, tone, and patterns unique to a platform.",
+          "prompt": "how do i write on linkedin vs x?",
+          "result": "2 voice profiles found",
+          "info": "linkedin: professional long-form, x: concise casual",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "updateBrandGuidelines": {
+          "desc": "update the workspace's brand content guidelines. only the provided fields are updated; others remain unchanged.",
+          "prompt": "update my brand tone to be more casual and friendly",
+          "result": "brand guidelines updated",
+          "info": "updated: toneOfVoice",
+          "paramToneOfVoice": "brand tone descriptors, e.g. [\"professional\", \"friendly\"]",
+          "paramTargetAudience": "target audience segments, e.g. [\"startup founders\", \"developers\"]",
+          "paramMainGoals": "content goals, e.g. [\"build authority\", \"drive signups\"]",
+          "paramAdditionalGuidance": "free-text guidance for content generation",
+          "paramLanguage": "preferred content language (e.g., \"English\", \"Spanish\")",
+          "paramIncludeHashtags": "hashtag preference: \"yes\", \"no\", or \"sometimes\"",
+          "paramIncludeEmojis": "emoji preference: \"yes\", \"no\", or \"sometimes\""
+        },
+        "navPrev": "media",
+        "navNext": "analytics"
+      },
+      "analytics": {
+        "title": "analytics",
+        "subtitle": "access post statistics and engagement performance data. track likes, comments, shares, and impressions across all connected platforms.",
+        "getPostStats": {
+          "desc": "retrieve aggregated post statistics for a workspace. returns counts by status (draft, scheduled, published, failed).",
+          "prompt": "how many posts do i have?",
+          "result": "stats retrieved",
+          "info": "5 draft, 3 scheduled, 12 published, 1 failed",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "getPerformance": {
+          "desc": "get engagement performance data for published posts. returns individual post metrics and an aggregated summary with total likes, comments, shares, and impressions.",
+          "prompt": "how are my posts performing this month?",
+          "result": "15 published posts",
+          "info": "234 likes, 45 comments, 12 shares",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramLimit": "max posts to return (default: 30, max: 50)"
+        },
+        "navPrev": "brand dna",
+        "navNext": "scheduling"
+      },
+      "scheduling": {
+        "title": "scheduling",
+        "subtitle": "view your workspace posting schedule and schedule posts for future publication. combine with analytics data to find optimal posting windows.",
+        "getOptimalPostingTimes": {
+          "desc": "get the workspace configured posting schedule and connected platforms. returns the default schedule, connected platforms, and selected accounts.",
+          "prompt": "when should i post?",
+          "result": "schedule retrieved",
+          "info": "Mon-Fri: 9am, 12pm, 5pm UTC",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "schedulePost": {
+          "desc": "schedule a post for publishing at a specific time. the post must exist as a draft first.",
+          "prompt": "schedule my latest draft for tomorrow at 9am",
+          "result": "post scheduled",
+          "info": "scheduled for 2026-04-01T09:00:00Z",
+          "paramPostId": "the post id to schedule",
+          "paramScheduledFor": "when to publish (e.g. \"2026-04-01T10:00:00Z\")"
+        },
+        "getCalendar": {
+          "desc": "get scheduled and published posts as a calendar view, grouped by date. useful for seeing what's coming up and finding gaps in the content schedule.",
+          "prompt": "show me what's scheduled for next week",
+          "result": "12 posts across 5 days",
+          "info": "2026-03-24: 3 posts, 2026-03-25: 2 posts, ...",
+          "paramDateFrom": "start date (e.g., \"2026-03-24\"). defaults to today",
+          "paramDateTo": "end date (e.g., \"2026-03-31\"). defaults to 7 days from start"
+        },
+        "navPrev": "analytics"
+      }
+    }
+  },
+  "sidebar": {
+    "freePlan": "free plan",
+    "freePlanUpgrade": "free plan — upgrade for more",
+    "upgrade": "upgrade"
   }
 }

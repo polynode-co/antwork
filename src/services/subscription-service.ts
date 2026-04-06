@@ -1,7 +1,7 @@
 import { getAdminDb, getAdminAuth, admin } from '@/lib/firebase-admin';
 import Stripe from 'stripe';
 import { getPlanFromPriceId, getPlanFromProductId } from '@/lib/stripe-price-ids';
-import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan, TRIAL_AI_CREDITS } from '@/lib/subscription-limits';
+import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } from '@/lib/subscription-limits';
 import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
 
 const adminDb = getAdminDb();
@@ -11,7 +11,7 @@ export interface UserSubscription {
   stripeCustomerId: string;
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
-  plan: 'starter' | 'pro' | 'business';
+  plan: 'free' | 'solo' | 'grow' | 'scale';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;
@@ -21,12 +21,6 @@ export interface UserSubscription {
 export interface SubscriptionLimits {
   maxSocialAccounts: number;
   maxScheduledPosts: number | null; // null means unlimited
-  maxAICredits: number;
-  maxWorkspaceMembers?: number;
-  hasAdvancedAnalytics: boolean;
-  hasPrioritySupport: boolean;
-  hasWhiteLabelReports: boolean;
-  hasCustomIntegrations: boolean;
 }
 
 export class SubscriptionService {
@@ -126,9 +120,19 @@ export class SubscriptionService {
         const subscriptionStatus = data.subscriptionStatus as UserSubscription['subscriptionStatus'] | undefined;
         const plan = data.plan as UserSubscription['plan'] | undefined;
         
-        // Require at least subscriptionId OR stripeCustomerId to return subscription
-        // Also require subscriptionStatus to be set (not defaulted)
-        // Validate that stripeCustomerId is not empty if provided
+        // Free plan users have no Stripe subscription — return directly
+        if (plan === 'free' && subscriptionStatus === 'active') {
+          return {
+            userId,
+            stripeCustomerId: stripeCustomerId || '',
+            subscriptionId: '',
+            subscriptionStatus: 'active',
+            plan: 'free',
+            cancelAtPeriodEnd: false,
+          } as UserSubscription;
+        }
+
+        // Paid plans: require at least subscriptionId OR stripeCustomerId
         if ((subscriptionId || stripeCustomerId) && subscriptionStatus && plan) {
           // Validate stripeCustomerId format using centralized helper
           const validatedCustomerId = validateStripeCustomerId(stripeCustomerId);
@@ -177,6 +181,11 @@ export class SubscriptionService {
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       const userDoc = await userRef.get();
       const userData = userDoc.exists ? userDoc.data() : null;
+
+      // Free plan users have no Stripe subscription — skip sync
+      if (userData?.plan === 'free' && userData?.subscriptionStatus === 'active') {
+        return null;
+      }
 
       // Throttle: skip if checked within last 60 seconds
       const lastCheck = userData?.lastStripeCheckAt;
@@ -375,6 +384,26 @@ export class SubscriptionService {
   }
 
   /**
+   * Downgrade a user to the free plan (e.g. after subscription cancellation).
+   * Clears Stripe subscription fields and sets plan to free with active status.
+   */
+  static async downgradeToFreePlan(userId: string): Promise<void> {
+    const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
+    const now = admin.firestore.Timestamp.now();
+    await userRef.set({
+      plan: 'free',
+      subscriptionStatus: 'active',
+      subscriptionId: null,
+      cancelAtPeriodEnd: false,
+      currentPeriodStart: null,
+      currentPeriodEnd: null,
+      trialEnd: null,
+      updatedAt: now,
+      lastSyncedAt: now,
+    }, { merge: true });
+  }
+
+  /**
    * Check if user can access a specific workspace stage
    * DEVELOPMENT MODE: All stages are accessible without subscription
    */
@@ -403,7 +432,9 @@ export class SubscriptionService {
       }
 
       const limits = this.getSubscriptionLimits(subscription.plan);
-      return limits[feature] === true || (typeof limits[feature] === 'number' && limits[feature] > 0);
+      const value = limits[feature];
+      if (value === null) return true; // null means unlimited
+      return typeof value === 'number' ? value > 0 : false;
     } catch (error) {
       console.error('❌ Error checking user access:', error);
       return false;
@@ -424,10 +455,10 @@ export class SubscriptionService {
   static async getCurrentPlan(userId: string): Promise<UserSubscription['plan']> {
     try {
       const subscription = await this.getUserSubscription(userId);
-      return subscription?.plan || 'starter'; // Default to starter plan
+      return subscription?.plan || 'solo'; // Default to starter plan
     } catch (error) {
       console.error('❌ Error getting current plan:', error);
-      return 'starter'; // Default to starter plan
+      return 'solo'; // Default to starter plan
     }
   }
 
@@ -441,14 +472,13 @@ export class SubscriptionService {
       const subscription = await this.getUserSubscription(userId);
       
       if (!subscription) {
-        return 'starter'; // Default to starter plan
+        return 'free'; // Default to free plan
       }
-      
-      // Return the user's actual chosen plan (trial users also get their plan's limits, except AI credits)
+
       return subscription.plan;
     } catch (error) {
       console.error('❌ Error getting effective plan:', error);
-      return 'starter'; // Default to starter plan
+      return 'free'; // Default to free plan
     }
   }
 
@@ -547,7 +577,7 @@ export class SubscriptionService {
         stripeCustomerId: admin.firestore.FieldValue.delete(),
         subscriptionId: admin.firestore.FieldValue.delete(),
         subscriptionStatus: 'canceled',
-        plan: 'starter', // Reset to starter plan
+        plan: 'solo', // Reset to starter plan
         updatedAt: admin.firestore.Timestamp.now(),
       });
 
@@ -761,98 +791,6 @@ export class SubscriptionService {
     
     // Capitalize first letter
     return plan.charAt(0).toUpperCase() + plan.slice(1);
-  }
-
-  /**
-   * Increment AI credits used for a user
-   * Uses Admin SDK for server-side operations
-   */
-  static async incrementAICredits(userId: string, creditsUsed: number): Promise<void> {
-    try {
-      const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
-      const userDoc = await userRef.get();
-
-      if (!userDoc.exists) {
-        console.error('❌ User not found:', userId);
-        return;
-      }
-
-      const userData = userDoc.data();
-      const currentCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
-      const newCreditsUsed = currentCreditsUsed + creditsUsed;
-
-      await userRef.update({
-        aiCreditsUsed: newCreditsUsed,
-      });
-
-    } catch (error) {
-      console.error('❌ Error incrementing AI credits:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Get AI credits remaining for a user
-   * Uses Admin SDK for server-side operations
-   * Trial users get their chosen plan's limits except AI credits (uses TRIAL_AI_CREDITS constant)
-   */
-  static async getAICreditsRemaining(userId: string): Promise<number> {
-    try {
-      const subscription = await this.getUserSubscription(userId);
-      
-      // Get the plan (use actual plan even for trial users)
-      const plan: UserSubscription['plan'] = subscription?.plan || 'starter';
-      const isTrialing = subscription?.subscriptionStatus === 'trialing';
-      
-      // Get limits - trial users get their plan's limits but with fixed trial AI credits
-      const limits = this.getSubscriptionLimits(plan);
-      const maxAICredits = isTrialing ? TRIAL_AI_CREDITS : limits.maxAICredits;
-
-      const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
-      const userDoc = await userRef.get();
-
-      if (!userDoc.exists) {
-        return maxAICredits;
-      }
-
-      const userData = userDoc.data();
-      const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
-
-      return Math.max(0, maxAICredits - creditsUsed);
-    } catch (error) {
-      console.error('❌ Error getting AI credits remaining:', error);
-      return 0;
-    }
-  }
-
-  /**
-   * Check if user has sufficient AI credits
-   */
-  static async hasAICredits(userId: string, requiredCredits: number): Promise<boolean> {
-    try {
-      const remaining = await this.getAICreditsRemaining(userId);
-      return remaining >= requiredCredits;
-    } catch (error) {
-      console.error('❌ Error checking AI credits:', error);
-      return false;
-    }
-  }
-
-  /**
-   * Reset AI credits used (typically done at billing cycle renewal)
-   * Uses Admin SDK for server-side operations
-   */
-  static async resetAICredits(userId: string): Promise<void> {
-    try {
-      const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
-      await userRef.update({
-        aiCreditsUsed: 0,
-      });
-
-    } catch (error) {
-      console.error('❌ Error resetting AI credits:', error);
-      throw error;
-    }
   }
 
   /**

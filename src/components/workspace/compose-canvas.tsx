@@ -1,16 +1,17 @@
 'use client'
 
 import React from 'react'
-import { FileText, Clock, Pencil } from 'lucide-react'
+import { FileText, Clock, Pencil, Image as ImageIcon, Send } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
+import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { MediaFile } from '@/components/ui/media-upload'
-import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
+import { UploadMediaModal } from '@/components/posts/dialogs/upload-media-modal'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
+import { ValidationBar } from './compose/validation-bar'
 import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
@@ -215,7 +216,6 @@ export function ComposeCanvas({
   leftSidebarCollapsed = false,
   forceReadOnly = false,
   onUnschedule,
-  chatResetKey = 0,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
@@ -1347,324 +1347,6 @@ export function ComposeCanvas({
     }
   }
 
-  // Handle accept all changes
-  const handleAcceptAll = React.useCallback(async (postId: string) => {
-    // Read from ref to guarantee latest value, avoiding stale closure issues
-    // where textSuggestions in the closure may not have the entry yet
-    const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
-    if (!suggestions) return
-
-    // Use the refined text directly - this is the AI-generated suggestion
-    // More reliable than rebuilding from chunks which can have edge cases
-    const finalText = suggestions.refined
-
-    // Check if this was a platform-optimized suggestion
-    const platformContext = suggestions.platformOptimizationContext
-
-    if (platformContext?.isPlatformOptimized && platformContext.activePlatformTab && onPlatformTextsChange) {
-      // Update the platform-specific text instead of base content
-      // Platform texts are handled by the parent component, no need to save draft here
-      const updatedPlatformTexts = {
-        ...platformTexts,
-        [platformContext.activePlatformTab]: finalText.trim()
-      }
-      onPlatformTextsChange(updatedPlatformTexts)
-
-      // Clear suggestions and return (platform text changes handled by parent)
-      setTextSuggestions(prev => {
-        const newMap = new Map(prev)
-        newMap.delete(postId)
-        return newMap
-      })
-      return
-    }
-
-    // Update editContent immediately (base content)
-    setEditContent(finalText.trim())
-    // Immediately update ref so subsequent refinements use the correct base text
-    editContentRef.current = finalText.trim()
-
-    // Clear suggestions (both state and ref to prevent stale reads)
-    setTextSuggestions(prev => {
-      const newMap = new Map(prev)
-      newMap.delete(postId)
-      return newMap
-    })
-    const clearedRef = new Map(textSuggestionsRef.current)
-    clearedRef.delete(postId)
-    textSuggestionsRef.current = clearedRef
-
-    // Get current media URLs
-    const mediaUrls = mode === 'compose'
-      ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
-      : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
-          ? keptMediaUrls
-          : (displayPost?.content?.mediaUrls || []))
-
-    // Update draft if in compose mode (base content only)
-    if (mode === 'compose' && onDraftUpdate && draftPost) {
-      try {
-        await onDraftUpdate({
-          content: { ...draftPost.content, text: finalText.trim() }
-        })
-      } catch (error) {
-        console.error('Error updating draft:', error)
-        toast.error('Failed to save changes')
-      }
-    } else if (mode === 'review') {
-      // In review mode, save to post
-      try {
-        const { getAuth } = await import('firebase/auth')
-        const auth = getAuth()
-        const updateToken = await auth.currentUser?.getIdToken()
-        const response = await fetch('/api/posts/update', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${updateToken}`,
-          },
-          body: JSON.stringify({
-            postId,
-            content: {
-              text: finalText.trim(),
-              mediaUrls: mediaUrls
-            },
-            textSuggestions: null,
-            userId: user?.uid
-          })
-        })
-
-        if (response.ok) {
-          await refreshPosts()
-        } else {
-          toast.error(tToasts('failedApplyChanges'))
-        }
-      } catch (error) {
-        console.error('Error applying changes:', error)
-        toast.error(tToasts('failedApplyChanges'))
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts, onPlatformTextsChange, platformTexts])
-
-  // Handle discard all changes
-  const handleDiscardAll = React.useCallback(async (postId: string) => {
-    // Read from ref to guarantee latest value, avoiding stale closure issues
-    const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
-    if (!suggestions) return
-
-    // Get original text that was captured when the suggestion was first created
-    const originalText = suggestions.original
-
-    // Check if this was a platform-optimized suggestion
-    const platformContext = suggestions.platformOptimizationContext
-
-    // Clear suggestions
-    setTextSuggestions(prev => {
-      const newMap = new Map(prev)
-      newMap.delete(postId)
-      return newMap
-    })
-
-    if (platformContext?.isPlatformOptimized && platformContext.activePlatformTab && onPlatformTextsChange) {
-      // Restore the platform-specific text to original
-      // Platform texts are handled by the parent component, no need to save draft here
-      const updatedPlatformTexts = {
-        ...platformTexts,
-        [platformContext.activePlatformTab]: originalText
-      }
-      onPlatformTextsChange(updatedPlatformTexts)
-      return // Platform text changes are handled by parent, skip draft save
-    }
-
-    // Restore original text (base content)
-    setEditContent(originalText)
-
-    // Get current media URLs
-    const mediaUrls = mode === 'compose'
-      ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
-      : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
-          ? keptMediaUrls
-          : (displayPost?.content?.mediaUrls || []))
-
-    // Update draft if in compose mode (base content only)
-    if (mode === 'compose' && onDraftUpdate && draftPost) {
-      try {
-        await onDraftUpdate({
-          content: { ...draftPost.content, text: originalText.trim() }
-        })
-      } catch (error) {
-        console.error('Error updating draft:', error)
-        toast.error(tToasts('failedDiscardChanges'))
-      }
-    } else if (mode === 'review') {
-      // In review mode, save to post
-      try {
-        const { getAuth } = await import('firebase/auth')
-        const auth = getAuth()
-        const updateToken = await auth.currentUser?.getIdToken()
-        const response = await fetch('/api/posts/update', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${updateToken}`,
-          },
-          body: JSON.stringify({
-            postId,
-            content: {
-              text: originalText.trim(),
-              mediaUrls: mediaUrls
-            },
-            textSuggestions: null,
-            userId: user?.uid
-          })
-        })
-
-        if (response.ok) {
-          await refreshPosts()
-        } else {
-          toast.error(tToasts('failedDiscardChanges'))
-        }
-      } catch (error) {
-        console.error('Error discarding changes:', error)
-        toast.error(tToasts('failedDiscardChanges'))
-      }
-    }
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts, onPlatformTextsChange, platformTexts])
-
-  // Handle media updates from AI chat (image generation)
-  const handleMediaUpdate = React.useCallback((mediaUrls: string[]) => {
-    setKeptMediaUrls(mediaUrls)
-    
-    // Update draft if in compose mode
-    if (mode === 'compose' && onDraftUpdate && draftPost) {
-      onDraftUpdate({
-        ...draftPost,
-        content: {
-          ...draftPost.content,
-          mediaUrls: mediaUrls,
-        },
-      })
-    }
-  }, [mode, draftPost, onDraftUpdate])
-
-  // Handle accepting AI chat suggestions
-  // Create suggestions to show them, but editor always remains editable
-  const handleAcceptAISuggestionCallCountRef = React.useRef(0);
-  
-  const handleAcceptAISuggestion = React.useCallback(async (text: string) => {
-    handleAcceptAISuggestionCallCountRef.current += 1;
-
-    const postId = displayPost?.id || draftPost?.id || 'draft-preview'
-    const trimmedText = text.trim()
-
-    // Convert account ID to platform name for platformTexts lookup
-    // activePlatformTab is an account ID, but platformTexts is keyed by platform name (lowercase)
-    const activeAccount = activePlatformTab
-      ? socialAccounts.find(acc => acc.id === activePlatformTab)
-      : null
-    const activePlatformKey = activeAccount?.platform.toLowerCase()
-
-    // Determine the original text — always use what's currently in the editor.
-    // This ensures the diff is always against what the user actually sees,
-    // regardless of which version they selected from a draft card.
-    let originalText: string
-    if (isPlatformOptimized && activePlatformKey && activePlatformKey in platformTexts) {
-      originalText = platformTexts[activePlatformKey]
-    } else {
-      originalText = editContentRef.current
-    }
-
-
-    // Create text diff to show suggestions
-    const chunks = createTextDiff(originalText, trimmedText)
-
-
-    const suggestions: TextSuggestions = {
-      original: originalText,
-      refined: trimmedText,
-      chunks: chunks,
-      // Store context for platform optimization - use platform name (lowercase) as the key
-      // since platformTexts is keyed by platform name, not account ID
-      platformOptimizationContext: isPlatformOptimized && activePlatformKey ? {
-        isPlatformOptimized: true,
-        activePlatformTab: activePlatformKey
-      } : undefined
-    }
-
-    // Update text suggestions to show the diff with modify suggestions
-    setTextSuggestions(prev => {
-      const newMap = new Map(prev)
-      newMap.set(postId, suggestions)
-      return newMap
-    })
-
-
-    // DO NOT update editContent, onDraftUpdate, or save to database here
-    // This function ONLY creates the diff view for the user to review
-    // The user must explicitly click "Apply All Changes" to update the content
-    // This prevents AI suggestions from being auto-saved to localStorage before user approval
-
-  }, [displayPost, draftPost, isPlatformOptimized, activePlatformTab, platformTexts, socialAccounts])
-
-  // Handle direct text apply from agent chat (no diff, sets content immediately)
-  const handleDirectTextApply = React.useCallback((text: string, platforms?: string[]) => {
-    const trimmedText = text.trim()
-
-    // Determine if we're in a platform-specific tab
-    const activePlatformKey = activeTab !== 'base' ? activeTab : null
-
-    if (isPlatformOptimized && activePlatformKey && onPlatformTextsChange) {
-      // Update only the active platform's text — the editor reads from platformTexts[activeTab]
-      onPlatformTextsChange({
-        ...platformTexts,
-        [activePlatformKey]: trimmedText,
-      })
-    } else {
-      // Base tab: update editContent (what the editor displays) and persist to draft
-      setEditContent(trimmedText)
-      // Immediately update ref so subsequent refinements use the correct base text
-      editContentRef.current = trimmedText
-      if (onDraftUpdate && draftPost) {
-        onDraftUpdate({
-          ...draftPost,
-          content: {
-            ...draftPost.content,
-            text: trimmedText,
-          },
-        })
-      }
-    }
-
-    // Apply platforms from the draft if provided
-    if (platforms && platforms.length > 0) {
-      // Map platform names to account IDs
-      const accountIds: string[] = []
-      const seen = new Set<string>()
-      for (const platformOrId of platforms) {
-        // Check if it's already an account ID
-        const byId = socialAccounts.find(acc => acc.id === platformOrId && acc.isActive)
-        if (byId) {
-          if (!seen.has(byId.id)) {
-            accountIds.push(byId.id)
-            seen.add(byId.id)
-          }
-        } else {
-          // It's a platform name — find matching active accounts
-          const matches = socialAccounts.filter(acc => acc.platform === platformOrId && acc.isActive)
-          for (const acc of matches) {
-            if (!seen.has(acc.id)) {
-              accountIds.push(acc.id)
-              seen.add(acc.id)
-            }
-          }
-        }
-      }
-      if (accountIds.length > 0) {
-        setEditPlatforms(accountIds)
-      }
-    }
-  }, [draftPost, onDraftUpdate, activeTab, isPlatformOptimized, onPlatformTextsChange, platformTexts, socialAccounts, setEditPlatforms])
 
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
@@ -2094,10 +1776,45 @@ export function ComposeCanvas({
           ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl'
           : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl'
       }`}>
-        <div className="flex flex-col px-0 gap-6 min-w-0">
-          <Card className="bg-white dark:bg-palette-dark border-0 shadow-none">
+        <div className="flex flex-col px-0 gap-4 min-w-0">
+          {/* Compose Header */}
+          {mode === 'compose' && (
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Compose</h2>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setMediaSelectionDialogOpen(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  Add media
+                </button>
+                {onSaveDraft && (
+                  <button
+                    onClick={onSaveDraft}
+                    disabled={isSavingDraft}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors disabled:opacity-50"
+                  >
+                    Save draft
+                  </button>
+                )}
+                {onPostNow && (
+                  <button
+                    onClick={onPostNow}
+                    disabled={isPosting}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-palette-orange text-[#0A0A0A] text-xs font-semibold hover:bg-palette-orange/90 transition-colors disabled:opacity-50"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    Publish
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <Card className="bg-white dark:bg-[#141414] !border !border-gray-200 dark:!border-[#222222] shadow-none rounded-xl overflow-hidden">
             <CardContent className="p-0 flex flex-col min-w-0">
-              <div className="flex flex-col gap-6 min-w-0">
+              <div className="flex flex-col min-w-0">
                 {/* Scheduled post banner */}
                 {forceReadOnly && onUnschedule && (
                   <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200/60 dark:border-amber-800/40">
@@ -2259,8 +1976,8 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex-shrink-0 flex flex-col mt-4 min-w-0 overflow-hidden" data-tour="compose-media">
-                  <div className="flex flex-col gap-3">
+                  <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-gray-200 dark:border-[#222222]" data-tour="compose-media">
+                  <div>
                     
                     <MediaCarousel
                     mediaUrls={keptMediaUrls}
@@ -2351,6 +2068,23 @@ export function ComposeCanvas({
                   </div>
                 )
               })()}
+
+              {/* Validation Bar - Bottom of card */}
+              {editPlatforms.length > 0 && (
+                <ValidationBar
+                  content={editContent}
+                  mediaUrls={currentMediaUrls}
+                  selectedPlatforms={editPlatforms}
+                  socialAccounts={socialAccounts}
+                  platformTexts={platformTexts}
+                  onValidationChange={handleValidationChange}
+                  onPlatformValidationsChange={setPlatformValidations}
+                  reelsPlatforms={reelsPlatforms}
+                  isPlatformOptimized={isPlatformOptimized}
+                  optimizedPlatformTexts={platformTexts}
+                  pinterestBoardIds={pinterestBoardIds}
+                />
+              )}
               </div>
             </CardContent>
           </Card>
@@ -2363,7 +2097,6 @@ export function ComposeCanvas({
         <ComposeSidebar
           collapsed={composeSidebarCollapsed}
           onToggleCollapse={() => setComposeSidebarCollapsed(prev => !prev)}
-          chatResetKey={chatResetKey}
           mode={mode}
           displayPost={displayPost}
           draftPost={draftPost || null}
@@ -2399,12 +2132,6 @@ export function ComposeCanvas({
           }}
           post={post}
           onDateTimeUpdateForPost={handleDateTimeUpdate}
-          workspaceId={workspaceId}
-          onAcceptAISuggestion={handleAcceptAISuggestion}
-          onDirectTextApply={handleDirectTextApply}
-          onMediaUpdate={handleMediaUpdate}
-          onAcceptAllSuggestions={(postId) => handleAcceptAll(postId)}
-          onDiscardAllSuggestions={(postId) => handleDiscardAll(postId)}
           isPlatformOptimized={isPlatformOptimized}
           optimizedPlatformTexts={platformTexts}
           activePlatformTab={activePlatformTab}
@@ -2513,20 +2240,11 @@ export function ComposeCanvas({
           onMarkAsDraft={onMarkAsDraft}
           onDiscard={onDiscard}
           onClearDecision={onClearDecision}
-          allChunksResolved={(() => {
-            const postId = displayPost?.id || draftPost?.id || 'draft-preview'
-            const s = textSuggestions.get(postId)
-            if (!s || !s.chunks || s.chunks.length === 0) return false
-            return !s.chunks.some(c =>
-              (c.type === 'added' && c.accepted !== true) ||
-              (c.type === 'removed' && c.accepted !== true)
-            )
-          })()}
         />
       )}
 
       {/* Media Selection Dialog */}
-      <MediaSelectionDialog
+      <UploadMediaModal
         open={mediaSelectionDialogOpen}
         onOpenChange={setMediaSelectionDialogOpen}
         onSelectMedia={async (newFiles) => {
@@ -2647,14 +2365,12 @@ export function ComposeCanvas({
 
       {/* Post Details Modal */}
       {selectedPostForPreview && (
-        <PostDetailsModal
+        <PostPreviewModal
           post={selectedPostForPreview}
           socialAccounts={socialAccounts}
           open={!!selectedPostForPreview}
           onOpenChange={(open) => !open && setSelectedPostForPreview(null)}
-          onUpdate={async () => {
-            await refreshPosts()
-          }}
+          onUpdate={async () => { await refreshPosts() }}
         />
       )}
 

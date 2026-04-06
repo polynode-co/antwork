@@ -11,7 +11,7 @@ export default function AgentPage() {
   const workspaceId = params.workspaceId as string;
 
   useEffect(() => {
-    router.replace(`/workspace/${workspaceId}/chat`);
+    router.replace(`/workspace/${workspaceId}/compose`);
   }, [router, workspaceId]);
 
   return (

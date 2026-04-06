@@ -134,7 +134,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
         customer: customer.id,
         items: [
           {
-            price: STRIPE_PRICE_IDS.starter.monthly,
+            price: STRIPE_PRICE_IDS.solo.monthly,
           },
         ],
         trial_period_days: 7,
@@ -168,7 +168,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
 
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.starter.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
         trial_period_days: 7,
         metadata: { firebase_uid: testUserId },
       });
@@ -186,7 +186,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
       const saved = await getSubscriptionState(testUserId);
       expect(saved).toBeDefined();
       expect(saved?.subscriptionId).toBe(subscription.id);
-      expect(saved?.plan).toBe('starter');
+      expect(saved?.plan).toBe('solo');
       expect(saved?.subscriptionStatus).toBe('trialing');
       expect(saved?.trialEnd).toBeDefined();
 
@@ -206,7 +206,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
       // Create first subscription with trial
       const firstSub = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.starter.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
         trial_period_days: 7,
         metadata: { firebase_uid: testUserId },
       });
@@ -242,7 +242,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
       // Create Starter subscription
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.starter.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
         metadata: { firebase_uid: testUserId },
         trial_period_days: 1, // Use short trial to avoid payment for test
       });
@@ -255,21 +255,21 @@ describeE2E('Stripe Real API E2E Tests', () => {
 
       // Upgrade to Pro
       const updatedItem = await stripe.subscriptionItems.update(subscriptionItem.id, {
-        price: STRIPE_PRICE_IDS.pro.monthly,
+        price: STRIPE_PRICE_IDS.grow.monthly,
         proration_behavior: 'create_prorations',
       });
 
-      expect(updatedItem.price.id).toBe(STRIPE_PRICE_IDS.pro.monthly);
+      expect(updatedItem.price.id).toBe(STRIPE_PRICE_IDS.grow.monthly);
 
       // Retrieve updated subscription
       const updatedSub = await stripe.subscriptions.retrieve(subscription.id);
-      expect(updatedSub.items.data[0].price.id).toBe(STRIPE_PRICE_IDS.pro.monthly);
+      expect(updatedSub.items.data[0].price.id).toBe(STRIPE_PRICE_IDS.grow.monthly);
 
       console.log(`✅ Upgraded to Pro plan`);
 
       // Verify subscription was upgraded
       const finalSub = await stripe.subscriptions.retrieve(subscription.id);
-      expect(finalSub.items.data[0].price.id).toBe(STRIPE_PRICE_IDS.pro.monthly);
+      expect(finalSub.items.data[0].price.id).toBe(STRIPE_PRICE_IDS.grow.monthly);
 
       console.log(`✅ Upgraded to Pro plan successfully`);
     });
@@ -288,7 +288,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
       // Create Pro subscription
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.pro.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.grow.monthly }],
         metadata: { firebase_uid: testUserId },
         trial_period_days: 1, // Use short trial to avoid payment for test
       });
@@ -298,13 +298,13 @@ describeE2E('Stripe Real API E2E Tests', () => {
 
       // Downgrade to Starter
       await stripe.subscriptionItems.update(subscriptionItem.id, {
-        price: STRIPE_PRICE_IDS.starter.monthly,
+        price: STRIPE_PRICE_IDS.solo.monthly,
         proration_behavior: 'create_prorations',
       });
 
       // Retrieve updated subscription
       const updatedSub = await stripe.subscriptions.retrieve(subscription.id);
-      expect(updatedSub.items.data[0].price.id).toBe(STRIPE_PRICE_IDS.starter.monthly);
+      expect(updatedSub.items.data[0].price.id).toBe(STRIPE_PRICE_IDS.solo.monthly);
 
       console.log(`✅ Downgraded to Starter plan`);
     });
@@ -321,7 +321,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
       // Create active subscription (skip payment for test)
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.starter.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
         metadata: { firebase_uid: testUserId },
         trial_period_days: 1, // Use trial to make subscription active without payment
       });
@@ -349,7 +349,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
       // Create active subscription with trial
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.starter.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
         metadata: { firebase_uid: testUserId },
         trial_period_days: 7,
       });
@@ -381,7 +381,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
         payment_method_types: ['card'],
         line_items: [
           {
-            price: STRIPE_PRICE_IDS.starter.monthly,
+            price: STRIPE_PRICE_IDS.solo.monthly,
             quantity: 1,
           },
         ],
@@ -457,7 +457,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
 
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.starter.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
         metadata: {
           firebase_uid: testUserId,
           workspace_id: 'test_workspace_123',

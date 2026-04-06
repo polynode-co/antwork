@@ -5,12 +5,15 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { WorkspaceHeader } from '@/components/workspace/workspace-header'
 import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-boundary'
 import { useParams, useRouter } from 'next/navigation'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { GuidedTour } from '@/components/onboarding/guided-tour'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
+import { AppSidebar } from '@/components/navigation/app-sidebar'
+
+/** Auto-collapse sidebar on chat page, restore when leaving */
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -59,18 +62,16 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     return <BrandedLoading />
   }
 
-  // Check if current route needs full width (calendar, compose, chat pages)
+  // Check if current route needs full width (calendar, compose pages)
   const isCalendarPage = pathname?.includes('/calendar') || false
   const isComposePage = pathname?.includes('/compose') || false
-  const isChatPage = pathname?.includes('/chat') || false
-
-  const isFullWidthPage = isCalendarPage || isComposePage || isChatPage
+  const isFullWidthPage = isCalendarPage || isComposePage
 
   // Select page should render without any workspace chrome
   if (isSelectPage) {
     return (
       <WorkspaceErrorBoundary>
-        <div className="min-h-screen bg-white dark:bg-background">
+        <div className="min-h-screen bg-[#0A0A0A]">
           {children}
         </div>
       </WorkspaceErrorBoundary>
@@ -79,23 +80,22 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
 
   return (
     <WorkspaceErrorBoundary>
-      <div className="flex flex-col min-h-svh w-full bg-white dark:bg-background">
-        {/* Header - shown for all pages except select */}
-        {mounted && <WorkspaceHeader />}
-
-        <div className={`flex flex-1 min-w-0 flex-col ${isFullWidthPage ? 'overflow-hidden h-[calc(100svh-3.5rem)]' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-white dark:bg-background`}>
-          {isFullWidthPage ? (
-            children
-          ) : (
-            <div className="px-4 sm:px-6 md:px-8 lg:px-16 xl:px-20 2xl:px-24 w-full h-full">
-              {children}
-            </div>
-          )}
-        </div>
-
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset className="bg-[#0A0A0A] min-h-svh">
+          <div className={`flex flex-1 min-w-0 flex-col ${isFullWidthPage ? 'overflow-hidden h-svh' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
+            {isFullWidthPage ? (
+              children
+            ) : (
+              <div className="px-4 sm:px-6 md:px-8 lg:px-16 xl:px-20 2xl:px-24 w-full h-full">
+                {children}
+              </div>
+            )}
+          </div>
+        </SidebarInset>
         <MobileBottomNav />
         <GuidedTour />
-      </div>
+      </SidebarProvider>
     </WorkspaceErrorBoundary>
   )
 }

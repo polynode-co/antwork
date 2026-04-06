@@ -1,80 +1,44 @@
-"""API key authentication for MCP endpoints.
+"""OAuth token verification for MCP endpoints.
 
-API keys are stored in Firestore:
-  api_keys/{key_hash} → {userId, scopes[], createdAt, label}
-
-Keys are user-scoped (not workspace-scoped) — a single key grants access
-to all workspaces the user belongs to.
-
-Keys are SHA-256 hashed before storage so plaintext keys are never persisted.
+Access tokens are JWTs signed by the OAuth authorization server.
+Verification is done locally (no Firestore lookup needed for access tokens).
 """
 
 from __future__ import annotations
 
-import hashlib
 import logging
-import secrets
 from typing import Any
 
-from google.cloud.firestore_v1 import SERVER_TIMESTAMP
-
-from app.firestore.client import get_db
+from app.oauth.jwt_utils import verify_access_token
 
 logger = logging.getLogger(__name__)
 
-COLLECTION = "api_keys"
 
+def verify_oauth_token(token: str) -> dict[str, Any] | None:
+    """Verify an OAuth Bearer token and return user metadata.
 
-def _hash_key(api_key: str) -> str:
-    return hashlib.sha256(api_key.encode()).hexdigest()
-
-
-def create_api_key(
-    user_id: str,
-    label: str = "",
-    scopes: list[str] | None = None,
-) -> str:
-    """Generate a new API key, store its hash in Firestore, return the plaintext key.
-
-    The plaintext key is returned exactly once — it cannot be retrieved later.
+    Returns:
+        {"userId": ..., "scopes": [...]} or None if invalid.
     """
-    raw_key = f"antwork_{secrets.token_urlsafe(32)}"
-    key_hash = _hash_key(raw_key)
-
-    get_db().collection(COLLECTION).document(key_hash).set({
-        "userId": user_id,
-        "scopes": scopes or ["read", "write"],
-        "label": label,
-        "createdAt": SERVER_TIMESTAMP,
-    })
-
-    return raw_key
-
-
-def verify_api_key(api_key: str) -> dict[str, Any] | None:
-    """Verify an API key and return its metadata, or None if invalid."""
-    if not api_key:
+    if not token:
         return None
 
-    key_hash = _hash_key(api_key)
-    doc = get_db().collection(COLLECTION).document(key_hash).get()
-
-    if not doc.exists:
+    payload = verify_access_token(token)
+    if not payload:
         return None
 
-    data = doc.to_dict() or {}
+    user_id = payload.get("sub")
+    if not user_id:
+        logger.warning("JWT missing 'sub' claim")
+        return None
+
+    scope_str = payload.get("scope", "")
+    scopes = scope_str.split() if scope_str else []
+
+    client_id = payload.get("client_id")
+
     return {
-        "userId": data["userId"],
-        "scopes": data.get("scopes", []),
+        "userId": user_id,
+        "scopes": scopes,
+        "clientId": client_id,
     }
-
-
-def revoke_api_key(api_key: str) -> bool:
-    """Delete an API key. Returns True if it existed."""
-    key_hash = _hash_key(api_key)
-    doc_ref = get_db().collection(COLLECTION).document(key_hash)
-    doc = doc_ref.get()
-    if not doc.exists:
-        return False
-    doc_ref.delete()
-    return True

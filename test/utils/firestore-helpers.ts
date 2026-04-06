@@ -18,7 +18,6 @@ export async function createTestUser(
     subscriptionId: string;
     subscriptionStatus: UserSubscription['subscriptionStatus'];
     plan: UserSubscription['plan'];
-    aiCreditsUsed: number;
   }>
 ): Promise<void> {
   const userRef = adminDb.collection('users').doc(userId);
@@ -29,8 +28,7 @@ export async function createTestUser(
       stripeCustomerId: data?.stripeCustomerId || '',
       subscriptionId: data?.subscriptionId || '',
       subscriptionStatus: data?.subscriptionStatus || 'active',
-      plan: data?.plan || 'starter',
-      aiCreditsUsed: data?.aiCreditsUsed || 0,
+      plan: data?.plan || 'solo',
       createdAt: admin.firestore.Timestamp.now(),
       updatedAt: admin.firestore.Timestamp.now(),
     },
@@ -135,7 +133,7 @@ export async function getSubscriptionState(
     stripeCustomerId: (data.stripeCustomerId as string) || '',
     subscriptionId: (data.subscriptionId as string) || '',
     subscriptionStatus: (data.subscriptionStatus as UserSubscription['subscriptionStatus']) || 'active',
-    plan: (data.plan as UserSubscription['plan']) || 'starter',
+    plan: (data.plan as UserSubscription['plan']) || 'solo',
     currentPeriodStart: toDate(data.currentPeriodStart),
     currentPeriodEnd: toDate(data.currentPeriodEnd),
     trialEnd: toDate(data.trialEnd),

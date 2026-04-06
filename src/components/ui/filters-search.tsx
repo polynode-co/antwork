@@ -22,6 +22,7 @@ import {
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { platformLogoNeedsInvert } from '@/lib/platform-utils'
 
 export interface FilterOption {
   value: string
@@ -282,7 +283,7 @@ export function FiltersSearch({
                                 alt={option.label}
                                 width={16}
                                 height={16}
-                                className="object-contain w-full h-full"
+                                className={`object-contain w-full h-full ${platformLogoNeedsInvert(option.value) ? 'dark:invert' : ''}`}
                               />
                             </div>
                           )}
@@ -346,7 +347,7 @@ export function FiltersSearch({
                               alt={option?.label || ''}
                               width={16}
                               height={16}
-                              className="object-contain w-full h-full"
+                              className={`object-contain w-full h-full ${platformLogoNeedsInvert(option?.value || '') ? 'dark:invert' : ''}`}
                             />
                           </div>
                         ) : isStatusFilter && option ? (

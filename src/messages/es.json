@@ -47,26 +47,6 @@
       "discardAllButton": "Descartar Todas",
       "post": "publicación",
       "posts": "publicaciones"
-    },
-    "aiCredits": {
-      "insufficientCredits": "Créditos de IA Agotados",
-      "creditsExhausted": "Se han agotado tus créditos de IA. Activa Pago por uso para continuar usando funciones de IA, o espera a tu próximo ciclo de facturación.",
-      "trialCreditsExhausted": "Has usado todos tus créditos de IA de prueba. Activa tu suscripción ahora para obtener más créditos y desbloquear todas las funciones.",
-      "enablePayAsYouGo": "Activar Pago por uso",
-      "activateSubscription": "Activar Suscripción",
-      "viewUsage": "Ver Uso",
-      "payAsYouGoEnabled": "¡Pago por uso activado!",
-      "payAsYouGoEnabledDescription": "Ahora puedes continuar usando funciones de IA. Los créditos adicionales se facturarán a €0.02 por crédito.",
-      "lowCreditsTitle": "Créditos de IA Bajos",
-      "lowCreditsDescription": "Te quedan {remaining} créditos ({percentage}%). Considera activar Pago por uso para evitar interrupciones.",
-      "trialNotAllowed": "El pago por uso no está disponible durante el período de prueba. Por favor espera a que tu suscripción se active.",
-      "enablePayAsYouGoError": "Error al activar el pago por uso",
-      "activatingSubscription": "Activando suscripción...",
-      "subscriptionActivated": "¡Suscripción Activada!",
-      "subscriptionActivatedDescription": "Tu período de prueba ha terminado y tu suscripción está activa. ¡Disfruta de todas las funciones!",
-      "activateSubscriptionError": "Error al activar la suscripción. Por favor, inténtalo de nuevo.",
-      "notOnTrial": "No estás actualmente en un período de prueba.",
-      "noSubscription": "No se encontró ninguna suscripción. Por favor, suscríbete primero."
     }
   },
   "commandPalette": {
@@ -110,6 +90,7 @@
   },
   "navigation": {
     "home": "Inicio",
+    "dashboard": "Dashboard",
     "login": "Iniciar Sesión",
     "signIn": "Iniciar Sesión",
     "signOut": "Cerrar Sesión",
@@ -125,9 +106,12 @@
     "socials": "Redes Sociales",
     "team": "Equipo",
     "settings": "Configuración",
+    "workspaceSettings": "Configuración del Workspace",
+    "userSettings": "Configuración de Usuario",
     "usage": "Uso y Cuotas",
     "billing": "Facturación",
     "compose": "Componer",
+    "brandSetup": "Configuración de Marca",
     "overview": "Resumen",
     "content": "Contenido",
     "configuration": "Configuración",
@@ -151,6 +135,68 @@
     "featureSchedulingDesc": "Programa y visualiza tu contenido",
     "featureAiAgent": "Agente IA",
     "featureAiAgentDesc": "Chatea con una IA que conoce tu marca"
+  },
+  "workspaceSettings": {
+    "title": "Configuración del Workspace",
+    "subtitle": "Gestiona el nombre, icono y preferencias de tu workspace",
+    "general": "General",
+    "deleteWorkspace": "Eliminar Workspace",
+    "workspaceIcon": "Icono del Workspace",
+    "uploadIcon": "Subir Icono",
+    "iconHelp": "PNG, JPG, SVG o WebP. Máx 5MB.",
+    "workspaceName": "Nombre del Workspace",
+    "workspaceNamePlaceholder": "Introduce el nombre del workspace",
+    "saveChanges": "Guardar Cambios",
+    "updating": "Actualizando...",
+    "updateSuccess": "Workspace actualizado",
+    "updateError": "Error al actualizar el workspace",
+    "logoUpdated": "Icono del workspace actualizado",
+    "logoUploadError": "Error al subir el icono",
+    "logoTooLarge": "La imagen debe ser menor de 5MB",
+    "website": "Sitio Web",
+    "optional": "opcional",
+    "websitePlaceholder": "ejemplo.com",
+    "websiteHelp": "El sitio web de tu marca — usado para extracción de marca y contexto IA",
+    "invalidWebsite": "Introduce una URL válida",
+    "deleteWarning": "Esta acción no se puede deshacer fácilmente",
+    "deleteDescription": "Eliminar un workspace lo desactiva. Todos los posts, conexiones sociales y configuraciones serán inaccesibles. Tienes 30 días para restaurarlo antes de la eliminación permanente.",
+    "deleteConfirmDescription": "Esto desactivará tu workspace. Todos los posts, conexiones sociales y configuraciones serán inaccesibles. Tienes 30 días para restaurarlo.",
+    "deleteSuccess": "Workspace eliminado. Tienes 30 días para restaurarlo.",
+    "deleteError": "Error al eliminar el workspace",
+    "deleting": "Eliminando...",
+    "cancel": "Cancelar"
+  },
+  "workspaceSetupForm": {
+    "workspaceName": "nombre del workspace",
+    "workspaceNamePlaceholder": "mi marca increíble",
+    "websiteUrl": "sitio web",
+    "websitePlaceholder": "ejemplo.com",
+    "optional": "opcional",
+    "language": "idioma del contenido",
+    "brandExtractHint": "extraeremos el logo, colores y tipografía de tu marca",
+    "continue": "continuar",
+    "creating": "creando...",
+    "validating": "validando...",
+    "validation": {
+      "invalidUrl": "introduce una url válida",
+      "domainNotFound": "dominio no encontrado — revisa la url e inténtalo de nuevo",
+      "websiteTimeout": "el sitio web tardó demasiado, pero intentaremos extraer tu marca",
+      "sslError": "problema con el certificado ssl, pero intentaremos extraer tu marca",
+      "websiteUnreachable": "el sitio web no es accesible, pero intentaremos extraer tu marca",
+      "tooShort": "la url es demasiado corta",
+      "noTld": "incluye un dominio válido (ej., ejemplo.com)",
+      "invalidCharacters": "la url contiene caracteres inválidos",
+      "ipAddress": "usa un nombre de dominio en lugar de una dirección ip",
+      "localhost": "usa una url de sitio web público"
+    }
+  },
+  "workspaceNew": {
+    "title": "crear un nuevo workspace",
+    "subtitle": "configura un workspace para una marca o proyecto",
+    "create": "crear workspace",
+    "back": "← volver",
+    "created": "workspace creado",
+    "createError": "error al crear el workspace"
   },
   "workspaceForm": {
     "createDialog": {
@@ -398,7 +444,7 @@
       "subtitle": "Del registro a la publicación automatizada en redes sociales en minutos.",
       "step1Visual": {
         "createAccount": "Crear Cuenta",
-        "freeSignup": "Prueba gratis de 7 días",
+        "freeSignup": "Plan gratuito",
         "website": "Sitio Web",
         "socials": "Redes"
       },
@@ -509,7 +555,7 @@
         "addOpening": "Añadir apertura:",
         "openingExample": "Las redes sociales consistentes son difíciles.",
         "addCta": "Añadir CTA:",
-        "ctaExample": "Prueba gratis 7 días",
+        "ctaExample": "Empieza gratis",
         "applyButton": "Aplicar",
         "ignoreButton": "Ignorar"
       }
@@ -641,7 +687,7 @@
           "item3": "Espacios de trabajo multi-marca"
         }
       },
-      "cta": "Prueba Gratis 7 Días"
+      "cta": "Empieza Gratis"
     },
     "faq": {
       "title": "Preguntas Frecuentes",
@@ -687,7 +733,7 @@
           "popular": true
         },
         {
-          "question": "¿Hay una prueba gratuita?",
+          "question": "¿Hay una plan gratuito?",
           "answer": "Sí — 7 días gratis con acceso completo al agente de IA, todas las plataformas y generación de contenido ilimitada. No se necesita tarjeta de crédito. Cancela cuando quieras.",
           "popular": true
         },
@@ -699,8 +745,8 @@
       ]
     },
     "websiteInputCta": {
-      "button": "Prueba Gratis 7 Días",
-      "noSignup": "Prueba gratis de 7 días",
+      "button": "Empieza Gratis",
+      "noSignup": "Plan gratuito",
       "noCreditCard": "Sin tarjeta de crédito",
       "cancelAnytime": "Cancela cuando quieras"
     },
@@ -779,7 +825,7 @@
           "description": "Auto-publicación o revisión de todo antes de publicar."
         }
       },
-      "cta": "Comenzar Prueba Gratuita"
+      "cta": "Empieza Gratis"
     },
     "benefits": {
       "badge": "Antes y Después",
@@ -940,7 +986,7 @@
       "subtitle": "Un agente. Todas las plataformas. Desde aprender tu marca hasta publicar.",
       "cta": {
         "note": "Nuevas funciones se agregan regularmente según los comentarios de los usuarios.",
-        "button": "Comenzar Prueba Gratuita"
+        "button": "Empieza Gratis"
       },
       "features": {
         "brandLearning": {
@@ -982,13 +1028,17 @@
       }
     },
     "footer": {
-      "description": "Contenido de redes sociales con IA que coincide con la voz de tu marca. Publica en 8+ plataformas.",
+      "description": "Crea, programa y publica contenido con tu propia voz en 8+ plataformas — todo desde tu IA favorita.",
+      "builtBy": "Creador por:",
+      "findMeOn": "Encuéntrame en:",
       "sections": {
         "product": "Producto",
         "compare": "Comparar",
         "solutions": "Soluciones",
         "company": "Empresa",
-        "legal": "Legal"
+        "legal": "Legal",
+        "integrations": "integraciones",
+        "platforms": "plataformas"
       },
       "links": {
         "features": "Funcionalidades",
@@ -1006,7 +1056,8 @@
         "helpCenter": "Centro de Ayuda",
         "signIn": "Iniciar Sesión",
         "privacyPolicy": "Política de Privacidad",
-        "termsOfService": "Términos de Servicio"
+        "termsOfService": "Términos de Servicio",
+        "docs": "docs"
       },
       "bottom": {
         "allRightsReserved": "Todos los derechos reservados.",
@@ -1018,7 +1069,7 @@
     "pricing": {
       "badge": "Precios",
       "title": "Elige Tu Plan",
-      "subtitle": "Prueba gratuita de 7 días. Cancela cuando quieras.",
+      "subtitle": "Plan gratuito disponible. Cancela cuando quieras.",
       "buttons": {
         "currentPlan": "Plan Actual",
         "choosePlan": "Elegir Plan",
@@ -1042,7 +1093,7 @@
         "featureTooltips": {
           "socialAccounts": "Conecta Instagram, X, LinkedIn, Facebook y más",
           "scheduledPosts": "Posts en cola para publicación automática en el horario elegido",
-          "aiCredits": "Cada crédito ≈ 1 post generado por IA. Paga por uso más allá de tu plan",
+
           "unlimitedWorkspaces": "Crea todos los workspaces que necesites, cada uno con su propia marca y configuración",
           "brandDna": "La IA aprende la voz, tono y estilo únicos de tu marca para generar contenido fiel a ella",
           "aiAssistant": "Chatea con IA para crear, refinar y optimizar posts usando los datos de tu marca y búsqueda web",
@@ -1056,13 +1107,13 @@
         }
       },
       "plans": {
-        "starter": {
+        "solo": {
           "name": "Starter",
           "description": "Creadores y fundadores",
           "features": {
             "socialAccounts": "5 cuentas sociales",
             "scheduledPosts": "100 posts programados",
-            "aiCredits": "200 créditos de IA/mes",
+
             "unlimitedWorkspaces": "Workspaces ilimitados",
             "brandDna": "ADN de Marca y voz",
             "aiAssistant": "Asistente de IA",
@@ -1072,13 +1123,13 @@
             "contentCalendar": "Calendario de contenido"
           }
         },
-        "pro": {
+        "grow": {
           "name": "Pro",
           "description": "Equipos en crecimiento",
           "features": {
             "socialAccounts": "20 cuentas sociales",
             "scheduledPosts": "Posts programados ilimitados",
-            "aiCredits": "800 créditos de IA/mes",
+
             "unlimitedWorkspaces": "Workspaces ilimitados",
             "brandDna": "ADN de Marca y voz",
             "aiAssistant": "Asistente de IA",
@@ -1089,13 +1140,13 @@
             "teamMembers": "Miembros del equipo"
           }
         },
-        "business": {
+        "scale": {
           "name": "Business",
           "description": "Organizaciones multi-marca",
           "features": {
             "socialAccounts": "75 cuentas sociales",
             "scheduledPosts": "Posts programados ilimitados",
-            "aiCredits": "3,000 créditos de IA/mes",
+
             "unlimitedWorkspaces": "Workspaces ilimitados",
             "brandDna": "ADN de Marca y voz",
             "aiAssistant": "Asistente de IA",
@@ -1143,9 +1194,7 @@
           "mediaLibrary": "Biblioteca multimedia",
           "contentCalendar": "Calendario de contenido",
           "unlimitedWorkspaces": "Workspaces ilimitados",
-          "aiCreditsPerMonth": "Créditos de IA por mes",
-          "aiCreditsMo": "Créditos de IA/mes",
-          "aiCreditTopUps": "Recargas de créditos de IA",
+
           "indexedPages": "Páginas indexadas",
           "workspaces": "Espacios de trabajo",
           "teamMembers": "Miembros del equipo",
@@ -1167,14 +1216,105 @@
           "dash": "—"
         },
         "tooltip": {
-          "aiCredits": "1 crédito de IA ≈ 1 post generado por IA. Los créditos se basan en el uso real de tokens de nuestro modelo de IA (Gemini 2.0 Flash).",
-          "aiCreditsShort": "1 crédito ≈ 1 post de IA",
-          "aiCreditTopUps": "Compra créditos de IA adicionales en cualquier momento: +1,000 créditos por €15 o +5,000 créditos por €59. Nunca te quedes sin contenido generado por IA.",
-          "aiCreditTopUpsShort": "Compra créditos extra: +1K (€15), +5K (€59)",
+
           "aiChatAssistant": "Chat impulsado por IA con búsqueda de marca (usando los datos de tu sitio web) y capacidades de búsqueda web para refinamiento y creación de contenido.",
           "aiImageGeneration": "Genera imágenes usando IA para complementar tus publicaciones en redes sociales.",
           "contentVariety": "Mecanismos avanzados de variedad de contenido que incluyen 8 ángulos de contenido y 8 estilos de gancho para garantizar publicaciones únicas y atractivas."
         }
+      },
+      "hero": {
+        "badge": "// ahora con acceso mcp + api",
+        "title": "construye con antwork.",
+        "subtitle": "infraestructura de redes sociales para agentes de ia y desarrolladores.\npaga por lo que uses. escala sin límites.",
+        "ctaPrimary": "$ empieza gratis",
+        "ctaSecondary": "// lee la documentación"
+      },
+      "metrics": {
+        "mcpTools": "herramientas mcp",
+        "platforms": "plataformas",
+        "uptimeSla": "sla de uptime",
+        "avgResponse": "respuesta media"
+      },
+      "section": {
+        "label": "// precios",
+        "title": "precios simples basados en uso",
+        "subtitle": "empieza gratis. mejora cuando tus agentes necesiten más."
+      },
+      "freeTier": {
+        "name": "gratis",
+        "price": "$0",
+        "desc": "explora la api gratis.",
+        "cta": "$ empieza gratis",
+        "includes": "incluye:",
+        "features": {
+          "socialAccounts": "2 cuentas sociales",
+          "posts": "20 posts / mes",
+          "aiImages": "5 imágenes IA / mes",
+          "brandDna": "brand dna y voz",
+          "mcpAccess": "todas las herramientas mcp"
+        },
+        "stillFree": "sigue siendo gratis :)"
+      },
+      "planDescriptions": {
+        "solo": "para creadores independientes.",
+        "grow": "para marcas en crecimiento.",
+        "scale": "para agencias y equipos."
+      },
+      "planFeatures": {
+        "solo": {
+          "socialAccounts": "5 cuentas sociales",
+          "posts": "100 posts / mes",
+          "aiImages": "50 imágenes IA / mes",
+          "brandDna": "brand dna y voz",
+          "mcpAccess": "todas las herramientas mcp"
+        },
+        "grow": {
+          "socialAccounts": "15 cuentas sociales",
+          "unlimitedPosts": "posts ilimitados",
+          "aiImages": "200 imágenes IA / mes",
+          "brandDna": "brand dna y voz",
+          "mcpAccess": "todas las herramientas mcp"
+        },
+        "scale": {
+          "socialAccounts": "50 cuentas sociales",
+          "unlimitedPosts": "posts ilimitados",
+          "aiImages": "500 imágenes IA / mes",
+          "brandDna": "brand dna y voz",
+          "mcpAccess": "todas las herramientas mcp",
+          "support": "soporte prioritario"
+        }
+      },
+      "tierLabels": {
+        "solo": "solo",
+        "grow": "grow",
+        "agency": "scale"
+      },
+      "cardLabels": {
+        "perMonth": "/mes",
+        "mostPopular": "// más popular",
+        "currentPlan": "// plan actual",
+        "includes": "incluye:"
+      },
+      "codeDemo": {
+        "label": "// cómo funciona",
+        "title": "un comando. acceso completo.",
+        "subtitle": "conecta antwork a cualquier cliente mcp y empieza a gestionar redes sociales con agentes de ia."
+      },
+      "finalCta": {
+        "title": "¿listo para construir?",
+        "subtitle": "conéctate en segundos. sin tarjeta de crédito.",
+        "primary": "$ empieza gratis",
+        "secondary": "// habla con ventas"
+      },
+      "errors": {
+        "portalUnable": "No se puede abrir el portal de facturación.",
+        "portalFailed": "Error al abrir el portal de facturación. Inténtalo de nuevo."
+      },
+      "billing": {
+        "monthly": "mensual",
+        "yearly": "anual",
+        "save20": "-20%",
+        "billedYearly": "/año — facturado anualmente"
       }
     },
     "brandedVisuals": {
@@ -1194,6 +1334,78 @@
           "label": "Divertido",
           "brand": "Creativo y Original"
         }
+      }
+    },
+    "terminal": {
+      "hero": {
+        "badge": "// infraestructura para redes sociales",
+        "title": "conecta cualquier ia a cualquier red social.",
+        "subtitle": "conecta tus agentes de ia y flujos de trabajo a todas las redes sociales.\nprograma, publica y analiza — todo desde donde ya trabajas.",
+        "ctaPrimary": "$ empieza gratis",
+        "ctaSecondary": "lee la documentación >>",
+        "terminalLabel": "claude code",
+        "terminalPrompt": "$ claude",
+        "terminalCommand": "> crea un post de linkedin sobre nuestro lanzamiento de api",
+        "terminalUsing": "usando",
+        "terminalTool": "antwork.create_post",
+        "terminalEllipsis": " ...",
+        "terminalDone": "hecho",
+        "terminalResult": "] post creado → programado para las 9:00am",
+        "terminalInfo": "info",
+        "terminalPlatforms": "] plataformas: linkedin, x, instagram",
+        "supportedPlatforms": "// plataformas_soportadas",
+        "mcpClientsLabel": "// clientes mcp",
+        "socialPlatformsLabel": "// plataformas sociales"
+      },
+      "howItWorks": {
+        "label": "// paso_a_paso",
+        "title": "cuatro pasos. listo para publicar.",
+        "step1Title": "regístrate",
+        "step1Desc": "<signup>crea tu cuenta</signup> con google o github. sin tarjeta de crédito — empieza con una prueba gratuita.",
+        "step2Title": "conecta tus redes",
+        "step2Desc": "vincula linkedin, x, instagram, facebook, tiktok, youtube, threads o pinterest. una cuenta es suficiente para empezar.",
+        "step3Title": "conecta tu herramienta de ia",
+        "step3Desc": "añade el servidor mcp de antwork a <claude>claude</claude>, <chatgpt>chatgpt</chatgpt>, <cursor>cursor</cursor>, <vscode>vs code</vscode>, <openclaw>openclaw</openclaw> o cualquier cliente compatible con mcp.",
+        "step4Title": "empieza a publicar",
+        "step4Desc": "crea borradores, programa posts, consulta analíticas — todo desde tu ia, todo con tu voz."
+      },
+      "mcpConnect": {
+        "label": "// cómo funciona",
+        "title": "un comando. acceso total.",
+        "subtitle": "conecta antwork a cualquier cliente mcp y empieza a gestionar redes sociales con agentes de ia."
+      },
+      "tools": {
+        "label": "// herramientas_disponibles",
+        "title": "todo lo que necesitas. un servidor mcp.",
+        "subtitle": "antwork expone un conjunto completo de herramientas via el protocolo de contexto de modelo. tu agente de ia puede hacer todo lo que un humano puede hacer en el dashboard.",
+        "viewAllTools": "ver todas las herramientas >>",
+        "createPost": "crea borradores con texto, hashtags, segmentación por plataforma y programación. soporta linkedin, x, facebook, instagram, tiktok.",
+        "getPerformance": "consulta métricas de engagement, impresiones, clics y alcance en todas las plataformas. alimenta tu estrategia de contenido.",
+        "getBrandDna": "recupera tu voz de marca, tono, audiencia y estrategia de contenido. la ia lo usa para escribir posts que suenan como tú.",
+        "listSocialAccounts": "ve todas las plataformas conectadas, estado de cuenta y análisis de perfil de voz. sabe con qué trabajas antes de publicar.",
+        "schedulePost": "establece horarios exactos de publicación o deja que antwork elija el momento óptimo basado en los patrones de engagement de tu audiencia.",
+        "getOptimalTimes": "mejores horarios para publicar por plataforma y día, analizados por ia. maximiza la visibilidad basada en el comportamiento real de tu audiencia."
+      },
+      "integrations": {
+        "label": "// integraciones",
+        "title": "funciona donde tú trabajas.",
+        "subtitle": "antwork funciona como un servidor mcp. cualquier cliente que soporte el protocolo de contexto de modelo puede usarlo directamente.",
+        "claudeCode": "añade antwork como servidor mcp. crea y gestiona posts directamente desde tu terminal mientras programas.",
+        "claudeDesktop": "conecta vía mcp en claude desktop. pide a claude que redacte, revise y publique posts de forma conversacional.",
+        "cursor": "usa las herramientas de antwork dentro de cursor. gestiona tus redes sociales sin salir de tu editor.",
+        "windsurf": "integra antwork en tu flujo de trabajo con windsurf. publica, programa y analiza desde tu ide.",
+        "geminiCli": "conecta antwork a gemini cli. gestiona tus redes sociales desde la terminal de ia de google.",
+        "chatGpt": "añade antwork como app en chatgpt. crea y gestiona posts de forma conversacional desde el chat de openai.",
+        "openclaw": "conecta antwork a openclaw. ejecuta un agente de ia siempre activo que gestione tus redes sociales de forma autónoma.",
+        "vscode": "usa las herramientas de antwork en vs code con copilot agent mode o extensiones como cline y continue.",
+        "jetbrains": "conecta antwork en intellij, webstorm o cualquier ide de jetbrains. gestiona posts sin salir de tu editor."
+      },
+      "finalCta": {
+        "title": "deja de hacer clic. empieza a crear.",
+        "subtitle": "tus redes sociales deberían funcionar como tu código. automatizadas, versionadas y siempre con tu marca.",
+        "ctaPrimary": "$ empieza gratis",
+        "ctaSecondary": "ver documentación api >>",
+        "finePrint": "plan gratuito. sin tarjeta de crédito. cancela cuando quieras."
       }
     }
   },
@@ -1607,15 +1819,11 @@
         "billing": {
           "title": "Facturación",
           "content1": "Ciertas funciones del Servicio requieren pago. Aceptas proporcionar información de compra y cuenta actual, completa y precisa. Aceptas actualizar prontamente la información de tu cuenta y pago según sea necesario.",
-          "content2": "Los planes de suscripción incluyen diferentes límites para cuentas sociales, posts programados, créditos de IA y espacios de trabajo. El uso se rastrea en tiempo real y se muestra en la configuracion de tu cuenta. Si excedes los límites de tu plan, ciertas funciones pueden estar restringidas hasta que actualices tu plan o se renueve tu ciclo de facturación."
-        },
-        "aiCredits": {
-          "title": "Créditos de IA",
-          "content": "Los créditos de IA se consumen cuando usas funciones con IA como generación de contenido y planificación de campañas. Los créditos se calculan basados en el uso real de tokens de nuestros modelos de IA. Los créditos no utilizados no se transfieren al siguiente ciclo de facturación a menos que se especifique lo contrario en tu plan. Los créditos se restablecen al comienzo de cada ciclo de facturación."
+          "content2": "Los planes de suscripción incluyen diferentes límites para cuentas sociales, posts programados y espacios de trabajo. El uso se rastrea en tiempo real y se muestra en la configuracion de tu cuenta. Si excedes los límites de tu plan, ciertas funciones pueden estar restringidas hasta que actualices tu plan o se renueve tu ciclo de facturación."
         },
         "cancellation": {
           "title": "Cancelación y Reembolsos",
-          "content": "Puedes cancelar tu suscripción en cualquier momento a través de la configuración de tu cuenta. Los reembolsos se manejan caso por caso según nuestra política de reembolsos. No se proporcionarán reembolsos por períodos de suscripción parciales o créditos de IA no utilizados."
+          "content": "Puedes cancelar tu suscripción en cualquier momento a través de la configuración de tu cuenta. Los reembolsos se manejan caso por caso según nuestra política de reembolsos. No se proporcionarán reembolsos por períodos de suscripción parciales."
         }
       },
       "termination": {
@@ -1742,8 +1950,17 @@
       "passwordTooShort": "La contraseña es demasiado corta. Por favor usa al menos 6 caracteres.",
       "emailRequired": "Se requiere la dirección de correo electrónico. Por favor ingresa tu dirección de correo para continuar.",
       "notAuthorized": "Este correo electrónico no está autorizado para acceso beta. Por favor contacta al soporte si crees que esto es un error.",
-      "failedToSendVerification": "Error al enviar el correo electrónico de verificación. Por favor verifica tu conexión e intenta de nuevo."
-    }
+      "failedToSendVerification": "Error al enviar el correo electrónico de verificación. Por favor verifica tu conexión e intenta de nuevo.",
+      "accountExistsWithDifferentCredential": "Ya existe una cuenta con el mismo correo pero con un método de inicio de sesión diferente. Inicia sesión con el proveedor que usaste originalmente (Google, GitHub o correo)."
+    },
+    "hardcoded": {
+      "accountCreated": "¡Cuenta creada! Revisa tu email para verificar tu cuenta.",
+      "verificationSent": "¡Email de Verificación Enviado!",
+      "verificationDesc": "Hemos enviado un nuevo email de verificación a",
+      "verificationResend": "Para reenviar, inicia sesión con tu email y contraseña.",
+      "continueWithGithub": "Continuar con GitHub"
+    },
+    "lastUsed": "último usado"
   },
   "analytics": {
     "quickStats": {
@@ -1952,7 +2169,7 @@
               "label": "Tipo de Marca",
               "placeholder": "Seleccionar tipo",
               "personal": "Personal",
-              "business": "Negocio"
+              "scale": "Escala"
             },
             "industry": {
               "label": "Industria",
@@ -2259,33 +2476,34 @@
     "backToWorkspace": "Volver al Espacio de Trabajo",
     "tabs": {
       "account": "Cuenta",
+      "workspace": "Espacio de Trabajo",
       "language": "Idioma",
-      "apiKeys": "Claves API",
+      "apiKeys": "Aplicaciones Conectadas",
       "privacy": "Privacidad y Datos",
       "notifications": "Notificaciones",
       "deleteAccount": "Eliminar Cuenta"
     },
     "apiKeys": {
-      "title": "Claves API",
-      "description": "Crea claves API para conectar herramientas externas y agentes de IA a tus espacios de trabajo via MCP. Una sola clave da acceso a todos tus espacios de trabajo.",
-      "labelField": "Etiqueta de la clave",
+      "title": "Aplicaciones Conectadas",
+      "description": "Gestiona las aplicaciones que tienen acceso a tus espacios de trabajo vía OAuth.",
+      "labelField": "Etiqueta de la app",
       "labelPlaceholder": "ej. Claude Code, Zapier, Mi App",
-      "createKey": "Crear clave",
-      "createSuccess": "Clave API creada",
-      "createError": "Error al crear la clave API",
-      "existingKeys": "Claves activas",
-      "loading": "Cargando claves...",
-      "noKeys": "No hay claves API. Crea una para comenzar.",
-      "untitled": "Clave sin nombre",
-      "newKeyCreated": "Tu nueva clave API:",
-      "newKeyWarning": "Copia esta clave ahora. No podras verla de nuevo.",
+      "createKey": "Conectar app",
+      "createSuccess": "App conectada",
+      "createError": "Error al conectar la app",
+      "existingKeys": "Apps conectadas",
+      "loading": "Cargando apps...",
+      "noKeys": "No hay apps conectadas. Conecta una para comenzar.",
+      "untitled": "App sin nombre",
+      "newKeyCreated": "App conectada correctamente.",
+      "newKeyWarning": "Esta app ahora tiene acceso a tus espacios de trabajo.",
       "copied": "Copiado al portapapeles",
-      "deleteConfirmTitle": "Revocar clave API?",
-      "deleteConfirmDescription": "Cualquier integracion que use esta clave dejara de funcionar inmediatamente. Esto no se puede deshacer.",
+      "deleteConfirmTitle": "¿Revocar acceso de la app?",
+      "deleteConfirmDescription": "Esta app perderá acceso a tus espacios de trabajo inmediatamente. Esto no se puede deshacer.",
       "cancel": "Cancelar",
-      "deleteKey": "Revocar clave",
-      "deleteSuccess": "Clave API revocada",
-      "deleteError": "Error al revocar la clave API"
+      "deleteKey": "Revocar acceso",
+      "deleteSuccess": "Acceso de la app revocado",
+      "deleteError": "Error al revocar el acceso de la app"
     },
     "account": {
       "title": "Configuración de Cuenta",
@@ -2422,28 +2640,15 @@
       "limitReached": "Has alcanzado el límite de posts programados. Actualiza para más capacidad.",
       "unlimited": "Posts programados ilimitados en tu plan"
     },
-    "aiCredits": {
-      "title": "Créditos de IA",
-      "description": "Créditos de generación de IA disponibles",
-      "credits": "créditos",
-      "available": "Créditos Disponibles",
-      "used": "Usados: {count} créditos este ciclo de facturación",
-      "resetsOn": "Se restablece el {date}",
-      "overage": "Exceso: {count} créditos más allá de tu plan",
-      "estimatedCharge": "Cargo estimado: €{amount} (€0.02 por crédito)",
-      "exceeded": "Has excedido tu asignación mensual. Los créditos adicionales se facturan a €0.02 por crédito.",
-      "exceededWithCharge": "Has excedido tu asignación mensual. Los créditos adicionales se facturan a €0.02 por crédito. Cargo estimado este ciclo: €{amount}.",
-      "allUsed": "Has usado todos tus créditos de IA. Actualiza para más créditos o espera al próximo ciclo de facturación.",
-      "allUsedTrial": "Has usado todos tus créditos de IA de prueba. Activa tu suscripción para continuar usando las funciones de IA.",
-      "runningLow": "Te estás quedando sin créditos de IA. Los créditos adicionales más allá de tu plan se facturarán a €0.02 por crédito.",
-      "activateSubscription": "Activar Suscripción"
+    "monthlyPosts": {
+      "title": "Posts Este Mes",
+      "unlimited": "Ilimitados",
+      "resetsOn": "Se renueva {date}"
     },
-    "payAsYouGo": {
-      "title": "Pago por uso",
-      "tooltip": "Cuando está activado, puedes continuar usando funciones de IA después de agotar tus créditos mensuales. El uso adicional se facturará a €0.02 por crédito al final de tu ciclo de facturación.",
-      "trialTooltip": "El pago por uso no está disponible durante tu período de prueba. Estará disponible una vez que tu suscripción esté activa.",
-      "enabled": "Pago por uso activado. Los créditos de IA adicionales se facturarán a €0.02 por crédito.",
-      "disabled": "Pago por uso desactivado. Las funciones de IA no estarán disponibles cuando se agoten los créditos."
+    "imageGenerations": {
+      "title": "Imágenes IA Este Mes",
+      "unlimited": "Ilimitadas",
+      "resetsOn": "Se renueva {date}"
     },
     "workspaces": {
       "title": "Espacios de Trabajo",
@@ -2451,32 +2656,9 @@
       "workspaces": "espacios de trabajo",
       "limitReached": "Has alcanzado el límite de espacios de trabajo. Actualiza para crear más espacios de trabajo."
     },
-    "aiCreditHistory": {
-      "title": "Historial de Uso de Créditos de IA",
-      "description": "Operaciones recientes que consumieron créditos de IA",
-      "noRecords": "Aún no se ha registrado ningún uso de créditos de IA",
-      "headers": {
-        "dateTime": "Fecha y Hora",
-        "workspace": "Espacio de Trabajo",
-        "operation": "Operación",
-        "credits": "Créditos",
-        "tokens": "Tokens"
-      },
-      "filters": {
-        "allWorkspaces": "Todos los Espacios",
-        "allOperations": "Todas las Operaciones"
-      },
-      "credit": "crédito",
-      "credits": "créditos",
-      "type": {
-        "header": "Tipo",
-        "included": "Incluido",
-        "payAsYouGo": "Pago por uso"
-      }
-    },
     "trialBanner": {
-      "title": "Período de Prueba - Plan {plan} con 300 Créditos de IA:",
-      "description": "Durante tu período de prueba, tienes acceso a los límites del plan {plan} mostrados a continuación, con 300 créditos de IA. Después de que termine tu prueba y se confirme el pago, obtendrás la asignación completa de créditos de IA de tu plan {plan}.",
+      "title": "Período de Prueba - Plan {plan}:",
+      "description": "Durante tu período de prueba, tienes acceso a los límites del plan {plan} mostrados a continuación. Después de que termine tu prueba y se confirme el pago, obtendrás todas las funciones de tu plan {plan}.",
       "daysLeft": "Aún tienes {days} días restantes en tu período de prueba."
     },
     "pagination": {
@@ -2486,8 +2668,6 @@
       "rowsPerPage": "Filas por página:"
     },
     "tooltips": {
-      "aiCredits": "Los créditos de IA se consumen al generar contenido, refinar texto o crear campañas. Los créditos se restablecen mensualmente en la fecha de tu ciclo de facturación.",
-      "aiCreditsOverage": "Has usado más créditos de los que incluye tu plan. Los créditos adicionales cuestan €0.02 por crédito (€20 por 1,000 créditos).",
       "socialAccountsLimit": "Tu plan permite {limit} cuentas de redes sociales conectadas. Actualiza para conectar más plataformas.",
       "scheduledPostsUnlimited": "Programa tantos posts como necesites sin restricciones en tu plan actual.",
       "scheduledPostsLimit": "Tu plan permite {limit} posts programados. Actualiza para más capacidad."
@@ -2498,10 +2678,19 @@
       "viewPlans": "Ver Planes"
     },
     "plans": {
-      "starter": "Starter",
-      "pro": "Pro",
-      "business": "Business",
+      "solo": "Solo",
+      "grow": "Grow",
+      "scale": "Scale",
       "free": "Gratis"
+    },
+    "statuses": {
+      "active": "activo",
+      "trialing": "prueba",
+      "canceled": "cancelado",
+      "past_due": "pago pendiente",
+      "unpaid": "impagado",
+      "incomplete": "incompleto",
+      "incomplete_expired": "expirado"
     }
   },
   "billing": {
@@ -3249,7 +3438,11 @@
     },
     "delete": {
       "success": "Post eliminado exitosamente",
-      "error": "Error al eliminar el post"
+      "error": "Error al eliminar el post",
+      "title": "Eliminar publicación",
+      "message": "¿Estás seguro de que deseas eliminar esta publicación? Esta acción no se puede deshacer.",
+      "confirm": "Eliminar",
+      "deleting": "Eliminando..."
     },
     "pagination": {
       "showing": "Mostrando {start} a {end} de {total} {post}",
@@ -3380,6 +3573,14 @@
       "comments": "Comentarios",
       "shares": "Compartidos",
       "impressions": "Impresiones"
+    },
+    "preview": {
+      "title": "Vista previa",
+      "previewingAs": "Vista previa como",
+      "noContent": "Sin contenido aún — empieza a escribir en el editor.",
+      "characterCount": "Conteo de caracteres",
+      "scheduledFor": "Programado para",
+      "media": "Medios"
     }
   },
   "compose": {
@@ -3856,8 +4057,8 @@
     "deletingPost": "Eliminando post...",
     "searchingWeb": "Investigando las últimas novedades...",
     "generatingImage": "Creando tu imagen...",
-    "creatingContentPlan": "Planificando tu contenido...",
-    "executingContentPlan": "Construyendo tus posts...",
+    "creatingContentPlan": "Creando plan de contenido...",
+    "executingContentPlan": "Creando borradores...",
     "clearChat": "Limpiar chat",
     "newChat": "Nuevo chat",
     "message": "mensaje",
@@ -3901,8 +4102,6 @@
     "discardChanges": "Descartar Cambios",
     "addToPost": "Añadir al Post",
     "addedToPost": "Añadido al Post",
-    "creatingContentPlan": "Creando plan de contenido...",
-    "executingContentPlan": "Creando borradores...",
     "contentPlanTitle": "Plan de Contenido — {days} días",
     "contentPlanTheme": "Tema: {theme}",
     "contentPlanCreateDrafts": "Crear {count} Borradores",
@@ -4236,13 +4435,20 @@
     },
     "learnMore": "Más información",
     "template": {
-      "whyAntworkFor": "Por Qué Antwork para {platformName}",
-      "streamlinePresence": "Optimiza tu Presencia en {platformName}",
-      "useCases": "Casos de Uso",
-      "perfectForEveryTeam": "Perfecto Para Cada Equipo",
-      "seeHowProfessionals": "Descubre cómo diferentes profesionales usan Antwork para dominar {platformName}",
-      "readyToStreamline": "¿Listo para Optimizar tu Contenido de {platformName}?",
-      "joinTeams": "Únete a los equipos que ya usan Antwork para gestionar su presencia en {platformName}"
+      "allPlatforms": "todas las plataformas",
+      "ctaStart": "$ empieza gratis",
+      "ctaDocs": "ver docs >>",
+      "featuresLabel": "funcionalidades",
+      "featuresTitle": "todo lo que necesitas para {platform}.",
+      "howLabel": "cómo funciona",
+      "howTitle": "tres pasos para publicar en {platform}.",
+      "specsLabel": "especificaciones",
+      "specsTitle": "especificaciones de contenido de {platform}.",
+      "otherTitle": "también disponible en {count} plataformas más.",
+      "otherSubtitle": "escribe una vez, publica en todas partes. antwork soporta publicación cruzada en todas las redes sociales.",
+      "ctaTitle": "¿listo para publicar en {platform}?",
+      "ctaSubtitle": "empieza gratis. sin tarjeta de crédito.",
+      "ctaDocsplatform": "ver docs de {platform} >>"
     },
     "features": {
       "title": "Por Qué Elegir Gestión Multiplataforma",
@@ -4517,6 +4723,15 @@
           "description": "Crea y programa hilos multi-publicación para compartir narrativas e ideas completas"
         }
       }
+    },
+    "hub": {
+      "label": "plataformas soportadas",
+      "title": "publica en 8 redes sociales.\nuna api. un solo panel.",
+      "subtitle": "antwork conecta tus agentes de ia y flujos de trabajo a todas las redes sociales.\nprograma, publica y analiza — todo desde un solo lugar.",
+      "ctaTitle": "¿listo para publicar en todas partes?",
+      "ctaSubtitle": "empieza gratis. sin tarjeta de crédito. conecta todas tus plataformas en minutos.",
+      "ctaStart": "$ empieza gratis",
+      "ctaDocs": "ver docs >>"
     }
   },
   "brandHub": {
@@ -4875,6 +5090,18 @@
         "loadingAccounts": "Cargando cuentas...",
         "requiredHint": "Conecta al menos 1 cuenta para continuar"
       },
+      "workspaceSetup": {
+        "title": "Configuración del Workspace",
+        "sidebarTitle": "Configuración del Workspace"
+      },
+      "connectAccounts": {
+        "title": "Conectar Cuentas",
+        "sidebarTitle": "Conectar Cuentas",
+        "description": "conecta tus cuentas sociales para empezar a publicar, o usa tus herramientas de ia favoritas vía mcp.",
+        "mcpTitle": "o conecta vía tus herramientas de ia",
+        "mcpSubtitle": "usa antwork desde claude, chatgpt, vs code o cualquier cliente mcp",
+        "skipAndContinue": "saltar y continuar"
+      },
       "samplePosts": {
         "title": "Tus Publicaciones de Ejemplo",
         "description": "Creamos publicaciones de ejemplo basadas en tu marca. Edita, elimina o conserva como borradores.",
@@ -4893,9 +5120,9 @@
       },
       "step5": {
         "title": "Elige un plan y comienza tu prueba",
-        "subtitle": "Comienza tu prueba gratuita",
+        "subtitle": "Empieza gratis",
         "description": "Obtendrás {days} días gratis - ¡puedes cancelar en cualquier momento!",
-        "buttonText": "Prueba gratis"
+        "buttonText": "Empieza gratis"
       },
       "brandExtraction": {
         "title": "Analizando tu marca",
@@ -4922,7 +5149,7 @@
     },
     "brandTypes": {
       "personal": "Personal",
-      "business": "Empresa"
+      "scale": "Escala"
     },
     "referralSources": {
       "socialMedia": "Redes Sociales",
@@ -4980,41 +5207,41 @@
       "finish": "¡Entendido!",
       "skipTour": "Omitir tour",
       "steps": {
-        "navChat": {
-          "title": "Asistente de IA",
-          "description": "Chatea con tu agente de IA para generar ideas de contenido, redactar publicaciones, sugerir hashtags o preguntar sobre tu estrategia de marca. Conoce la voz de tu marca y te ayuda a crear contenido alineado en segundos."
+        "compose": {
+          "title": "componer",
+          "description": "escribe y publica posts. el editor soporta texto multiplataforma con límites de caracteres. escribe una vez, publica en todas las cuentas."
         },
-        "navCompose": {
-          "title": "Compositor",
-          "description": "Escribe, edita y publica tus publicaciones aquí. El editor soporta texto multiplataforma con límites de caracteres por plataforma. Escribe una vez y publica en todas tus cuentas sociales conectadas simultáneamente."
+        "composeEditor": {
+          "title": "editor",
+          "description": "escribe tu post aquí. añade media, hashtags y selecciona plataformas. el editor valida los límites de caracteres por plataforma en tiempo real."
         },
         "composeScheduleTab": {
-          "title": "Programar y Publicar",
-          "description": "Selecciona en qué cuentas sociales publicar, elige fecha y hora, luego publica de inmediato o programa para después. Tu publicación se enviará automáticamente a todas las plataformas seleccionadas."
-        },
-        "composeAiTab": {
-          "title": "Escritor de IA",
-          "description": "Escribe un prompt para generar, reescribir o refinar tu publicación. La IA conoce la voz de tu marca y optimiza el texto según las mejores prácticas y límites de caracteres de cada plataforma."
+          "title": "programar y publicar",
+          "description": "elige en qué cuentas publicar, fecha y hora, luego publica ahora o programa para después."
         },
         "composePreviewTab": {
-          "title": "Vista Previa",
-          "description": "Ve exactamente cómo se verá tu publicación en cada plataforma antes de publicar. Revisa el formato, límites de caracteres y diseño de medios en LinkedIn, X, Instagram y más."
+          "title": "vista previa",
+          "description": "ve cómo se verá tu post en cada plataforma antes de publicar. revisa formato, media y límites de caracteres."
         },
-        "navPosts": {
-          "title": "Publicaciones",
-          "description": "Ve y gestiona todas tus publicaciones en un solo lugar — borradores, programadas, publicadas y fallidas. Filtra por estado o plataforma, y haz clic en cualquier publicación para editarla o reprogramarla."
+        "posts": {
+          "title": "posts",
+          "description": "todos tus posts en un lugar — borradores, programados, publicados y fallidos. filtra por estado o plataforma."
         },
-        "navCalendar": {
-          "title": "Calendario de Contenido",
-          "description": "Ve todo tu contenido programado y publicado en un calendario visual. Haz clic en cualquier día para programar una nueva publicación, o arrastra publicaciones para reprogramarlas."
+        "calendar": {
+          "title": "calendario",
+          "description": "calendario visual de contenido programado y publicado. haz clic en un día para crear un post, o arrastra para reprogramar."
         },
-        "navAnalytics": {
-          "title": "Analíticas",
-          "description": "Rastrea engagement, impresiones, publicaciones y plataformas con mejor rendimiento — todo de un vistazo. Monitorea el rendimiento de tus redes sociales a lo largo del tiempo."
+        "media": {
+          "title": "biblioteca multimedia",
+          "description": "sube y gestiona imágenes y videos. adjunta media a posts para plataformas visuales como instagram y tiktok."
         },
-        "navSocials": {
-          "title": "Cuentas Sociales",
-          "description": "Conecta y gestiona tus cuentas de redes sociales — LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok y Pinterest. Las publicaciones se enviarán directamente a las plataformas que conectes."
+        "socials": {
+          "title": "cuentas sociales",
+          "description": "conecta y gestiona tus cuentas de redes sociales. los posts se publican directamente en las plataformas que conectes aquí."
+        },
+        "analytics": {
+          "title": "analíticas",
+          "description": "rastrea engagement, impresiones y contenido con mejor rendimiento. monitorea tu rendimiento en redes sociales."
         }
       }
     }
@@ -5278,29 +5505,13 @@
         "title": "Múltiples Espacios de Trabajo",
         "description": "Crea espacios de trabajo ilimitados para escalar tu negocio"
       },
-      "hasAdvancedAnalytics": {
-        "title": "Análisis Avanzados",
-        "description": "Obtén información detallada y métricas de rendimiento"
-      },
-      "hasPrioritySupport": {
-        "title": "Soporte Prioritario",
-        "description": "Obtén respuestas más rápidas y asistencia dedicada"
-      },
-      "hasWhiteLabelReports": {
-        "title": "Informes de Marca Blanca",
-        "description": "Personaliza informes con tu marca"
-      },
-      "hasCustomIntegrations": {
-        "title": "Integraciones Personalizadas",
-        "description": "Conecta con tus herramientas y servicios favoritos"
-      },
       "default": {
         "title": "Característica Premium",
         "description": "Esta característica requiere una suscripción Pro"
       },
-      "startFreeTrial": "Comienza tu prueba gratuita para acceder a esta característica",
+      "startFreeTrial": "Empieza gratis para acceder a esta característica",
       "upgradeToPro": "Actualiza a Pro para desbloquear esta característica",
-      "startFreeTrialButton": "Comenzar Prueba Gratuita",
+      "startFreeTrialButton": "Empieza Gratis",
       "upgradeToProButton": "Actualizar a Pro"
     },
     "errors": {
@@ -5378,7 +5589,7 @@
     "cta": {
       "title": "¿Listo para Comenzar?",
       "description": "Únete a los equipos que ya están usando Antwork para gestionar su presencia en redes sociales",
-      "button": "Comenzar Prueba Gratuita",
+      "button": "Empieza Gratis",
       "contact": "Contáctanos"
     }
   },
@@ -5571,13 +5782,13 @@
     "communityManagers": {
       "meta": {
         "title": "Herramientas para Community Manager con IA | Antwork",
-        "description": "Herramientas para community manager con IA: crea contenido, calendario editorial y publica en 8+ plataformas. Ideal para freelance. Prueba gratis 7 días.",
+        "description": "Herramientas para community manager con IA: crea contenido, calendario editorial y publica en 8+ plataformas. Ideal para freelance. Empieza gratis.",
         "keywords": "community manager, herramientas community manager, gestión de redes sociales, contenido para redes sociales, crear contenido para redes sociales, calendario de contenido, marketing en redes sociales, programar publicaciones, community manager freelance, identidad de marca, estrategia de redes sociales, herramientas para community manager, creación de contenido para redes sociales"
       },
       "tagline": "Herramientas de Gestión de Redes Sociales con IA para Community Managers",
       "audience": "Community Managers",
       "description": "Deja de pasar horas escribiendo posts para cada plataforma. La IA aprende tu identidad de marca y genera contenido para redes sociales en segundos. Calendario de contenido, programar publicaciones y marketing en redes sociales desde una sola herramienta. Ideal para community manager freelance y equipos.",
-      "cta": "Prueba Gratis 7 Días",
+      "cta": "Empieza Gratis",
       "challenges": {
         "challenge1": {
           "problem": "Crear contenido para redes sociales único para 8+ plataformas cada día consume horas de tu semana como community manager",
@@ -5644,13 +5855,13 @@
     "startups": {
       "meta": {
         "title": "Redes Sociales para Startups con IA | Antwork",
-        "description": "Gestión de redes sociales para startups. La IA aprende tu marca, genera campañas y publica en 8+ plataformas. Ahorra 15h/semana. Prueba gratis.",
+        "description": "Gestión de redes sociales para startups. La IA aprende tu marca, genera campañas y publica en 8+ plataformas. Ahorra 15h/semana. Empieza gratis.",
         "keywords": "redes sociales para emprendedores, marketing digital para startups, gestión de redes sociales para pymes, redes sociales para pymes, marketing en redes sociales para startups, contenido para redes sociales startups, estrategia de redes sociales para emprendedores, community manager para startups, identidad de marca startup, herramienta redes sociales emprendedores"
       },
       "tagline": "Gestión de Redes Sociales para Startups y Emprendedores",
       "audience": "Startups",
       "description": "Estás construyendo un producto, no una agencia de contenido. La IA aprende tu identidad de marca y gestiona tu marketing en redes sociales para que te enfoques en lo importante — lanzar tu producto.",
-      "cta": "Empezar Prueba Gratis",
+      "cta": "Empieza Gratis",
       "challenges": {
         "challenge1": {
           "problem": "Sin community manager dedicado — los fundadores hacen todo, incluyendo marketing digital y redes sociales",
@@ -5680,7 +5891,7 @@
         },
         "feature3": {
           "title": "Publicación en 8+ Plataformas",
-          "description": "Publica en LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads y Bluesky desde un solo lugar. Cada post se optimiza automáticamente para el formato de cada plataforma."
+          "description": "Publica en LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads desde un solo lugar. Cada post se optimiza automáticamente para el formato de cada plataforma."
         },
         "feature4": {
           "title": "Calendario de Contenido para Redes Sociales",
@@ -5717,7 +5928,7 @@
     "contentCreators": {
       "meta": {
         "title": "Herramientas para Creadores de Contenido | Antwork",
-        "description": "Herramientas para creadores de contenido con IA: genera posts para 8+ redes sociales, campañas y programación en un solo lugar. Prueba gratis 7 días.",
+        "description": "Herramientas para creadores de contenido con IA: genera posts para 8+ redes sociales, campañas y programación en un solo lugar. Empieza gratis.",
         "keywords": "herramientas para creadores de contenido, creación de contenido para redes sociales, creador de contenido redes sociales, herramientas de gestión de redes sociales, software de gestión de redes sociales, herramientas para crear contenido en redes sociales, creación de contenido digital para redes sociales, herramientas redes sociales, programar publicaciones en redes sociales, herramientas de ia para redes sociales"
       },
       "tagline": "Herramientas para Creadores de Contenido en Redes Sociales",
@@ -5753,7 +5964,7 @@
         },
         "feature3": {
           "title": "Publicación Multiplataforma",
-          "description": "Publica en LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads y Bluesky desde un solo lugar. Las herramientas para crear contenido en redes sociales no deberían significar cambiar entre 8 apps diferentes."
+          "description": "Publica en LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads desde un solo lugar. Las herramientas para crear contenido en redes sociales no deberían significar cambiar entre 8 apps diferentes."
         },
         "feature4": {
           "title": "Calendario de Contenido y Programación",
@@ -5790,13 +6001,13 @@
     "businesses": {
       "meta": {
         "title": "Redes Sociales para Empresas y Negocios | Antwork",
-        "description": "Gestión de redes sociales para empresas. La IA aprende tu marca, crea contenido y publica en 8+ plataformas. Simplificado. Prueba gratis 7 días.",
+        "description": "Gestión de redes sociales para empresas. La IA aprende tu marca, crea contenido y publica en 8+ plataformas. Simplificado. Empieza gratis.",
         "keywords": "gestión de redes sociales para empresas, manejo de redes sociales para empresas, redes sociales para negocios, gestión redes sociales, marketing en redes sociales para empresas, herramienta de redes sociales para empresas, redes sociales para pequeños negocios, publicidad en redes sociales, manejo de redes sociales para negocios, identidad de marca redes sociales"
       },
       "tagline": "Gestión de Redes Sociales para Empresas",
       "audience": "Empresas",
       "description": "Diriges un negocio, no una agencia de redes sociales. La IA aprende tu identidad de marca y se encarga de la creación de contenido, programación y publicación en todas las plataformas — para que te enfoques en hacer crecer tu empresa.",
-      "cta": "Empezar Prueba Gratis",
+      "cta": "Empieza Gratis",
       "challenges": {
         "challenge1": {
           "problem": "Sin tiempo ni presupuesto para un community manager dedicado — tú manejas todo, incluidas las redes sociales",
@@ -5826,7 +6037,7 @@
         },
         "feature3": {
           "title": "Publicación en 8+ Plataformas",
-          "description": "Publica en LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads y Bluesky desde un solo dashboard. El manejo de redes sociales para empresas no debería requerir cambiar entre aplicaciones."
+          "description": "Publica en LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads desde un solo dashboard. El manejo de redes sociales para empresas no debería requerir cambiar entre aplicaciones."
         },
         "feature4": {
           "title": "Calendario de Contenido y Programación",
@@ -5927,7 +6138,7 @@
     },
     "cta": {
       "title": "¿Listo para Cambiar?",
-      "description": "Comienza tu prueba gratuita y ve por qué los equipos están eligiendo Antwork",
+      "description": "Empieza gratis y ve por qué los equipos están eligiendo Antwork",
       "button": "Prueba Antwork Gratis"
     }
   },
@@ -6238,7 +6449,7 @@
           },
           {
             "question": "¿El generador de posts con IA es gratis?",
-            "answer": "Sí, Antwork ofrece una prueba gratuita de 7 días con acceso completo al generador de posts con IA. Puedes crear contenido para redes sociales ilimitado y acorde a tu marca en las 8 plataformas durante la prueba sin compromiso."
+            "answer": "Sí, Antwork ofrece una plan gratuito de 7 días con acceso completo al generador de posts con IA. Puedes crear contenido para redes sociales ilimitado y acorde a tu marca en las 8 plataformas durante la prueba sin compromiso."
           },
           {
             "question": "¿Cómo crear contenido para redes sociales con IA?",
@@ -6395,7 +6606,7 @@
           },
           {
             "question": "¿Antwork ofrece un planificador de redes sociales gratuito?",
-            "answer": "Antwork ofrece una prueba gratuita con acceso completo al planificador de redes sociales. A diferencia de herramientas gratuitas limitadas, la prueba incluye todas las funciones: calendario de contenido para redes sociales, automatización multiplataforma, mejores horarios para publicar con IA, generación de contenido y gestión de redes sociales en las 8 plataformas soportadas."
+            "answer": "Antwork ofrece una plan gratuito con acceso completo al planificador de redes sociales. A diferencia de herramientas gratuitas limitadas, la prueba incluye todas las funciones: calendario de contenido para redes sociales, automatización multiplataforma, mejores horarios para publicar con IA, generación de contenido y gestión de redes sociales en las 8 plataformas soportadas."
           },
           {
             "question": "¿Cómo ahorra tiempo un gestor de redes sociales?",
@@ -6822,7 +7033,7 @@
       "cta": {
         "title": "¿Listo para Chatear con el Agente IA de Tu Marca?",
         "description": "Inicia una conversación y deja que el agente se encargue de la creación de contenido, analíticas y estrategia — todo con la voz de tu marca.",
-        "button": "Comienza Tu Prueba Gratis"
+        "button": "Empieza Gratis"
       }
     }
   },
@@ -6893,7 +7104,7 @@
     "cta": {
       "tryAntwork": "Probar Antwork Gratis",
       "learnMore": "Más Información",
-      "noCreditCard": "Sin tarjeta de crédito • Prueba gratis de 7 días"
+      "noCreditCard": "Sin tarjeta de crédito • Plan gratuito"
     },
     "engagementCalculator": {
       "title": "Calculadora de Tasa de Engagement",
@@ -6916,12 +7127,12 @@
         "topCompact": {
           "title": "Rastrea el Engagement Automáticamente",
           "description": "Los usuarios de Antwork rastrean el engagement automáticamente en todas las plataformas",
-          "ctaText": "Comenzar Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         },
         "bottom": {
           "title": "¿Listo para Aumentar tu Engagement?",
           "description": "Antwork te ayuda a programar posts en los momentos óptimos, generar contenido atractivo con IA y rastrear el rendimiento en todas las plataformas automáticamente.",
-          "ctaText": "Comenzar tu Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         }
       },
       "about": {
@@ -7039,12 +7250,12 @@
         "topCompact": {
           "title": "Programa Posts Optimizados",
           "description": "Programa posts optimizados para X y otras 7 plataformas con Antwork",
-          "ctaText": "Comenzar Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         },
         "bottom": {
           "title": "Programa tus Posts Perfectamente Dimensionados",
           "description": "Antwork optimiza automáticamente tu contenido para cada plataforma y programa posts en los mejores momentos. Nunca más te preocupes por los límites de caracteres.",
-          "ctaText": "Comenzar tu Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         }
       },
       "about": {
@@ -7157,12 +7368,12 @@
         "topCompact": {
           "title": "Genera Captions Ilimitados",
           "description": "Ahorra más de 10 horas por semana - Deja que la IA de Antwork genere todos tus captions de redes sociales automáticamente",
-          "ctaText": "Comenzar Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         },
         "bottom": {
           "title": "Genera Captions Ilimitados con Antwork",
           "description": "Deja de pasar horas en captions. La IA de Antwork aprende la voz de tu marca y genera captions auténticos y atractivos para todos tus posts automáticamente.",
-          "ctaText": "Comenzar tu Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         }
       },
       "about": {
@@ -7299,12 +7510,12 @@
         "topCompact": {
           "title": "Crea Contenido de Marca a Escala",
           "description": "Crea contenido de marca a escala con las herramientas de diseño con IA de Antwork",
-          "ctaText": "Comenzar Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         },
         "bottom": {
           "title": "Lleva tus Redes Sociales al Siguiente Nivel",
           "description": "Antwork te ayuda a crear contenido impresionante y de marca con herramientas con IA, programar posts en más de 8 plataformas y rastrear el rendimiento automáticamente.",
-          "ctaText": "Comenzar tu Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         }
       },
       "about": {
@@ -7420,12 +7631,12 @@
         "topCompact": {
           "title": "Optimiza Imágenes Automáticamente",
           "description": "Antwork optimiza automáticamente tus imágenes para cada plataforma",
-          "ctaText": "Comenzar Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         },
         "bottom": {
           "title": "Nunca Más Te Preocupes por los Tamaños de Imagen",
           "description": "Antwork redimensiona y optimiza automáticamente tus imágenes para cada plataforma. Programa posts con imágenes perfectamente dimensionadas en más de 8 redes sociales.",
-          "ctaText": "Comenzar tu Prueba Gratis"
+          "ctaText": "Empieza Gratis"
         }
       },
       "about": {
@@ -7558,6 +7769,15 @@
       }
     }
   },
+  "blogListing": {
+    "label": "// BLOG",
+    "title": "Construyendo el futuro\nde las redes sociales",
+    "subtitle": "Artículos sobre agentes de IA, arquitectura de APIs y escalado de contenido en redes sociales.",
+    "noPosts": "Aún no hay publicaciones. ¡Vuelve pronto!",
+    "latestPosts": "// ÚLTIMOS POSTS",
+    "postCount": "{count} posts",
+    "featured": "DESTACADO"
+  },
   "blogPost": {
     "backToBlog": "← Volver al Blog",
     "relatedPosts": "Artículos Relacionados",
@@ -7580,5 +7800,662 @@
     "expiredError": "Este enlace de verificación ha expirado. Por favor inicia sesión y solicita un nuevo correo de verificación.",
     "genericError": "Algo salió mal al verificar tu correo. Por favor intenta de nuevo o solicita un nuevo enlace de verificación.",
     "backToLogin": "Volver al Inicio de Sesión"
+  },
+  "docs": {
+    "title": "Documentación",
+    "sidebar": {
+      "searchPlaceholder": "buscar...",
+      "gettingStarted": "primeros pasos",
+      "mcpIntegrations": "integraciones mcp",
+      "apiReference": "referencia api"
+    },
+    "nav": {
+      "next": "siguiente >>",
+      "previous": "<< anterior"
+    },
+    "common": {
+      "parameters": "parámetros",
+      "required": "requerido",
+      "optional": "opcional"
+    },
+    "quickstart": {
+      "title": "inicio rápido",
+      "subtitle": "conéctate y empieza a gestionar publicaciones en redes sociales en menos de 2 minutos.",
+      "toc": {
+        "createAnAccount": "crear una cuenta",
+        "generateAnApiKey": "conecta tus herramientas",
+        "connectYourMcpClient": "conectar tu cliente mcp",
+        "createYourFirstPost": "crear tu primer post"
+      },
+      "createAnAccount": {
+        "heading": "crear una cuenta",
+        "content": "regístrate en antwork.io y conecta al menos una cuenta de redes sociales. antwork analizará tu contenido existente para aprender tu voz de marca."
+      },
+      "generateAnApiKey": {
+        "heading": "conecta tus herramientas",
+        "content": "añade la url del servidor a tu cliente mcp. la autenticación oauth ocurre automáticamente desde tu navegador.",
+        "callout": "sin api keys ni tokens que gestionar. la autenticación se gestiona de forma segura vía oauth 2.1."
+      },
+      "connectYourMcpClient": {
+        "heading": "conectar tu cliente mcp",
+        "content": "añade antwork a tu cliente mcp preferido. no necesitas api key — la autenticación se gestiona vía oauth. tu navegador se abrirá para iniciar sesión y aprobar permisos en el primer uso.",
+        "chatGptLabel": "chatgpt",
+        "chatGptSummary": "configuración > modo desarrollador > apps > crear app con oauth",
+        "claudeCodeLabel": "claude code",
+        "claudeCodeSummary": "claude mcp add antwork --transport http https://api.antwork.io/mcp",
+        "claudeDesktopLabel": "claude desktop",
+        "claudeDesktopSummary": "personalizar > conectores > añadir conector personalizado",
+        "cursorLabel": "cursor",
+        "cursorSummary": "añade la url de antwork a .cursor/mcp.json, luego conecta vía tools & mcp",
+        "geminiCliLabel": "gemini cli",
+        "geminiCliSummary": "gemini mcp add --transport http antwork https://api.antwork.io/mcp",
+        "windsurfLabel": "windsurf",
+        "windsurfSummary": "añade el serverUrl de antwork a la configuración mcp de windsurf",
+        "openclawLabel": "openclaw",
+        "openclawSummary": "mcporter config add antwork --url https://api.antwork.io/mcp --auth oauth",
+        "vscodeLabel": "vs code",
+        "vscodeSummary": "añade antwork a .vscode/mcp.json, luego usa copilot agent mode",
+        "jetbrainsLabel": "jetbrains",
+        "jetbrainsSummary": "settings > tools > ai assistant > mcp servers > añadir servidor http"
+      },
+      "createYourFirstPost": {
+        "heading": "crear tu primer post",
+        "content": "una vez conectado, pide a tu ia que cree un post. usará tu voz de marca, elegirá el mejor momento y apuntará a las plataformas correctas."
+      },
+      "navNext": "autenticación"
+    },
+    "authentication": {
+      "title": "autenticación",
+      "subtitle": "todas las solicitudes al servidor mcp de antwork usan autenticación oauth 2.1. conéctate de forma segura desde tu navegador.",
+      "toc": {
+        "creatingAnApiKey": "conectar tus herramientas",
+        "usingYourKey": "usar tu clave",
+        "keyFormat": "formato de clave"
+      },
+      "creatingAnApiKey": {
+        "heading": "conectar tus herramientas",
+        "step1": "ve a la configuración de tu espacio de trabajo",
+        "step2": "añade la url del servidor mcp",
+        "step3": "autoriza desde tu navegador cuando se te solicite",
+        "step4": "tu cliente ya está conectado. sin claves que copiar."
+      },
+      "usingYourKey": {
+        "heading": "usar tu clave",
+        "content": "la autenticación se gestiona automáticamente. no necesitas cabeceras ni tokens manuales."
+      },
+      "keyFormat": {
+        "heading": "formato de clave",
+        "content": "los tokens de acceso son jwts de corta duración que se renuevan automáticamente. sin secretos que gestionar."
+      },
+      "navPrev": "inicio rápido",
+      "navNext": "claude code"
+    },
+    "mcp": {
+      "claudeCode": {
+        "breadcrumb": "integraciones mcp",
+        "title": "claude code",
+        "subtitle": "conecta antwork a claude code vía mcp. crea, programa y gestiona publicaciones en redes sociales directamente desde tu terminal.",
+        "toc": {
+          "step1": "añadir servidor mcp",
+          "step2": "autenticar",
+          "step3": "verificar",
+          "usage": "uso",
+          "prerequisites": "prerrequisitos"
+        },
+        "config": {
+          "step1": "ejecuta el siguiente comando para añadir antwork como servidor mcp remoto:",
+          "step2": "abre claude code y ejecuta el comando /mcp para autenticarte con antwork:",
+          "step2result": "tu navegador se abrirá con la pantalla de consentimiento oauth. inicia sesión si es necesario y aprueba los permisos. una vez aprobado, claude code almacena tus tokens y los renueva automáticamente.",
+          "step3": "verifica que funciona pidiendo a claude que liste tus cuentas conectadas:"
+        },
+        "usage": {
+          "heading": "uso",
+          "content": "una vez configurado, puedes usar las herramientas de antwork en claude code. pide a claude que cree posts, consulte analíticas o programe contenido directamente desde tu terminal."
+        },
+        "navPrev": "autenticación",
+        "navNext": "claude desktop",
+        "prerequisites": {
+          "item1": "CLI de Claude Code instalado (npm install -g @anthropic-ai/claude-code)",
+          "item2": "Una cuenta de antwork con al menos un workspace"
+        }
+      },
+      "claudeDesktop": {
+        "breadcrumb": "integraciones mcp",
+        "title": "claude desktop",
+        "subtitle": "conecta antwork a claude desktop vía mcp. redacta, revisa y publica publicaciones en redes sociales de forma conversacional.",
+        "toc": {
+          "step1": "abrir conectores",
+          "step2": "añadir conector",
+          "step3": "introducir datos",
+          "step4": "autorizar",
+          "usage": "uso",
+          "prerequisites": "prerrequisitos"
+        },
+        "config": {
+          "step1": "Abre Claude Desktop. Haz clic en Customize (abajo a la izquierda) y selecciona Connectors.",
+          "step2": "Haz clic en el botón + en la esquina superior derecha, luego selecciona Add custom connector.",
+          "step3": "Rellena los detalles del conector:",
+          "step4": "Haz clic en Add. Tu navegador se abrirá para iniciar sesión y aprobar permisos. Una vez aprobado, Antwork aparecerá bajo tus conectores Web con 21 herramientas disponibles.",
+          "result": "La conexión está activa. Los tokens se refrescan automáticamente — sin mantenimiento necesario."
+        },
+        "usage": {
+          "heading": "uso",
+          "content": "ahora puedes pedir a claude que gestione tus redes sociales directamente desde cualquier chat:",
+          "examplePromptsLabel": "prompts de ejemplo:",
+          "example1": "crea un post de linkedin sobre nuestro lanzamiento de producto",
+          "example2": "muéstrame mis posts con mejor rendimiento esta semana",
+          "example3": "programa un post para mañana en el horario óptimo"
+        },
+        "navPrev": "claude code",
+        "navNext": "cursor",
+        "prerequisites": {
+          "item1": "App de Claude Desktop instalada",
+          "item2": "Una cuenta de antwork con al menos un workspace"
+        }
+      },
+      "cursor": {
+        "breadcrumb": "integraciones mcp",
+        "title": "cursor",
+        "subtitle": "usa las herramientas de antwork dentro de cursor. gestiona tus redes sociales sin salir de tu editor.",
+        "toc": {
+          "step1": "abrir ajustes mcp",
+          "step2": "añadir config",
+          "step3": "conectar",
+          "step4": "autorizar",
+          "usage": "uso",
+          "prerequisites": "prerrequisitos"
+        },
+        "config": {
+          "step1": "Abre Cursor > Settings > Cursor Settings > Tools & MCP. Haz clic en New MCP Server.",
+          "step2": "Cursor abre el archivo .cursor/mcp.json en el editor. Añade la entrada de antwork (ver abajo) y guarda el archivo.",
+          "step3": "Vuelve a la pestaña Tools & MCP. Antwork aparecerá en la lista de servidores con un botón Connect. Haz clic.",
+          "step4": "Tu navegador se abre con la pantalla de consentimiento OAuth. Inicia sesión si es necesario y aprueba los permisos.",
+          "result": "Antwork MCP está conectado a Cursor. Las 21 herramientas están disponibles en el chat de IA de Cursor. Los tokens se refrescan automáticamente."
+        },
+        "usage": {
+          "heading": "uso",
+          "content": "una vez configurado, puedes usar las herramientas de antwork en el chat de ia de cursor. pide a cursor que cree posts, consulte analíticas o programe contenido mientras programas."
+        },
+        "navPrev": "claude desktop",
+        "navNext": "windsurf",
+        "prerequisites": {
+          "item1": "Cursor IDE instalado",
+          "item2": "Una cuenta de antwork con al menos un workspace"
+        }
+      },
+      "windsurf": {
+        "breadcrumb": "integraciones mcp",
+        "title": "windsurf",
+        "subtitle": "integra antwork en tu flujo de trabajo con windsurf. publica, programa y analiza redes sociales desde tu ide.",
+        "toc": {
+          "configuration": "configuración",
+          "usage": "uso",
+          "prerequisites": "prerrequisitos"
+        },
+        "configuration": {
+          "heading": "configuración",
+          "content": "abre la configuración de windsurf y añade antwork como servidor mcp. windsurf soporta el transporte http:"
+        },
+        "usage": {
+          "heading": "uso",
+          "content": "después de añadir el servidor, el asistente de ia de windsurf (cascade) puede usar todas las herramientas de antwork. pídele que cree posts, consulte analíticas o gestione tus cuentas sociales."
+        },
+        "navPrev": "cursor",
+        "navNext": "openclaw",
+        "prerequisites": {
+          "item1": "Windsurf IDE instalado",
+          "item2": "Una cuenta de antwork con al menos un workspace"
+        }
+      },
+      "openclaw": {
+        "breadcrumb": "integraciones mcp",
+        "title": "openclaw",
+        "subtitle": "conecta antwork a openclaw o myclaw. ejecuta un agente de ia siempre activo que gestione tus redes sociales de forma autónoma.",
+        "toc": {
+          "prerequisites": "prerrequisitos",
+          "step1": "añadir servidor antwork",
+          "step2": "autenticar",
+          "step3": "verificar conexión",
+          "step4": "alternativa: lenguaje natural",
+          "usage": "uso"
+        },
+        "prerequisites": {
+          "item1": "OpenClaw instalado y en ejecución (openclaw gateway start)",
+          "item2": "Una cuenta de antwork con al menos un workspace",
+          "item3": "CLI de mcporter — pídele a tu agente OpenClaw que lo instale, o ejecútalo manualmente:"
+        },
+        "config": {
+          "step1": "Usa mcporter para registrar el servidor MCP de antwork. Esto guarda la configuración en ~/.mcporter/mcporter.json.",
+          "step2": "Ejecuta el flujo OAuth para autenticarte con tu cuenta de antwork:",
+          "step2detail": "Tu navegador se abrirá para iniciar sesión y aprobar permisos. Los tokens se almacenan y refrescan automáticamente.",
+          "step3": "Confirma que antwork está conectado y todas las herramientas están disponibles:",
+          "step3detail": "Deberías ver 21 herramientas listadas. Si obtienes un error 401, ejecuta mcporter auth antwork de nuevo.",
+          "step4": "Alternativamente, puedes saltarte los comandos de terminal y pedirle directamente a tu agente OpenClaw:",
+          "mcporterPrompt": "conecta el servidor mcp de antwork en https://api.antwork.io/mcp con oauth"
+        },
+        "usage": {
+          "content": "una vez conectado, openclaw puede usar las 21 herramientas de antwork. pídele que gestione tus redes sociales:",
+          "examplePromptsLabel": "prompts de ejemplo:",
+          "example1": "redacta un post de linkedin sobre nuestra nueva funcionalidad y prográmalo para mañana",
+          "example2": "revisa qué posts tuvieron mejor rendimiento esta semana y sugiere mejoras",
+          "example3": "crea un plan de contenido de 5 días para nuestro lanzamiento de producto"
+        },
+        "navPrev": "windsurf",
+        "navNext": "vs code"
+      },
+      "vscode": {
+        "breadcrumb": "integraciones mcp",
+        "title": "vs code",
+        "subtitle": "usa las herramientas de antwork en vs code con github copilot agent mode. gestiona tus redes sociales sin salir de tu editor.",
+        "toc": {
+          "prerequisites": "prerrequisitos",
+          "step1": "crear config mcp",
+          "step2": "activar agent mode",
+          "step3": "autorizar",
+          "usage": "uso"
+        },
+        "prerequisites": {
+          "item1": "VS Code 1.99 o posterior",
+          "item2": "Extensión GitHub Copilot instalada y activa",
+          "item3": "Una cuenta de antwork con al menos un workspace"
+        },
+        "config": {
+          "step1": "Crea un archivo .vscode/mcp.json en la raíz de tu proyecto (o abre Settings > Features > Chat > MCP Servers para añadirlo globalmente).",
+          "step2": "Abre el panel de chat de Copilot y cambia a Agent mode usando el selector de modo en la parte superior del campo de entrada.",
+          "step3": "La primera vez que uses una herramienta de antwork, VS Code abrirá tu navegador para la pantalla de consentimiento OAuth. Inicia sesión y aprueba los permisos.",
+          "result": "Antwork MCP está ahora conectado a VS Code. Todas las herramientas están disponibles en Copilot agent mode. Los tokens se refrescan automáticamente."
+        },
+        "usage": {
+          "content": "una vez configurado, puedes usar las herramientas de antwork en copilot agent mode. pide a copilot que cree posts, consulte analíticas o programe contenido mientras programas."
+        },
+        "navPrev": "openclaw",
+        "navNext": "jetbrains"
+      },
+      "jetbrains": {
+        "breadcrumb": "integraciones mcp",
+        "title": "jetbrains",
+        "subtitle": "conecta antwork en intellij, webstorm, pycharm o cualquier ide de jetbrains. gestiona posts sin salir de tu editor.",
+        "toc": {
+          "prerequisites": "prerrequisitos",
+          "step1": "abrir ajustes mcp",
+          "step2": "añadir servidor antwork",
+          "step3": "autorizar",
+          "usage": "uso"
+        },
+        "prerequisites": {
+          "item1": "Cualquier IDE de JetBrains (2025.1 o posterior)",
+          "item2": "Plugin AI Assistant habilitado",
+          "item3": "Una cuenta de antwork con al menos un workspace"
+        },
+        "config": {
+          "step1": "Abre Settings > Tools > AI Assistant > MCP Servers.",
+          "step2": "Haz clic en el botón +, selecciona HTTP/SSE e introduce la URL https://api.antwork.io/mcp. Haz clic en OK para guardar.",
+          "step3": "La primera vez que uses una herramienta de antwork, tu navegador se abrirá para la pantalla de consentimiento OAuth. Inicia sesión y aprueba los permisos.",
+          "result": "Antwork MCP está ahora conectado a tu IDE de JetBrains. Todas las herramientas están disponibles en el chat de AI Assistant. Los tokens se refrescan automáticamente."
+        },
+        "usage": {
+          "content": "una vez configurado, puedes usar las herramientas de antwork en el chat de ai assistant. pídele que cree posts, consulte analíticas o programe contenido mientras programas."
+        },
+        "navPrev": "vs code",
+        "navNext": "inicio docs"
+      },
+      "geminiCli": {
+        "breadcrumb": "integraciones mcp",
+        "title": "gemini cli",
+        "subtitle": "añade antwork como servidor mcp en gemini cli. crea, programa y gestiona publicaciones en redes sociales desde la terminal de ia de google.",
+        "toc": {
+          "step1": "instalar gemini cli",
+          "step2": "añadir servidor mcp",
+          "step3": "autenticar",
+          "usage": "uso",
+          "prerequisites": "prerrequisitos"
+        },
+        "config": {
+          "step1": "instala gemini cli globalmente con npm si aún no lo tienes:",
+          "step2": "ejecuta el siguiente comando para añadir antwork como servidor mcp remoto:",
+          "step3": "autentícate con antwork ejecutando el comando /mcp auth dentro de gemini cli:",
+          "result": "tu navegador se abrirá con la pantalla de consentimiento oauth. inicia sesión si es necesario y aprueba los permisos. una vez aprobado, gemini cli almacena tus tokens y los renueva automáticamente."
+        },
+        "usage": {
+          "heading": "uso",
+          "content": "una vez configurado, puedes usar las herramientas de antwork en gemini cli. pide a gemini que cree posts, consulte analíticas o programe contenido directamente desde tu terminal."
+        },
+        "navPrev": "windsurf",
+        "navNext": "chatgpt",
+        "prerequisites": {
+          "item1": "Node.js 18+ instalado",
+          "item2": "Una cuenta de antwork con al menos un workspace"
+        }
+      },
+      "chatGpt": {
+        "breadcrumb": "integraciones mcp",
+        "title": "chatgpt",
+        "subtitle": "conecta antwork a chatgpt vía mcp. crea, programa y gestiona publicaciones en redes sociales de forma conversacional desde la interfaz de chat de openai.",
+        "toc": {
+          "step1": "abrir configuración",
+          "step2": "activar modo desarrollador",
+          "step3": "crear app",
+          "step4": "rellenar detalles",
+          "step5": "confirmar y crear",
+          "step6": "autorizar",
+          "usage": "uso",
+          "prerequisites": "prerrequisitos"
+        },
+        "config": {
+          "step1": "abre chatgpt. haz clic en tu icono de perfil (abajo a la izquierda) y selecciona Settings.",
+          "step2": "en la barra lateral de configuración, busca el toggle de Developer Mode y actívalo. esto desbloquea la pestaña Apps donde puedes añadir servidores MCP.",
+          "step3": "navega a la pestaña Apps en la barra lateral y haz clic en Create App.",
+          "step4": "rellena los detalles de la app de la siguiente manera:",
+          "step5": "marca la casilla de confirmación aceptando el aviso del servidor no revisado y haz clic en Create.",
+          "step6": "después de crear, tu navegador redirige a la pantalla de consentimiento de antwork. inicia sesión si no lo has hecho y aprueba los permisos. una vez aprobado, serás redirigido de vuelta a chatgpt."
+        },
+        "troubleshooting": {
+          "heading": "solución de problemas",
+          "content": "si chatgpt no detecta las herramientas de antwork después de la autorización, intenta refrescar la página (cmd+shift+r / ctrl+shift+r) o inicia un nuevo chat."
+        },
+        "usage": {
+          "heading": "uso",
+          "content": "una vez conectado, puedes pedir a chatgpt que gestione tus redes sociales. crea posts, consulta analíticas, programa contenido o consulta tu voz de marca — todo desde la interfaz de chat."
+        },
+        "navPrev": "gemini cli",
+        "navNext": "workspace",
+        "prerequisites": {
+          "item1": "Suscripción a ChatGPT Plus, Team o Enterprise",
+          "item2": "Una cuenta de antwork con al menos un workspace"
+        }
+      }
+    },
+    "api": {
+      "workspace": {
+        "title": "workspace",
+        "subtitle": "descubre espacios de trabajo, consulta configuraciones y obtén una vista completa del contexto de tu workspace incluyendo identidad de marca y cuentas conectadas.",
+        "whoami": {
+          "desc": "obtén el perfil del usuario autenticado. devuelve id de usuario, email, nombre para mostrar y estado de suscripción.",
+          "prompt": "¿quién soy?",
+          "result": "usuario identificado",
+          "info": "email: john@acme.com, plan: pro"
+        },
+        "listWorkspaces": {
+          "desc": "lista todos los espacios de trabajo a los que pertenece el usuario. llama a esto primero si necesitas saber qué workspaces están disponibles.",
+          "prompt": "¿qué espacios de trabajo tengo?",
+          "result": "2 espacios de trabajo encontrados",
+          "info": "\"Acme Inc\", \"Side Project\""
+        },
+        "getWorkspaceContext": {
+          "desc": "obtén una vista general de un workspace. devuelve nombre, identidad de marca, plataformas conectadas, resumen de perfiles de voz y estadísticas de posts.",
+          "prompt": "dame una vista general de mi workspace",
+          "result": "workspace: \"Acme Inc\"",
+          "info": "3 cuentas conectadas, 12 posts",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno"
+        },
+        "getWorkspaceSettings": {
+          "desc": "consulta la configuración del workspace incluyendo horario de publicación y plataformas conectadas.",
+          "prompt": "muéstrame la configuración de mi workspace",
+          "result": "configuración obtenida",
+          "info": "horario: Lun-Vie 9am, 12pm, 5pm",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno"
+        },
+        "navPrev": "chatgpt",
+        "navNext": "posts"
+      },
+      "posts": {
+        "title": "posts",
+        "subtitle": "crea, lista, actualiza y gestiona publicaciones en redes sociales en todas las plataformas conectadas.",
+        "generatePost": {
+          "desc": "genera contenido de post con ia basado en el brand dna y perfiles de voz del workspace. opcionalmente crea un borrador automáticamente.",
+          "prompt": "escribe un post de linkedin sobre el lanzamiento de nuestra nueva api",
+          "result": "post generado y borrador creado",
+          "info": "postId: \"abc123\", 1 variante generada",
+          "paramTopic": "sobre qué debe ser el post (ej., \"lanzamiento de producto\", \"consejos del sector\")",
+          "paramPlatforms": "plataformas objetivo. si se omite, usa todas las plataformas conectadas",
+          "paramGoal": "objetivo del post: \"Educate\", \"Engage\", \"Promote\" o \"Entertain\"",
+          "paramLanguage": "idioma del contenido (ej., \"English\", \"Spanish\"). por defecto: idioma de la marca",
+          "paramNumVariants": "número de variantes de texto a generar (1-3, por defecto: 1)",
+          "paramAutoCreateDraft": "si es true, crea un borrador con la primera variante (por defecto: true)"
+        },
+        "createCampaign": {
+          "desc": "genera una campaña de contenido multi-post con ia. crea una serie de posts alrededor de un tema, cada uno con un ángulo diferente (anuncio, tutorial, behind-the-scenes, testimonio, cta).",
+          "prompt": "crea una campaña de 5 posts sobre el lanzamiento de nuestro producto esta semana",
+          "result": "campaña generada: 5 posts creados como borradores",
+          "info": "postIds: [\"abc\", \"def\", \"ghi\", \"jkl\", \"mno\"]",
+          "paramTopic": "tema de la campaña (ej., \"semana de lanzamiento\", \"promoción navideña\")",
+          "paramNumPosts": "número de posts a generar (2-10, por defecto: 5)",
+          "paramPlatforms": "plataformas objetivo. si se omite, usa todas las plataformas conectadas",
+          "paramGoal": "objetivo de la campaña: \"Educate\", \"Engage\", \"Promote\" o \"Entertain\"",
+          "paramLanguage": "idioma del contenido. por defecto: idioma de la marca",
+          "paramAutoCreateDrafts": "si es true, crea borradores para todo el contenido generado (por defecto: true)"
+        },
+        "createPost": {
+          "desc": "crea un nuevo borrador de post en tu workspace. soporta segmentación multi-plataforma y programación.",
+          "prompt": "crea un post de linkedin sobre nuestro nuevo lanzamiento de api",
+          "result": "post creado",
+          "info": "postId: \"V99wcx7vjNo...\"",
+          "paramText": "el contenido del post",
+          "paramPlatforms": "plataformas objetivo (ej. [\"linkedin\", \"x\"])",
+          "paramHashtags": "hashtags sin el prefijo #",
+          "paramGoal": "objetivo del post (ej. \"Educar\", \"Engagement\", \"Promover\")",
+          "paramScheduledFor": "fecha y hora de programación (ej. \"2026-04-01T10:00:00Z\")"
+        },
+        "listPosts": {
+          "desc": "lista todos los posts en tu workspace con filtrado opcional por estado.",
+          "prompt": "muéstrame mis borradores",
+          "result": "5 borradores encontrados",
+          "info": "filtrado por estado: borrador",
+          "paramStatus": "filtrar por estado (draft, scheduled, published, failed)",
+          "paramLimit": "máximo de resultados (por defecto: 20)"
+        },
+        "getPost": {
+          "desc": "recupera un post individual por id con todos los detalles.",
+          "prompt": "obtén los detalles del post V99wcx7vjNo",
+          "result": "post recuperado",
+          "info": "estado: borrador, plataformas: linkedin, x",
+          "paramPostId": "el id del post"
+        },
+        "updatePost": {
+          "desc": "actualiza un post existente.",
+          "prompt": "cambia ese post para apuntar a twitter",
+          "result": "post actualizado",
+          "info": "campos actualizados: plataformas",
+          "paramPostId": "el id del post a actualizar",
+          "paramText": "nuevo texto del post",
+          "paramPlatforms": "lista de plataformas actualizada",
+          "paramHashtags": "hashtags actualizados sin prefijo #",
+          "paramGoal": "objetivo actualizado",
+          "paramStatus": "\"draft\" o \"scheduled\"",
+          "paramScheduledFor": "fecha y hora de programación"
+        },
+        "deletePost": {
+          "desc": "elimina permanentemente un borrador de post.",
+          "prompt": "elimina ese borrador",
+          "result": "post eliminado",
+          "info": "postId: \"V99wcx7vjNo...\"",
+          "paramPostId": "el id del post a eliminar"
+        },
+        "publishPost": {
+          "desc": "publica inmediatamente un borrador en todas las plataformas objetivo.",
+          "prompt": "publica mi último post ahora",
+          "result": "post publicado",
+          "info": "publicado en: linkedin, x",
+          "paramPostId": "el id del post a publicar"
+        },
+        "schedulePost": {
+          "desc": "programa un borrador para publicación futura.",
+          "prompt": "programa ese post para mañana a las 9am",
+          "result": "post programado",
+          "info": "programado para 2026-04-01T09:00:00Z",
+          "paramPostId": "el id del post a programar",
+          "paramScheduledFor": "cuándo publicar"
+        },
+        "retryFailedPost": {
+          "desc": "reintenta un post que falló al publicarse.",
+          "prompt": "reintenta ese post fallido de linkedin",
+          "result": "post reintentado",
+          "info": "publicando en: linkedin",
+          "paramPostId": "el id del post fallido a reintentar"
+        },
+        "duplicatePost": {
+          "desc": "duplica un post existente, opcionalmente cambiando plataformas o texto.",
+          "prompt": "duplica ese post pero apunta a instagram",
+          "result": "post duplicado",
+          "info": "nuevo postId: \"Xa2bcd9eFg...\"",
+          "paramPostId": "el id del post origen a duplicar",
+          "paramPlatforms": "plataformas para el nuevo post",
+          "paramText": "texto para el nuevo post"
+        },
+        "searchPosts": {
+          "desc": "busca posts por palabra clave, estado, plataforma o rango de fechas. busca en el texto del post y el título del tema.",
+          "prompt": "encuentra todos los posts sobre lanzamiento de producto de la semana pasada",
+          "result": "4 posts encontrados con \"lanzamiento de producto\"",
+          "info": "2 publicados, 1 programado, 1 borrador",
+          "paramQuery": "palabra clave para buscar en el texto del post (sin distinción de mayúsculas)",
+          "paramStatus": "filtrar por estado: \"draft\", \"scheduled\", \"published\" o \"failed\"",
+          "paramPlatform": "filtrar por plataforma (ej., \"linkedin\", \"x\")",
+          "paramDateFrom": "filtrar posts desde esta fecha (ej., \"2026-03-01\")",
+          "paramDateTo": "filtrar posts hasta esta fecha (ej., \"2026-03-31\")",
+          "paramLimit": "máximo de posts a devolver (por defecto: 20, máx: 50)"
+        },
+        "navPrev": "workspace",
+        "navNext": "cuentas sociales"
+      },
+      "socialAccounts": {
+        "title": "cuentas sociales",
+        "subtitle": "ve las cuentas de redes sociales conectadas a un workspace. las cuentas se conectan a través del dashboard de antwork vía oauth.",
+        "getPlatformLimits": {
+          "desc": "obtiene límites de caracteres, tipos de media soportados y especificaciones para todas las plataformas. úsalo para entender las restricciones antes de crear o generar posts.",
+          "prompt": "¿cuáles son los límites de caracteres de cada plataforma?",
+          "result": "especificaciones de 8 plataformas devueltas",
+          "info": "x: 280 chars, linkedin: 3000 chars, instagram: 2200 chars..."
+        },
+        "listSocialAccounts": {
+          "desc": "recupera las cuentas de redes sociales activas conectadas a un workspace. devuelve plataforma, nombre de cuenta y handle de cada conexión.",
+          "prompt": "¿qué cuentas sociales tengo conectadas?",
+          "result": "3 cuentas conectadas",
+          "info": "linkedin: @johndoe, x: @johndoe, instagram: @johndoe",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno"
+        },
+        "supportedPlatforms": "antwork soporta la conexión de cuentas de las siguientes plataformas:",
+        "navPrev": "posts",
+        "navNext": "media"
+      },
+      "media": {
+        "title": "media",
+        "subtitle": "explora la biblioteca de medios del workspace y adjunta imágenes o vídeos a posts. plataformas visuales como instagram, tiktok y pinterest requieren al menos un archivo multimedia.",
+        "listMedia": {
+          "desc": "lista los archivos multimedia en la biblioteca del workspace. devuelve imágenes y vídeos subidos con urls que se pueden adjuntar a posts.",
+          "prompt": "muéstrame mis imágenes subidas",
+          "result": "8 archivos multimedia encontrados",
+          "info": "6 imágenes, 2 vídeos",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno",
+          "paramMediaType": "filtrar por tipo: \"image\", \"video\", \"pdf\", o null para todos",
+          "paramLimit": "máximo de elementos (por defecto: 30, máx: 50)"
+        },
+        "attachMedia": {
+          "desc": "adjunta medios (imágenes o vídeos) a un post existente. reemplaza cualquier medio existente en el post. requerido para plataformas visuales como instagram, tiktok y pinterest.",
+          "prompt": "adjunta nuestra última imagen de producto a ese post",
+          "result": "media adjuntado",
+          "info": "1 imagen añadida al post",
+          "paramPostId": "el id del post al que adjuntar",
+          "paramMediaUrls": "lista de urls de medios (de list_media o firebase storage)"
+        },
+        "uploadMedia": {
+          "desc": "sube una imagen a la biblioteca multimedia del workspace desde una url o datos base64. la imagen se almacena en firebase storage y se añade a la biblioteca.",
+          "prompt": "sube esta captura de producto a mi biblioteca multimedia",
+          "result": "imagen subida",
+          "info": "url: https://storage.googleapis.com/...",
+          "paramImageUrl": "url pública de la imagen a subir. antwork la descargará y almacenará",
+          "paramImageBase64": "datos de imagen codificados en base64 (alternativa a image_url)",
+          "paramMimeType": "tipo mime para subidas base64 (por defecto: \"image/png\")"
+        },
+        "navPrev": "cuentas sociales",
+        "navNext": "brand dna"
+      },
+      "brandDna": {
+        "title": "brand dna",
+        "subtitle": "accede a tu estrategia de marca y perfiles de voz por plataforma. el brand dna se extrae automáticamente de tu web y cuentas sociales durante el onboarding.",
+        "getBrandDna": {
+          "desc": "recupera la estrategia de marca de un workspace. devuelve identidad de marca (nombre, web, colores, logo) y directrices de contenido (audiencia objetivo, metas, tono de voz, mensajes clave).",
+          "prompt": "¿cuál es mi tono de voz de marca?",
+          "result": "marca: \"Acme Inc\"",
+          "info": "tono: profesional, accesible, innovador",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno"
+        },
+        "getVoiceProfiles": {
+          "desc": "recupera perfiles de voz por plataforma derivados de posts históricos. cada perfil captura el estilo de escritura, tono y patrones únicos de una plataforma.",
+          "prompt": "¿cómo escribo en linkedin vs x?",
+          "result": "2 perfiles de voz encontrados",
+          "info": "linkedin: profesional formato largo, x: conciso casual",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno"
+        },
+        "updateBrandGuidelines": {
+          "desc": "actualiza las directrices de contenido de marca del workspace. solo se actualizan los campos proporcionados; los demás no cambian.",
+          "prompt": "actualiza el tono de mi marca para que sea más casual y cercano",
+          "result": "directrices de marca actualizadas",
+          "info": "actualizado: toneOfVoice",
+          "paramToneOfVoice": "descriptores de tono de marca, ej. [\"professional\", \"friendly\"]",
+          "paramTargetAudience": "segmentos de audiencia objetivo, ej. [\"startup founders\", \"developers\"]",
+          "paramMainGoals": "objetivos de contenido, ej. [\"build authority\", \"drive signups\"]",
+          "paramAdditionalGuidance": "guía libre para la generación de contenido",
+          "paramLanguage": "idioma preferido del contenido (ej., \"English\", \"Spanish\")",
+          "paramIncludeHashtags": "preferencia de hashtags: \"yes\", \"no\" o \"sometimes\"",
+          "paramIncludeEmojis": "preferencia de emojis: \"yes\", \"no\" o \"sometimes\""
+        },
+        "navPrev": "media",
+        "navNext": "analíticas"
+      },
+      "analytics": {
+        "title": "analíticas",
+        "subtitle": "accede a estadísticas de posts y datos de rendimiento de engagement. rastrea likes, comentarios, compartidos e impresiones en todas las plataformas conectadas.",
+        "getPostStats": {
+          "desc": "recupera estadísticas agregadas de posts para un workspace. devuelve conteos por estado (borrador, programado, publicado, fallido).",
+          "prompt": "¿cuántos posts tengo?",
+          "result": "estadísticas obtenidas",
+          "info": "5 borradores, 3 programados, 12 publicados, 1 fallido",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno"
+        },
+        "getPerformance": {
+          "desc": "obtén datos de rendimiento de engagement para posts publicados. devuelve métricas individuales y un resumen agregado con total de likes, comentarios, compartidos e impresiones.",
+          "prompt": "¿cómo rinden mis posts este mes?",
+          "result": "15 posts publicados",
+          "info": "234 likes, 45 comentarios, 12 compartidos",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno",
+          "paramLimit": "máximo de posts (por defecto: 30, máx: 50)"
+        },
+        "navPrev": "brand dna",
+        "navNext": "programación"
+      },
+      "scheduling": {
+        "title": "programación",
+        "subtitle": "consulta el horario de publicación de tu workspace y programa posts para publicación futura. combina con datos de analíticas para encontrar ventanas óptimas de publicación.",
+        "getOptimalPostingTimes": {
+          "desc": "obtén el horario de publicación configurado y las plataformas conectadas del workspace. devuelve el horario por defecto, plataformas conectadas y cuentas seleccionadas.",
+          "prompt": "¿cuándo debería publicar?",
+          "result": "horario obtenido",
+          "info": "Lun-Vie: 9am, 12pm, 5pm UTC",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno"
+        },
+        "schedulePost": {
+          "desc": "programa un post para publicación en un horario específico. el post debe existir primero como borrador.",
+          "prompt": "programa mi último borrador para mañana a las 9am",
+          "result": "post programado",
+          "info": "programado para 2026-04-01T09:00:00Z",
+          "paramPostId": "el id del post a programar",
+          "paramScheduledFor": "cuándo publicar (ej. \"2026-04-01T10:00:00Z\")"
+        },
+        "getCalendar": {
+          "desc": "obtiene los posts programados y publicados como vista de calendario, agrupados por fecha. útil para ver qué viene y encontrar huecos en la programación.",
+          "prompt": "muéstrame qué hay programado para la próxima semana",
+          "result": "12 posts en 5 días",
+          "info": "2026-03-24: 3 posts, 2026-03-25: 2 posts, ...",
+          "paramDateFrom": "fecha de inicio (ej., \"2026-03-24\"). por defecto: hoy",
+          "paramDateTo": "fecha de fin (ej., \"2026-03-31\"). por defecto: 7 días desde el inicio"
+        },
+        "navPrev": "analíticas"
+      }
+    }
+  },
+  "sidebar": {
+    "freePlan": "plan gratuito",
+    "freePlanUpgrade": "plan gratuito — mejora para más",
+    "upgrade": "mejorar"
   }
 }

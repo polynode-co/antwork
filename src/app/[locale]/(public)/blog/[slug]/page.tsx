@@ -141,77 +141,68 @@ export default async function BlogPostPage({
   const relatedPosts = await getRelatedPosts(slug, locale, 8);
 
   return (
-    <article className="pt-24 pb-20 bg-palette-dark min-h-screen">
-      <div className="container mx-auto px-4">
+    <article className="pt-24 pb-20 bg-[#0A0A0A] min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-16">
         {/* Back link */}
         <BlogBackLink />
 
         {/* Cover Section */}
-        <header className="mb-12 rounded-2xl overflow-hidden bg-palette-dark-lighter border border-palette-cream/10">
-          <div className="flex flex-col lg:flex-row">
-            {/* Left: Title + Meta */}
-            <div className="flex-1 p-8 lg:p-12 flex flex-col justify-center">
-              {post.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {post.tags.map(tag => (
-                    <span
-                      key={tag}
-                      className="text-sm font-medium px-3 py-1 bg-palette-orange/10 text-palette-orange rounded-full"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <h1 className="text-4xl lg:text-5xl font-black text-palette-cream mb-6">
-                {post.title}
-              </h1>
-
-              <div className="flex items-center gap-4 text-palette-cream/60">
-                <Image
-                  src="/profile-croped.jpg"
-                  alt="Iker G."
-                  width={36}
-                  height={36}
-                  className="rounded-full object-cover object-top w-9 h-9"
-                />
-                <Link href="/#founder" className="font-semibold text-palette-cream hover:text-palette-gold transition-colors">Iker G.</Link>
-                <span className="text-palette-cream/30">|</span>
-                <time dateTime={post.date} className="text-palette-cream/60">
-                  {new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })}
-                </time>
-                <span className="text-palette-cream/30">|</span>
-                <span className="text-palette-cream/60">{post.readingTime}</span>
-              </div>
+        <header className="mb-12 pt-8">
+          {/* Tags */}
+          {post.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-5">
+              {post.tags.map((tag, i) => (
+                <span
+                  key={tag}
+                  className={`font-jetbrains text-[11px] font-semibold px-2.5 py-1 rounded ${
+                    i === 0
+                      ? 'bg-palette-orange/15 text-palette-orange'
+                      : 'bg-[#1a1a1a] text-[#999999]'
+                  }`}
+                >
+                  {tag}
+                </span>
+              ))}
             </div>
+          )}
 
-            {/* Right: Cover Image */}
-            {post.image && (
-              <div className="relative lg:w-[45%] min-h-[250px] lg:min-h-[350px]">
-                <Image
-                  src={post.image}
-                  alt={post.title}
-                  fill
-                  className="object-cover"
-                  priority
-                />
-              </div>
-            )}
+          {/* Title */}
+          <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold text-white !leading-snug mb-6">
+            {post.title}
+          </h1>
+
+          {/* Meta */}
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/profile-croped.jpg"
+                alt="Iker G."
+                width={32}
+                height={32}
+                className="rounded-full object-cover object-top w-8 h-8"
+              />
+              <Link href="/#founder" className="text-[13px] font-medium text-white hover:text-palette-orange transition-colors">Iker G.</Link>
+            </div>
+            <span className="text-[#333333]">·</span>
+            <time dateTime={post.date} className="font-jetbrains text-xs text-[#555555]">
+              {new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+              })}
+            </time>
+            <span className="text-[#333333]">·</span>
+            <span className="font-jetbrains text-xs text-[#555555]">{post.readingTime}</span>
           </div>
         </header>
 
         {/* Two-column layout */}
-        <div className="flex gap-8">
+        <div className="flex gap-12">
           {/* Left sidebar - hidden on mobile */}
-          <aside className="hidden lg:block w-[280px] shrink-0">
-            <div className="sticky top-32 space-y-6">
-              <CtaSidebar />
+          <aside className="hidden lg:block w-[240px] shrink-0">
+            <div className="sticky top-24 space-y-6">
               <BlogTableOfContents />
+              <CtaSidebar />
             </div>
           </aside>
 

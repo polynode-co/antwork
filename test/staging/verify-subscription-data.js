@@ -70,7 +70,7 @@ async function verifyUserSubscription(firebaseUid) {
     console.log(`   Current Period Start: ${formatDate(firestoreData.currentPeriodStart)}`);
     console.log(`   Current Period End: ${formatDate(firestoreData.currentPeriodEnd)}`);
     console.log(`   Trial End: ${formatDate(firestoreData.trialEnd)}`);
-    console.log(`   AI Credits Used: ${firestoreData.aiCreditsUsed || 0}`);
+
 
     if (!firestoreData.stripeCustomerId) {
       console.log('\n⚠️  No Stripe customer ID found in Firestore');

@@ -37,26 +37,26 @@ interface ConnectedAccountsTableProps {
 type SortColumn = 'platform' | 'name' | 'connectedDate' | 'lastSync';
 type SortOrder = 'asc' | 'desc';
 
-const getPlatformIcon = (platform: string) => {
+const getPlatformIcon = (platform: string): { src: string; invert?: boolean; unoptimized?: boolean } => {
   switch (platform) {
     case 'linkedin':
-      return { icon: 'in', isImage: false };
+      return { src: '/linkedin-logo.svg' };
     case 'x':
-      return { icon: '𝕏', isImage: false };
+      return { src: '/x-logo.svg', invert: true };
     case 'facebook':
-      return { icon: 'f', isImage: false };
+      return { src: '/facebook-logo.svg' };
     case 'threads':
-      return { icon: '/threads-logo.webp', isImage: true };
+      return { src: '/threads-white-icon.webp', unoptimized: true };
     case 'youtube':
-      return { icon: '/youtube-logo.svg', isImage: true };
+      return { src: '/youtube-logo.svg' };
     case 'instagram':
-      return { icon: '/instagram-logo.png', isImage: true };
+      return { src: '/Instagram_logo_2022.svg.webp', unoptimized: true };
     case 'tiktok':
-      return { icon: '/tiktok-logo.svg', isImage: true };
+      return { src: '/tiktok-logo.svg', invert: true };
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', isImage: true };
+      return { src: '/pinterest-logo.svg' };
     default:
-      return { icon: '?', isImage: false };
+      return { src: '' };
   }
 };
 
@@ -131,6 +131,7 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
   }
 };
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const getVoiceProfileBadge = (status?: string, postCount?: number, options?: { notAvailable?: boolean }) => {
   if (options?.notAvailable && !status) {
     return (
@@ -212,12 +213,12 @@ const getSortIcon = (
   sortOrder: SortOrder
 ) => {
   if (sortBy !== column) {
-        return <ArrowUpDown className="h-4 w-4 text-gray-400 dark:text-palette-cream/50" />;
+    return <ArrowUpDown className="h-3 w-3 text-[#333]" />;
   }
   return sortOrder === 'asc' ? (
-    <ArrowUp className="h-4 w-4 text-palette-navy dark:text-palette-cream/90" />
+    <ArrowUp className="h-3 w-3 text-[#9CA3AF]" />
   ) : (
-    <ArrowDown className="h-4 w-4 text-palette-navy dark:text-palette-cream/90" />
+    <ArrowDown className="h-3 w-3 text-[#9CA3AF]" />
   );
 };
 
@@ -293,23 +294,19 @@ export function ConnectedAccountsTable({
     return sorted;
   }, [accounts, sortBy, sortOrder]);
 
+  const thClasses = "font-jetbrains text-[10px] font-semibold text-[#4B5563] uppercase tracking-[1px]";
+  const sortBtnClasses = "h-auto p-0 font-jetbrains text-[10px] font-semibold text-[#4B5563] uppercase tracking-[1px] hover:text-[#9CA3AF] hover:bg-transparent";
+
   return (
-    <div className="w-full overflow-x-auto border border-gray-200 dark:border-palette-cream/10 rounded-lg bg-white dark:bg-palette-dark-lighter">
-      <Table className="[&_tbody_tr]:border-gray-200 dark:[&_tbody_tr]:border-palette-cream/10 [&_thead_tr]:border-gray-200 dark:[&_thead_tr]:border-palette-cream/10">
+    <div className="w-full overflow-x-auto border border-[#1a1a1a] bg-[#0F0F0F]">
+      <Table className="[&_tbody_tr]:border-[#1a1a1a] [&_thead_tr]:border-[#1a1a1a]">
         <TableHeader>
-          <TableRow className="bg-gray-50 dark:bg-palette-dark-lighter hover:bg-gray-50 dark:hover:bg-palette-dark-lighter border-b border-gray-200 dark:border-palette-cream/10">
-            <TableHead className="w-[120px]">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('account')}</span>
-              </div>
+          <TableRow className="bg-[#0A0A0A] hover:bg-[#0A0A0A] border-b border-[#1a1a1a]">
+            <TableHead className="w-[80px]">
+              <span className={thClasses}>{t('account')}</span>
             </TableHead>
             <TableHead>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-transparent"
-                onClick={() => handleSort('name')}
-              >
+              <Button variant="ghost" size="sm" className={sortBtnClasses} onClick={() => handleSort('name')}>
                 <div className="flex items-center gap-1">
                   {t('username')}
                   {getSortIcon('name', sortBy, sortOrder)}
@@ -317,18 +314,10 @@ export function ConnectedAccountsTable({
               </Button>
             </TableHead>
             <TableHead>
-              <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('connectionHealth')}</span>
+              <span className={thClasses}>{t('connectionHealth')}</span>
             </TableHead>
             <TableHead>
-              <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('voiceProfile')}</span>
-            </TableHead>
-            <TableHead>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-transparent"
-                onClick={() => handleSort('connectedDate')}
-              >
+              <Button variant="ghost" size="sm" className={sortBtnClasses} onClick={() => handleSort('connectedDate')}>
                 <div className="flex items-center gap-1">
                   {t('connected')}
                   {getSortIcon('connectedDate', sortBy, sortOrder)}
@@ -336,30 +325,22 @@ export function ConnectedAccountsTable({
               </Button>
             </TableHead>
             <TableHead className="hidden lg:table-cell">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-transparent"
-                onClick={() => handleSort('lastSync')}
-              >
+              <Button variant="ghost" size="sm" className={sortBtnClasses} onClick={() => handleSort('lastSync')}>
                 <div className="flex items-center gap-1">
                   {t('lastSync')}
                   {getSortIcon('lastSync', sortBy, sortOrder)}
                 </div>
               </Button>
             </TableHead>
-            <TableHead className="hidden xl:table-cell">
-              <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('connectionExpiration')}</span>
-            </TableHead>
-            <TableHead className="w-[80px] text-right">
-              <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('actions')}</span>
+            <TableHead className="w-[60px] text-right">
+              <span className={thClasses}>{t('actions')}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {sortedAccounts.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={8} className="text-center py-8 text-gray-500 dark:text-palette-cream/70">
+              <TableCell colSpan={6} className="text-center py-8 font-jetbrains text-[11px] text-[#4B5563]">
                 {tEmpty('noAccounts')}
               </TableCell>
             </TableRow>
@@ -371,12 +352,9 @@ export function ConnectedAccountsTable({
                 onReauthenticate ||
                 onDisconnect;
 
-              // Profile images are now stored in Firebase Storage (GCS), so we can use Next.js Image
-              // consistently. For legacy accounts with external CDN URLs, use unoptimized img tag.
               const isStoredInGCS = account.profileImageUrl?.includes('storage.googleapis.com') ||
                                    account.profileImageUrl?.includes('firebasestorage.googleapis.com');
               const shouldUseUnoptimized = !isStoredInGCS;
-              // Use getImageUrl for Firebase Storage URLs, pass through for public GCS URLs
               const profileImageUrl = account.profileImageUrl
                 ? getImageUrl(account.profileImageUrl) || account.profileImageUrl
                 : null;
@@ -385,160 +363,109 @@ export function ConnectedAccountsTable({
                 <TableRow
                   key={account.id}
                   className={cn(
-                    "hover:bg-gray-50 dark:hover:bg-palette-dark transition-all duration-200 border-b border-gray-200 dark:border-palette-cream/10",
+                    "hover:bg-[#141414] transition-colors border-b border-[#1a1a1a]",
                     onRowClick && "cursor-pointer"
                   )}
                   onClick={() => onRowClick?.(account.id)}
                 >
-                  {/* Profile/Platform */}
-                  <TableCell>
+                  {/* Platform Icon */}
+                  <TableCell className="py-3">
                     <div className="flex items-center gap-3">
                       <div className="relative">
-                        <Avatar className="w-10 h-10 border-2 border-gray-200 dark:border-palette-cream/20">
-                          {profileImageUrl ? (
-                            shouldUseUnoptimized ? (
-                              // For TikTok, Instagram, and Facebook, use regular img tag to bypass Next.js optimization
-                              // This allows the browser to handle CORS/authentication directly
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={profileImageUrl}
-                                alt={account.accountName}
-                                className="w-full h-full object-cover rounded-full"
-                                crossOrigin="anonymous"
-                                referrerPolicy="no-referrer"
-                                onError={(e) => {
-                                  // Hide the image on error, fallback will show
-                                  const target = e.target as HTMLImageElement;
-                                  target.style.display = 'none';
-                                }}
-                              />
-                            ) : (
-                              <Image
-                                src={profileImageUrl}
-                                alt={account.accountName}
-                                fill
-                                sizes="40px"
-                                className="object-cover"
-                                onError={(e) => {
-                                  // Hide the image on error, fallback will show
-                                  const target = e.target as HTMLImageElement;
-                                  target.style.display = 'none';
-                                }}
-                              />
-                            )
-                          ) : null}
-                          <AvatarFallback className="bg-gradient-to-br from-gray-400 to-gray-600 text-white font-bold text-sm">
-                            {getIcon(account.accountName)}
-                          </AvatarFallback>
-                        </Avatar>
-                        {/* Platform Badge */}
                         <div
-                          className={cn(
-                            'absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-md',
-                            'w-5 h-5',
-                            platformIcon.isImage
-                              ? account.platform === 'youtube' || account.platform === 'pinterest'
-                                ? 'bg-white dark:bg-white p-0.5'
-                                : 'p-0.5'
-                              : ''
-                          )}
-                          style={{
-                            backgroundColor: account.platform === 'linkedin' ? '#0A66C2' :
-                                           account.platform === 'youtube' ? '#FFFFFF' :
-                                           account.platform === 'facebook' ? '#1877F2' :
-                                           account.platform === 'x' ? '#000000' :
-                                           account.platform === 'threads' ? '#000000' :
-                                           account.platform === 'tiktok' ? '#000000' :
-                                           account.platform === 'pinterest' ? '#FFFFFF' :
-                                           account.platform === 'instagram' ? undefined :
-                                           '#6B7280',
-                            ...(account.platform === 'instagram' ? {
-                              backgroundImage: 'linear-gradient(to right, #E4405F, #FCAF45)'
-                            } : {})
-                          }}
+                          className="w-7 h-7 rounded flex items-center justify-center bg-[#1a1a1a] border border-[#2a2a2a]"
                         >
-                          {platformIcon.isImage ? (
-                            <Image
-                              src={platformIcon.icon}
-                              alt={account.platform}
-                              width={16}
-                              height={16}
-                              className={cn(
-                                'object-contain w-full h-full',
-                                account.platform === 'tiktok' ? 'brightness-0 invert' : '',
-                                ''
-                              )}
-                            />
-                          ) : (
-                            <span className="text-white font-bold text-[10px]">
-                              {platformIcon.icon}
-                            </span>
-                          )}
+                          <Image
+                            src={platformIcon.src}
+                            alt={account.platform}
+                            width={16}
+                            height={16}
+                            className={cn(
+                              'object-contain',
+                              platformIcon.invert && 'brightness-0 invert',
+                            )}
+                            unoptimized={platformIcon.unoptimized}
+                          />
                         </div>
                       </div>
                     </div>
                   </TableCell>
 
-                  {/* Username (Account Name + Handle) */}
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <div className="font-medium text-gray-900 dark:text-palette-cream">{account.accountName}</div>
-                      {account.accountHandle && account.accountHandle !== account.accountName && (
-                        <div className="text-sm text-gray-600 dark:text-palette-cream/70 truncate max-w-[200px]">
-                          {account.accountHandle}
-                        </div>
+                  {/* Account Name + Handle */}
+                  <TableCell className="py-3">
+                    <div className="flex items-center gap-2">
+                      {profileImageUrl && (
+                        <Avatar className="w-5 h-5 border border-[#2a2a2a]">
+                          {shouldUseUnoptimized ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={profileImageUrl}
+                              alt={account.accountName}
+                              className="w-full h-full object-cover rounded-full"
+                              crossOrigin="anonymous"
+                              referrerPolicy="no-referrer"
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                            />
+                          ) : (
+                            <Image
+                              src={profileImageUrl}
+                              alt={account.accountName}
+                              fill
+                              sizes="20px"
+                              className="object-cover"
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                            />
+                          )}
+                          <AvatarFallback className="bg-[#1a1a1a] text-[#4B5563] font-jetbrains text-[8px] font-semibold">
+                            {getIcon(account.accountName)}
+                          </AvatarFallback>
+                        </Avatar>
                       )}
+                      <div>
+                        <div className="font-jetbrains text-[11px] font-semibold text-[#FAFAFA]">{account.accountName}</div>
+                        {account.accountHandle && account.accountHandle !== account.accountName && (
+                          <div className="font-jetbrains text-[9px] text-[#4B5563] truncate max-w-[200px]">
+                            {account.platform} · {account.accountHandle}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </TableCell>
 
                   {/* Connection Health */}
-                  <TableCell>
+                  <TableCell className="py-3">
                     {getTokenHealthBadge(account.tokenHealthStatus, tHealth)}
                   </TableCell>
 
-                  {/* Voice Profile */}
-                  <TableCell>
-                    {getVoiceProfileBadge(account.voiceProfileStatus, account.voicePostCount, {
-                      notAvailable: account.platform.toLowerCase() === 'linkedin' && account.accountType === 'personal',
-                    })}
-                  </TableCell>
-
                   {/* Connected Date */}
-                  <TableCell>
-                    <div className="text-sm text-gray-600 dark:text-palette-cream/70">
+                  <TableCell className="py-3">
+                    <span className="font-jetbrains text-[11px] text-[#333]">
                       {formatDate(account.connectedAt, locale)}
-                    </div>
+                    </span>
                   </TableCell>
 
                   {/* Last Sync */}
-                  <TableCell className="hidden lg:table-cell">
-                    <div className="text-sm text-gray-600 dark:text-palette-cream/70">
+                  <TableCell className="hidden lg:table-cell py-3">
+                    <span className="font-jetbrains text-[11px] text-[#333]">
                       {formatDateTime(account.lastSyncAt, locale)}
-                    </div>
-                  </TableCell>
-
-                  {/* Connection Expiration */}
-                  <TableCell className="hidden xl:table-cell">
-                    <div className="text-sm text-gray-600 dark:text-palette-cream/70">
-                      {formatDateTime(account.expiresAt, locale)}
-                    </div>
+                    </span>
                   </TableCell>
 
                   {/* Actions */}
-                  <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                  <TableCell className="text-right py-3" onClick={(e) => e.stopPropagation()}>
                     {hasActions ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0"
+                            className="h-7 w-7 p-0 hover:bg-[#1a1a1a]"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <MoreVertical className="h-4 w-4 text-gray-600 dark:text-palette-cream/70" />
+                            <MoreVertical className="h-3.5 w-3.5 text-[#4B5563]" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/20">
+                        <DropdownMenuContent align="end" className="bg-[#0F0F0F] border-[#2a2a2a] rounded-none shadow-2xl">
                           {onRefresh &&
                             account.refreshToken &&
                             account.platform !== 'facebook' &&
@@ -548,9 +475,9 @@ export function ConnectedAccountsTable({
                                   e.stopPropagation();
                                   onRefresh(account.id, account.accountName, account.platform);
                                 }}
-                                className="cursor-pointer"
+                                className="cursor-pointer font-jetbrains text-[11px] text-[#9CA3AF] hover:!bg-[#1a1a1a] hover:!text-[#FAFAFA]"
                               >
-                                <RefreshCw className="w-4 h-4 mr-2" />
+                                <RefreshCw className="w-3 h-3 mr-2" />
                                 {tActions('refreshConnection')}
                               </DropdownMenuItem>
                             )}
@@ -560,9 +487,9 @@ export function ConnectedAccountsTable({
                                 e.stopPropagation();
                                 onReauthenticate(account.id, account.accountName, account.platform);
                               }}
-                              className="cursor-pointer"
+                              className="cursor-pointer font-jetbrains text-[11px] text-[#9CA3AF] hover:!bg-[#1a1a1a] hover:!text-[#FAFAFA]"
                             >
-                              <KeyRound className="w-4 h-4 mr-2" />
+                              <KeyRound className="w-3 h-3 mr-2" />
                               {tActions('reauthenticate')}
                             </DropdownMenuItem>
                           )}
@@ -572,15 +499,15 @@ export function ConnectedAccountsTable({
                                 account.refreshToken &&
                                 account.platform !== 'facebook' &&
                                 account.platform !== 'threads') ||
-                                onReauthenticate) && <DropdownMenuSeparator />}
+                                onReauthenticate) && <DropdownMenuSeparator className="bg-[#1a1a1a]" />}
                               <DropdownMenuItem
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onDisconnect(account.id, account.accountName, account.platform);
                                 }}
-                                className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-700 dark:focus:text-red-300 focus:bg-red-50 dark:focus:bg-red-900/20"
+                                className="cursor-pointer font-jetbrains text-[11px] text-red-400 hover:!bg-[#1a1a1a] hover:!text-red-300"
                               >
-                                <Unlink className="w-4 h-4 mr-2" />
+                                <Unlink className="w-3 h-3 mr-2" />
                                 {tActions('disconnect')}
                               </DropdownMenuItem>
                             </>
@@ -588,7 +515,7 @@ export function ConnectedAccountsTable({
                         </DropdownMenuContent>
                       </DropdownMenu>
                     ) : (
-                      <div className="w-8" />
+                      <div className="w-7" />
                     )}
                   </TableCell>
                 </TableRow>

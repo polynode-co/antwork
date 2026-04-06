@@ -43,20 +43,19 @@ jest.mock('@/services/subscription-service', () => ({
     convertStripeSubscription: jest.fn(() => ({
       userId: 'test_user_123',
       subscriptionId: 'sub_test_123',
-      plan: 'starter',
+      plan: 'solo',
       subscriptionStatus: 'active',
     })),
     mapStripePriceToPlan: jest.fn((priceId: string) => {
       const priceMap: Record<string, string> = {
-        'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter',
-        'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',
+        'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+        'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
       };
-      return priceMap[priceId] || 'starter';
+      return priceMap[priceId] || 'solo';
     }),
     saveSubscription: jest.fn(),
     updateSubscriptionStatus: jest.fn(),
     clearSubscriptionData: jest.fn(),
-    resetAICredits: jest.fn(),
   },
 }));
 
@@ -71,8 +70,8 @@ jest.mock('@/services/datastore-limit-service', () => ({
 jest.mock('@/lib/stripe-price-ids', () => ({
   getPlanFromPriceId: jest.fn((priceId: string) => {
     const priceMap: Record<string, string> = {
-      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'starter',
-      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'pro',
+      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+      'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
     };
     return priceMap[priceId] || null;
   }),
@@ -124,7 +123,7 @@ describe('Complete Subscription Lifecycle', () => {
       SubscriptionService.convertStripeSubscription.mockReturnValue({
         userId: 'test_user_123',
         subscriptionId: 'sub_test_123',
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'trialing',
         trialEnd: new Date(trialSubscription.trial_end! * 1000),
       });
@@ -156,7 +155,7 @@ describe('Complete Subscription Lifecycle', () => {
 
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'trialing',
       });
 
@@ -192,7 +191,7 @@ describe('Complete Subscription Lifecycle', () => {
       // Initial subscription: Starter
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'active',
         currentPeriodStart: new Date(),
       });
@@ -239,7 +238,7 @@ describe('Complete Subscription Lifecycle', () => {
       // Verify workspace limits updated
       expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
         'test_user_123',
-        'pro',
+        'grow',
         false
       );
     });
@@ -258,7 +257,7 @@ describe('Complete Subscription Lifecycle', () => {
       // Initial subscription: Pro
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'pro',
+        plan: 'grow',
         subscriptionStatus: 'active',
         currentPeriodStart: new Date(),
       });
@@ -306,7 +305,7 @@ describe('Complete Subscription Lifecycle', () => {
       // Verify workspace limits updated
       expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
         'test_user_123',
-        'starter',
+        'solo',
         false
       );
     });
@@ -347,7 +346,7 @@ describe('Complete Subscription Lifecycle', () => {
 
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'pro',
+        plan: 'grow',
         subscriptionStatus: 'active',
       });
 
@@ -548,7 +547,7 @@ describe('Complete Subscription Lifecycle', () => {
 
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'starter',
+        plan: 'solo',
         subscriptionStatus: 'active',
       });
 
@@ -566,92 +565,6 @@ describe('Complete Subscription Lifecycle', () => {
       
       // Verify subscription still active but cancellation scheduled
       expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalled();
-    });
-  });
-
-  describe('AI Credits Management', () => {
-    it('should reset AI credits at billing period start', async () => {
-      const { SubscriptionService } = require('@/services/subscription-service');
-
-      const customer = createMockCustomer({
-        id: 'cus_test_123',
-        metadata: { firebase_uid: 'test_user_123' },
-      });
-
-      const now = Math.floor(Date.now() / 1000);
-      const subscription = createMockSubscription({
-        id: 'sub_test_123',
-        customer: 'cus_test_123',
-        current_period_start: now,
-      });
-
-      const invoice = createMockInvoice({
-        id: 'in_test_123',
-        customer: 'cus_test_123',
-        subscription: 'sub_test_123' as string,
-        period_start: now, // Matches subscription period start
-      });
-
-      const event = createMockWebhookEvent('invoice.created', invoice);
-      (mockStripeInstance.webhooks.constructEvent as jest.Mock).mockReturnValue(event);
-      (mockStripeInstance.subscriptions.retrieve as jest.Mock).mockResolvedValue(subscription);
-      (mockStripeInstance.customers.retrieve as jest.Mock).mockResolvedValue(customer);
-
-      const body = JSON.stringify(event);
-      const request = new NextRequest('http://localhost:3000/api/stripe/webhook', {
-        method: 'POST',
-        body,
-        headers: {
-          'Content-Type': 'application/json',
-          'stripe-signature': 'valid_signature',
-        },
-      });
-
-      await WebhookPOST(request);
-      expect(SubscriptionService.resetAICredits).toHaveBeenCalledWith('test_user_123');
-    });
-
-    it('should NOT reset AI credits for mid-period invoice', async () => {
-      const { SubscriptionService } = require('@/services/subscription-service');
-
-      const customer = createMockCustomer({
-        id: 'cus_test_123',
-        metadata: { firebase_uid: 'test_user_123' },
-      });
-
-      const now = Math.floor(Date.now() / 1000);
-      const subscription = createMockSubscription({
-        id: 'sub_test_123',
-        customer: 'cus_test_123',
-        current_period_start: now,
-      });
-
-      // Invoice created mid-period (e.g., for upgrade proration)
-      const invoice = createMockInvoice({
-        id: 'in_test_123',
-        customer: 'cus_test_123',
-        subscription: 'sub_test_123',
-        period_start: now + 86400, // 1 day after period start (mid-period)
-      });
-
-      const event = createMockWebhookEvent('invoice.created', invoice);
-      (mockStripeInstance.webhooks.constructEvent as jest.Mock).mockReturnValue(event);
-      (mockStripeInstance.subscriptions.retrieve as jest.Mock).mockResolvedValue(subscription);
-      (mockStripeInstance.customers.retrieve as jest.Mock).mockResolvedValue(customer);
-
-      const body = JSON.stringify(event);
-      const request = new NextRequest('http://localhost:3000/api/stripe/webhook', {
-        method: 'POST',
-        body,
-        headers: {
-          'Content-Type': 'application/json',
-          'stripe-signature': 'valid_signature',
-        },
-      });
-
-      await WebhookPOST(request);
-      // Should NOT reset credits (period doesn't match)
-      expect(SubscriptionService.resetAICredits).not.toHaveBeenCalled();
     });
   });
 

@@ -39,21 +39,19 @@ service cloud.firestore {
     }
 
     // Brand DNA collection (standalone)
-    match /brand_dna/{dnaId} {
+    // Document ID = workspace ID (no workspaceId field in the data)
+    match /brand_dna/{workspaceId} {
       // Allow read if user is a member of the workspace
-      allow read: if isAuthenticated() && 
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
-      
-      // Allow create if authenticated (workspace membership will be verified by the workspace ID used as document ID)
-      // Since brand_dna documents use workspaceId as the document ID, and workspaces can only be created
-      // by authenticated users who are automatically added as members, this is safe
-      allow create: if isAuthenticated() && 
-        request.resource.data.workspaceId != null &&
-        request.resource.data.workspaceId is string;
-      
+      allow read: if isAuthenticated() &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.members;
+
+      // Allow create if user is a member of the workspace
+      allow create: if isAuthenticated() &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.members;
+
       // Allow update/delete if user is a member of the workspace
-      allow update, delete: if isAuthenticated() && 
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
+      allow update, delete: if isAuthenticated() &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.members;
     }
 
     // Brand Extraction Jobs collection (legacy - deprecated)

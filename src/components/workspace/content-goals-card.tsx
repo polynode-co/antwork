@@ -86,7 +86,7 @@ export function PlatformDistributionCard({ posts, socialAccounts, dateRange }: P
   }
 
   return (
-    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+    <Card className="border-gray-200 dark:border-[#222222] bg-white dark:bg-[#141414]">
       <CardHeader>
         <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
         <CardDescription>{t('description')}</CardDescription>
@@ -122,7 +122,7 @@ export function PlatformDistributionCard({ posts, socialAccounts, dateRange }: P
                       const data = payload[0].payload
                       const pct = platformData.total > 0 ? ((data.value / platformData.total) * 100).toFixed(0) : '0'
                       return (
-                        <div className="bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10 rounded-lg px-3 py-2 shadow-md text-sm">
+                        <div className="bg-white dark:bg-[#141414] border border-gray-200 dark:border-[#222222] rounded-lg px-3 py-2 shadow-md text-sm">
                           <p className="font-medium text-gray-900 dark:text-white">{data.name}</p>
                           <p className="text-gray-500 dark:text-gray-400">{data.value} {t('posts')} ({pct}%)</p>
                         </div>

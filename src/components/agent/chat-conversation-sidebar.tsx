@@ -64,14 +64,14 @@ export function ChatConversationSidebar({
       <div
         className={`${
           isOpen ? 'w-64' : 'w-10'
-        } transition-all duration-200 flex-shrink-0 border-r border-gray-200/60 dark:border-gray-700/40 bg-gray-50/50 dark:bg-[#1a1a1a] h-full overflow-hidden`}
+        } transition-all duration-200 flex-shrink-0 border-r border-gray-200/60 dark:border-[#1a1a1a] bg-gray-50/50 dark:bg-[#111111] h-full overflow-hidden`}
       >
         {/* Collapsed state — just the toggle button */}
         {!isOpen && (
           <div className="flex items-center justify-center pt-3">
             <button
               onClick={onToggle}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#1a1a1a] transition-colors"
             >
               <PanelLeft className="h-5 w-5" />
             </button>
@@ -84,14 +84,14 @@ export function ChatConversationSidebar({
           <div className="flex items-center gap-2 px-3 py-3">
             <button
               onClick={onNew}
-              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-gray-200/60 dark:border-gray-700/60 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-gray-200/60 dark:border-[#222222] text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#1a1a1a] transition-colors"
             >
               <Plus className="h-4 w-4" />
               {t('newChat')}
             </button>
             <button
               onClick={onToggle}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#1a1a1a] transition-colors"
             >
               <PanelLeftClose className="h-5 w-5" />
             </button>
@@ -110,8 +110,8 @@ export function ChatConversationSidebar({
                     onClick={() => onSelect(conv.id)}
                     className={`group w-full flex items-center gap-2 px-2 py-2 rounded-lg text-left text-sm transition-colors ${
                       conv.id === activeId
-                        ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100'
-                        : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100/60 dark:hover:bg-gray-800/60'
+                        ? 'bg-gray-100 dark:bg-[#1a1a1a] text-gray-900 dark:text-gray-100'
+                        : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100/60 dark:hover:bg-[#1a1a1a]/60'
                     }`}
                   >
                     <span className="flex-1 truncate">{conv.title}</span>

@@ -90,55 +90,60 @@ describe('SubscriptionService', () => {
     it('should map starter monthly price ID to starter plan', () => {
       const priceId = 'price_1ScObhAwwjzkYRxRAqvtCZG7'; // Starter monthly from config
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('starter');
+      expect(plan).toBe('solo');
     });
 
     it('should map starter yearly price ID to starter plan', () => {
       const priceId = 'price_1ScObhAwwjzkYRxRlF1P7QzS'; // Starter yearly from config
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('starter');
+      expect(plan).toBe('solo');
     });
 
     it('should map pro monthly price ID to pro plan', () => {
       const priceId = 'price_1ScObhAwwjzkYRxR4DT2Lmgk'; // Pro monthly from config
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('pro');
+      expect(plan).toBe('grow');
     });
 
     it('should map pro yearly price ID to pro plan', () => {
       const priceId = 'price_1ScObhAwwjzkYRxRFXGJyJK9'; // Pro yearly from config
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('pro');
+      expect(plan).toBe('grow');
     });
 
     it('should map business monthly price ID to business plan', () => {
       const priceId = 'price_1ScObhAwwjzkYRxRdWNZSWNl'; // Business monthly from config
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('business');
+      expect(plan).toBe('scale');
     });
 
 
     it('should default to starter for unknown price ID', () => {
       const priceId = 'price_unknown';
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('starter');
+      expect(plan).toBe('solo');
     });
   });
 
   describe('getSubscriptionLimits', () => {
+    it('should return correct limits for free plan', () => {
+      const limits = SubscriptionService.getSubscriptionLimits('free');
+      expect(limits.maxSocialAccounts).toBe(2);
+    });
+
     it('should return correct limits for starter plan', () => {
-      const limits = SubscriptionService.getSubscriptionLimits('starter');
-      expect(limits.maxAICredits).toBeGreaterThanOrEqual(0);
+      const limits = SubscriptionService.getSubscriptionLimits('solo');
+      expect(limits.maxSocialAccounts).toBe(5);
     });
 
     it('should return correct limits for pro plan', () => {
-      const limits = SubscriptionService.getSubscriptionLimits('pro');
-      expect(limits.maxAICredits).toBeGreaterThanOrEqual(0);
+      const limits = SubscriptionService.getSubscriptionLimits('grow');
+      expect(limits.maxSocialAccounts).toBe(15);
     });
 
     it('should return correct limits for business plan', () => {
-      const limits = SubscriptionService.getSubscriptionLimits('business');
-      expect(limits.maxAICredits).toBeGreaterThanOrEqual(0);
+      const limits = SubscriptionService.getSubscriptionLimits('scale');
+      expect(limits.maxSocialAccounts).toBe(50);
     });
 
   });

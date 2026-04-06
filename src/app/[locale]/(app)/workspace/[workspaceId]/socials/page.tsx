@@ -19,8 +19,8 @@ export default function SocialsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white dark:bg-background">
-      <div className="w-full py-6 md:py-8 px-4 md:px-6">
+    <div className="flex-1 overflow-auto bg-[#0A0A0A]">
+      <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8">
         <SocialsTab workspaceId={workspaceId} />
       </div>
     </div>

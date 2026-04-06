@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${errorMessage}`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${errorMessage}`
       : `${process.env.APP_URL}/home?error=${errorMessage}`;
     
     return NextResponse.redirect(redirectUrl);
@@ -255,7 +255,7 @@ export async function GET(request: NextRequest) {
         workspaceId: workspaceId,
         accountName: instagramAccount.username,
         accountHandle: `@${instagramAccount.username}`,
-        accountType: instagramAccount.account_type?.toLowerCase() || 'business',
+        accountType: instagramAccount.account_type?.toLowerCase() || 'scale',
         isActive: true,
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: longLivedToken, // Store long-lived Instagram User access token (60 days)
@@ -292,9 +292,10 @@ export async function GET(request: NextRequest) {
           const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
           await checkSocialAccountLimit(userId);
         } catch (error) {
-          console.error('Social account limit reached:', error);
-          // Skip this account but continue with others
-          continue;
+          const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
+          return NextResponse.redirect(
+            `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${encodeURIComponent(errorMessage)}`
+          );
         }
         
         // Create new account
@@ -357,8 +358,8 @@ export async function GET(request: NextRequest) {
 
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding
-      ? `/onboarding?success=instagram_connected`
-      : `/workspace/${workspaceId}/socials?success=instagram_connected`;
+      ? `/workspace/${workspaceId}/dashboard?success=instagram_connected`
+      : `/workspace/${workspaceId}/dashboard?success=instagram_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in Instagram OAuth callback:', error);
@@ -373,7 +374,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(error instanceof Error ? error.message : 'connection_failed')}`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${encodeURIComponent(error instanceof Error ? error.message : 'connection_failed')}`
       : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }

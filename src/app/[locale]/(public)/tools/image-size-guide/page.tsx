@@ -65,11 +65,11 @@ export default async function ImageSizeGuidePage({
       <ImageSizeGuide />
 
       {/* About Section */}
-      <section className="py-16 bg-palette-dark">
+      <section className="py-16 bg-[#0A0A0A]">
         <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto space-y-8 text-palette-cream/80">
+          <div className="max-w-4xl mx-auto space-y-8 text-[#BBBBBB]">
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('whyDimensionsMatter.title')}
               </h2>
               <p className="mb-4">
@@ -81,7 +81,7 @@ export default async function ImageSizeGuidePage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('bestPractices.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -92,35 +92,35 @@ export default async function ImageSizeGuidePage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('imageFormats.title')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.jpeg.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('imageFormats.jpeg.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.jpeg.bestFor')}</p>
-                  <p className="text-xs text-palette-cream/60">
+                  <p className="text-xs text-[#555555]">
                     {tAbout('imageFormats.jpeg.description')}
                   </p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.png.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('imageFormats.png.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.png.bestFor')}</p>
-                  <p className="text-xs text-palette-cream/60">
+                  <p className="text-xs text-[#555555]">
                     {tAbout('imageFormats.png.description')}
                   </p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.webp.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('imageFormats.webp.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.webp.bestFor')}</p>
-                  <p className="text-xs text-palette-cream/60">
+                  <p className="text-xs text-[#555555]">
                     {tAbout('imageFormats.webp.description')}
                   </p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.gif.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('imageFormats.gif.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.gif.bestFor')}</p>
-                  <p className="text-xs text-palette-cream/60">
+                  <p className="text-xs text-[#555555]">
                     {tAbout('imageFormats.gif.description')}
                   </p>
                 </div>
@@ -128,7 +128,7 @@ export default async function ImageSizeGuidePage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('commonMistakes.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -139,7 +139,7 @@ export default async function ImageSizeGuidePage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('howToResize.title')}
               </h2>
               <p className="mb-4">

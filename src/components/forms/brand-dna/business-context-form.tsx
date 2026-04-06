@@ -75,6 +75,7 @@ interface ContentAsset {
 }
 import { Plus, Package, Award, TrendingUp, Newspaper, FileText, Edit, Trash2, ArrowLeft, ArrowUp, ArrowDown, ArrowUpDown, RefreshCw, Check, X, Filter } from 'lucide-react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 
 type EntryType = 'product' | 'caseStudy' | 'metric' | 'news' | 'asset'
 
@@ -214,6 +215,7 @@ export function BusinessContextForm({
   const [selectedType, setSelectedType] = useState<EntryType | null>(null)
   const [editingIndex, setEditingIndex] = useState<{ type: EntryType; index: number } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<{ type: EntryType; index: number } | null>(null)
   const [isSyncing] = useState(false)
   const [sortBy, setSortBy] = useState<SortColumn>(externalSortBy || 'type')
   const [sortOrder, setSortOrder] = useState<SortOrder>(externalSortOrder || 'asc')
@@ -370,8 +372,6 @@ export function BusinessContextForm({
   }
 
   const handleDelete = async (type: EntryType, index: number) => {
-    if (!confirm(tActions('deleteConfirm'))) return
-
     try {
       if (type === 'product') {
         onProductsChange(products.filter((_, i) => i !== index))
@@ -1420,7 +1420,7 @@ export function BusinessContextForm({
                                     className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity rounded-md"
                                     onClick={(e) => {
                                       e.stopPropagation()
-                                      handleDelete(entry.type, entry.originalIndex)
+                                      setPendingDelete({ type: entry.type, index: entry.originalIndex })
                                     }}
                                     title={tActions('deleteEntry')}
                                   >
@@ -1646,6 +1646,20 @@ export function BusinessContextForm({
           )}
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={!!pendingDelete}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null) }}
+        onConfirm={async () => {
+          if (pendingDelete) {
+            await handleDelete(pendingDelete.type, pendingDelete.index)
+            setPendingDelete(null)
+          }
+        }}
+        variant="danger"
+        title={tActions('deleteEntry')}
+        description={tActions('deleteConfirm')}
+        confirmLabel={tActions('deleteEntry')}
+      />
     </div>
   )
 }

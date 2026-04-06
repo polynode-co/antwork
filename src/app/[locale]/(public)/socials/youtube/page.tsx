@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
-import { SocialPageTemplate } from '@/components/socials/social-page-template';
+import { SocialPlatformPage } from '@/components/socials/social-platform-page';
 
 export const revalidate = 3600;
 
@@ -14,12 +14,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   setRequestLocale(locale);
-  
+
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'publicSocials.youtube');
-  
+
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
-  
+
   return generatePageMetadata({
     locale,
     title: String(t('meta.title')),
@@ -29,57 +29,13 @@ export async function generateMetadata({
   });
 }
 
-export default async function youtubeCAPSocialPage({
+export default async function YouTubeSocialPage({
   params,
 }: {
   params: Promise<{ locale: string }>
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  
-  const messages = getMessages(locale);
-  const t = createTranslator(messages, 'publicSocials.youtube');
 
-  const benefits = [
-    {
-      title: String(t('benefits.benefit1.title')),
-      description: String(t('benefits.benefit1.description'))
-    },
-    {
-      title: String(t('benefits.benefit2.title')),
-      description: String(t('benefits.benefit2.description'))
-    },
-    {
-      title: String(t('benefits.benefit3.title')),
-      description: String(t('benefits.benefit3.description'))
-    }
-  ];
-
-  const useCases = [
-    String(t('useCases.case1')),
-    String(t('useCases.case2')),
-    String(t('useCases.case3')),
-    String(t('useCases.case4')),
-    String(t('useCases.case5')),
-    String(t('useCases.case6'))
-  ];
-
-  return (
-    <SocialPageTemplate
-      platformName="YouTube"
-      platformIcon="/youtube-logo.svg"
-      platformColor="#FF0000"
-      tagline={String(t('tagline'))}
-      description={String(t('description'))}
-      benefits={benefits}
-      useCases={useCases}
-      cta={String(t('cta'))}
-      mockContent={{
-        username: "Antwork",
-        handle: "@antwork",
-        text: "New video: How We Use AI to Create 50+ Social Media Posts Per Week | Behind the Scenes of our Content Strategy. Link in description! 📹",
-        timestamp: "5 hours ago"
-      }}
-    />
-  );
+  return <SocialPlatformPage slug="youtube" />;
 }

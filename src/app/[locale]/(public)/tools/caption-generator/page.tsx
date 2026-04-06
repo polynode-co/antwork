@@ -65,11 +65,11 @@ export default async function CaptionGeneratorPage({
       <CaptionGenerator />
 
       {/* About Section */}
-      <section className="py-16 bg-palette-dark">
+      <section className="py-16 bg-[#0A0A0A]">
         <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto space-y-8 text-palette-cream/80">
+          <div className="max-w-4xl mx-auto space-y-8 text-[#BBBBBB]">
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('howToWrite.title')}
               </h2>
               <p className="mb-4">
@@ -81,7 +81,7 @@ export default async function CaptionGeneratorPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('bestPractices.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -92,73 +92,73 @@ export default async function CaptionGeneratorPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('hashtagStrategy.title')}
               </h2>
               <p className="mb-4">
                 {tAbout('hashtagStrategy.intro')}
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.mixSizes.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('hashtagStrategy.mixSizes.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.mixSizes.description')}</p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.beSpecific.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('hashtagStrategy.beSpecific.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.beSpecific.description')}</p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.stayRelevant.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('hashtagStrategy.stayRelevant.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.stayRelevant.description')}</p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.optimalCount.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('hashtagStrategy.optimalCount.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.optimalCount.description')}</p>
                 </div>
               </div>
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('captionTones.title')}
               </h2>
               <div className="space-y-4">
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.professional.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('captionTones.professional.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.professional.description')}
                   </p>
-                  <p className="text-xs text-palette-cream/60 italic">
+                  <p className="text-xs text-[#555555] italic">
                     {tAbout('captionTones.professional.example')}
                   </p>
                 </div>
 
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.casual.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('captionTones.casual.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.casual.description')}
                   </p>
-                  <p className="text-xs text-palette-cream/60 italic">
+                  <p className="text-xs text-[#555555] italic">
                     {tAbout('captionTones.casual.example')}
                   </p>
                 </div>
 
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.funny.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('captionTones.funny.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.funny.description')}
                   </p>
-                  <p className="text-xs text-palette-cream/60 italic">
+                  <p className="text-xs text-[#555555] italic">
                     {tAbout('captionTones.funny.example')}
                   </p>
                 </div>
 
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.inspirational.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('captionTones.inspirational.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.inspirational.description')}
                   </p>
-                  <p className="text-xs text-palette-cream/60 italic">
+                  <p className="text-xs text-[#555555] italic">
                     {tAbout('captionTones.inspirational.example')}
                   </p>
                 </div>
@@ -166,7 +166,7 @@ export default async function CaptionGeneratorPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">
+              <h2 className="text-2xl font-bold text-white mb-4">
                 {tAbout('aiTips.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">

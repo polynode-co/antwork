@@ -109,7 +109,7 @@ export function SubscriptionManager({ className }: SubscriptionManagerProps) {
           <div>
                             <h3 className="font-semibold text-lg">{subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)}</h3>
                 <p className="text-gray-600">
-                  {subscription.plan === 'starter' ? '$19/month' : '$38/month'}
+                  {subscription.plan === 'solo' ? '$19/month' : '$38/month'}
                 </p>
           </div>
           <Badge className={getStatusColor(subscription.subscriptionStatus)}>

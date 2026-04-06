@@ -3,7 +3,6 @@
 import * as React from 'react'
 import { Line, LineChart, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useTranslations, useLocale } from 'next-intl'
 import { useTheme } from '@/contexts/theme-context'
@@ -134,17 +133,15 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
 
   if (availablePlatforms.length === 0) {
     return (
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
-          <CardDescription>{t('description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center h-[250px] text-gray-500 dark:text-gray-400">
-            <p>{t('noData')}</p>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
+        <div className="px-6 pt-5 pb-3">
+          <p className="font-jetbrains text-[13px] font-semibold text-white">{t('title')}</p>
+          <p className="font-jetbrains text-[11px] text-[#555555] mt-1">{t('description')}</p>
+        </div>
+        <div className="flex items-center justify-center h-[250px] text-[#4B5563]">
+          <p className="font-jetbrains text-xs">{t('noData')}</p>
+        </div>
+      </div>
     )
   }
 
@@ -159,8 +156,8 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
     const impressionItems = payload.filter(p => p.dataKey.endsWith('_imp'))
 
     return (
-      <div className="bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10 rounded-lg px-3 py-2 shadow-md text-sm min-w-[200px]">
-        <p className="font-medium text-gray-900 dark:text-white mb-1.5">{dateStr}</p>
+      <div className="bg-[#141414] border border-[#222222] px-3 py-2 shadow-md text-sm min-w-[200px]">
+        <p className="font-jetbrains text-xs font-medium text-white mb-1.5">{dateStr}</p>
         {engagementItems.map(item => {
           const platform = item.dataKey
           const impItem = impressionItems.find(i => i.dataKey === `${platform}_imp`)
@@ -200,11 +197,11 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
   }
 
   return (
-    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter py-0">
-      <CardHeader className="flex flex-col items-stretch border-b border-gray-300 dark:border-palette-cream/10 !p-0 sm:flex-row">
-        <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:!py-4">
-          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
-          <CardDescription>{t('description')}</CardDescription>
+    <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
+      <div className="flex flex-col items-stretch border-b border-[#1a1a1a] sm:flex-row">
+        <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-5 pb-3 sm:!py-4">
+          <p className="font-jetbrains text-[13px] font-semibold text-white">{t('title')}</p>
+          <p className="font-jetbrains text-[11px] text-[#555555]">{t('description')}</p>
         </div>
         <div className="flex">
           {/* Impressions toggle */}
@@ -213,14 +210,14 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
               className={cn(
                 'relative flex flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-6 sm:py-3 transition-colors',
                 showImpressions
-                  ? 'bg-gray-50/50 dark:bg-palette-dark-lighter/50 border-gray-300 dark:border-palette-cream/10'
-                  : 'bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 opacity-50',
-                'hover:bg-gray-100 dark:hover:bg-palette-dark/80'
+                  ? 'bg-[#1a1a1a] border-[#1a1a1a]'
+                  : 'bg-[#0F0F0F] border-[#1a1a1a] opacity-50',
+                'hover:bg-[#222222]'
               )}
               onClick={() => setShowImpressions(prev => !prev)}
             >
-              <Eye className={cn('h-4 w-4', showImpressions ? 'text-gray-500 dark:text-palette-cream/70' : 'text-gray-300 dark:text-palette-cream/30')} />
-              <span className={cn('text-[10px] leading-tight', showImpressions ? 'text-gray-500 dark:text-palette-cream/70' : 'text-gray-400 dark:text-palette-cream/50')}>
+              <Eye className={cn('h-4 w-4', showImpressions ? 'text-[#999999]' : 'text-gray-300 dark:text-palette-cream/30')} />
+              <span className={cn('text-[10px] leading-tight', showImpressions ? 'text-[#999999]' : 'text-[#555555]')}>
                 {t('impressions')}
               </span>
             </button>
@@ -235,9 +232,9 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
                 className={cn(
                   'relative flex flex-1 flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-6 sm:py-3 transition-colors',
                   isVisible
-                    ? 'bg-gray-50/50 dark:bg-palette-dark-lighter/50 border-gray-300 dark:border-palette-cream/10'
-                    : 'bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 opacity-50',
-                  'hover:bg-gray-100 dark:hover:bg-palette-dark/80'
+                    ? 'bg-gray-50/50 dark:bg-[#1a1a1a] border-gray-300 dark:border-[#222222]'
+                    : 'bg-white dark:bg-[#141414] border-gray-200 dark:border-[#222222] opacity-50',
+                  'hover:bg-gray-100 dark:hover:bg-[#222222]'
                 )}
                 onClick={() => togglePlatform(platform)}
               >
@@ -254,15 +251,15 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
                     )}
                   </div>
                 )}
-                <span className={cn('text-[10px] leading-tight', isVisible ? 'text-gray-500 dark:text-palette-cream/70' : 'text-gray-400 dark:text-palette-cream/50')}>
+                <span className={cn('text-[10px] leading-tight', isVisible ? 'text-[#999999]' : 'text-[#555555]')}>
                   {platform.charAt(0).toUpperCase() + platform.slice(1)}
                 </span>
               </button>
             )
           })}
         </div>
-      </CardHeader>
-      <CardContent className="pl-0 pr-2 pt-0 pb-0 sm:pl-0 sm:pr-6 sm:pt-6 sm:pb-6">
+      </div>
+      <div className="pl-0 pr-2 pt-0 pb-0 sm:pl-0 sm:pr-6 sm:pt-6 sm:pb-6">
         <ChartContainer config={chartConfig} className="aspect-auto h-[250px] w-full">
           <LineChart
             data={chartData}
@@ -337,7 +334,7 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
             })}
           </LineChart>
         </ChartContainer>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

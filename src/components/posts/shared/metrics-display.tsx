@@ -31,12 +31,12 @@ export function MetricsDisplay({ metrics, compact = false }: MetricsDisplayProps
               <TooltipTrigger asChild>
                 <div className="flex items-center gap-1 cursor-help">
                   <Icon className={`h-3 w-3 ${color}`} />
-                  <span className="text-xs text-palette-dark/70 dark:text-palette-cream/70 tabular-nums">
+                  <span className="text-xs text-gray-600 dark:text-[#777777] tabular-nums font-jetbrains">
                     {formatMetricNumber(value)}
                   </span>
                 </div>
               </TooltipTrigger>
-              <TooltipContent className="bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
+              <TooltipContent className="bg-white dark:bg-[#141414] text-gray-900 dark:text-white text-xs border-gray-200 dark:border-[#222222]">
                 <p>{label}: {value.toLocaleString()}</p>
               </TooltipContent>
             </Tooltip>

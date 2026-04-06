@@ -17,15 +17,11 @@ const localeMap = {
   es: es,
 } as const
 
-// Calendar props extend DayPicker but with custom locale handling
-// We use a more permissive type to handle react-day-picker's conditional types
-// Using ComponentProps to properly extract DayPicker props including conditional types
 type DayPickerProps = React.ComponentProps<typeof DayPicker>
 export type CalendarProps = {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
   locale?: 'en' | 'es'
 } & Omit<DayPickerProps, 'locale' | 'buttonVariant'> & {
-  // Explicitly include conditional props that DayPicker supports based on mode
   selected?: Date | undefined
   onSelect?: ((date: Date | undefined) => void) | undefined
 }
@@ -44,18 +40,17 @@ function Calendar({
   const defaultClassNames = getDefaultClassNames()
   const locale = localeProp ? localeMap[localeProp] : enUS
   const localeString = localeProp || 'en'
-  
-  // Exclude our custom locale prop before spreading to DayPicker
+
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { locale: _, ...dayPickerProps } = props as CalendarProps & { locale?: unknown }
-  
+
   return (
     <DayPicker
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       {...(dayPickerProps as any)}
       showOutsideDays={showOutsideDays}
       className={cn(
-        "bg-white dark:bg-card rounded-md border dark:border-border p-3 group/calendar",
+        "bg-[#0F0F0F] border border-[#222] p-3 group/calendar",
         className
       )}
       captionLayout={captionLayout}
@@ -78,12 +73,12 @@ function Calendar({
         ),
         button_previous: cn(
           buttonVariants({ variant: buttonVariant }),
-          "h-8 w-8 aria-disabled:opacity-50 p-0 select-none",
+          "h-8 w-8 aria-disabled:opacity-50 p-0 select-none !text-[#6B7280] hover:!text-[#FAFAFA] hover:!bg-[#1a1a1a]",
           defaultClassNames?.button_previous
         ),
         button_next: cn(
           buttonVariants({ variant: buttonVariant }),
-          "h-8 w-8 aria-disabled:opacity-50 p-0 select-none",
+          "h-8 w-8 aria-disabled:opacity-50 p-0 select-none !text-[#6B7280] hover:!text-[#FAFAFA] hover:!bg-[#1a1a1a]",
           defaultClassNames?.button_next
         ),
         month_caption: cn(
@@ -95,21 +90,21 @@ function Calendar({
           defaultClassNames?.dropdowns
         ),
         dropdown_root: cn(
-          "relative focus-within:border-ring border border-input shadow-sm focus-within:ring-ring/50 focus-within:ring-2 rounded-md",
+          "relative border border-[#333] rounded-none focus-within:border-[#FF6D1F]",
           defaultClassNames?.dropdown_root
         ),
         dropdown: cn("absolute inset-0 opacity-0", defaultClassNames?.dropdown),
         caption_label: cn(
-          "select-none font-medium",
+          "select-none font-medium text-[#FAFAFA] font-[family-name:var(--font-jetbrains-mono)]",
           captionLayout === "label"
             ? "text-sm"
-            : "rounded-md pl-2 pr-1 text-sm",
+            : "rounded-none pl-2 pr-1 text-sm",
           defaultClassNames?.caption_label
         ),
         table: "w-full border-collapse",
         weekdays: cn("flex", defaultClassNames?.weekdays),
         weekday: cn(
-          "text-muted-foreground flex-1 select-none rounded-md text-[0.8rem] font-normal",
+          "text-[#4B5563] flex-1 select-none rounded-none text-[0.8rem] font-normal font-[family-name:var(--font-jetbrains-mono)]",
           defaultClassNames?.weekday
         ),
         week: cn("mt-2 flex w-full", defaultClassNames?.week),
@@ -118,32 +113,32 @@ function Calendar({
           defaultClassNames?.week_number_header
         ),
         week_number: cn(
-          "text-muted-foreground select-none text-[0.8rem]",
+          "text-[#4B5563] select-none text-[0.8rem]",
           defaultClassNames?.week_number
         ),
         day: cn(
-          "relative w-full h-full p-0 text-center [&:last-child[data-selected=true]_button]:rounded-r-md group/day aspect-square select-none",
+          "relative w-full h-full p-0 text-center [&:last-child[data-selected=true]_button]:rounded-none group/day aspect-square select-none",
           props.showWeekNumber
-            ? "[&:nth-child(2)[data-selected=true]_button]:rounded-l-md"
-            : "[&:first-child[data-selected=true]_button]:rounded-l-md",
+            ? "[&:nth-child(2)[data-selected=true]_button]:rounded-none"
+            : "[&:first-child[data-selected=true]_button]:rounded-none",
           defaultClassNames?.day
         ),
         range_start: cn(
-          "bg-gray-200 dark:bg-accent rounded-l-md",
+          "bg-[#FF6D1F]/10",
           defaultClassNames?.range_start
         ),
         range_middle: cn("rounded-none", defaultClassNames?.range_middle),
-        range_end: cn("bg-gray-200 dark:bg-accent rounded-r-md", defaultClassNames?.range_end),
+        range_end: cn("bg-[#FF6D1F]/10", defaultClassNames?.range_end),
         today: cn(
           "",
           defaultClassNames?.today
         ),
         outside: cn(
-          "text-muted-foreground aria-selected:text-muted-foreground",
+          "text-[#333] aria-selected:text-[#333]",
           defaultClassNames?.outside
         ),
         disabled: cn(
-          "text-muted-foreground opacity-50",
+          "text-[#333] opacity-50",
           defaultClassNames?.disabled
         ),
         hidden: cn("invisible", defaultClassNames?.hidden),
@@ -220,7 +215,7 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "data-[selected-single=true]:bg-palette-dark dark:data-[selected-single=true]:bg-palette-orange data-[selected-single=true]:text-white data-[range-middle=true]:bg-gray-100 dark:data-[range-middle=true]:bg-accent data-[range-middle=true]:text-palette-dark dark:data-[range-middle=true]:text-accent-foreground data-[range-start=true]:bg-palette-dark dark:data-[range-start=true]:bg-palette-orange data-[range-start=true]:text-white data-[range-end=true]:bg-palette-dark dark:data-[range-end=true]:bg-palette-orange data-[range-end=true]:text-white group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring/50 flex aspect-square h-auto w-full min-w-[2rem] flex-col gap-1 font-normal leading-none data-[range-end=true]:rounded-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-md group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-2 hover:bg-gray-200 dark:hover:bg-white/10 hover:data-[selected-single=true]:bg-palette-dark dark:hover:data-[selected-single=true]:bg-palette-orange transition-colors",
+        "data-[selected-single=true]:bg-[#FF6D1F] data-[selected-single=true]:text-[#0A0A0A] data-[range-middle=true]:bg-[#FF6D1F]/10 data-[range-middle=true]:text-[#FAFAFA] data-[range-start=true]:bg-[#FF6D1F] data-[range-start=true]:text-[#0A0A0A] data-[range-end=true]:bg-[#FF6D1F] data-[range-end=true]:text-[#0A0A0A] group-data-[focused=true]/day:border-[#FF6D1F] flex aspect-square h-auto w-full min-w-[2rem] flex-col gap-1 font-normal leading-none font-[family-name:var(--font-jetbrains-mono)] text-[#9CA3AF] data-[range-end=true]:rounded-none data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-none group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-1 group-data-[focused=true]/day:ring-[#FF6D1F] hover:bg-[#1a1a1a] hover:text-[#FAFAFA] hover:data-[selected-single=true]:bg-[#FF6D1F] transition-colors rounded-none",
         defaultClassNames?.day,
         className
       )}

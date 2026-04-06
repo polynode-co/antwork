@@ -5,6 +5,7 @@ import { isMediaRequired } from '@/lib/platforms/common/media-specs';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { checkMonthlyPostLimit } from '@/lib/quota-helpers';
 
 const adminDb = getAdminDb();
 
@@ -24,6 +25,18 @@ export async function POST(request: NextRequest) {
     // NOTE: Both "Post Now" and "Schedule" buttons use status: 'scheduled' (not 'draft')
     // So all validations below apply to both actions equally
     const isDraft = status === 'draft';
+
+    // Check monthly post limit (skip for drafts)
+    if (!isDraft) {
+      try {
+        await checkMonthlyPostLimit(authenticatedUserId);
+      } catch (error) {
+        return NextResponse.json(
+          { error: error instanceof Error ? error.message : 'Monthly post limit reached' },
+          { status: 429 }
+        );
+      }
+    }
     if (!userId || !workspaceId || !scheduledFor || platforms === undefined) {
       return NextResponse.json(
         { error: 'Missing required fields' },

@@ -7,10 +7,9 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Separator } from '@/components/ui/separator';
-import { Mail, Lock, User, Loader2, ExternalLink } from 'lucide-react';
+import { Mail, Loader2, ExternalLink, ArrowRight } from 'lucide-react';
+import { AntworkLogo } from '@/components/ui/antwork-logo';
 import { useAuth } from '@/components/auth/auth-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 
@@ -79,6 +78,8 @@ function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslat
       return t('networkError');
     case 'auth/too-many-requests':
       return t('tooManyRequests');
+    case 'auth/account-exists-with-different-credential':
+      return t('accountExistsWithDifferentCredential');
     default:
       return t('default');
   }
@@ -112,14 +113,17 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
   const [verificationSent, setVerificationSent] = useState(false);
   const [sendingVerification, setSendingVerification] = useState(false);
 
-  const { signIn, signUp, signInWithGoogle, resetPassword, sendVerificationEmail } = useAuth();
+  const { signIn, signUp, signInWithGoogle, signInWithGithub, resetPassword, sendVerificationEmail } = useAuth();
   const searchParams = useSearchParams();
   const router = useRouter();
 
   // Detect in-app browser (WebView) where Google OAuth is blocked
   const [inAppBrowser, setInAppBrowser] = useState<string | null>(null);
+  // Track last used auth provider
+  const [lastProvider, setLastProvider] = useState<string | null>(null);
   useEffect(() => {
     setInAppBrowser(getInAppBrowser());
+    setLastProvider(localStorage.getItem('antwork_last_auth_provider'));
   }, []);
 
   // Get the website from URL params
@@ -152,7 +156,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
 
   // Handle signup success - call parent callback
   const handleSignupSuccess = (email: string) => {
-    toast.success('Account created! Check your email to verify your account.');
+    toast.success(t('hardcoded.accountCreated'));
     onSignupSuccess(email);
   };
 
@@ -222,6 +226,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
       try {
         setLoading(true);
         await signIn(formData.email, formData.password);
+        localStorage.setItem('antwork_last_auth_provider', 'email');
         // Success will be handled by the useEffect in the parent component
       } catch (error: unknown) {
         // Extract error message - prioritize Firebase error code over message
@@ -261,6 +266,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
     try {
       setLoading(true);
       await signInWithGoogle();
+      localStorage.setItem('antwork_last_auth_provider', 'google');
       // Success will be handled by the useEffect in the parent component
     } catch (error: unknown) {
       // Extract error message - prioritize Firebase error code over message
@@ -277,6 +283,32 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
           errorMessage = getAuthErrorMessage(`auth/${codeMatch[1]}`, tErrors);
         } else {
           // Use the custom error message (from email whitelist check, etc.)
+          errorMessage = error.message;
+        }
+      } else {
+        errorMessage = getAuthErrorMessage('unknown-error', tErrors);
+      }
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGithubAuth = async () => {
+    try {
+      setLoading(true);
+      await signInWithGithub();
+      localStorage.setItem('antwork_last_auth_provider', 'github');
+    } catch (error: unknown) {
+      let errorMessage: string;
+      const firebaseError = error as { code?: string; message?: string };
+      if (firebaseError.code) {
+        errorMessage = getAuthErrorMessage(firebaseError.code, tErrors);
+      } else if (error instanceof Error && error.message) {
+        const codeMatch = error.message.match(/\(auth\/([^)]+)\)/);
+        if (codeMatch) {
+          errorMessage = getAuthErrorMessage(`auth/${codeMatch[1]}`, tErrors);
+        } else {
           errorMessage = error.message;
         }
       } else {
@@ -363,47 +395,20 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-4 relative bg-palette-dark min-h-screen">
-        {/* Scattered Ants Decoration - Hidden on mobile */}
-        <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" />
-          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" />
-          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" />
-          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" />
-          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-8 transform rotate-20 brightness-0 invert" />
-          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-10 transform -rotate-15 brightness-0 invert" />
-          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-8 transform rotate-60 brightness-0 invert" />
-          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-12 transform -rotate-25 brightness-0 invert" />
-        </div>
-        <div className="w-full max-w-md space-y-8 relative z-10">
-        {/* Branding */}
-        <div className="text-center space-y-4">
-          <div className="flex justify-center">
-            <div className="h-20 w-20 flex items-center justify-center">
-              <Image 
-                src="/logo.svg" 
-                alt="antwork" 
-                width={80}
-                height={80}
-                className="h-20 w-auto"
-                style={{ filter: 'brightness(0) saturate(100%) invert(95%) sepia(5%) saturate(2000%) hue-rotate(330deg) brightness(105%) contrast(92%)' }}
-              />
-            </div>
-          </div>
-          <div>
-            <h1 className="sr-only">
-              {isSignUp 
-                ? t('createAccountTitle')
-                : t('signInTitle')
-              }
+    <div className="min-h-svh bg-[#0A0A0A] flex flex-col items-center justify-center px-4 overflow-auto">
+      <div className="w-full max-w-md space-y-8">
+        {/* Header */}
+        <div className="flex flex-col items-center gap-4">
+          <AntworkLogo size="lg" className="hidden md:flex" />
+          <div className="text-center space-y-2">
+            <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
+              {isSignUp ? t('createAccountTitle') : t('signInTitle')}
             </h1>
-            <h2 className="text-3xl font-bold text-[#f3e7d0]">antwork</h2>
-            <p className="text-palette-cream/70 mt-2">
+            <p className="font-jetbrains text-xs text-[#6B7280]">
               {websiteParam ? (
-                // Dynamic message with website and favicon
                 <span className="flex items-center justify-center gap-2 flex-wrap">
                   <span>{t('boostWebsitePrefix')}</span>
-                  <span className="inline-flex items-center gap-1.5 bg-palette-dark-lighter px-3 py-1 rounded-lg border border-palette-cream/10">
+                  <span className="inline-flex items-center gap-1.5 bg-[#1a1a1a] px-3 py-1 rounded-lg border border-[#3a3a3a]">
                     <Image
                       src={`https://www.google.com/s2/favicons?domain=${websiteParam}&sz=32`}
                       alt=""
@@ -417,334 +422,332 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   <span>{t('boostWebsiteSuffix')}</span>
                 </span>
               ) : (
-                // Default message
-                isSignUp 
-                  ? t('createAccount')
-                  : t('signIn')
+                isSignUp ? t('createAccount') : t('signIn')
               )}
             </p>
           </div>
         </div>
 
-        <Card className="w-full border-palette-cream/10 bg-palette-dark-lighter shadow-xl">
-          <CardHeader className="space-y-3 pb-6">
-            <CardTitle className="text-2xl font-bold text-center text-palette-cream">
-              {isSignUp ? t('createAccountTitle') : t('signInTitle')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            {showVerificationBanner && (
-              <Alert className={verificationSent ? "border-green-500 bg-green-500/10" : "border-palette-orange bg-palette-orange/10"}>
-                {verificationSent ? (
-                  <>
-                    <div className="flex items-center gap-2 text-green-500">
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <AlertDescription className="text-palette-cream">
-                      <p className="font-medium mb-1 text-green-500">Verification Email Sent!</p>
+        {/* Form Card */}
+        <div className="border border-[#1a1a1a] bg-[#0F0F0F] p-6 space-y-6">
+          {/* Verification Banner */}
+          {showVerificationBanner && (
+            <Alert className={verificationSent ? "border-green-500 bg-green-500/10" : "border-palette-orange bg-palette-orange/10"}>
+              {verificationSent ? (
+                <>
+                  <div className="flex items-center gap-2 text-green-500">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <AlertDescription className="text-palette-cream">
+                    <p className="font-medium mb-1 text-green-500">{t('hardcoded.verificationSent')}</p>
+                    <p className="text-sm text-palette-cream/80">
+                      {t('hardcoded.verificationDesc')} <strong>{verificationEmail}</strong>.
+                    </p>
+                    <p className="text-xs text-palette-cream/60 mt-2">
+                      {t('hardcoded.verificationResend')}
+                    </p>
+                  </AlertDescription>
+                </>
+              ) : (
+                <>
+                  <Mail className="h-4 w-4 text-palette-orange" />
+                  <AlertDescription className="text-palette-cream flex items-start justify-between gap-3">
+                    <div className="flex-1">
+                      <p className="font-medium mb-1">{tVerifyEmail('title')}</p>
                       <p className="text-sm text-palette-cream/80">
-                        We&apos;ve sent a new verification email to <strong>{verificationEmail}</strong>. Please check your inbox and click the verification link.
+                        {tVerifyEmail('content1')} <strong>{verificationEmail}</strong>. {tVerifyEmail('content2')}
                       </p>
-                      <p className="text-xs text-palette-cream/60 mt-2">
-                        To resend again, please sign in with your email and password.
-                      </p>
-                    </AlertDescription>
-                  </>
-                ) : (
-                  <>
-                    <Mail className="h-4 w-4 text-palette-orange" />
-                    <AlertDescription className="text-palette-cream flex items-start justify-between gap-3">
-                      <div className="flex-1">
-                        <p className="font-medium mb-1">{tVerifyEmail('title')}</p>
-                        <p className="text-sm text-palette-cream/80">
-                          {tVerifyEmail('content1')} <strong>{verificationEmail}</strong>. {tVerifyEmail('content2')}
-                        </p>
-                      </div>
-                      <div className="flex gap-2 flex-shrink-0">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={handleResendVerification}
-                          disabled={sendingVerification || verificationSent}
-                          className="border-palette-orange text-palette-orange hover:bg-palette-orange hover:text-white h-8 text-xs"
-                        >
-                          {sendingVerification && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
-                          {tVerifyEmail('resendEmail')}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setShowVerificationBanner(false)}
-                          className="h-8 w-8 p-0 text-palette-cream/60 hover:text-palette-cream hover:bg-palette-cream/10"
-                        >
-                          ×
-                        </Button>
-                      </div>
-                    </AlertDescription>
-                  </>
-                )}
-              </Alert>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {isSignUp && (
-                <div className="space-y-2">
-                  <Label htmlFor="displayName" className="flex items-center gap-2 text-palette-cream font-medium">
-                    <User className="w-4 h-4 text-palette-cream" />
-                    {t('fullName')}
-                  </Label>
-                  <Input
-                    id="displayName"
-                    name="displayName"
-                    type="text"
-                    placeholder={t('fullNamePlaceholder')}
-                    value={formData.displayName}
-                    onChange={handleInputChange}
-                    disabled={loading}
-                    className="border-palette-cream/10 bg-palette-dark dark:bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
-                  />
-                </div>
+                    </div>
+                    <div className="flex gap-2 flex-shrink-0">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={handleResendVerification}
+                        disabled={sendingVerification || verificationSent}
+                        className="border-palette-orange text-palette-orange hover:bg-palette-orange hover:text-white h-8 text-xs"
+                      >
+                        {sendingVerification && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
+                        {tVerifyEmail('resendEmail')}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setShowVerificationBanner(false)}
+                        className="h-8 w-8 p-0 text-palette-cream/60 hover:text-palette-cream hover:bg-palette-cream/10"
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  </AlertDescription>
+                </>
               )}
+            </Alert>
+          )}
 
-              <div className="space-y-2">
-                <Label htmlFor="email" className="flex items-center gap-2 text-palette-cream font-medium">
-                  <Mail className="w-4 h-4 text-palette-cream" />
-                  {t('email')}
+          {/* OAuth Buttons */}
+          {inAppBrowser ? (
+            <div className="rounded-lg border border-palette-orange/30 bg-palette-orange/5 p-4 space-y-3">
+              <p className="text-sm text-palette-cream/80">
+                {t('inAppBrowserDescription', { browser: getDefaultBrowser() })}
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const url = window.location.href;
+                  const opened = window.open(url, '_system');
+                  if (!opened) {
+                    window.open(url, '_blank');
+                  }
+                }}
+                className="w-full border-palette-orange/30 bg-palette-orange/10 text-palette-cream hover:bg-palette-orange/20 h-12"
+              >
+                <ExternalLink className="w-4 h-4 mr-2" />
+                {t('openInBrowser', { browser: getDefaultBrowser() })}
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="relative">
+                <Button
+                  variant="outline"
+                  onClick={handleGoogleAuth}
+                  disabled={loading}
+                  className="w-full h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] hover:!bg-[#1a1a1a] hover:!border-[#333] !rounded-none font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : (
+                    <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                    </svg>
+                  )}
+                  {t('continueWithGoogle')}
+                </Button>
+                {lastProvider === 'google' && (
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 font-jetbrains text-[9px] text-[#FF6D1F]">{t('lastUsed')}</span>
+                )}
+              </div>
+              <div className="relative">
+                <Button
+                  variant="outline"
+                  onClick={handleGithubAuth}
+                  disabled={loading}
+                  className="w-full h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] hover:!bg-[#1a1a1a] hover:!border-[#333] !rounded-none font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+                >
+                  <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24" fill="white">
+                    <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                  </svg>
+                  {t('hardcoded.continueWithGithub')}
+                </Button>
+                {lastProvider === 'github' && (
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 font-jetbrains text-[9px] text-[#FF6D1F]">{t('lastUsed')}</span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Divider */}
+          <div className="flex items-center gap-4">
+            <div className="flex-1 h-px bg-[#1a1a1a]" />
+            <span className="font-jetbrains text-[10px] text-[#4B5563] tracking-wider">{t('orContinueWith')}</span>
+            <div className="flex-1 h-px bg-[#1a1a1a]" />
+          </div>
+
+          {/* Email/Password Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {isSignUp && (
+              <div className="space-y-1.5">
+                <Label htmlFor="displayName" className="text-xs font-medium text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)]">
+                  {t('fullName')}
                 </Label>
                 <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete={isSignUp ? "email" : "username"}
-                  placeholder={t('emailPlaceholder')}
-                  value={formData.email}
+                  id="displayName"
+                  name="displayName"
+                  type="text"
+                  placeholder={t('fullNamePlaceholder')}
+                  value={formData.displayName}
                   onChange={handleInputChange}
-                  required
                   disabled={loading}
-                  className="border-palette-cream/10 bg-palette-dark dark:bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
+                  className="h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#4B5563] font-[family-name:var(--font-jetbrains-mono)] !text-sm"
                 />
               </div>
+            )}
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="flex items-center gap-2 text-palette-cream font-medium">
-                    <Lock className="w-4 h-4 text-palette-cream" />
-                    {t('password')}
-                  </Label>
-                  {!isSignUp && (
-                    <Button
-                      type="button"
-                      variant="link"
-                      onClick={() => setShowPasswordReset(true)}
-                      disabled={loading}
-                      className="p-0 h-auto text-sm text-palette-cream hover:text-palette-cream/80 font-medium"
-                    >
-                      {t('forgotPassword')}
-                    </Button>
-                  )}
-                </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-xs font-medium text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)]">
+                {t('email')}
+              </Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete={isSignUp ? "email" : "username"}
+                placeholder={t('emailPlaceholder')}
+                value={formData.email}
+                onChange={handleInputChange}
+                required
+                disabled={loading}
+                className="h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#4B5563] font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password" className="text-xs font-medium text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)]">
+                  {t('password')}
+                </Label>
+                {!isSignUp && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    onClick={() => setShowPasswordReset(true)}
+                    disabled={loading}
+                    className="p-0 h-auto text-xs text-palette-orange hover:text-palette-orange/80 font-medium"
+                  >
+                    {t('forgotPassword')}
+                  </Button>
+                )}
+              </div>
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete={isSignUp ? "new-password" : "current-password"}
+                placeholder={t('passwordPlaceholder')}
+                value={formData.password}
+                onChange={handleInputChange}
+                required
+                disabled={loading}
+                minLength={6}
+                className="h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#4B5563] font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+              />
+            </div>
+
+            {isSignUp && (
+              <div className="space-y-1.5">
+                <Label htmlFor="confirmPassword" className="text-xs font-medium text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)]">
+                  {t('confirmPassword')}
+                </Label>
                 <Input
-                  id="password"
-                  name="password"
+                  id="confirmPassword"
+                  name="confirmPassword"
                   type="password"
-                  autoComplete={isSignUp ? "new-password" : "current-password"}
-                  placeholder={t('passwordPlaceholder')}
-                  value={formData.password}
+                  autoComplete="new-password"
+                  placeholder={t('confirmPasswordPlaceholder')}
+                  value={formData.confirmPassword}
                   onChange={handleInputChange}
                   required
                   disabled={loading}
                   minLength={6}
-                  className="border-palette-cream/10 bg-palette-dark dark:bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
+                  className="h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#4B5563] font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+                />
+                {formData.password && formData.confirmPassword &&
+                 formData.password !== formData.confirmPassword && (
+                  <p className="text-sm text-red-500 flex items-center gap-1 mt-1">
+                    <span>⚠</span> {t('passwordsDoNotMatch')}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              className="w-full h-11 bg-[#FF6D1F] text-[#0A0A0A] hover:bg-[#FF6D1F]/90 font-semibold !rounded-none font-[family-name:var(--font-jetbrains-mono)] text-sm transition-colors mt-2"
+              disabled={loading || (isSignUp && formData.password !== formData.confirmPassword)}
+            >
+              {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ArrowRight className="w-[18px] h-[18px] mr-2" />}
+              {isSignUp ? t('createAccountButton') : t('signInButton')}
+            </Button>
+          </form>
+
+          {/* Toggle sign-in / sign-up */}
+          <div className="text-center text-xs font-[family-name:var(--font-jetbrains-mono)]">
+            <span className="text-[#4B5563]">
+              {isSignUp ? t('alreadyHaveAccount') : t('dontHaveAccount')}
+            </span>{' '}
+            <Button
+              variant="link"
+              onClick={toggleMode}
+              disabled={loading}
+              className="p-0 h-auto text-xs text-[#FF6D1F] hover:text-[#FF6D1F]/80 font-semibold font-[family-name:var(--font-jetbrains-mono)]"
+            >
+              {isSignUp ? t('signInLink') : t('signUpLink')}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Password Reset Dialog */}
+      <Dialog open={showPasswordReset} onOpenChange={setShowPasswordReset}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{tResetPassword('title')}</DialogTitle>
+            {!resetSuccess && (
+              <DialogDescription>
+                {tResetPassword('description')}
+              </DialogDescription>
+            )}
+          </DialogHeader>
+          {resetSuccess ? (
+            <div className="space-y-4">
+              <p className="text-palette-cream/70 text-center">
+                {tResetPassword('successDescription')}
+              </p>
+              <Button
+                onClick={handleClosePasswordReset}
+                className="w-full bg-palette-orange text-white hover:bg-palette-orange/90"
+              >
+                {tResetPassword('close')}
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handlePasswordReset} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="resetEmail" className="flex items-center gap-2 text-palette-cream font-medium">
+                  <Mail className="w-4 h-4 text-palette-cream" />
+                  {t('email')}
+                </Label>
+                <Input
+                  id="resetEmail"
+                  type="email"
+                  placeholder={tResetPassword('emailPlaceholder')}
+                  value={resetEmail}
+                  onChange={(e) => {
+                    setResetEmail(e.target.value);
+                  }}
+                  required
+                  disabled={resetLoading}
+                  className="!border-[#3a3a3a] !bg-[#2a2a2a] !text-palette-cream focus:!border-palette-orange focus:!ring-palette-orange/20 h-11 !placeholder-[#555555]"
                 />
               </div>
-
-              {isSignUp && (
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="flex items-center gap-2 text-palette-cream font-medium">
-                    <Lock className="w-4 h-4 text-palette-cream" />
-                    {t('confirmPassword')}
-                  </Label>
-                  <Input
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    placeholder={t('confirmPasswordPlaceholder')}
-                    value={formData.confirmPassword}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loading}
-                    minLength={6}
-                    className="border-palette-cream/10 bg-palette-dark dark:bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
-                  />
-                  {formData.password && formData.confirmPassword && 
-                   formData.password !== formData.confirmPassword && (
-                    <p className="text-sm text-red-500 flex items-center gap-1 mt-1">
-                      <span>⚠</span> {t('passwordsDoNotMatch')}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <Button
-                type="submit"
-                className="w-full bg-palette-orange text-white hover:bg-palette-orange/90 font-semibold h-11 shadow-md hover:shadow-lg transition-all mt-6"
-                disabled={loading || (isSignUp && formData.password !== formData.confirmPassword)}
-              >
-                {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                {isSignUp ? t('createAccountButton') : t('signInButton')}
-              </Button>
-            </form>
-
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <Separator className="w-full bg-palette-cream/10" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-palette-dark-lighter px-3 text-palette-cream/60 font-medium">
-                  {t('orContinueWith')}
-                </span>
-              </div>
-            </div>
-
-            {inAppBrowser ? (
-              <div className="rounded-lg border border-palette-orange/30 bg-palette-orange/5 p-4 space-y-3">
-                <p className="text-sm text-palette-cream/80">
-                  {t('inAppBrowserDescription', { browser: getDefaultBrowser() })}
-                </p>
+              <div className="flex gap-3">
                 <Button
+                  type="button"
                   variant="outline"
-                  onClick={() => {
-                    // Open the current URL in the system browser
-                    const url = window.location.href;
-                    const opened = window.open(url, '_system');
-                    if (!opened) {
-                      window.open(url, '_blank');
-                    }
-                  }}
-                  className="w-full border-palette-orange/30 bg-palette-orange/10 text-palette-cream hover:bg-palette-orange/20 h-11"
-                >
-                  <ExternalLink className="w-4 h-4 mr-2" />
-                  {t('openInBrowser', { browser: getDefaultBrowser() })}
-                </Button>
-              </div>
-            ) : (
-              <Button
-                variant="outline"
-                onClick={handleGoogleAuth}
-                disabled={loading}
-                className="w-full border-palette-cream/10 bg-palette-dark-lighter text-palette-cream hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream dark:hover:text-palette-cream h-11 shadow-sm hover:shadow transition-all"
-              >
-                {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
-                  <path
-                    fill="#4285F4"
-                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                  />
-                </svg>
-                {t('continueWithGoogle')}
-              </Button>
-            )}
-
-            <div className="text-center text-sm pt-4">
-              <span className="text-palette-cream/60">
-                {isSignUp ? t('alreadyHaveAccount') : t('dontHaveAccount')}
-              </span>{' '}
-              <Button
-                variant="link"
-                onClick={toggleMode}
-                disabled={loading}
-                className="p-0 h-auto text-palette-cream hover:text-palette-cream/80 font-semibold"
-              >
-                {isSignUp ? t('signInLink') : t('signUpLink')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Password Reset Dialog */}
-        <Dialog open={showPasswordReset} onOpenChange={setShowPasswordReset}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>{tResetPassword('title')}</DialogTitle>
-              {!resetSuccess && (
-                <DialogDescription>
-                  {tResetPassword('description')}
-                </DialogDescription>
-              )}
-            </DialogHeader>
-            {resetSuccess ? (
-              <div className="space-y-4">
-                <p className="text-palette-cream/70 text-center">
-                  {tResetPassword('successDescription')}
-                </p>
-                <Button
                   onClick={handleClosePasswordReset}
-                  className="w-full bg-palette-orange text-white hover:bg-palette-orange/90"
+                  disabled={resetLoading}
+                  className="flex-1 border-[#3a3a3a] text-palette-cream hover:bg-[#2a2a2a] hover:text-palette-cream"
                 >
-                  {tResetPassword('close')}
+                  {tResetPassword('cancel')}
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={resetLoading}
+                  className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90"
+                >
+                  {resetLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  {tResetPassword('sendResetLink')}
                 </Button>
               </div>
-            ) : (
-              <form onSubmit={handlePasswordReset} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="resetEmail" className="flex items-center gap-2 text-palette-cream font-medium">
-                    <Mail className="w-4 h-4 text-palette-cream" />
-                    {t('email')}
-                  </Label>
-                  <Input
-                    id="resetEmail"
-                    type="email"
-                    placeholder={tResetPassword('emailPlaceholder')}
-                    value={resetEmail}
-                    onChange={(e) => {
-                      setResetEmail(e.target.value);
-                    }}
-                    required
-                    disabled={resetLoading}
-                    className="border-palette-cream/10 bg-palette-dark dark:bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 placeholder:text-gray-500"
-                  />
-                </div>
-                <div className="flex gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleClosePasswordReset}
-                    disabled={resetLoading}
-                    className="flex-1 border-palette-cream/10 text-palette-cream hover:bg-palette-dark-lighter hover:text-palette-cream"
-                  >
-                    {tResetPassword('cancel')}
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={resetLoading}
-                    className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90"
-                  >
-                    {resetLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                    {tResetPassword('sendResetLink')}
-                  </Button>
-                </div>
-              </form>
-            )}
-          </DialogContent>
-        </Dialog>
-      </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -829,13 +832,23 @@ function AuthPageContent() {
       
       if (returnUrl) {
         console.log('[Login] Redirecting to return URL:', returnUrl);
-        // Decode and redirect to the return URL, preserving website param if present
         const decodedUrl = decodeURIComponent(returnUrl);
-        if (websiteParam) {
-          const separator = decodedUrl.includes('?') ? '&' : '?';
-          router.push(`${decodedUrl}${separator}website=${encodeURIComponent(websiteParam)}`);
+        // Use window.location for absolute URLs (e.g. OAuth consent redirects)
+        // router.push only works with relative paths
+        if (decodedUrl.startsWith('http://') || decodedUrl.startsWith('https://')) {
+          if (websiteParam) {
+            const separator = decodedUrl.includes('?') ? '&' : '?';
+            window.location.href = `${decodedUrl}${separator}website=${encodeURIComponent(websiteParam)}`;
+          } else {
+            window.location.href = decodedUrl;
+          }
         } else {
-          router.push(decodedUrl);
+          if (websiteParam) {
+            const separator = decodedUrl.includes('?') ? '&' : '?';
+            router.push(`${decodedUrl}${separator}website=${encodeURIComponent(websiteParam)}`);
+          } else {
+            router.push(decodedUrl);
+          }
         }
       } else {
         // Redirect to /home - the auth guard will handle routing based on subscription status

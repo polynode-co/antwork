@@ -13,17 +13,23 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
-from app.firestore.brand_dna import get_workspace_brand_dna
+from app.firestore.brand_dna import get_workspace_brand_dna, update_brand_dna
+from mcp.types import ImageContent, TextContent
+
+from app.mcp.generate import generate_post_content, generate_campaign_posts, PLATFORM_LIMITS
+from app.mcp.image_gen import generate_image as _generate_image_vertex
 from app.firestore.posts import (
+    attach_media_to_post,
     create_draft_post,
     delete_post,
     get_post_by_id,
     get_published_posts_with_metrics,
+    get_workspace_media,
     get_workspace_posts,
     update_post,
 )
@@ -32,16 +38,72 @@ from app.firestore.voice_profiles import get_workspace_voice_profiles
 from app.firestore.workspace import get_workspace_post_stats, get_workspace_settings
 from app.mcp.context import get_user_id, get_user_workspaces, resolve_workspace_id
 from app.mcp import nextjs_client
+from app.storage.firebase_storage import upload_from_url, upload_image_to_storage
 
 logger = logging.getLogger(__name__)
 
 VALID_PLATFORMS = {"linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"}
 VALID_STATUSES = {"draft", "scheduled"}
 
+# Image generation limits per plan (must match src/lib/plan-limits.ts)
+IMAGE_GEN_LIMITS: dict[str, int | None] = {
+    "free": 5,
+    "solo": 50,
+    "grow": 200,
+    "scale": 500,
+}
+
 NO_WORKSPACE_MSG = (
     "You have multiple workspaces. Call list_workspaces to see them, "
     "then pass the workspace name or ID to this tool."
 )
+
+
+async def _check_image_gen_quota(user_id: str) -> dict | None:
+    """Check if user has remaining image generation quota.
+
+    Returns an error dict if limit reached, or None if OK.
+    """
+    from app.firestore.client import get_db
+
+    db = get_db()
+    user_doc = await asyncio.to_thread(lambda: db.collection("users").document(user_id).get())
+    user_data = user_doc.to_dict() or {}
+    plan = user_data.get("plan", "free")
+    limit = IMAGE_GEN_LIMITS.get(plan, 5)
+
+    if limit is None:
+        return None
+
+    # Resolve billing cycle start
+    cycle_start = None
+    for field in ("currentPeriodStart", "trialStartDate", "createdAt"):
+        val = user_data.get(field)
+        if val is not None:
+            cycle_start = val if isinstance(val, datetime) else val
+            break
+    if cycle_start is None:
+        from datetime import date
+        today = date.today()
+        cycle_start = datetime(today.year, today.month, 1, tzinfo=timezone.utc)
+
+    media_query = (
+        db.collection("media")
+        .where("ownerId", "==", user_id)
+        .where("source", "==", "ai")
+        .where("uploadedAt", ">=", cycle_start)
+    )
+    docs = await asyncio.to_thread(lambda: media_query.get())
+    current = len(docs)
+
+    if current >= limit:
+        return {
+            "error": f"Monthly image generation limit reached ({current}/{limit}). "
+                     f"Upgrade your plan for more AI-generated images.",
+            "current": current,
+            "limit": limit,
+        }
+    return None
 
 
 async def _resolve_wid(workspace_id: str | None) -> str | dict:
@@ -89,7 +151,21 @@ mcp = FastMCP(
         "- Once the user picks a workspace, remember it for the rest of the conversation "
         "and pass it to all subsequent tool calls. Don't ask again unless they say "
         "'switch workspace' or mention a different workspace by name.\n"
-        "- The workspace_id parameter accepts both workspace IDs and names."
+        "- The workspace_id parameter accepts both workspace IDs and names.\n\n"
+        "Post workflow (IMPORTANT):\n"
+        "- create_post only creates a DRAFT. It does NOT publish or schedule.\n"
+        "- To schedule: call create_post first, then call schedule_post with the returned postId.\n"
+        "- To publish now: call create_post first, then call publish_post with the returned postId.\n"
+        "- Always complete both steps when the user asks to schedule or publish a post.\n\n"
+        "AI content generation:\n"
+        "- Use generate_post to create on-brand content from a topic. It uses Brand DNA and voice profiles.\n"
+        "- Use create_campaign to generate a multi-post content plan around a theme.\n"
+        "- Both tools auto-create drafts by default — follow up with schedule_post or publish_post.\n\n"
+        "Image generation:\n"
+        "- Use generate_image to create images with AI. Images are auto-saved to the media library — do NOT call upload_media after generate_image.\n"
+        "- To iterate on an image, pass the URL from a previous generate_image result as reference_image_url.\n"
+        "- Use attach_media to add a generated image to a post.\n"
+        "- For upload_media, always prefer image_url over image_base64 to avoid timeouts with large payloads."
     ),
     stateless_http=True,
     json_response=True,
@@ -350,7 +426,7 @@ async def create_post(
     goal: str | None = None,
     scheduled_for: str | None = None,
 ) -> dict:
-    """Create a draft post in a workspace.
+    """Create a draft post in a workspace. The post is saved as a DRAFT only. To actually schedule or publish it, you MUST call schedule_post or publish_post with the returned postId as a second step.
 
     Args:
         text: The post text content.
@@ -358,7 +434,7 @@ async def create_post(
         platforms: Target platforms, e.g. ["linkedin", "x", "facebook"].
         hashtags: Hashtags without the # prefix.
         goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
-        scheduled_for: ISO 8601 datetime for scheduling (e.g. "2026-04-01T10:00:00Z").
+        scheduled_for: ISO 8601 datetime to pre-fill the scheduled date on the draft. Does NOT actually schedule the post — you must call schedule_post separately.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -469,10 +545,10 @@ async def delete_post_tool(post_id: str) -> dict:
 
 @mcp.tool()
 async def publish_post(post_id: str) -> dict:
-    """Publish a post immediately to all its configured platforms.
+    """Publish a draft post immediately to all its configured platforms. Call this after create_post to publish right away instead of scheduling for later.
 
     Args:
-        post_id: The post ID to publish.
+        post_id: The post ID returned by create_post.
     """
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
@@ -489,11 +565,11 @@ async def publish_post(post_id: str) -> dict:
 
 @mcp.tool()
 async def schedule_post(post_id: str, scheduled_for: str) -> dict:
-    """Schedule a post for publishing at a specific time.
+    """Schedule a draft post for automatic publishing at a specific time. Call this after create_post to actually schedule the post. The post must exist and have platforms assigned.
 
     Args:
-        post_id: The post ID to schedule.
-        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z").
+        post_id: The post ID returned by create_post.
+        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"). Must be in the future.
     """
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
@@ -561,3 +637,646 @@ async def duplicate_post(
     except Exception as e:
         logger.error("[MCP duplicate_post] Error: %s", e)
         return {"error": "Failed to duplicate post. Please try again."}
+
+
+# ---------------------------------------------------------------------------
+# Media tools
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+async def list_media(
+    workspace_id: str | None = None,
+    media_type: str | None = None,
+    limit: int = 30,
+) -> dict:
+    """List media files in the workspace media library.
+
+    Returns uploaded images and videos with URLs that can be attached to posts.
+    Use this to find existing media before creating posts for visual platforms
+    like Instagram, TikTok, or Pinterest.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        media_type: Filter by type: "image", "video", "pdf", or None for all.
+        limit: Max items to return (default 30, max 50).
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    clamped = min(max(1, limit), 50)
+    items = await asyncio.to_thread(
+        get_workspace_media, wid, media_type=media_type, limit=clamped
+    )
+    return {"media": items, "totalCount": len(items)}
+
+
+@mcp.tool()
+async def attach_media(post_id: str, media_urls: list[str]) -> dict:
+    """Attach media (images or videos) to an existing post.
+
+    Sets the media URLs on the post. Use URLs from list_media or any
+    Firebase Storage URL from the workspace. This replaces any existing
+    media on the post.
+
+    Required for publishing to visual platforms like Instagram, TikTok,
+    and Pinterest which require at least one media file.
+
+    Args:
+        post_id: The post ID to attach media to.
+        media_urls: List of media URLs (from list_media or Firebase Storage).
+    """
+    post = await asyncio.to_thread(get_post_by_id, post_id)
+    if not post:
+        return {"error": "Post not found."}
+    wid = await resolve_workspace_id(post.get("workspaceId"))
+    if not wid:
+        return {"error": "Post not found."}
+    if not media_urls:
+        return {"error": "At least one media URL is required."}
+    try:
+        await asyncio.to_thread(
+            attach_media_to_post, post_id, media_urls, get_user_id()
+        )
+        return {"success": True, "postId": post_id, "mediaCount": len(media_urls)}
+    except Exception as e:
+        logger.error("[MCP attach_media] Error: %s", e)
+        return {"error": "Failed to attach media. Please try again."}
+
+
+@mcp.tool()
+async def upload_media(
+    workspace_id: str | None = None,
+    image_url: str | None = None,
+    image_base64: str | None = None,
+    mime_type: str = "image/png",
+) -> dict:
+    """Upload an image to the workspace media library.
+
+    IMPORTANT: Prefer image_url over image_base64 whenever possible.
+    Base64 uploads with large payloads may time out. If you have a URL
+    (e.g., from generate_image), use image_url instead.
+
+    Note: generate_image already saves to the media library automatically —
+    do NOT call upload_media after generate_image.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        image_url: Public URL of the image to upload. Antwork will download and store it. PREFERRED method.
+        image_base64: Base64-encoded image data. Only use for small images when no URL is available.
+        mime_type: MIME type for base64 uploads (default "image/png").
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    if not image_url and not image_base64:
+        return {"error": "Provide either image_url or image_base64."}
+    try:
+        logger.info(
+            "[MCP upload_media] workspace=%s, has_url=%s, has_base64=%s (len=%d), mime=%s",
+            wid, bool(image_url), bool(image_base64),
+            len(image_base64) if image_base64 else 0, mime_type,
+        )
+        if image_url:
+            url = await asyncio.to_thread(upload_from_url, wid, image_url, prefix="upload")
+            if not url:
+                return {"error": "Failed to download image from URL. Check the URL is valid and accessible."}
+        else:
+            url = await asyncio.to_thread(
+                upload_image_to_storage, wid, image_base64, mime_type
+            )
+        logger.info("[MCP upload_media] Uploaded to: %s", url)
+        # Add to media library
+        from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+        from app.firestore.client import get_db
+        db = get_db()
+        _, doc_ref = await asyncio.to_thread(
+            lambda: db.collection("media").add({
+                "workspaceId": wid,
+                "url": url,
+                "name": image_url.split("/")[-1] if image_url else f"upload.{mime_type.split('/')[-1]}",
+                "type": "image",
+                "uploadedAt": SERVER_TIMESTAMP,
+            })
+        )
+        logger.info("[MCP upload_media] Media doc created: %s", doc_ref.id)
+        return {"success": True, "url": url, "mediaId": doc_ref.id}
+    except Exception as e:
+        logger.error("[MCP upload_media] Error: %s", e, exc_info=True)
+        return {"error": "Failed to upload media. Please try again."}
+
+
+# ---------------------------------------------------------------------------
+# AI generation tools
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+async def generate_post(
+    topic: str,
+    workspace_id: str | None = None,
+    platforms: list[str] | None = None,
+    goal: str | None = None,
+    language: str | None = None,
+    num_variants: int = 1,
+    auto_create_draft: bool = True,
+) -> dict:
+    """Generate on-brand post content using AI, based on the workspace's Brand DNA and voice profiles.
+
+    This tool uses AI to create post text that matches the brand's tone,
+    audience, and guidelines. Optionally creates a draft post automatically.
+
+    Args:
+        topic: What the post should be about (e.g., "product launch", "industry tips").
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        platforms: Target platforms. If omitted, uses all connected platforms.
+        goal: Post goal: "Educate", "Engage", "Promote", or "Entertain".
+        language: Language for the content (e.g., "English", "Spanish"). Defaults to brand language.
+        num_variants: Number of text variants to generate (1-3, default 1).
+        auto_create_draft: If true, automatically creates a draft post with the first variant (default true).
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    platform_err = _validate_platforms(platforms)
+    if platform_err:
+        return {"error": platform_err}
+    num_variants = min(max(1, num_variants), 3)
+
+    # Load brand context
+    brand, voice_profiles, accounts = await asyncio.gather(
+        asyncio.to_thread(get_workspace_brand_dna, wid),
+        asyncio.to_thread(get_workspace_voice_profiles, wid),
+        asyncio.to_thread(get_workspace_social_accounts, wid),
+    )
+    if not brand:
+        return {"error": "No Brand DNA found. Set up your brand first at antwork.io."}
+
+    # Default to connected platforms if none specified
+    if not platforms:
+        platforms = list({a["platform"] for a in accounts if a.get("platform")})
+    if not platforms:
+        return {"error": "No platforms specified and no social accounts connected."}
+
+    # Determine language from brand settings
+    lang = language
+    if not lang:
+        guidelines = (brand or {}).get("contentGuidelines", {})
+        lang = guidelines.get("language") or "English"
+
+    variants = await asyncio.to_thread(
+        generate_post_content,
+        topic=topic,
+        platforms=platforms,
+        brand=brand,
+        voice_profiles=voice_profiles,
+        goal=goal,
+        language=lang,
+        num_variants=num_variants,
+    )
+    if not variants:
+        return {"error": "Failed to generate content. Please try again."}
+
+    result: dict[str, Any] = {"variants": variants}
+
+    # Auto-create draft from first variant
+    if auto_create_draft and variants:
+        first = variants[0]
+        try:
+            post_id = await asyncio.to_thread(
+                create_draft_post,
+                workspace_id=wid,
+                owner_id=get_user_id(),
+                text=first.get("text", ""),
+                platforms=first.get("platforms", platforms),
+                hashtags=first.get("hashtags"),
+                goal=goal,
+                topic_title=topic,
+            )
+            result["draftCreated"] = True
+            result["postId"] = post_id
+        except Exception as e:
+            logger.error("[MCP generate_post] Draft creation failed: %s", e)
+            result["draftCreated"] = False
+
+    return result
+
+
+@mcp.tool()
+async def create_campaign(
+    topic: str,
+    num_posts: int = 5,
+    workspace_id: str | None = None,
+    platforms: list[str] | None = None,
+    goal: str | None = None,
+    language: str | None = None,
+    auto_create_drafts: bool = True,
+) -> dict:
+    """Generate a multi-post content campaign using AI.
+
+    Creates a series of posts around a theme, each with a different angle
+    (announcement, how-to, behind-the-scenes, testimonial, CTA, etc.).
+    Optionally creates all posts as drafts ready for scheduling.
+
+    Args:
+        topic: Campaign theme (e.g., "product launch week", "holiday promotion").
+        num_posts: Number of posts to generate (2-10, default 5).
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        platforms: Target platforms. If omitted, uses all connected platforms.
+        goal: Campaign goal: "Educate", "Engage", "Promote", or "Entertain".
+        language: Language for content. Defaults to brand language.
+        auto_create_drafts: If true, creates draft posts for all generated content (default true).
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    platform_err = _validate_platforms(platforms)
+    if platform_err:
+        return {"error": platform_err}
+    num_posts = min(max(2, num_posts), 10)
+
+    brand, voice_profiles, accounts = await asyncio.gather(
+        asyncio.to_thread(get_workspace_brand_dna, wid),
+        asyncio.to_thread(get_workspace_voice_profiles, wid),
+        asyncio.to_thread(get_workspace_social_accounts, wid),
+    )
+    if not brand:
+        return {"error": "No Brand DNA found. Set up your brand first at antwork.io."}
+
+    if not platforms:
+        platforms = list({a["platform"] for a in accounts if a.get("platform")})
+    if not platforms:
+        return {"error": "No platforms specified and no social accounts connected."}
+
+    lang = language
+    if not lang:
+        guidelines = (brand or {}).get("contentGuidelines", {})
+        lang = guidelines.get("language") or "English"
+
+    posts = await asyncio.to_thread(
+        generate_campaign_posts,
+        topic=topic,
+        num_posts=num_posts,
+        platforms=platforms,
+        brand=brand,
+        voice_profiles=voice_profiles,
+        goal=goal,
+        language=lang,
+    )
+    if not posts:
+        return {"error": "Failed to generate campaign. Please try again."}
+
+    result: dict[str, Any] = {"campaign": posts, "postCount": len(posts)}
+
+    if auto_create_drafts:
+        draft_ids = []
+        for post_data in posts:
+            try:
+                post_id = await asyncio.to_thread(
+                    create_draft_post,
+                    workspace_id=wid,
+                    owner_id=get_user_id(),
+                    text=post_data.get("text", ""),
+                    platforms=post_data.get("platforms", platforms),
+                    hashtags=post_data.get("hashtags"),
+                    goal=goal,
+                    topic_title=topic,
+                )
+                draft_ids.append(post_id)
+            except Exception as e:
+                logger.error("[MCP create_campaign] Draft failed: %s", e)
+        result["draftsCreated"] = len(draft_ids)
+        result["postIds"] = draft_ids
+
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Search & calendar tools
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+async def search_posts(
+    query: str,
+    workspace_id: str | None = None,
+    status: str | None = None,
+    platform: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    limit: int = 20,
+) -> dict:
+    """Search posts by keyword, status, platform, or date range.
+
+    Args:
+        query: Search keyword to match against post text (case-insensitive).
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        status: Filter by status: "draft", "scheduled", "published", or "failed".
+        platform: Filter by platform (e.g., "linkedin", "x").
+        date_from: Filter posts from this date (ISO 8601, e.g., "2026-03-01").
+        date_to: Filter posts until this date (ISO 8601, e.g., "2026-03-31").
+        limit: Max posts to return (default 20, max 50).
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    clamped = min(max(1, limit), 50)
+
+    # Fetch posts (Firestore doesn't support full-text search, so we filter in memory)
+    all_posts = await asyncio.to_thread(
+        get_workspace_posts, wid, limit=200, status=status
+    )
+
+    results = []
+    query_lower = query.lower()
+    for post in all_posts:
+        # Text search
+        text = (post.get("text") or "").lower()
+        topic = (post.get("topicTitle") or "").lower()
+        if query_lower and query_lower not in text and query_lower not in topic:
+            continue
+
+        # Platform filter
+        if platform and platform not in post.get("platforms", []):
+            continue
+
+        # Date range filter
+        scheduled = post.get("scheduledFor")
+        if scheduled and date_from:
+            try:
+                if scheduled < date_from:
+                    continue
+            except (TypeError, ValueError):
+                pass
+        if scheduled and date_to:
+            try:
+                if scheduled > date_to + "T23:59:59":
+                    continue
+            except (TypeError, ValueError):
+                pass
+
+        results.append(post)
+        if len(results) >= clamped:
+            break
+
+    return {"posts": results, "totalCount": len(results), "query": query}
+
+
+@mcp.tool()
+async def get_calendar(
+    workspace_id: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> dict:
+    """Get scheduled and published posts as a calendar view.
+
+    Returns posts grouped by date, useful for seeing what's coming up
+    and finding gaps in the content schedule.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        date_from: Start date (ISO 8601, e.g., "2026-03-24"). Defaults to today.
+        date_to: End date (ISO 8601, e.g., "2026-03-31"). Defaults to 7 days from start.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    # Fetch scheduled + published posts
+    posts = await asyncio.to_thread(get_workspace_posts, wid, limit=200)
+
+    # Determine date range
+    if not date_from:
+        date_from = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    if not date_to:
+        from_dt = datetime.fromisoformat(date_from)
+        if not from_dt.tzinfo:
+            from_dt = from_dt.replace(tzinfo=timezone.utc)
+        date_to = (from_dt + timedelta(days=7)).strftime("%Y-%m-%d")
+
+    # Group by date
+    calendar: dict[str, list] = {}
+    for post in posts:
+        scheduled = post.get("scheduledFor")
+        if not scheduled:
+            continue
+        post_date = scheduled[:10]  # YYYY-MM-DD
+        if post_date < date_from or post_date > date_to:
+            continue
+        if post_date not in calendar:
+            calendar[post_date] = []
+        calendar[post_date].append({
+            "id": post["id"],
+            "text": (post.get("text") or "")[:100],
+            "platforms": post.get("platforms", []),
+            "status": post.get("status", ""),
+            "time": scheduled[11:16] if len(scheduled) > 11 else "",
+        })
+
+    # Sort each day's posts by time
+    for day in calendar:
+        calendar[day].sort(key=lambda p: p.get("time", ""))
+
+    return {
+        "calendar": calendar,
+        "dateRange": {"from": date_from, "to": date_to},
+        "totalPosts": sum(len(v) for v in calendar.values()),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Brand management tools
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+async def update_brand_guidelines(
+    workspace_id: str | None = None,
+    tone_of_voice: list[str] | None = None,
+    target_audience: list[str] | None = None,
+    main_goals: list[str] | None = None,
+    additional_guidance: str | None = None,
+    language: str | None = None,
+    include_hashtags: str | None = None,
+    include_emojis: str | None = None,
+) -> dict:
+    """Update the workspace's brand content guidelines.
+
+    Only the provided fields are updated; others remain unchanged.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        tone_of_voice: Brand tone descriptors, e.g. ["professional", "friendly"].
+        target_audience: Target audience segments, e.g. ["startup founders", "developers"].
+        main_goals: Content goals, e.g. ["build authority", "drive signups"].
+        additional_guidance: Free-text guidance for content generation.
+        language: Preferred content language (e.g., "English", "Spanish").
+        include_hashtags: Hashtag preference: "yes", "no", or "sometimes".
+        include_emojis: Emoji preference: "yes", "no", or "sometimes".
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    updates: dict[str, Any] = {}
+    updated_fields = []
+
+    if tone_of_voice is not None:
+        updates["contentGuidelines.toneOfVoice"] = {"en": tone_of_voice, "es": tone_of_voice}
+        updated_fields.append("toneOfVoice")
+    if target_audience is not None:
+        updates["contentGuidelines.targetAudience"] = {"en": target_audience, "es": target_audience}
+        updated_fields.append("targetAudience")
+    if main_goals is not None:
+        updates["contentGuidelines.mainGoals"] = {"en": main_goals, "es": main_goals}
+        updated_fields.append("mainGoals")
+    if additional_guidance is not None:
+        updates["contentGuidelines.additionalGuidance"] = {"en": additional_guidance, "es": additional_guidance}
+        updated_fields.append("additionalGuidance")
+    if language is not None:
+        updates["contentGuidelines.language"] = language
+        updated_fields.append("language")
+    if include_hashtags is not None:
+        updates["contentGuidelines.includeHashtags"] = include_hashtags
+        updated_fields.append("includeHashtags")
+    if include_emojis is not None:
+        updates["contentGuidelines.includeEmojis"] = include_emojis
+        updated_fields.append("includeEmojis")
+
+    if not updates:
+        return {"error": "No fields to update. Provide at least one parameter."}
+
+    try:
+        await asyncio.to_thread(update_brand_dna, wid, updates)
+        return {"success": True, "updatedFields": updated_fields}
+    except Exception as e:
+        logger.error("[MCP update_brand_guidelines] Error: %s", e)
+        return {"error": "Failed to update brand guidelines. Please try again."}
+
+
+@mcp.tool()
+async def get_platform_limits() -> dict:
+    """Get character limits, supported media types, and content specs for all platforms.
+
+    Use this to understand platform constraints before creating or generating posts.
+    """
+    specs = {
+        "linkedin": {"maxChars": 3000, "postTypes": ["text", "image", "video", "document"], "maxImages": 20, "videoFormats": ["MP4"], "maxVideoSize": "5 GB"},
+        "x": {"maxChars": 280, "postTypes": ["text", "image", "video"], "maxImages": 4, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "512 MB"},
+        "facebook": {"maxChars": 63206, "postTypes": ["text", "image", "video"], "maxImages": 10, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "10 GB"},
+        "instagram": {"maxChars": 2200, "postTypes": ["image", "video", "carousel"], "maxImages": 10, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "4 GB", "requiresMedia": True},
+        "threads": {"maxChars": 500, "postTypes": ["text", "image", "video"], "maxImages": 10, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "1 GB"},
+        "youtube": {"maxChars": 5000, "postTypes": ["text", "image", "video"], "maxImages": 1, "videoFormats": ["MP4", "MOV", "AVI", "WMV", "WebM"], "maxVideoSize": "256 GB", "requirements": "500+ subscribers for community posts"},
+        "tiktok": {"maxChars": 4000, "postTypes": ["video"], "videoFormats": ["MP4", "MOV", "WebM"], "maxVideoSize": "4 GB", "requiresMedia": True},
+        "pinterest": {"maxChars": 500, "postTypes": ["image", "video"], "maxImages": 1, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "2 GB", "requiresMedia": True},
+    }
+    return {"platforms": specs}
+
+
+# ---------------------------------------------------------------------------
+# Image generation tools
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+async def generate_image(
+    prompt: str,
+    workspace_id: str | None = None,
+    reference_image_url: str | None = None,
+    aspect_ratio: str | None = None,
+    style: str | None = None,
+) -> list:
+    """Generate an image using AI and save it to the workspace media library.
+
+    The image is AUTOMATICALLY uploaded to the media library. Do NOT call
+    upload_media after this — the returned URL is already stored. Use
+    attach_media with the returned URL to add the image to a post.
+
+    For iteration: pass reference_image_url (a URL from a previous
+    generate_image call or from the media library) to modify an existing image.
+
+    Args:
+        prompt: Detailed description of the image to generate (e.g., "minimalist social media banner with gradient background and bold typography saying 'Launch Day'").
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        reference_image_url: URL of an existing image to use as reference for iteration. Pass a URL from a previous generate_image result or from the media library.
+        aspect_ratio: Desired aspect ratio (e.g., "1:1", "16:9", "9:16", "4:5"). Defaults to "1:1".
+        style: Visual style hint (e.g., "photorealistic", "illustration", "flat design", "3d render", "watercolor"). Added to the prompt automatically.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return [TextContent(type="text", text=json.dumps(wid))]
+
+    # Check image generation quota
+    user_id = get_user_id()
+    quota_err = await _check_image_gen_quota(user_id)
+    if quota_err:
+        return [TextContent(type="text", text=json.dumps(quota_err))]
+
+    # Build the full prompt with optional style
+    full_prompt = prompt
+    if style:
+        full_prompt = f"{prompt}. Style: {style}."
+    if aspect_ratio:
+        full_prompt = f"{full_prompt} Aspect ratio: {aspect_ratio}."
+
+    # Download reference image if provided
+    ref_base64 = None
+    ref_mime = None
+    if reference_image_url:
+        try:
+            import base64 as b64
+            import httpx
+            resp = await asyncio.to_thread(
+                lambda: httpx.get(reference_image_url, timeout=15, follow_redirects=True)
+            )
+            resp.raise_for_status()
+            ref_base64 = b64.b64encode(resp.content).decode("utf-8")
+            ref_mime = resp.headers.get("content-type", "image/png").split(";")[0].strip()
+        except Exception as e:
+            logger.warning("[MCP generate_image] Failed to download reference image: %s", e)
+
+    # Generate the image
+    result = await asyncio.to_thread(
+        _generate_image_vertex,
+        prompt=full_prompt,
+        reference_image_base64=ref_base64,
+        reference_mime_type=ref_mime,
+        aspect_ratio=aspect_ratio,
+    )
+
+    if not result:
+        return [TextContent(type="text", text=json.dumps({
+            "error": "Failed to generate image. Try a different prompt or try again."
+        }))]
+
+    image_base64, mime_type = result
+
+    # Upload to media library
+    try:
+        url = await asyncio.to_thread(
+            upload_image_to_storage, wid, image_base64, mime_type
+        )
+        from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+        from app.firestore.client import get_db
+        db = get_db()
+        ext = mime_type.split("/")[-1] if "/" in mime_type else "png"
+        _, doc_ref = await asyncio.to_thread(
+            lambda: db.collection("media").add({
+                "workspaceId": wid,
+                "ownerId": user_id,
+                "url": url,
+                "name": f"ai-generated.{ext}",
+                "type": "image",
+                "source": "ai",
+                "uploadedAt": SERVER_TIMESTAMP,
+            })
+        )
+        media_info = {"url": url, "mediaId": doc_ref.id}
+    except Exception as e:
+        logger.error("[MCP generate_image] Failed to save to media library: %s", e)
+        media_info = {"error": "Image generated but failed to save to media library."}
+
+    return [
+        ImageContent(type="image", data=image_base64, mimeType=mime_type),
+        TextContent(type="text", text=json.dumps(media_info)),
+    ]

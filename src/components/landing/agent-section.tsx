@@ -10,7 +10,6 @@ import {
   Globe,
   ImageIcon,
   BarChart3,
-  Bot,
 } from "lucide-react";
 
 const Container = ({
@@ -91,7 +90,7 @@ export default function AgentSection() {
               transition={{ duration: 0.4 }}
               className="inline-flex items-center gap-2 bg-palette-orange/10 border border-palette-orange/20 text-palette-orange px-4 py-1.5 rounded-full text-sm font-semibold mb-6"
             >
-              <Bot className="w-4 h-4" />
+              <span className="font-jetbrains text-sm font-bold">&gt;</span>
               {t("badge")}
             </motion.div>
 

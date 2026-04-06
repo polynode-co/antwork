@@ -65,11 +65,11 @@ export default async function EngagementCalculatorPage({
       <EngagementCalculator />
 
       {/* About Section */}
-      <section className="py-16 bg-palette-dark">
+      <section className="py-16 bg-[#0A0A0A]">
         <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto space-y-8 text-palette-cream/80">
+          <div className="max-w-4xl mx-auto space-y-8 text-[#BBBBBB]">
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">{tAbout('whatIs.title')}</h2>
+              <h2 className="text-2xl font-bold text-white mb-4">{tAbout('whatIs.title')}</h2>
               <p className="mb-4">
                 {tAbout('whatIs.paragraph1')}
               </p>
@@ -79,57 +79,57 @@ export default async function EngagementCalculatorPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">{tAbout('howToCalculate.title')}</h2>
+              <h2 className="text-2xl font-bold text-white mb-4">{tAbout('howToCalculate.title')}</h2>
               <p className="mb-4">
                 {tAbout('howToCalculate.intro')}
               </p>
               <ul className="list-disc list-inside space-y-2 ml-4">
                 <li>
-                  <strong className="text-palette-cream">{tAbout('howToCalculate.byFollowers.formula')}</strong>
+                  <strong className="text-white">{tAbout('howToCalculate.byFollowers.formula')}</strong>
                   <br />
-                  <span className="text-sm text-palette-cream/60">{tAbout('howToCalculate.byFollowers.bestFor')}</span>
+                  <span className="text-sm text-[#555555]">{tAbout('howToCalculate.byFollowers.bestFor')}</span>
                 </li>
                 <li>
-                  <strong className="text-palette-cream">{tAbout('howToCalculate.byReach.formula')}</strong>
+                  <strong className="text-white">{tAbout('howToCalculate.byReach.formula')}</strong>
                   <br />
-                  <span className="text-sm text-palette-cream/60">{tAbout('howToCalculate.byReach.bestFor')}</span>
+                  <span className="text-sm text-[#555555]">{tAbout('howToCalculate.byReach.bestFor')}</span>
                 </li>
                 <li>
-                  <strong className="text-palette-cream">{tAbout('howToCalculate.byImpressions.formula')}</strong>
+                  <strong className="text-white">{tAbout('howToCalculate.byImpressions.formula')}</strong>
                   <br />
-                  <span className="text-sm text-palette-cream/60">{tAbout('howToCalculate.byImpressions.bestFor')}</span>
+                  <span className="text-sm text-[#555555]">{tAbout('howToCalculate.byImpressions.bestFor')}</span>
                 </li>
               </ul>
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">{tAbout('benchmarks.title')}</h2>
+              <h2 className="text-2xl font-bold text-white mb-4">{tAbout('benchmarks.title')}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('benchmarks.instagram.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('benchmarks.instagram.title')}</h3>
                   <p className="text-sm">{tAbout('benchmarks.instagram.average')}</p>
-                  <p className="text-sm text-palette-cream/60">{tAbout('benchmarks.instagram.good')}</p>
+                  <p className="text-sm text-[#555555]">{tAbout('benchmarks.instagram.good')}</p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('benchmarks.tiktok.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('benchmarks.tiktok.title')}</h3>
                   <p className="text-sm">{tAbout('benchmarks.tiktok.average')}</p>
-                  <p className="text-sm text-palette-cream/60">{tAbout('benchmarks.tiktok.good')}</p>
+                  <p className="text-sm text-[#555555]">{tAbout('benchmarks.tiktok.good')}</p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('benchmarks.linkedin.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('benchmarks.linkedin.title')}</h3>
                   <p className="text-sm">{tAbout('benchmarks.linkedin.average')}</p>
-                  <p className="text-sm text-palette-cream/60">{tAbout('benchmarks.linkedin.good')}</p>
+                  <p className="text-sm text-[#555555]">{tAbout('benchmarks.linkedin.good')}</p>
                 </div>
-                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('benchmarks.twitter.title')}</h3>
+                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                  <h3 className="font-bold text-white mb-2">{tAbout('benchmarks.twitter.title')}</h3>
                   <p className="text-sm">{tAbout('benchmarks.twitter.average')}</p>
-                  <p className="text-sm text-palette-cream/60">{tAbout('benchmarks.twitter.good')}</p>
+                  <p className="text-sm text-[#555555]">{tAbout('benchmarks.twitter.good')}</p>
                 </div>
               </div>
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-palette-cream mb-4">{tAbout('tips.title')}</h2>
+              <h2 className="text-2xl font-bold text-white mb-4">{tAbout('tips.title')}</h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
                 {(tAbout.raw('tips.items') as string[]).map((item, idx) => (
                   <li key={idx}>{item}</li>

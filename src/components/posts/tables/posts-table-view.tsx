@@ -5,8 +5,6 @@ import Image from 'next/image'
 import { 
   FileText,
   Clock,
-  CheckCircle2,
-  AlertCircle,
   Trash2,
   Eye,
   CheckCircle,
@@ -33,7 +31,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ScheduledPost, SocialAccount, PlatformError } from '@/types/database'
 import {
   PostPlatformRow,
@@ -91,30 +88,14 @@ const getStatusDisplay = (
   // Pass platformAccounts to getPostOverallStatus so it checks ALL target accounts
   const status = getPostOverallStatus(post, undefined, platformAccounts)
 
-  const statusConfig: Record<string, { icon: React.ReactNode; iconClass: string; labelKey: string }> = {
-    success: {
-      icon: <CheckCircle2 className="h-3.5 w-3.5" />,
-      iconClass: 'text-green-600 dark:text-green-500',
-      labelKey: 'published'
-    },
-    draft: {
-      icon: <FileText className="h-3.5 w-3.5" />,
-      iconClass: 'text-gray-500 dark:text-palette-cream/70',
-      labelKey: 'draft'
-    },
-    scheduled: {
-      icon: <Clock className="h-3.5 w-3.5" />,
-      iconClass: 'text-blue-600 dark:text-blue-500',
-      labelKey: 'scheduled'
-    },
-    failed: {
-      icon: <AlertCircle className="h-3.5 w-3.5" />,
-      iconClass: 'text-red-600 dark:text-red-500',
-      labelKey: 'failed'
-    }
+  const chipStyles: Record<string, { bg: string; text: string; labelKey: string }> = {
+    success: { bg: 'bg-green-100 dark:bg-[#22C55E20]', text: 'text-green-700 dark:text-[#22C55E]', labelKey: 'published' },
+    draft: { bg: 'bg-gray-100 dark:bg-[#33333340]', text: 'text-gray-600 dark:text-[#777777]', labelKey: 'draft' },
+    scheduled: { bg: 'bg-blue-100 dark:bg-[#3B82F620]', text: 'text-blue-700 dark:text-[#3B82F6]', labelKey: 'scheduled' },
+    failed: { bg: 'bg-red-100 dark:bg-[#EF444420]', text: 'text-red-700 dark:text-[#EF4444]', labelKey: 'failed' },
   }
 
-  const config = statusConfig[status] || statusConfig.draft
+  const chip = chipStyles[status] || chipStyles.draft
 
   // For failed status, add tooltip with error details
   if (status === 'failed') {
@@ -123,57 +104,31 @@ const getStatusDisplay = (
     if (post.platformStatus) {
       Object.entries(post.platformStatus).forEach(([platform, platformStatus]) => {
         if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'failed') {
-          failedPlatforms.push({
-            platform,
-            error: platformStatus as PlatformError
-          })
+          failedPlatforms.push({ platform, error: platformStatus as PlatformError })
         } else if (platformStatus === 'failed') {
-          failedPlatforms.push({
-            platform,
-            error: {
-              status: 'failed',
-              errorMessage: 'Failed to publish',
-              actionableAdvice: ''
-            }
-          })
+          failedPlatforms.push({ platform, error: { status: 'failed', errorMessage: 'Failed to publish', actionableAdvice: '' } })
         }
       })
     }
 
-    let tooltipContent = ''
-    if (failedPlatforms.length > 0) {
-      const errorMessages = failedPlatforms.map(({ platform, error }) => {
-        const platformName = getPlatformDisplayName(platform)
-        const errorMsg = error.errorMessage || 'Failed to publish'
-        const advice = error.actionableAdvice || ''
-
-        if (advice) {
-          return `${platformName}:\n${errorMsg}\n${advice}`
-        }
-        return `${platformName}: ${errorMsg}`
-      })
-
-      tooltipContent = errorMessages.join('\n\n')
-    } else {
-      tooltipContent = 'Failed to publish'
-    }
+    const tooltipContent = failedPlatforms.length > 0
+      ? failedPlatforms.map(({ platform, error }) => {
+          const name = getPlatformDisplayName(platform)
+          const msg = error.errorMessage || 'Failed to publish'
+          return error.actionableAdvice ? `${name}:\n${msg}\n${error.actionableAdvice}` : `${name}: ${msg}`
+        }).join('\n\n')
+      : 'Failed to publish'
 
     return (
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium cursor-help">
-              <span className={config.iconClass}>{config.icon}</span>
-              <span className="text-palette-dark dark:text-palette-cream">{tStatus(config.labelKey)}</span>
-            </div>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded font-jetbrains text-[10px] font-semibold cursor-help ${chip.bg} ${chip.text}`}>
+              {tStatus(chip.labelKey)}
+            </span>
           </TooltipTrigger>
-          <TooltipContent
-            side="right"
-            className="max-w-xs bg-white dark:bg-palette-dark text-palette-dark dark:text-palette-cream border-gray-200 dark:border-palette-cream/10"
-          >
-            <div className="whitespace-pre-line text-xs">
-              {tooltipContent}
-            </div>
+          <TooltipContent side="right" className="max-w-xs bg-white dark:bg-[#141414] text-gray-900 dark:text-white border-gray-200 dark:border-[#222222]">
+            <div className="whitespace-pre-line text-xs">{tooltipContent}</div>
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
@@ -181,16 +136,15 @@ const getStatusDisplay = (
   }
 
   return (
-    <div className="inline-flex items-center gap-1.5 text-xs font-medium">
-      <span className={config.iconClass}>{config.icon}</span>
-      <span className="text-palette-dark dark:text-palette-cream">{tStatus(config.labelKey)}</span>
-    </div>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded font-jetbrains text-[10px] font-semibold ${chip.bg} ${chip.text}`}>
+      {tStatus(chip.labelKey)}
+    </span>
   )
 }
 
 const getSortIcon = (column: 'date' | 'status' | 'platform' | 'created', sortBy: 'date' | 'status' | 'platform' | 'created', sortOrder: 'asc' | 'desc') => {
   if (sortBy !== column) {
-    return <ArrowUpDown className="h-4 w-4 text-palette-dark/50 dark:text-palette-cream/50" />
+    return <ArrowUpDown className="h-4 w-4 text-gray-500 dark:text-[#555555]" />
   }
   return sortOrder === 'asc' 
     ? <ArrowUp className="h-4 w-4 text-palette-orange dark:text-palette-orange" />
@@ -348,55 +302,31 @@ export function PostsTableView({
     <Table>
           <TableHeader>
             {/* Status Tabs Row */}
-            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:bg-white dark:hover:bg-palette-dark-lighter">
+            <TableRow className="border-b border-gray-200 dark:border-[#1a1a1a] bg-transparent hover:bg-transparent">
               <TableHead colSpan={8} className="px-5 py-3">
                 <div className="flex items-center justify-between gap-4">
-                  <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'draft' | 'scheduled' | 'published' | 'failed' | 'all')}>
-                    <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
-                      <TabsTrigger 
-                        value="all" 
-                        className="data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 dark:data-[state=active]:bg-palette-dark-lighter dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
+                  <div className="flex items-center gap-1">
+                    {([
+                      { value: 'all', count: stats.drafts + stats.scheduled + stats.published + stats.failed, activeBg: 'bg-[#FF6D1F]/10', activeText: 'text-[#FF6D1F]' },
+                      { value: 'draft', count: stats.drafts, activeBg: 'bg-[#33333340]', activeText: 'text-[#777777]' },
+                      { value: 'scheduled', count: stats.scheduled, activeBg: 'bg-[#3B82F6]/10', activeText: 'text-[#3B82F6]' },
+                      { value: 'published', count: stats.published, activeBg: 'bg-[#22C55E]/10', activeText: 'text-[#22C55E]' },
+                      { value: 'failed', count: stats.failed, activeBg: 'bg-[#EF4444]/10', activeText: 'text-[#EF4444]' },
+                    ] as const).map(({ value, count, activeBg, activeText }) => (
+                      <button
+                        key={value}
+                        onClick={() => onStatusTabChange?.(value)}
+                        className={cn(
+                          "px-3 py-1 rounded-md text-xs font-medium transition-colors",
+                          statusTab === value
+                            ? `${activeBg} ${activeText} font-semibold`
+                            : "text-[#555555] hover:text-[#999999]"
+                        )}
                       >
-                        {tStatus('all')} ({stats.drafts + stats.scheduled + stats.published + stats.failed})
-                      </TabsTrigger>
-                      <TabsTrigger 
-                        value="draft" 
-                        className="data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 dark:data-[state=active]:bg-palette-dark-lighter dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
-                      >
-                        <div className="flex items-center gap-2">
-                          <FileText className="h-4 w-4 text-palette-dark/70 dark:text-palette-cream/70" />
-                          <span>{tStatus('draft')} ({stats.drafts})</span>
-                        </div>
-                      </TabsTrigger>
-                      <TabsTrigger 
-                        value="scheduled" 
-                        className="data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 dark:data-[state=active]:bg-palette-dark-lighter dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Clock className="h-4 w-4 text-blue-600 dark:text-blue-500" />
-                          <span>{tStatus('scheduled')} ({stats.scheduled})</span>
-                        </div>
-                      </TabsTrigger>
-                      <TabsTrigger 
-                        value="published"
-                        className="data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 dark:data-[state=active]:bg-palette-dark-lighter dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
-                      >
-                        <div className="flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4 text-green-500 dark:text-green-500" />
-                          <span>{tStatus('published')} ({stats.published})</span>
-                        </div>
-                      </TabsTrigger>
-                      <TabsTrigger 
-                        value="failed" 
-                        className="data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 dark:data-[state=active]:bg-palette-dark-lighter dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
-                      >
-                        <div className="flex items-center gap-2">
-                          <AlertCircle className="h-4 w-4 text-red-500 dark:text-red-500" />
-                          <span>{tStatus('failed')} ({stats.failed})</span>
-                        </div>
-                      </TabsTrigger>
-                    </TabsList>
-                  </Tabs>
+                        {tStatus(value)} ({count})
+                      </button>
+                    ))}
+                  </div>
                   <div className="flex items-center gap-2">
                     {onRefresh && (
                       <TooltipProvider>
@@ -407,7 +337,7 @@ export function PostsTableView({
                               size="sm"
                               onClick={onRefresh}
                               disabled={isRefreshing}
-                              className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream"
+                              className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-[#141414]/50 text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white"
                             >
                               <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
                             </Button>
@@ -425,12 +355,12 @@ export function PostsTableView({
             </TableRow>
 
             {/* Column Headers Row */}
-            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark hover:bg-white dark:hover:bg-palette-dark-lighter">
+            <TableRow className="border-b border-gray-200 dark:border-[#1a1a1a] bg-transparent hover:bg-transparent">
               <TableHead
-                className="w-[90px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+                className="w-[90px] px-3 py-3 font-jetbrains font-semibold text-gray-500 dark:text-[#555555] text-[10px] uppercase tracking-[1px]"
               >
                 <div
-                  className="flex items-center gap-1.5 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none px-1.5 py-1 rounded -mx-1.5 -my-1"
+                  className="flex items-center gap-1.5 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#141414]/50 transition-all duration-200 select-none px-1.5 py-1 rounded -mx-1.5 -my-1"
                   onClick={() => handleHeaderClick('status')}
                 >
                   <span>{t('status')}</span>
@@ -438,10 +368,10 @@ export function PostsTableView({
                 </div>
               </TableHead>
               <TableHead
-                className="w-[120px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+                className="w-[120px] px-3 py-3 font-jetbrains font-semibold text-gray-500 dark:text-[#555555] text-[10px] uppercase tracking-[1px]"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleHeaderClick('platform')}>
+                  <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#141414]/50 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleHeaderClick('platform')}>
                     <span>{t('platforms')}</span>
                     {getSortIcon('platform', sortBy, sortOrder)}
                   </div>
@@ -451,16 +381,16 @@ export function PostsTableView({
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
+                          className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-[#141414]/50"
                         >
-                          <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", platformFilter.length > 0 && "text-palette-orange")} />
+                          <Filter className={cn("h-3.5 w-3.5 text-gray-600 dark:text-[#777777]", platformFilter.length > 0 && "text-palette-orange")} />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent 
                         align="end" 
                         className={cn(
-                          "bg-white dark:bg-palette-dark border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
-                          "shadow-lg shadow-palette-navy/5"
+                          "bg-white dark:bg-[#0A0A0A] border-gray-200 dark:border-[#222222] min-w-[200px]",
+                          "shadow-lg shadow-black/20"
                         )}
                       >
                         <DropdownMenuItem
@@ -470,7 +400,7 @@ export function PostsTableView({
                           }}
                           className={cn(
                             "cursor-pointer flex items-center justify-between px-3 py-2",
-                            "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                            "hover:bg-gray-100 dark:hover:bg-[#141414]/50 transition-colors text-gray-900 dark:text-white",
                             platformFilter.length === 0 && "bg-palette-orange/10"
                           )}
                         >
@@ -504,7 +434,7 @@ export function PostsTableView({
                               }}
                               className={cn(
                                 "cursor-pointer flex items-center justify-between px-3 py-2",
-                                "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                                "hover:bg-gray-100 dark:hover:bg-[#141414]/50 transition-colors text-gray-900 dark:text-white",
                                 isSelected && "bg-palette-orange/10"
                               )}
                             >
@@ -516,7 +446,7 @@ export function PostsTableView({
                                       alt={platform.label}
                                       width={16}
                                       height={16}
-                                      className="object-contain w-full h-full"
+                                      className={`object-contain w-full h-full ${platform.value === 'x' || platform.value === 'tiktok' || platform.value === 'threads' ? 'dark:invert' : ''}`}
                                     />
                                   </div>
                                 )}
@@ -534,10 +464,10 @@ export function PostsTableView({
                 </div>
               </TableHead>
               <TableHead
-                className="w-[140px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+                className="w-[140px] px-3 py-3 font-jetbrains font-semibold text-gray-500 dark:text-[#555555] text-[10px] uppercase tracking-[1px]"
               >
                 <div
-                  className="flex items-center gap-1.5 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none px-1.5 py-1 rounded -mx-1.5 -my-1"
+                  className="flex items-center gap-1.5 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#141414]/50 transition-all duration-200 select-none px-1.5 py-1 rounded -mx-1.5 -my-1"
                   onClick={() => handleHeaderClick('created')}
                 >
                   <span>{t('created')}</span>
@@ -545,21 +475,21 @@ export function PostsTableView({
                 </div>
               </TableHead>
               <TableHead
-                className="w-[140px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+                className="w-[140px] px-3 py-3 font-jetbrains font-semibold text-gray-500 dark:text-[#555555] text-[10px] uppercase tracking-[1px]"
               >
                 <div
-                  className="flex items-center gap-1.5 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none px-1.5 py-1 rounded -mx-1.5 -my-1"
+                  className="flex items-center gap-1.5 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#141414]/50 transition-all duration-200 select-none px-1.5 py-1 rounded -mx-1.5 -my-1"
                   onClick={() => handleHeaderClick('date')}
                 >
                   <span>{t('publishDate')}</span>
                   {getSortIcon('date', sortBy, sortOrder)}
                 </div>
               </TableHead>
-              <TableHead className="px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">{t('content')}</TableHead>
-              <TableHead className="w-[80px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">{t('media')}</TableHead>
-              <TableHead className="w-[180px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">{t('engagement')}</TableHead>
+              <TableHead className="px-3 py-3 font-jetbrains font-semibold text-gray-500 dark:text-[#555555] text-[10px] uppercase tracking-[1px]">{t('content')}</TableHead>
+              <TableHead className="w-[80px] px-3 py-3 font-jetbrains font-semibold text-gray-500 dark:text-[#555555] text-[10px] uppercase tracking-[1px]">{t('media')}</TableHead>
+              <TableHead className="w-[180px] px-3 py-3 font-jetbrains font-semibold text-gray-500 dark:text-[#555555] text-[10px] uppercase tracking-[1px]">{t('engagement')}</TableHead>
               {!hideActions && (
-                <TableHead className="w-[180px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider text-right">{t('actions')}</TableHead>
+                <TableHead className="w-[180px] px-3 py-3 font-jetbrains font-semibold text-gray-500 dark:text-[#555555] text-[10px] uppercase tracking-[1px] text-right">{t('actions')}</TableHead>
               )}
             </TableRow>
           </TableHeader>
@@ -567,7 +497,7 @@ export function PostsTableView({
             {loading ? (
               // Skeleton loading rows
               Array.from({ length: 5 }).map((_, idx) => (
-                <TableRow key={`skeleton-${idx}`} className="border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-100/50 dark:hover:bg-white/[0.03]">
+                <TableRow key={`skeleton-${idx}`} className="border-b border-gray-200 dark:border-[#222222] hover:bg-gray-100/50 dark:hover:bg-white/[0.03]">
                   <TableCell className="pl-2 pr-2 py-2.5">
                     <div className="flex items-center justify-center">
                       <Skeleton className="h-8 w-8 rounded-full" />
@@ -613,9 +543,9 @@ export function PostsTableView({
               <TableRow>
                 <TableCell colSpan={hideActions ? 7 : 8} className="px-5 py-12 text-center">
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <FileText className="h-12 w-12 text-gray-300 dark:text-palette-cream/30" />
-                    <p className="text-sm font-medium text-palette-dark dark:text-palette-cream">No posts match your filters</p>
-                    <p className="text-xs text-palette-dark/70 dark:text-palette-cream/70">Try adjusting your filters to find what you&apos;re looking for</p>
+                    <FileText className="h-12 w-12 text-gray-300 dark:text-white/30" />
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">No posts match your filters</p>
+                    <p className="text-xs text-gray-600 dark:text-[#777777]">Try adjusting your filters to find what you&apos;re looking for</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -632,7 +562,7 @@ export function PostsTableView({
                   <TableRow 
                     key={post.id}
                     className={cn(
-                      "border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark transition-all duration-200 group",
+                      "border-b border-gray-200 dark:border-[#1a1a1a] hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-all duration-200 group",
                       onRowClick && "cursor-pointer"
                     )}
                     onClick={onRowClick ? () => onRowClick(post) : undefined}
@@ -663,16 +593,16 @@ export function PostsTableView({
                                             alt={displayName}
                                             width={18}
                                             height={18}
-                                            className="object-contain"
+                                            className={`object-contain ${pa.platform === 'x' || pa.platform === 'tiktok' || pa.platform === 'threads' ? 'dark:invert' : ''}`}
                                           />
                                           {/* Status indicator overlay - bottom right corner with spacing */}
                                           {platformStatus === 'success' && (
-                                            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-palette-dark rounded-full p-px shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                                            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-[#0A0A0A] rounded-full p-px shadow-sm border border-gray-200 dark:border-[#222222]">
                                               <CheckCircle className="h-2 w-2 text-green-500" fill="currentColor" />
                                             </div>
                                           )}
                                           {platformStatus === 'failed' && (
-                                            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-palette-dark rounded-full p-px shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                                            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-[#0A0A0A] rounded-full p-px shadow-sm border border-gray-200 dark:border-[#222222]">
                                               <XCircle className="h-2 w-2 text-red-500" fill="currentColor" />
                                             </div>
                                           )}
@@ -680,7 +610,7 @@ export function PostsTableView({
                                       )}
                                     </div>
                                   </TooltipTrigger>
-                                  <TooltipContent className="bg-white dark:bg-palette-dark text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
+                                  <TooltipContent className="bg-white dark:bg-[#0A0A0A] text-gray-900 dark:text-white text-xs border-gray-200 dark:border-[#222222]">
                                     <p className="font-medium">{account?.accountName || displayName}</p>
                                   </TooltipContent>
                                 </Tooltip>
@@ -688,24 +618,24 @@ export function PostsTableView({
                             )
                           })
                         ) : (
-                          <span className="text-xs text-palette-dark/50 dark:text-palette-cream/50 italic">No platforms</span>
+                          <span className="text-xs text-gray-500 dark:text-[#555555] italic">No platforms</span>
                         )}
                       </div>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
-                      <div className="text-xs text-palette-dark/70 dark:text-palette-cream/70">
+                      <div className="text-xs text-gray-600 dark:text-[#777777]">
                         {getCreatedDateDisplay(post)}
                       </div>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
-                      <div className="text-xs text-palette-dark dark:text-palette-cream font-medium">
+                      <div className="text-xs text-gray-900 dark:text-white font-medium">
                         {getDateDisplay(post)}
                       </div>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
-                      <div className="text-sm text-palette-dark dark:text-palette-cream font-medium line-clamp-3">
+                      <div className="text-sm text-gray-900 dark:text-white font-medium line-clamp-3">
                         {post.content.text || (
-                          <span className="text-palette-dark/50 dark:text-palette-cream/50 italic font-normal">No content</span>
+                          <span className="text-gray-500 dark:text-[#555555] italic font-normal">No content</span>
                         )}
                       </div>
                     </TableCell>
@@ -724,7 +654,7 @@ export function PostsTableView({
                                     e.stopPropagation()
                                     handleMediaClick(e, post.content.mediaUrls!, idx)
                                   }}
-                                  className="w-10 h-10 rounded border-2 border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark overflow-hidden relative group cursor-pointer hover:scale-105 transition-transform"
+                                  className="w-10 h-10 rounded border-2 border-gray-200 dark:border-[#222222] bg-white dark:bg-[#0A0A0A] overflow-hidden relative group cursor-pointer hover:scale-105 transition-transform"
                                 >
                                   {isVideo ? (
                                     <>
@@ -740,8 +670,8 @@ export function PostsTableView({
                                         }}
                                       />
                                       <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors pointer-events-none">
-                                        <div className="w-4 h-4 bg-white/90 dark:bg-palette-dark/90 rounded-full flex items-center justify-center">
-                                          <Play className="h-2.5 w-2.5 text-palette-dark ml-0.5 dark:text-palette-cream" fill="currentColor" />
+                                        <div className="w-4 h-4 bg-white/90 dark:bg-[#0A0A0A]/90 rounded-full flex items-center justify-center">
+                                          <Play className="h-2.5 w-2.5 text-gray-900 ml-0.5 dark:text-white" fill="currentColor" />
                                         </div>
                                       </div>
                                     </>
@@ -771,21 +701,21 @@ export function PostsTableView({
                                 e.stopPropagation()
                                 handleMediaClick(e, post.content.mediaUrls!, 3)
                               }}
-                              className="text-xs text-palette-dark/70 dark:text-palette-cream/70 font-medium hover:text-palette-dark dark:hover:text-palette-cream cursor-pointer"
+                              className="text-xs text-gray-600 dark:text-[#777777] font-medium hover:text-gray-900 dark:hover:text-white cursor-pointer"
                             >
                               +{post.content.mediaUrls.length - 3}
                             </button>
                           )}
                         </div>
                       ) : (
-                        <span className="text-sm text-palette-dark/50 dark:text-palette-cream/50">—</span>
+                        <span className="text-sm text-gray-500 dark:text-[#555555]">—</span>
                       )}
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
                       {(() => {
                         const aggregated = getAggregatedMetrics(post)
                         if (!aggregated) {
-                          return <span className="text-xs text-palette-dark/40 dark:text-palette-cream/40">—</span>
+                          return <span className="text-xs text-gray-900/40 dark:text-white/40">—</span>
                         }
                         return <MetricsDisplay metrics={aggregated} compact />
                       })()}
@@ -803,7 +733,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     setPostToSchedule(post)
@@ -826,7 +756,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
                                   onClick={(e) => {
                                     // Always pass all platform accounts so the preview dialog can handle
                                     // account switching, especially when there are multiple accounts from the same platform
@@ -857,7 +787,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
                                   onClick={(e) => handlePostNow(e, post)}
                                   disabled={isPostingNow === post.id}
                                   title={t('postNow')}
@@ -878,7 +808,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
                                   onClick={(e) => handleUnschedule(e, post)}
                                   disabled={isUnscheduling === post.id}
                                   title={t('moveToDraft')}
@@ -899,7 +829,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
                                   onClick={(e) => handleRetry(e, post)}
                                   title={t('retryEditPost')}
                                 >
@@ -919,7 +849,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     onReusePost(post)
@@ -942,7 +872,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     onDeletePost(post)
@@ -1001,7 +931,7 @@ export function PostsTableView({
 
   return (
     <>
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark shadow-sm overflow-hidden">
+      <Card className="border-0 bg-transparent shadow-none overflow-hidden">
         <CardContent className="p-0">
           {tableContent}
         </CardContent>

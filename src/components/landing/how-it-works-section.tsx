@@ -657,7 +657,7 @@ export default function HowItWorksSection() {
           className="mt-20 text-center"
         >
           <motion.button
-            onClick={() => router.push('/onboarding')}
+            onClick={() => router.push('/workspace/new')}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             className="inline-flex items-center gap-2 bg-palette-orange hover:bg-palette-orange/90 text-white font-bold px-8 py-4 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"

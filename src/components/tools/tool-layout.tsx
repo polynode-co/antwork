@@ -10,7 +10,7 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 
 export default function ToolLayout({ children }: ToolLayoutProps) {
   return (
-    <div className="min-h-screen bg-palette-dark-lighter">
+    <div className="min-h-screen bg-[#0A0A0A]">
       {children}
     </div>
   );

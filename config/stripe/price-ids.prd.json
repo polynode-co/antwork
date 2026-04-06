@@ -1,1 +1,17 @@
-{"aiCredits":{"meterEventName":"ai_credits_used","metered":"price_1TDMhpBJ4pgFgkWYoBhEvZJ4","productId":"prod_TcVQmhIHkJcP1f"},"business":{"monthly":"price_1TDMhqBJ4pgFgkWY6mhdBVp9","productId":"prod_TZdLgKDitDBMqB","yearly":"price_1TDMhqBJ4pgFgkWYW50ngaRN"},"pro":{"monthly":"price_1TDMhpBJ4pgFgkWYzQjbZwm9","productId":"prod_UBkCa5LBUWSDkI","yearly":"price_1TDMhpBJ4pgFgkWYt8WjsZRQ"},"starter":{"monthly":"price_1TDMhqBJ4pgFgkWYXvkVfSO0","productId":"prod_TZdLPkhy3TZsAD","yearly":"price_1TDMhqBJ4pgFgkWY5lc51cUd"}}
+{
+  "scale": {
+    "monthly": "price_1TDMhqBJ4pgFgkWY6mhdBVp9",
+    "productId": "prod_TZdLgKDitDBMqB",
+    "yearly": "price_1TDMhqBJ4pgFgkWYW50ngaRN"
+  },
+  "grow": {
+    "monthly": "price_1TDMhpBJ4pgFgkWYzQjbZwm9",
+    "productId": "prod_UBkCa5LBUWSDkI",
+    "yearly": "price_1TDMhpBJ4pgFgkWYt8WjsZRQ"
+  },
+  "solo": {
+    "monthly": "price_1TDMhqBJ4pgFgkWYXvkVfSO0",
+    "productId": "prod_TZdLPkhy3TZsAD",
+    "yearly": "price_1TDMhqBJ4pgFgkWY5lc51cUd"
+  }
+}

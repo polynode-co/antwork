@@ -71,9 +71,9 @@ export async function GET(request: NextRequest) {
       
       // Redirect with a more specific error that suggests the workaround
       const redirectUrl = isOnboarding
-        ? `${process.env.APP_URL}/onboarding?error=facebook_invalid_scope`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=facebook_invalid_scope`
         : workspaceId 
-          ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=facebook_invalid_scope`
+          ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=facebook_invalid_scope`
           : `${process.env.APP_URL}/home?error=facebook_invalid_scope`;
       
       return NextResponse.redirect(redirectUrl);
@@ -111,9 +111,9 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/onboarding?error=${redirectErrorCode}`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${redirectErrorCode}`
       : workspaceId 
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${redirectErrorCode}`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${redirectErrorCode}`
         : `${process.env.APP_URL}/home?error=${redirectErrorCode}`;
     
     return NextResponse.redirect(redirectUrl);
@@ -241,8 +241,8 @@ export async function GET(request: NextRequest) {
     // If no pages were returned, redirect with error
     if (pages.length === 0) {
       const redirectUrl = isOnboarding
-        ? `${process.env.APP_URL}/onboarding?error=no_facebook_pages`
-        : `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=no_facebook_pages`;
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=no_facebook_pages`
+        : `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=no_facebook_pages`;
       return NextResponse.redirect(redirectUrl);
     }
 
@@ -270,7 +270,7 @@ export async function GET(request: NextRequest) {
       // Get user's plan and subscription status to determine limit
       const userDoc = await adminDb.collection('users').doc(userId).get();
       const userData = userDoc.data();
-      const userPlan = (userData?.plan as PlanType) || 'starter';
+      const userPlan = (userData?.plan as PlanType) || 'solo';
       // Check subscription status (single source of truth for onboarding completion)
       const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
       const hasSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
@@ -281,8 +281,8 @@ export async function GET(request: NextRequest) {
       
       if (currentCount + newPagesCount > limit) {
         const redirectUrl = isOnboarding
-          ? `${process.env.APP_URL}/onboarding?error=account_limit_reached`
-          : `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=account_limit_reached`;
+          ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=account_limit_reached`
+          : `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=account_limit_reached`;
         return NextResponse.redirect(redirectUrl);
       }
     }
@@ -376,8 +376,8 @@ export async function GET(request: NextRequest) {
 
     // Redirect directly to success page (no selection page needed)
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/onboarding?success=facebook_connected`
-      : `${process.env.APP_URL}/workspace/${workspaceId}/socials?success=facebook_connected`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=facebook_connected`
+      : `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=facebook_connected`;
     return NextResponse.redirect(redirectUrl);
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
@@ -403,9 +403,9 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/onboarding?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=connection_failed`
       : workspaceId 
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=connection_failed`
         : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }

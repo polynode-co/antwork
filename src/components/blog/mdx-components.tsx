@@ -9,34 +9,34 @@ export const mdxComponents = {
   // Headings with your color scheme
   h1: (props: ComponentProps) => (
     <h1
-      className="text-4xl font-black text-palette-cream mb-6 mt-8"
+      className="text-4xl font-black text-white mb-6 mt-8"
       {...props}
     />
   ),
   h2: (props: ComponentProps) => (
     <h2
-      className="text-3xl font-bold text-palette-cream mb-4 mt-8"
+      className="text-3xl font-bold text-white mb-4 mt-8"
       {...props}
     />
   ),
   h3: (props: ComponentProps) => (
     <h3
-      className="text-2xl font-semibold text-palette-cream mb-3 mt-6"
+      className="text-2xl font-semibold text-white mb-3 mt-6"
       {...props}
     />
   ),
   
   // Paragraphs
   p: (props: ComponentProps) => (
-    <p className="text-lg text-palette-cream/80 leading-relaxed mb-4" {...props} />
+    <p className="text-lg text-[#999999] leading-relaxed mb-4" {...props} />
   ),
   
   // Lists
   ul: (props: ComponentProps) => (
-    <ul className="list-disc list-inside mb-4 space-y-2 text-palette-cream/80" {...props} />
+    <ul className="list-disc list-inside mb-4 space-y-2 text-[#999999]" {...props} />
   ),
   ol: (props: ComponentProps) => (
-    <ol className="list-decimal list-inside mb-4 space-y-2 text-palette-cream/80" {...props} />
+    <ol className="list-decimal list-inside mb-4 space-y-2 text-[#999999]" {...props} />
   ),
   
   // Links — external links get native <a> with auto-nofollow on competitor domains
@@ -83,7 +83,7 @@ export const mdxComponents = {
     
     if (isInline) {
       return (
-        <code className="bg-palette-cream/10 text-palette-orange px-1.5 py-0.5 rounded text-sm font-mono">
+        <code className="bg-[#222222] text-palette-orange px-1.5 py-0.5 rounded text-sm font-mono">
           {children}
         </code>
       );
@@ -94,12 +94,12 @@ export const mdxComponents = {
   
   // Pre blocks (code blocks)
   pre: (props: ComponentProps) => (
-    <pre className="bg-[#1a1a1a] text-palette-cream p-4 rounded-lg overflow-x-auto mb-6 border border-palette-cream/10" {...props} />
+    <pre className="bg-[#1a1a1a] text-white p-4 rounded-lg overflow-x-auto mb-6 border border-[#222222]" {...props} />
   ),
   
   // Blockquotes
   blockquote: (props: ComponentProps) => (
-    <blockquote className="border-l-4 border-palette-orange pl-4 italic text-palette-cream/70 my-6" {...props} />
+    <blockquote className="border-l-4 border-palette-orange pl-4 italic text-[#999999] my-6" {...props} />
   ),
   
   // Images
@@ -118,20 +118,20 @@ export const mdxComponents = {
   
   // Horizontal rule
   hr: () => (
-    <hr className="my-8 border-palette-cream/20" />
+    <hr className="my-8 border-[#222222]" />
   ),
   
   // Tables
   table: (props: React.TableHTMLAttributes<HTMLTableElement>) => (
     <div className="overflow-x-auto my-6">
-      <table className="min-w-full divide-y divide-palette-cream/20" {...props} />
+      <table className="min-w-full divide-y divide-[#222222]" {...props} />
     </div>
   ),
   th: (props: React.ThHTMLAttributes<HTMLTableCellElement>) => (
-    <th className="px-4 py-2 bg-palette-cream/10 text-palette-cream font-semibold text-left" {...props} />
+    <th className="px-4 py-2 bg-[#222222] text-white font-semibold text-left" {...props} />
   ),
   td: (props: React.TdHTMLAttributes<HTMLTableCellElement>) => (
-    <td className="px-4 py-2 border-t border-palette-cream/10 text-palette-cream/80" {...props} />
+    <td className="px-4 py-2 border-t border-[#222222] text-[#999999]" {...props} />
   ),
   
   // Custom callout component

@@ -201,6 +201,7 @@ def create_draft_post(
     post_focus: str | None = None,
     topic_title: str | None = None,
     scheduled_for: datetime | None = None,
+    media_urls: list[str] | None = None,
 ) -> str:
     """Create a draft post in Firestore. Returns the new document ID."""
     db = get_db()
@@ -212,6 +213,7 @@ def create_draft_post(
         "content": {
             "text": text,
             "hashtags": hashtags or [],
+            "mediaUrls": media_urls or [],
         },
         "platforms": platforms or [],
         "status": "draft",
@@ -270,3 +272,42 @@ def update_post(
 def delete_post(post_id: str) -> None:
     """Delete a post by ID."""
     get_db().collection("posts").document(post_id).delete()
+
+
+def get_workspace_media(
+    workspace_id: str,
+    *,
+    media_type: str | None = None,
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    """Retrieve media from the workspace media library."""
+    db = get_db()
+    query = db.collection("media").where(filter=FieldFilter("workspaceId", "==", workspace_id))
+
+    if media_type:
+        query = query.where(filter=FieldFilter("type", "==", media_type))
+
+    query = query.order_by("uploadedAt", direction="DESCENDING").limit(limit)
+    docs = query.stream()
+
+    items = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        items.append({
+            "id": doc.id,
+            "url": data.get("url", ""),
+            "name": data.get("name", ""),
+            "type": data.get("type", ""),
+            "size": data.get("size", 0),
+            "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
+        })
+    return items
+
+
+def attach_media_to_post(post_id: str, media_urls: list[str], updated_by: str) -> None:
+    """Set or replace media URLs on a post."""
+    get_db().collection("posts").document(post_id).update({
+        "content.mediaUrls": media_urls,
+        "updatedAt": SERVER_TIMESTAMP,
+        "updatedBy": updated_by,
+    })

@@ -193,7 +193,7 @@ export default function BrandSetupPage() {
           if (hasMainGoals) {
             console.log('[Brand Setup] Brand data already has content guidelines from onboarding, redirecting to dashboard');
             hasCompletedOnboardingRef.current = true;
-            router.replace(`/workspace/${workspaceId}/chat`);
+            router.replace(`/workspace/${workspaceId}/compose`);
             return;
           }
         }
@@ -273,7 +273,7 @@ export default function BrandSetupPage() {
         // Validate website exists
         if (!websiteFromDb) {
           toast.error(tToasts('noWebsiteConfigured'));
-          router.push(`/workspace/${workspaceId}/chat`);
+          router.push(`/workspace/${workspaceId}/compose`);
           return;
         }
 
@@ -807,11 +807,11 @@ export default function BrandSetupPage() {
       console.log('[Brand Setup] Workspace data refreshed, redirecting to dashboard...');
 
       // Use router.replace to avoid back button issues and prevent redirect loops
-      router.replace(`/workspace/${workspaceId}/chat`);
+      router.replace(`/workspace/${workspaceId}/compose`);
     } catch (error) {
       console.error('[Brand Setup] Error during completion:', error);
       // Still redirect even if refresh fails
-      router.replace(`/workspace/${workspaceId}/chat`);
+      router.replace(`/workspace/${workspaceId}/compose`);
     }
   };
 

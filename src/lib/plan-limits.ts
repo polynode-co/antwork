@@ -1,33 +1,38 @@
 /**
  * Plan Limits Configuration
- * 
+ *
  * This file contains the configuration for all plan limits across the application.
  * These limits are used for quota enforcement and usage tracking.
  */
 
-export type PlanType = 'starter' | 'pro' | 'business';
+export type PlanType = 'free' | 'solo' | 'grow' | 'scale';
 
 export interface PlanLimits {
   socialAccounts: number;
   scheduledPosts: number | null; // null means unlimited
-  aiCredits: number;
+  imageGenerations: number | null; // null means unlimited
 }
 
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
-  starter: {
+  free: {
+    socialAccounts: 2,
+    scheduledPosts: 20,
+    imageGenerations: 5,
+  },
+  solo: {
     socialAccounts: 5,
     scheduledPosts: 100,
-    aiCredits: 200, // ~200 AI-generated posts per month
+    imageGenerations: 50,
   },
-  pro: {
-    socialAccounts: 20,
+  grow: {
+    socialAccounts: 15,
     scheduledPosts: null, // unlimited
-    aiCredits: 800, // ~800 AI-generated posts per month
+    imageGenerations: 200,
   },
-  business: {
-    socialAccounts: 75,
+  scale: {
+    socialAccounts: 50,
     scheduledPosts: null, // unlimited
-    aiCredits: 3000, // ~3,000 AI-generated posts per month
+    imageGenerations: 500,
   },
 };
 
@@ -35,6 +40,5 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
  * Get plan limits for a specific plan
  */
 export function getPlanLimits(plan: PlanType): PlanLimits {
-  return PLAN_LIMITS[plan] || PLAN_LIMITS.starter;
+  return PLAN_LIMITS[plan] || PLAN_LIMITS.solo;
 }
-

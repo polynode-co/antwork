@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import {
   Search, HelpCircle, Bell, Plus, FileText, Mail, Building2, ArrowRight,
   ChevronDown, Settings, RotateCcw, BarChart3, Calendar, PenTool, Share2,
-  Image as ImageIcon, MessageSquare, LogOut, TrendingUp, CreditCard, Users,
+  Image as ImageIcon, LogOut, CreditCard, Users,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -39,10 +39,9 @@ import {
 } from '@/lib/brand-dna-completion'
 import { useTranslations } from 'next-intl'
 import { CommandPalette } from '@/components/workspace/command-palette'
-import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
 import { TeamModal } from '@/components/workspace/team-modal'
 import { SupportModal } from '@/components/workspace/support-modal'
-import { CreateWorkspaceDialog } from '@/components/forms/workspaces/create-workspace-form'
+import { Link } from '@/i18n/routing'
 import { RestoreWorkspaceDialog } from '@/components/workspaces/restore-workspace-dialog'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { getImageUrl } from '@/lib/image-utils'
@@ -51,7 +50,6 @@ import { Crown } from 'lucide-react'
 
 // Navigation items for the horizontal nav bar
 const NAV_ITEMS = [
-  { key: 'agent', path: 'chat', icon: MessageSquare, matchPath: '/chat', dataTour: 'nav-chat' },
   { key: 'compose', path: 'compose', icon: PenTool, matchPath: '/compose', dataTour: 'nav-compose' },
   { key: 'posts', path: 'posts', icon: FileText, matchPath: '/posts', dataTour: 'nav-posts' },
   { key: 'calendar', path: 'calendar', icon: Calendar, matchPath: '/calendar', dataTour: 'nav-calendar' },
@@ -130,9 +128,6 @@ export function WorkspaceHeader() {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [brandDnaCompletion, setBrandDnaCompletion] = useState({ brandIdentity: 0, contentGuidelines: 0 })
-  const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = useState(false)
-  const [selectedWorkspaceForSettings, setSelectedWorkspaceForSettings] = useState<typeof workspaces[0] | null>(null)
-  const [workspaceSettingsModalTab, setWorkspaceSettingsModalTab] = useState(1)
   const [teamModalOpen, setTeamModalOpen] = useState(false)
   const [supportModalOpen, setSupportModalOpen] = useState(false)
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
@@ -143,7 +138,7 @@ export function WorkspaceHeader() {
 
   const router = useRouter()
   const pathname = useSafePathname()
-  const { currentWorkspace, workspaces, setCurrentWorkspace, refreshData, loading } = useWorkspace()
+  const { currentWorkspace, workspaces, setCurrentWorkspace, loading } = useWorkspace()
   const { user, userProfile, logout } = useAuth()
 
   useEffect(() => { setMounted(true) }, [])
@@ -206,13 +201,9 @@ export function WorkspaceHeader() {
     if (workspaces.length > 0) loadWorkspaceLogos()
   }, [workspaces])
 
-  const handleWorkspaceCreated = async () => { await refreshData() }
-
   const handleWorkspaceSettingsClick = (workspace: typeof workspaces[0], e: React.MouseEvent) => {
     e.stopPropagation()
-    setSelectedWorkspaceForSettings(workspace)
-    setWorkspaceSettingsModalTab(3)
-    setWorkspaceSettingsModalOpen(true)
+    router.push(`/workspace/${workspace.id}/settings`)
   }
 
   const handleWorkspaceClick = async (workspace: typeof workspaces[0]) => {
@@ -383,15 +374,13 @@ export function WorkspaceHeader() {
                   )}
                 </div>
                 <div className="border-t border-gray-300 dark:border-gray-700 p-2 flex-shrink-0 space-y-1">
-                  <CreateWorkspaceDialog
-                    onSuccess={handleWorkspaceCreated}
-                    trigger={
-                      <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 rounded text-gray-700 dark:text-palette-cream/70">
-                        <Plus className="h-4 w-4" />
-                        <span className="text-sm font-medium">{tNav('createWorkspace')}</span>
-                      </button>
-                    }
-                  />
+                  <Link
+                    href="/workspace/new"
+                    className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 rounded text-gray-700 dark:text-palette-cream/70"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span className="text-sm font-medium">{tNav('createWorkspace')}</span>
+                  </Link>
                   {hasDeletedWorkspaces && (
                     <button
                       className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 rounded text-gray-700 dark:text-palette-cream/70"
@@ -525,9 +514,7 @@ export function WorkspaceHeader() {
                     className="h-8 w-8 text-gray-500 dark:text-palette-cream/50 hover:text-gray-900 dark:hover:text-palette-cream hover:bg-accent/10 dark:hover:bg-accent"
                     onClick={() => {
                       if (currentWorkspace) {
-                        setSelectedWorkspaceForSettings(currentWorkspace)
-                        setWorkspaceSettingsModalTab(3)
-                        setWorkspaceSettingsModalOpen(true)
+                        router.push(`/workspace/${currentWorkspace.id}/settings`)
                       }
                     }}
                   >
@@ -563,7 +550,7 @@ export function WorkspaceHeader() {
                   <div className="space-y-2 max-h-[400px] overflow-y-auto">
                     {pendingInvitations.length > 0 && (
                       <button
-                        onClick={() => { if (currentWorkspace) router.push(`/workspace/${currentWorkspace.id}/chat`); setNotificationsOpen(false) }}
+                        onClick={() => { if (currentWorkspace) router.push(`/workspace/${currentWorkspace.id}/compose`); setNotificationsOpen(false) }}
                         className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent/10 dark:hover:bg-accent text-left"
                       >
                         <Mail className="h-4 w-4 text-muted-foreground" />
@@ -582,10 +569,7 @@ export function WorkspaceHeader() {
                             key={section.nameKey}
                             onClick={() => {
                               if (currentWorkspace) {
-                                const tab = section.nameKey === 'brandIdentity' ? 1 : 2
-                                setSelectedWorkspaceForSettings(currentWorkspace)
-                                setWorkspaceSettingsModalTab(tab)
-                                setWorkspaceSettingsModalOpen(true)
+                                router.push(`/workspace/${currentWorkspace.id}/brand-setup`)
                               }
                               setNotificationsOpen(false)
                             }}
@@ -638,10 +622,6 @@ export function WorkspaceHeader() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={() => router.push(`/workspace/${currentWorkspace?.id}/usage`)} className="cursor-pointer">
-                    <TrendingUp className="w-4 h-4 mr-2" />
-                    {tNav('usage')}
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => router.push('/billing')} className="cursor-pointer">
                     <CreditCard className="w-4 h-4 mr-2" />
                     {tNav('billing')}
@@ -661,25 +641,6 @@ export function WorkspaceHeader() {
           </div>
         </div>
       </header>
-
-      {/* Workspace Settings Modal */}
-      {selectedWorkspaceForSettings && (
-        <WorkspaceSettingsModal
-          open={workspaceSettingsModalOpen}
-          onOpenChange={(open) => { setWorkspaceSettingsModalOpen(open); if (!open) setSelectedWorkspaceForSettings(null) }}
-          workspace={selectedWorkspaceForSettings}
-          initialTab={workspaceSettingsModalTab}
-        />
-      )}
-
-      {/* Fallback: Settings modal opened from notifications */}
-      {!selectedWorkspaceForSettings && currentWorkspace && (
-        <WorkspaceSettingsModal
-          open={workspaceSettingsModalOpen}
-          onOpenChange={setWorkspaceSettingsModalOpen}
-          initialTab={1}
-        />
-      )}
 
       {/* Team Modal */}
       <TeamModal

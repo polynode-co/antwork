@@ -8,6 +8,7 @@ import { Calendar, Clock, FileText } from 'lucide-react'
 import { getImageUrl } from '@/lib/image-utils'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
+import { platformLogoNeedsInvert } from '@/lib/platform-utils'
 
 interface PostHoverPreviewProps {
   post: ScheduledPost
@@ -213,7 +214,7 @@ export function PostHoverPreview({ post, className = '' }: PostHoverPreviewProps
                             alt={platform}
                             width={20}
                             height={20}
-                            className="object-contain w-full h-full"
+                            className={`object-contain w-full h-full ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`}
                           />
                         </div>
                       ) : (
@@ -469,7 +470,7 @@ export function PostHoverPreviewWrapper({
                             alt={platform}
                             width={20}
                             height={20}
-                            className="object-contain w-full h-full"
+                            className={`object-contain w-full h-full ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`}
                           />
                         </div>
                       ) : (

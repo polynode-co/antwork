@@ -3,244 +3,173 @@
 import React from 'react';
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
-import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface FooterProps {
   className?: string;
 }
 
-const Logo = ({ name, icon, className }: { name: string, icon: React.ReactNode, className?: string }) => (
-  <div className={`flex items-center space-x-3 ${className || ''}`}>
-    <div className="flex items-center justify-center h-10">
-      {icon}
-    </div>
-    <span className="font-bold text-xl leading-none flex items-start pt-1">{name}</span>
-  </div>
-);
+const footerSections = [
+  {
+    labelKey: 'sections.integrations' as const,
+    links: [
+      { href: '/docs/mcp/claude-code' as const, label: 'claude code' },
+      { href: '/docs/mcp/claude-desktop' as const, label: 'claude desktop' },
+      { href: '/docs/mcp/cursor' as const, label: 'cursor' },
+      { href: '/docs/mcp/windsurf' as const, label: 'windsurf' },
+      { href: '/docs/mcp/chatgpt' as const, label: 'chatgpt' },
+      { href: '/docs/mcp/vscode' as const, label: 'vs code' },
+      { href: '/docs/mcp/gemini-cli' as const, label: 'gemini cli' },
+      { href: '/docs/mcp/openclaw' as const, label: 'openclaw' },
+      { href: '/docs/mcp/jetbrains' as const, label: 'jetbrains' },
+    ],
+  },
+  {
+    labelKey: 'sections.platforms' as const,
+    links: [
+      { href: '/socials/linkedin' as const, label: 'linkedin' },
+      { href: '/socials/x' as const, label: 'x / twitter' },
+      { href: '/socials/instagram' as const, label: 'instagram' },
+      { href: '/socials/facebook' as const, label: 'facebook' },
+      { href: '/socials/youtube' as const, label: 'youtube' },
+      { href: '/socials/tiktok' as const, label: 'tiktok' },
+      { href: '/socials/threads' as const, label: 'threads' },
+      { href: '/socials/pinterest' as const, label: 'pinterest' },
+    ],
+  },
+  {
+    labelKey: 'sections.product' as const,
+    links: [
+      { href: '/features' as const, labelKey: 'links.features' as const },
+      { href: '/tools' as const, labelKey: 'links.freeTools' as const },
+      { href: '/pricing' as const, labelKey: 'links.pricing' as const },
+      { href: '/docs' as const, labelKey: 'links.docs' as const },
+      { href: '/blog' as const, labelKey: 'links.blog' as const },
+    ],
+  },
+  {
+    labelKey: 'sections.solutions' as const,
+    links: [
+      { href: '/solutions/agencies' as const, labelKey: 'links.forAgencies' as const },
+      { href: '/solutions/community-managers' as const, labelKey: 'links.forCommunityManagers' as const },
+      { href: '/solutions/content-creators' as const, labelKey: 'links.forContentCreators' as const },
+      { href: '/solutions/startups' as const, labelKey: 'links.forStartups' as const },
+      { href: '/solutions/businesses' as const, labelKey: 'links.forBusinesses' as const },
+    ],
+  },
+  {
+    labelKey: 'sections.company' as const,
+    links: [
+      { href: '/contact' as const, labelKey: 'links.contact' as const },
+      { href: '/login' as const, labelKey: 'links.signIn' as const },
+      { href: '/privacy' as const, labelKey: 'links.privacyPolicy' as const },
+      { href: '/terms' as const, labelKey: 'links.termsOfService' as const },
+    ],
+  },
+  {
+    labelKey: 'sections.compare' as const,
+    links: [
+      { href: '/compare/antwork-vs-hootsuite' as const, label: 'vs hootsuite' },
+      { href: '/compare/antwork-vs-buffer' as const, label: 'vs buffer' },
+      { href: '/compare/antwork-vs-sprout-social' as const, label: 'vs sprout social' },
+    ],
+  },
+];
 
 export function Footer({ className }: FooterProps) {
   const currentYear = new Date().getFullYear();
   const t = useTranslations('landing.footer');
 
   return (
-    <footer className={`bg-palette-navy border-t border-palette-gold/20 text-palette-cream ${className || ''}`}>
-      <div className="container mx-auto px-6">
+    <footer className={`bg-[#0A0A0A] border-t border-[#1a1a1a] ${className || ''}`}>
+      <div className="px-6 md:px-12 lg:px-[120px]">
         {/* Main Footer Content */}
-        <div className="py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 md:gap-8 lg:gap-8">
+        <div className="py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-8">
           {/* Brand Section */}
           <div className="space-y-4 col-span-2 md:col-span-1">
-            <Logo 
-              name={process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} 
-              className="text-palette-cream"
-              icon={
-                <Image 
-                  src="/logo.svg" 
-                  alt={`${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Logo`} 
-                  width={40} 
-                  height={40} 
-                  className="filter brightness-0 invert object-contain" 
-                />
-              }
-            />
-            <p className="text-palette-cream/70 text-sm leading-relaxed">
+            <div className="flex items-center gap-2">
+              <span className="font-jetbrains text-lg font-bold text-palette-orange">&gt;</span>
+              <span className="font-jetbrains text-base font-medium text-[#FAFAFA]">antwork</span>
+            </div>
+            <p className="font-ibm-plex text-xs text-[#4B5563] leading-relaxed lowercase">
               {t('description')}
             </p>
-            {/* Social Links */}
-            <div className="flex space-x-4 pt-2">
-<a 
-                href="mailto:hello@antwork.io" 
-                className="w-10 h-10 rounded-full bg-palette-cream/10 hover:bg-palette-gold/20 flex items-center justify-center transition-colors group"
-                aria-label="Email"
-              >
-                <Mail className="w-5 h-5 text-palette-cream/70 group-hover:text-palette-gold transition-colors" />
-              </a>
+            <a
+              href="mailto:iker.gonzalez@antwork.io"
+              className="inline-block font-jetbrains text-xs text-[#6B7280] hover:text-palette-orange transition-colors lowercase"
+            >
+              iker.gonzalez@antwork.io
+            </a>
+          </div>
+
+          {/* Link Sections */}
+          {footerSections.map((section) => (
+            <div key={section.labelKey}>
+              <h3 className="font-jetbrains text-[11px] text-palette-orange tracking-wider lowercase mb-4">
+                {'// '}{t(section.labelKey)}
+              </h3>
+              <ul className="space-y-2.5">
+                {section.links.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="font-ibm-plex text-[13px] text-[#6B7280] hover:text-[#FAFAFA] transition-colors lowercase"
+                    >
+                      {'labelKey' in link ? t(link.labelKey) : link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
-
-          {/* Product Links */}
-          <div>
-            <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
-              {t('sections.product')}
-            </h3>
-            <ul className="space-y-3">
-              <li>
-                <Link 
-                  href="/features"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.features')}
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  href="/tools"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.freeTools')}
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  href="/pricing"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.pricing')}
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  href="/blog"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.blog')}
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Compare Links */}
-          <div>
-            <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
-              {t('sections.compare')}
-            </h3>
-            <ul className="space-y-3">
-              <li>
-                <Link
-                  href="/compare/antwork-vs-hootsuite"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  Antwork vs Hootsuite
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/compare/antwork-vs-buffer"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  Antwork vs Buffer
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/compare/antwork-vs-sprout-social"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  Antwork vs Sprout Social
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Solutions Links */}
-          <div>
-            <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
-              {t('sections.solutions')}
-            </h3>
-            <ul className="space-y-3">
-              <li>
-                <Link
-                  href="/solutions/agencies"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.forAgencies')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/solutions/community-managers"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.forCommunityManagers')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/solutions/content-creators"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.forContentCreators')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/solutions/startups"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.forStartups')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/solutions/businesses"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.forBusinesses')}
-                </Link>
-              </li>
-            </ul>
-          </div>
-          
-          {/* Company Links */}
-          <div>
-            <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
-              {t('sections.company')}
-            </h3>
-            <ul className="space-y-3">
-              <li>
-                <Link
-                  href="/contact"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.contact')}
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  href="/login"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.signIn')}
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Legal Links */}
-          <div>
-            <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
-              {t('sections.legal')}
-            </h3>
-            <ul className="space-y-3">
-              <li>
-                <Link 
-                  href="/privacy"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.privacyPolicy')}
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  href="/terms"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.termsOfService')}
-                </Link>
-              </li>
-            </ul>
-          </div>
+          ))}
         </div>
 
         {/* Bottom Bar */}
-        <div className="py-6 border-t border-palette-cream/10">
-          <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-            <p className="text-palette-cream/60 text-sm">
-              © {currentYear} {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}. {t('bottom.allRightsReserved')}
-            </p>
-            <span className="text-palette-cream/60 text-sm">
-              {t('bottom.madeWithLove')} <span className="text-palette-gold">♥</span> {t('bottom.forCreators')}
+        <div className="py-6 border-t border-[#1a1a1a]">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            <span className="font-ibm-plex text-xs text-[#4B5563] lowercase">
+              &copy; {currentYear} antwork.io
             </span>
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2 font-jetbrains text-xs text-[#4B5563] lowercase">
+                <span>{t('builtBy')}</span>
+                <Image
+                  src="/profile-croped.jpg"
+                  alt="Iker"
+                  width={24}
+                  height={24}
+                  className="h-6 w-6 rounded-full border border-[#1a1a1a] object-cover"
+                />
+                <span className="text-[#6B7280]">iker</span>
+              </div>
+              <span className="hidden md:inline font-jetbrains text-xs text-[#4B5563] lowercase">
+                {t('findMeOn')}
+              </span>
+              <a
+                href="https://github.com/iker-gonzalez"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-jetbrains text-xs text-[#4B5563] hover:text-[#FAFAFA] transition-colors lowercase"
+              >
+                github
+              </a>
+              <a
+                href="https://x.com/ikerbuilds"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-jetbrains text-xs text-[#4B5563] hover:text-[#FAFAFA] transition-colors lowercase"
+              >
+                x/twitter
+              </a>
+              <a
+                href="https://www.linkedin.com/in/ikgonzal/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-jetbrains text-xs text-[#4B5563] hover:text-[#FAFAFA] transition-colors lowercase"
+              >
+                linkedin
+              </a>
+            </div>
           </div>
         </div>
       </div>

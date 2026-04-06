@@ -212,11 +212,8 @@ async def run_brand_extraction(workspace_id: str, payload: BrandExtractionPayloa
         branding = scrape_result.get("branding") or scrape_result.get("extract") or {}
         website_content = (scrape_result.get("markdown") or scrape_result.get("content") or "")[:8000]
 
-        # Validate and save logo
+        # Logo extraction removed — workspace logo is user-uploaded only
         logo_url: str | None = None
-        raw_logo = branding.get("logo") or (branding.get("images") or {}).get("logo")
-        if raw_logo and is_valid_logo(raw_logo):
-            logo_url = await asyncio.to_thread(_save_logo, raw_logo, workspace_id, payload.userId)
 
         brand_name = brand_name_from_domain(normalized_url)
 
@@ -255,7 +252,7 @@ async def run_brand_extraction(workspace_id: str, payload: BrandExtractionPayloa
                 families["heading"] = heading_font
             extracted_branding["typography"] = {"fontFamilies": families}
 
-        has_data = logo_url or colors.get("primary") or brand_name
+        has_data = colors.get("primary") or brand_name
         if not has_data:
             set_extraction_status(workspace_id, "failed", error="Unable to extract branding from website")
             return JSONResponse({"error": "No branding data found"}, status_code=400)
@@ -280,8 +277,11 @@ async def run_brand_extraction(workspace_id: str, payload: BrandExtractionPayloa
             "updatedAt": SERVER_TIMESTAMP,
         }
 
-        if extracted_branding:
-            update_data["brandIdentity.branding"] = extracted_branding
+        # Use dot-notation for individual branding fields to avoid overwriting user-uploaded logo
+        if extracted_branding.get("colors"):
+            update_data["brandIdentity.branding.colors"] = extracted_branding["colors"]
+        if extracted_branding.get("typography"):
+            update_data["brandIdentity.branding.typography"] = extracted_branding["typography"]
         if brand_name:
             update_data["brandIdentity.brandName"] = brand_name
 
