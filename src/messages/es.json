@@ -493,7 +493,7 @@
         "item1": "Equipos de marketing",
         "item2": "Fundadores de SaaS"
       },
-      "cta": "Pruébalo Gratis por 7 Días"
+      "cta": "Empieza Gratis"
     },
     "crossPosting": {
       "badge": "Cross-Posting",
@@ -734,7 +734,7 @@
         },
         {
           "question": "¿Hay una plan gratuito?",
-          "answer": "Sí — 7 días gratis con acceso completo al agente de IA, todas las plataformas y generación de contenido ilimitada. No se necesita tarjeta de crédito. Cancela cuando quieras.",
+          "answer": "Sí — Antwork tiene un plan gratuito con 2 cuentas sociales, 20 posts/mes y 5 imágenes IA. Sin tarjeta de crédito. Mejora cuando quieras.",
           "popular": true
         },
         {
@@ -1093,7 +1093,6 @@
         "featureTooltips": {
           "socialAccounts": "Conecta Instagram, X, LinkedIn, Facebook y más",
           "scheduledPosts": "Posts en cola para publicación automática en el horario elegido",
-
           "unlimitedWorkspaces": "Crea todos los workspaces que necesites, cada uno con su propia marca y configuración",
           "brandDna": "La IA aprende la voz, tono y estilo únicos de tu marca para generar contenido fiel a ella",
           "aiAssistant": "Chatea con IA para crear, refinar y optimizar posts usando los datos de tu marca y búsqueda web",
@@ -1113,7 +1112,6 @@
           "features": {
             "socialAccounts": "5 cuentas sociales",
             "scheduledPosts": "100 posts programados",
-
             "unlimitedWorkspaces": "Workspaces ilimitados",
             "brandDna": "ADN de Marca y voz",
             "aiAssistant": "Asistente de IA",
@@ -1129,7 +1127,6 @@
           "features": {
             "socialAccounts": "20 cuentas sociales",
             "scheduledPosts": "Posts programados ilimitados",
-
             "unlimitedWorkspaces": "Workspaces ilimitados",
             "brandDna": "ADN de Marca y voz",
             "aiAssistant": "Asistente de IA",
@@ -1146,7 +1143,6 @@
           "features": {
             "socialAccounts": "75 cuentas sociales",
             "scheduledPosts": "Posts programados ilimitados",
-
             "unlimitedWorkspaces": "Workspaces ilimitados",
             "brandDna": "ADN de Marca y voz",
             "aiAssistant": "Asistente de IA",
@@ -1194,7 +1190,6 @@
           "mediaLibrary": "Biblioteca multimedia",
           "contentCalendar": "Calendario de contenido",
           "unlimitedWorkspaces": "Workspaces ilimitados",
-
           "indexedPages": "Páginas indexadas",
           "workspaces": "Espacios de trabajo",
           "teamMembers": "Miembros del equipo",
@@ -1216,7 +1211,6 @@
           "dash": "—"
         },
         "tooltip": {
-
           "aiChatAssistant": "Chat impulsado por IA con búsqueda de marca (usando los datos de tu sitio web) y capacidades de búsqueda web para refinamiento y creación de contenido.",
           "aiImageGeneration": "Genera imágenes usando IA para complementar tus publicaciones en redes sociales.",
           "contentVariety": "Mecanismos avanzados de variedad de contenido que incluyen 8 ángulos de contenido y 8 estilos de gancho para garantizar publicaciones únicas y atractivas."
@@ -1361,7 +1355,7 @@
         "label": "// paso_a_paso",
         "title": "cuatro pasos. listo para publicar.",
         "step1Title": "regístrate",
-        "step1Desc": "<signup>crea tu cuenta</signup> con google o github. sin tarjeta de crédito — empieza con una prueba gratuita.",
+        "step1Desc": "<signup>crea tu cuenta</signup> con google o github. sin tarjeta de crédito — empieza gratis.",
         "step2Title": "conecta tus redes",
         "step2Desc": "vincula linkedin, x, instagram, facebook, tiktok, youtube, threads o pinterest. una cuenta es suficiente para empezar.",
         "step3Title": "conecta tu herramienta de ia",
@@ -6449,7 +6443,7 @@
           },
           {
             "question": "¿El generador de posts con IA es gratis?",
-            "answer": "Sí, Antwork ofrece una plan gratuito de 7 días con acceso completo al generador de posts con IA. Puedes crear contenido para redes sociales ilimitado y acorde a tu marca en las 8 plataformas durante la prueba sin compromiso."
+            "answer": "Sí, Antwork tiene un plan gratuito que incluye acceso al generador de posts con IA, con 20 posts al mes en las 8 plataformas. Los planes de pago escalan con tus necesidades."
           },
           {
             "question": "¿Cómo crear contenido para redes sociales con IA?",
@@ -8181,6 +8175,23 @@
           "result": "2 espacios de trabajo encontrados",
           "info": "\"Acme Inc\", \"Side Project\""
         },
+        "createWorkspace": {
+          "desc": "crea un nuevo workspace propiedad del usuario autenticado.",
+          "prompt": "crea un workspace llamado Acme Inc",
+          "result": "workspace creado",
+          "info": "id: abc123, name: \"Acme Inc\"",
+          "paramName": "nombre del workspace, máximo 50 caracteres",
+          "paramDescription": "descripción opcional del workspace"
+        },
+        "updateWorkspace": {
+          "desc": "actualiza el nombre o descripción de un workspace existente. solo se modifican los campos proporcionados.",
+          "prompt": "renombra mi workspace a Acme Corp",
+          "result": "workspace actualizado",
+          "info": "actualizado: name",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno",
+          "paramName": "nuevo nombre del workspace, máximo 50 caracteres",
+          "paramDescription": "nueva descripción del workspace"
+        },
         "getWorkspaceContext": {
           "desc": "obtén una vista general de un workspace. devuelve nombre, identidad de marca, plataformas conectadas, resumen de perfiles de voz y estadísticas de posts.",
           "prompt": "dame una vista general de mi workspace",
@@ -8194,6 +8205,15 @@
           "result": "configuración obtenida",
           "info": "horario: Lun-Vie 9am, 12pm, 5pm",
           "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno"
+        },
+        "updateWorkspaceSettings": {
+          "desc": "actualiza la configuración del workspace como el horario de publicación predeterminado. solo se modifican los campos proporcionados.",
+          "prompt": "configura mi horario de publicación a las 9am y 5pm hora de Madrid",
+          "result": "configuración actualizada",
+          "info": "actualizado: timezone, preferredTimes",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno",
+          "paramTimezone": "zona horaria IANA, ej. \"Europe/Madrid\"",
+          "paramPreferredTimes": "horarios de publicación en formato HH:MM, ej. [\"09:00\", \"17:00\"]"
         },
         "navPrev": "chatgpt",
         "navNext": "posts"
@@ -8335,7 +8355,14 @@
         },
         "supportedPlatforms": "antwork soporta la conexión de cuentas de las siguientes plataformas:",
         "navPrev": "posts",
-        "navNext": "media"
+        "navNext": "media",
+        "getConnectionUrls": {
+          "desc": "obtiene urls de conexión oauth para cada plataforma social. devuelve urls que el usuario puede abrir en un navegador para conectar sus cuentas, además de listas de plataformas ya conectadas y no conectadas.",
+          "prompt": "¿cómo conecto mi instagram?",
+          "result": "urls de conexión generadas",
+          "info": "conectadas: linkedin, x · no conectadas: instagram, facebook, threads",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno"
+        }
       },
       "media": {
         "title": "media",
@@ -8348,6 +8375,13 @@
           "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno",
           "paramMediaType": "filtrar por tipo: \"image\", \"video\", \"pdf\", o null para todos",
           "paramLimit": "máximo de elementos (por defecto: 30, máx: 50)"
+        },
+        "getMedia": {
+          "desc": "obtiene un elemento multimedia por id. devuelve la url, nombre, tipo, tamaño y fecha de subida del medio.",
+          "prompt": "muéstrame los detalles de esa imagen",
+          "result": "medio encontrado",
+          "info": "tipo: image, tamaño: 2.4 MB",
+          "paramMediaId": "el id del elemento multimedia"
         },
         "attachMedia": {
           "desc": "adjunta medios (imágenes o vídeos) a un post existente. reemplaza cualquier medio existente en el post. requerido para plataformas visuales como instagram, tiktok y pinterest.",
@@ -8365,6 +8399,13 @@
           "paramImageUrl": "url pública de la imagen a subir. antwork la descargará y almacenará",
           "paramImageBase64": "datos de imagen codificados en base64 (alternativa a image_url)",
           "paramMimeType": "tipo mime para subidas base64 (por defecto: \"image/png\")"
+        },
+        "deleteMedia": {
+          "desc": "elimina un elemento multimedia de la biblioteca del workspace. borra el registro de firestore.",
+          "prompt": "elimina esa imagen antigua del banner",
+          "result": "medio eliminado",
+          "info": "id: abc123",
+          "paramMediaId": "el id del elemento multimedia a eliminar"
         },
         "navPrev": "cuentas sociales",
         "navNext": "brand dna"
@@ -8400,7 +8441,21 @@
           "paramIncludeEmojis": "preferencia de emojis: \"yes\", \"no\" o \"sometimes\""
         },
         "navPrev": "media",
-        "navNext": "analíticas"
+        "navNext": "analíticas",
+        "updateBrandIdentity": {
+          "desc": "actualiza la identidad de marca del workspace incluyendo nombre, web, logo y colores. solo se modifican los campos proporcionados. usa update_brand_guidelines para las directrices de contenido.",
+          "prompt": "establece mis colores de marca a #6C5CE7 primario y #00CEC9 acento",
+          "result": "identidad de marca actualizada",
+          "info": "actualizado: colores",
+          "paramWorkspaceId": "id o nombre del workspace. opcional si el usuario solo tiene uno",
+          "paramBrandName": "el nombre de la marca o empresa",
+          "paramWebsite": "url del sitio web de la marca",
+          "paramLogoUrl": "url de la imagen del logo de la marca",
+          "paramColorPrimary": "color primario de marca en hex, ej. \"#FF5733\"",
+          "paramColorSecondary": "color secundario de marca en hex",
+          "paramColorAccent": "color de acento de marca en hex",
+          "paramColorBackground": "color de fondo de marca en hex"
+        }
       },
       "analytics": {
         "title": "analíticas",

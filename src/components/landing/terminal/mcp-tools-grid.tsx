@@ -18,9 +18,9 @@ export default function McpToolsGrid() {
 
   return (
     <section className="flex flex-col px-6 md:px-[120px] py-20 gap-12 bg-[#0F0F0F] border-t border-[#1a1a1a]">
-      <span className="font-jetbrains text-xs text-palette-orange tracking-wider lowercase">{t('label')}</span>
+      <span className="font-jetbrains text-sm text-palette-orange tracking-wider lowercase">{t('label')}</span>
       <h2 className="font-jetbrains text-2xl md:text-4xl font-bold text-[#FAFAFA] lowercase">{t('title')}</h2>
-      <p className="font-ibm-plex text-base text-[#6B7280] leading-relaxed lowercase max-w-[800px]">
+      <p className="font-ibm-plex text-lg text-[#6B7280] leading-relaxed lowercase max-w-[800px]">
         {t('subtitle')}{' '}
         <Link href="/docs/api/posts" className="text-palette-orange hover:text-palette-orange/80 transition-colors underline underline-offset-2">
           {t('viewAllTools')}
@@ -31,7 +31,7 @@ export default function McpToolsGrid() {
         {toolKeys.map((tool) => (
           <div key={tool.name} className="flex flex-col gap-2 p-6 border border-[#2a2a2a]">
             <span className="font-jetbrains text-[15px] font-bold text-palette-orange lowercase">{tool.name}</span>
-            <p className="font-ibm-plex text-xs text-[#6B7280] leading-relaxed lowercase">{t(tool.key)}</p>
+            <p className="font-ibm-plex text-sm text-[#6B7280] leading-relaxed lowercase">{t(tool.key)}</p>
           </div>
         ))}
       </div>

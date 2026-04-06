@@ -15,7 +15,7 @@ export const siteConfig = {
   },
   en: {
     title: "Antwork | Generate, Schedule & Publish Social Media Content with AI",
-    description: "Antwork learns your brand voice and generates on-brand social media content for 8+ platforms. Cross-post to LinkedIn, X, Instagram, TikTok & more. Unified analytics. Try free for 7 days.",
+    description: "Antwork learns your brand voice and generates on-brand social media content for 8+ platforms. Cross-post to LinkedIn, X, Instagram, TikTok & more.",
     keywords: [
       "ai social media post generator",
       "social media automation tools",
@@ -35,8 +35,8 @@ export const siteConfig = {
     ],
   },
   es: {
-    title: "Genera, Programa y Publica Contenido en Redes Sociales con IA | Antwork",
-    description: "Antwork aprende tu voz de marca y genera contenido para redes sociales alineado con tu marca en más de 8 plataformas. Publica en LinkedIn, X, Instagram, TikTok y más. Analíticas unificadas. Prueba gratis 7 días.",
+    title: "Contenido para Redes Sociales con IA | Antwork",
+    description: "Antwork aprende tu voz de marca y genera contenido para redes sociales alineado con tu marca en más de 8 plataformas. Publica en LinkedIn, X, Instagram, TikTok y más.",
     keywords: [
       "community manager",
       "gestión de redes sociales",

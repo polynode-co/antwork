@@ -22,9 +22,9 @@ export default function IntegrationsSection() {
 
   return (
     <section className="flex flex-col items-center px-6 md:px-[120px] py-20 gap-12 border-t border-[#1a1a1a]">
-      <span className="font-jetbrains text-xs text-palette-orange tracking-wider lowercase">{t('label')}</span>
+      <span className="font-jetbrains text-sm text-palette-orange tracking-wider lowercase">{t('label')}</span>
       <h2 className="font-jetbrains text-2xl md:text-4xl font-bold text-[#FAFAFA] lowercase text-center">{t('title')}</h2>
-      <p className="font-ibm-plex text-base text-[#6B7280] text-center max-w-[700px] leading-relaxed lowercase">{t('subtitle')}</p>
+      <p className="font-ibm-plex text-lg text-[#6B7280] text-center max-w-[700px] leading-relaxed lowercase">{t('subtitle')}</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 w-full max-w-[1200px]">
         {mcpClientMeta.map((client) => (
@@ -39,7 +39,7 @@ export default function IntegrationsSection() {
               />
             </div>
             <h3 className="font-jetbrains text-base font-bold text-[#FAFAFA] lowercase">{client.name}</h3>
-            <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed lowercase">{t(client.key)}</p>
+            <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed lowercase">{t(client.key)}</p>
           </Link>
         ))}
       </div>

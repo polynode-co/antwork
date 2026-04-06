@@ -96,7 +96,7 @@ export default function ToolCTA({
 
           <div className="flex items-center gap-1.5 text-[11px] font-jetbrains text-[#555555]">
             <Sparkles className="w-3.5 h-3.5 text-palette-orange" />
-            <span>No credit card required · 7-day free trial</span>
+            <span>No credit card required · Free plan available</span>
           </div>
         </div>
       </div>

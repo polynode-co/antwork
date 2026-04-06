@@ -41,6 +41,21 @@ export default function BrandDnaApiPage() {
         { name: 'include_emojis', type: 'string', required: false, desc: t('updateBrandGuidelines.paramIncludeEmojis') },
       ],
     },
+    {
+      name: 'update_brand_identity',
+      desc: t('updateBrandIdentity.desc'),
+      example: { prompt: t('updateBrandIdentity.prompt'), tool: 'antwork.update_brand_identity', result: t('updateBrandIdentity.result'), info: t('updateBrandIdentity.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('updateBrandIdentity.paramWorkspaceId') },
+        { name: 'brand_name', type: 'string', required: false, desc: t('updateBrandIdentity.paramBrandName') },
+        { name: 'website', type: 'string', required: false, desc: t('updateBrandIdentity.paramWebsite') },
+        { name: 'logo_url', type: 'string', required: false, desc: t('updateBrandIdentity.paramLogoUrl') },
+        { name: 'color_primary', type: 'string', required: false, desc: t('updateBrandIdentity.paramColorPrimary') },
+        { name: 'color_secondary', type: 'string', required: false, desc: t('updateBrandIdentity.paramColorSecondary') },
+        { name: 'color_accent', type: 'string', required: false, desc: t('updateBrandIdentity.paramColorAccent') },
+        { name: 'color_background', type: 'string', required: false, desc: t('updateBrandIdentity.paramColorBackground') },
+      ],
+    },
   ]
 
   return (

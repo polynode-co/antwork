@@ -37,7 +37,7 @@ export default function WindsurfPage() {
 
       <div className="space-y-3" id="prerequisites">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// prerequisites'}</span>
-        <ul className="space-y-2 font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <ul className="space-y-2 font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           <li className="flex items-start gap-2"><span className="text-palette-orange mt-0.5">•</span> <span>{t('prerequisites.item1')}</span></li>
           <li className="flex items-start gap-2"><span className="text-palette-orange mt-0.5">•</span> <span>{t('prerequisites.item2')}</span></li>
         </ul>
@@ -45,7 +45,7 @@ export default function WindsurfPage() {
 
       <div className="space-y-3" id="configuration">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// configuration'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           Add the following to your Windsurf MCP configuration. No API key or headers are needed — Windsurf will handle OAuth authentication automatically via a browser consent flow.
         </p>
         <CodeBlock title="windsurf mcp config" code={`{
@@ -55,14 +55,14 @@ export default function WindsurfPage() {
     }
   }
 }`} />
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           On first use, your browser will open for you to log in and approve permissions. Tokens are stored and refreshed automatically.
         </p>
       </div>
 
       <div className="space-y-3" id="usage">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// usage'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('usage.content')}
         </p>
       </div>

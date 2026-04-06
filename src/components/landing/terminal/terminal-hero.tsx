@@ -29,18 +29,18 @@ const socialPlatforms = [
 
 function LogoCard({ name, logo, invert, unoptimized, href }: { name: string; logo: string; invert?: boolean; unoptimized?: boolean; href?: string }) {
   const content = (
-    <div className="flex flex-col items-center justify-center gap-2 w-[76px] h-[76px] rounded-[14px] bg-[#111111] border border-[#222222] hover:border-[#444] transition-colors group">
-      <div className="w-7 h-7 flex items-center justify-center">
+    <div className="flex flex-col items-center justify-center gap-2.5 w-[100px] h-[100px] rounded-[14px] bg-[#111111] border border-[#222222] hover:border-[#444] transition-colors group">
+      <div className="w-11 h-11 flex items-center justify-center">
         <Image
           src={logo}
           alt={name}
-          width={28}
-          height={28}
+          width={44}
+          height={44}
           className={`object-contain w-full h-full opacity-70 group-hover:opacity-100 transition-opacity ${invert ? 'brightness-0 invert' : ''}`}
           unoptimized={unoptimized}
         />
       </div>
-      <span className="font-jetbrains text-[8px] text-[#777] group-hover:text-[#999] transition-colors leading-none">
+      <span className="font-jetbrains text-[9px] text-[#777] group-hover:text-[#999] transition-colors leading-none">
         {name}
       </span>
     </div>
@@ -99,10 +99,10 @@ function BridgeDiagram() {
       {/* Center — Hub */}
       <div className="flex items-center gap-3 shrink-0 mx-4">
         <DataFlowLine direction="right" />
-        <div className="flex flex-col items-center gap-1 bg-palette-orange rounded-xl px-6 py-5">
-          <span className="font-jetbrains text-[22px] font-bold text-[#0A0A0A]">&gt;_</span>
-          <span className="font-jetbrains text-[14px] font-bold text-[#0A0A0A]">antwork</span>
-          <span className="font-jetbrains text-[9px] text-[#0A0A0A]/50">mcp server</span>
+        <div className="flex flex-col items-center gap-1.5 bg-palette-orange rounded-xl px-8 py-6">
+          <span className="font-jetbrains text-[26px] font-bold text-[#0A0A0A]">&gt;_</span>
+          <span className="font-jetbrains text-[16px] font-bold text-[#0A0A0A]">antwork</span>
+          <span className="font-jetbrains text-[10px] text-[#0A0A0A]/50">mcp server</span>
         </div>
         <DataFlowLine direction="right" />
       </div>
@@ -128,7 +128,7 @@ export default function TerminalHero() {
   const t = useTranslations('landing.terminal.hero')
 
   return (
-    <section className="flex flex-col items-center px-6 md:px-[80px] pt-32 md:pt-40 pb-20 gap-12">
+    <section className="flex flex-col items-center justify-center px-6 md:px-[80px] pt-32 md:pt-40 pb-20 gap-12 min-h-screen">
       <div className="inline-flex items-center gap-2 px-4 py-1.5 border border-[#2a2a2a]">
         <div className="w-1.5 h-1.5 rounded-full bg-palette-orange" />
         <span className="font-jetbrains text-xs text-[#6B7280] lowercase">{t('badge')}</span>
@@ -138,7 +138,7 @@ export default function TerminalHero() {
         <h1 className="font-jetbrains text-4xl sm:text-5xl md:text-[56px] font-bold text-[#FAFAFA] lowercase leading-[1.1] text-center">
           {t('title')}
         </h1>
-        <p className="font-ibm-plex text-base md:text-lg text-[#6B7280] text-center max-w-[700px] leading-relaxed whitespace-pre-line">
+        <p className="font-ibm-plex text-lg md:text-xl text-[#6B7280] text-center max-w-[700px] leading-relaxed whitespace-pre-line">
           {t('subtitle')}
         </p>
       </div>

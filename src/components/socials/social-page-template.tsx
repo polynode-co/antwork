@@ -124,7 +124,7 @@ export function SocialPageTemplate({
               <div key={i} className="flex flex-col gap-3 p-7 bg-[#0F0F0F] border border-[#1a1a1a] hover:border-[#2a2a2a] transition-colors">
                 <Icon className="w-[22px] h-[22px] text-palette-orange" />
                 <h3 className="font-jetbrains text-sm font-semibold text-[#FAFAFA] lowercase">{f.title}</h3>
-                <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed lowercase">{f.description}</p>
+                <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed lowercase">{f.description}</p>
               </div>
             )
           })}
@@ -145,7 +145,7 @@ export function SocialPageTemplate({
                 <span className="font-jetbrains text-base font-bold text-[#0A0A0A]">{i + 1}</span>
               </div>
               <h3 className="font-jetbrains text-sm font-semibold text-[#FAFAFA] lowercase">{step.title}</h3>
-              <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed lowercase">{step.description}</p>
+              <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed lowercase">{step.description}</p>
             </div>
           ))}
         </div>

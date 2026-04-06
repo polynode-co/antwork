@@ -129,7 +129,7 @@ export default function PricingPage() {
             <div className="text-center mb-12 space-y-5">
               <div className="space-y-3">
                 <span className="font-jetbrains text-[11px] font-semibold text-palette-orange tracking-wider">{t('section.label')}</span>
-                <h2 className="font-jetbrains text-2xl sm:text-3xl font-bold text-[#FAFAFA]">{t('section.title')}</h2>
+                <h1 className="font-jetbrains text-2xl sm:text-3xl font-bold text-[#FAFAFA]">{t('section.title')}</h1>
                 <p className="font-jetbrains text-sm text-[#6B7280]">{t('section.subtitle')}</p>
               </div>
 

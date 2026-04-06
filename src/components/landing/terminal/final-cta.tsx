@@ -12,7 +12,7 @@ export default function FinalCta() {
       <h2 className="font-jetbrains text-3xl sm:text-4xl md:text-5xl font-bold text-[#FAFAFA] lowercase leading-[1.1] text-center max-w-[700px]">
         {t('title')}
       </h2>
-      <p className="font-ibm-plex text-base text-[#6B7280] text-center max-w-[600px] leading-relaxed lowercase">
+      <p className="font-ibm-plex text-lg text-[#6B7280] text-center max-w-[600px] leading-relaxed lowercase">
         {t('subtitle')}
       </p>
 
@@ -31,7 +31,7 @@ export default function FinalCta() {
         </Link>
       </div>
 
-      <span className="font-ibm-plex text-xs text-[#4B5563] lowercase">
+      <span className="font-ibm-plex text-base text-[#4B5563] lowercase">
         {t('finePrint')}
       </span>
     </section>

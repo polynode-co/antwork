@@ -40,14 +40,14 @@ export default function DocsHome() {
 
         <div className="space-y-3" id="create-an-account">
           <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">{t('createAnAccount.heading')}</h2>
-          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+          <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed">
             {t('createAnAccount.content')}
           </p>
         </div>
 
         <div className="space-y-5" id="connect-your-mcp-client">
           <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">{t('connectYourMcpClient.heading')}</h2>
-          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+          <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed">
             {t('connectYourMcpClient.content')}
           </p>
 
@@ -56,7 +56,7 @@ export default function DocsHome() {
               <Link key={client.href} href={client.href} className="group flex items-center gap-3 border border-[#2a2a2a] bg-[#0F0F0F] p-4 hover:border-palette-orange/40 transition-colors">
                 <Image
                   src={client.logo}
-                  alt=""
+                  alt={t(`connectYourMcpClient.${client.labelKey}`)}
                   width={24}
                   height={24}
                   className={`object-contain flex-shrink-0 ${client.invert ? 'brightness-0 invert opacity-70' : ''}`}
@@ -72,7 +72,7 @@ export default function DocsHome() {
 
         <div className="space-y-3" id="create-your-first-post">
           <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">{t('createYourFirstPost.heading')}</h2>
-          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+          <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed">
             {t('createYourFirstPost.content')}
           </p>
           <CodeBlock title="claude code" code={`> create a linkedin post about our new api launch`}>

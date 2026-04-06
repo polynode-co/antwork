@@ -57,6 +57,40 @@ def _build_brand_context(brand: dict, voice_profiles: list[dict], platforms: lis
     return "\n".join(parts) if parts else "No brand context available."
 
 
+def _build_recent_posts_context(recent_posts: dict[str, list[dict]]) -> str:
+    """Format recent platform posts into a prompt-friendly block."""
+    if not recent_posts:
+        return ""
+    parts = []
+    total_chars = 0
+    max_chars = 3000
+
+    for platform, posts in recent_posts.items():
+        if not posts:
+            continue
+        lines = [f"  [{platform}]"]
+        for i, post in enumerate(posts[:5], 1):
+            text = (post.get("text") or "")[:300]
+            date = post.get("publishedAt", "")[:10]
+            metrics = post.get("engagementMetrics") or {}
+            metric_parts = []
+            for k in ("likes", "comments", "shares", "impressions", "views"):
+                v = metrics.get(k)
+                if v:
+                    metric_parts.append(f"{k}:{v}")
+            metric_str = f" ({', '.join(metric_parts)})" if metric_parts else ""
+            line = f"  {i}. [{date}] {text}{metric_str}"
+            if total_chars + len(line) > max_chars:
+                break
+            lines.append(line)
+            total_chars += len(line)
+        parts.append("\n".join(lines))
+        if total_chars > max_chars:
+            break
+
+    return "\n".join(parts)
+
+
 def generate_post_content(
     *,
     topic: str,
@@ -66,6 +100,7 @@ def generate_post_content(
     goal: str | None = None,
     language: str | None = None,
     num_variants: int = 1,
+    recent_posts: dict[str, list[dict]] | None = None,
 ) -> list[dict[str, Any]]:
     """Generate post content using Vertex AI.
 
@@ -88,12 +123,21 @@ def generate_post_content(
     if goal:
         goal_instruction = f"\nPost goal: {goal}."
 
+    recent_context = ""
+    if recent_posts:
+        block = _build_recent_posts_context(recent_posts)
+        if block:
+            recent_context = f"""
+RECENT POSTS (for awareness only — don't repeat these topics, but don't feel obligated to build on them either. The new post can be about something completely different):
+{block}
+"""
+
     prompt = f"""You are a social media content creator. Generate a post about the given topic
 that matches the brand voice and guidelines below.
 
 BRAND CONTEXT:
 {brand_context}
-
+{recent_context}
 PLATFORM REQUIREMENTS:
 {chr(10).join(platform_instructions)}
 
@@ -155,6 +199,7 @@ def generate_campaign_posts(
     voice_profiles: list[dict],
     goal: str | None = None,
     language: str | None = None,
+    recent_posts: dict[str, list[dict]] | None = None,
 ) -> list[dict[str, Any]]:
     """Generate a multi-post campaign plan using Vertex AI.
 
@@ -172,12 +217,21 @@ def generate_campaign_posts(
     if goal:
         goal_instruction = f"\nCampaign goal: {goal}."
 
+    recent_context = ""
+    if recent_posts:
+        block = _build_recent_posts_context(recent_posts)
+        if block:
+            recent_context = f"""
+RECENT POSTS (for awareness only — avoid duplicating these topics, but the campaign does not need to relate to them):
+{block}
+"""
+
     prompt = f"""You are a social media strategist. Create a {num_posts}-post content campaign
 about the given topic that matches the brand voice and guidelines.
 
 BRAND CONTEXT:
 {brand_context}
-
+{recent_context}
 TARGET PLATFORMS: {platform_list}
 TOPIC/THEME: {topic}
 {goal_instruction}

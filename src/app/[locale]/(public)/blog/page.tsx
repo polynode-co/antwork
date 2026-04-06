@@ -20,8 +20,8 @@ export async function generateMetadata({
   };
 
   const descriptions = {
-    en: 'Insights on AI agents, API architecture, and scaling content across social media platforms.',
-    es: 'Artículos sobre agentes de IA, arquitectura de APIs y escalado de contenido en redes sociales.',
+    en: 'Insights on AI agents, API architecture, and scaling content across social media platforms. Learn how to automate and grow your brand.',
+    es: 'Artículos sobre agentes de IA, arquitectura de APIs y escalado de contenido en redes sociales. Aprende a automatizar y hacer crecer tu marca.',
   };
 
   return generatePageMetadata({
