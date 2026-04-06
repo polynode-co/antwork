@@ -5,115 +5,102 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Antwork Calendar</title>
     <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
 
       body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-          "Helvetica Neue", Arial, sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         background: #0a0a0a;
         color: #e5e5e5;
         padding: 16px;
-        min-height: 100vh;
       }
 
-      #calendar-container {
-        max-width: 900px;
-        margin: 0 auto;
-      }
+      #calendar-wrapper { display: none; max-width: 820px; margin: 0 auto; }
 
-      /* FullCalendar dark theme overrides */
-      .fc {
-        --fc-border-color: #262626;
-        --fc-page-bg-color: #0a0a0a;
-        --fc-neutral-bg-color: #141414;
-        --fc-list-event-hover-bg-color: #1a1a1a;
-        --fc-today-bg-color: rgba(255, 255, 255, 0.03);
-        --fc-event-border-color: transparent;
+      /* Toolbar */
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
       }
-
-      .fc .fc-toolbar-title {
-        color: #e5e5e5;
-        font-size: 1.15em;
-        font-weight: 600;
-      }
-
-      .fc .fc-button {
+      .toolbar-left { display: flex; gap: 4px; }
+      .toolbar h2 { font-size: 1.05em; font-weight: 600; color: #e5e5e5; }
+      .btn {
         background: #1a1a1a;
         border: 1px solid #333;
         color: #a3a3a3;
-        font-size: 0.8em;
+        font-size: 0.78em;
         padding: 4px 10px;
         border-radius: 6px;
-        text-transform: capitalize;
+        cursor: pointer;
+      }
+      .btn:hover { background: #262626; color: #e5e5e5; }
+
+      /* Grid */
+      #calendar-container {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        border: 1px solid #262626;
+        border-radius: 8px;
+        overflow: hidden;
       }
 
-      .fc .fc-button:hover {
-        background: #262626;
-        color: #e5e5e5;
-      }
-
-      .fc .fc-button-active {
-        background: #333 !important;
-        color: #fff !important;
-      }
-
-      .fc .fc-col-header-cell-cushion {
-        color: #737373;
-        font-size: 0.75em;
+      .day-header {
+        text-align: center;
+        font-size: 0.7em;
         font-weight: 500;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-      }
-
-      .fc .fc-daygrid-day-number {
         color: #737373;
-        font-size: 0.8em;
-        padding: 4px 8px;
+        padding: 8px 0;
+        background: #141414;
+        border-bottom: 1px solid #262626;
       }
 
-      .fc .fc-day-today .fc-daygrid-day-number {
+      .day-cell {
+        min-height: 80px;
+        border-right: 1px solid #1a1a1a;
+        border-bottom: 1px solid #1a1a1a;
+        padding: 4px;
+        background: #0a0a0a;
+        vertical-align: top;
+      }
+      .day-cell.empty { background: #070707; }
+      .day-cell.today { background: rgba(59,130,246,0.04); }
+      .day-cell:nth-child(7n) { border-right: none; }
+
+      .day-num {
+        font-size: 0.75em;
+        color: #737373;
+        padding: 2px 4px;
+        margin-bottom: 2px;
+      }
+      .today-num {
         color: #fff;
         background: #3b82f6;
         border-radius: 50%;
-        width: 24px;
-        height: 24px;
-        display: flex;
+        width: 22px;
+        height: 22px;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        margin: 4px 4px 0 auto;
         padding: 0;
       }
 
-      .fc .fc-daygrid-event {
-        border-radius: 4px;
+      /* Events */
+      .event {
+        border-radius: 3px;
         padding: 1px 4px;
-        font-size: 0.72em;
+        font-size: 0.68em;
         cursor: pointer;
-        border: none !important;
         margin-bottom: 1px;
-      }
-
-      .fc .fc-daygrid-event:hover {
-        filter: brightness(1.2);
-      }
-
-      .fc .fc-daygrid-event .fc-event-title {
-        font-weight: 500;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        line-height: 1.5;
       }
+      .event:hover { filter: brightness(1.25); }
 
-      .fc .fc-more-link {
-        color: #737373;
-        font-size: 0.72em;
-      }
-
-      /* Status dot */
       .event-dot {
         display: inline-block;
         width: 5px;
@@ -122,133 +109,107 @@
         margin-right: 3px;
         vertical-align: middle;
       }
-
       .dot-draft { background: #f59e0b; }
       .dot-scheduled { background: #3b82f6; }
       .dot-published { background: #22c55e; }
 
-      /* Detail panel */
+      .more-link { font-size: 0.65em; color: #737373; padding: 1px 4px; }
+
+      /* Detail overlay */
       #detail-overlay {
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.6);
+        background: rgba(0,0,0,0.6);
         z-index: 100;
         justify-content: center;
         align-items: center;
       }
-
-      #detail-overlay.visible {
-        display: flex;
-      }
-
+      #detail-overlay.visible { display: flex; }
       #detail-panel {
         background: #141414;
         border: 1px solid #262626;
         border-radius: 12px;
         padding: 24px;
-        max-width: 480px;
+        max-width: 460px;
         width: 90%;
         max-height: 80vh;
         overflow-y: auto;
       }
-
       #detail-panel h3 {
-        font-size: 0.9em;
+        font-size: 0.85em;
         color: #a3a3a3;
         margin-bottom: 12px;
         display: flex;
         justify-content: space-between;
         align-items: center;
       }
-
-      #detail-panel .close-btn {
+      .close-btn {
         background: none;
         border: none;
         color: #737373;
         font-size: 1.2em;
         cursor: pointer;
-        padding: 0 4px;
       }
-
-      #detail-panel .close-btn:hover {
+      .close-btn:hover { color: #e5e5e5; }
+      .detail-time { color: #737373; font-size: 0.76em; margin-bottom: 12px; }
+      .post-text {
         color: #e5e5e5;
-      }
-
-      #detail-panel .post-text {
-        color: #e5e5e5;
-        font-size: 0.85em;
+        font-size: 0.82em;
         line-height: 1.5;
         white-space: pre-wrap;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
       }
-
-      #detail-panel .meta-row {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-bottom: 8px;
-      }
-
+      .meta-row { display: flex; gap: 6px; flex-wrap: wrap; }
       .badge {
-        display: inline-block;
-        font-size: 0.7em;
+        font-size: 0.68em;
         padding: 2px 8px;
         border-radius: 9999px;
         font-weight: 500;
         text-transform: uppercase;
         letter-spacing: 0.03em;
       }
-
-      .badge-platform {
-        background: #1e293b;
-        color: #94a3b8;
-      }
-
-      .badge-status {
-        background: #1a1a1a;
-        border: 1px solid #333;
-      }
-
+      .badge-platform { background: #1e293b; color: #94a3b8; }
+      .badge-status { background: #1a1a1a; border: 1px solid #333; }
       .badge-draft { color: #f59e0b; }
       .badge-scheduled { color: #3b82f6; }
       .badge-published { color: #22c55e; }
 
-      .detail-time {
-        color: #737373;
-        font-size: 0.78em;
-        margin-bottom: 16px;
-      }
-
-      .loading {
+      /* Loading */
+      #loading {
         text-align: center;
         color: #737373;
         padding: 40px 0;
         font-size: 0.85em;
       }
-
-      .loading-spinner {
+      .spinner {
         display: inline-block;
-        width: 20px;
-        height: 20px;
+        width: 20px; height: 20px;
         border: 2px solid #333;
         border-top-color: #e5e5e5;
         border-radius: 50%;
         animation: spin 0.8s linear infinite;
         margin-bottom: 8px;
       }
-
-      @keyframes spin {
-        to { transform: rotate(360deg); }
-      }
+      @keyframes spin { to { transform: rotate(360deg); } }
     </style>
   </head>
   <body>
-    <div id="calendar-container">
-      <div class="loading">
-        <div class="loading-spinner"></div>
-        <div>Loading calendar...</div>
+    <div id="loading">
+      <div class="spinner"></div>
+      <div>Loading calendar…</div>
+    </div>
+
+    <div id="calendar-wrapper">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn" id="btn-prev">&larr;</button>
+          <button class="btn" id="btn-today">Today</button>
+          <button class="btn" id="btn-next">&rarr;</button>
+        </div>
+        <h2 id="cal-title"></h2>
       </div>
+      <div id="calendar-container"></div>
     </div>
 
     <div id="detail-overlay">
