@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from cachetools import TTLCache
@@ -10,6 +11,51 @@ from google.cloud.firestore_v1.base_query import FieldFilter
 from .client import get_db
 
 _cache: TTLCache[str, dict[str, Any] | None] = TTLCache(maxsize=200, ttl=300)
+
+
+def create_workspace(user_id: str, name: str, description: str | None = None) -> str:
+    """Create a new workspace and return its document ID."""
+    db = get_db()
+    now = datetime.now(tz=timezone.utc)
+    data: dict[str, Any] = {
+        "name": name,
+        "ownerId": user_id,
+        "members": [user_id],
+        "isActive": True,
+        "memberDetails": [
+            {
+                "userId": user_id,
+                "role": "owner",
+                "addedAt": now,
+                "addedBy": user_id,
+            }
+        ],
+        "createdAt": now,
+        "updatedAt": now,
+        "settings": {
+            "allowMemberInvites": True,
+            "socialMediaConnections": {
+                "x": False,
+                "linkedin": False,
+                "facebook": False,
+                "threads": False,
+            },
+        },
+    }
+    if description:
+        data["description"] = description
+
+    _, doc_ref = db.collection("workspaces").add(data)
+    _cache.pop(f"workspace:{doc_ref.id}", None)
+    return doc_ref.id
+
+
+def update_workspace(workspace_id: str, updates: dict[str, Any]) -> None:
+    """Update workspace fields. *updates* should be a flat dict of field paths."""
+    db = get_db()
+    updates["updatedAt"] = datetime.now(tz=timezone.utc)
+    db.collection("workspaces").document(workspace_id).update(updates)
+    _cache.pop(f"workspace:{workspace_id}", None)
 
 
 def get_workspace(workspace_id: str) -> dict[str, Any] | None:

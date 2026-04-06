@@ -26,7 +26,9 @@ from app.mcp.image_gen import generate_image as _generate_image_vertex
 from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
+    delete_media_item,
     delete_post,
+    get_media_by_id,
     get_post_by_id,
     get_published_posts_with_metrics,
     get_workspace_media,
@@ -35,7 +37,12 @@ from app.firestore.posts import (
 )
 from app.firestore.social_accounts import get_workspace_social_accounts
 from app.firestore.voice_profiles import get_workspace_voice_profiles
-from app.firestore.workspace import get_workspace_post_stats, get_workspace_settings
+from app.firestore.workspace import (
+    create_workspace as _create_workspace,
+    get_workspace_post_stats,
+    get_workspace_settings,
+    update_workspace as _update_workspace,
+)
 from app.mcp.context import get_user_id, get_user_workspaces, resolve_workspace_id
 from app.mcp import nextjs_client
 from app.storage.firebase_storage import upload_from_url, upload_image_to_storage
@@ -208,6 +215,85 @@ async def list_workspaces() -> dict:
     """
     workspaces = await get_user_workspaces()
     return {"workspaces": workspaces, "totalCount": len(workspaces)}
+
+
+# ---------------------------------------------------------------------------
+# Workspace management tools
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+async def create_workspace(
+    name: str,
+    description: str | None = None,
+) -> dict:
+    """Create a new workspace owned by the authenticated user.
+
+    Args:
+        name: Workspace name (required, max 50 characters).
+        description: Optional description of the workspace.
+    """
+    if not name or not name.strip():
+        return {"error": "Workspace name is required."}
+    name = name.strip()
+    if len(name) > 50:
+        return {"error": "Workspace name must be 50 characters or fewer."}
+
+    user_id = get_user_id()
+    try:
+        workspace_id = await asyncio.to_thread(
+            _create_workspace, user_id, name, description
+        )
+        return {"success": True, "workspaceId": workspace_id, "name": name}
+    except Exception as e:
+        logger.error("[MCP create_workspace] Error: %s", e)
+        return {"error": "Failed to create workspace. Please try again."}
+
+
+@mcp.tool()
+async def update_workspace(
+    workspace_id: str | None = None,
+    name: str | None = None,
+    description: str | None = None,
+) -> dict:
+    """Update an existing workspace's name or description.
+
+    Only the provided fields are updated; others remain unchanged.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        name: New workspace name (max 50 characters).
+        description: New workspace description.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    updates: dict[str, Any] = {}
+    updated_fields: list[str] = []
+
+    if name is not None:
+        name = name.strip()
+        if not name:
+            return {"error": "Workspace name cannot be empty."}
+        if len(name) > 50:
+            return {"error": "Workspace name must be 50 characters or fewer."}
+        updates["name"] = name
+        updated_fields.append("name")
+
+    if description is not None:
+        updates["description"] = description
+        updated_fields.append("description")
+
+    if not updates:
+        return {"error": "No fields to update. Provide at least one parameter."}
+
+    try:
+        await asyncio.to_thread(_update_workspace, wid, updates)
+        return {"success": True, "workspaceId": wid, "updatedFields": updated_fields}
+    except Exception as e:
+        logger.error("[MCP update_workspace] Error: %s", e)
+        return {"error": "Failed to update workspace. Please try again."}
 
 
 # ---------------------------------------------------------------------------
@@ -766,6 +852,50 @@ async def upload_media(
         return {"error": "Failed to upload media. Please try again."}
 
 
+@mcp.tool()
+async def get_media(media_id: str) -> dict:
+    """Get a single media item by ID.
+
+    Returns the media URL, name, type, size, and upload date.
+
+    Args:
+        media_id: The media item ID.
+    """
+    item = await asyncio.to_thread(get_media_by_id, media_id)
+    if not item:
+        return {"error": "Media not found."}
+    # Verify the user has access to the workspace this media belongs to
+    wid = await resolve_workspace_id(item.get("workspaceId"))
+    if not wid:
+        return {"error": "Media not found."}
+    return item
+
+
+@mcp.tool()
+async def delete_media(media_id: str) -> dict:
+    """Delete a media item from the workspace media library.
+
+    This removes the Firestore record. The file in storage may still exist
+    but will no longer appear in the media library.
+
+    Args:
+        media_id: The media item ID to delete.
+    """
+    item = await asyncio.to_thread(get_media_by_id, media_id)
+    if not item:
+        return {"error": "Media not found."}
+    # Verify the user has access to the workspace this media belongs to
+    wid = await resolve_workspace_id(item.get("workspaceId"))
+    if not wid:
+        return {"error": "Media not found."}
+    try:
+        await asyncio.to_thread(delete_media_item, media_id)
+        return {"success": True, "deletedMediaId": media_id}
+    except Exception as e:
+        logger.error("[MCP delete_media] Error: %s", e)
+        return {"error": "Failed to delete media. Please try again."}
+
+
 # ---------------------------------------------------------------------------
 # AI generation tools
 # ---------------------------------------------------------------------------
@@ -1152,6 +1282,122 @@ async def update_brand_guidelines(
     except Exception as e:
         logger.error("[MCP update_brand_guidelines] Error: %s", e)
         return {"error": "Failed to update brand guidelines. Please try again."}
+
+
+@mcp.tool()
+async def update_brand_identity(
+    workspace_id: str | None = None,
+    brand_name: str | None = None,
+    website: str | None = None,
+    logo_url: str | None = None,
+    color_primary: str | None = None,
+    color_secondary: str | None = None,
+    color_accent: str | None = None,
+    color_background: str | None = None,
+) -> dict:
+    """Update the workspace's brand identity (name, website, logo, colors).
+
+    Only the provided fields are updated; others remain unchanged.
+    Use update_brand_guidelines for content guidelines (tone, audience, goals).
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        brand_name: The brand or company name.
+        website: Brand website URL.
+        logo_url: URL to the brand logo image.
+        color_primary: Primary brand color (hex, e.g. "#FF5733").
+        color_secondary: Secondary brand color (hex).
+        color_accent: Accent brand color (hex).
+        color_background: Background brand color (hex).
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    updates: dict[str, Any] = {}
+    updated_fields: list[str] = []
+
+    if brand_name is not None:
+        updates["brandIdentity.brandName"] = brand_name
+        updated_fields.append("brandName")
+    if website is not None:
+        updates["brandIdentity.website"] = website
+        updated_fields.append("website")
+    if logo_url is not None:
+        updates["brandIdentity.branding.logo"] = logo_url
+        updated_fields.append("logo")
+
+    color_updates: dict[str, str] = {}
+    if color_primary is not None:
+        color_updates["primary"] = color_primary
+    if color_secondary is not None:
+        color_updates["secondary"] = color_secondary
+    if color_accent is not None:
+        color_updates["accent"] = color_accent
+    if color_background is not None:
+        color_updates["background"] = color_background
+
+    if color_updates:
+        for key, value in color_updates.items():
+            updates[f"brandIdentity.branding.colors.{key}"] = value
+        updated_fields.append("colors")
+
+    if not updates:
+        return {"error": "No fields to update. Provide at least one parameter."}
+
+    try:
+        await asyncio.to_thread(update_brand_dna, wid, updates)
+        return {"success": True, "updatedFields": updated_fields}
+    except Exception as e:
+        logger.error("[MCP update_brand_identity] Error: %s", e)
+        return {"error": "Failed to update brand identity. Please try again."}
+
+
+@mcp.tool()
+async def update_workspace_settings(
+    workspace_id: str | None = None,
+    timezone: str | None = None,
+    preferred_times: list[str] | None = None,
+) -> dict:
+    """Update workspace settings such as the default posting schedule.
+
+    Only the provided fields are updated; others remain unchanged.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        timezone: IANA timezone for scheduling, e.g. "Europe/Madrid", "America/New_York".
+        preferred_times: List of preferred posting times in HH:MM format, e.g. ["09:00", "18:00"].
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    updates: dict[str, Any] = {}
+    updated_fields: list[str] = []
+
+    if timezone is not None:
+        updates["settings.defaultPostingSchedule.timezone"] = timezone
+        updated_fields.append("timezone")
+
+    if preferred_times is not None:
+        # Validate time format
+        import re
+        time_pattern = re.compile(r"^\d{2}:\d{2}$")
+        for t in preferred_times:
+            if not time_pattern.match(t):
+                return {"error": f"Invalid time format '{t}'. Use HH:MM (e.g. '09:00')."}
+        updates["settings.defaultPostingSchedule.preferredTimes"] = preferred_times
+        updated_fields.append("preferredTimes")
+
+    if not updates:
+        return {"error": "No fields to update. Provide at least one parameter."}
+
+    try:
+        await asyncio.to_thread(_update_workspace, wid, updates)
+        return {"success": True, "workspaceId": wid, "updatedFields": updated_fields}
+    except Exception as e:
+        logger.error("[MCP update_workspace_settings] Error: %s", e)
+        return {"error": "Failed to update workspace settings. Please try again."}
 
 
 @mcp.tool()

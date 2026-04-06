@@ -311,3 +311,26 @@ def attach_media_to_post(post_id: str, media_urls: list[str], updated_by: str) -
         "updatedAt": SERVER_TIMESTAMP,
         "updatedBy": updated_by,
     })
+
+
+def get_media_by_id(media_id: str) -> dict[str, Any] | None:
+    """Retrieve a single media item by ID."""
+    doc = get_db().collection("media").document(media_id).get()
+    if not doc.exists:
+        return None
+    data = doc.to_dict() or {}
+    return {
+        "id": doc.id,
+        "url": data.get("url", ""),
+        "name": data.get("name", ""),
+        "type": data.get("type", ""),
+        "size": data.get("size", 0),
+        "workspaceId": data.get("workspaceId", ""),
+        "source": data.get("source", ""),
+        "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
+    }
+
+
+def delete_media_item(media_id: str) -> None:
+    """Delete a media item from Firestore."""
+    get_db().collection("media").document(media_id).delete()
