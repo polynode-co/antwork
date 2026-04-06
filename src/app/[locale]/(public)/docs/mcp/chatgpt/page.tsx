@@ -41,7 +41,7 @@ export default function ChatGptPage() {
 
       <div className="space-y-3" id="prerequisites">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// prerequisites'}</span>
-        <ul className="space-y-2 font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <ul className="space-y-2 font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           <li className="flex items-start gap-2"><span className="text-palette-orange mt-0.5">•</span> <span>{t('prerequisites.item1')}</span></li>
           <li className="flex items-start gap-2"><span className="text-palette-orange mt-0.5">•</span> <span>{t('prerequisites.item2')}</span></li>
         </ul>
@@ -49,28 +49,28 @@ export default function ChatGptPage() {
 
       <div className="space-y-1.5" id="step-1">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 1 — open settings'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.step1')}
         </p>
       </div>
 
       <div className="space-y-1.5" id="step-2">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 2 — enable developer mode'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.step2')}
         </p>
       </div>
 
       <div className="space-y-1.5" id="step-3">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 3 — create app'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.step3')}
         </p>
       </div>
 
       <div className="space-y-1.5" id="step-4">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 4 — fill in details'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.step4')}
         </p>
         <div className="border border-[#2a2a2a] bg-[#0F0F0F] p-5 space-y-2">
@@ -91,14 +91,14 @@ export default function ChatGptPage() {
 
       <div className="space-y-1.5" id="step-5">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 5 — confirm & create'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.step5')}
         </p>
       </div>
 
       <div className="space-y-1.5" id="step-6">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 6 — authorize'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.step6')}
         </p>
       </div>
@@ -106,14 +106,14 @@ export default function ChatGptPage() {
       {/* Troubleshooting note */}
       <div className="border border-[#2a2a2a] bg-[#0F0F0F] p-5 space-y-3">
         <h3 className="font-jetbrains text-sm font-semibold text-[#FAFAFA] lowercase">{t('troubleshooting.heading')}</h3>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed">
           {t('troubleshooting.content')}
         </p>
       </div>
 
       <div className="space-y-3" id="usage">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// usage'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('usage.content')}
         </p>
       </div>

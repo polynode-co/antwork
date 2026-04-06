@@ -40,7 +40,7 @@ export default function CursorPage() {
 
       <div className="space-y-3" id="prerequisites">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// prerequisites'}</span>
-        <ul className="space-y-2 font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <ul className="space-y-2 font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           <li className="flex items-start gap-2"><span className="text-palette-orange mt-0.5">•</span> <span>{t('prerequisites.item1')}</span></li>
           <li className="flex items-start gap-2"><span className="text-palette-orange mt-0.5">•</span> <span>{t('prerequisites.item2')}</span></li>
         </ul>
@@ -48,14 +48,14 @@ export default function CursorPage() {
 
       <div className="space-y-1.5" id="step-1">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 1 — open mcp settings'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.step1')}
         </p>
       </div>
 
       <div className="space-y-3" id="step-2">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 2 — add server config'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.step2')}
         </p>
         <CodeBlock title=".cursor/mcp.json" code={`{
@@ -69,24 +69,24 @@ export default function CursorPage() {
 
       <div className="space-y-1.5" id="step-3">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 3 — connect'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.step3')}
         </p>
       </div>
 
       <div className="space-y-1.5" id="step-4">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// step 4 — authorize'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.step4')}
         </p>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('config.result')}
         </p>
       </div>
 
       <div className="space-y-3" id="usage">
         <span className="font-jetbrains text-xs text-palette-orange tracking-wider">{'// usage'}</span>
-        <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed max-w-[650px]">
+        <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed max-w-[650px]">
           {t('usage.content')}
         </p>
       </div>

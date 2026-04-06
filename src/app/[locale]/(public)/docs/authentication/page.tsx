@@ -28,27 +28,27 @@ export default function AuthenticationPage() {
 
         <div className="space-y-3" id="how-it-works">
           <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">how it works</h2>
-          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+          <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed">
             When you connect an MCP client to Antwork, authentication happens automatically via a browser-based consent flow:
           </p>
-          <ol className="space-y-2 font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed list-none">
+          <ol className="space-y-2 font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed list-none">
             <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">1.</span> Add the Antwork MCP server URL to your client</li>
             <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">2.</span> On first use, your browser opens automatically</li>
             <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">3.</span> Log in to your Antwork account and approve the requested permissions</li>
             <li className="flex gap-2"><span className="text-palette-orange font-jetbrains font-bold">4.</span> You are connected — the client stores tokens and refreshes them automatically</li>
           </ol>
           <CodeBlock title="server url" code={`https://api.antwork.io/mcp`} />
-          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+          <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed">
             No client ID or client secret is required. Antwork uses dynamic client registration (RFC 7591), so your MCP client registers itself automatically.
           </p>
         </div>
 
         <div className="space-y-3" id="scopes">
           <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">scopes</h2>
-          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+          <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed">
             During the consent flow, you will be asked to approve the following permission scopes:
           </p>
-          <div className="border border-[#2a2a2a] bg-[#0F0F0F] p-5 space-y-2 font-ibm-plex text-[13px] text-[#6B7280]">
+          <div className="border border-[#2a2a2a] bg-[#0F0F0F] p-5 space-y-2 font-ibm-plex text-[15px] text-[#6B7280]">
             <div className="flex items-center gap-3"><span className="font-jetbrains text-palette-orange w-16">read</span> <span>View your posts, brand DNA, social accounts, and analytics</span></div>
             <div className="flex items-center gap-3"><span className="font-jetbrains text-palette-orange w-16">write</span> <span>Create and edit draft posts</span></div>
             <div className="flex items-center gap-3"><span className="font-jetbrains text-palette-orange w-16">publish</span> <span>Publish and schedule posts to connected social accounts</span></div>
@@ -58,14 +58,14 @@ export default function AuthenticationPage() {
 
         <div className="space-y-3" id="token-lifecycle">
           <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">token lifecycle</h2>
-          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+          <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed">
             Access tokens are valid for 1 hour. Your MCP client automatically refreshes them using a refresh token — no manual intervention needed. If a refresh token expires or is revoked, the browser consent flow will open again.
           </p>
         </div>
 
         <div className="space-y-3" id="revoking-access">
           <h2 className="font-jetbrains text-lg font-semibold text-[#FAFAFA] lowercase">revoking access</h2>
-          <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed">
+          <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed">
             You can revoke any connected MCP client from your workspace settings under <span className="font-jetbrains text-[#9CA3AF]">Connected Apps</span>. Revoking access immediately invalidates all tokens for that client.
           </p>
         </div>

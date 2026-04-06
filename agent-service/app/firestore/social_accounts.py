@@ -24,6 +24,7 @@ def get_workspace_social_accounts(workspace_id: str) -> list[dict[str, Any]]:
     for doc in docs:
         data = doc.to_dict() or {}
         accounts.append({
+            "id": doc.id,
             "platform": data.get("platform", ""),
             "accountName": data.get("accountName", ""),
             "accountHandle": data.get("accountHandle", ""),

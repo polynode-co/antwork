@@ -22,6 +22,14 @@ export default function MediaApiPage() {
       ],
     },
     {
+      name: 'get_media',
+      desc: t('getMedia.desc'),
+      example: { prompt: t('getMedia.prompt'), tool: 'antwork.get_media', result: t('getMedia.result'), info: t('getMedia.info') },
+      params: [
+        { name: 'media_id', type: 'string', required: true, desc: t('getMedia.paramMediaId') },
+      ],
+    },
+    {
       name: 'attach_media',
       desc: t('attachMedia.desc'),
       example: { prompt: t('attachMedia.prompt'), tool: 'antwork.attach_media', result: t('attachMedia.result'), info: t('attachMedia.info') },
@@ -38,6 +46,14 @@ export default function MediaApiPage() {
         { name: 'image_url', type: 'string', required: false, desc: t('uploadMedia.paramImageUrl') },
         { name: 'image_base64', type: 'string', required: false, desc: t('uploadMedia.paramImageBase64') },
         { name: 'mime_type', type: 'string', required: false, desc: t('uploadMedia.paramMimeType') },
+      ],
+    },
+    {
+      name: 'delete_media',
+      desc: t('deleteMedia.desc'),
+      example: { prompt: t('deleteMedia.prompt'), tool: 'antwork.delete_media', result: t('deleteMedia.result'), info: t('deleteMedia.info') },
+      params: [
+        { name: 'media_id', type: 'string', required: true, desc: t('deleteMedia.paramMediaId') },
       ],
     },
   ]

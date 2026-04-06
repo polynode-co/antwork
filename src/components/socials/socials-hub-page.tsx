@@ -127,7 +127,7 @@ export function SocialsHubPage() {
               <h3 className="font-jetbrains text-base font-bold text-[#FAFAFA] lowercase group-hover:text-palette-orange transition-colors">
                 {p.name.toLowerCase()}
               </h3>
-              <p className="font-ibm-plex text-[13px] text-[#6B7280] leading-relaxed lowercase">
+              <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed lowercase">
                 {t(p.descKey)}
               </p>
               <span className="font-jetbrains text-xs text-palette-orange lowercase">

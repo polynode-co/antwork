@@ -64,3 +64,22 @@ def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     """Call Next.js to retry a failed post via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/retry-post"
     return _call(url, {"postId": post_id})
+
+
+def fetch_posts(
+    workspace_id: str,
+    social_account_id: str,
+    platform: str,
+    max_posts: int = 5,
+) -> list[dict[str, Any]]:
+    """Fetch recent posts from a platform via the Next.js internal endpoint.
+
+    Returns a list of post dicts with text, publishedAt, engagementMetrics, etc.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/fetch-posts"
+    data = _call(url, {
+        "socialAccountId": social_account_id,
+        "platform": platform,
+        "maxPosts": max_posts,
+    })
+    return data.get("posts", [])

@@ -767,7 +767,7 @@
         },
         {
           "question": "Is there a free plan?",
-          "answer": "Yes — 7 days free with full access to the AI agent, all platforms, and unlimited content generation. No credit card required to start. Cancel anytime.",
+          "answer": "Yes — Antwork has a free plan with 2 social accounts, 20 posts/month, and 5 AI images. No credit card required. Upgrade anytime.",
           "popular": true
         },
         {
@@ -1093,7 +1093,6 @@
         "featureTooltips": {
           "socialAccounts": "Connect Instagram, X, LinkedIn, Facebook & more",
           "scheduledPosts": "Posts queued for automatic publishing at your chosen time",
-
           "unlimitedWorkspaces": "Create as many workspaces as you need, each with its own brand and settings",
           "brandDna": "AI learns your unique brand voice, tone & style to generate on-brand content",
           "aiAssistant": "Chat with AI to create, refine and optimize posts using your brand data and web search",
@@ -1113,7 +1112,6 @@
           "features": {
             "socialAccounts": "5 social accounts",
             "scheduledPosts": "100 scheduled posts",
-
             "unlimitedWorkspaces": "Unlimited workspaces",
             "brandDna": "Brand DNA & voice",
             "aiAssistant": "AI assistant",
@@ -1129,7 +1127,6 @@
           "features": {
             "socialAccounts": "20 social accounts",
             "scheduledPosts": "Unlimited scheduled posts",
-
             "unlimitedWorkspaces": "Unlimited workspaces",
             "brandDna": "Brand DNA & voice",
             "aiAssistant": "AI assistant",
@@ -1146,7 +1143,6 @@
           "features": {
             "socialAccounts": "75 social accounts",
             "scheduledPosts": "Unlimited scheduled posts",
-
             "unlimitedWorkspaces": "Unlimited workspaces",
             "brandDna": "Brand DNA & voice",
             "aiAssistant": "AI assistant",
@@ -1194,7 +1190,6 @@
           "mediaLibrary": "Media library",
           "contentCalendar": "Content calendar",
           "unlimitedWorkspaces": "Unlimited workspaces",
-
           "indexedPages": "Indexed pages",
           "workspaces": "Workspaces",
           "teamMembers": "Team members",
@@ -1216,7 +1211,6 @@
           "dash": "—"
         },
         "tooltip": {
-
           "aiChatAssistant": "AI-powered chat with brand search (using your website data) and web search capabilities for content refinement and creation.",
           "aiImageGeneration": "Generate images using AI to complement your social media posts.",
           "contentVariety": "Advanced content variety mechanisms including 8 content angles and 8 hook styles to ensure unique and engaging posts."
@@ -1361,7 +1355,7 @@
         "label": "// step_by_step",
         "title": "four steps. ready to post.",
         "step1Title": "sign up",
-        "step1Desc": "<signup>create your account</signup> with google or github. no credit card required — start with a free trial.",
+        "step1Desc": "<signup>create your account</signup> with google or github. no credit card required — start free.",
         "step2Title": "connect your socials",
         "step2Desc": "link linkedin, x, instagram, facebook, tiktok, youtube, threads, or pinterest. one account is enough to get started.",
         "step3Title": "connect your ai tool",
@@ -6435,7 +6429,7 @@
           },
           {
             "question": "Is the AI social media post generator free?",
-            "answer": "Yes, Antwork offers a free 7-day trial that includes full access to the AI social media post generator. You can generate unlimited on-brand posts across all 8 platforms during the trial. After that, paid plans start affordable and scale with your needs."
+            "answer": "Yes, Antwork has a free plan that includes access to the AI social media post generator with 20 posts per month across all 8 platforms. Paid plans start affordable and scale with your needs."
           },
           {
             "question": "How is this different from other social media content creation tools?",
@@ -8159,6 +8153,23 @@
           "result": "2 workspaces found",
           "info": "\"Acme Inc\", \"Side Project\""
         },
+        "createWorkspace": {
+          "desc": "create a new workspace owned by the authenticated user.",
+          "prompt": "create a workspace called Acme Inc",
+          "result": "workspace created",
+          "info": "id: abc123, name: \"Acme Inc\"",
+          "paramName": "workspace name, max 50 characters",
+          "paramDescription": "optional workspace description"
+        },
+        "updateWorkspace": {
+          "desc": "update an existing workspace name or description. only provided fields are changed.",
+          "prompt": "rename my workspace to Acme Corp",
+          "result": "workspace updated",
+          "info": "updated: name",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramName": "new workspace name, max 50 characters",
+          "paramDescription": "new workspace description"
+        },
         "getWorkspaceContext": {
           "desc": "get an overview of a workspace. returns workspace name, brand identity, connected platforms, voice profiles summary, and post stats.",
           "prompt": "give me an overview of my workspace",
@@ -8172,6 +8183,15 @@
           "result": "settings retrieved",
           "info": "posting schedule: Mon-Fri 9am, 12pm, 5pm",
           "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "updateWorkspaceSettings": {
+          "desc": "update workspace settings such as the default posting schedule. only provided fields are changed.",
+          "prompt": "set my posting schedule to 9am and 5pm Madrid time",
+          "result": "settings updated",
+          "info": "updated: timezone, preferredTimes",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramTimezone": "IANA timezone, e.g. \"Europe/Madrid\"",
+          "paramPreferredTimes": "posting times in HH:MM format, e.g. [\"09:00\", \"17:00\"]"
         },
         "navPrev": "chatgpt",
         "navNext": "posts"
@@ -8313,7 +8333,14 @@
         },
         "supportedPlatforms": "antwork supports connecting accounts from the following platforms:",
         "navPrev": "posts",
-        "navNext": "media"
+        "navNext": "media",
+        "getConnectionUrls": {
+          "desc": "get oauth connection urls for each social platform. returns urls the user can open in a browser to connect their accounts, plus lists of already-connected and not-connected platforms.",
+          "prompt": "how do i connect my instagram?",
+          "result": "connection urls generated",
+          "info": "connected: linkedin, x · not connected: instagram, facebook, threads",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        }
       },
       "media": {
         "title": "media",
@@ -8326,6 +8353,13 @@
           "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
           "paramMediaType": "filter by type: \"image\", \"video\", \"pdf\", or null for all",
           "paramLimit": "max items to return (default: 30, max: 50)"
+        },
+        "getMedia": {
+          "desc": "get a single media item by id. returns the media url, name, type, size, and upload date.",
+          "prompt": "show me details for that image",
+          "result": "media found",
+          "info": "type: image, size: 2.4 MB",
+          "paramMediaId": "the media item id"
         },
         "attachMedia": {
           "desc": "attach media (images or videos) to an existing post. replaces any existing media on the post. required for visual platforms like instagram, tiktok, and pinterest.",
@@ -8343,6 +8377,13 @@
           "paramImageUrl": "public url of the image to upload. antwork will download and store it",
           "paramImageBase64": "base64-encoded image data (alternative to image_url)",
           "paramMimeType": "mime type for base64 uploads (default: \"image/png\")"
+        },
+        "deleteMedia": {
+          "desc": "delete a media item from the workspace media library. removes the firestore record.",
+          "prompt": "delete that old banner image",
+          "result": "media deleted",
+          "info": "id: abc123",
+          "paramMediaId": "the media item id to delete"
         },
         "navPrev": "social accounts",
         "navNext": "brand dna"
@@ -8378,7 +8419,21 @@
           "paramIncludeEmojis": "emoji preference: \"yes\", \"no\", or \"sometimes\""
         },
         "navPrev": "media",
-        "navNext": "analytics"
+        "navNext": "analytics",
+        "updateBrandIdentity": {
+          "desc": "update the workspace brand identity including name, website, logo, and colors. only provided fields are changed. use update_brand_guidelines for content guidelines.",
+          "prompt": "set my brand colors to #6C5CE7 primary and #00CEC9 accent",
+          "result": "brand identity updated",
+          "info": "updated: colors",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramBrandName": "the brand or company name",
+          "paramWebsite": "brand website url",
+          "paramLogoUrl": "url to the brand logo image",
+          "paramColorPrimary": "primary brand color in hex, e.g. \"#FF5733\"",
+          "paramColorSecondary": "secondary brand color in hex",
+          "paramColorAccent": "accent brand color in hex",
+          "paramColorBackground": "background brand color in hex"
+        }
       },
       "analytics": {
         "title": "analytics",

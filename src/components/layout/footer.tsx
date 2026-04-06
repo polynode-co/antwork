@@ -91,7 +91,7 @@ export function Footer({ className }: FooterProps) {
               <span className="font-jetbrains text-lg font-bold text-palette-orange">&gt;</span>
               <span className="font-jetbrains text-base font-medium text-[#FAFAFA]">antwork</span>
             </div>
-            <p className="font-ibm-plex text-xs text-[#4B5563] leading-relaxed lowercase">
+            <p className="font-ibm-plex text-sm text-[#4B5563] leading-relaxed lowercase">
               {t('description')}
             </p>
             <a
@@ -113,7 +113,7 @@ export function Footer({ className }: FooterProps) {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="font-ibm-plex text-[13px] text-[#6B7280] hover:text-[#FAFAFA] transition-colors lowercase"
+                      className="font-ibm-plex text-[15px] text-[#6B7280] hover:text-[#FAFAFA] transition-colors lowercase"
                     >
                       {'labelKey' in link ? t(link.labelKey) : link.label}
                     </Link>

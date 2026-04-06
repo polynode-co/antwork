@@ -25,8 +25,8 @@ module.exports = {
   	},
   	extend: {
   		fontFamily: {
-  			'jetbrains': ['var(--font-jetbrains-mono)', 'monospace'],
-  			'ibm-plex': ['var(--font-ibm-plex-mono)', 'monospace'],
+  			'jetbrains': ['var(--font-inter)', 'sans-serif'],
+  			'ibm-plex': ['var(--font-ibm-plex-sans)', 'sans-serif'],
   		},
   		height: {
   			'30': '120px', // Custom height for calendar hour slots (120px = 4 drags of 30px each)

@@ -167,7 +167,10 @@ mcp = FastMCP(
         "AI content generation:\n"
         "- Use generate_post to create on-brand content from a topic. It uses Brand DNA and voice profiles.\n"
         "- Use create_campaign to generate a multi-post content plan around a theme.\n"
-        "- Both tools auto-create drafts by default — follow up with schedule_post or publish_post.\n\n"
+        "- Both tools auto-create drafts by default — follow up with schedule_post or publish_post.\n"
+        "- Use fetch_platform_posts to get recent posts from connected social accounts. "
+        "Call it before generate_post or create_campaign when you need context about what was recently posted "
+        "(e.g., to avoid repetition or to understand recent themes). Not every generation needs it.\n\n"
         "Image generation:\n"
         "- Use generate_image to create images with AI. Images are auto-saved to the media library — do NOT call upload_media after generate_image.\n"
         "- To iterate on an image, pass the URL from a previous generate_image result as reference_image_url.\n"
@@ -433,6 +436,65 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict:
         "alreadyConnected": sorted(connected),
         "notConnected": sorted(set(platforms) - connected),
     }
+
+
+@mcp.tool()
+async def fetch_platform_posts(
+    workspace_id: str | None = None,
+    platform: str | None = None,
+    max_posts: int = 10,
+) -> dict:
+    """Fetch recent posts from connected social media platforms.
+
+    Retrieves actual published posts from your social accounts (not just
+    Antwork drafts), including text, engagement metrics, publish date,
+    and permalink. Useful for understanding what you've been posting
+    and what's performing well.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        platform: Filter to a specific platform (e.g., "linkedin", "x"). If omitted, fetches from all connected platforms.
+        max_posts: Maximum posts per account (1-25, default 10).
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    if platform:
+        err = _validate_platforms([platform])
+        if err:
+            return {"error": err}
+
+    max_posts = min(max(1, max_posts), 25)
+
+    accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+    if platform:
+        accounts = [a for a in accounts if a.get("platform") == platform]
+
+    if not accounts:
+        if platform:
+            return {"error": f"No connected {platform} account found."}
+        return {"error": "No social accounts connected."}
+
+    target_platforms = list({a["platform"] for a in accounts})
+    fetched = await _fetch_recent_posts_for_platforms(
+        wid, accounts, target_platforms, max_posts_per_account=max_posts
+    )
+
+    platforms_result = {}
+    total = 0
+    for account in accounts:
+        p = account["platform"]
+        posts = fetched.get(p, [])
+        platforms_result[p] = {
+            "accountName": account.get("accountName", ""),
+            "accountHandle": account.get("accountHandle", ""),
+            "posts": posts,
+            "postCount": len(posts),
+        }
+        total += len(posts)
+
+    return {"platforms": platforms_result, "totalPosts": total}
 
 
 @mcp.tool()
@@ -950,6 +1012,58 @@ async def delete_media(media_id: str) -> dict:
 # ---------------------------------------------------------------------------
 # AI generation tools
 # ---------------------------------------------------------------------------
+
+
+async def _fetch_recent_posts_for_platforms(
+    workspace_id: str,
+    accounts: list[dict],
+    target_platforms: list[str],
+    max_posts_per_account: int = 5,
+) -> dict[str, list[dict]]:
+    """Fetch recent posts from connected accounts matching target platforms.
+
+    Returns {platform: [posts]}. Failures are logged and skipped.
+    """
+    from app.mcp import post_cache
+
+    matching = [
+        a for a in accounts
+        if a.get("platform") in target_platforms
+        and a.get("id")
+        and a.get("tokenHealthStatus") in ("healthy", None)
+    ]
+    if not matching:
+        return {}
+
+    result: dict[str, list[dict]] = {}
+
+    async def _fetch_one(account: dict) -> None:
+        platform = account["platform"]
+        account_id = account["id"]
+
+        cached = post_cache.get(workspace_id, account_id)
+        if cached is not None:
+            result[platform] = cached
+            return
+
+        try:
+            posts = await asyncio.to_thread(
+                nextjs_client.fetch_posts,
+                workspace_id,
+                account_id,
+                platform,
+                max_posts_per_account,
+            )
+            post_cache.put(workspace_id, account_id, posts)
+            result[platform] = posts
+        except Exception as e:
+            logger.warning(
+                "[MCP] Failed to fetch recent %s posts for account %s: %s",
+                platform, account_id, e,
+            )
+
+    await asyncio.gather(*[_fetch_one(a) for a in matching])
+    return result
 
 
 @mcp.tool()

@@ -128,7 +128,7 @@ export default function McpConnectSection() {
 
   return (
     <section className="flex flex-col items-center px-6 md:px-[120px] py-20 gap-10 border-t border-[#1a1a1a]">
-      <span className="font-jetbrains text-xs text-palette-orange tracking-wider lowercase">
+      <span className="font-jetbrains text-sm text-palette-orange tracking-wider lowercase">
         {t('label')}
       </span>
 
@@ -136,7 +136,7 @@ export default function McpConnectSection() {
         {t('title')}
       </h2>
 
-      <p className="font-ibm-plex text-base text-[#6B7280] text-center max-w-[700px] leading-relaxed lowercase">
+      <p className="font-ibm-plex text-lg text-[#6B7280] text-center max-w-[700px] leading-relaxed lowercase">
         {t('subtitle')}
       </p>
 

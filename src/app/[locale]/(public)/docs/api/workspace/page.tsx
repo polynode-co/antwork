@@ -24,6 +24,25 @@ export default function WorkspaceApiPage() {
       params: [],
     },
     {
+      name: 'create_workspace',
+      desc: t('createWorkspace.desc'),
+      example: { prompt: t('createWorkspace.prompt'), tool: 'antwork.create_workspace', result: t('createWorkspace.result'), info: t('createWorkspace.info') },
+      params: [
+        { name: 'name', type: 'string', required: true, desc: t('createWorkspace.paramName') },
+        { name: 'description', type: 'string', required: false, desc: t('createWorkspace.paramDescription') },
+      ],
+    },
+    {
+      name: 'update_workspace',
+      desc: t('updateWorkspace.desc'),
+      example: { prompt: t('updateWorkspace.prompt'), tool: 'antwork.update_workspace', result: t('updateWorkspace.result'), info: t('updateWorkspace.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('updateWorkspace.paramWorkspaceId') },
+        { name: 'name', type: 'string', required: false, desc: t('updateWorkspace.paramName') },
+        { name: 'description', type: 'string', required: false, desc: t('updateWorkspace.paramDescription') },
+      ],
+    },
+    {
       name: 'get_workspace_context',
       desc: t('getWorkspaceContext.desc'),
       example: { prompt: t('getWorkspaceContext.prompt'), tool: 'antwork.get_workspace_context', result: t('getWorkspaceContext.result'), info: t('getWorkspaceContext.info') },
@@ -37,6 +56,16 @@ export default function WorkspaceApiPage() {
       example: { prompt: t('getWorkspaceSettings.prompt'), tool: 'antwork.get_workspace_settings', result: t('getWorkspaceSettings.result'), info: t('getWorkspaceSettings.info') },
       params: [
         { name: 'workspace_id', type: 'string', required: false, desc: t('getWorkspaceSettings.paramWorkspaceId') },
+      ],
+    },
+    {
+      name: 'update_workspace_settings',
+      desc: t('updateWorkspaceSettings.desc'),
+      example: { prompt: t('updateWorkspaceSettings.prompt'), tool: 'antwork.update_workspace_settings', result: t('updateWorkspaceSettings.result'), info: t('updateWorkspaceSettings.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('updateWorkspaceSettings.paramWorkspaceId') },
+        { name: 'timezone', type: 'string', required: false, desc: t('updateWorkspaceSettings.paramTimezone') },
+        { name: 'preferred_times', type: 'string[]', required: false, desc: t('updateWorkspaceSettings.paramPreferredTimes') },
       ],
     },
   ]

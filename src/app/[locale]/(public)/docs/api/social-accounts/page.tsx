@@ -25,6 +25,14 @@ export default function SocialAccountsApiPage() {
         { name: 'workspace_id', type: 'string', required: false, desc: t('listSocialAccounts.paramWorkspaceId') },
       ],
     },
+    {
+      name: 'get_connection_urls',
+      desc: t('getConnectionUrls.desc'),
+      example: { prompt: t('getConnectionUrls.prompt'), tool: 'antwork.get_connection_urls', result: t('getConnectionUrls.result'), info: t('getConnectionUrls.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('getConnectionUrls.paramWorkspaceId') },
+      ],
+    },
   ]
 
   return (
