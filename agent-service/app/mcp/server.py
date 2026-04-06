@@ -401,6 +401,41 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict:
 
 
 @mcp.tool()
+async def get_connection_urls(workspace_id: str | None = None) -> dict:
+    """Get OAuth connection URLs for each social platform.
+
+    Returns URLs the user can open in a browser to connect their social
+    accounts. The MCP client should present these as clickable links.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    from app.config import NEXTJS_PUBLIC_URL
+
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    user_id = get_user_id()
+    base = NEXTJS_PUBLIC_URL.rstrip("/")
+
+    platforms = ["linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"]
+    urls = {}
+    for platform in platforms:
+        urls[platform] = f"{base}/api/socials/{platform}/connect?workspaceId={wid}&userId={user_id}"
+
+    # Check which are already connected
+    accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+    connected = {a["platform"] for a in accounts}
+
+    return {
+        "connectionUrls": urls,
+        "alreadyConnected": sorted(connected),
+        "notConnected": sorted(set(platforms) - connected),
+    }
+
+
+@mcp.tool()
 async def get_post_stats(workspace_id: str | None = None) -> dict:
     """Retrieve aggregated post statistics for a workspace.
 
@@ -534,6 +569,19 @@ async def create_post(
             parsed_schedule = datetime.fromisoformat(scheduled_for)
         except ValueError:
             return {"error": "Invalid scheduled_for format. Use ISO 8601."}
+
+    # Check for unconnected platforms
+    warning = None
+    if platforms:
+        accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+        connected = {a["platform"] for a in accounts}
+        unconnected = [p for p in platforms if p not in connected]
+        if unconnected:
+            warning = (
+                f"No connected accounts for: {', '.join(unconnected)}. "
+                "Publishing to these platforms will fail until accounts are connected."
+            )
+
     try:
         post_id = await asyncio.to_thread(
             create_draft_post,
@@ -545,7 +593,10 @@ async def create_post(
             goal=goal,
             scheduled_for=parsed_schedule,
         )
-        return {"success": True, "postId": post_id}
+        result: dict[str, Any] = {"success": True, "postId": post_id}
+        if warning:
+            result["warning"] = warning
+        return result
     except Exception as e:
         logger.error("[MCP create_post] Error: %s", e)
         return {"error": "Failed to create post. Please try again."}
