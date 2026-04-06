@@ -2617,6 +2617,10 @@
   "usage": {
     "title": "Uso y Cuotas",
     "subtitle": "Monitorea el uso de tu cuenta y los límites de tu plan",
+    "dashboardTitle": "// panel",
+    "connectSocials": "// conectar redes",
+    "connectAi": "// conectar ia",
+    "mcpDescription": "haz clic en un cliente para aprender a conectarlo a antwork vía mcp",
     "back": "Volver al Espacio de Trabajo",
     "plan": "Plan",
     "status": "Estado",
@@ -3859,6 +3863,9 @@
       "viewUsage": "Ver Uso"
     },
     "editor": {
+      "composeTitle": "Componer",
+      "saveDraft": "Guardar borrador",
+      "publish": "Publicar",
       "postContent": {
         "title": "Contenido del post",
         "subtitle": "Escribe tu post o usa IA para generar contenido",

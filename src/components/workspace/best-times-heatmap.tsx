@@ -94,7 +94,7 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
     <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <p className="font-jetbrains text-[13px] font-semibold text-white">best posting times</p>
+        <p className="font-jetbrains text-[13px] font-semibold text-white">{t('title')}</p>
         <p className="font-jetbrains text-[10px] text-[#555555]">{t('description')}</p>
       </div>
 

@@ -143,7 +143,7 @@ export default function DashboardPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
-            {'// dashboard'}
+{t('dashboardTitle')}
           </h1>
           {usageData && (
             <div className="flex items-center gap-2 px-4 py-2 border border-[#2a2a2a]">
@@ -297,7 +297,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-3">
             <span className="flex items-center justify-center w-5 h-5 rounded-full bg-palette-orange/10 font-jetbrains text-[10px] font-bold text-palette-orange">1</span>
             <h2 className="font-jetbrains text-lg font-bold text-[#FAFAFA]">
-              {'// connect socials'}
+{t('connectSocials')}
             </h2>
           </div>
           <SocialsTab workspaceId={workspaceId} hideHeader />
@@ -308,7 +308,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-3">
             <span className="flex items-center justify-center w-5 h-5 rounded-full bg-palette-orange/10 font-jetbrains text-[10px] font-bold text-palette-orange">2</span>
             <h2 className="font-jetbrains text-lg font-bold text-[#FAFAFA]">
-              {'// connect ai'}
+{t('connectAi')}
             </h2>
             {mcpClients.length > 0 && Array.from(
               mcpClients.reduce((map, client) => {
@@ -330,7 +330,7 @@ export default function DashboardPage() {
           {mcpClients.length === 0 && (
             <>
               <p className="font-jetbrains text-[11px] text-[#4B5563]">
-                click on a client to learn how to connect it to antwork via mcp
+{t('mcpDescription')}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
                 {MCP_CLIENTS.map((mcp) => (
