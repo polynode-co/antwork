@@ -14,6 +14,7 @@ import asyncio
 import json
 import logging
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
@@ -181,6 +182,19 @@ mcp = FastMCP(
     json_response=True,
     transport_security={"enable_dns_rebinding_protection": False},
 )
+
+
+# ---------------------------------------------------------------------------
+# MCP App resources (interactive UIs rendered in MCP clients)
+# ---------------------------------------------------------------------------
+
+_CALENDAR_HTML = Path(__file__).parent / "apps" / "calendar" / "dist" / "mcp-app.html"
+
+
+@mcp.resource("ui://antwork/calendar.html", mime_type="text/html; ext=mcp-app")
+async def calendar_app_ui() -> str:
+    """Interactive calendar view for scheduled and published posts."""
+    return _CALENDAR_HTML.read_text()
 
 
 # ---------------------------------------------------------------------------
@@ -655,7 +669,17 @@ async def create_post(
             goal=goal,
             scheduled_for=parsed_schedule,
         )
-        result: dict[str, Any] = {"success": True, "postId": post_id}
+        result: dict[str, Any] = {
+            "success": True,
+            "postId": post_id,
+            "text": text,
+            "platforms": platforms or [],
+            "hashtags": hashtags or [],
+        }
+        if goal:
+            result["goal"] = goal
+        if scheduled_for:
+            result["scheduledFor"] = scheduled_for
         if warning:
             result["warning"] = warning
         return result
@@ -1317,16 +1341,17 @@ async def search_posts(
     return {"posts": results, "totalCount": len(results), "query": query}
 
 
-@mcp.tool()
+@mcp.tool(meta={"ui": {"resourceUri": "ui://antwork/calendar.html"}})
 async def get_calendar(
     workspace_id: str | None = None,
     date_from: str | None = None,
     date_to: str | None = None,
 ) -> dict:
-    """Get scheduled and published posts as a calendar view.
+    """Get scheduled and published posts as an interactive calendar view.
 
     Returns posts grouped by date, useful for seeing what's coming up
-    and finding gaps in the content schedule.
+    and finding gaps in the content schedule. On supported clients this
+    renders an interactive calendar UI.
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
@@ -1347,7 +1372,7 @@ async def get_calendar(
         from_dt = datetime.fromisoformat(date_from)
         if not from_dt.tzinfo:
             from_dt = from_dt.replace(tzinfo=timezone.utc)
-        date_to = (from_dt + timedelta(days=7)).strftime("%Y-%m-%d")
+        date_to = (from_dt + timedelta(days=30)).strftime("%Y-%m-%d")
 
     # Group by date
     calendar: dict[str, list] = {}
