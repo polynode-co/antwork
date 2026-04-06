@@ -166,7 +166,7 @@ export default async function ComparePostPage({
                 height={28}
                 className="rounded-full object-cover object-top w-7 h-7"
               />
-              <Link href="/#founder" className="text-[13px] font-semibold text-white hover:text-palette-orange transition-colors">
+              <Link href="https://www.linkedin.com/in/ikgonzal/" target="_blank" rel="noopener noreferrer" className="text-[13px] font-semibold text-white hover:text-palette-orange transition-colors">
                 Iker G.
               </Link>
             </div>

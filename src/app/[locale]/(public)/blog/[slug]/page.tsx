@@ -181,7 +181,7 @@ export default async function BlogPostPage({
                 height={32}
                 className="rounded-full object-cover object-top w-8 h-8"
               />
-              <Link href="/#founder" className="text-[13px] font-medium text-white hover:text-palette-orange transition-colors">Iker G.</Link>
+              <Link href="https://www.linkedin.com/in/ikgonzal/" target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium text-white hover:text-palette-orange transition-colors">Iker G.</Link>
             </div>
             <span className="text-[#333333]">·</span>
             <time dateTime={post.date} className="font-jetbrains text-xs text-[#555555]">
