@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { SocialsTab } from '@/components/brand-hub/socials-tab'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Crown, Check, Info } from 'lucide-react'
+import { Crown, Check, Info, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -59,6 +59,29 @@ export default function DashboardPage() {
   const [usageLoading, setUsageLoading] = useState(true)
   const [mcpClients, setMcpClients] = useState<{ clientId: string; clientName: string; lastActiveAt: string | null }[]>([])
   const [mcpActivity, setMcpActivity] = useState<{ clientName: string; toolName: string; calledAt: string | null }[]>([])
+  const [activityPage, setActivityPage] = useState(0)
+  const ACTIVITY_PAGE_SIZE = 10
+
+  const matchMcpClient = (clientName: string) => {
+    const lower = clientName.toLowerCase()
+    // Exact match first (e.g. "Claude Code" matches before "Claude Desktop")
+    const exact = MCP_CLIENTS.find((m) => lower === m.name.toLowerCase())
+    if (exact) return exact
+    // Contains match
+    const contains = MCP_CLIENTS.find((m) => lower.includes(m.name.toLowerCase()))
+    if (contains) return contains
+    // "Claude" alone (without "Code") → Claude Desktop
+    if (lower === 'claude' || lower === 'claude desktop') {
+      return MCP_CLIENTS.find((m) => m.name === 'Claude Desktop')
+    }
+    return null
+  }
+
+  const activityTotalPages = Math.ceil(mcpActivity.length / ACTIVITY_PAGE_SIZE)
+  const paginatedActivity = useMemo(
+    () => mcpActivity.slice(activityPage * ACTIVITY_PAGE_SIZE, (activityPage + 1) * ACTIVITY_PAGE_SIZE),
+    [mcpActivity, activityPage]
+  )
 
   useEffect(() => {
     if (authLoading || !user) return
@@ -316,13 +339,13 @@ export default function DashboardPage() {
                 return map
               }, new Map<string, typeof mcpClients[0]>()).values()
             ).map((client) => {
-              const matchedMcp = MCP_CLIENTS.find((m) => client.clientName.toLowerCase().includes(m.name.toLowerCase()))
+              const matchedMcp = matchMcpClient(client.clientName)
               return (
                 <span key={client.clientId} className="inline-flex items-center gap-1.5 font-jetbrains text-[10px] font-semibold text-emerald-500 px-2 py-0.5 bg-emerald-500/10 rounded">
                   {matchedMcp && (
                     <Image src={matchedMcp.logo} alt="" width={12} height={12} className={`object-contain ${matchedMcp.invert ? 'brightness-0 invert' : ''}`} />
                   )}
-                  {client.clientName}
+                  {matchedMcp ? matchedMcp.name + (client.clientName.toLowerCase().includes('(') ? ' ' + client.clientName.slice(client.clientName.indexOf('(')) : '') : client.clientName}
                 </span>
               )
             })}
@@ -369,15 +392,16 @@ export default function DashboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {mcpActivity.slice(0, 20).map((entry, i) => {
-                    const matchedMcp = MCP_CLIENTS.find((m) => entry.clientName.toLowerCase().includes(m.name.toLowerCase()))
+                  {paginatedActivity.map((entry, i) => {
+                    const matchedMcp = matchMcpClient(entry.clientName)
+                    const displayName = matchedMcp ? matchedMcp.name + (entry.clientName.toLowerCase().includes('(') ? ' ' + entry.clientName.slice(entry.clientName.indexOf('(')) : '') : entry.clientName
                     return (
-                      <tr key={i} className="border-b border-[#1a1a1a] last:border-0 hover:bg-[#111]">
+                      <tr key={activityPage * ACTIVITY_PAGE_SIZE + i} className="border-b border-[#1a1a1a] last:border-0 hover:bg-[#111]">
                         <td className="px-4 py-2 flex items-center gap-2">
                           {matchedMcp && (
                             <Image src={matchedMcp.logo} alt="" width={14} height={14} className={`object-contain ${matchedMcp.invert ? 'brightness-0 invert' : ''}`} />
                           )}
-                          <span className="font-jetbrains text-[11px] text-[#9CA3AF]">{entry.clientName}</span>
+                          <span className="font-jetbrains text-[11px] text-[#9CA3AF]">{displayName}</span>
                         </td>
                         <td className="px-4 py-2">
                           <span className="font-jetbrains text-[11px] text-palette-orange">{entry.toolName}</span>
@@ -390,6 +414,29 @@ export default function DashboardPage() {
                   })}
                 </tbody>
               </table>
+              {activityTotalPages > 1 && (
+                <div className="flex items-center justify-between px-4 py-2 border-t border-[#1a1a1a] bg-[#0A0A0A]">
+                  <span className="font-jetbrains text-[10px] text-[#4B5563]">
+                    {activityPage * ACTIVITY_PAGE_SIZE + 1}–{Math.min((activityPage + 1) * ACTIVITY_PAGE_SIZE, mcpActivity.length)} of {mcpActivity.length}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => setActivityPage((p) => Math.max(0, p - 1))}
+                      disabled={activityPage === 0}
+                      className="p-1 rounded hover:bg-[#1a1a1a] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                    </button>
+                    <button
+                      onClick={() => setActivityPage((p) => Math.min(activityTotalPages - 1, p + 1))}
+                      disabled={activityPage >= activityTotalPages - 1}
+                      className="p-1 rounded hover:bg-[#1a1a1a] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
