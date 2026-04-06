@@ -67,7 +67,7 @@ async def _check_image_gen_quota(user_id: str) -> dict | None:
     from app.firestore.client import get_db
 
     db = get_db()
-    user_doc = await asyncio.to_thread(lambda: db.collection("users").doc(user_id).get())
+    user_doc = await asyncio.to_thread(lambda: db.collection("users").document(user_id).get())
     user_data = user_doc.to_dict() or {}
     plan = user_data.get("plan", "free")
     limit = IMAGE_GEN_LIMITS.get(plan, 5)
