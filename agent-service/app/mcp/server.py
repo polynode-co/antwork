@@ -191,7 +191,7 @@ mcp = FastMCP(
 _CALENDAR_HTML = Path(__file__).parent / "apps" / "calendar" / "dist" / "mcp-app.html"
 
 
-@mcp.resource("ui://antwork/calendar.html", mime_type="text/html; ext=mcp-app")
+@mcp.resource("ui://antwork/calendar.html", mime_type="text/html;profile=mcp-app")
 async def calendar_app_ui() -> str:
     """Interactive calendar view for scheduled and published posts."""
     return _CALENDAR_HTML.read_text()

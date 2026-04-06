@@ -6,9 +6,6 @@
     "build": "INPUT=mcp-app.html vite build",
     "dev": "vite"
   },
-  "dependencies": {
-    "@modelcontextprotocol/ext-apps": "^0.4.0"
-  },
   "devDependencies": {
     "typescript": "^5.7.0",
     "vite": "^6.0.0",

@@ -1,4 +1,78 @@
-import { App } from "@modelcontextprotocol/ext-apps";
+// Lightweight MCP App — implements the postMessage JSON-RPC protocol directly
+// instead of pulling in the full @modelcontextprotocol/ext-apps SDK (~360KB).
+
+// ── MCP App Protocol ─────────────────────────────────────────────────
+
+let _reqId = 0;
+const _pending = new Map<number, { resolve: (v: any) => void; reject: (e: any) => void }>();
+let _ontoolresult: ((result: any) => void) | null = null;
+
+function send(msg: Record<string, unknown>) {
+  window.parent.postMessage(msg, "*");
+}
+
+function sendRequest(method: string, params?: Record<string, unknown>): Promise<any> {
+  const id = ++_reqId;
+  return new Promise((resolve, reject) => {
+    _pending.set(id, { resolve, reject });
+    send({ jsonrpc: "2.0", id, method, params });
+  });
+}
+
+function sendNotification(method: string, params?: Record<string, unknown>) {
+  send({ jsonrpc: "2.0", method, params });
+}
+
+window.addEventListener("message", (e) => {
+  const msg = e.data;
+  if (!msg || msg.jsonrpc !== "2.0") return;
+
+  // Response to our request
+  if ("id" in msg && _pending.has(msg.id)) {
+    const p = _pending.get(msg.id)!;
+    _pending.delete(msg.id);
+    if (msg.error) p.reject(msg.error);
+    else p.resolve(msg.result);
+    return;
+  }
+
+  // Request from host (needs a response)
+  if ("id" in msg && "method" in msg) {
+    if (msg.method === "ui/initialize") {
+      send({
+        jsonrpc: "2.0",
+        id: msg.id,
+        result: {
+          protocolVersion: "2025-03-26",
+          capabilities: {},
+          appInfo: { name: "Antwork Calendar", version: "1.0.0" },
+        },
+      });
+    } else if (msg.method === "ui/teardown") {
+      send({ jsonrpc: "2.0", id: msg.id, result: {} });
+    } else {
+      // Unknown request — respond with empty result
+      send({ jsonrpc: "2.0", id: msg.id, result: {} });
+    }
+    return;
+  }
+
+  // Notification from host
+  if ("method" in msg && !("id" in msg)) {
+    if (msg.method === "ui/notifications/tool-result" && _ontoolresult) {
+      _ontoolresult(msg.params);
+    }
+  }
+});
+
+function connect() {
+  // Signal readiness — host will send ui/initialize
+  sendNotification("ui/notifications/ready");
+}
+
+async function callServerTool(name: string, args: Record<string, unknown> = {}): Promise<any> {
+  return sendRequest("tools/call", { name, arguments: args });
+}
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -37,7 +111,7 @@ function getColor(platform: string) {
 // ── Calendar rendering ───────────────────────────────────────────────
 
 let currentYear = 0;
-let currentMonth = 0; // 0-based
+let currentMonth = 0;
 let calendarData: CalendarData | null = null;
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -57,29 +131,20 @@ function renderGrid() {
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 
-  // First day of month (0=Sun, adjust to Mon-start)
   const firstDay = new Date(currentYear, currentMonth, 1).getDay();
-  const startOffset = firstDay === 0 ? 6 : firstDay - 1; // Mon=0
+  const startOffset = firstDay === 0 ? 6 : firstDay - 1;
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
 
-  // Header
-  const titleEl = document.getElementById("cal-title")!;
-  titleEl.textContent = `${MONTHS[currentMonth]} ${currentYear}`;
+  document.getElementById("cal-title")!.textContent = `${MONTHS[currentMonth]} ${currentYear}`;
 
-  // Build grid cells
   let html = "";
-
-  // Day headers
   for (const d of DAYS) {
     html += `<div class="day-header">${d}</div>`;
   }
-
-  // Empty cells before first day
   for (let i = 0; i < startOffset; i++) {
     html += `<div class="day-cell empty"></div>`;
   }
 
-  // Day cells
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${currentYear}-${pad(currentMonth + 1)}-${pad(day)}`;
     const posts = calendarData.calendar[dateStr] || [];
@@ -94,7 +159,7 @@ function renderGrid() {
       const platform = p.platforms[0] || "unknown";
       const color = getColor(platform);
       const label = p.text
-        ? p.text.substring(0, 30) + (p.text.length > 30 ? "…" : "")
+        ? p.text.substring(0, 30) + (p.text.length > 30 ? "\u2026" : "")
         : "(no text)";
       const dotClass =
         p.status === "draft" ? "dot-draft" :
@@ -108,11 +173,9 @@ function renderGrid() {
     if (posts.length > maxShow) {
       html += `<div class="more-link">+${posts.length - maxShow} more</div>`;
     }
-
     html += `</div>`;
   }
 
-  // Fill remaining cells to complete the grid row
   const totalCells = startOffset + daysInMonth;
   const remainder = totalCells % 7;
   if (remainder > 0) {
@@ -123,12 +186,10 @@ function renderGrid() {
 
   container.innerHTML = html;
 
-  // Attach click handlers to events
   container.querySelectorAll(".event[data-id]").forEach((el) => {
     el.addEventListener("click", () => {
       const id = el.getAttribute("data-id")!;
       const date = el.getAttribute("data-date")!;
-      // Find the post in calendarData
       const posts = calendarData?.calendar[date] || [];
       const post = posts.find((p) => p.id === id);
       if (post) showDetail(post, date);
@@ -138,19 +199,13 @@ function renderGrid() {
 
 function prevMonth() {
   currentMonth--;
-  if (currentMonth < 0) {
-    currentMonth = 11;
-    currentYear--;
-  }
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
   renderGrid();
 }
 
 function nextMonth() {
   currentMonth++;
-  if (currentMonth > 11) {
-    currentMonth = 0;
-    currentYear++;
-  }
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
   renderGrid();
 }
 
@@ -171,7 +226,7 @@ async function showDetail(post: CalendarPost, date: string) {
 
   overlay.classList.add("visible");
   timeEl.textContent = post.time ? `${date} at ${post.time}` : date;
-  textEl.textContent = post.text || "Loading…";
+  textEl.textContent = post.text || "Loading\u2026";
 
   metaEl.innerHTML = [
     ...post.platforms.map((p) => `<span class="badge badge-platform">${p}</span>`),
@@ -179,11 +234,8 @@ async function showDetail(post: CalendarPost, date: string) {
   ].join("");
 
   try {
-    const result = await app.callServerTool({
-      name: "get_post",
-      arguments: { post_id: post.id },
-    });
-    const tc = result.content?.find((c: { type: string }) => c.type === "text");
+    const result = await callServerTool("get_post", { post_id: post.id });
+    const tc = result?.content?.find((c: { type: string }) => c.type === "text");
     if (tc && "text" in tc) {
       try {
         const full = JSON.parse(tc.text);
@@ -197,7 +249,6 @@ async function showDetail(post: CalendarPost, date: string) {
   }
 }
 
-// Close detail panel
 document.getElementById("close-detail")!.addEventListener("click", () => {
   document.getElementById("detail-overlay")!.classList.remove("visible");
 });
@@ -207,19 +258,15 @@ document.getElementById("detail-overlay")!.addEventListener("click", (e) => {
   }
 });
 
-// Nav buttons
 document.getElementById("btn-prev")!.addEventListener("click", prevMonth);
 document.getElementById("btn-next")!.addEventListener("click", nextMonth);
 document.getElementById("btn-today")!.addEventListener("click", goToday);
 
-// ── MCP App ──────────────────────────────────────────────────────────
-
-const app = new App({ name: "Antwork Calendar", version: "1.0.0" });
+// ── Init ─────────────────────────────────────────────────────────────
 
 function initFromData(data: CalendarData) {
   calendarData = data;
 
-  // Start on the month of dateRange.from
   if (data.dateRange.from) {
     const parts = data.dateRange.from.split("-");
     currentYear = parseInt(parts[0], 10);
@@ -230,36 +277,27 @@ function initFromData(data: CalendarData) {
     currentMonth = now.getMonth();
   }
 
-  // Show the calendar UI, hide loading
   document.getElementById("loading")!.style.display = "none";
   document.getElementById("calendar-wrapper")!.style.display = "block";
   renderGrid();
 }
 
-app.ontoolresult = (result) => {
-  // Try text content (JSON)
-  const tc = result.content?.find((c: { type: string }) => c.type === "text");
+_ontoolresult = (params: any) => {
+  const tc = params?.content?.find((c: { type: string }) => c.type === "text");
   if (tc && "text" in tc) {
     try {
       const data: CalendarData = JSON.parse(tc.text);
-      if (data.calendar) {
-        initFromData(data);
-        return;
-      }
+      if (data.calendar) { initFromData(data); return; }
     } catch { /* not JSON */ }
   }
 
-  // Try structuredContent
-  if (result.structuredContent) {
-    const data = result.structuredContent as unknown as CalendarData;
-    if (data.calendar) {
-      initFromData(data);
-      return;
-    }
+  if (params?.structuredContent) {
+    const data = params.structuredContent as CalendarData;
+    if (data.calendar) { initFromData(data); return; }
   }
 
   document.getElementById("loading")!.innerHTML =
     "No calendar data received. Ask the assistant to show your calendar.";
 };
 
-app.connect();
+connect();
