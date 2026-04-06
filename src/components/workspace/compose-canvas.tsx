@@ -219,6 +219,7 @@ export function ComposeCanvas({
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
+  const tCompose = useTranslations('compose.editor')
   const isSidebarCollapsed = true // Sidebar removed - always use expanded layout
 
   // Derive isPlatformOptimized from platformTexts
@@ -1780,14 +1781,14 @@ export function ComposeCanvas({
           {/* Compose Header */}
           {mode === 'compose' && (
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Compose</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{tCompose('composeTitle')}</h2>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setMediaSelectionDialogOpen(true)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors"
                 >
                   <ImageIcon className="w-3.5 h-3.5" />
-                  Add media
+{tMedia('addMedia')}
                 </button>
                 {onSaveDraft && (
                   <button
@@ -1795,7 +1796,7 @@ export function ComposeCanvas({
                     disabled={isSavingDraft}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors disabled:opacity-50"
                   >
-                    Save draft
+{tCompose('saveDraft')}
                   </button>
                 )}
                 {onPostNow && (
@@ -1805,7 +1806,7 @@ export function ComposeCanvas({
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-palette-orange text-[#0A0A0A] text-xs font-semibold hover:bg-palette-orange/90 transition-colors disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    Publish
+{tCompose('publish')}
                   </button>
                 )}
               </div>

@@ -2617,6 +2617,10 @@
   "usage": {
     "title": "Usage & Quotas",
     "subtitle": "Monitor your account usage and plan limits",
+    "dashboardTitle": "// dashboard",
+    "connectSocials": "// connect socials",
+    "connectAi": "// connect ai",
+    "mcpDescription": "click on a client to learn how to connect it to antwork via mcp",
     "back": "Back to Workspace",
     "plan": "Plan",
     "status": "Status",
@@ -3843,6 +3847,9 @@
       "viewUsage": "View Usage"
     },
     "editor": {
+      "composeTitle": "Compose",
+      "saveDraft": "Save draft",
+      "publish": "Publish",
       "postContent": {
         "title": "Post Content",
         "subtitle": "Write your post or use AI to generate content",

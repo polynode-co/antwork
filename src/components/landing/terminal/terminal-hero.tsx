@@ -29,8 +29,8 @@ const socialPlatforms = [
 
 function LogoCard({ name, logo, invert, unoptimized, href }: { name: string; logo: string; invert?: boolean; unoptimized?: boolean; href?: string }) {
   const content = (
-    <div className="flex flex-col items-center justify-center gap-2.5 w-[100px] h-[100px] rounded-[14px] bg-[#111111] border border-[#222222] hover:border-[#444] transition-colors group">
-      <div className="w-11 h-11 flex items-center justify-center">
+    <div className="flex flex-col items-center justify-center gap-2 w-[72px] h-[72px] md:w-[100px] md:h-[100px] rounded-[12px] md:rounded-[14px] bg-[#111111] border border-[#222222] hover:border-[#444] transition-colors group">
+      <div className="w-8 h-8 md:w-11 md:h-11 flex items-center justify-center">
         <Image
           src={logo}
           alt={name}
@@ -40,7 +40,7 @@ function LogoCard({ name, logo, invert, unoptimized, href }: { name: string; log
           unoptimized={unoptimized}
         />
       </div>
-      <span className="font-jetbrains text-[9px] text-[#777] group-hover:text-[#999] transition-colors leading-none">
+      <span className="font-jetbrains text-[8px] md:text-[9px] text-[#777] group-hover:text-[#999] transition-colors leading-none">
         {name}
       </span>
     </div>
@@ -160,12 +160,12 @@ export default function TerminalHero() {
       </div>
 
       {/* Bridge Diagram — Desktop */}
-      <div className="hidden md:block w-full">
+      <div className="hidden lg:block w-full">
         <BridgeDiagram />
       </div>
 
-      {/* Bridge Diagram — Mobile */}
-      <div className="flex md:hidden flex-col items-center gap-0 w-full">
+      {/* Bridge Diagram — Mobile & Tablet */}
+      <div className="flex lg:hidden flex-col items-center gap-0 w-full">
         <div className="flex flex-col gap-2 w-full">
           <div className="flex gap-2 justify-center">
             {mcpClients.slice(0, 4).map((c) => (
