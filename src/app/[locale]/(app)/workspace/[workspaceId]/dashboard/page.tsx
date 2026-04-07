@@ -97,6 +97,9 @@ export default function DashboardPage() {
         ])
         if (usageRes.ok) {
           setUsageData(await usageRes.json())
+        } else {
+          const text = await usageRes.text().catch(() => '')
+          console.error('[dashboard] /api/user/usage failed', usageRes.status, text)
         }
         if (mcpRes.ok) {
           const mcpData = await mcpRes.json()

@@ -47,9 +47,14 @@ export async function GET(request: NextRequest) {
     }
 
     // Get effective plan (user's chosen plan, even during trial)
-    const effectivePlan = await SubscriptionService.getEffectivePlan(userId);
-    
-    // Get plan limits based on effective plan
+    let effectivePlan: 'free' | 'solo' | 'grow' | 'scale' = 'free';
+    try {
+      effectivePlan = (await SubscriptionService.getEffectivePlan(userId)) as typeof effectivePlan;
+    } catch (error) {
+      console.error('Error fetching effective plan, falling back to free:', error);
+    }
+
+    // Get plan limits based on effective plan (getPlanLimits has its own fallback)
     const limits = getPlanLimits(effectivePlan);
     
     // Count social accounts owned by the user
