@@ -6,18 +6,24 @@
  */
 
 import { getAdminDb } from './firebase-admin';
-import { type PlanType, PLAN_LIMITS } from './plan-limits';
+import { type PlanType, getPlanLimits } from './plan-limits';
 
 /**
  * Get effective plan for a user
  * Returns the user's actual plan (trial users now get their chosen plan's limits)
  */
+const VALID_PLANS: PlanType[] = ['free', 'solo', 'grow', 'scale'];
+
 async function getEffectivePlan(userId: string): Promise<PlanType> {
   const adminDb = getAdminDb();
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  
-  return (userData?.plan as PlanType) || 'free';
+
+  const rawPlan = userData?.plan as string | undefined;
+  if (rawPlan && VALID_PLANS.includes(rawPlan as PlanType)) {
+    return rawPlan as PlanType;
+  }
+  return 'free';
 }
 
 /**
@@ -75,7 +81,7 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
     .get();
 
   const currentCount = accountsSnapshot.size;
-  const limit = PLAN_LIMITS[plan].socialAccounts;
+  const limit = getPlanLimits(plan).socialAccounts;
 
   if (currentCount >= limit) {
     throw new Error(
@@ -123,7 +129,7 @@ export async function checkMonthlyPostLimit(userId: string): Promise<void> {
   // Get effective plan
   const plan = await getEffectivePlan(userId);
 
-  const limit = PLAN_LIMITS[plan].scheduledPosts;
+  const limit = getPlanLimits(plan).scheduledPosts;
 
   // Unlimited for pro and business plans
   if (limit === null) {
@@ -160,7 +166,7 @@ export async function getMonthlyPostUsage(userId: string): Promise<{ current: nu
   const adminDb = getAdminDb();
 
   const plan = await getEffectivePlan(userId);
-  const limit = PLAN_LIMITS[plan].scheduledPosts;
+  const limit = getPlanLimits(plan).scheduledPosts;
 
   // Get billing cycle start
   const userDoc = await adminDb.collection('users').doc(userId).get();
@@ -186,7 +192,7 @@ export async function checkImageGenerationLimit(userId: string): Promise<void> {
   const adminDb = getAdminDb();
 
   const plan = await getEffectivePlan(userId);
-  const limit = PLAN_LIMITS[plan].imageGenerations;
+  const limit = getPlanLimits(plan).imageGenerations;
 
   if (limit === null) {
     return;
@@ -221,7 +227,7 @@ export async function getImageGenerationUsage(userId: string): Promise<{ current
   const adminDb = getAdminDb();
 
   const plan = await getEffectivePlan(userId);
-  const limit = PLAN_LIMITS[plan].imageGenerations;
+  const limit = getPlanLimits(plan).imageGenerations;
 
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();

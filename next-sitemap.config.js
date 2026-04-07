@@ -58,6 +58,10 @@ module.exports = {
     // Exclude verify-email from all locales
     '/verify-email',
     '/es/verify-email',
+    // Exclude OAuth consent pages (noindex)
+    '/oauth/*',
+    '/en/oauth/*',
+    '/es/oauth/*',
   ],
   robotsTxtOptions: {
     policies: [
@@ -191,6 +195,7 @@ module.exports = {
           '/data-deletion-status',
           '/reset-password',
           '/verify-email',
+          '/oauth/consent',
         ];
         
         // Add all public routes for each locale
