@@ -81,11 +81,19 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
           <p className="font-jetbrains text-xs">{t('noPosts')}</p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div>
+          <table className="w-full text-sm table-fixed">
+            <colgroup>
+              <col className="w-10" />
+              <col />
+              <col className="w-[72px]" />
+              <col className="w-12" />
+              <col className="w-12" />
+              <col className="w-16" />
+            </colgroup>
             <thead>
               <tr className="border-b border-[#1a1a1a]">
-                <th className="text-left py-2 px-5 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase w-8">#</th>
+                <th className="text-left py-2 px-5 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase">#</th>
                 <th className="text-left py-2 pr-4 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase">{t('post')}</th>
                 <th className="text-left py-2 px-3 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase">{t('platforms')}</th>
                 <th className="text-right py-2 px-2 text-[#333333]">
@@ -103,9 +111,9 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
                   <td className="py-2.5 px-5">
                     <span className="font-jetbrains text-xs font-bold text-palette-orange" style={{ opacity: 1 - index * 0.2 }}>{index + 1}</span>
                   </td>
-                  <td className="py-2.5 pr-4 max-w-[300px]">
+                  <td className="py-2.5 pr-4 min-w-0 overflow-hidden">
                     <p className="text-[#CCCCCC] truncate font-inter text-[11px]">
-                      {item.post.content.text.slice(0, 80)}{item.post.content.text.length > 80 ? '…' : ''}
+                      {item.post.content.text}
                     </p>
                     <p className="font-jetbrains text-[9px] text-[#333333] mt-0.5">
                       {item.post.scheduledFor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
