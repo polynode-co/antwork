@@ -145,13 +145,16 @@ TOPIC: {topic}
 {goal_instruction}
 {lang_instruction}
 
-Generate {num_variants} variant(s). For each variant, create platform-specific text
-that respects character limits and platform style.
+Generate {num_variants} variant(s). Each variant is a SINGLE post with platform-specific
+copy adapted for each target platform's character limit and style. The post is the same idea
+across platforms — just adapted (e.g. LinkedIn longer/structured, X concise).
 
-Respond with a JSON array. Each element should have:
-- "text": the post text (do NOT include hashtags in the text)
+Respond with a JSON array. Each element (variant) should have:
+- "text": the canonical/base post text (typically the longest version, e.g. LinkedIn)
 - "hashtags": array of relevant hashtags without the # prefix (3-8 tags)
-- "platforms": the platforms this text is optimized for
+- "platforms": array of all target platforms for this variant
+- "platformTexts": object mapping each platform name to its adapted text,
+  e.g. {{"linkedin": "...", "x": "..."}}. Include an entry for EVERY target platform.
 
 IMPORTANT: Write in the brand's voice as described above. Sound like the brand, not like an AI.
 Only return valid JSON, no markdown fences."""
