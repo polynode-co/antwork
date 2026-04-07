@@ -202,6 +202,7 @@ def create_draft_post(
     topic_title: str | None = None,
     scheduled_for: datetime | None = None,
     media_urls: list[str] | None = None,
+    platform_texts: dict[str, str] | None = None,
 ) -> str:
     """Create a draft post in Firestore. Returns the new document ID."""
     db = get_db()
@@ -230,6 +231,9 @@ def create_draft_post(
         doc_data["postFocus"] = post_focus
     if topic_title:
         doc_data["topicTitle"] = topic_title
+    if platform_texts:
+        doc_data["platformTexts"] = platform_texts
+        doc_data["optimizePerPlatform"] = True
 
     _, doc_ref = db.collection("posts").add(doc_data)
     return doc_ref.id

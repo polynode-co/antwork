@@ -1158,19 +1158,34 @@ async def generate_post(
 
     result: dict[str, Any] = {"variants": variants}
 
-    # Auto-create draft from first variant
+    # Auto-create draft from first variant — single post with per-platform texts
     if auto_create_draft and variants:
         first = variants[0]
+        variant_platforms = first.get("platforms", platforms)
+        platform_texts_raw = first.get("platformTexts") or {}
+        # Normalize and only keep entries for the targeted platforms
+        platform_texts = {
+            p: t for p, t in platform_texts_raw.items()
+            if p in variant_platforms and isinstance(t, str) and t.strip()
+        } if isinstance(platform_texts_raw, dict) else {}
+
+        # Pick a canonical base text — prefer the model's "text" field, fall back to
+        # the longest platform-specific text so the post always has a base.
+        base_text = first.get("text") or ""
+        if not base_text and platform_texts:
+            base_text = max(platform_texts.values(), key=len)
+
         try:
             post_id = await asyncio.to_thread(
                 create_draft_post,
                 workspace_id=wid,
                 owner_id=get_user_id(),
-                text=first.get("text", ""),
-                platforms=first.get("platforms", platforms),
+                text=base_text,
+                platforms=variant_platforms,
                 hashtags=first.get("hashtags"),
                 goal=goal,
                 topic_title=topic,
+                platform_texts=platform_texts or None,
             )
             result["draftCreated"] = True
             result["postId"] = post_id
