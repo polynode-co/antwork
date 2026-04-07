@@ -1770,7 +1770,7 @@ export function ComposeCanvas({
   return (
     <div className={`flex items-stretch h-full overflow-hidden min-w-0 transition-[margin] duration-200 ${composeSidebarCollapsed ? 'mr-6' : 'mr-[calc(448px+1.5rem)]'}`}>
       {/* Left Column: Post Card */}
-      <div className={`flex-1 min-w-0 flex flex-col overflow-y-auto ${
+      <div className={`flex-1 min-w-0 flex flex-col overflow-y-auto scrollbar-hide ${
         composeSidebarCollapsed && leftSidebarCollapsed ? 'mx-auto' : ''
       } ${
         isSidebarCollapsed

@@ -479,6 +479,42 @@ html {
     background: rgba(255, 255, 255, 0.25);
   }
 
+  /* Terminal-themed scrollbar for dark dialog content. !important to win over
+     any browser-default or generic radix dialog scrollbar styles. */
+  .terminal-scrollbar {
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(255, 109, 31, 0.35) transparent !important;
+  }
+
+  .terminal-scrollbar::-webkit-scrollbar {
+    width: 6px !important;
+    height: 6px !important;
+    background: transparent !important;
+  }
+
+  .terminal-scrollbar::-webkit-scrollbar-track {
+    background: transparent !important;
+    border: none !important;
+  }
+
+  .terminal-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 109, 31, 0.35) !important;
+    border-radius: 0 !important;
+    border: none !important;
+  }
+
+  .terminal-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 109, 31, 0.6) !important;
+  }
+
+  .terminal-scrollbar::-webkit-scrollbar-thumb:active {
+    background: rgba(255, 109, 31, 0.8) !important;
+  }
+
+  .terminal-scrollbar::-webkit-scrollbar-corner {
+    background: transparent !important;
+  }
+
   /* Smooth textarea height transitions */
   .textarea-smooth-resize {
     transition: height 0.2s ease-out;
