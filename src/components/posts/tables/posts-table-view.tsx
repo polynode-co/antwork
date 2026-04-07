@@ -18,7 +18,8 @@ import {
   RefreshCw,
   RotateCw,
   Send,
-  Copy
+  Copy,
+  MoreVertical
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -720,176 +721,117 @@ export function PostsTableView({
                         return <MetricsDisplay metrics={aggregated} compact />
                       })()}
                     </TableCell>
-                    {!hideActions && (
-                      <TableCell className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1">
-                          {/* Schedule Post - only for draft and scheduled posts (excluding failed) */}
-                          {(() => {
-                            const overallStatus = getPostOverallStatus(post, undefined, platformAccounts);
-                            return (post.status === 'draft' || post.status === 'scheduled') && overallStatus !== 'failed';
-                          })() && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    setPostToSchedule(post)
-                                  }}
-                                  title={t('schedulePost')}
-                                >
-                                  <Clock className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{t('schedulePostTooltip')}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
+                    {!hideActions && (() => {
+                      const overallStatus = getPostOverallStatus(post, undefined, platformAccounts);
+                      const canSchedule = (post.status === 'draft' || post.status === 'scheduled') && overallStatus !== 'failed';
+                      const canPreview = platformAccounts.length > 0;
+                      const canPostNow = post.status === 'scheduled' || post.status === 'draft';
+                      const canMoveToDraft = post.status === 'scheduled';
+                      const canRetry = post.status === 'failed';
+                      const canReuse = !!onReusePost;
+                      const canDelete = !isMobile && canEditOrDeletePost(post);
+                      const hasAnyAction = canSchedule || canPreview || canPostNow || canMoveToDraft || canRetry || canReuse || canDelete;
 
-                          {/* Post Preview */}
-                          {platformAccounts.length > 0 && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
-                                  onClick={(e) => {
-                                    // Always pass all platform accounts so the preview dialog can handle
-                                    // account switching, especially when there are multiple accounts from the same platform
-                                    const previewRow: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> } = {
-                                      post,
-                                      platform: firstPlatform?.platform || 'multiple',
-                                      account: firstPlatform?.account || null,
-                                      platformStatus: firstPlatform ? getPlatformStatus(post, firstPlatform.platform) : 'draft',
-                                      platformAccounts: platformAccounts // Pass all platform accounts for selector
-                                    }
-                                    onPreviewClick(previewRow, e)
-                                  }}
-                                  title={t('previewPost')}
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{t('previewPost')}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-
-                          {/* Post Now - for scheduled and draft posts */}
-                          {(post.status === 'scheduled' || post.status === 'draft') && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
-                                  onClick={(e) => handlePostNow(e, post)}
-                                  disabled={isPostingNow === post.id}
-                                  title={t('postNow')}
-                                >
-                                  <Send className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{isPostingNow === post.id ? t('postingNow') : t('postNow')}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-
-                          {/* Move to Draft - for scheduled posts */}
-                          {post.status === 'scheduled' && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
-                                  onClick={(e) => handleUnschedule(e, post)}
-                                  disabled={isUnscheduling === post.id}
-                                  title={t('moveToDraft')}
-                                >
-                                  <FileText className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{isUnscheduling === post.id ? t('movingToDraft') : t('moveToDraft')}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-
-                          {/* Retry - for failed posts */}
-                          {post.status === 'failed' && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
-                                  onClick={(e) => handleRetry(e, post)}
-                                  title={t('retryEditPost')}
-                                >
-                                  <RotateCw className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{t('retryEditPost')}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-
-                          {/* Reuse Post - available for all posts */}
-                          {onReusePost && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    onReusePost(post)
-                                  }}
-                                  title={t('reusePost')}
-                                >
-                                  <Copy className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{t('reusePostTooltip')}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-
-                          {/* Delete Post - only for draft, scheduled, and failed posts (hidden on mobile) */}
-                          {!isMobile && canEditOrDeletePost(post) && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    onDeletePost(post)
-                                  }}
-                                  title={t('deletePost')}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{t('deletePost')}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-                        </div>
-                      </TableCell>
-                    )}
+                      return (
+                        <TableCell className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end">
+                            {hasAnyAction && (
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-[#141414]/50 rounded-md"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <MoreVertical className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-48">
+                                  {canSchedule && (
+                                    <DropdownMenuItem
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        setPostToSchedule(post)
+                                      }}
+                                    >
+                                      <Clock className="h-4 w-4 mr-2" />
+                                      {t('schedulePost')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {canPreview && (
+                                    <DropdownMenuItem
+                                      onClick={(e) => {
+                                        const previewRow: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> } = {
+                                          post,
+                                          platform: firstPlatform?.platform || 'multiple',
+                                          account: firstPlatform?.account || null,
+                                          platformStatus: firstPlatform ? getPlatformStatus(post, firstPlatform.platform) : 'draft',
+                                          platformAccounts: platformAccounts
+                                        }
+                                        onPreviewClick(previewRow, e as unknown as React.MouseEvent)
+                                      }}
+                                    >
+                                      <Eye className="h-4 w-4 mr-2" />
+                                      {t('previewPost')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {canPostNow && (
+                                    <DropdownMenuItem
+                                      onClick={(e) => handlePostNow(e as unknown as React.MouseEvent, post)}
+                                      disabled={isPostingNow === post.id}
+                                    >
+                                      <Send className="h-4 w-4 mr-2" />
+                                      {isPostingNow === post.id ? t('postingNow') : t('postNow')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {canMoveToDraft && (
+                                    <DropdownMenuItem
+                                      onClick={(e) => handleUnschedule(e as unknown as React.MouseEvent, post)}
+                                      disabled={isUnscheduling === post.id}
+                                    >
+                                      <FileText className="h-4 w-4 mr-2" />
+                                      {isUnscheduling === post.id ? t('movingToDraft') : t('moveToDraft')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {canRetry && (
+                                    <DropdownMenuItem
+                                      onClick={(e) => handleRetry(e as unknown as React.MouseEvent, post)}
+                                    >
+                                      <RotateCw className="h-4 w-4 mr-2" />
+                                      {t('retryEditPost')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {canReuse && (
+                                    <DropdownMenuItem
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        onReusePost!(post)
+                                      }}
+                                    >
+                                      <Copy className="h-4 w-4 mr-2" />
+                                      {t('reusePost')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {canDelete && (
+                                    <DropdownMenuItem
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        onDeletePost(post)
+                                      }}
+                                      className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"
+                                    >
+                                      <Trash2 className="h-4 w-4 mr-2" />
+                                      {t('deletePost')}
+                                    </DropdownMenuItem>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            )}
+                          </div>
+                        </TableCell>
+                      )
+                    })()}
                   </TableRow>
                 )
               })

@@ -747,6 +747,10 @@ async def update_post_tool(
         }
 
     try:
+        # First, write all field updates EXCEPT scheduled_for. We delegate the
+        # schedule change to the Next.js endpoint below so it can correctly
+        # recreate Cloud Tasks and flip status to "scheduled". Otherwise the
+        # post would publish at the old scheduled time (or never).
         await asyncio.to_thread(
             update_post,
             post_id=post_id,
@@ -755,10 +759,26 @@ async def update_post_tool(
             platforms=platforms,
             hashtags=hashtags,
             goal=goal,
-            status=status,
-            scheduled_for=scheduled_for,
+            status=status if scheduled_for is None else None,
+            scheduled_for=None,
             platform_texts=sanitized_platform_texts,
         )
+
+        # If scheduled_for changed, route through the Next.js schedule endpoint
+        # so Cloud Tasks gets updated and status flips to "scheduled".
+        if scheduled_for is not None:
+            try:
+                await asyncio.to_thread(
+                    nextjs_client.schedule_post, wid, post_id, scheduled_for
+                )
+            except Exception as task_err:
+                logger.error("[MCP update_post] Reschedule failed: %s", task_err)
+                return {
+                    "error": (
+                        f"Updated other fields but failed to reschedule: {task_err}"
+                    )
+                }
+
         updated_fields = [
             k for k, v in {
                 "text": text, "platforms": platforms, "hashtags": hashtags,

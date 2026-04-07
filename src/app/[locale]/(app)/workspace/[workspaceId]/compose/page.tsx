@@ -292,12 +292,21 @@ export default function ComposePage() {
   const loadedPostIdRef = React.useRef<string | null>(null)
   // Store raw platforms from loaded post to re-convert when socialAccounts loads
   const pendingRawPlatformsRef = React.useRef<ScheduledPost['platforms'] | null>(null)
+  // Ref to handleSaveAndLoadDraft so the URL-load effect can auto-save on reuse
+  // without showing the unsaved-changes dialog. Assigned below after the handler
+  // is declared.
+  const handleSaveAndLoadDraftRef = React.useRef<(() => Promise<void>) | null>(null)
 
   // Load post from URL query parameter if present
   useEffect(() => {
-    const postIdFromUrl = searchParams.get('postId')
-    const isReuse = searchParams.get('reuse') === 'true'
-    
+    // Read directly from window.location.search to avoid Next.js useSearchParams
+    // timing issues during client-side navigation (e.g. Reuse from posts table).
+    const urlParams = typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search)
+      : new URLSearchParams()
+    const postIdFromUrl = urlParams.get('postId') || searchParams.get('postId')
+    const isReuse = (urlParams.get('reuse') || searchParams.get('reuse')) === 'true'
+
     if (!postIdFromUrl) {
       // Clear ref if no postId in URL
       loadedPostIdRef.current = null
@@ -318,10 +327,15 @@ export default function ComposePage() {
       if (isReuse) {
         // Check if there's unsaved content before loading
         if (hasUnsavedContent()) {
-          // Show confirmation dialog
+          // Auto-save current content as draft, then load the cloned post.
+          // No confirmation dialog — the user explicitly chose to clone.
           setPendingDraftToLoad(post)
           setIsPendingReuse(true)
-          setShowUnsavedChangesDialog(true)
+          // handleSaveAndLoadDraft is hoisted via ref because it's defined later
+          // in this component. Run on the next tick so React commits the state above.
+          setTimeout(() => {
+            handleSaveAndLoadDraftRef.current?.()
+          }, 0)
         } else {
           // Load content but don't keep the post ID (will create new draft when saved)
           performLoadDraft(post).then(() => {
@@ -798,6 +812,12 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, isPendingReuse, tToasts, isPlatformOptimized, platformTexts])
+
+  // Keep a ref to the latest handleSaveAndLoadDraft so the URL-load effect
+  // can call it without an ordering issue (handler is defined after the effect).
+  React.useEffect(() => {
+    handleSaveAndLoadDraftRef.current = handleSaveAndLoadDraft
+  }, [handleSaveAndLoadDraft])
 
   // Handle discard and load
   const handleDiscardAndLoadDraft = useCallback(async () => {
