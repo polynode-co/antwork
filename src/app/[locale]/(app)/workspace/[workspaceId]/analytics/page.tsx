@@ -499,7 +499,7 @@ export default function WorkspaceAnalytics() {
                                       alt={platform}
                                       width={18}
                                       height={18}
-                                      className="rounded"
+                                      className={`rounded ${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'invert brightness-0' : ''}`}
                                     />
                                   )}
                                   <span className="font-inter text-[11px] text-[#CCCCCC]">{getPlatformDisplayName(platform)}</span>

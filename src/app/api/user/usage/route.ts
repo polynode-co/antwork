@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { PLAN_LIMITS } from '@/lib/plan-limits';
+import { getPlanLimits } from '@/lib/plan-limits';
 import { SubscriptionService } from '@/services/subscription-service';
 
 // Force dynamic rendering
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
     const effectivePlan = await SubscriptionService.getEffectivePlan(userId);
     
     // Get plan limits based on effective plan
-    const limits = PLAN_LIMITS[effectivePlan];
+    const limits = getPlanLimits(effectivePlan);
     
     // Count social accounts owned by the user
     const socialAccountsSnapshot = await adminDb

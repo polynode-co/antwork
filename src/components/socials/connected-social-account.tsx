@@ -34,6 +34,7 @@ interface ConnectedSocialAccountProps {
   disabledReason?: string;
   borderColor?: string; // Custom border color class (e.g., 'border-palette-gold')
   hideSelectedIndicator?: boolean; // Hide the built-in selected checkmark indicator
+  hideVoiceProfileStatus?: boolean; // Hide the voice profile status dot
   workspaceId?: string; // Workspace ID for API calls
   userId?: string; // User ID for API calls
 }
@@ -84,6 +85,7 @@ export function ConnectedSocialAccount({
   disabledReason,
   borderColor,
   hideSelectedIndicator = false,
+  hideVoiceProfileStatus = false,
 }: ConnectedSocialAccountProps) {
   const platformIcon = getPlatformIcon(account.platform);
 
@@ -243,7 +245,7 @@ export function ConnectedSocialAccount({
           </div>
         ) : null}
         {/* Voice profile status indicator */}
-        {account.voiceProfileStatus && account.voiceProfileStatus !== 'pending' && !selectable && (
+        {!hideVoiceProfileStatus && account.voiceProfileStatus && account.voiceProfileStatus !== 'pending' && !selectable && (
           <div
             className={cn(
               "absolute top-0 left-0 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-sm z-10",
