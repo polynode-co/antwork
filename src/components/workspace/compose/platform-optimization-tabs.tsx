@@ -293,10 +293,6 @@ export function PlatformOptimizationTabs({
                   )}
                 </div>
                 {displayName}
-                {/* Orange dot = has custom text */}
-                {platformTexts[platformKey] && (
-                  <span className="w-[5px] h-[5px] rounded-full bg-palette-orange" />
-                )}
               </button>
               {!isReadOnly && (
                 <button

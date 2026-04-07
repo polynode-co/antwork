@@ -73,6 +73,8 @@ def get_workspace_posts(
             "goal": data.get("goal", ""),
             "topicTitle": data.get("topicTitle", ""),
             "hashtags": content.get("hashtags", []),
+            "platformTexts": data.get("platformTexts") or {},
+            "optimizePerPlatform": bool(data.get("optimizePerPlatform")),
             "metrics": metrics,
         })
 
@@ -119,6 +121,8 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "goal": data.get("goal", ""),
         "topicTitle": data.get("topicTitle", ""),
         "hashtags": content.get("hashtags", []),
+        "platformTexts": data.get("platformTexts") or {},
+        "optimizePerPlatform": bool(data.get("optimizePerPlatform")),
         "metrics": metrics,
         "platformStatus": {
             k: (v.get("status") if isinstance(v, dict) else str(v))
@@ -249,6 +253,7 @@ def update_post(
     goal: str | None = None,
     status: str | None = None,
     scheduled_for: str | None = None,
+    platform_texts: dict[str, str] | None = None,
 ) -> None:
     """Update an existing post."""
     db = get_db()
@@ -269,6 +274,14 @@ def update_post(
         update_data["status"] = status
     if scheduled_for is not None:
         update_data["scheduledFor"] = datetime.fromisoformat(scheduled_for)
+    if platform_texts is not None:
+        # Pass an empty dict to clear platform variants and revert to base text only.
+        if platform_texts:
+            update_data["platformTexts"] = platform_texts
+            update_data["optimizePerPlatform"] = True
+        else:
+            update_data["platformTexts"] = {}
+            update_data["optimizePerPlatform"] = False
 
     db.collection("posts").document(post_id).update(update_data)
 

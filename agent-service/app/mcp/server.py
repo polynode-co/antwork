@@ -622,16 +622,18 @@ async def create_post(
     hashtags: list[str] | None = None,
     goal: str | None = None,
     scheduled_for: str | None = None,
+    platform_texts: dict[str, str] | None = None,
 ) -> dict:
     """Create a draft post in a workspace. The post is saved as a DRAFT only. To actually schedule or publish it, you MUST call schedule_post or publish_post with the returned postId as a second step.
 
     Args:
-        text: The post text content.
+        text: The base post text. Used as the canonical text and as a fallback for any platform without an entry in platform_texts.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         platforms: Target platforms, e.g. ["linkedin", "x", "facebook"].
         hashtags: Hashtags without the # prefix.
         goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
         scheduled_for: ISO 8601 datetime to pre-fill the scheduled date on the draft. Does NOT actually schedule the post — you must call schedule_post separately.
+        platform_texts: Optional per-platform text overrides, e.g. {"linkedin": "...", "x": "..."}. When provided, the post is saved with platform-optimized variants (one post, multiple texts) instead of using the base `text` everywhere.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -658,6 +660,15 @@ async def create_post(
                 "Publishing to these platforms will fail until accounts are connected."
             )
 
+    # Sanitize platform_texts: keep only entries for targeted platforms with non-empty strings
+    sanitized_platform_texts: dict[str, str] | None = None
+    if platform_texts and isinstance(platform_texts, dict):
+        targeted = set(platforms or [])
+        sanitized_platform_texts = {
+            p: t for p, t in platform_texts.items()
+            if (not targeted or p in targeted) and isinstance(t, str) and t.strip()
+        } or None
+
     try:
         post_id = await asyncio.to_thread(
             create_draft_post,
@@ -668,6 +679,7 @@ async def create_post(
             hashtags=hashtags,
             goal=goal,
             scheduled_for=parsed_schedule,
+            platform_texts=sanitized_platform_texts,
         )
         result: dict[str, Any] = {
             "success": True,
@@ -697,17 +709,19 @@ async def update_post_tool(
     goal: str | None = None,
     status: str | None = None,
     scheduled_for: str | None = None,
+    platform_texts: dict[str, str] | None = None,
 ) -> dict:
     """Update an existing post.
 
     Args:
         post_id: The post ID to update.
-        text: New post text.
+        text: New base post text.
         platforms: Updated platform list.
         hashtags: Updated hashtags without # prefix.
         goal: Updated goal.
         status: "draft" or "scheduled".
         scheduled_for: ISO 8601 datetime for scheduling.
+        platform_texts: Optional per-platform text overrides, e.g. {"linkedin": "...", "x": "..."}. Pass an empty dict ({}) to clear variants and revert the post to using `text` for every platform.
     """
     # Resolve workspace from the post itself
     post = await asyncio.to_thread(get_post_by_id, post_id)
@@ -721,6 +735,17 @@ async def update_post_tool(
     platform_err = _validate_platforms(platforms)
     if platform_err:
         return {"error": platform_err}
+    # Sanitize platform_texts: keep only entries for targeted platforms (or all
+    # if platforms not changed) with non-empty strings. An empty dict is preserved
+    # so callers can explicitly clear variants.
+    sanitized_platform_texts: dict[str, str] | None = None
+    if platform_texts is not None and isinstance(platform_texts, dict):
+        targeted = set(platforms or [])
+        sanitized_platform_texts = {
+            p: t for p, t in platform_texts.items()
+            if (not targeted or p in targeted) and isinstance(t, str) and t.strip()
+        }
+
     try:
         await asyncio.to_thread(
             update_post,
@@ -732,11 +757,13 @@ async def update_post_tool(
             goal=goal,
             status=status,
             scheduled_for=scheduled_for,
+            platform_texts=sanitized_platform_texts,
         )
         updated_fields = [
             k for k, v in {
                 "text": text, "platforms": platforms, "hashtags": hashtags,
                 "goal": goal, "status": status, "scheduled_for": scheduled_for,
+                "platform_texts": sanitized_platform_texts,
             }.items() if v is not None
         ]
         return {"success": True, "postId": post_id, "updatedFields": updated_fields}
@@ -832,13 +859,15 @@ async def duplicate_post(
     post_id: str,
     platforms: list[str] | None = None,
     text: str | None = None,
+    platform_texts: dict[str, str] | None = None,
 ) -> dict:
-    """Duplicate an existing post, optionally changing platforms or text.
+    """Duplicate an existing post, optionally changing platforms, base text, or platform variants.
 
     Args:
         post_id: The source post ID to duplicate.
         platforms: Override platforms for the new post.
-        text: Override text for the new post.
+        text: Override base text for the new post.
+        platform_texts: Override per-platform variants. If omitted, the source post's variants are preserved.
     """
     source = await asyncio.to_thread(get_post_by_id, post_id)
     if not source:
@@ -846,15 +875,28 @@ async def duplicate_post(
     wid = await resolve_workspace_id(source.get("workspaceId"))
     if not wid:
         return {"error": "Post not found."}
+
+    # Preserve source variants unless caller overrides them
+    new_platforms = platforms or source.get("platforms", [])
+    if platform_texts is not None:
+        new_platform_texts = platform_texts
+    else:
+        source_variants = source.get("platformTexts") or {}
+        new_platform_texts = {
+            p: t for p, t in source_variants.items()
+            if p in set(new_platforms) and isinstance(t, str) and t.strip()
+        }
+
     try:
         new_id = await asyncio.to_thread(
             create_draft_post,
             workspace_id=wid,
             owner_id=get_user_id(),
             text=text or source.get("text", ""),
-            platforms=platforms or source.get("platforms", []),
+            platforms=new_platforms,
             hashtags=source.get("hashtags"),
             goal=source.get("goal"),
+            platform_texts=new_platform_texts or None,
         )
         return {"success": True, "postId": new_id, "duplicatedFrom": post_id}
     except Exception as e:
@@ -1265,16 +1307,28 @@ async def create_campaign(
     if auto_create_drafts:
         draft_ids = []
         for post_data in posts:
+            post_platforms = post_data.get("platforms", platforms)
+            raw_platform_texts = post_data.get("platformTexts") or {}
+            sanitized_platform_texts = {
+                p: t for p, t in raw_platform_texts.items()
+                if p in set(post_platforms) and isinstance(t, str) and t.strip()
+            } if isinstance(raw_platform_texts, dict) else {}
+
+            base_text = post_data.get("text") or ""
+            if not base_text and sanitized_platform_texts:
+                base_text = max(sanitized_platform_texts.values(), key=len)
+
             try:
                 post_id = await asyncio.to_thread(
                     create_draft_post,
                     workspace_id=wid,
                     owner_id=get_user_id(),
-                    text=post_data.get("text", ""),
-                    platforms=post_data.get("platforms", platforms),
+                    text=base_text,
+                    platforms=post_platforms,
                     hashtags=post_data.get("hashtags"),
                     goal=goal,
                     topic_title=topic,
+                    platform_texts=sanitized_platform_texts or None,
                 )
                 draft_ids.append(post_id)
             except Exception as e:
