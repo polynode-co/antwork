@@ -16,13 +16,62 @@ import McpConnectSection from '@/components/landing/terminal/mcp-connect-section
 const planOrder: ('free' | 'solo' | 'grow' | 'scale')[] = ['free', 'solo', 'grow', 'scale'];
 const paidPlanOrder: ('solo' | 'grow' | 'scale')[] = ['solo', 'grow', 'scale'];
 
-const featureKeys: Record<string, string[]> = {
-  solo: ['socialAccounts', 'posts', 'aiImages', 'brandDna', 'mcpAccess'],
-  grow: ['socialAccounts', 'unlimitedPosts', 'aiImages', 'brandDna', 'mcpAccess'],
-  scale: ['socialAccounts', 'unlimitedPosts', 'aiImages', 'brandDna', 'mcpAccess', 'support'],
-};
+// Master row order shared by every plan card so the "includes" lists are
+// horizontally aligned across columns. Plans that don't include a row render
+// a dim em-dash placeholder in the same vertical slot.
+const FEATURE_ROWS = [
+  'socialAccounts',
+  'posts',
+  'aiImages',
+  'aiVideos',
+  'brandDna',
+  'mcpAccess',
+  'support',
+] as const;
 
-const freeFeatureKeys = ['socialAccounts', 'posts', 'aiImages', 'brandDna', 'mcpAccess'];
+type FeatureRow = (typeof FEATURE_ROWS)[number];
+type PlanId = 'free' | 'solo' | 'grow' | 'scale';
+
+// Maps each (plan, row) to the i18n key path it should render. `null` means
+// "this row doesn't exist for this plan" and the card renders a placeholder.
+const FEATURE_I18N_MAP: Record<PlanId, Record<FeatureRow, string | null>> = {
+  free: {
+    socialAccounts: 'freeTier.features.socialAccounts',
+    posts: 'freeTier.features.posts',
+    aiImages: 'freeTier.features.aiImages',
+    aiVideos: null,
+    brandDna: 'freeTier.features.brandDna',
+    mcpAccess: 'freeTier.features.mcpAccess',
+    support: null,
+  },
+  solo: {
+    socialAccounts: 'planFeatures.solo.socialAccounts',
+    posts: 'planFeatures.solo.posts',
+    aiImages: 'planFeatures.solo.aiImages',
+    aiVideos: 'planFeatures.solo.aiVideos',
+    brandDna: 'planFeatures.solo.brandDna',
+    mcpAccess: 'planFeatures.solo.mcpAccess',
+    support: null,
+  },
+  grow: {
+    socialAccounts: 'planFeatures.grow.socialAccounts',
+    posts: 'planFeatures.grow.unlimitedPosts',
+    aiImages: 'planFeatures.grow.aiImages',
+    aiVideos: 'planFeatures.grow.aiVideos',
+    brandDna: 'planFeatures.grow.brandDna',
+    mcpAccess: 'planFeatures.grow.mcpAccess',
+    support: null,
+  },
+  scale: {
+    socialAccounts: 'planFeatures.scale.socialAccounts',
+    posts: 'planFeatures.scale.unlimitedPosts',
+    aiImages: 'planFeatures.scale.aiImages',
+    aiVideos: 'planFeatures.scale.aiVideos',
+    brandDna: 'planFeatures.scale.brandDna',
+    mcpAccess: 'planFeatures.scale.mcpAccess',
+    support: 'planFeatures.scale.support',
+  },
+};
 
 
 export default function PricingPage() {
@@ -194,12 +243,25 @@ export default function PricingPage() {
                 <div className="p-6 sm:p-8 space-y-3 flex-1">
                   <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider">{t('freeTier.includes')}</span>
                   <div className="space-y-2.5">
-                    {freeFeatureKeys.map((key) => (
-                      <div key={key} className="flex items-center gap-2.5">
-                        <span className="font-jetbrains text-xs text-palette-orange">›</span>
-                        <span className="font-jetbrains text-xs text-[#9CA3AF]">{t(`freeTier.features.${key}`)}</span>
-                      </div>
-                    ))}
+                    {FEATURE_ROWS.map((row) => {
+                      const i18nKey = FEATURE_I18N_MAP.free[row];
+                      if (!i18nKey) return null;
+                      return (
+                        <div key={row} className="flex items-center gap-2.5">
+                          <span className="font-jetbrains text-xs text-palette-orange">›</span>
+                          {row === 'brandDna' ? (
+                            <span
+                              className="font-jetbrains text-xs text-[#9CA3AF] underline decoration-dotted decoration-[#4B5563] underline-offset-4 cursor-help"
+                              title={t('tooltips.brandDna')}
+                            >
+                              {t(i18nKey)}
+                            </span>
+                          ) : (
+                            <span className="font-jetbrains text-xs text-[#9CA3AF]">{t(i18nKey)}</span>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -242,14 +304,25 @@ export default function PricingPage() {
                     <div className="p-6 sm:p-8 space-y-3 flex-1">
                       <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider">{t('cardLabels.includes')}</span>
                       <div className="space-y-2.5">
-                        {featureKeys[planId].map((key) => (
-                          <div key={key} className="flex items-center gap-2.5">
-                            <span className="font-jetbrains text-xs text-palette-orange">›</span>
-                            <span className="font-jetbrains text-xs text-[#9CA3AF]">
-                              {t(`planFeatures.${planId}.${key}`)}
-                            </span>
-                          </div>
-                        ))}
+                        {FEATURE_ROWS.map((row) => {
+                          const i18nKey = FEATURE_I18N_MAP[planId][row];
+                          if (!i18nKey) return null;
+                          return (
+                            <div key={row} className="flex items-center gap-2.5">
+                              <span className="font-jetbrains text-xs text-palette-orange">›</span>
+                              {row === 'brandDna' ? (
+                                <span
+                                  className="font-jetbrains text-xs text-[#9CA3AF] underline decoration-dotted decoration-[#4B5563] underline-offset-4 cursor-help"
+                                  title={t('tooltips.brandDna')}
+                                >
+                                  {t(i18nKey)}
+                                </span>
+                              ) : (
+                                <span className="font-jetbrains text-xs text-[#9CA3AF]">{t(i18nKey)}</span>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>

@@ -33,6 +33,17 @@ export default function SocialAccountsApiPage() {
         { name: 'workspace_id', type: 'string', required: false, desc: t('getConnectionUrls.paramWorkspaceId') },
       ],
     },
+    {
+      name: 'fetch_platform_posts',
+      desc: t('fetchPlatformPosts.desc'),
+      example: { prompt: t('fetchPlatformPosts.prompt'), tool: 'antwork.fetch_platform_posts', result: t('fetchPlatformPosts.result'), info: t('fetchPlatformPosts.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('fetchPlatformPosts.paramWorkspaceId') },
+        { name: 'platform', type: 'string', required: false, desc: t('fetchPlatformPosts.paramPlatform') },
+        { name: 'social_account_id', type: 'string', required: false, desc: t('fetchPlatformPosts.paramSocialAccountId') },
+        { name: 'max_posts', type: 'number', required: false, desc: t('fetchPlatformPosts.paramMaxPosts') },
+      ],
+    },
   ]
 
   return (

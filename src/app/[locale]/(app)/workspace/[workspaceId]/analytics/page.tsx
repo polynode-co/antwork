@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useTranslations } from 'next-intl'
 import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
 import { toast } from 'sonner'
-import { getAggregatedMetrics, formatMetricNumber, getPlatformLogo, getPlatformDisplayName } from '@/components/posts/shared/table-utils'
+import { formatMetricNumber, getPlatformLogo, getPlatformDisplayName } from '@/components/posts/shared/table-utils'
 import { EngagementTrendChart } from '@/components/workspace/engagement-trend-chart'
 import { TopPostsTable } from '@/components/workspace/top-posts-table'
 import { BestTimesHeatmap } from '@/components/workspace/best-times-heatmap'
@@ -192,7 +192,82 @@ export default function WorkspaceAnalytics() {
   }, [allSocialAccounts])
 
   // Engagement metrics computation
+  // Fetch real per-day analytics for the workspace from the daily_metrics
+  // rollups. This is the source of truth for "what actually happened in the
+  // last N days" — not lifetime totals on posts published in that range.
+  interface AnalyticsTimeseriesResponse {
+    workspaceId: string
+    days: number
+    startDate: string
+    endDate: string
+    platforms: string[]
+    series: Array<{ date: string; platforms: Record<string, PostMetrics>; totals: PostMetrics }>
+    platformTotals: Record<string, PostMetrics>
+    rangeTotals: PostMetrics
+  }
+  const [analyticsData, setAnalyticsData] = useState<AnalyticsTimeseriesResponse | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    if (!user || !workspaceId) return
+    ;(async () => {
+      try {
+        const token = await user.getIdToken()
+        const res = await fetch(
+          `/api/workspace/${workspaceId}/analytics/timeseries?days=${parseInt(dateRange)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+        if (!res.ok) {
+          if (!cancelled) setAnalyticsData(null)
+          return
+        }
+        const data = (await res.json()) as AnalyticsTimeseriesResponse
+        if (!cancelled) setAnalyticsData(data)
+      } catch (err) {
+        console.error('[analytics] timeseries fetch failed', err)
+        if (!cancelled) setAnalyticsData(null)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user, workspaceId, dateRange])
+
   const engagementMetrics = useMemo(() => {
+    // Build per-platform totals filtered by the platform selector
+    const platformTotals: Record<
+      string,
+      PostMetrics & { saves?: number; clicks?: number; bookmarks?: number; reach?: number }
+    > = {}
+
+    let totalLikes = 0
+    let totalComments = 0
+    let totalShares = 0
+    let totalImpressions = 0
+
+    if (analyticsData) {
+      for (const [platform, m] of Object.entries(analyticsData.platformTotals)) {
+        if (selectedPlatforms.size > 0 && !selectedPlatforms.has(platform)) continue
+        platformTotals[platform] = {
+          likes: m.likes ?? 0,
+          comments: m.comments ?? 0,
+          shares: m.shares ?? 0,
+          impressions: m.impressions ?? 0,
+          saves: m.saves ?? 0,
+          clicks: m.clicks ?? 0,
+          bookmarks: m.bookmarks ?? 0,
+          reach: m.reach ?? 0,
+        }
+        totalLikes += m.likes ?? 0
+        totalComments += m.comments ?? 0
+        totalShares += m.shares ?? 0
+        totalImpressions += m.impressions ?? 0
+      }
+    }
+
+    // Posts published in this range — used only for the "X published posts"
+    // counter and the "avg per post" computation. Engagement numbers come
+    // from the timeseries, not from these posts.
     const publishedInRange = workspacePosts.filter(post => {
       const postDate = new Date(post.scheduledFor)
       return post.status === 'published' &&
@@ -200,44 +275,6 @@ export default function WorkspaceAnalytics() {
              postDate <= dateRangeDates.end
     })
 
-    let totalLikes = 0, totalComments = 0, totalShares = 0, totalImpressions = 0
-    const platformTotals: Record<string, PostMetrics & { saves?: number; clicks?: number; bookmarks?: number; reach?: number }> = {}
-
-    publishedInRange.forEach(post => {
-      // Per-platform breakdown
-      if (post.platformMetrics) {
-        for (const [platform, data] of Object.entries(post.platformMetrics)) {
-          if (selectedPlatforms.size > 0 && !selectedPlatforms.has(platform)) continue
-          if (data?.metrics) {
-            if (!platformTotals[platform]) {
-              platformTotals[platform] = { likes: 0, comments: 0, shares: 0, impressions: 0, saves: 0, clicks: 0, bookmarks: 0, reach: 0 }
-            }
-            platformTotals[platform].likes += data.metrics.likes ?? 0
-            platformTotals[platform].comments += data.metrics.comments ?? 0
-            platformTotals[platform].shares += data.metrics.shares ?? 0
-            platformTotals[platform].impressions += data.metrics.impressions ?? 0
-            platformTotals[platform].saves = (platformTotals[platform].saves ?? 0) + (data.metrics.saves ?? 0)
-            platformTotals[platform].clicks = (platformTotals[platform].clicks ?? 0) + (data.metrics.clicks ?? 0)
-            platformTotals[platform].bookmarks = (platformTotals[platform].bookmarks ?? 0) + (data.metrics.bookmarks ?? 0)
-            platformTotals[platform].reach = (platformTotals[platform].reach ?? 0) + (data.metrics.reach ?? 0)
-            totalLikes += data.metrics.likes ?? 0
-            totalComments += data.metrics.comments ?? 0
-            totalShares += data.metrics.shares ?? 0
-            totalImpressions += data.metrics.impressions ?? 0
-          }
-        }
-      } else if (selectedPlatforms.size === 0) {
-        const aggregated = getAggregatedMetrics(post)
-        if (aggregated) {
-          totalLikes += aggregated.likes
-          totalComments += aggregated.comments
-          totalShares += aggregated.shares
-          totalImpressions += aggregated.impressions
-        }
-      }
-    })
-
-    // Find top platform by total engagement
     let topPlatform: string | null = null
     let topEngagement = 0
     for (const [platform, metrics] of Object.entries(platformTotals)) {
@@ -258,7 +295,7 @@ export default function WorkspaceAnalytics() {
       publishedCount: publishedInRange.length,
       topPlatform,
     }
-  }, [workspacePosts, dateRangeDates, selectedPlatforms])
+  }, [analyticsData, selectedPlatforms, workspacePosts, dateRangeDates])
 
   if (!currentWorkspace) return null
 
@@ -419,9 +456,11 @@ export default function WorkspaceAnalytics() {
 
               {/* Engagement Trend - Hero Chart */}
               <EngagementTrendChart
+                workspaceId={workspaceId}
                 posts={workspacePosts}
                 socialAccounts={allSocialAccounts}
                 dateRange={parseInt(dateRange)}
+                timeseries={analyticsData}
               />
 
               {/* Top Performing Posts + Platform Breakdown (2-col) */}

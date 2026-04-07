@@ -12,6 +12,32 @@ export default function MediaApiPage() {
 
   const tools = [
     {
+      name: 'generate_image',
+      desc: t('generateImage.desc'),
+      example: { prompt: t('generateImage.prompt'), tool: 'antwork.generate_image', result: t('generateImage.result'), info: t('generateImage.info') },
+      params: [
+        { name: 'prompt', type: 'string', required: true, desc: t('generateImage.paramPrompt') },
+        { name: 'workspace_id', type: 'string', required: false, desc: t('generateImage.paramWorkspaceId') },
+        { name: 'reference_image_url', type: 'string', required: false, desc: t('generateImage.paramReferenceImageUrl') },
+        { name: 'aspect_ratio', type: 'string', required: false, desc: t('generateImage.paramAspectRatio') },
+        { name: 'style', type: 'string', required: false, desc: t('generateImage.paramStyle') },
+      ],
+    },
+    {
+      name: 'generate_video',
+      desc: t('generateVideo.desc'),
+      example: { prompt: t('generateVideo.prompt'), tool: 'antwork.generate_video', result: t('generateVideo.result'), info: t('generateVideo.info') },
+      params: [
+        { name: 'prompt', type: 'string', required: true, desc: t('generateVideo.paramPrompt') },
+        { name: 'workspace_id', type: 'string', required: false, desc: t('generateVideo.paramWorkspaceId') },
+        { name: 'aspect_ratio', type: 'string', required: false, desc: t('generateVideo.paramAspectRatio') },
+        { name: 'duration_seconds', type: 'number', required: false, desc: t('generateVideo.paramDurationSeconds') },
+        { name: 'resolution', type: 'string', required: false, desc: t('generateVideo.paramResolution') },
+        { name: 'generate_audio', type: 'boolean', required: false, desc: t('generateVideo.paramGenerateAudio') },
+        { name: 'negative_prompt', type: 'string', required: false, desc: t('generateVideo.paramNegativePrompt') },
+      ],
+    },
+    {
       name: 'list_media',
       desc: t('listMedia.desc'),
       example: { prompt: t('listMedia.prompt'), tool: 'antwork.list_media', result: t('listMedia.result'), info: t('listMedia.info') },

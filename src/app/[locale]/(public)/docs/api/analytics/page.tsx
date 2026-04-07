@@ -28,6 +28,24 @@ export default function AnalyticsApiPage() {
         { name: 'limit', type: 'number', required: false, desc: t('getPerformance.paramLimit') },
       ],
     },
+    {
+      name: 'get_engagement_history',
+      desc: t('getEngagementHistory.desc'),
+      example: { prompt: t('getEngagementHistory.prompt'), tool: 'antwork.get_engagement_history', result: t('getEngagementHistory.result'), info: t('getEngagementHistory.info') },
+      params: [
+        { name: 'workspace_id', type: 'string', required: false, desc: t('getEngagementHistory.paramWorkspaceId') },
+        { name: 'days', type: 'number', required: false, desc: t('getEngagementHistory.paramDays') },
+      ],
+    },
+    {
+      name: 'get_post_history',
+      desc: t('getPostHistory.desc'),
+      example: { prompt: t('getPostHistory.prompt'), tool: 'antwork.get_post_history', result: t('getPostHistory.result'), info: t('getPostHistory.info') },
+      params: [
+        { name: 'post_id', type: 'string', required: true, desc: t('getPostHistory.paramPostId') },
+        { name: 'days', type: 'number', required: false, desc: t('getPostHistory.paramDays') },
+      ],
+    },
   ]
 
   return (

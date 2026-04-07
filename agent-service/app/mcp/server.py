@@ -24,6 +24,7 @@ from mcp.types import ImageContent, TextContent
 
 from app.mcp.generate import generate_post_content, generate_campaign_posts, PLATFORM_LIMITS
 from app.mcp.image_gen import generate_image as _generate_image_vertex
+from app.mcp.video_gen import generate_video as _generate_video_vertex
 from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
@@ -31,6 +32,7 @@ from app.firestore.posts import (
     delete_post,
     get_media_by_id,
     get_post_by_id,
+    get_post_metrics_history,
     get_published_posts_with_metrics,
     get_workspace_media,
     get_workspace_posts,
@@ -40,13 +42,18 @@ from app.firestore.social_accounts import get_workspace_social_accounts
 from app.firestore.voice_profiles import get_workspace_voice_profiles
 from app.firestore.workspace import (
     create_workspace as _create_workspace,
+    get_workspace_daily_metrics,
     get_workspace_post_stats,
     get_workspace_settings,
     update_workspace as _update_workspace,
 )
 from app.mcp.context import get_user_id, get_user_workspaces, resolve_workspace_id
 from app.mcp import nextjs_client
-from app.storage.firebase_storage import upload_from_url, upload_image_to_storage
+from app.storage.firebase_storage import (
+    upload_from_url,
+    upload_image_to_storage,
+    upload_video_to_storage,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +66,16 @@ IMAGE_GEN_LIMITS: dict[str, int | None] = {
     "solo": 50,
     "grow": 200,
     "scale": 500,
+}
+
+# Video generation limits per plan. Veo Lite is significantly more expensive
+# per call than image generation, so the per-plan caps are much lower.
+# Must mirror src/lib/plan-limits.ts videoGenerations.
+VIDEO_GEN_LIMITS: dict[str, int | None] = {
+    "free": 0,
+    "solo": 5,
+    "grow": 20,
+    "scale": 50,
 }
 
 NO_WORKSPACE_MSG = (
@@ -108,6 +125,68 @@ async def _check_image_gen_quota(user_id: str) -> dict | None:
         return {
             "error": f"Monthly image generation limit reached ({current}/{limit}). "
                      f"Upgrade your plan for more AI-generated images.",
+            "current": current,
+            "limit": limit,
+        }
+    return None
+
+
+async def _check_video_gen_quota(user_id: str) -> dict | None:
+    """Check if user has remaining video generation quota.
+
+    Returns an error dict if limit reached, or None if OK.
+    """
+    from app.firestore.client import get_db
+
+    db = get_db()
+    user_doc = await asyncio.to_thread(lambda: db.collection("users").document(user_id).get())
+    user_data = user_doc.to_dict() or {}
+
+    # Validate plan against known list. Unknown/legacy plan strings (e.g.
+    # "starter", "pro") fall back to "free" — never a more permissive default.
+    raw_plan = user_data.get("plan")
+    plan = raw_plan if raw_plan in VIDEO_GEN_LIMITS else "free"
+    limit = VIDEO_GEN_LIMITS.get(plan, 0)
+
+    if limit is None:
+        return None
+
+    # Plan with 0 quota → video generation isn't part of this plan at all.
+    if limit == 0:
+        return {
+            "error": (
+                "Video generation isn't included in your current plan. "
+                "Upgrade to Solo, Grow, or Scale to generate AI videos with Veo 3.1."
+            ),
+            "current": 0,
+            "limit": 0,
+            "plan": plan,
+        }
+
+    cycle_start = None
+    for field in ("currentPeriodStart", "trialStartDate", "createdAt"):
+        val = user_data.get(field)
+        if val is not None:
+            cycle_start = val if isinstance(val, datetime) else val
+            break
+    if cycle_start is None:
+        from datetime import date
+        today = date.today()
+        cycle_start = datetime(today.year, today.month, 1, tzinfo=timezone.utc)
+
+    media_query = (
+        db.collection("media")
+        .where("ownerId", "==", user_id)
+        .where("source", "==", "ai-video")
+        .where("uploadedAt", ">=", cycle_start)
+    )
+    docs = await asyncio.to_thread(lambda: media_query.get())
+    current = len(docs)
+
+    if current >= limit:
+        return {
+            "error": f"Monthly video generation limit reached ({current}/{limit}). "
+                     f"Upgrade your plan for more AI-generated videos.",
             "current": current,
             "limit": limit,
         }
@@ -555,6 +634,11 @@ async def get_voice_profiles(workspace_id: str | None = None) -> dict:
 async def get_performance(workspace_id: str | None = None, limit: int = 30) -> dict:
     """Get engagement performance data for published posts.
 
+    Returns lifetime metrics on each published post (total likes, comments,
+    shares, impressions accumulated since publish). For per-day historical
+    engagement (e.g. "what happened in the last 7 days"), use
+    get_engagement_history instead.
+
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         limit: Max posts to return (default 30, max 50).
@@ -575,8 +659,69 @@ async def get_performance(workspace_id: str | None = None, limit: int = 30) -> d
 
 
 @mcp.tool()
+async def get_engagement_history(
+    workspace_id: str | None = None,
+    days: int = 30,
+) -> dict:
+    """Get historical per-day engagement for a workspace over the trailing N days.
+
+    Returns the *real* day-by-day engagement that occurred during the window —
+    not lifetime totals on posts published in the window. Each day in the
+    returned series shows likes, comments, shares, and impressions that were
+    earned on THAT day across all platforms, computed by diffing daily
+    cumulative snapshots stored in metrics_history.
+
+    Use this to answer questions like:
+      - "How many impressions did I get last week?"
+      - "Compare this week's likes vs last week's."
+      - "Which day of the last 30 days had the highest engagement?"
+      - "Show me the time evolution of my LinkedIn engagement."
+
+    For per-post lifetime metrics (totals since publish), use get_performance
+    instead.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        days: Trailing window in days (1–365, default 30). Includes today.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    try:
+        data = await asyncio.to_thread(get_workspace_daily_metrics, wid, days=days)
+    except Exception as e:
+        logger.error("[MCP get_engagement_history] Error: %s", e)
+        return {"error": "Failed to fetch engagement history. Please try again."}
+
+    series = data.get("series", [])
+    if not series or not data.get("platforms"):
+        return {
+            **data,
+            "message": (
+                "No daily engagement data available yet for this workspace. "
+                "The daily rollup runs once per day — historical data accumulates from when "
+                "your posts started being tracked. Use get_performance for lifetime totals."
+            ),
+        }
+    return data
+
+
+@mcp.tool()
 async def get_post(post_id: str) -> dict:
-    """Get a single post by ID.
+    """Get a single post by ID, including aggregated and per-platform metrics.
+
+    Returns the post content, target platforms, status, and the latest
+    LIFETIME engagement metrics:
+      - `metrics`: aggregated totals across all platforms
+        ({likes, comments, shares, impressions})
+      - `platformMetrics`: per-platform breakdown
+        ({linkedin: {likes, comments, shares, impressions, ...}, x: {...}})
+      - `metricsUpdatedAt`: when these numbers were last refreshed
+
+    For per-day historical engagement on this specific post (e.g.
+    "what did this post earn each day for the last 14 days"),
+    use get_post_history instead.
 
     Args:
         post_id: The post ID.
@@ -589,6 +734,61 @@ async def get_post(post_id: str) -> dict:
     if not wid:
         return {"error": "Post not found."}
     return post
+
+
+@mcp.tool()
+async def get_post_history(post_id: str, days: int | None = None) -> dict:
+    """Get the per-day historical metrics for a single post.
+
+    Returns one row per day the post was tracked, each containing:
+      - `cumulative`: lifetime totals as of that day, per platform
+      - `deltas`: engagement EARNED on that specific day, per platform
+        ({linkedin: {likes, comments, shares, impressions, ...}, x: {...}})
+
+    Use this to answer questions like:
+      - "How did this post grow over time?"
+      - "Which day did this post peak?"
+      - "How many likes did this post get yesterday vs today?"
+      - "Did this post stop getting engagement after a few days?"
+
+    Historical data accumulates from when the metrics_history snapshot
+    pipeline started tracking the post — older posts may have a shorter
+    history than the requested window.
+
+    Args:
+        post_id: The post ID to fetch history for.
+        days: Optional trailing window (1–365). If omitted, returns the full history.
+    """
+    post = await asyncio.to_thread(get_post_by_id, post_id)
+    if not post:
+        return {"error": "Post not found."}
+    wid = await resolve_workspace_id(post.get("workspaceId"))
+    if not wid:
+        return {"error": "Post not found."}
+
+    try:
+        history = await asyncio.to_thread(get_post_metrics_history, post_id, days=days)
+    except Exception as e:
+        logger.error("[MCP get_post_history] Error: %s", e)
+        return {"error": "Failed to load post history. Please try again."}
+
+    if history is None:
+        return {"error": "Post not found."}
+
+    return {
+        "postId": post_id,
+        "workspaceId": wid,
+        "days": days,
+        "rowCount": len(history),
+        "history": history,
+        "message": (
+            None
+            if history
+            else "No daily metrics history available yet for this post. "
+                 "Snapshots accumulate from when the cron starts tracking the post — "
+                 "use get_post for the latest lifetime metrics in the meantime."
+        ),
+    }
 
 
 @mcp.tool()
@@ -1805,3 +2005,100 @@ async def generate_image(
         ImageContent(type="image", data=image_base64, mimeType=mime_type),
         TextContent(type="text", text=json.dumps(media_info)),
     ]
+
+
+@mcp.tool()
+async def generate_video(
+    prompt: str,
+    workspace_id: str | None = None,
+    aspect_ratio: str | None = None,
+    duration_seconds: int | None = None,
+    resolution: str | None = None,
+    generate_audio: bool | None = None,
+    negative_prompt: str | None = None,
+) -> list:
+    """Generate a short video using Veo 3.1 Lite and save it to the workspace media library.
+
+    The video is AUTOMATICALLY uploaded to the media library. Do NOT call
+    upload_media after this — the returned URL is already stored. Use
+    attach_media with the returned media URL to add the video to a post.
+
+    Veo 3.1 Lite supports 4–8 second clips at 16:9 (landscape) or 9:16 (portrait).
+    Generation typically takes 30–120 seconds — this tool blocks until the
+    video is ready and uploaded.
+
+    Args:
+        prompt: Detailed description of the video to generate (camera, motion,
+            subject, scene, mood). Be specific — Veo rewards detailed prompts.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        aspect_ratio: "16:9" (landscape, default) or "9:16" (portrait — Reels/Shorts/TikTok).
+        duration_seconds: Clip duration. Veo 3.1 Lite supports 4–8s. Defaults to model default.
+        resolution: "720p" (default) or "1080p".
+        generate_audio: Whether to generate an audio track. Defaults to True.
+        negative_prompt: Things to avoid in the video (e.g., "blurry, low quality, watermarks").
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return [TextContent(type="text", text=json.dumps(wid))]
+
+    user_id = get_user_id()
+    quota_err = await _check_video_gen_quota(user_id)
+    if quota_err:
+        return [TextContent(type="text", text=json.dumps(quota_err))]
+
+    # Generate the video (long-running, ~30–120s)
+    result = await asyncio.to_thread(
+        _generate_video_vertex,
+        prompt=prompt,
+        aspect_ratio=aspect_ratio,
+        duration_seconds=duration_seconds,
+        resolution=resolution,
+        generate_audio=generate_audio,
+        negative_prompt=negative_prompt,
+    )
+
+    if not result:
+        return [TextContent(type="text", text=json.dumps({
+            "error": "Failed to generate video. Try a different prompt or try again."
+        }))]
+
+    video_bytes, mime_type = result
+
+    # Upload to media library
+    try:
+        url = await asyncio.to_thread(
+            upload_video_to_storage, wid, video_bytes, mime_type
+        )
+        from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+        from app.firestore.client import get_db
+        db = get_db()
+        ext = mime_type.split("/")[-1] if "/" in mime_type else "mp4"
+        _, doc_ref = await asyncio.to_thread(
+            lambda: db.collection("media").add({
+                "workspaceId": wid,
+                "ownerId": user_id,
+                "url": url,
+                "name": f"ai-generated.{ext}",
+                "type": "video",
+                "source": "ai-video",
+                "model": "veo-3.1-lite",
+                "prompt": prompt,
+                "aspectRatio": aspect_ratio or "16:9",
+                "durationSeconds": duration_seconds,
+                "resolution": resolution or "720p",
+                "hasAudio": True if generate_audio is None else bool(generate_audio),
+                "uploadedAt": SERVER_TIMESTAMP,
+            })
+        )
+        media_info = {
+            "url": url,
+            "mediaId": doc_ref.id,
+            "type": "video",
+            "mimeType": mime_type,
+            "model": "veo-3.1-lite",
+        }
+    except Exception as e:
+        logger.error("[MCP generate_video] Failed to save to media library: %s", e)
+        media_info = {"error": "Video generated but failed to save to media library."}
+
+    return [TextContent(type="text", text=json.dumps(media_info))]

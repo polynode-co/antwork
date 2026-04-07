@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
-import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: { workspaceId: string } }
 ) {
   try {
-    // Verify authentication
-    const authResult = await verifyAuthAndSubscription(request);
+    // Verify authentication only — downloading your own media should not be
+    // gated on subscription status (otherwise users with stale plan data are
+    // locked out of files they own).
+    const authResult = await verifyAuthOrRespond(request);
     if (authResult instanceof NextResponse) {
       return authResult;
     }

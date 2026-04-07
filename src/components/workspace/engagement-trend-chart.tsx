@@ -3,17 +3,42 @@
 import * as React from 'react'
 import { Line, LineChart, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
-import { ScheduledPost, SocialAccount } from '@/types/database'
+import { ScheduledPost, SocialAccount, PostMetrics } from '@/types/database'
 import { useTranslations, useLocale } from 'next-intl'
 import { useTheme } from '@/contexts/theme-context'
+import { useAuth } from '@/components/auth/auth-context'
 import { cn } from '@/lib/utils'
 import { Eye } from 'lucide-react'
 import { formatMetricNumber } from '@/components/posts/shared/table-utils'
 
+interface TimeseriesDay {
+  date: string
+  platforms: Record<string, PostMetrics>
+  totals: PostMetrics
+}
+
+interface TimeseriesResponse {
+  workspaceId: string
+  days: number
+  startDate: string
+  endDate: string
+  platforms: string[]
+  series: TimeseriesDay[]
+  platformTotals?: Record<string, PostMetrics>
+  rangeTotals?: PostMetrics
+}
+
 interface EngagementTrendChartProps {
+  workspaceId: string
   posts: ScheduledPost[]
   socialAccounts?: SocialAccount[]
   dateRange: number
+  /**
+   * Optional: pre-fetched timeseries from the parent. If provided, the chart
+   * skips its own fetch and just renders. If omitted, the chart fetches
+   * itself (back-compat with any other caller).
+   */
+  timeseries?: TimeseriesResponse | null
 }
 
 const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
@@ -29,22 +54,65 @@ const mutedColors = [
   'hsl(15, 75%, 50%)',
 ]
 
-export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartProps) {
+export function EngagementTrendChart({
+  workspaceId,
+  dateRange,
+  timeseries: externalTimeseries,
+}: EngagementTrendChartProps) {
   const t = useTranslations('analytics.engagementTrend')
   const locale = useLocale()
   const { theme } = useTheme()
+  const { user } = useAuth()
   const isLightMode = theme === 'light'
 
+  // If the parent passes `timeseries`, use it. Otherwise fall back to fetching
+  // ourselves. The analytics page passes it; standalone callers can omit.
+  const [internalTimeseries, setInternalTimeseries] = React.useState<TimeseriesResponse | null>(null)
+  const [isLoading, setIsLoading] = React.useState(externalTimeseries === undefined)
+
+  React.useEffect(() => {
+    if (externalTimeseries !== undefined) {
+      // Parent is supplying data — no internal fetch.
+      setIsLoading(false)
+      return
+    }
+    let cancelled = false
+    if (!user || !workspaceId) {
+      setIsLoading(false)
+      return
+    }
+    setIsLoading(true)
+    ;(async () => {
+      try {
+        const token = await user.getIdToken()
+        const res = await fetch(
+          `/api/workspace/${workspaceId}/analytics/timeseries?days=${dateRange}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+        if (!res.ok) {
+          if (!cancelled) setInternalTimeseries(null)
+          return
+        }
+        const data = (await res.json()) as TimeseriesResponse
+        if (!cancelled) setInternalTimeseries(data)
+      } catch (err) {
+        console.error('[EngagementTrendChart] failed to load timeseries', err)
+        if (!cancelled) setInternalTimeseries(null)
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user, workspaceId, dateRange, externalTimeseries])
+
+  const timeseries = externalTimeseries ?? internalTimeseries
+
   const availablePlatforms = React.useMemo(() => {
-    const platformSet = new Set<string>()
-    posts.forEach(post => {
-      if (post.status !== 'published' || !post.platformMetrics) return
-      Object.keys(post.platformMetrics).forEach(p => {
-        if (supportedPlatforms.includes(p)) platformSet.add(p)
-      })
-    })
-    return Array.from(platformSet).sort()
-  }, [posts])
+    const list = (timeseries?.platforms ?? []).filter((p) => supportedPlatforms.includes(p))
+    return list.sort()
+  }, [timeseries])
 
   const chartConfig = React.useMemo(() => {
     const config: ChartConfig = { views: { label: 'Engagement' } }
@@ -89,47 +157,40 @@ export function EngagementTrendChart({ posts, dateRange }: EngagementTrendChartP
   }
 
   const { chartData, hasImpressions } = React.useMemo(() => {
-    const today = new Date()
-    today.setHours(23, 59, 59, 999)
-    const startDate = new Date(today)
-    startDate.setDate(startDate.getDate() - dateRange)
-    startDate.setHours(0, 0, 0, 0)
-
-    const dataMap = new Map<string, Record<string, string | number>>()
-    const currentDate = new Date(startDate)
-    while (currentDate <= today) {
-      const dateKey = currentDate.toISOString().split('T')[0]
-      const point: Record<string, string | number> = { date: dateKey }
-      availablePlatforms.forEach(p => {
-        point[p] = 0
-        point[`${p}_imp`] = 0
-      })
-      dataMap.set(dateKey, point)
-      currentDate.setDate(currentDate.getDate() + 1)
+    if (!timeseries) {
+      return { chartData: [] as Array<Record<string, string | number>>, hasImpressions: false }
     }
 
     let anyImpressions = false
-
-    posts.forEach(post => {
-      if (post.status !== 'published' || !post.platformMetrics) return
-      const postDate = new Date(post.scheduledFor)
-      if (postDate < startDate || postDate > today) return
-      const dateKey = postDate.toISOString().split('T')[0]
-      const point = dataMap.get(dateKey)
-      if (!point) return
-
-      for (const [platform, data] of Object.entries(post.platformMetrics)) {
-        if (!data?.metrics || !availablePlatforms.includes(platform)) continue
-        const engagement = (data.metrics.likes ?? 0) + (data.metrics.comments ?? 0) + (data.metrics.shares ?? 0)
-        const impressions = data.metrics.impressions ?? 0
-        point[platform] = ((point[platform] as number) || 0) + engagement
-        point[`${platform}_imp`] = ((point[`${platform}_imp`] as number) || 0) + impressions
+    const data = timeseries.series.map((day) => {
+      const point: Record<string, string | number> = { date: day.date }
+      availablePlatforms.forEach((platform) => {
+        const m = day.platforms?.[platform]
+        const engagement = (m?.likes ?? 0) + (m?.comments ?? 0) + (m?.shares ?? 0)
+        const impressions = m?.impressions ?? 0
+        point[platform] = engagement
+        point[`${platform}_imp`] = impressions
         if (impressions > 0) anyImpressions = true
-      }
+      })
+      return point
     })
 
-    return { chartData: Array.from(dataMap.values()), hasImpressions: anyImpressions }
-  }, [posts, availablePlatforms, dateRange])
+    return { chartData: data, hasImpressions: anyImpressions }
+  }, [timeseries, availablePlatforms])
+
+  if (isLoading) {
+    return (
+      <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
+        <div className="px-6 pt-5 pb-3">
+          <p className="font-jetbrains text-[13px] font-semibold text-white">{t('title')}</p>
+          <p className="font-jetbrains text-[11px] text-[#555555] mt-1">{t('description')}</p>
+        </div>
+        <div className="flex items-center justify-center h-[250px] text-[#4B5563]">
+          <p className="font-jetbrains text-xs">{t('loading') || 'Loading...'}</p>
+        </div>
+      </div>
+    )
+  }
 
   if (availablePlatforms.length === 0) {
     return (
