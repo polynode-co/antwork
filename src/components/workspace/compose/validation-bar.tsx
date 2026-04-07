@@ -335,8 +335,11 @@ export function ValidationBar({
         <div className="flex items-center gap-3">
           {uniqueValidations.map((validation) => {
             const platformIcon = getPlatformIcon(validation.platformName)
-            const isNearLimit = validation.textCount > validation.textMax * 0.9
             const isOverLimit = validation.textCount > validation.textMax
+            // Only show "near limit" warning when over the limit; while still within
+            // the allowed range, render as valid (no amber/warning) — being close to
+            // but under the limit is not an error.
+            const isNearLimit = false
             return (
               <TooltipProvider key={validation.platformName} delayDuration={200}>
                 <Tooltip>

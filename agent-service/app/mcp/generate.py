@@ -242,11 +242,15 @@ TOPIC/THEME: {topic}
 
 Create {num_posts} unique posts that form a coherent campaign. Each post should have a
 different angle on the topic (e.g., announcement, behind-the-scenes, tips, testimonial, CTA).
+Each post is a SINGLE post with platform-specific copy adapted for each target platform's
+character limit and style — same idea, adapted (e.g. LinkedIn longer/structured, X concise).
 
-Respond with a JSON array. Each element should have:
-- "text": the post text (do NOT include hashtags in the text)
+Respond with a JSON array. Each element (post) should have:
+- "text": the canonical/base post text (typically the longest version, e.g. LinkedIn)
 - "hashtags": array of relevant hashtags without # prefix (3-8 tags)
-- "platforms": array of platforms this post targets
+- "platforms": array of all target platforms for this post
+- "platformTexts": object mapping each platform name to its adapted text,
+  e.g. {{"linkedin": "...", "x": "..."}}. Include an entry for EVERY target platform.
 - "dayOffset": day number relative to campaign start (0, 1, 2, ...)
 - "angle": brief description of this post's angle (e.g., "announcement", "how-to tip")
 
