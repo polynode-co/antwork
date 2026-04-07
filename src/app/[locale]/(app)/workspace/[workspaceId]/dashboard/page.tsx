@@ -337,10 +337,14 @@ export default function DashboardPage() {
 {t('connectAi')}
             </h2>
             {mcpClients.length > 0 && Array.from(
-              mcpClients.reduce((map, client) => {
-                if (!map.has(client.clientName)) map.set(client.clientName, client)
-                return map
-              }, new Map<string, typeof mcpClients[0]>()).values()
+              mcpClients
+                // Hide the mcp-remote stdio bridge — it's not a real client,
+                // it's a shim other clients use to talk OAuth/HTTPS to us.
+                .filter((c) => c.clientName?.toLowerCase() !== 'mcp cli proxy')
+                .reduce((map, client) => {
+                  if (!map.has(client.clientName)) map.set(client.clientName, client)
+                  return map
+                }, new Map<string, typeof mcpClients[0]>()).values()
             ).map((client) => {
               const matchedMcp = matchMcpClient(client.clientName)
               return (
@@ -348,7 +352,7 @@ export default function DashboardPage() {
                   {matchedMcp && (
                     <Image src={matchedMcp.logo} alt="" width={12} height={12} className={`object-contain ${matchedMcp.invert ? 'brightness-0 invert' : ''}`} />
                   )}
-                  {matchedMcp ? matchedMcp.name + (client.clientName.toLowerCase().includes('(') ? ' ' + client.clientName.slice(client.clientName.indexOf('(')) : '') : client.clientName}
+                  {matchedMcp ? matchedMcp.name : client.clientName}
                 </span>
               )
             })}
@@ -397,7 +401,7 @@ export default function DashboardPage() {
                 <tbody>
                   {paginatedActivity.map((entry, i) => {
                     const matchedMcp = matchMcpClient(entry.clientName)
-                    const displayName = matchedMcp ? matchedMcp.name + (entry.clientName.toLowerCase().includes('(') ? ' ' + entry.clientName.slice(entry.clientName.indexOf('(')) : '') : entry.clientName
+                    const displayName = matchedMcp ? matchedMcp.name : entry.clientName
                     return (
                       <tr key={activityPage * ACTIVITY_PAGE_SIZE + i} className="border-b border-[#1a1a1a] last:border-0 hover:bg-[#111]">
                         <td className="px-4 py-2 flex items-center gap-2">

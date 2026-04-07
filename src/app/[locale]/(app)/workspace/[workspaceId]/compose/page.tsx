@@ -296,6 +296,9 @@ export default function ComposePage() {
   // without showing the unsaved-changes dialog. Assigned below after the handler
   // is declared.
   const handleSaveAndLoadDraftRef = React.useRef<(() => Promise<void>) | null>(null)
+  // Guard to ensure auto-save-on-reuse runs at most once per source post,
+  // even if React Strict Mode double-invokes the URL-load effect.
+  const autoReuseTriggeredRef = React.useRef<string | null>(null)
 
   // Load post from URL query parameter if present
   useEffect(() => {
@@ -329,6 +332,9 @@ export default function ComposePage() {
         if (hasUnsavedContent()) {
           // Auto-save current content as draft, then load the cloned post.
           // No confirmation dialog — the user explicitly chose to clone.
+          // Guard against React Strict Mode / re-runs firing the auto-save twice.
+          if (autoReuseTriggeredRef.current === postIdFromUrl) return
+          autoReuseTriggeredRef.current = postIdFromUrl
           setPendingDraftToLoad(post)
           setIsPendingReuse(true)
           // handleSaveAndLoadDraft is hoisted via ref because it's defined later

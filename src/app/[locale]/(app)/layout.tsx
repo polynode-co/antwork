@@ -24,11 +24,11 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-svh w-full">
+    <div className="fixed inset-0 flex h-svh w-full overflow-hidden">
       <TooltipProvider delayDuration={0}>
         <WorkspaceRail />
       </TooltipProvider>
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 h-full overflow-hidden flex flex-col">
         {children}
       </div>
     </div>

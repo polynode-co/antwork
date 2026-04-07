@@ -208,7 +208,7 @@ export function PostDetailsModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!max-w-2xl sm:!max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto mention-dropdown-scrollbar bg-white dark:bg-[#1a1a1a] border-gray-200 dark:border-white/[0.08] p-0 gap-0 rounded-2xl shadow-2xl [&>button[class*='absolute']]:hidden">
+      <DialogContent className="!max-w-2xl sm:!max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto terminal-scrollbar bg-white dark:bg-[#1a1a1a] border-gray-200 dark:border-white/[0.08] p-0 gap-0 rounded-2xl shadow-2xl [&>button[class*='absolute']]:hidden">
         {/* Accent top bar */}
         <div className={cn('h-1 w-full bg-gradient-to-r rounded-t-2xl', statusAccentColor)} />
 
