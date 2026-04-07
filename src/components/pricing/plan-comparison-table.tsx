@@ -90,6 +90,10 @@ export function PlanComparisonTable() {
           label: t('features.aiImages'),
           values: ['check', 'check', 'check'],
         },
+        {
+          label: t('features.aiVideos'),
+          values: ['check', 'check', 'check'],
+        },
       ],
     },
     {

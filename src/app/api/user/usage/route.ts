@@ -92,6 +92,15 @@ export async function GET(request: NextRequest) {
       .get();
     const imageGenCount = imageGenSnapshot.size;
 
+    // Count AI-generated videos (Veo) in current billing cycle
+    const videoGenSnapshot = await adminDb
+      .collection('media')
+      .where('ownerId', '==', userId)
+      .where('source', '==', 'ai-video')
+      .where('uploadedAt', '>=', cycleStart)
+      .get();
+    const videoGenCount = videoGenSnapshot.size;
+
     // Build response
     const usageData = {
       plan: userPlan,
@@ -111,6 +120,10 @@ export async function GET(request: NextRequest) {
         imageGenerations: {
           current: imageGenCount,
           limit: limits.imageGenerations,
+        },
+        videoGenerations: {
+          current: videoGenCount,
+          limit: limits.videoGenerations,
         },
       },
     };

@@ -129,7 +129,7 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
                             alt={getPlatformDisplayName(platform)}
                             width={14}
                             height={14}
-                            className="rounded"
+                            className={`rounded ${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'invert brightness-0' : ''}`}
                             title={getPlatformDisplayName(platform)}
                           />
                         )

@@ -44,6 +44,10 @@ interface UsageData {
       current: number;
       limit: number | null;
     };
+    videoGenerations?: {
+      current: number;
+      limit: number | null;
+    };
   };
 }
 
@@ -191,13 +195,14 @@ export default function DashboardPage() {
 
         {/* Usage Stats Row */}
         {usageLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
           </div>
         ) : usageData && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Social Accounts */}
             <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-2">
               <div className="flex items-center justify-between">
@@ -310,6 +315,48 @@ export default function DashboardPage() {
                 {usageData.billingCycleResetDate && (
                   <span className="font-jetbrains text-[9px] text-[#4B5563]">
                     {t('imageGenerations.resetsOn', { date: new Date(usageData.billingCycleResetDate).toLocaleDateString() })}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Video Generations (Veo) */}
+            {usageData.usage.videoGenerations && (
+              <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-2">
+                <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase block">
+                  {t('videoGenerations.title')}
+                </span>
+                {usageData.usage.videoGenerations.limit === null ? (
+                  <div className="flex items-end gap-1.5">
+                    <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">
+                      {usageData.usage.videoGenerations.current}
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-500/20 rounded text-[10px] font-jetbrains font-medium text-emerald-500 mb-1">
+                      <Check className="w-3 h-3" />
+                      {t('videoGenerations.unlimited')}
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-end gap-1.5">
+                      <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">
+                        {usageData.usage.videoGenerations.current}
+                      </span>
+                      <span className="font-jetbrains text-sm text-[#4B5563] mb-0.5">
+                        / {usageData.usage.videoGenerations.limit}
+                      </span>
+                    </div>
+                    <div className="w-full h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${getUsageColor(getUsagePercentage(usageData.usage.videoGenerations.current, usageData.usage.videoGenerations.limit))}`}
+                        style={{ width: `${Math.max(getUsagePercentage(usageData.usage.videoGenerations.current, usageData.usage.videoGenerations.limit), 2)}%` }}
+                      />
+                    </div>
+                  </>
+                )}
+                {usageData.billingCycleResetDate && (
+                  <span className="font-jetbrains text-[9px] text-[#4B5563]">
+                    {t('videoGenerations.resetsOn', { date: new Date(usageData.billingCycleResetDate).toLocaleDateString() })}
                   </span>
                 )}
               </div>

@@ -92,12 +92,13 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
     platform_metrics = data.get("platformMetrics") or {}
     platform_status = data.get("platformStatus") or {}
 
-    # Aggregate metrics
+    # Aggregate metrics + flatten per-platform breakdown
     metrics = None
+    per_platform_metrics: dict[str, dict[str, Any]] = {}
     if platform_metrics:
         agg = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0}
         has_metrics = False
-        for pm in platform_metrics.values():
+        for platform_name, pm in platform_metrics.items():
             if not pm or not isinstance(pm, dict):
                 continue
             m = pm.get("metrics")
@@ -108,6 +109,21 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
             agg["comments"] += m.get("comments", 0) or 0
             agg["shares"] += m.get("shares", 0) or 0
             agg["impressions"] += m.get("impressions", 0) or 0
+            # Flatten the per-platform metrics so the AI can see which
+            # platform a post performed best on, including optional fields.
+            flat = {
+                "likes": m.get("likes", 0) or 0,
+                "comments": m.get("comments", 0) or 0,
+                "shares": m.get("shares", 0) or 0,
+                "impressions": m.get("impressions", 0) or 0,
+            }
+            for opt in ("saves", "clicks", "reach", "bookmarks"):
+                if m.get(opt) is not None:
+                    flat[opt] = m.get(opt) or 0
+            fetched_at = pm.get("fetchedAt")
+            if fetched_at is not None:
+                flat["fetchedAt"] = _timestamp_to_iso(fetched_at)
+            per_platform_metrics[platform_name] = flat
         if has_metrics:
             metrics = agg
 
@@ -124,6 +140,9 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "platformTexts": data.get("platformTexts") or {},
         "optimizePerPlatform": bool(data.get("optimizePerPlatform")),
         "metrics": metrics,
+        "platformMetrics": per_platform_metrics,
+        "metricsUpdatedAt": _timestamp_to_iso(data.get("metricsUpdatedAt")),
+        "publishedAt": _timestamp_to_iso(data.get("publishedAt")),
         "platformStatus": {
             k: (v.get("status") if isinstance(v, dict) else str(v))
             for k, v in platform_status.items()
@@ -328,6 +347,71 @@ def attach_media_to_post(post_id: str, media_urls: list[str], updated_by: str) -
         "updatedAt": SERVER_TIMESTAMP,
         "updatedBy": updated_by,
     })
+
+
+def get_post_metrics_history(
+    post_id: str,
+    *,
+    days: int | None = None,
+) -> list[dict[str, Any]] | None:
+    """Read the per-day metrics_history snapshots for a single post.
+
+    Each snapshot row holds the *cumulative lifetime totals* of the post as of
+    that day. The returned list is sorted ascending by date and also includes
+    a `deltas` field per platform showing what was earned ON that day vs the
+    previous snapshot.
+
+    Returns None if the post doesn't exist, or [] if the post has no history yet.
+    """
+    db = get_db()
+    post_ref = db.collection("posts").document(post_id)
+    if not post_ref.get().exists:
+        return None
+
+    history_q = post_ref.collection("metrics_history").order_by("date")
+    if days is not None:
+        from datetime import date as _date, timedelta as _timedelta
+        cutoff = (_date.today() - _timedelta(days=max(1, int(days)) - 1)).strftime("%Y-%m-%d")
+        history_q = history_q.where(filter=FieldFilter("date", ">=", cutoff))
+
+    raw_rows: list[dict[str, Any]] = []
+    for doc in history_q.stream():
+        d = doc.to_dict() or {}
+        raw_rows.append({
+            "date": d.get("date") or doc.id,
+            "platforms": d.get("platforms") or {},
+            "recordedAt": _timestamp_to_iso(d.get("recordedAt")),
+        })
+
+    # Compute per-day deltas vs the previous row, per platform.
+    # Lifetime totals are stored cumulatively, so deltas = engagement on that day.
+    def _diff(today: dict[str, Any], yesterday: dict[str, Any]) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for k in ("likes", "comments", "shares", "impressions", "saves", "clicks", "reach", "bookmarks"):
+            t = today.get(k)
+            if t is None:
+                continue
+            y = yesterday.get(k) or 0
+            out[k] = max(0, (t or 0) - y)
+        return out
+
+    rows: list[dict[str, Any]] = []
+    prev_platforms: dict[str, dict[str, Any]] = {}
+    for row in raw_rows:
+        platforms = row["platforms"] or {}
+        deltas: dict[str, dict[str, int]] = {}
+        for platform_name, today_metrics in platforms.items():
+            yesterday_metrics = prev_platforms.get(platform_name, {}) or {}
+            deltas[platform_name] = _diff(today_metrics or {}, yesterday_metrics)
+        rows.append({
+            "date": row["date"],
+            "cumulative": platforms,
+            "deltas": deltas,
+            "recordedAt": row["recordedAt"],
+        })
+        prev_platforms = platforms
+
+    return rows
 
 
 def get_media_by_id(media_id: str) -> dict[str, Any] | None:

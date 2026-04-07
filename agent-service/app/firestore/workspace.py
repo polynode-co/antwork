@@ -150,3 +150,94 @@ def get_workspace_post_stats(workspace_id: str) -> dict[str, Any]:
         "byStatus": by_status,
         "byPlatform": by_platform,
     }
+
+
+def get_workspace_daily_metrics(
+    workspace_id: str,
+    *,
+    days: int = 30,
+) -> dict[str, Any]:
+    """Read daily engagement rollups for a workspace.
+
+    Returns the per-day series, range totals, and per-platform totals over
+    the trailing `days` window. Source: workspaces/{id}/daily_metrics docs
+    written by the daily-rollup cron from per-post metrics_history snapshots.
+    """
+    days = max(1, min(int(days or 30), 365))
+
+    today = datetime.now(tz=timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    start = today.replace()
+    start = start.fromtimestamp(today.timestamp() - (days - 1) * 86400, tz=timezone.utc)
+    start_key = start.strftime("%Y-%m-%d")
+    end_key = today.strftime("%Y-%m-%d")
+
+    db = get_db()
+    snap = (
+        db.collection("workspaces")
+        .document(workspace_id)
+        .collection("daily_metrics")
+        .where(filter=FieldFilter("date", ">=", start_key))
+        .where(filter=FieldFilter("date", "<=", end_key))
+        .stream()
+    )
+
+    by_date: dict[str, dict[str, Any]] = {}
+    for doc in snap:
+        data = doc.to_dict() or {}
+        date_key = data.get("date") or doc.id
+        by_date[date_key] = data
+
+    # Discover all platforms that appear in the range
+    platform_set: set[str] = set()
+    for d in by_date.values():
+        platforms = d.get("platforms") or {}
+        for p in platforms.keys():
+            platform_set.add(p)
+    platforms_sorted = sorted(platform_set)
+
+    def empty_metrics() -> dict[str, int]:
+        return {"likes": 0, "comments": 0, "shares": 0, "impressions": 0}
+
+    def add_into(target: dict[str, int], src: dict[str, Any]) -> None:
+        target["likes"] = target.get("likes", 0) + (src.get("likes") or 0)
+        target["comments"] = target.get("comments", 0) + (src.get("comments") or 0)
+        target["shares"] = target.get("shares", 0) + (src.get("shares") or 0)
+        target["impressions"] = target.get("impressions", 0) + (src.get("impressions") or 0)
+        for opt in ("saves", "clicks", "reach", "bookmarks"):
+            if src.get(opt) is not None:
+                target[opt] = target.get(opt, 0) + (src.get(opt) or 0)
+
+    series: list[dict[str, Any]] = []
+    platform_totals: dict[str, dict[str, int]] = {}
+    range_totals: dict[str, int] = empty_metrics()
+
+    cursor = start
+    while cursor <= today:
+        key = cursor.strftime("%Y-%m-%d")
+        day = by_date.get(key)
+        platform_bucket: dict[str, dict[str, int]] = {}
+        for p in platforms_sorted:
+            m = ((day or {}).get("platforms") or {}).get(p) or empty_metrics()
+            platform_bucket[p] = m
+            if p not in platform_totals:
+                platform_totals[p] = empty_metrics()
+            add_into(platform_totals[p], m)
+        day_totals = (day or {}).get("totals") or empty_metrics()
+        add_into(range_totals, day_totals)
+        series.append({
+            "date": key,
+            "platforms": platform_bucket,
+            "totals": day_totals,
+        })
+        cursor = cursor.fromtimestamp(cursor.timestamp() + 86400, tz=timezone.utc)
+
+    return {
+        "workspaceId": workspace_id,
+        "days": days,
+        "startDate": start_key,
+        "endDate": end_key,
+        "platforms": platforms_sorted,
+        "series": series,
+        "platformTotals": platform_totals,
+        "rangeTotals": range_totals,
+    }

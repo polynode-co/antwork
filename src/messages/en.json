@@ -1084,6 +1084,9 @@
         "noCreditCard": "No credit card required",
         "cancelAnytime": "Cancel anytime"
       },
+      "tooltips": {
+        "brandDna": "Brand dna & voice is your brand's DNA extracted from your website and your published posts: identity, tone, audience, goals. The AI uses it so every post sounds like you, not like ChatGPT."
+      },
       "viewDetailedComparison": "View detailed pricing comparison",
       "creditNote": "* Credits are based on AI usage. Simple posts use ~1 credit, images and longer tasks use more.",
       "planCard": {
@@ -1183,6 +1186,7 @@
           "aiChatAssistant": "AI assistant (brand & web search)",
           "aiChatAssistantShort": "AI assistant",
           "aiImages": "AI-generated images",
+          "aiVideos": "AI-generated videos (Veo 3.1)",
           "aiImageGeneration": "AI image generation",
           "aiImageGenerationShort": "AI image gen",
           "contentVariety": "Content variety mechanisms",
@@ -1243,7 +1247,7 @@
         "features": {
           "socialAccounts": "2 social accounts",
           "posts": "20 posts / month",
-          "aiImages": "5 AI images / month",
+          "aiImages": "5 AI images / month (Nano Banana)",
           "brandDna": "brand dna & voice",
           "mcpAccess": "all mcp tools"
         },
@@ -1258,21 +1262,24 @@
         "solo": {
           "socialAccounts": "5 social accounts",
           "posts": "100 posts / month",
-          "aiImages": "50 AI images / month",
+          "aiImages": "50 AI images / month (Nano Banana)",
+          "aiVideos": "5 AI videos / month (Veo 3.1)",
           "brandDna": "brand dna & voice",
           "mcpAccess": "all mcp tools"
         },
         "grow": {
           "socialAccounts": "15 social accounts",
           "unlimitedPosts": "unlimited posts",
-          "aiImages": "200 AI images / month",
+          "aiImages": "200 AI images / month (Nano Banana)",
+          "aiVideos": "20 AI videos / month (Veo 3.1)",
           "brandDna": "brand dna & voice",
           "mcpAccess": "all mcp tools"
         },
         "scale": {
           "socialAccounts": "50 social accounts",
           "unlimitedPosts": "unlimited posts",
-          "aiImages": "500 AI images / month",
+          "aiImages": "500 AI images / month (Nano Banana)",
+          "aiVideos": "50 AI videos / month (Veo 3.1)",
           "brandDna": "brand dna & voice",
           "mcpAccess": "all mcp tools",
           "support": "priority support"
@@ -2645,6 +2652,11 @@
     },
     "imageGenerations": {
       "title": "AI Images This Month",
+      "unlimited": "Unlimited",
+      "resetsOn": "Resets {date}"
+    },
+    "videoGenerations": {
+      "title": "AI Videos This Month",
       "unlimited": "Unlimited",
       "resetsOn": "Resets {date}"
     },
@@ -8347,11 +8359,45 @@
           "result": "connection urls generated",
           "info": "connected: linkedin, x · not connected: instagram, facebook, threads",
           "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
+        },
+        "fetchPlatformPosts": {
+          "desc": "fetch the most recent posts directly from a connected social account's platform api. useful as context before generating new content (avoid repeating themes, learn from what's recent). not the same as list_posts, which reads antwork's local post records.",
+          "prompt": "what did i post on linkedin recently?",
+          "result": "5 posts fetched",
+          "info": "from linkedin · last 7 days",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramPlatform": "platform to fetch from (e.g. \"linkedin\", \"x\")",
+          "paramSocialAccountId": "specific connected account id. omit to use the first matching account.",
+          "paramMaxPosts": "max posts to fetch (default 5)"
         }
       },
       "media": {
         "title": "media",
-        "subtitle": "browse the workspace media library and attach images or videos to posts. visual platforms like instagram, tiktok, and pinterest require at least one media file.",
+        "subtitle": "generate images and videos with ai, browse the workspace media library, and attach media to posts. visual platforms like instagram, tiktok, and pinterest require at least one media file.",
+        "generateImage": {
+          "desc": "generate an image with ai (gemini) and automatically save it to the workspace media library. do not call upload_media after this — the returned url is already stored. use attach_media with the returned url to add the image to a post. supports iteration via reference_image_url.",
+          "prompt": "create a hero image for my product launch",
+          "result": "image generated",
+          "info": "saved to media library · url: https://...",
+          "paramPrompt": "detailed description of the image to generate",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramReferenceImageUrl": "url of an existing image to use as a reference for iteration",
+          "paramAspectRatio": "desired aspect ratio (e.g. \"1:1\", \"16:9\", \"9:16\", \"4:5\"). default: \"1:1\"",
+          "paramStyle": "visual style hint (e.g. \"photorealistic\", \"flat design\", \"watercolor\")"
+        },
+        "generateVideo": {
+          "desc": "generate a short video with veo 3.1 lite and automatically save it to the workspace media library. supports 4–8 second clips at 16:9 (landscape) or 9:16 (portrait). generation takes ~30–120 seconds — the call blocks until the video is ready and uploaded.",
+          "prompt": "create a 6-second portrait video for my reels announcement",
+          "result": "video generated",
+          "info": "saved to media library · model: veo-3.1-lite",
+          "paramPrompt": "detailed description of the video (camera, motion, subject, scene, mood). veo rewards specific prompts.",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramAspectRatio": "\"16:9\" (landscape, default) or \"9:16\" (portrait — reels/shorts/tiktok)",
+          "paramDurationSeconds": "clip duration in seconds (4–8). defaults to model default.",
+          "paramResolution": "\"720p\" (default) or \"1080p\"",
+          "paramGenerateAudio": "whether to generate an audio track. defaults to true.",
+          "paramNegativePrompt": "things to avoid (e.g. \"blurry, low quality, watermarks\")"
+        },
         "listMedia": {
           "desc": "list media files in the workspace media library. returns uploaded images and videos with urls that can be attached to posts.",
           "prompt": "show me my uploaded images",
@@ -8453,12 +8499,28 @@
           "paramWorkspaceId": "workspace id or name. optional if user has only one workspace"
         },
         "getPerformance": {
-          "desc": "get engagement performance data for published posts. returns individual post metrics and an aggregated summary with total likes, comments, shares, and impressions.",
-          "prompt": "how are my posts performing this month?",
+          "desc": "get LIFETIME engagement metrics on each published post. for per-day historical engagement (e.g. \"what happened in the last 7 days\"), use get_engagement_history instead.",
+          "prompt": "how are my posts performing lifetime?",
           "result": "15 published posts",
           "info": "234 likes, 45 comments, 12 shares",
           "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
           "paramLimit": "max posts to return (default: 30, max: 50)"
+        },
+        "getEngagementHistory": {
+          "desc": "get historical per-day engagement for the workspace over the trailing N days. returns the REAL day-by-day engagement that actually happened during the window — not lifetime totals on posts published in the window. computed from daily snapshots of cumulative metrics.",
+          "prompt": "how many impressions did i get last week?",
+          "result": "7 days of data",
+          "info": "this week: 12k impressions · last week: 8k",
+          "paramWorkspaceId": "workspace id or name. optional if user has only one workspace",
+          "paramDays": "trailing window in days (1–365, default 30, includes today)"
+        },
+        "getPostHistory": {
+          "desc": "get the per-day historical metrics for a single post. each row contains cumulative lifetime totals as of that day plus deltas (engagement earned ON that day) per platform. perfect for \"how did this post grow\" or \"did it stop earning likes\".",
+          "prompt": "how did my mar 10 post grow over the first 7 days?",
+          "result": "7 history rows returned",
+          "info": "peak day: mar 11 · +8 likes, +2 comments",
+          "paramPostId": "the post id to fetch history for",
+          "paramDays": "optional trailing window in days (1–365). omit for full history."
         },
         "navPrev": "brand dna",
         "navNext": "scheduling"

@@ -142,7 +142,7 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
       }
     }
 
-    // Write metrics to Firestore
+    // Write metrics to Firestore (latest snapshot, denormalized for fast reads)
     if (anyUpdated) {
       try {
         await post._ref.update({
@@ -150,6 +150,42 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
           metricsUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
         result.updated++;
+
+        // Append a daily history snapshot per (post × platform). The doc ID is
+        // the UTC date so multiple cron ticks within the same day overwrite the
+        // same row with the latest cumulative numbers — we store one snapshot
+        // per day per post, holding the lifetime totals as of that day.
+        const dateKey = new Date().toISOString().split('T')[0]; // YYYY-MM-DD UTC
+        const historyRef = post._ref.collection('metrics_history').doc(dateKey);
+
+        // Build per-platform snapshot map from the metricsUpdate we just wrote.
+        // Keys look like "platformMetrics.linkedin", "platformMetrics.x".
+        const snapshotPlatforms: Record<string, PostMetrics> = {};
+        for (const [field, value] of Object.entries(metricsUpdate)) {
+          const platform = field.split('.')[1];
+          if (!platform) continue;
+          const v = value as { metrics?: PostMetrics };
+          if (v?.metrics) snapshotPlatforms[platform] = v.metrics;
+        }
+
+        try {
+          await historyRef.set(
+            {
+              date: dateKey,
+              platforms: snapshotPlatforms,
+              recordedAt: admin.firestore.FieldValue.serverTimestamp(),
+              workspaceId: post.workspaceId,
+              ownerId: (post as ScheduledPost & { ownerId?: string }).ownerId ?? null,
+            },
+            { merge: true }
+          );
+        } catch (snapshotErr) {
+          // Don't fail the whole refresh if a single snapshot write fails.
+          console.error(
+            `Failed to write metrics_history snapshot for post ${post.id} on ${dateKey}:`,
+            snapshotErr instanceof Error ? snapshotErr.message : String(snapshotErr)
+          );
+        }
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
         console.error(`Failed to write metrics for post ${post.id}:`, errorMessage);
