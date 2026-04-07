@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useCallback, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -157,11 +158,18 @@ export function MediaPreviewDialog({
     return null
   }
 
-  return (
+  // Portal to body so we escape any ancestor stacking context (e.g. the
+  // workspace layout's `fixed inset-0` wrapper) and render above the Radix
+  // Post Details dialog regardless of which one mounted first.
+  if (typeof document === 'undefined') {
+    return null
+  }
+
+  return createPortal(
     <>
       {/* Custom overlay - never unmounts, just hides with CSS */}
       <div
-        className="fixed inset-0 z-50"
+        className="fixed inset-0 z-[60]"
         style={{
           visibility: open ? 'visible' : 'hidden',
           opacity: open ? 1 : 0,
@@ -373,6 +381,7 @@ export function MediaPreviewDialog({
           </div>
         </div>
       </div>
-    </>
+    </>,
+    document.body
   )
 }
