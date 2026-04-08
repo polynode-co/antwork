@@ -185,7 +185,7 @@ export async function GET(request: NextRequest) {
           platforms: platformTotals,
           totals,
           postCount: rows.length,
-          recordedAt: admin.firestore.FieldValue.serverTimestamp(),
+          recordedAt: admin.firestore.Timestamp.now(),
         },
         { merge: true }
       );

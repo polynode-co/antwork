@@ -136,7 +136,7 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
       if (anyAccountFetched) {
         metricsUpdate[`platformMetrics.${platform}`] = {
           metrics: aggregatedMetrics,
-          fetchedAt: admin.firestore.FieldValue.serverTimestamp(),
+          fetchedAt: admin.firestore.Timestamp.now(),
         };
         anyUpdated = true;
       }
@@ -147,7 +147,7 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
       try {
         await post._ref.update({
           ...metricsUpdate,
-          metricsUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          metricsUpdatedAt: admin.firestore.Timestamp.now(),
         });
         result.updated++;
 
@@ -173,7 +173,7 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
             {
               date: dateKey,
               platforms: snapshotPlatforms,
-              recordedAt: admin.firestore.FieldValue.serverTimestamp(),
+              recordedAt: admin.firestore.Timestamp.now(),
               workspaceId: post.workspaceId,
               ownerId: (post as ScheduledPost & { ownerId?: string }).ownerId ?? null,
             },

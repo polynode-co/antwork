@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
@@ -65,7 +65,7 @@ export async function POST(
       deletedAt: FieldValue.delete(),
       deletedBy: FieldValue.delete(),
       purgeAfter: FieldValue.delete(),
-      updatedAt: FieldValue.serverTimestamp(),
+      updatedAt: Timestamp.now(),
     });
 
     // Flip scheduled posts to draft (their Cloud Tasks were cancelled during soft-delete)
@@ -80,7 +80,7 @@ export async function POST(
           status: 'draft',
           cloudTaskName: FieldValue.delete(),
           cloudTaskNames: FieldValue.delete(),
-          updatedAt: FieldValue.serverTimestamp(),
+          updatedAt: Timestamp.now(),
         });
       }
       console.log(`[Workspace Restore] Moved ${postsQuery.docs.length} scheduled posts to draft for workspace: ${workspaceId}`);

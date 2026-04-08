@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import crypto from 'crypto';
 
 /**
@@ -163,7 +163,7 @@ export async function POST(
     // Update deletion request status to completed
     await db.collection('dataDeletionRequests').doc(confirmationCode).update({
       status: 'completed',
-      completedAt: FieldValue.serverTimestamp(),
+      completedAt: Timestamp.now(),
       deletedAccountsCount: deletedCount,
       deletedPlatforms: Array.from(new Set(deletedPlatforms)), // Unique platforms
       deletedOAuthSessionsCount: deletedOAuthSessions,

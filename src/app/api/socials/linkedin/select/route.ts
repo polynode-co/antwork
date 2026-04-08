@@ -211,7 +211,7 @@ export async function POST(request: NextRequest) {
           accountType,
           profileImageUrl: account.profileImageUrl || null,
           isActive: true,
-          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastSyncAt: admin.firestore.Timestamp.now(),
           accessToken,
           expiresAt,
           tokenHealthStatus: 'healthy',
@@ -227,7 +227,7 @@ export async function POST(request: NextRequest) {
           console.log(`[LinkedIn Select] Updating existing account: ${existingDocId} (${accountId})`);
           await adminDb.collection('social_accounts').doc(existingDocId).update({
             ...accountData,
-            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+            connectedAt: admin.firestore.Timestamp.now(),
           });
           console.log(`[LinkedIn Select] Successfully updated account: ${accountId}`);
         } else {
@@ -239,7 +239,7 @@ export async function POST(request: NextRequest) {
             platform: 'linkedin',
             accountId, // Store as string
             ...accountData,
-            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+            connectedAt: admin.firestore.Timestamp.now(),
           });
           console.log(`[LinkedIn Select] Successfully created account: ${accountId} (doc ID: ${newAccountRef.id})`);
         }
@@ -253,7 +253,7 @@ export async function POST(request: NextRequest) {
     // Update workspace settings to mark LinkedIn as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.linkedin': true,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     });
 
     // Schedule voice profile generation for organization accounts only.

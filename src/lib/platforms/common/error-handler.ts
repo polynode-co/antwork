@@ -83,7 +83,7 @@ export async function handleTokenError(
   const accountRef = adminDb.collection('social_accounts').doc(account.id);
   const updateData: Record<string, unknown> = {
     tokenHealthStatus: 'needs_reconnection',
-    lastHealthCheckAt: admin.firestore.FieldValue.serverTimestamp(),
+    lastHealthCheckAt: admin.firestore.Timestamp.now(),
   };
   
   if (error.needsReconnection || error.isRevoked) {

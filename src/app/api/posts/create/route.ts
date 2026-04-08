@@ -347,8 +347,8 @@ export async function POST(request: NextRequest) {
       scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
       platforms,
       status: status || 'scheduled',
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: admin.firestore.Timestamp.now(),
+      updatedAt: admin.firestore.Timestamp.now(),
       createdBy: userId,
       updatedBy: userId,
     };
@@ -383,7 +383,7 @@ export async function POST(request: NextRequest) {
           await topicRef.update({
             status: 'used',
             postIds: [...existingPostIds, postId],
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.Timestamp.now(),
           });
         }
       } catch (topicError) {
@@ -401,7 +401,7 @@ export async function POST(request: NextRequest) {
         // Update the post with the task names
         await postRef.update({
           cloudTaskNames: taskNames,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.Timestamp.now(),
           updatedBy: userId,
         });
       } catch (taskError) {
@@ -411,7 +411,7 @@ export async function POST(request: NextRequest) {
         await postRef.update({
           status: 'failed',
           errorMessage: 'Failed to schedule task',
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.Timestamp.now(),
           updatedBy: userId,
         });
 

@@ -148,7 +148,7 @@ export async function GET(request: NextRequest) {
       expiresIn: expires_in,
       accounts,
       onboarding: onboarding || false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: admin.firestore.Timestamp.now(),
       expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
     };
 
@@ -185,7 +185,7 @@ export async function GET(request: NextRequest) {
           accountType: 'personal',
           profileImageUrl: firstAccount.profileImageUrl || null,
           isActive: true,
-          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastSyncAt: admin.firestore.Timestamp.now(),
           accessToken: access_token,
           refreshToken: refresh_token || null,
           expiresAt: accountExpiresAt,
@@ -196,7 +196,7 @@ export async function GET(request: NextRequest) {
           // Update existing account
           await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
             ...accountData,
-            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+            connectedAt: admin.firestore.Timestamp.now(),
           });
         } else {
           // Create new account
@@ -206,14 +206,14 @@ export async function GET(request: NextRequest) {
             platform: 'youtube',
             accountId,
             ...accountData,
-            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+            connectedAt: admin.firestore.Timestamp.now(),
           });
         }
 
         // Update workspace settings to mark YouTube as connected
         await adminDb.collection('workspaces').doc(workspaceId).update({
           'settings.socialMediaConnections.youtube': true,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.Timestamp.now(),
         });
 
         // Clean up session data

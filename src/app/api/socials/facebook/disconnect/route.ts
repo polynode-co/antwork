@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 const adminDb = getAdminDb();
 
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
       if (remainingPagesQuery.empty) {
         await adminDb.collection('workspaces').doc(accountData.workspaceId).update({
           'settings.socialMediaConnections.facebook': false,
-          updatedAt: FieldValue.serverTimestamp(),
+          updatedAt: Timestamp.now(),
         });
       }
     }

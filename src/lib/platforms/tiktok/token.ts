@@ -54,7 +54,7 @@ export async function refreshTikTokToken(account: SocialAccount): Promise<string
   const updateData: Record<string, unknown> = {
     accessToken: access_token,
     isActive: true,
-    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+    lastSyncAt: admin.firestore.Timestamp.now(),
   };
 
   if (refresh_token) {

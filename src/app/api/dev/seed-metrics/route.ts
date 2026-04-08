@@ -22,10 +22,10 @@ export async function GET() {
         saves: 23,
         reach: 2180,
       },
-      fetchedAt: admin.firestore.FieldValue.serverTimestamp(),
+      fetchedAt: admin.firestore.Timestamp.now(),
       platformPostId: '17800000000000000',
     },
-    metricsUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    metricsUpdatedAt: admin.firestore.Timestamp.now(),
   });
 
   return NextResponse.json({ success: true, postId });

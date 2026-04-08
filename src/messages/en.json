@@ -4910,41 +4910,25 @@
       "finish": "Got it!",
       "skipTour": "Skip tour",
       "steps": {
+        "connectSocials": {
+          "title": "connect socials",
+          "description": "start by linking your social accounts. antwork publishes directly to the platforms you connect here."
+        },
+        "connectMcp": {
+          "title": "connect an mcp client",
+          "description": "this is where antwork shines. connect claude, cursor, or any mcp client and run antwork from your favorite ai — draft, schedule, and publish in natural language. prefer the ui? the next steps cover that path."
+        },
         "compose": {
-          "title": "compose",
-          "description": "write and publish posts. the editor supports multi-platform text with character limits. write once, publish to all connected accounts."
-        },
-        "composeEditor": {
-          "title": "editor",
-          "description": "type your post here. add media, hashtags, and select target platforms. the editor validates character limits per platform in real time."
-        },
-        "composeScheduleTab": {
-          "title": "schedule & publish",
-          "description": "pick which accounts to post to, set a date and time, then publish now or schedule for later."
-        },
-        "composePreviewTab": {
-          "title": "preview",
-          "description": "see how your post will look on each platform before publishing. check formatting, media layout, and character limits."
-        },
-        "posts": {
-          "title": "posts",
-          "description": "all your posts in one place — drafts, scheduled, published, and failed. filter by status or platform."
+          "title": "compose (ui alternative)",
+          "description": "you can also write and publish posts directly from the editor. multi-platform text, media, and per-platform character limits — all in one place."
         },
         "calendar": {
           "title": "content calendar",
-          "description": "visual calendar of scheduled and published content. click any day to create a post, or drag to reschedule."
-        },
-        "media": {
-          "title": "media library",
-          "description": "upload and manage images and videos. attach media to posts for visual platforms like instagram and tiktok."
-        },
-        "socials": {
-          "title": "social accounts",
-          "description": "connect and manage your social media accounts. posts publish directly to the platforms you connect here."
+          "description": "see everything scheduled and published in one view. click any day to create a post, or drag to reschedule."
         },
         "analytics": {
           "title": "analytics",
-          "description": "track engagement, impressions, and top-performing content. monitor your social media performance over time."
+          "description": "track engagement, impressions, and top-performing content across every connected account."
         }
       }
     }

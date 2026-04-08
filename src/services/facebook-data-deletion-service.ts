@@ -1,5 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import * as admin from 'firebase-admin';
 
 export interface DataDeletionRequest {
@@ -247,7 +247,7 @@ export class FacebookDataDeletionService {
     const db = getAdminDb();
     await db.collection('dataDeletionRequests').doc(confirmationCode).update({
       status,
-      completedAt: FieldValue.serverTimestamp()
+      completedAt: Timestamp.now()
     });
   }
 

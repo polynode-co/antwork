@@ -89,7 +89,7 @@ export async function PUT(request: NextRequest) {
 
     // Prepare update data
     const updateData: Record<string, unknown> = {
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
       updatedBy: userId,
     };
 
@@ -283,7 +283,7 @@ export async function PUT(request: NextRequest) {
             await postRef.update({
               status: 'failed',
               errorMessage: 'Failed to update task schedule',
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: admin.firestore.Timestamp.now(),
               updatedBy: userId,
             });
 

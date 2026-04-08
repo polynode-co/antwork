@@ -204,7 +204,7 @@ export async function POST(request: NextRequest) {
         accountType: 'personal',
         profileImageUrl: account.profileImageUrl || null,
         isActive: true,
-        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastSyncAt: admin.firestore.Timestamp.now(),
         accessToken,
         refreshToken: refreshToken || null,
         expiresAt: accountExpiresAt,
@@ -215,7 +215,7 @@ export async function POST(request: NextRequest) {
         // Update existing account
         await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
           ...accountData,
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          connectedAt: admin.firestore.Timestamp.now(),
         });
       } else {
         // Create new account
@@ -225,7 +225,7 @@ export async function POST(request: NextRequest) {
           platform: 'youtube',
           accountId,
           ...accountData,
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          connectedAt: admin.firestore.Timestamp.now(),
         });
       }
     }
@@ -244,7 +244,7 @@ export async function POST(request: NextRequest) {
         // Channel no longer selected - mark as inactive
         await accountDoc.ref.update({
           isActive: false,
-          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastSyncAt: admin.firestore.Timestamp.now(),
         });
       }
     }
@@ -252,7 +252,7 @@ export async function POST(request: NextRequest) {
     // Update workspace settings to mark YouTube as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.youtube': true,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     });
 
     // Schedule voice profile generation for each selected account (non-blocking)

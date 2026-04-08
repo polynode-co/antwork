@@ -176,7 +176,7 @@ export async function refreshAccountToken(account: SocialAccount): Promise<{ suc
     const accountRef = adminDb.collection('social_accounts').doc(account.id);
     await accountRef.update({
       tokenHealthStatus: 'healthy',
-      lastHealthCheckAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastHealthCheckAt: admin.firestore.Timestamp.now(),
     });
     
     return { success: true };
@@ -187,7 +187,7 @@ export async function refreshAccountToken(account: SocialAccount): Promise<{ suc
     // Update token health status based on error
     const accountRef = adminDb.collection('social_accounts').doc(account.id);
     const updateData: Record<string, admin.firestore.FieldValue | string | boolean> = {
-      lastHealthCheckAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastHealthCheckAt: admin.firestore.Timestamp.now(),
     };
     
     const needsReconnection = errorMessage.includes('needs to be reconnected') || 

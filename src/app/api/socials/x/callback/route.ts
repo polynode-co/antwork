@@ -109,7 +109,7 @@ export async function GET(request: NextRequest) {
       accountName: me.data.name,
       accountHandle: `@${me.data.username}`,
       isActive: true,
-      lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastSyncAt: admin.firestore.Timestamp.now(),
       accessToken: tokenData.access_token,
       expiresAt: expiresAt,
       tokenHealthStatus: 'healthy',
@@ -153,7 +153,7 @@ export async function GET(request: NextRequest) {
       accountId = existingQuery.docs[0].id;
       await accountsRef.doc(accountId).update({
         ...payload,
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        connectedAt: admin.firestore.Timestamp.now(),
       })
     } else {
       // Check social account limit before creating new account
@@ -173,7 +173,7 @@ export async function GET(request: NextRequest) {
         ownerId: userId,
         platform: 'x',
         accountId: me.data.id,
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        connectedAt: admin.firestore.Timestamp.now(),
         ...payload,
       });
       accountId = newAccountRef.id;
@@ -184,7 +184,7 @@ export async function GET(request: NextRequest) {
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.x': true,
       'settings.selectedSocialAccounts.x': [accountId],
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     })
 
     // Schedule voice profile generation (non-blocking) — skip if recently analyzed

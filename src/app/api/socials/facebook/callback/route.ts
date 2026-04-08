@@ -318,7 +318,7 @@ export async function GET(request: NextRequest) {
         accountType: 'page',
         profileImageUrl: pageProfileImage,
         isActive: true,
-        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastSyncAt: admin.firestore.Timestamp.now(),
         accessToken: pageAccessToken,
         expiresAt,
         tokenHealthStatus: 'healthy',
@@ -330,7 +330,7 @@ export async function GET(request: NextRequest) {
         // Update existing page
         await adminDb.collection('social_accounts').doc(existingPageQuery.docs[0].id).update({
           ...accountData,
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          connectedAt: admin.firestore.Timestamp.now(),
         });
       } else {
         // Create new page
@@ -340,7 +340,7 @@ export async function GET(request: NextRequest) {
           platform: 'facebook',
           accountId: pageId,
           ...accountData,
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          connectedAt: admin.firestore.Timestamp.now(),
         });
       }
     }
@@ -348,7 +348,7 @@ export async function GET(request: NextRequest) {
     // Update workspace settings to mark Facebook as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.facebook': true,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     });
 
     // Schedule voice profile generation for all connected Facebook accounts (non-blocking) — skip if recently analyzed

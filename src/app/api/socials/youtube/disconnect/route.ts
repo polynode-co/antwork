@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
       snapshot.docs.forEach((docSnap) => {
         batch.update(docSnap.ref, {
           isActive: false,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.Timestamp.now(),
         });
       });
       await batch.commit();
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.youtube': false,
       'settings.selectedSocialAccounts.youtube': admin.firestore.FieldValue.delete(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     });
 
     return NextResponse.json({ success: true });
