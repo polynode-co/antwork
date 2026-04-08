@@ -366,7 +366,7 @@ export default function DashboardPage() {
         )}
 
         {/* Quickstart — Step 1: Connect Socials */}
-        <div className="space-y-4">
+        <div className="space-y-4" data-tour="connect-socials">
           <div className="flex items-center gap-3">
             <span className="flex items-center justify-center w-5 h-5 rounded-full bg-palette-orange/10 font-jetbrains text-[10px] font-bold text-palette-orange">1</span>
             <h2 className="font-jetbrains text-lg font-bold text-[#FAFAFA]">
@@ -377,7 +377,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Quickstart — Step 2: Connect AI Agents */}
-        <div className="space-y-4">
+        <div className="space-y-4" data-tour="connect-mcp">
           <div className="flex items-center gap-3">
             <span className="flex items-center justify-center w-5 h-5 rounded-full bg-palette-orange/10 font-jetbrains text-[10px] font-bold text-palette-orange">2</span>
             <h2 className="font-jetbrains text-lg font-bold text-[#FAFAFA]">

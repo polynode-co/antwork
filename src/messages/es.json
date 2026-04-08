@@ -5220,41 +5220,25 @@
       "finish": "¡Entendido!",
       "skipTour": "Omitir tour",
       "steps": {
+        "connectSocials": {
+          "title": "conecta tus redes",
+          "description": "empieza vinculando tus cuentas sociales. antwork publica directamente en las plataformas que conectes aquí."
+        },
+        "connectMcp": {
+          "title": "conecta un cliente mcp",
+          "description": "aquí es donde antwork brilla. conecta claude, cursor o cualquier cliente mcp y controla antwork desde tu ia favorita — redacta, programa y publica en lenguaje natural. ¿prefieres la interfaz? los siguientes pasos cubren esa vía."
+        },
         "compose": {
-          "title": "componer",
-          "description": "escribe y publica posts. el editor soporta texto multiplataforma con límites de caracteres. escribe una vez, publica en todas las cuentas."
-        },
-        "composeEditor": {
-          "title": "editor",
-          "description": "escribe tu post aquí. añade media, hashtags y selecciona plataformas. el editor valida los límites de caracteres por plataforma en tiempo real."
-        },
-        "composeScheduleTab": {
-          "title": "programar y publicar",
-          "description": "elige en qué cuentas publicar, fecha y hora, luego publica ahora o programa para después."
-        },
-        "composePreviewTab": {
-          "title": "vista previa",
-          "description": "ve cómo se verá tu post en cada plataforma antes de publicar. revisa formato, media y límites de caracteres."
-        },
-        "posts": {
-          "title": "posts",
-          "description": "todos tus posts en un lugar — borradores, programados, publicados y fallidos. filtra por estado o plataforma."
+          "title": "componer (alternativa visual)",
+          "description": "también puedes escribir y publicar directamente desde el editor. texto multiplataforma, media y límites de caracteres por plataforma, todo en un mismo lugar."
         },
         "calendar": {
-          "title": "calendario",
-          "description": "calendario visual de contenido programado y publicado. haz clic en un día para crear un post, o arrastra para reprogramar."
-        },
-        "media": {
-          "title": "biblioteca multimedia",
-          "description": "sube y gestiona imágenes y videos. adjunta media a posts para plataformas visuales como instagram y tiktok."
-        },
-        "socials": {
-          "title": "cuentas sociales",
-          "description": "conecta y gestiona tus cuentas de redes sociales. los posts se publican directamente en las plataformas que conectes aquí."
+          "title": "calendario de contenido",
+          "description": "visualiza todo lo programado y publicado en una sola vista. haz clic en un día para crear un post o arrastra para reprogramar."
         },
         "analytics": {
           "title": "analíticas",
-          "description": "rastrea engagement, impresiones y contenido con mejor rendimiento. monitorea tu rendimiento en redes sociales."
+          "description": "rastrea engagement, impresiones y el contenido con mejor rendimiento en todas tus cuentas conectadas."
         }
       }
     }
