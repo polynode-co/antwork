@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
         // Update the post back to draft status
         const updateData: Record<string, unknown> = {
           status: 'draft',
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.Timestamp.now(),
           updatedBy: userId,
         };
         

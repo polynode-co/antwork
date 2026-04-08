@@ -107,7 +107,7 @@ export async function refreshThreadsToken(account: SocialAccount): Promise<strin
     accessToken: tokenData.access_token,
     expiresAt,
     isActive: true,
-    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+    lastSyncAt: admin.firestore.Timestamp.now(),
   });
 
   console.log(`✓ Refreshed Threads token for account: ${account.accountName} (expires in ${tokenData.expires_in || 5184000} seconds / ${((tokenData.expires_in || 5184000) / 86400).toFixed(1)} days)`);

@@ -166,7 +166,7 @@ export async function GET(request: NextRequest) {
       accountType: 'personal',
       profileImageUrl: avatarUrl,
       isActive: true,
-      lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastSyncAt: admin.firestore.Timestamp.now(),
       accessToken: access_token,
       expiresAt: expiresAt, // Always set expiration
       tokenHealthStatus: 'healthy',
@@ -187,7 +187,7 @@ export async function GET(request: NextRequest) {
       accountDocId = existingAccounts.docs[0].id;
       await adminDb.collection('social_accounts').doc(accountDocId).update({
         ...accountData,
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        connectedAt: admin.firestore.Timestamp.now(),
       });
     } else {
       // Check social account limit before creating new account
@@ -207,7 +207,7 @@ export async function GET(request: NextRequest) {
         ownerId: userId,
         platform: 'tiktok',
         accountId: userId_tiktok,
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        connectedAt: admin.firestore.Timestamp.now(),
         ...accountData,
       });
       accountDocId = newAccountRef.id;
@@ -217,7 +217,7 @@ export async function GET(request: NextRequest) {
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.tiktok': true,
       'settings.selectedSocialAccounts.tiktok': [accountDocId],
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     });
 
     // Redirect based on onboarding flag

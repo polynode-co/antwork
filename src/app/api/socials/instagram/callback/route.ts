@@ -257,7 +257,7 @@ export async function GET(request: NextRequest) {
         accountHandle: `@${instagramAccount.username}`,
         accountType: instagramAccount.account_type?.toLowerCase() || 'scale',
         isActive: true,
-        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastSyncAt: admin.firestore.Timestamp.now(),
         accessToken: longLivedToken, // Store long-lived Instagram User access token (60 days)
         expiresAt,
         tokenHealthStatus: 'healthy',
@@ -284,7 +284,7 @@ export async function GET(request: NextRequest) {
         const accountId = existingQuery.docs[0].id;
         await adminDb.collection('social_accounts').doc(accountId).update({
           ...accountData,
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          connectedAt: admin.firestore.Timestamp.now(),
         });
       } else {
         // Check social account limit before creating new account
@@ -304,7 +304,7 @@ export async function GET(request: NextRequest) {
           ownerId: userId,
           platform: 'instagram',
           accountId: instagramAccount.id,
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          connectedAt: admin.firestore.Timestamp.now(),
         });
       }
     }
@@ -322,7 +322,7 @@ export async function GET(request: NextRequest) {
         // Account no longer available - mark as inactive
         await accountDoc.ref.update({
           isActive: false,
-          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastSyncAt: admin.firestore.Timestamp.now(),
         });
       }
     }
@@ -330,7 +330,7 @@ export async function GET(request: NextRequest) {
     // Update workspace settings to mark Instagram as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.instagram': true,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     });
 
     // Schedule voice profile generation for all connected Instagram accounts (non-blocking) — skip if recently analyzed

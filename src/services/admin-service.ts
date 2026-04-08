@@ -151,8 +151,8 @@ export async function createDraftPost(input: CreateDraftPostInput): Promise<{ po
     scheduledFor: admin.firestore.Timestamp.fromDate(input.scheduledFor || new Date()),
     platforms: input.platforms || [],
     status: 'draft',
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: admin.firestore.Timestamp.now(),
+    updatedAt: admin.firestore.Timestamp.now(),
     createdBy: input.ownerId,
     updatedBy: input.ownerId,
     ...(input.goal ? { goal: input.goal } : {}),
@@ -232,8 +232,8 @@ export async function createTopicInWorkspace(input: CreateTopicInput): Promise<{
     source: 'ai-brainstorm',
     postIds: [],
     createdBy: input.createdBy,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: admin.firestore.Timestamp.now(),
+    updatedAt: admin.firestore.Timestamp.now(),
   };
 
   const ref = await adminDb.collection('workspace_topics').add(topicData);
@@ -256,7 +256,7 @@ export interface UpdatePostInput {
  */
 export async function updatePostInWorkspace(input: UpdatePostInput): Promise<{ success: boolean }> {
   const updateData: Record<string, unknown> = {
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.Timestamp.now(),
     updatedBy: input.updatedBy,
   };
 

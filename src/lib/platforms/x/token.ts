@@ -109,7 +109,7 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
                 accessToken: retryTokenData.access_token,
                 isActive: true,
                 tokenHealthStatus: 'healthy',
-                lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+                lastSyncAt: admin.firestore.Timestamp.now(),
               };
               if (retryTokenData.refresh_token) {
                 retryUpdateData.refreshToken = retryTokenData.refresh_token;
@@ -144,7 +144,7 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
           const accountRef = adminDb.collection('social_accounts').doc(account.id);
           await accountRef.update({
             tokenHealthStatus: 'needs_reconnection',
-            lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+            lastSyncAt: admin.firestore.Timestamp.now(),
           });
         } catch (updateError) {
           console.error('Failed to update X token health status:', updateError);
@@ -175,7 +175,7 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
   const updateData: Record<string, unknown> = {
     accessToken: tokenData.access_token,
     isActive: true, // Ensure account is marked as active after successful refresh
-    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(), // Update lastSyncAt to track when token was refreshed
+    lastSyncAt: admin.firestore.Timestamp.now(), // Update lastSyncAt to track when token was refreshed
   };
 
   // Always update refresh token if provided (X may rotate it)

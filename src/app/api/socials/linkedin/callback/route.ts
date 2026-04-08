@@ -291,7 +291,7 @@ export async function GET(request: NextRequest) {
       expiresIn: expires_in,
       accounts,
       onboarding: stateData.onboarding || false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: admin.firestore.Timestamp.now(),
       expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
     };
 
@@ -323,7 +323,7 @@ export async function GET(request: NextRequest) {
           accountType: firstAccount.type,
           profileImageUrl: firstAccount.profileImageUrl || null,
           isActive: true,
-          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastSyncAt: admin.firestore.Timestamp.now(),
           accessToken: access_token,
           expiresAt,
           tokenHealthStatus: 'healthy',
@@ -337,7 +337,7 @@ export async function GET(request: NextRequest) {
           // Update existing account
           await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
             ...accountData,
-            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+            connectedAt: admin.firestore.Timestamp.now(),
           });
         } else {
           // Create new account
@@ -347,14 +347,14 @@ export async function GET(request: NextRequest) {
             platform: 'linkedin',
             accountId,
             ...accountData,
-            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+            connectedAt: admin.firestore.Timestamp.now(),
           });
         }
 
         // Update workspace settings to mark LinkedIn as connected
         await adminDb.collection('workspaces').doc(workspaceId).update({
           'settings.socialMediaConnections.linkedin': true,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.Timestamp.now(),
         });
 
         // Clean up session data

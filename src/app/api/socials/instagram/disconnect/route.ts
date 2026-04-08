@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
 
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.instagram': false,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     });
 
     return NextResponse.json({ success: true });

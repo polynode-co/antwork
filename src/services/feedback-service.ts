@@ -1,4 +1,4 @@
-import { collection, addDoc, serverTimestamp, Timestamp, FieldValue } from 'firebase/firestore';
+import { collection, addDoc, Timestamp, FieldValue } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 export interface BugReportData {
@@ -56,7 +56,7 @@ export class FeedbackService {
         browser: formData.browser || '',
         userId,
         userEmail,
-        createdAt: serverTimestamp(),
+        createdAt: Timestamp.now(),
         status: 'open'
       };
 
@@ -88,7 +88,7 @@ export class FeedbackService {
         description: formData.description,
         userId,
         userEmail, // Account email for identification
-        createdAt: serverTimestamp(),
+        createdAt: Timestamp.now(),
         status: 'open'
       };
 
@@ -121,7 +121,7 @@ export class FeedbackService {
         priority: formData.priority as FeatureRequestData['priority'],
         userId,
         userEmail,
-        createdAt: serverTimestamp(),
+        createdAt: Timestamp.now(),
         status: 'requested',
         votes: 1 // Initial vote from the requester
       };

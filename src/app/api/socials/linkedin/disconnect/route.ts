@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     // Update workspace settings
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.linkedin': false,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     });
 
     return NextResponse.json({ success: true });

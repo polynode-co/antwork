@@ -75,7 +75,7 @@ export async function POST(
       platformStatus: admin.firestore.FieldValue.delete(),
       errorMessage: admin.firestore.FieldValue.delete(),
       cloudTaskNames,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     });
 
     return NextResponse.json({

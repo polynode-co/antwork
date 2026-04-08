@@ -34,7 +34,7 @@ export async function createNotification(
       actionUrl,
       metadata,
       read: false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: admin.firestore.Timestamp.now(),
     });
     
     console.log(`Created notification for user ${userId}: ${title}`);

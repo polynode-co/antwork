@@ -191,7 +191,7 @@ export async function GET(request: NextRequest) {
       accountType: 'personal',
       profileImageUrl: profileImageUrl,
       isActive: true,
-      lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastSyncAt: admin.firestore.Timestamp.now(),
       accessToken: access_token,
       expiresAt: expiresAt, // Always set expiration
       tokenHealthStatus: 'healthy',
@@ -221,7 +221,7 @@ export async function GET(request: NextRequest) {
       const updatePayload = {
         ...accountData,
         expiresAt: expiresAt, // Explicitly set to ensure correct value
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        connectedAt: admin.firestore.Timestamp.now(),
       };
       
       await adminDb.collection('social_accounts').doc(accountDocId).update(updatePayload);
@@ -260,7 +260,7 @@ export async function GET(request: NextRequest) {
         ownerId: userId,
         platform: 'pinterest',
         accountId: accountIdToStore, // Using user's Pinterest ID as accountId
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        connectedAt: admin.firestore.Timestamp.now(),
         ...accountData,
       });
       accountDocId = newAccountRef.id;
@@ -271,7 +271,7 @@ export async function GET(request: NextRequest) {
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.pinterest': true,
       'settings.selectedSocialAccounts.pinterest': [accountDocId],
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.Timestamp.now(),
     });
 
     // Schedule voice profile generation (non-blocking) — skip if recently analyzed

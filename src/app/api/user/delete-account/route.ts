@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
 import { retryStripeCall } from '@/lib/stripe-retry';
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     await db.collection('dataDeletionRequests').doc(confirmationCode).set({
       userId,
       confirmationCode,
-      requestedAt: FieldValue.serverTimestamp(),
+      requestedAt: Timestamp.now(),
       status: 'pending',
       source: 'user-initiated',
     });
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     // Update deletion status
     await db.collection('dataDeletionRequests').doc(confirmationCode).update({
       status: 'completed',
-      completedAt: FieldValue.serverTimestamp(),
+      completedAt: Timestamp.now(),
     });
 
     return NextResponse.json({

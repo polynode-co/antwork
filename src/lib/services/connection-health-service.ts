@@ -282,7 +282,7 @@ export async function checkAllAccountsHealth(): Promise<{
     const accountRef = adminDb.collection('social_accounts').doc(account.id);
     await accountRef.update({
       tokenHealthStatus: healthCheck.tokenHealthStatus,
-      lastHealthCheckAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastHealthCheckAt: admin.firestore.Timestamp.now(),
     });
     
     if (healthCheck.isHealthy) {

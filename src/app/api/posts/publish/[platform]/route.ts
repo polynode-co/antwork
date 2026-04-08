@@ -106,7 +106,7 @@ export async function POST(
       try {
         await postRef.update({
           [`platformStatus.${platform}`]: platformError,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.Timestamp.now(),
         });
         console.log(`✓ Set ${platform} status to failed (empty text) for post ${postId}`);
       } catch (updateErr) {
@@ -265,7 +265,7 @@ export async function POST(
         try {
           await postRef.update({
             [`platformStatus.${platform}`]: platformError,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.Timestamp.now(),
           });
           console.log(`✓ Set ${platform} status to failed (no active accounts) for post ${postId}`);
         } catch (updateErr) {
@@ -419,7 +419,7 @@ export async function POST(
         try {
           await postRef.update({
             [`platformStatus.${platform}`]: cleanedError,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.Timestamp.now(),
           });
         } catch (updateErr) {
           console.error(`Error updating failed status for ${platform} on post ${postId}:`, updateErr);
@@ -521,7 +521,7 @@ export async function POST(
         console.log(`Updating post ${postId} with ${platform} status:`, platformStatusUpdate);
         await postRef.update({
           ...platformStatusUpdate,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.Timestamp.now(),
         });
         console.log(`✓ Successfully updated post ${postId} with ${platform} success status`);
         
@@ -537,7 +537,7 @@ export async function POST(
           // Try to re-save the status
           await postRef.update({
             [`platformStatus.${platform}`]: platformStatusUpdate[`platformStatus.${platform}`],
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.Timestamp.now(),
           });
           console.log(`✓ Re-saved ${platform} success status for post ${postId}`);
         }
@@ -548,7 +548,7 @@ export async function POST(
         try {
           await postRef.update({
             [`platformStatus.${platform}`]: platformStatusUpdate[`platformStatus.${platform}`],
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.Timestamp.now(),
           });
           console.log(`✓ Retry: Successfully updated ${platform} status for post ${postId}`);
         } catch (retryError) {
@@ -613,7 +613,7 @@ export async function POST(
             await postRef.update({
               status: 'failed',
               errorMessage: 'Failed to publish to all platforms',
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: admin.firestore.Timestamp.now(),
             });
           } else {
             // Some or all succeeded
@@ -625,9 +625,9 @@ export async function POST(
 
             await postRef.update({
               status: 'published',
-              publishedAt: admin.firestore.FieldValue.serverTimestamp(),
+              publishedAt: admin.firestore.Timestamp.now(),
               ...(failureCount > 0 && { errorMessage: `Failed to publish to ${failureCount} platform(s)` }),
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: admin.firestore.Timestamp.now(),
             });
           }
         }

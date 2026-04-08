@@ -76,7 +76,7 @@ export async function refreshYouTubeToken(account: SocialAccount): Promise<strin
   const updateData: Record<string, unknown> = {
     accessToken: tokenData.access_token,
     isActive: true,
-    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(), // Update lastSyncAt to track when token was refreshed
+    lastSyncAt: admin.firestore.Timestamp.now(), // Update lastSyncAt to track when token was refreshed
   };
 
   // YouTube may not return a new refresh token, keep existing one if not provided

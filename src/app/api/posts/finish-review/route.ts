@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
           if (isTooFarInFuture) {
             await postDoc.ref.update({
               status: 'scheduled',
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: admin.firestore.Timestamp.now(),
               updatedBy: userId,
             });
 
@@ -155,7 +155,7 @@ export async function POST(request: NextRequest) {
           await postDoc.ref.update({
             status: 'scheduled',
             cloudTaskNames: taskNames,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.Timestamp.now(),
             updatedBy: userId,
           });
 

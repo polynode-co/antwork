@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
           scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDateTime),
           platformStatus: admin.firestore.FieldValue.delete(), // Clear all platform statuses
           errorMessage: admin.firestore.FieldValue.delete(), // Clear any error messages
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.Timestamp.now(),
           updatedBy: userId,
         };
 

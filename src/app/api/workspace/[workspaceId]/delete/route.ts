@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { cancelWorkspaceScheduledTasks } from '@/lib/workspace-hard-delete';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
@@ -77,10 +77,10 @@ export async function DELETE(
 
     await workspaceRef.update({
       isActive: false,
-      deletedAt: FieldValue.serverTimestamp(),
+      deletedAt: Timestamp.now(),
       deletedBy: userId,
       purgeAfter: purgeAfter,
-      updatedAt: FieldValue.serverTimestamp(),
+      updatedAt: Timestamp.now(),
     });
 
     console.log(`[Workspace Soft-Delete] Workspace ${workspaceId} soft-deleted by ${userId}, purge after ${purgeAfter.toISOString()}`);
