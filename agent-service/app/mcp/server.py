@@ -1006,7 +1006,11 @@ async def delete_post_tool(post_id: str) -> dict:
     if not wid:
         return {"error": "Post not found."}
     try:
-        await asyncio.to_thread(delete_post, post_id)
+        # Route through the Next.js delete-post endpoint so any pending
+        # Cloud Tasks for this post are cancelled before the Firestore doc
+        # is removed. Deleting Firestore directly would leave orphan tasks
+        # in the queue that fire publish requests for a non-existent post.
+        await asyncio.to_thread(nextjs_client.delete_post, wid, post_id)
         return {"success": True, "postId": post_id}
     except Exception as e:
         logger.error("[MCP delete_post] Error: %s", e)

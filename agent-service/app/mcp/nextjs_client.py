@@ -66,6 +66,12 @@ def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     return _call(url, {"postId": post_id})
 
 
+def delete_post(workspace_id: str, post_id: str) -> dict[str, Any]:
+    """Call Next.js to delete a post and cancel its pending Cloud Tasks."""
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/delete-post"
+    return _call(url, {"postId": post_id})
+
+
 def fetch_posts(
     workspace_id: str,
     social_account_id: str,
