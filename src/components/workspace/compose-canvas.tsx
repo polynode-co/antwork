@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { FileText, Clock, Pencil, Image as ImageIcon, Send } from 'lucide-react'
+import { FileText, Clock, Pencil, Image as ImageIcon, Send, CalendarClock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -16,6 +16,8 @@ import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
+import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
+import { useIsMobile } from '@/hooks/use-mobile'
 import {
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -258,6 +260,11 @@ export function ComposeCanvas({
   const [editTime, setEditTime] = React.useState(displayPost ? `${displayPost.scheduledFor.getHours().toString().padStart(2, '0')}:${displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')}` : '09:00')
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [composeSidebarCollapsed, setComposeSidebarCollapsed] = React.useState(false)
+  const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false)
+  const [mobileDrawerTab, setMobileDrawerTab] = React.useState<'preview' | 'schedule'>('schedule')
+  const isMobileDevice = useIsMobile()
+  const [workspaceContacts, setWorkspaceContacts] = React.useState<import('@/types/database').WorkspaceContact[]>([])
+  const [editUserTags, setEditUserTags] = React.useState<import('@/types/database').UserTag[]>(displayPost?.content?.userTags || [])
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   // Convert platform names to account IDs for editPlatforms
@@ -326,6 +333,29 @@ export function ComposeCanvas({
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>(displayPost?.content?.mediaUrls || [])
   // Refs to access current values in useEffect without causing dependency issues
   const keptMediaUrlsRef = React.useRef(keptMediaUrls)
+
+  // Fetch workspace contacts for mention autocomplete
+  React.useEffect(() => {
+    if (!workspaceId) return
+    const fetchContacts = async () => {
+      try {
+        const { getAuth } = await import('firebase/auth')
+        const auth = getAuth()
+        const token = await auth.currentUser?.getIdToken()
+        if (!token) return
+        const res = await fetch(`/api/workspace/${workspaceId}/contacts`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (res.ok) {
+          const data = await res.json()
+          setWorkspaceContacts(data.contacts || [])
+        }
+      } catch (err) {
+        console.warn('Failed to fetch contacts:', err)
+      }
+    }
+    fetchContacts()
+  }, [workspaceId])
 
   // Sync editPlatformsLocal when initialPlatforms changes (only for compose mode)
   React.useEffect(() => {
@@ -1768,7 +1798,7 @@ export function ComposeCanvas({
   }
 
   return (
-    <div className={`flex items-stretch h-full overflow-hidden min-w-0 transition-[margin] duration-200 ${composeSidebarCollapsed ? 'mr-6' : 'mr-[calc(448px+1.5rem)]'}`}>
+    <div className={`flex items-stretch h-full overflow-hidden min-w-0 transition-[margin] duration-200 ${composeSidebarCollapsed ? 'mr-6' : 'md:mr-[calc(448px+1.5rem)]'}`}>
       {/* Left Column: Post Card */}
       <div className={`flex-1 min-w-0 flex flex-col overflow-y-auto scrollbar-hide ${
         composeSidebarCollapsed && leftSidebarCollapsed ? 'mx-auto' : ''
@@ -1783,20 +1813,31 @@ export function ComposeCanvas({
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{tCompose('composeTitle')}</h2>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setMediaSelectionDialogOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors"
-                >
-                  <ImageIcon className="w-3.5 h-3.5" />
+                {!isMobileDevice && (
+                  <button
+                    onClick={() => setMediaSelectionDialogOpen(true)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
 {tMedia('addMedia')}
-                </button>
-                {onSaveDraft && (
+                  </button>
+                )}
+                {!isMobileDevice && onSaveDraft && (
                   <button
                     onClick={onSaveDraft}
                     disabled={isSavingDraft}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors disabled:opacity-50"
                   >
 {tCompose('saveDraft')}
+                  </button>
+                )}
+                {isMobileDevice && onSchedule && (
+                  <button
+                    onClick={() => { setMobileDrawerTab('schedule'); setMobileDrawerOpen(true) }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors"
+                  >
+                    <CalendarClock className="w-3.5 h-3.5" />
+{tCompose('schedule')}
                   </button>
                 )}
                 {onPostNow && (
@@ -1924,8 +1965,8 @@ export function ComposeCanvas({
                           !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
                         )
                         
-                        onDraftUpdate({ 
-                          content: { ...draftPost.content, text: newValue, mediaUrls: mediaUrlsToSave },
+                        onDraftUpdate({
+                          content: { ...draftPost.content, text: newValue, mediaUrls: mediaUrlsToSave, userTags: editUserTags.length > 0 ? editUserTags : undefined },
                           platformTexts: platformTexts
                         })
                       }
@@ -1958,6 +1999,9 @@ export function ComposeCanvas({
                     optimizedPlatformTexts={platformTexts}
                     pinterestBoardIds={pinterestBoardIds}
                     topicTitle={editingPost?.topicTitle}
+                    contacts={workspaceContacts}
+                    userTags={editUserTags}
+                    onUserTagsChange={setEditUserTags}
                   />
                   </div>
                 )
@@ -2242,6 +2286,109 @@ export function ComposeCanvas({
           onDiscard={onDiscard}
           onClearDecision={onClearDecision}
         />
+      )}
+
+      {/* Mobile Schedule Drawer */}
+      {isMobileDevice && displayPost && (
+        <>
+          {/* Bottom drawer with schedule content */}
+          <Drawer open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
+            <DrawerContent className="max-h-[85vh] bg-[#0A0A0A] border-[#1a1a1a]">
+              <DrawerTitle className="sr-only">
+                Schedule Post
+              </DrawerTitle>
+              <div className="overflow-y-auto flex-1">
+                <ComposeSidebar
+                  mode={mode}
+                  displayPost={displayPost}
+                  draftPost={draftPost || null}
+                  editContent={editContent}
+                  currentMediaUrls={currentMediaUrls}
+                  editPlatforms={editPlatforms}
+                  socialAccounts={socialAccounts}
+                  selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
+                  previewTheme={previewTheme}
+                  onPreviewThemeChange={setPreviewTheme}
+                  textSuggestions={textSuggestions}
+                  composeMode={composeMode}
+                  onComposeModeChange={onComposeModeChange}
+                  publishMode={publishMode}
+                  scheduledDate={scheduledDate}
+                  scheduledTime={scheduledTime}
+                  editDate={editDate}
+                  editTime={editTime}
+                  isSavingDraft={isSavingDraft}
+                  isPosting={isPosting}
+                  onSaveDraft={onSaveDraft}
+                  onPostNow={onPostNow}
+                  onSchedule={() => { onSchedule?.(); setMobileDrawerOpen(false) }}
+                  onPublishModeChange={onPublishModeChange}
+                  onScheduledDateChange={onScheduledDateChange}
+                  onScheduledTimeChange={onScheduledTimeChange}
+                  onEditDateChange={setEditDate}
+                  onEditTimeChange={setEditTime}
+                  onDateTimeUpdate={(date, time) => {
+                    if (post) {
+                      handleDateTimeUpdate(post.id, date, time)
+                    }
+                  }}
+                  post={post}
+                  onDateTimeUpdateForPost={handleDateTimeUpdate}
+                  isPlatformOptimized={isPlatformOptimized}
+                  optimizedPlatformTexts={platformTexts}
+                  activePlatformTab={activePlatformTab}
+                  validationErrors={aiChatValidationContext.errors}
+                  platformCharacterLimit={aiChatValidationContext.characterLimit}
+                  pinterestBoardIds={pinterestBoardIds}
+                  onPinterestBoardChange={onPinterestBoardChange}
+                  pinterestPinTitles={pinterestPinTitles}
+                  onPinterestPinTitleChange={onPinterestPinTitleChange}
+                  tiktokConfigs={tiktokConfigs}
+                  onTiktokConfigChange={onTiktokConfigChange}
+                  instagramReelConfigs={instagramReelConfigs}
+                  onInstagramReelConfigChange={onInstagramReelConfigChange}
+                  instagramFacebookPostConfigs={instagramFacebookPostConfigs}
+                  onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
+                  youtubeConfigs={youtubeConfigs}
+                  onYoutubeConfigChange={onYoutubeConfigChange}
+                  xCommunityConfigs={xCommunityConfigs}
+                  onXCommunityConfigChange={onXCommunityConfigChange}
+                  onReelsPlatformsChange={handleReelsPlatformsChange}
+                  isReadOnly={isReadOnly}
+                  onPlatformSelect={(platformId) => {
+                    const postId = displayPost?.id || draftPost?.id || 'draft-preview'
+                    setSelectedPlatformForView(prev => {
+                      if (prev.get(postId) === platformId) return prev
+                      const newMap = new Map(prev)
+                      newMap.set(postId, platformId)
+                      return newMap
+                    })
+                  }}
+                  onPlatformRemove={(platformOrId) => {
+                    setEditPlatforms(prev => prev.filter(p => p !== platformOrId))
+                  }}
+                  onPlatformAdd={(platformId) => {
+                    setEditPlatforms(prev => [...prev, platformId])
+                  }}
+                  showAvailablePlatforms={showAvailablePlatforms}
+                  onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
+                  canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
+                  hasPlatformTexts={!!(displayPost?.platformTexts && Object.keys(displayPost.platformTexts).length > 0)}
+                  platformTexts={displayPost?.platformTexts}
+                  isContentValid={mode === 'compose' ? isContentValid : true}
+                  platformValidations={platformValidations}
+                  reviewDecision={reviewDecision}
+                  onApprove={onApprove}
+                  onMarkAsDraft={onMarkAsDraft}
+                  onDiscard={onDiscard}
+                  onClearDecision={onClearDecision}
+                  mobileDrawerMode
+                  initialTab={mobileDrawerTab}
+                />
+              </div>
+            </DrawerContent>
+          </Drawer>
+        </>
       )}
 
       {/* Media Selection Dialog */}

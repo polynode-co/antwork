@@ -4,9 +4,10 @@ import React from 'react'
 import { Loader2, Sparkles, X, Plus, Layers } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { SocialAccount } from '@/types/database'
+import { SocialAccount, WorkspaceContact, UserTag } from '@/types/database'
 import { PLATFORM_TEXT_LIMITS, Platform } from '@/lib/platforms/common/text-validations'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { MentionAutocomplete } from './mention-autocomplete'
 
 // Stable defaults to prevent re-render loops from new array/object references
 const STABLE_EMPTY_URLS: string[] = []
@@ -41,6 +42,10 @@ interface PlatformOptimizationTabsProps {
   hideActionsBar?: boolean
   // Pinterest board validation
   pinterestBoardIds?: Record<string, string>
+  // Mention autocomplete
+  contacts?: WorkspaceContact[]
+  onUserTagsChange?: (tags: UserTag[]) => void
+  userTags?: UserTag[]
 }
 
 // Platform icon/logo helper - returns platform-specific icon info
@@ -127,6 +132,9 @@ export function PlatformOptimizationTabs({
   hideActionsBar: _hideActionsBar = false,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   pinterestBoardIds: _pinterestBoardIds,
+  contacts = [],
+  onUserTagsChange,
+  userTags = [],
 }: PlatformOptimizationTabsProps) {
   const t = useTranslations('compose.platformOptimization')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
@@ -392,6 +400,62 @@ export function PlatformOptimizationTabs({
                 minHeight: '140px',
               }}
             />
+
+            {/* Mention Autocomplete */}
+            {!isReadOnly && contacts.length > 0 && (
+              <MentionAutocomplete
+                textareaRef={textareaRef}
+                contacts={contacts}
+                onSelect={(contact, query) => {
+                  const textarea = textareaRef.current
+                  if (!textarea) return
+                  const cursorPos = textarea.selectionStart
+                  const text = textarea.value
+                  // Replace @query with @displayName
+                  const beforeAt = text.lastIndexOf('@', cursorPos - 1)
+                  if (beforeAt === -1) return
+                  const newText = text.slice(0, beforeAt) + '@' + contact.displayName + ' ' + text.slice(cursorPos)
+                  handleTextChange(newText)
+                  // Add userTag
+                  if (onUserTagsChange) {
+                    const newTag: UserTag = {
+                      username: contact.displayName,
+                      type: 'mention',
+                    }
+                    // Use platform-specific handle if available
+                    const platformKey = activeTab !== 'base' ? activeTab : undefined
+                    if (platformKey && contact.handles[platformKey]) {
+                      newTag.username = contact.handles[platformKey].username
+                      newTag.platformId = contact.handles[platformKey].platformId
+                      newTag.platform = platformKey as UserTag['platform']
+                    }
+                    onUserTagsChange([...userTags, newTag])
+                  }
+                  // Restore focus and cursor
+                  setTimeout(() => {
+                    const newCursorPos = beforeAt + 1 + contact.displayName.length + 1
+                    textarea.focus()
+                    textarea.setSelectionRange(newCursorPos, newCursorPos)
+                  }, 0)
+                }}
+                onAddNew={(query) => {
+                  // Quick-add: insert the mention text and create a minimal contact via API
+                  const textarea = textareaRef.current
+                  if (!textarea) return
+                  const cursorPos = textarea.selectionStart
+                  const text = textarea.value
+                  const beforeAt = text.lastIndexOf('@', cursorPos - 1)
+                  if (beforeAt === -1) return
+                  const newText = text.slice(0, beforeAt) + '@' + query + ' ' + text.slice(cursorPos)
+                  handleTextChange(newText)
+                  setTimeout(() => {
+                    const newCursorPos = beforeAt + 1 + query.length + 1
+                    textarea.focus()
+                    textarea.setSelectionRange(newCursorPos, newCursorPos)
+                  }, 0)
+                }}
+              />
+            )}
 
             {/* Loading Overlay */}
             {isOptimizing && (

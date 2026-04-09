@@ -823,17 +823,19 @@ async def create_post(
     goal: str | None = None,
     scheduled_for: str | None = None,
     platform_texts: dict[str, str] | None = None,
+    user_tags: list[dict] | None = None,
 ) -> dict:
     """Create a draft post in a workspace. The post is saved as a DRAFT only. To actually schedule or publish it, you MUST call schedule_post or publish_post with the returned postId as a second step.
 
     Args:
-        text: The base post text. Used as the canonical text and as a fallback for any platform without an entry in platform_texts.
+        text: The base post text. Include @mentions directly in text for X, Threads, TikTok, and Facebook — they auto-link. For LinkedIn rich mentions and Instagram photo tags, use the user_tags parameter.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         platforms: Target platforms, e.g. ["linkedin", "x", "facebook"].
         hashtags: Hashtags without the # prefix.
         goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
         scheduled_for: ISO 8601 datetime to pre-fill the scheduled date on the draft. Does NOT actually schedule the post — you must call schedule_post separately.
         platform_texts: Optional per-platform text overrides, e.g. {"linkedin": "...", "x": "..."}. When provided, the post is saved with platform-optimized variants (one post, multiple texts) instead of using the base `text` everywhere.
+        user_tags: Structured tags for platform-specific tagging. Each tag is an object with: username (required), platform (e.g. "linkedin", "instagram"), platformId (LinkedIn URN like "urn:li:organization:12345"), type ("mention" for text mentions, "photo_tag" for Instagram image tags), x and y (0.0-1.0 coordinates for Instagram photo tags). Example: [{"username": "Acme Corp", "platform": "linkedin", "platformId": "urn:li:organization:12345", "type": "mention"}, {"username": "johndoe", "platform": "instagram", "type": "photo_tag", "x": 0.5, "y": 0.5}].
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -880,6 +882,7 @@ async def create_post(
             goal=goal,
             scheduled_for=parsed_schedule,
             platform_texts=sanitized_platform_texts,
+            user_tags=user_tags,
         )
         result: dict[str, Any] = {
             "success": True,

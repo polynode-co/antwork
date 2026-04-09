@@ -6,7 +6,7 @@ import { useWorkspace } from '@/contexts/workspace-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Trash2, AlertTriangle, Building2, ImageIcon, Loader2, Globe } from 'lucide-react';
+import { Trash2, AlertTriangle, Building2, ImageIcon, Loader2, Globe, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useParams } from 'next/navigation';
@@ -21,11 +21,13 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { BrandDNA } from '@/types/database';
 import { validateWebsiteFormat, normalizeWebsiteUrl } from '@/lib/website-validation';
+import { ContactsManager } from '@/components/workspace/contacts-manager';
 
-type WorkspaceTab = 'general' | 'delete';
+type WorkspaceTab = 'general' | 'contacts' | 'delete';
 
 const NAV_ITEMS: { id: WorkspaceTab; icon: typeof Building2; labelKey: string; danger?: boolean }[] = [
   { id: 'general', icon: Building2, labelKey: 'general' },
+  { id: 'contacts', icon: Users, labelKey: 'contacts' },
   { id: 'delete', icon: Trash2, labelKey: 'deleteWorkspace', danger: true },
 ];
 
@@ -317,6 +319,25 @@ export default function WorkspaceSettingsPage() {
                   )}
                 </div>
 
+              </div>
+            )}
+
+            {/* Contacts Tab */}
+            {activeTab === 'contacts' && (
+              <div className="space-y-7">
+                <div>
+                  <h2 className="font-jetbrains text-base font-bold text-[#FAFAFA]">{'// '}contacts</h2>
+                  <p className="font-jetbrains text-xs text-[#6B7280] mt-1">
+                    Manage your @mention contacts. These appear as suggestions when you type @ in the compose editor.
+                  </p>
+                </div>
+                <ContactsManager
+                  workspaceId={workspaceId}
+                  getAuthToken={async () => {
+                    const token = await user?.getIdToken()
+                    return token
+                  }}
+                />
               </div>
             )}
 

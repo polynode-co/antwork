@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
 import { publishToLinkedIn, publishToX, publishToYouTube, publishToThreads, publishToFacebook, publishToInstagram, publishToTikTok, publishToPinterest, parsePlatformError } from '@/lib/platforms';
+import { saveMentionsAsContacts } from '@/lib/mentions/extract-mentions';
 
 const adminDb = getAdminDb();
 
@@ -524,7 +525,11 @@ export async function POST(
           updatedAt: admin.firestore.Timestamp.now(),
         });
         console.log(`✓ Successfully updated post ${postId} with ${platform} success status`);
-        
+
+        // Auto-save mentioned contacts for autocomplete history
+        saveMentionsAsContacts(post.workspaceId, post.content.text, post.content.userTags, platform)
+          .catch(err => console.warn('Non-critical: failed to save mention contacts:', err));
+
         // Verify the update was saved correctly
         const verifySnap = await postRef.get();
         const verifyData = verifySnap.data();

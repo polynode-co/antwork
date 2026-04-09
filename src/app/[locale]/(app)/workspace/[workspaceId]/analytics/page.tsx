@@ -396,10 +396,10 @@ export default function WorkspaceAnalytics() {
               </div>
 
               {/* Stat Cards */}
-              <div data-tour="quick-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div data-tour="quick-stats" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Impressions */}
                 <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
-                  <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('totalImpressions')}</p>
+                  <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('totalImpressions')}</p>
                   <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
                     {formatMetricNumber(engagementMetrics.totalImpressions)}
                   </p>
@@ -412,11 +412,11 @@ export default function WorkspaceAnalytics() {
 
                 {/* Engagement */}
                 <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
-                  <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('totalEngagement')}</p>
+                  <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('totalEngagement')}</p>
                   <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
                     {formatMetricNumber(engagementMetrics.totalEngagement)}
                   </p>
-                  <div className="flex items-center gap-3 font-jetbrains text-[9px] text-[#4B5563]">
+                  <div className="flex items-center gap-3 font-jetbrains text-[10px] text-[#4B5563]">
                     <span className="flex items-center gap-1"><Heart className="h-3 w-3 text-pink-400" />{formatMetricNumber(engagementMetrics.totalLikes)}</span>
                     <span className="flex items-center gap-1"><MessageCircle className="h-3 w-3 text-blue-400" />{formatMetricNumber(engagementMetrics.totalComments)}</span>
                     <span className="flex items-center gap-1"><Repeat2 className="h-3 w-3 text-green-400" />{formatMetricNumber(engagementMetrics.totalShares)}</span>
@@ -425,7 +425,7 @@ export default function WorkspaceAnalytics() {
 
                 {/* Engagement Rate */}
                 <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
-                  <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('engagementRate')}</p>
+                  <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('engagementRate')}</p>
                   <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
                     {engagementMetrics.totalImpressions > 0
                       ? `${((engagementMetrics.totalEngagement / engagementMetrics.totalImpressions) * 100).toFixed(1)}%`
@@ -440,7 +440,7 @@ export default function WorkspaceAnalytics() {
 
                 {/* Posts Published */}
                 <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
-                  <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('avgEngagement')}</p>
+                  <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('avgEngagement')}</p>
                   <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
                     {engagementMetrics.publishedCount > 0
                       ? formatMetricNumber(Math.round(engagementMetrics.totalEngagement / engagementMetrics.publishedCount))
@@ -480,13 +480,13 @@ export default function WorkspaceAnalytics() {
                   return (
                   <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
                     <div className="px-5 pt-4 pb-2">
-                      <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase">{tPlatformBreakdown('title')}</p>
+                      <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{tPlatformBreakdown('title')}</p>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="border-b border-[#1a1a1a]">
-                            <th className="text-left py-2 px-5 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase">{tPlatformBreakdown('platform')}</th>
+                            <th className="text-left py-2 px-5 font-jetbrains text-[10px] font-semibold text-[#333333] tracking-wider uppercase">{tPlatformBreakdown('platform')}</th>
                             <th className="text-right py-2 px-2 text-[#333333]">
                               <Heart className="h-3 w-3 inline text-pink-500" />
                             </th>
@@ -519,7 +519,7 @@ export default function WorkspaceAnalytics() {
                                 <Users className="h-3 w-3 inline text-teal-500" />
                               </th>
                             )}
-                            <th className="text-right py-2 px-5 font-jetbrains text-[9px] font-semibold text-[#333333] tracking-wider uppercase">eng %</th>
+                            <th className="text-right py-2 px-5 font-jetbrains text-[10px] font-semibold text-[#333333] tracking-wider uppercase">eng %</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -571,7 +571,7 @@ export default function WorkspaceAnalytics() {
                   )
                 })() : (
                   <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5">
-                    <p className="font-jetbrains text-[9px] font-semibold text-[#555555] tracking-wider uppercase mb-4">{tPlatformBreakdown('title')}</p>
+                    <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase mb-4">{tPlatformBreakdown('title')}</p>
                     <div className="flex items-center justify-center h-[120px] text-[#4B5563]">
                       <p className="font-jetbrains text-xs">{tPlatformBreakdown('noMetricsYet')}</p>
                     </div>

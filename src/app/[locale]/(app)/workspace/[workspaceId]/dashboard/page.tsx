@@ -171,7 +171,7 @@ export default function DashboardPage() {
       <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8 space-y-6">
 
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
 {t('dashboardTitle')}
           </h1>
@@ -195,14 +195,14 @@ export default function DashboardPage() {
 
         {/* Usage Stats Row */}
         {usageLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
           </div>
         ) : usageData && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Social Accounts */}
             <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-2">
               <div className="flex items-center justify-between">
@@ -272,7 +272,7 @@ export default function DashboardPage() {
                 </>
               )}
               {usageData.billingCycleResetDate && (
-                <span className="font-jetbrains text-[9px] text-[#4B5563]">
+                <span className="font-jetbrains text-[10px] text-[#4B5563]">
                   {t('monthlyPosts.resetsOn', { date: new Date(usageData.billingCycleResetDate).toLocaleDateString() })}
                 </span>
               )}
@@ -313,7 +313,7 @@ export default function DashboardPage() {
                   </>
                 )}
                 {usageData.billingCycleResetDate && (
-                  <span className="font-jetbrains text-[9px] text-[#4B5563]">
+                  <span className="font-jetbrains text-[10px] text-[#4B5563]">
                     {t('imageGenerations.resetsOn', { date: new Date(usageData.billingCycleResetDate).toLocaleDateString() })}
                   </span>
                 )}
@@ -355,7 +355,7 @@ export default function DashboardPage() {
                   </>
                 )}
                 {usageData.billingCycleResetDate && (
-                  <span className="font-jetbrains text-[9px] text-[#4B5563]">
+                  <span className="font-jetbrains text-[10px] text-[#4B5563]">
                     {t('videoGenerations.resetsOn', { date: new Date(usageData.billingCycleResetDate).toLocaleDateString() })}
                   </span>
                 )}
@@ -425,7 +425,7 @@ export default function DashboardPage() {
                         className={`object-contain opacity-60 group-hover:opacity-100 transition-opacity ${mcp.invert ? 'brightness-0 invert' : ''}`}
                       />
                     </div>
-                    <span className="font-jetbrains text-[9px] text-[#4B5563] group-hover:text-[#9CA3AF] transition-colors text-center leading-tight">
+                    <span className="font-jetbrains text-[10px] text-[#4B5563] group-hover:text-[#9CA3AF] transition-colors text-center leading-tight">
                       {mcp.name}
                     </span>
                   </Link>
@@ -436,7 +436,7 @@ export default function DashboardPage() {
 
           {/* MCP Activity Log */}
           {mcpActivity.length > 0 && (
-            <div className="mt-4 border border-[#1a1a1a] rounded-lg overflow-hidden">
+            <div className="mt-4 border border-[#1a1a1a] rounded-lg overflow-hidden overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#1a1a1a] bg-[#0A0A0A]">

@@ -8,6 +8,8 @@ import { useSafePathname } from '@/hooks/use-safe-pathname'
 import {
   Calendar,
   FileText,
+  LayoutGrid,
+  Plus,
   User,
 } from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -25,7 +27,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   LogOutIcon,
   Settings,
-  TrendingUp,
   CreditCard,
 } from 'lucide-react'
 
@@ -79,11 +80,26 @@ export function MobileBottomNav() {
 
   const navItems = [
     {
+      id: 'home',
+      label: 'Home',
+      icon: LayoutGrid,
+      path: `/workspace/${workspaceId}/dashboard`,
+      matchPath: '/dashboard',
+    },
+    {
       id: 'calendar',
       label: 'Calendar',
       icon: Calendar,
       path: `/workspace/${workspaceId}/calendar`,
       matchPath: '/calendar',
+    },
+    {
+      id: 'create',
+      label: 'Create',
+      icon: Plus,
+      path: `/workspace/${workspaceId}/compose`,
+      matchPath: '/compose',
+      isFab: true,
     },
     {
       id: 'posts',
@@ -94,7 +110,7 @@ export function MobileBottomNav() {
     },
   ]
 
-  const isActive = (item: typeof navItems[0]) => {
+  const isActive = (item: (typeof navItems)[0]) => {
     return pathname?.includes(item.matchPath) || false
   }
 
@@ -108,7 +124,29 @@ export function MobileBottomNav() {
         {navItems.map((item) => {
           const Icon = item.icon
           const active = isActive(item)
-          
+
+          // Center FAB button
+          if ('isFab' in item && item.isFab) {
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleClick(item.path)}
+                className="flex flex-col items-center justify-center flex-1 h-full min-w-0 px-1"
+                aria-label={item.label}
+              >
+                <div className={cn(
+                  'flex items-center justify-center w-12 h-12 -mt-4 rounded-full bg-[#FF6D1F] shadow-lg shadow-[#FF6D1F]/25 transition-all active:scale-95',
+                  active && 'ring-2 ring-[#FF6D1F]/50'
+                )}>
+                  <Plus className="w-6 h-6 text-white" />
+                </div>
+                <span className="text-[10px] mt-0.5 font-medium text-[#FF6D1F]">
+                  {item.label}
+                </span>
+              </button>
+            )
+          }
+
           return (
             <button
               key={item.id}
@@ -201,10 +239,6 @@ export function MobileBottomNav() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => router.push(`/workspace/${currentWorkspace?.id}/dashboard`)} className="cursor-pointer">
-                <TrendingUp className="w-4 h-4 mr-2" />
-                Dashboard
-              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push('/billing')} className="cursor-pointer">
                 <CreditCard className="w-4 h-4 mr-2" />
                 Billing

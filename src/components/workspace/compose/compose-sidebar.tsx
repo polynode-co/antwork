@@ -122,6 +122,9 @@ interface ComposeSidebarProps {
   validationErrors?: string[]
   platformCharacterLimit?: number
   isReadOnly?: boolean
+  // Mobile drawer mode
+  mobileDrawerMode?: boolean
+  initialTab?: 'preview' | 'schedule'
 }
 
 export function ComposeSidebar({
@@ -202,14 +205,16 @@ export function ComposeSidebar({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   platformCharacterLimit,
   isReadOnly = false,
+  mobileDrawerMode = false,
+  initialTab: initialTabProp,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   const searchParams = useSearchParams()
 
   // Support ?tab=preview|schedule to control active tab (e.g. from guided tour)
   const tabParam = searchParams.get('tab')
-  const initialTab = tabParam === 'preview' ? tabParam : 'schedule'
-  const [activeTab, setActiveTab] = useState(initialTab)
+  const initialTab = initialTabProp || (tabParam === 'preview' ? tabParam : 'schedule')
+  const [activeTab, setActiveTab] = useState<string>(initialTab)
 
   // Update tab when URL param changes (e.g. tour navigation)
   useEffect(() => {
@@ -217,6 +222,13 @@ export function ComposeSidebar({
       setActiveTab(tabParam)
     }
   }, [tabParam])
+
+  // Update tab when initialTabProp changes (mobile drawer)
+  useEffect(() => {
+    if (initialTabProp) {
+      setActiveTab(initialTabProp)
+    }
+  }, [initialTabProp])
 
   // State to track which preview is active (scrollable) - per account
   const [activePreviewIds, setActivePreviewIds] = useState<Set<string>>(new Set())
@@ -371,7 +383,7 @@ export function ComposeSidebar({
     }
   }
 
-  if (collapsed) {
+  if (collapsed && !mobileDrawerMode) {
     return (
       <>
         {/* Rail toggle when collapsed */}
@@ -379,23 +391,15 @@ export function ComposeSidebar({
           <button
             onClick={onToggleCollapse}
             aria-label="Toggle Sidebar"
-            className="fixed top-0 right-0 z-30 w-4 h-svh cursor-w-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-[#222222] hover:after:bg-[#444444] after:transition-colors"
+            className="hidden md:block fixed top-0 right-0 z-30 w-4 h-svh cursor-w-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-[#222222] hover:after:bg-[#444444] after:transition-colors"
           />
         )}
       </>
     )
   }
 
-  return (
-    <div className="w-[448px] border-l border-gray-300 dark:border-[#222222] bg-white dark:bg-[#0A0A0A] flex flex-col h-svh overflow-hidden fixed top-0 right-0" data-tour="compose-sidebar">
-      {/* Rail toggle on left edge of sidebar */}
-      {onToggleCollapse && (
-        <button
-          onClick={onToggleCollapse}
-          aria-label="Toggle Sidebar"
-          className="absolute top-0 left-0 z-20 w-4 h-full -translate-x-1/2 cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-gray-400 dark:hover:after:bg-[#444444] after:transition-colors"
-        />
-      )}
+  // Shared tabs content used by both desktop sidebar and mobile drawer
+  const tabsContent = (
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
         <div className="flex-shrink-0 overflow-hidden border-b border-[#1a1a1a] bg-[#0A0A0A]">
           <TabsList className="grid grid-cols-2 bg-transparent h-auto p-0 rounded-none gap-0">
@@ -622,6 +626,28 @@ export function ComposeSidebar({
           </div>
         </TabsContent>
       </Tabs>
+  )
+
+  // Mobile drawer mode: render sidebar content without fixed wrapper
+  if (mobileDrawerMode) {
+    return (
+      <div className="flex flex-col h-full w-full overflow-hidden bg-[#0A0A0A]">
+        {tabsContent}
+      </div>
+    )
+  }
+
+  return (
+    <div className="hidden md:flex w-[448px] border-l border-gray-300 dark:border-[#222222] bg-white dark:bg-[#0A0A0A] flex-col h-svh overflow-hidden fixed top-0 right-0" data-tour="compose-sidebar">
+      {/* Rail toggle on left edge of sidebar */}
+      {onToggleCollapse && (
+        <button
+          onClick={onToggleCollapse}
+          aria-label="Toggle Sidebar"
+          className="absolute top-0 left-0 z-20 w-4 h-full -translate-x-1/2 cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-gray-400 dark:hover:after:bg-[#444444] after:transition-colors"
+        />
+      )}
+      {tabsContent}
     </div>
   )
 }
