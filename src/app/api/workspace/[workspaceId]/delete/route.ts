@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { Timestamp } from 'firebase-admin/firestore';
 import { cancelWorkspaceScheduledTasks } from '@/lib/workspace-hard-delete';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 

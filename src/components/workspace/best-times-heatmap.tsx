@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ScheduledPost } from '@/types/database'
 import { useTranslations } from 'next-intl'
+import { useIsMobile } from '@/hooks/use-mobile'
 
 interface BestTimesHeatmapProps {
   posts: ScheduledPost[]
@@ -27,6 +28,7 @@ const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 
 export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
   const t = useTranslations('analytics.bestTimes')
+  const isMobile = useIsMobile()
 
   const heatmapData = React.useMemo(() => {
     const today = new Date()
@@ -90,6 +92,22 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
 
   const hasData = posts.some(p => p.status === 'published' && p.platformMetrics)
 
+  // Top posting times for mobile view
+  const topTimes = React.useMemo(() => {
+    const times: { day: string; hour: string; avg: number; postCount: number }[] = []
+    for (let rowIdx = 0; rowIdx < DAY_ORDER.length; rowIdx++) {
+      const jsDayIdx = DAY_ORDER[rowIdx]
+      const dayKey = DAY_KEYS[rowIdx]
+      for (let h = 0; h < 24; h++) {
+        const cell = heatmapData.grid[jsDayIdx][h]
+        if (cell.avg > 0) {
+          times.push({ day: dayKey, hour: HOUR_LABELS[h], avg: cell.avg, postCount: cell.postCount })
+        }
+      }
+    }
+    return times.sort((a, b) => b.avg - a.avg).slice(0, 5)
+  }, [heatmapData])
+
   return (
     <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-4">
       {/* Header */}
@@ -101,6 +119,31 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
       {!hasData ? (
         <div className="flex items-center justify-center h-[200px] text-[#4B5563]">
           <p className="font-jetbrains text-xs">{t('noData')}</p>
+        </div>
+      ) : isMobile ? (
+        /* Mobile: Top 5 posting times list */
+        <div className="space-y-2">
+          {topTimes.length === 0 ? (
+            <p className="font-jetbrains text-xs text-[#4B5563] text-center py-4">{t('noData')}</p>
+          ) : (
+            topTimes.map((item, idx) => (
+              <div key={`${item.day}-${item.hour}`} className="flex items-center justify-between py-2 px-3 bg-[#0A0A0A] rounded-lg">
+                <div className="flex items-center gap-3">
+                  <span className="w-5 h-5 flex items-center justify-center rounded-full bg-palette-orange/10 font-jetbrains text-[10px] font-bold text-palette-orange">
+                    {idx + 1}
+                  </span>
+                  <div>
+                    <span className="font-jetbrains text-xs font-medium text-white capitalize">{item.day}</span>
+                    <span className="font-jetbrains text-xs text-[#777777] ml-1.5">{item.hour}</span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="font-jetbrains text-xs font-medium text-palette-orange">{item.avg.toFixed(1)}</span>
+                  <span className="font-jetbrains text-[10px] text-[#555555] ml-1">avg</span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       ) : (
         <div className="overflow-x-auto">

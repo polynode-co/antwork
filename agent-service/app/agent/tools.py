@@ -19,13 +19,13 @@ from google.adk.tools import ToolContext
 from app.firestore.brand_dna import get_workspace_brand_dna
 from app.firestore.posts import (
     create_draft_post,
-    delete_post,
     get_workspace_posts,
     update_post,
 )
 from app.firestore.social_accounts import get_workspace_social_accounts
 from app.firestore.voice_profiles import get_workspace_voice_profiles
 from app.firestore.workspace import get_workspace_post_stats, get_workspace_settings
+from app.mcp import nextjs_client
 
 logger = logging.getLogger(__name__)
 
@@ -166,21 +166,43 @@ async def update_post_tool(
         scheduledFor: ISO date string for scheduling.
     """
     user_id = tool_context.state["user_id"]
+    workspace_id = tool_context.state["workspace_id"]
     if not postId or not postId.strip():
         return {"error": "Post ID is required."}
+    post_id_clean = postId.strip()
 
     try:
+        # Write all field updates EXCEPT scheduled_for. When the schedule
+        # changes we delegate to the Next.js schedule-post endpoint so it can
+        # cancel/recreate Cloud Tasks atomically with the Firestore write.
+        # Writing scheduledFor directly here would desync Firestore from the
+        # queue and cause the post to fire at the OLD scheduled time.
         await asyncio.to_thread(
             update_post,
-            post_id=postId.strip(),
+            post_id=post_id_clean,
             updated_by=user_id,
             text=text,
             platforms=platforms,
             hashtags=hashtags,
             goal=goal,
-            status=status,
-            scheduled_for=scheduledFor,
+            status=status if scheduledFor is None else None,
+            scheduled_for=None,
         )
+
+        if scheduledFor is not None:
+            try:
+                await asyncio.to_thread(
+                    nextjs_client.schedule_post, workspace_id, post_id_clean, scheduledFor
+                )
+            except Exception as task_err:
+                logger.error("[updatePost] Reschedule failed: %s", task_err)
+                return {
+                    "error": (
+                        "Failed to reschedule post — Cloud Tasks update failed. "
+                        "Other fields may have been updated."
+                    )
+                }
+
         updated_fields = [
             k for k, v in {"text": text, "platforms": platforms, "hashtags": hashtags, "goal": goal, "status": status, "scheduledFor": scheduledFor}.items() if v is not None
         ]
@@ -198,9 +220,14 @@ async def delete_post_tool(postId: str, tool_context: ToolContext) -> dict:  # n
     """
     if not postId or not postId.strip():
         return {"error": "Post ID is required."}
+    workspace_id = tool_context.state["workspace_id"]
 
     try:
-        await asyncio.to_thread(delete_post, postId.strip())
+        # Route through the Next.js delete-post endpoint so any pending
+        # Cloud Tasks for this post are cancelled before the Firestore doc
+        # is removed. Deleting Firestore directly would leave orphan tasks
+        # in the queue that fire publish requests for a non-existent post.
+        await asyncio.to_thread(nextjs_client.delete_post, workspace_id, postId.strip())
         return {"success": True, "postId": postId, "message": "Post deleted successfully."}
     except Exception as e:
         logger.error("[deletePost] Error: %s", e)

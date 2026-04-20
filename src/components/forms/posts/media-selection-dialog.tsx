@@ -114,7 +114,7 @@ interface WorkspaceMediaItem {
   id: string
   url: string
   name: string
-  type: 'image' | 'video' | 'other'
+  type: 'image' | 'video' | 'document' | 'other'
   size?: number
   uploadedAt: string
   uploadedBy: string
@@ -249,8 +249,10 @@ export function MediaSelectionDialog({
           const fileName = path.split('/').pop() || 'unknown'
 
           // Determine file type from URL or extension
-          let fileType: 'image' | 'video' | 'other' = 'other'
-          if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName)) {
+          let fileType: 'image' | 'video' | 'document' | 'other' = 'other'
+          if (/\.pdf$/i.test(fileName)) {
+            fileType = 'document'
+          } else if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName)) {
             fileType = 'image'
           } else if (url.includes('video') || /\.(mp4|mov|avi|webm)$/i.test(fileName)) {
             fileType = 'video'
@@ -334,10 +336,15 @@ export function MediaSelectionDialog({
       if (!item) continue
 
       // Create a MediaFile from workspace media
+      const mappedType: MediaFile['type'] =
+        item.type === 'video' ? 'video'
+        : item.type === 'image' ? 'image'
+        : item.type === 'document' ? 'pdf'
+        : 'other'
       const mediaFile: MediaFile = {
         file: new File([], item.name), // Placeholder file
         preview: item.url,
-        type: item.type === 'video' ? 'video' : item.type === 'image' ? 'image' : 'other',
+        type: mappedType,
         firebaseUrl: item.url,
       }
       selectedFiles.push(mediaFile)
@@ -518,6 +525,7 @@ export function MediaSelectionDialog({
                       const previewUrl = getBlobUrl(file)
                       const isVideo = file.type.startsWith('video/')
                       const isImage = file.type.startsWith('image/')
+                      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
 
                       return (
                         <div key={index} className="relative group">
@@ -529,6 +537,15 @@ export function MediaSelectionDialog({
                                 alt={file.name}
                                 className="w-full h-full object-cover"
                               />
+                            ) : isPdf ? (
+                              <div className="relative w-full h-full bg-white">
+                                <iframe
+                                  src={`${previewUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+                                  className="absolute inset-0 w-full h-full pointer-events-none"
+                                  title={file.name}
+                                />
+                                <div className="absolute inset-0" />
+                              </div>
                             ) : isVideo ? (
                               <div className="relative w-full h-full">
                                 <video
@@ -633,6 +650,23 @@ export function MediaSelectionDialog({
                           />
                         ) : item.type === 'video' ? (
                           <VideoThumbnail url={item.url} />
+                        ) : item.type === 'document' ? (
+                          (() => {
+                            const isFirebaseStorage = item.url.includes('firebasestorage.googleapis.com')
+                            const pdfUrl = isFirebaseStorage
+                              ? `/api/image/proxy?url=${encodeURIComponent(item.url)}`
+                              : item.url
+                            return (
+                              <div className="relative w-full h-full bg-white">
+                                <iframe
+                                  src={`${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+                                  className="absolute inset-0 w-full h-full pointer-events-none"
+                                  title={item.name}
+                                />
+                                <div className="absolute inset-0" />
+                              </div>
+                            )
+                          })()
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             <FileIcon className="w-8 h-8 text-gray-400 dark:text-palette-cream/60" />
@@ -773,6 +807,22 @@ function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: 
               />
             )}
           </div>
+        ) : item.type === 'document' ? (
+          (() => {
+            const isFirebaseStorage = item.url.includes('firebasestorage.googleapis.com')
+            const pdfUrl = isFirebaseStorage
+              ? `/api/image/proxy?url=${encodeURIComponent(item.url)}`
+              : item.url
+            return (
+              <div className="w-full" style={{ height: '70vh' }}>
+                <iframe
+                  src={pdfUrl}
+                  className="w-full h-full rounded-lg shadow-lg bg-white"
+                  title={item.name}
+                />
+              </div>
+            )
+          })()
         ) : (
           <div className="flex flex-col items-center justify-center p-12">
             <FileIcon className="w-16 h-16 text-gray-400 dark:text-palette-cream/60 mb-4" />
@@ -850,10 +900,12 @@ function PreviewUploadFileContent({ file, onClose }: { file: File; onClose: () =
             />
           </div>
         ) : isPdf ? (
-          <div className="flex flex-col items-center justify-center p-12">
-            <FileIcon className="w-16 h-16 text-gray-400 dark:text-palette-cream/60 mb-4" />
-            <p className="text-gray-600 dark:text-palette-cream font-medium">{file.name}</p>
-            <p className="text-sm text-gray-500 dark:text-palette-cream/60 mt-2">{t('previewDialog.pdfPreviewNotAvailable')}</p>
+          <div className="w-full" style={{ height: '70vh' }}>
+            <iframe
+              src={previewUrl}
+              className="w-full h-full rounded-lg shadow-lg bg-white"
+              title={file.name}
+            />
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center p-12">

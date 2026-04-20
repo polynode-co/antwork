@@ -48,6 +48,7 @@ import { MetricsDisplay } from '../shared/metrics-display'
 import { canEditOrDeletePost, cn } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { SchedulePostModal } from '../dialogs/schedule-post-modal'
+import { MobilePostCard } from '../mobile-post-card'
 import { getImageUrl } from '@/lib/image-utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
@@ -298,6 +299,101 @@ export function PostsTableView({
       setPreviewMedia({ urls: mediaUrls, initialIndex: Math.min(clickedIndex, mediaUrls.length - 1) })
     }
   }
+
+  // Mobile card view
+  const mobileContent = (
+    <div className="flex flex-col gap-1">
+      {/* Status filter tabs */}
+      <div className="flex items-center justify-between gap-2 px-1 py-3">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {([
+            { value: 'all', count: stats.drafts + stats.scheduled + stats.published + stats.failed, activeBg: 'bg-[#FF6D1F]/10', activeText: 'text-[#FF6D1F]' },
+            { value: 'draft', count: stats.drafts, activeBg: 'bg-[#33333340]', activeText: 'text-[#777777]' },
+            { value: 'scheduled', count: stats.scheduled, activeBg: 'bg-[#3B82F6]/10', activeText: 'text-[#3B82F6]' },
+            { value: 'published', count: stats.published, activeBg: 'bg-[#22C55E]/10', activeText: 'text-[#22C55E]' },
+            { value: 'failed', count: stats.failed, activeBg: 'bg-[#EF4444]/10', activeText: 'text-[#EF4444]' },
+          ] as const).map(({ value, count, activeBg, activeText }) => (
+            <button
+              key={value}
+              onClick={() => onStatusTabChange?.(value)}
+              className={cn(
+                "px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap",
+                statusTab === value
+                  ? `${activeBg} ${activeText} font-semibold`
+                  : "text-[#555555] hover:text-[#999999]"
+              )}
+            >
+              {tStatus(value)} ({count})
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1 flex-shrink-0">
+          {onRefresh && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              className="h-8 w-8 p-0 hover:bg-[#141414]/50 text-[#777777]"
+            >
+              <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
+            </Button>
+          )}
+          {headerActions}
+        </div>
+      </div>
+
+      {/* Cards */}
+      <div className="flex flex-col gap-3 px-1">
+        {loading ? (
+          Array.from({ length: 4 }).map((_, idx) => (
+            <div key={`skeleton-${idx}`} className="bg-[#0F0F0F] border border-[#1a1a1a] rounded-lg p-4">
+              <div className="flex items-center justify-between mb-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-3 w-16" />
+              </div>
+              <Skeleton className="h-4 w-full mb-1" />
+              <Skeleton className="h-4 w-3/4 mb-3" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-4 w-4 rounded" />
+                  <Skeleton className="h-4 w-4 rounded" />
+                </div>
+                <Skeleton className="h-8 w-8 rounded" />
+              </div>
+            </div>
+          ))
+        ) : rows.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 gap-2">
+            <FileText className="h-12 w-12 text-white/30" />
+            <p className="text-sm font-medium text-white">No posts match your filters</p>
+            <p className="text-xs text-[#777777]">Try adjusting your filters</p>
+          </div>
+        ) : (
+          rows.map((row) => (
+            <MobilePostCard
+              key={row.post.id}
+              post={row.post}
+              platformAccounts={row.platformAccounts}
+              onPreviewClick={onPreviewClick}
+              onEditPost={onEditPost}
+              onDeletePost={onDeletePost}
+              onReusePost={onReusePost}
+              onRowClick={onRowClick}
+              onPostNow={handlePostNow}
+              onUnschedule={handleUnschedule}
+              onSchedule={(post) => setPostToSchedule(post)}
+              isPostingNow={isPostingNow === row.post.id}
+              isUnscheduling={isUnscheduling === row.post.id}
+              hideActions={hideActions}
+              tStatus={tStatus}
+              t={t}
+            />
+          ))
+        )}
+      </div>
+    </div>
+  )
 
   const tableContent = (
     <Table>
@@ -840,47 +936,8 @@ export function PostsTableView({
         </Table>
   )
 
-  if (hideCardWrapper) {
-    return (
-      <>
-        {tableContent}
-        {/* Media Preview Dialog - rendered outside Card to avoid overflow issues */}
-        {previewMedia && (
-          <MediaPreviewDialog
-            mediaUrls={previewMedia.urls}
-            initialIndex={previewMedia.initialIndex}
-            open={!!previewMedia}
-            onOpenChange={(open) => !open && setPreviewMedia(null)}
-          />
-        )}
-
-        {/* Schedule Post Modal */}
-        <SchedulePostModal
-          post={postToSchedule}
-          open={!!postToSchedule}
-          onOpenChange={(open) => !open && setPostToSchedule(null)}
-          onScheduleComplete={() => {
-            if (onRefresh) {
-              onRefresh()
-            } else {
-              window.location.reload()
-            }
-          }}
-        />
-      </>
-    )
-  }
-
-  return (
+  const dialogs = (
     <>
-      <Card className="border-0 bg-transparent shadow-none overflow-hidden">
-        <CardContent className="p-0">
-          {tableContent}
-        </CardContent>
-        {footer}
-      </Card>
-      
-      {/* Media Preview Dialog - rendered outside Card to avoid overflow issues */}
       {previewMedia && (
         <MediaPreviewDialog
           mediaUrls={previewMedia.urls}
@@ -889,8 +946,6 @@ export function PostsTableView({
           onOpenChange={(open) => !open && setPreviewMedia(null)}
         />
       )}
-
-      {/* Schedule Post Modal */}
       <SchedulePostModal
         post={postToSchedule}
         open={!!postToSchedule}
@@ -903,6 +958,37 @@ export function PostsTableView({
           }
         }}
       />
+    </>
+  )
+
+  // Mobile: render card view
+  if (isMobile) {
+    return (
+      <>
+        {mobileContent}
+        {dialogs}
+      </>
+    )
+  }
+
+  if (hideCardWrapper) {
+    return (
+      <>
+        {tableContent}
+        {dialogs}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <Card className="border-0 bg-transparent shadow-none overflow-hidden">
+        <CardContent className="p-0">
+          {tableContent}
+        </CardContent>
+        {footer}
+      </Card>
+      {dialogs}
     </>
   )
 }

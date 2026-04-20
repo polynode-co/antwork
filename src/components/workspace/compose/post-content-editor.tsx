@@ -3,7 +3,7 @@
 import React from 'react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { PlatformOptimizationTabs } from './platform-optimization-tabs'
-import { SocialAccount } from '@/types/database'
+import { SocialAccount, UserTag } from '@/types/database'
 
 interface PostContentEditorProps {
   content: string
@@ -41,6 +41,9 @@ interface PostContentEditorProps {
   pinterestBoardIds?: Record<string, string>
   // Topic reference
   topicTitle?: string | null
+  // Mention autocomplete
+  onUserTagsChange?: (tags: UserTag[]) => void
+  userTags?: UserTag[]
 }
 
 export function PostContentEditor({
@@ -72,6 +75,8 @@ export function PostContentEditor({
   hideActionsBar = false,
   pinterestBoardIds,
   topicTitle,
+  onUserTagsChange,
+  userTags,
 }: PostContentEditorProps) {
   // Handler for platform text changes - used by PlatformOptimizationTabs
   const handlePlatformTextsChange = React.useCallback((texts: Record<string, string>) => {
@@ -125,6 +130,8 @@ export function PostContentEditor({
         contentOverride={contentOverride}
         hideActionsBar={hideActionsBar}
         pinterestBoardIds={pinterestBoardIds}
+        onUserTagsChange={onUserTagsChange}
+        userTags={userTags}
       />
     </div>
   )

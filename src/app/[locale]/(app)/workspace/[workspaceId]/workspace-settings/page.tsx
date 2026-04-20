@@ -21,7 +21,6 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { BrandDNA } from '@/types/database';
 import { validateWebsiteFormat, normalizeWebsiteUrl } from '@/lib/website-validation';
-
 type WorkspaceTab = 'general' | 'delete';
 
 const NAV_ITEMS: { id: WorkspaceTab; icon: typeof Building2; labelKey: string; danger?: boolean }[] = [

@@ -823,17 +823,19 @@ async def create_post(
     goal: str | None = None,
     scheduled_for: str | None = None,
     platform_texts: dict[str, str] | None = None,
+    user_tags: list[dict] | None = None,
 ) -> dict:
     """Create a draft post in a workspace. The post is saved as a DRAFT only. To actually schedule or publish it, you MUST call schedule_post or publish_post with the returned postId as a second step.
 
     Args:
-        text: The base post text. Used as the canonical text and as a fallback for any platform without an entry in platform_texts.
+        text: The base post text. Include @mentions directly in text for X, Threads, TikTok, and Facebook — they auto-link. For LinkedIn rich mentions and Instagram photo tags, use the user_tags parameter.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         platforms: Target platforms, e.g. ["linkedin", "x", "facebook"].
         hashtags: Hashtags without the # prefix.
         goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
         scheduled_for: ISO 8601 datetime to pre-fill the scheduled date on the draft. Does NOT actually schedule the post — you must call schedule_post separately.
         platform_texts: Optional per-platform text overrides, e.g. {"linkedin": "...", "x": "..."}. When provided, the post is saved with platform-optimized variants (one post, multiple texts) instead of using the base `text` everywhere.
+        user_tags: Structured tags for platform-specific tagging. Each tag is an object with: username (required), platform (e.g. "linkedin", "instagram"), platformId (LinkedIn URN like "urn:li:organization:12345"), type ("mention" for text mentions, "photo_tag" for Instagram image tags), x and y (0.0-1.0 coordinates for Instagram photo tags). Example: [{"username": "Acme Corp", "platform": "linkedin", "platformId": "urn:li:organization:12345", "type": "mention"}, {"username": "johndoe", "platform": "instagram", "type": "photo_tag", "x": 0.5, "y": 0.5}].
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -880,6 +882,7 @@ async def create_post(
             goal=goal,
             scheduled_for=parsed_schedule,
             platform_texts=sanitized_platform_texts,
+            user_tags=user_tags,
         )
         result: dict[str, Any] = {
             "success": True,
@@ -1006,7 +1009,11 @@ async def delete_post_tool(post_id: str) -> dict:
     if not wid:
         return {"error": "Post not found."}
     try:
-        await asyncio.to_thread(delete_post, post_id)
+        # Route through the Next.js delete-post endpoint so any pending
+        # Cloud Tasks for this post are cancelled before the Firestore doc
+        # is removed. Deleting Firestore directly would leave orphan tasks
+        # in the queue that fire publish requests for a non-existent post.
+        await asyncio.to_thread(nextjs_client.delete_post, wid, post_id)
         return {"success": True, "postId": post_id}
     except Exception as e:
         logger.error("[MCP delete_post] Error: %s", e)
@@ -1137,35 +1144,40 @@ async def list_media(
 ) -> dict:
     """List media files in the workspace media library.
 
-    Returns uploaded images and videos with URLs that can be attached to posts.
-    Use this to find existing media before creating posts for visual platforms
-    like Instagram, TikTok, or Pinterest.
+    Returns uploaded images, videos, and PDF documents with URLs that can be
+    attached to posts. Use this to find existing media before creating posts
+    for visual platforms like Instagram, TikTok, or Pinterest, or for
+    LinkedIn document posts.
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        media_type: Filter by type: "image", "video", "pdf", or None for all.
+        media_type: Filter by type: "image", "video", "document" (PDFs), or None for all.
         limit: Max items to return (default 30, max 50).
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
     clamped = min(max(1, limit), 50)
+    # Normalize aliases: PDFs are stored as "document" in the DB
+    normalized_type = "document" if media_type and media_type.lower() in ("pdf", "document") else media_type
     items = await asyncio.to_thread(
-        get_workspace_media, wid, media_type=media_type, limit=clamped
+        get_workspace_media, wid, media_type=normalized_type, limit=clamped
     )
     return {"media": items, "totalCount": len(items)}
 
 
 @mcp.tool()
 async def attach_media(post_id: str, media_urls: list[str]) -> dict:
-    """Attach media (images or videos) to an existing post.
+    """Attach media (images, videos, or PDFs) to an existing post.
 
     Sets the media URLs on the post. Use URLs from list_media or any
     Firebase Storage URL from the workspace. This replaces any existing
     media on the post.
 
     Required for publishing to visual platforms like Instagram, TikTok,
-    and Pinterest which require at least one media file.
+    and Pinterest which require at least one media file. PDFs are only
+    rendered natively by LinkedIn (as document posts); other platforms
+    will skip PDF attachments at publish time.
 
     Args:
         post_id: The post ID to attach media to.
@@ -1196,20 +1208,25 @@ async def upload_media(
     image_base64: str | None = None,
     mime_type: str = "image/png",
 ) -> dict:
-    """Upload an image to the workspace media library.
+    """Upload a media file (image, video, or PDF) to the workspace media library.
 
     IMPORTANT: Prefer image_url over image_base64 whenever possible.
     Base64 uploads with large payloads may time out. If you have a URL
     (e.g., from generate_image), use image_url instead.
+
+    Supported types:
+      - Images: image/png, image/jpeg, image/gif
+      - Videos: video/mp4, video/quicktime, video/webm
+      - Documents: application/pdf (LinkedIn document posts only)
 
     Note: generate_image already saves to the media library automatically —
     do NOT call upload_media after generate_image.
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        image_url: Public URL of the image to upload. Antwork will download and store it. PREFERRED method.
-        image_base64: Base64-encoded image data. Only use for small images when no URL is available.
-        mime_type: MIME type for base64 uploads (default "image/png").
+        image_url: Public URL of the file to upload. Antwork will download and store it. PREFERRED method. Despite the name, accepts images, videos, and PDFs.
+        image_base64: Base64-encoded file data. Only use for small files when no URL is available.
+        mime_type: MIME type (e.g. "image/png", "application/pdf", "video/mp4"). Used to determine media type and file extension for base64 uploads.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -1225,12 +1242,32 @@ async def upload_media(
         if image_url:
             url = await asyncio.to_thread(upload_from_url, wid, image_url, prefix="upload")
             if not url:
-                return {"error": "Failed to download image from URL. Check the URL is valid and accessible."}
+                return {"error": "Failed to download file from URL. Check the URL is valid, accessible, and within size limits (100MB for PDFs/videos, 10MB for images)."}
         else:
             url = await asyncio.to_thread(
                 upload_image_to_storage, wid, image_base64, mime_type
             )
         logger.info("[MCP upload_media] Uploaded to: %s", url)
+
+        # Derive the stored media type from URL extension (for url uploads)
+        # or mime_type (for base64 uploads), matching the app's schema.
+        def _derive_type(url_hint: str | None, mime: str) -> str:
+            lowered_url = (url_hint or "").lower().split("?")[0]
+            if lowered_url.endswith(".pdf") or mime == "application/pdf":
+                return "document"
+            if mime.startswith("video/") or lowered_url.endswith((".mp4", ".mov", ".webm", ".avi", ".m4v")):
+                return "video"
+            return "image"
+
+        media_type = _derive_type(image_url, mime_type)
+
+        # Derive a clean file name
+        if image_url:
+            media_name = image_url.split("/")[-1].split("?")[0] or f"upload.{mime_type.split('/')[-1]}"
+        else:
+            ext = mime_type.split("/")[-1] if "/" in mime_type else "bin"
+            media_name = f"upload.{ext}"
+
         # Add to media library
         from google.cloud.firestore_v1 import SERVER_TIMESTAMP
         from app.firestore.client import get_db
@@ -1239,13 +1276,13 @@ async def upload_media(
             lambda: db.collection("media").add({
                 "workspaceId": wid,
                 "url": url,
-                "name": image_url.split("/")[-1] if image_url else f"upload.{mime_type.split('/')[-1]}",
-                "type": "image",
+                "name": media_name,
+                "type": media_type,
                 "uploadedAt": SERVER_TIMESTAMP,
             })
         )
-        logger.info("[MCP upload_media] Media doc created: %s", doc_ref.id)
-        return {"success": True, "url": url, "mediaId": doc_ref.id}
+        logger.info("[MCP upload_media] Media doc created: %s (type=%s)", doc_ref.id, media_type)
+        return {"success": True, "url": url, "mediaId": doc_ref.id, "type": media_type}
     except Exception as e:
         logger.error("[MCP upload_media] Error: %s", e, exc_info=True)
         return {"error": "Failed to upload media. Please try again."}

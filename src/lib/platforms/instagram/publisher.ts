@@ -1,9 +1,30 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import type { ScheduledPost, SocialAccount } from '@/types/database';
+import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
+
+/**
+ * Build Instagram user_tags from userTags.
+ * Only applies to photo posts (not Reels or Stories).
+ * Format: [{"username": "handle", "x": 0.5, "y": 0.5}]
+ */
+function buildInstagramUserTags(userTags?: UserTag[]): Array<{ username: string; x: number; y: number }> | null {
+  if (!userTags || userTags.length === 0) return null;
+
+  const igTags = userTags.filter(
+    tag => (!tag.platform || tag.platform === 'instagram') && tag.type === 'photo_tag'
+  );
+
+  if (igTags.length === 0) return null;
+
+  return igTags.map(tag => ({
+    username: tag.username.replace(/^@/, ''), // strip leading @ if present
+    x: tag.x ?? 0.5,
+    y: tag.y ?? 0.5,
+  }));
+}
 
 const adminDb = getAdminDb();
 
@@ -378,6 +399,11 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       } else {
         // For images in carousel
         itemPayload.image_url = mediaItem.url;
+        // Add user_tags for image carousel items
+        const igUserTags = buildInstagramUserTags(post.content.userTags);
+        if (igUserTags) {
+          itemPayload.user_tags = JSON.stringify(igUserTags);
+        }
       }
 
       const itemResponse = await fetch(
@@ -520,7 +546,16 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     if (postText) {
       containerPayload.caption = postText;
     }
-  
+
+    // Add user_tags for photo posts (not Reels, not Stories)
+    if (mediaItem.type === 'image' && publishType !== 'story') {
+      const igUserTags = buildInstagramUserTags(post.content.userTags);
+      if (igUserTags) {
+        containerPayload.user_tags = JSON.stringify(igUserTags);
+        console.log('Adding Instagram user_tags:', igUserTags.length, 'tags');
+      }
+    }
+
     console.log('Creating Instagram media container...', {
       publishType,
       mediaType: containerPayload.media_type || (mediaItem.type === 'video' ? 'REELS' : 'IMAGE'),

@@ -87,7 +87,7 @@ interface WorkspaceMediaItem {
   id: string
   url: string
   name: string
-  type: 'image' | 'video' | 'other'
+  type: 'image' | 'video' | 'document' | 'other'
   size?: number
   uploadedAt: string
   uploadedBy: string
@@ -209,8 +209,10 @@ export function UploadMediaModal({
           const path = pathMatch ? decodeURIComponent(pathMatch[1]) : ''
           const fileName = path.split('/').pop() || 'unknown'
 
-          let fileType: 'image' | 'video' | 'other' = 'other'
-          if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName)) {
+          let fileType: 'image' | 'video' | 'document' | 'other' = 'other'
+          if (/\.pdf$/i.test(fileName)) {
+            fileType = 'document'
+          } else if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName)) {
             fileType = 'image'
           } else if (url.includes('video') || /\.(mp4|mov|avi|webm)$/i.test(fileName)) {
             fileType = 'video'
@@ -287,10 +289,15 @@ export function UploadMediaModal({
     for (const itemId of Array.from(selectedWorkspaceItems)) {
       const item = workspaceMedia.find(m => m.id === itemId)
       if (!item) continue
+      const mappedType: MediaFile['type'] =
+        item.type === 'video' ? 'video'
+        : item.type === 'image' ? 'image'
+        : item.type === 'document' ? 'pdf'
+        : 'other'
       selectedFiles.push({
         file: new File([], item.name),
         preview: item.url,
-        type: item.type === 'video' ? 'video' : item.type === 'image' ? 'image' : 'other',
+        type: mappedType,
         firebaseUrl: item.url,
       })
     }
@@ -449,6 +456,7 @@ export function UploadMediaModal({
                       const previewUrl = getBlobUrl(file)
                       const isVideo = file.type.startsWith('video/')
                       const isImage = file.type.startsWith('image/')
+                      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
 
                       return (
                         <div key={index} className="relative group">
@@ -464,6 +472,15 @@ export function UploadMediaModal({
                                     <Play className="h-4 w-4 text-white fill-white" />
                                   </div>
                                 </div>
+                              </div>
+                            ) : isPdf ? (
+                              <div className="relative w-full h-full bg-white">
+                                <iframe
+                                  src={`${previewUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+                                  className="absolute inset-0 w-full h-full pointer-events-none"
+                                  title={file.name}
+                                />
+                                <div className="absolute inset-0" />
                               </div>
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
@@ -530,6 +547,23 @@ export function UploadMediaModal({
                           />
                         ) : item.type === 'video' ? (
                           <VideoThumbnail url={item.url} />
+                        ) : item.type === 'document' ? (
+                          (() => {
+                            const isFirebaseStorage = item.url.includes('firebasestorage.googleapis.com')
+                            const pdfUrl = isFirebaseStorage
+                              ? `/api/image/proxy?url=${encodeURIComponent(item.url)}`
+                              : item.url
+                            return (
+                              <div className="relative w-full h-full bg-white">
+                                <iframe
+                                  src={`${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+                                  className="absolute inset-0 w-full h-full pointer-events-none"
+                                  title={item.name}
+                                />
+                                <div className="absolute inset-0" />
+                              </div>
+                            )
+                          })()
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             <FileIcon className="w-8 h-8 text-[#555]" />

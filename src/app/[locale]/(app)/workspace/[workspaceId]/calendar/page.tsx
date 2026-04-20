@@ -948,7 +948,7 @@ export default function WorkspaceCalendar() {
                                   onDragStart={(e) => handleDragStart(e, post.id, 0)}
                                   onDragEnd={handleDragEnd}
                                   title={`${t(`status.${status}`)}${postHasMedia ? ` - ${mediaType === 'video' ? 'Video' : 'Image'}` : ''} - ${post.content?.text?.slice(0, 60) || 'Post'}`}
-                                  className={`relative h-6 w-6 rounded shadow-md bg-white dark:bg-[#0A0A0A] ${statusIndicator.borderClass} transition-all duration-200 flex-shrink-0 flex items-center justify-center overflow-hidden ${
+                                  className={`relative h-6 w-6 md:p-0 p-1 box-content rounded shadow-md bg-white dark:bg-[#0A0A0A] ${statusIndicator.borderClass} transition-all duration-200 flex-shrink-0 flex items-center justify-center overflow-hidden ${
                                     isDragging && !isMobile ? 'opacity-50 cursor-grabbing' : ''
                                   }`}
                                 >
@@ -971,7 +971,7 @@ export default function WorkspaceCalendar() {
                                   onDragStart={(e) => handleDragStart(e, post.id, 0)}
                                   onDragEnd={handleDragEnd}
                                   title={`${t(`status.${status}`)}${postHasMedia ? ` - ${mediaType === 'video' ? 'Video' : 'Image'}` : ''} - ${post.content?.text?.slice(0, 60) || 'Post'}`}
-                                  className={`relative h-4 w-4 rounded-full shadow-md ${statusIndicator.className} transition-all duration-200 flex-shrink-0 ${
+                                  className={`relative h-4 w-4 md:p-0 p-2 box-content rounded-full shadow-md ${statusIndicator.className} transition-all duration-200 flex-shrink-0 ${
                                     isDragging && !isMobile ? 'opacity-50 cursor-grabbing' : ''
                                   }`}
                                 >
@@ -982,7 +982,7 @@ export default function WorkspaceCalendar() {
                         )
                       })}
                       {posts.length > 50 && (
-                        <span className="text-[9px] text-gray-500 dark:text-[#999999] col-span-full text-center mt-0.5 font-medium">+{posts.length - 50}</span>
+                        <span className="text-[10px] text-gray-500 dark:text-[#999999] col-span-full text-center mt-0.5 font-medium">+{posts.length - 50}</span>
                       )}
                     </div>
                   </div>

@@ -282,6 +282,22 @@ export interface WorkspaceTopic {
   updatedAt: Date;
 }
 
+/** Structured mention/tag for platform-specific tagging */
+export interface UserTag {
+  /** Username or display name (e.g. "johndoe", "Acme Corp") */
+  username: string;
+  /** Platform-specific identifier. LinkedIn URN (urn:li:person:xxx or urn:li:organization:xxx), Instagram username, etc. */
+  platformId?: string;
+  /** Which platform this tag applies to. If omitted, applies to all platforms on the post. */
+  platform?: 'linkedin' | 'instagram' | 'x' | 'facebook' | 'threads' | 'tiktok' | 'youtube' | 'pinterest';
+  /** Tag type — mention inserts @name in text, photo_tag tags user in image (Instagram only) */
+  type?: 'mention' | 'photo_tag';
+  /** Position coordinates for Instagram photo tags (0.0 to 1.0) */
+  x?: number;
+  y?: number;
+}
+
+
 export interface ScheduledPost {
   id: string;
   workspaceId: string; // Reference to workspace
@@ -290,6 +306,8 @@ export interface ScheduledPost {
     text: string;
     hashtags?: string[];
     mentions?: string[];
+    /** Structured mentions for platform-specific tagging (LinkedIn annotations, Instagram user_tags) */
+    userTags?: UserTag[];
     mediaUrls?: string[];
   };
   scheduledFor: Date;

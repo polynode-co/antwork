@@ -524,7 +524,7 @@ export async function POST(
           updatedAt: admin.firestore.Timestamp.now(),
         });
         console.log(`✓ Successfully updated post ${postId} with ${platform} success status`);
-        
+
         // Verify the update was saved correctly
         const verifySnap = await postRef.get();
         const verifyData = verifySnap.data();

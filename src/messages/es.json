@@ -140,6 +140,7 @@
     "title": "Configuración del Workspace",
     "subtitle": "Gestiona el nombre, icono y preferencias de tu workspace",
     "general": "General",
+    "contacts": "Contactos",
     "deleteWorkspace": "Eliminar Workspace",
     "workspaceIcon": "Icono del Workspace",
     "uploadIcon": "Subir Icono",
@@ -3878,6 +3879,7 @@
       "composeTitle": "Componer",
       "saveDraft": "Guardar borrador",
       "publish": "Publicar",
+      "schedule": "Programar",
       "postContent": {
         "title": "Contenido del post",
         "subtitle": "Escribe tu post o usa IA para generar contenido",

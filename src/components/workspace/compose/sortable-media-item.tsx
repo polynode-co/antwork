@@ -54,23 +54,27 @@ export function SortableMediaItem({
   // If fileType is provided (for blob URLs), use it directly
   let isVideo = false
   let isImage = false
-  
+  let isPdf = false
+
   if (fileType) {
     isVideo = fileType === 'video'
     isImage = fileType === 'image'
+    isPdf = fileType === 'pdf'
   } else {
     // Extract path from Firebase Storage URL or use URL directly
     const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
     const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-    
+
     // Use centralized media type detection
     const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
     const urlLower = url.toLowerCase()
     const pathLower = path.toLowerCase()
-    
+
+    isPdf = /\.pdf($|\?)/i.test(pathLower) || /\.pdf($|\?)/i.test(urlLower)
+
     // Enhanced video detection
-    isVideo = detectedType === 'video' || 
-               urlLower.includes('video/') || 
+    isVideo = detectedType === 'video' ||
+               urlLower.includes('video/') ||
                urlLower.includes('contenttype=video') ||
                urlLower.includes('contenttype%3dvideo') ||
                pathLower.includes('.mp4') ||
@@ -80,15 +84,22 @@ export function SortableMediaItem({
                pathLower.includes('.mkv') ||
                pathLower.includes('.m4v') ||
                pathLower.includes('.3gp')
-    
-    isImage = detectedType === 'image' || 
-               detectedType === 'gif' || 
+
+    isImage = !isPdf && (detectedType === 'image' ||
+               detectedType === 'gif' ||
                urlLower.includes('image/') ||
                urlLower.includes('contenttype=image') ||
                urlLower.includes('contenttype%3dimage') ||
-               url.includes('image') || 
-               url.includes('generated-image')
+               url.includes('image') ||
+               url.includes('generated-image'))
   }
+
+  // Build PDF URL (proxy Firebase Storage URLs; use blob URLs directly)
+  const pdfUrl = isPdf
+    ? (url.includes('firebasestorage.googleapis.com')
+        ? `/api/image/proxy?url=${encodeURIComponent(url)}`
+        : url)
+    : url
   
   const imageUrl = isImage ? (getImageUrl(url) || url) : url
   
@@ -183,8 +194,9 @@ export function SortableMediaItem({
             : isImageRefinementMode && isImage
             ? "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
             : "border border-gray-300",
-          !isImage && !isVideo ? "bg-gray-50 flex items-center justify-center" : "",
-          (isImage || isVideo) && (onClick || (isImageRefinementMode && isImage && onSelectForRefinement)) ? "cursor-pointer" : ""
+          !isImage && !isVideo && !isPdf ? "bg-gray-50 flex items-center justify-center" : "",
+          isPdf ? "bg-white" : "",
+          (isImage || isVideo || isPdf) && onClick ? "cursor-pointer" : ""
         )}
         onClick={(e) => {
           // Don't handle click if clicking on drag handle, remove button, or preview button
@@ -233,6 +245,15 @@ export function SortableMediaItem({
                 </div>
               )}
             </>
+          ) : isPdf ? (
+            <div className="absolute inset-0">
+              <iframe
+                src={`${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+                className="absolute inset-0 w-full h-full pointer-events-none rounded-lg"
+                title={`PDF ${index + 1}`}
+              />
+              <div className="absolute inset-0" />
+            </div>
           ) : isVideo ? (
             <div className="absolute inset-0">
               {isLoadingVideo ? (

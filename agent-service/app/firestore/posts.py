@@ -226,19 +226,23 @@ def create_draft_post(
     scheduled_for: datetime | None = None,
     media_urls: list[str] | None = None,
     platform_texts: dict[str, str] | None = None,
+    user_tags: list[dict] | None = None,
 ) -> str:
     """Create a draft post in Firestore. Returns the new document ID."""
     db = get_db()
+    content: dict[str, Any] = {
+        "text": text,
+        "hashtags": hashtags or [],
+        "mediaUrls": media_urls or [],
+    }
+    if user_tags:
+        content["userTags"] = user_tags
     doc_data: dict[str, Any] = {
         "workspaceId": workspace_id,
         "ownerId": owner_id,
         "createdBy": owner_id,
         "updatedBy": owner_id,
-        "content": {
-            "text": text,
-            "hashtags": hashtags or [],
-            "mediaUrls": media_urls or [],
-        },
+        "content": content,
         "platforms": platforms or [],
         "status": "draft",
         "scheduledFor": scheduled_for or datetime.now(timezone.utc),
