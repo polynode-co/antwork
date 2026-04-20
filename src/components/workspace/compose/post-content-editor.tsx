@@ -3,7 +3,7 @@
 import React from 'react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { PlatformOptimizationTabs } from './platform-optimization-tabs'
-import { SocialAccount, WorkspaceContact, UserTag } from '@/types/database'
+import { SocialAccount, UserTag } from '@/types/database'
 
 interface PostContentEditorProps {
   content: string
@@ -42,7 +42,6 @@ interface PostContentEditorProps {
   // Topic reference
   topicTitle?: string | null
   // Mention autocomplete
-  contacts?: WorkspaceContact[]
   onUserTagsChange?: (tags: UserTag[]) => void
   userTags?: UserTag[]
 }
@@ -76,7 +75,6 @@ export function PostContentEditor({
   hideActionsBar = false,
   pinterestBoardIds,
   topicTitle,
-  contacts,
   onUserTagsChange,
   userTags,
 }: PostContentEditorProps) {
@@ -132,7 +130,6 @@ export function PostContentEditor({
         contentOverride={contentOverride}
         hideActionsBar={hideActionsBar}
         pinterestBoardIds={pinterestBoardIds}
-        contacts={contacts}
         onUserTagsChange={onUserTagsChange}
         userTags={userTags}
       />

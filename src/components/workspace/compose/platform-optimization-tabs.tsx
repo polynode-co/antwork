@@ -4,10 +4,27 @@ import React from 'react'
 import { Loader2, Sparkles, X, Plus, Layers } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { SocialAccount, WorkspaceContact, UserTag } from '@/types/database'
+import { SocialAccount, UserTag } from '@/types/database'
 import { PLATFORM_TEXT_LIMITS, Platform } from '@/lib/platforms/common/text-validations'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { MentionAutocomplete } from './mention-autocomplete'
+import Image from 'next/image'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { getImageUrl } from '@/lib/image-utils'
+
+const getMentionPlatformIcon = (platform: string): { src: string; invert?: boolean; unoptimized?: boolean } => {
+  switch (platform) {
+    case 'linkedin': return { src: '/linkedin-logo.svg' }
+    case 'x': return { src: '/x-logo.svg', invert: true }
+    case 'facebook': return { src: '/facebook-logo.svg' }
+    case 'threads': return { src: '/threads-white-icon.webp', unoptimized: true }
+    case 'youtube': return { src: '/youtube-logo.svg' }
+    case 'instagram': return { src: '/Instagram_logo_2022.svg.webp', unoptimized: true }
+    case 'tiktok': return { src: '/tiktok-logo.svg', invert: true }
+    case 'pinterest': return { src: '/pinterest-logo.svg' }
+    default: return { src: '' }
+  }
+}
 
 // Stable defaults to prevent re-render loops from new array/object references
 const STABLE_EMPTY_URLS: string[] = []
@@ -43,7 +60,6 @@ interface PlatformOptimizationTabsProps {
   // Pinterest board validation
   pinterestBoardIds?: Record<string, string>
   // Mention autocomplete
-  contacts?: WorkspaceContact[]
   onUserTagsChange?: (tags: UserTag[]) => void
   userTags?: UserTag[]
 }
@@ -132,7 +148,6 @@ export function PlatformOptimizationTabs({
   hideActionsBar: _hideActionsBar = false,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   pinterestBoardIds: _pinterestBoardIds,
-  contacts = [],
   onUserTagsChange,
   userTags = [],
 }: PlatformOptimizationTabsProps) {
@@ -380,8 +395,66 @@ export function PlatformOptimizationTabs({
             {contentOverride}
           </div>
         ) : (
-          /* Normal textarea */
+          /* Normal textarea with mention chips bar */
           <div className="pt-3 pl-4 pb-4 pr-0.5 relative flex flex-col">
+            {/* Mention chips bar */}
+            {userTags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pb-2">
+                {userTags.map((tag, i) => {
+                  const account = socialAccounts.find(a =>
+                    (a.accountHandle === tag.username || a.accountName === tag.username) && a.platform === tag.platform
+                  )
+                  const icon = getMentionPlatformIcon(tag.platform || '')
+                  const profileUrl = account?.profileImageUrl
+                    ? getImageUrl(account.profileImageUrl) || account.profileImageUrl
+                    : null
+                  const isGCS = account?.profileImageUrl?.includes('storage.googleapis.com') ||
+                    account?.profileImageUrl?.includes('firebasestorage.googleapis.com')
+                  return (
+                    <span
+                      key={`${tag.username}-${i}`}
+                      className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] text-xs font-medium text-white"
+                    >
+                      <span className="relative flex-shrink-0">
+                        <Avatar className="w-4 h-4 border border-[#2a2a2a]">
+                          {profileUrl ? (
+                            <AvatarImage
+                              src={profileUrl}
+                              alt={tag.username}
+                              className="object-cover"
+                              {...(!isGCS ? { unoptimized: 'true' } : {})}
+                            />
+                          ) : null}
+                          <AvatarFallback className="bg-[#222] text-[#6B7280] text-[7px]">
+                            {tag.username.charAt(0).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        {icon.src && (
+                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#0A0A0A] border border-[#2a2a2a] flex items-center justify-center">
+                            <Image
+                              src={icon.src}
+                              alt={tag.platform || ''}
+                              width={6}
+                              height={6}
+                              className={cn('object-contain', icon.invert && 'brightness-0 invert')}
+                              unoptimized={icon.unoptimized}
+                            />
+                          </span>
+                        )}
+                      </span>
+                      @{tag.username}
+                      <button
+                        type="button"
+                        onClick={() => onUserTagsChange?.(userTags.filter((_, idx) => idx !== i))}
+                        className="ml-0.5 text-[#555] hover:text-white transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  )
+                })}
+              </div>
+            )}
             <textarea
               ref={textareaRef}
               value={currentText}
@@ -401,55 +474,40 @@ export function PlatformOptimizationTabs({
               }}
             />
 
-            {/* Mention Autocomplete */}
-            {!isReadOnly && contacts.length > 0 && (
+            {/* Mention Autocomplete — uses connected social accounts */}
+            {!isReadOnly && (
               <MentionAutocomplete
                 textareaRef={textareaRef}
-                contacts={contacts}
-                onSelect={(contact, query) => {
+                socialAccounts={socialAccounts}
+                onSelect={(account) => {
                   const textarea = textareaRef.current
                   if (!textarea) return
                   const cursorPos = textarea.selectionStart
                   const text = textarea.value
-                  // Replace @query with @displayName
                   const beforeAt = text.lastIndexOf('@', cursorPos - 1)
                   if (beforeAt === -1) return
-                  const newText = text.slice(0, beforeAt) + '@' + contact.displayName + ' ' + text.slice(cursorPos)
-                  handleTextChange(newText)
-                  // Add userTag
-                  if (onUserTagsChange) {
+                  const handle = account.accountHandle || account.accountName
+                  // Add userTag BEFORE text change so the ref is updated when draft saves
+                  if (onUserTagsChange && account.platform === 'linkedin') {
+                    const isOrg = account.accountType === 'organization'
+                    const urn = String(account.accountId).startsWith('urn:li:')
+                      ? account.accountId
+                      : isOrg
+                        ? `urn:li:organization:${account.accountId}`
+                        : `urn:li:person:${account.accountId}`
                     const newTag: UserTag = {
-                      username: contact.displayName,
+                      username: handle,
+                      platformId: urn,
+                      platform: 'linkedin',
                       type: 'mention',
-                    }
-                    // Use platform-specific handle if available
-                    const platformKey = activeTab !== 'base' ? activeTab : undefined
-                    if (platformKey && contact.handles[platformKey]) {
-                      newTag.username = contact.handles[platformKey].username
-                      newTag.platformId = contact.handles[platformKey].platformId
-                      newTag.platform = platformKey as UserTag['platform']
                     }
                     onUserTagsChange([...userTags, newTag])
                   }
+                  const newText = text.slice(0, beforeAt) + '@' + handle + ' ' + text.slice(cursorPos)
+                  handleTextChange(newText)
                   // Restore focus and cursor
                   setTimeout(() => {
-                    const newCursorPos = beforeAt + 1 + contact.displayName.length + 1
-                    textarea.focus()
-                    textarea.setSelectionRange(newCursorPos, newCursorPos)
-                  }, 0)
-                }}
-                onAddNew={(query) => {
-                  // Quick-add: insert the mention text and create a minimal contact via API
-                  const textarea = textareaRef.current
-                  if (!textarea) return
-                  const cursorPos = textarea.selectionStart
-                  const text = textarea.value
-                  const beforeAt = text.lastIndexOf('@', cursorPos - 1)
-                  if (beforeAt === -1) return
-                  const newText = text.slice(0, beforeAt) + '@' + query + ' ' + text.slice(cursorPos)
-                  handleTextChange(newText)
-                  setTimeout(() => {
-                    const newCursorPos = beforeAt + 1 + query.length + 1
+                    const newCursorPos = beforeAt + 1 + handle.length + 1
                     textarea.focus()
                     textarea.setSelectionRange(newCursorPos, newCursorPos)
                   }, 0)

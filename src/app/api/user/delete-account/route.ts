@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { Timestamp } from 'firebase-admin/firestore';
 import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
 import { retryStripeCall } from '@/lib/stripe-retry';

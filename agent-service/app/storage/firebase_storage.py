@@ -76,24 +76,35 @@ def upload_from_url(
     *,
     prefix: str = "logo",
 ) -> str | None:
-    """Download an image from *source_url* and upload it to Firebase Storage.
+    """Download a media file from *source_url* and upload it to Firebase Storage.
 
-    Returns the public download URL, or None on failure.
+    Supports images, PDFs, and videos. Returns the public download URL, or None on failure.
     """
     try:
-        resp = httpx.get(source_url, timeout=15, follow_redirects=True)
+        resp = httpx.get(source_url, timeout=60, follow_redirects=True)
         resp.raise_for_status()
         data = resp.content
 
-        # Validate size: 100 B – 10 MB
-        if len(data) < 100 or len(data) > 10 * 1024 * 1024:
-            logger.warning("Invalid image size from %s: %d bytes", source_url, len(data))
+        content_type = resp.headers.get("content-type", "application/octet-stream").split(";")[0].strip().lower()
+
+        # Size limits: 100 MB for PDFs/videos (LinkedIn doc cap), 10 MB for images
+        is_pdf = content_type == "application/pdf" or source_url.lower().split("?")[0].endswith(".pdf")
+        is_video = content_type.startswith("video/")
+        max_size = 100 * 1024 * 1024 if (is_pdf or is_video) else 10 * 1024 * 1024
+        if len(data) < 100 or len(data) > max_size:
+            logger.warning("Invalid file size from %s: %d bytes (max %d)", source_url, len(data), max_size)
             return None
 
-        content_type = resp.headers.get("content-type", "image/png").split(";")[0].strip()
         url_path = urlparse(source_url).path
-        ext_match = re.search(r"\.(jpg|jpeg|png|gif|webp|svg)$", url_path, re.IGNORECASE)
-        ext = ext_match.group(1).lower() if ext_match else "png"
+        ext_match = re.search(r"\.(jpg|jpeg|png|gif|webp|svg|pdf|mp4|mov|webm|avi|m4v)$", url_path, re.IGNORECASE)
+        if ext_match:
+            ext = ext_match.group(1).lower()
+        elif is_pdf:
+            ext = "pdf"
+        elif is_video:
+            ext = content_type.split("/")[1] if "/" in content_type else "mp4"
+        else:
+            ext = content_type.split("/")[1] if "/" in content_type else "png"
 
         file_name = f"{prefix}-{int(time.time() * 1000)}.{ext}"
         storage_path = f"workspaces/{workspace_id}/media/{file_name}"
@@ -108,5 +119,5 @@ def upload_from_url(
         logger.info("Uploaded %s to Storage: %s", source_url, download_url)
         return download_url
     except Exception:
-        logger.exception("Failed to upload image from %s", source_url)
+        logger.exception("Failed to upload file from %s", source_url)
         return None

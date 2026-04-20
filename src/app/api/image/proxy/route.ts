@@ -63,6 +63,7 @@ async function fetchAndCache(path: string): Promise<CacheEntry> {
       'avi': 'video/x-msvideo',
       'webm': 'video/webm',
       'mkv': 'video/x-matroska',
+      'pdf': 'application/pdf',
     };
     contentType = mimeTypes[ext || ''] || 'application/octet-stream';
   }

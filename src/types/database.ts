@@ -297,21 +297,6 @@ export interface UserTag {
   y?: number;
 }
 
-/** A saved contact for @mention autocomplete */
-export interface WorkspaceContact {
-  id: string;
-  displayName: string;
-  handles: {
-    [platform: string]: {
-      username: string;
-      platformId?: string;
-    };
-  };
-  source: 'manual' | 'history';
-  usageCount: number;
-  lastUsedAt: Date;
-  createdAt: Date;
-}
 
 export interface ScheduledPost {
   id: string;

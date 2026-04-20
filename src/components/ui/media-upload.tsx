@@ -29,7 +29,7 @@ export function MediaUpload({
   onChange,
   maxFiles = 4,
   maxFileSize = 10,
-  acceptedTypes = ['image/*', 'video/*'],
+  acceptedTypes = ['image/*', 'video/*', 'application/pdf'],
   disabled = false
 }: MediaUploadProps) {
   const [dragActive, setDragActive] = useState(false);

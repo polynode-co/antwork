@@ -2,21 +2,21 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command'
-import { WorkspaceContact } from '@/types/database'
-import { Plus } from 'lucide-react'
+import { SocialAccount } from '@/types/database'
 import Image from 'next/image'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { getImageUrl } from '@/lib/image-utils'
+import { cn } from '@/lib/utils'
 
 interface MentionAutocompleteProps {
   textareaRef: React.RefObject<HTMLTextAreaElement | null>
-  contacts: WorkspaceContact[]
-  onSelect: (contact: WorkspaceContact, query: string) => void
-  onAddNew: (query: string) => void
+  socialAccounts: SocialAccount[]
+  onSelect: (account: SocialAccount) => void
 }
 
 /** Detects @query at cursor position in textarea text. Returns the query string or null. */
 function detectMentionQuery(text: string, cursorPos: number): string | null {
   const before = text.slice(0, cursorPos)
-  // Match @ followed by word chars/spaces/dots at end of text before cursor
   const match = before.match(/@([\w][\w. ]*)$/)
   return match ? match[1] : null
 }
@@ -26,7 +26,6 @@ function getCaretCoordinates(textarea: HTMLTextAreaElement, position: number): {
   const mirror = document.createElement('div')
   const computed = getComputedStyle(textarea)
 
-  // Copy textarea styles to mirror
   const properties = [
     'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing',
     'wordSpacing', 'textIndent', 'paddingTop', 'paddingRight', 'paddingBottom',
@@ -66,20 +65,30 @@ function getCaretCoordinates(textarea: HTMLTextAreaElement, position: number): {
   }
 }
 
-const PLATFORM_LOGOS: Record<string, string> = {
-  x: '/images/logos/x.svg',
-  linkedin: '/images/logos/linkedin.svg',
-  instagram: '/images/logos/instagram.svg',
-  facebook: '/images/logos/facebook.svg',
-  threads: '/images/logos/threads.svg',
-  tiktok: '/images/logos/tiktok.svg',
-  youtube: '/images/logos/youtube.svg',
-  pinterest: '/images/logos/pinterest.svg',
+const getPlatformIcon = (platform: string): { src: string; invert?: boolean; unoptimized?: boolean } => {
+  switch (platform) {
+    case 'linkedin':
+      return { src: '/linkedin-logo.svg' }
+    case 'x':
+      return { src: '/x-logo.svg', invert: true }
+    case 'facebook':
+      return { src: '/facebook-logo.svg' }
+    case 'threads':
+      return { src: '/threads-white-icon.webp', unoptimized: true }
+    case 'youtube':
+      return { src: '/youtube-logo.svg' }
+    case 'instagram':
+      return { src: '/Instagram_logo_2022.svg.webp', unoptimized: true }
+    case 'tiktok':
+      return { src: '/tiktok-logo.svg', invert: true }
+    case 'pinterest':
+      return { src: '/pinterest-logo.svg' }
+    default:
+      return { src: '' }
+  }
 }
 
-const INVERT_PLATFORMS = new Set(['x', 'tiktok', 'threads'])
-
-export function MentionAutocomplete({ textareaRef, contacts, onSelect, onAddNew }: MentionAutocompleteProps) {
+export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect }: MentionAutocompleteProps) {
   const [query, setQuery] = useState<string | null>(null)
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const containerRef = useRef<HTMLDivElement>(null)
@@ -100,7 +109,6 @@ export function MentionAutocomplete({ textareaRef, contacts, onSelect, onAddNew 
     }
   }, [textareaRef])
 
-  // Listen to textarea events
   useEffect(() => {
     const textarea = textareaRef.current
     if (!textarea) return
@@ -114,23 +122,17 @@ export function MentionAutocomplete({ textareaRef, contacts, onSelect, onAddNew 
     }
   }, [textareaRef, handleKeyUpOrClick])
 
-  // Close on Escape
   useEffect(() => {
     if (query === null) return
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setQuery(null)
-      }
+      if (e.key === 'Escape') setQuery(null)
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [query])
 
-  // Close on click outside
   useEffect(() => {
     if (query === null) return
-
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setQuery(null)
@@ -143,9 +145,9 @@ export function MentionAutocomplete({ textareaRef, contacts, onSelect, onAddNew 
   if (query === null) return null
 
   const lowerQuery = query.toLowerCase()
-  const filtered = contacts.filter(c =>
-    c.displayName.toLowerCase().includes(lowerQuery) ||
-    Object.values(c.handles).some(h => h.username.toLowerCase().includes(lowerQuery))
+  const filtered = socialAccounts.filter(a =>
+    a.accountName.toLowerCase().includes(lowerQuery) ||
+    a.accountHandle?.toLowerCase().includes(lowerQuery)
   )
 
   return (
@@ -154,57 +156,79 @@ export function MentionAutocomplete({ textareaRef, contacts, onSelect, onAddNew 
       className="fixed z-50"
       style={{ top: position.top + 24, left: position.left }}
     >
-      <Command className="w-[280px] border border-[#222222] bg-[#0A0A0A] shadow-xl rounded-lg overflow-hidden">
+      <Command className="w-[300px] border border-[#222222] bg-[#0A0A0A] shadow-xl rounded-lg overflow-hidden">
         <CommandList>
           <CommandEmpty className="py-3 px-4 text-xs text-[#555555]">
-            No contacts found
+            No connected accounts match
           </CommandEmpty>
           {filtered.length > 0 && (
             <CommandGroup>
-              {filtered.slice(0, 8).map(contact => (
-                <CommandItem
-                  key={contact.id}
-                  value={contact.displayName}
-                  onSelect={() => {
-                    onSelect(contact, query)
-                    setQuery(null)
-                  }}
-                  className="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer text-white hover:bg-[#1a1a1a]"
-                >
-                  <span className="text-sm font-medium truncate">{contact.displayName}</span>
-                  <div className="flex items-center gap-1 flex-shrink-0">
-                    {Object.keys(contact.handles).map(platform => {
-                      const logo = PLATFORM_LOGOS[platform]
-                      if (!logo) return null
-                      return (
+              {filtered.slice(0, 8).map(account => {
+                const platformIcon = getPlatformIcon(account.platform)
+                const profileImageUrl = account.profileImageUrl
+                  ? getImageUrl(account.profileImageUrl) || account.profileImageUrl
+                  : null
+                const isStoredInGCS = account.profileImageUrl?.includes('storage.googleapis.com') ||
+                  account.profileImageUrl?.includes('firebasestorage.googleapis.com')
+
+                return (
+                  <CommandItem
+                    key={account.id}
+                    value={account.accountName + account.accountHandle}
+                    onSelect={() => {
+                      onSelect(account)
+                      setQuery(null)
+                    }}
+                    className="flex items-center gap-2.5 px-3 py-2 cursor-pointer text-white hover:bg-[#1a1a1a]"
+                  >
+                    {/* Profile image with platform badge */}
+                    <div className="relative flex-shrink-0">
+                      <Avatar className="w-7 h-7 border border-[#2a2a2a]">
+                        {profileImageUrl ? (
+                          <AvatarImage
+                            src={profileImageUrl}
+                            alt={account.accountName}
+                            className="object-cover"
+                            {...(!isStoredInGCS ? { unoptimized: 'true' } : {})}
+                          />
+                        ) : null}
+                        <AvatarFallback className="bg-[#1a1a1a] text-[#6B7280] text-[10px] font-medium">
+                          {account.accountName.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      {/* Platform badge */}
+                      <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#0A0A0A] border border-[#2a2a2a] flex items-center justify-center">
                         <Image
-                          key={platform}
-                          src={logo}
-                          alt={platform}
-                          width={14}
-                          height={14}
-                          className={INVERT_PLATFORMS.has(platform) ? 'invert' : ''}
+                          src={platformIcon.src}
+                          alt={account.platform}
+                          width={8}
+                          height={8}
+                          className={cn(
+                            'object-contain',
+                            platformIcon.invert && 'brightness-0 invert',
+                          )}
+                          unoptimized={platformIcon.unoptimized}
                         />
-                      )
-                    })}
-                  </div>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-          {query.length > 0 && (
-            <CommandGroup>
-              <CommandItem
-                value={`add-${query}`}
-                onSelect={() => {
-                  onAddNew(query)
-                  setQuery(null)
-                }}
-                className="flex items-center gap-2 px-3 py-2 cursor-pointer text-[#FF6D1F] hover:bg-[#1a1a1a]"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span className="text-xs font-medium">Add &quot;@{query}&quot; as contact</span>
-              </CommandItem>
+                      </div>
+                    </div>
+
+                    {/* Name and handle */}
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-sm font-medium truncate">{account.accountName}</span>
+                      {account.accountHandle && (
+                        <span className="text-[11px] text-[#555555] truncate">@{account.accountHandle}</span>
+                      )}
+                    </div>
+
+                    {/* Account type badge for LinkedIn orgs */}
+                    {account.accountType === 'organization' && (
+                      <span className="text-[9px] px-1.5 py-0.5 bg-[#1a1a1a] text-[#6B7280] border border-[#2a2a2a] rounded flex-shrink-0">
+                        org
+                      </span>
+                    )}
+                  </CommandItem>
+                )
+              })}
             </CommandGroup>
           )}
         </CommandList>

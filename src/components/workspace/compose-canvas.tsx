@@ -263,8 +263,12 @@ export function ComposeCanvas({
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false)
   const [mobileDrawerTab, setMobileDrawerTab] = React.useState<'preview' | 'schedule'>('schedule')
   const isMobileDevice = useIsMobile()
-  const [workspaceContacts, setWorkspaceContacts] = React.useState<import('@/types/database').WorkspaceContact[]>([])
-  const [editUserTags, setEditUserTags] = React.useState<import('@/types/database').UserTag[]>(displayPost?.content?.userTags || [])
+  const [editUserTags, setEditUserTagsState] = React.useState<import('@/types/database').UserTag[]>(displayPost?.content?.userTags || [])
+  const editUserTagsRef = React.useRef(editUserTags)
+  const setEditUserTags = React.useCallback((tags: import('@/types/database').UserTag[]) => {
+    editUserTagsRef.current = tags
+    setEditUserTagsState(tags)
+  }, [])
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   // Convert platform names to account IDs for editPlatforms
@@ -333,29 +337,6 @@ export function ComposeCanvas({
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>(displayPost?.content?.mediaUrls || [])
   // Refs to access current values in useEffect without causing dependency issues
   const keptMediaUrlsRef = React.useRef(keptMediaUrls)
-
-  // Fetch workspace contacts for mention autocomplete
-  React.useEffect(() => {
-    if (!workspaceId) return
-    const fetchContacts = async () => {
-      try {
-        const { getAuth } = await import('firebase/auth')
-        const auth = getAuth()
-        const token = await auth.currentUser?.getIdToken()
-        if (!token) return
-        const res = await fetch(`/api/workspace/${workspaceId}/contacts`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (res.ok) {
-          const data = await res.json()
-          setWorkspaceContacts(data.contacts || [])
-        }
-      } catch (err) {
-        console.warn('Failed to fetch contacts:', err)
-      }
-    }
-    fetchContacts()
-  }, [workspaceId])
 
   // Sync editPlatformsLocal when initialPlatforms changes (only for compose mode)
   React.useEffect(() => {
@@ -1966,7 +1947,7 @@ export function ComposeCanvas({
                         )
                         
                         onDraftUpdate({
-                          content: { ...draftPost.content, text: newValue, mediaUrls: mediaUrlsToSave, userTags: editUserTags.length > 0 ? editUserTags : undefined },
+                          content: { ...draftPost.content, text: newValue, mediaUrls: mediaUrlsToSave, userTags: editUserTagsRef.current.length > 0 ? editUserTagsRef.current : undefined },
                           platformTexts: platformTexts
                         })
                       }
@@ -1999,7 +1980,6 @@ export function ComposeCanvas({
                     optimizedPlatformTexts={platformTexts}
                     pinterestBoardIds={pinterestBoardIds}
                     topicTitle={editingPost?.topicTitle}
-                    contacts={workspaceContacts}
                     userTags={editUserTags}
                     onUserTagsChange={setEditUserTags}
                   />
@@ -2430,14 +2410,14 @@ export function ComposeCanvas({
                 // Upload to workspace media storage
                 const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
 
-                // Determine file type
-                let fileType: 'image' | 'video' | 'pdf' | 'other' = 'other'
+                // Determine file type (matches workspace media schema: document, not pdf)
+                let fileType: 'image' | 'video' | 'document' | 'other' = 'other'
                 if (mediaFile.file.type.startsWith('image/')) {
                   fileType = 'image'
                 } else if (mediaFile.file.type.startsWith('video/')) {
                   fileType = 'video'
-                } else if (mediaFile.file.type === 'application/pdf') {
-                  fileType = 'pdf'
+                } else if (mediaFile.file.type === 'application/pdf' || mediaFile.file.name.toLowerCase().endsWith('.pdf')) {
+                  fileType = 'document'
                 }
 
                 // Save metadata to Firestore media collection
@@ -2500,7 +2480,7 @@ export function ComposeCanvas({
         selectedPlatforms={editPlatforms}
         socialAccounts={socialAccounts}
         existingMediaFiles={[]}
-        acceptTypes="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*"
+        acceptTypes="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*,application/pdf"
       />
 
       {/* Media Preview Dialog - always mounted to preserve loaded image cache */}

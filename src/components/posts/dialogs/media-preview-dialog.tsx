@@ -43,6 +43,11 @@ const isImageUrl = (url: string): boolean => {
   return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(pathLower)
 }
 
+const isPdfUrl = (url: string): boolean => {
+  const path = extractFilePath(url)
+  return /\.pdf$/i.test(path.toLowerCase())
+}
+
 // Handle image URL - check if it needs proxy
 const getImageUrl = (url: string): string => {
   const isFirebaseStorage = url.includes('firebasestorage.googleapis.com')
@@ -212,8 +217,25 @@ export function MediaPreviewDialog({
                 const isCurrent = index === currentIndex
                 const urlIsVideo = isVideoUrl(url)
                 const urlIsImage = isImageUrl(url)
-                const showAsImage = urlIsImage || (!urlIsVideo && !urlIsImage)
+                const urlIsPdf = isPdfUrl(url)
+                const showAsImage = urlIsImage || (!urlIsVideo && !urlIsImage && !urlIsPdf)
                 const isLoaded = loadedImages.has(url)
+
+                if (urlIsPdf) {
+                  return (
+                    <div
+                      key={index}
+                      className="absolute inset-4 flex items-center justify-center"
+                      style={{ visibility: isCurrent ? 'visible' : 'hidden', zIndex: isCurrent ? 1 : 0 }}
+                    >
+                      <iframe
+                        src={getImageUrl(url)}
+                        className="w-full h-full rounded-lg bg-white"
+                        title={`PDF ${index + 1}`}
+                      />
+                    </div>
+                  )
+                }
 
                 if (urlIsVideo) {
                   return (
@@ -323,6 +345,7 @@ export function MediaPreviewDialog({
                     const isCurrent = index === currentIndex
                     const isVideoThumb = isVideoUrl(url)
                     const isImageThumb = isImageUrl(url)
+                    const isPdfThumb = isPdfUrl(url)
                     const isThumbLoaded = loadedThumbs.has(url)
 
                     return (
@@ -365,6 +388,14 @@ export function MediaPreviewDialog({
                               }}
                               unoptimized
                               onLoad={() => handleThumbLoad(url)}
+                            />
+                          </div>
+                        ) : isPdfThumb ? (
+                          <div className="relative w-full h-full bg-white overflow-hidden">
+                            <iframe
+                              src={`${getImageUrl(url)}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+                              className="absolute inset-0 w-full h-full pointer-events-none"
+                              title={`PDF thumbnail ${index + 1}`}
                             />
                           </div>
                         ) : (

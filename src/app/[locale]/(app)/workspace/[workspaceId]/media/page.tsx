@@ -53,7 +53,7 @@ interface MediaFile {
   id: string
   url: string
   name: string
-  type: 'image' | 'video' | 'other'
+  type: 'image' | 'video' | 'document' | 'other'
   size: number
   uploadedAt: Date
   uploadedBy: string
@@ -124,7 +124,7 @@ export default function MediaPage() {
           id: string;
           url: string;
           name: string;
-          type: 'image' | 'video' | 'other';
+          type: 'image' | 'video' | 'document' | 'other';
           size?: number;
           uploadedAt: string;
           uploadedBy: string;
@@ -185,8 +185,10 @@ export default function MediaPage() {
           fileName = fileName.split('?')[0]
           
           // Determine file type from URL or extension
-          let fileType: 'image' | 'video' | 'other' = 'other'
-          if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName)) {
+          let fileType: 'image' | 'video' | 'document' | 'other' = 'other'
+          if (/\.pdf$/i.test(fileName)) {
+            fileType = 'document'
+          } else if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName)) {
             fileType = 'image'
           } else if (url.includes('video') || /\.(mp4|mov|avi|webm)$/i.test(fileName)) {
             fileType = 'video'
@@ -291,9 +293,12 @@ export default function MediaPage() {
     const validFiles = files.filter(file => {
       const isImage = file.type.startsWith('image/')
       const isVideo = file.type.startsWith('video/')
-      const isValidSize = file.size <= 10 * 1024 * 1024 // 10MB
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+      // PDFs allow up to 100MB (LinkedIn document post limit); images/videos 10MB
+      const sizeLimit = isPdf ? 100 * 1024 * 1024 : 10 * 1024 * 1024
+      const isValidSize = file.size <= sizeLimit
 
-      if (!isImage && !isVideo) {
+      if (!isImage && !isVideo && !isPdf) {
         toast.error(tToasts('invalidFile', { filename: file.name }))
         return false
       }
@@ -323,11 +328,13 @@ export default function MediaPage() {
         const url = await StorageService.uploadWorkspaceMedia(workspaceId, file)
 
         // Determine file type
-        let fileType: 'image' | 'video' | 'other' = 'other'
+        let fileType: 'image' | 'video' | 'document' | 'other' = 'other'
         if (file.type.startsWith('image/')) {
           fileType = 'image'
         } else if (file.type.startsWith('video/')) {
           fileType = 'video'
+        } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          fileType = 'document'
         }
 
         // Save metadata to Firestore
@@ -405,6 +412,8 @@ export default function MediaPage() {
         return ImageIcon
       case 'video':
         return FileVideo
+      case 'document':
+        return File
       default:
         return File
     }
@@ -537,7 +546,7 @@ export default function MediaPage() {
                         const isProxyUrl = file.url.includes('/api/image/proxy-external') || file.url.includes('/api/image/proxy');
                         // Check if it's a Firebase Storage URL
                         const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
-                        
+
                         let videoUrl: string;
                         if (isProxyUrl) {
                           // Old proxy URL - use as-is (proxy endpoint will handle nested URLs)
@@ -549,7 +558,7 @@ export default function MediaPage() {
                           // Other URL - use as-is
                           videoUrl = file.url;
                         }
-                        
+
                         return (
                           <video
                             src={videoUrl}
@@ -567,6 +576,31 @@ export default function MediaPage() {
                           >
                             <source src={videoUrl} type="video/mp4" />
                           </video>
+                        );
+                      })()
+                    ) : file.type === 'document' && /\.pdf$/i.test(file.name) ? (
+                      (() => {
+                        const isProxyUrl = file.url.includes('/api/image/proxy-external') || file.url.includes('/api/image/proxy');
+                        const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
+
+                        let pdfUrl: string;
+                        if (isProxyUrl) {
+                          pdfUrl = file.url.startsWith('http') ? file.url : `/${file.url}`;
+                        } else if (isFirebaseStorage) {
+                          pdfUrl = `/api/image/proxy?url=${encodeURIComponent(file.url)}`;
+                        } else {
+                          pdfUrl = file.url;
+                        }
+
+                        return (
+                          <>
+                            <iframe
+                              src={`${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+                              className="absolute inset-0 w-full h-full pointer-events-none"
+                              title={file.name}
+                            />
+                            <div className="absolute inset-0" />
+                          </>
                         );
                       })()
                     ) : (
@@ -609,7 +643,7 @@ export default function MediaPage() {
                       {file.name}
                     </p>
                     <div className="flex items-center justify-between text-xs text-gray-500 dark:text-muted-foreground mb-2">
-                      <span className="capitalize">{file.type === 'image' ? tFilters('image') : file.type === 'video' ? tFilters('video') : tFilters('other')}</span>
+                      <span className="capitalize">{file.type === 'image' ? tFilters('image') : file.type === 'video' ? tFilters('video') : file.type === 'document' ? 'PDF' : tFilters('other')}</span>
                       {file.usedInPosts > 0 && (
                         <Badge variant="secondary" className="text-xs">
                           {tBadge('usedIn', { count: file.usedInPosts })}
@@ -797,7 +831,7 @@ export default function MediaPage() {
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*"
+        accept="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*,application/pdf"
         onChange={handleFileSelect}
         className="hidden"
       />
