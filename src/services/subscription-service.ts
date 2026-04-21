@@ -205,7 +205,7 @@ export class SubscriptionService {
       }
 
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2025-07-30.basil',
+        apiVersion: '2025-08-27.basil',
       });
 
       // Step 1: Find Stripe customer ID
@@ -804,7 +804,7 @@ export class SubscriptionService {
       }
 
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2025-07-30.basil',
+        apiVersion: '2025-08-27.basil',
       });
 
       const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
@@ -834,7 +834,7 @@ export class SubscriptionService {
       }
 
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2025-07-30.basil',
+        apiVersion: '2025-08-27.basil',
       });
 
       // Check if item already exists
@@ -875,7 +875,7 @@ export class SubscriptionService {
       }
 
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2025-07-30.basil',
+        apiVersion: '2025-08-27.basil',
       });
 
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
@@ -915,7 +915,7 @@ export class SubscriptionService {
       }
 
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2025-07-30.basil',
+        apiVersion: '2025-08-27.basil',
       });
 
       // Type assertion needed as Stripe TypeScript types don't include usageRecords
