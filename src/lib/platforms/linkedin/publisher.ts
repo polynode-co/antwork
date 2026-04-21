@@ -88,15 +88,18 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
   const imageAssets: string[] = [];
   const documentAssets: string[] = [];
   const videoAssets: string[] = [];
+  const mediaErrors: string[] = [];
+  const totalMediaUrls = post.content?.mediaUrls?.length ?? 0;
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     console.log('Processing media for LinkedIn:', post.content.mediaUrls.length, 'files');
-    
+
     for (const mediaUrl of post.content.mediaUrls) {
       try {
         // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
         const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
         if (!firebaseStorageUrl) {
           console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+          mediaErrors.push(`Invalid media URL: ${mediaUrl}`);
           continue;
         }
 
@@ -104,28 +107,31 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
         if (!pathMatch || !pathMatch[1]) {
           console.warn(`Invalid Firebase Storage URL format: ${firebaseStorageUrl}`);
+          mediaErrors.push(`Invalid Firebase Storage URL: ${firebaseStorageUrl}`);
           continue;
         }
 
         const path = decodeURIComponent(pathMatch[1]);
-        
+
         // Check file type using centralized detection
         const isPdf = isPathMediaType(path, 'document');
         const isImage = isPathMediaType(path, 'image');
         const isVideo = isPathMediaType(path, 'video');
-        
+
         if (!isImage && !isPdf && !isVideo) {
           console.log(`Skipping unsupported file type for LinkedIn: ${path}`);
+          mediaErrors.push(`Unsupported file type for LinkedIn: ${path}`);
           continue;
         }
 
         // Download file from Firebase Storage
         const bucket = admin.storage().bucket();
         const file = bucket.file(path);
-        
+
         const [exists] = await file.exists();
         if (!exists) {
           console.warn(`File not found in storage: ${path}`);
+          mediaErrors.push(`File not found in storage: ${path}`);
           continue;
         }
 
@@ -150,13 +156,85 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           }
         }
 
-        // Determine recipe and asset array based on file type
-        const recipe = isPdf 
-          ? 'urn:li:digitalmediaRecipe:feedshare-document'
-          : isVideo
+        // Buffer bytes — shared between both upload paths
+        const arrayBuffer = fileBuffer.buffer.slice(
+          fileBuffer.byteOffset,
+          fileBuffer.byteOffset + fileBuffer.byteLength
+        ) as ArrayBuffer;
+
+        if (isPdf) {
+          // PDFs are posted as LinkedIn "carousels" via the Documents API.
+          // The legacy /v2/assets feedshare-document recipe now returns 403, so register via /rest/documents.
+          const initResponse = await fetch('https://api.linkedin.com/rest/documents?action=initializeUpload', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${account.accessToken}`,
+              'Content-Type': 'application/json',
+              'X-Restli-Protocol-Version': '2.0.0',
+              'LinkedIn-Version': '202601'
+            },
+            body: JSON.stringify({
+              initializeUploadRequest: {
+                owner: author
+              }
+            })
+          });
+
+          if (!initResponse.ok) {
+            const errorText = await initResponse.text();
+            if (initResponse.status === 401 || initResponse.status === 403) {
+              const errorTextLower = errorText.toLowerCase();
+              if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+                const accountRef = adminDb.collection('social_accounts').doc(account.id);
+                await accountRef.update({
+                  isActive: false,
+                  accessToken: admin.firestore.FieldValue.delete(),
+                  expiresAt: admin.firestore.FieldValue.delete(),
+                });
+                throw new Error('LinkedIn access token has expired. Please reconnect your LinkedIn account in Settings > Social Connections.');
+              }
+            }
+            console.error('LinkedIn document initializeUpload error:', errorText);
+            mediaErrors.push(`LinkedIn PDF registration failed (${initResponse.status}): ${errorText}`);
+            continue;
+          }
+
+          const initData = await initResponse.json();
+          const uploadUrl = initData.value?.uploadUrl;
+          const documentUrn = initData.value?.document;
+
+          if (!uploadUrl || !documentUrn) {
+            console.error('LinkedIn document initializeUpload response missing uploadUrl or document URN');
+            mediaErrors.push('LinkedIn PDF registration response was missing uploadUrl or document URN');
+            continue;
+          }
+
+          const uploadResponse = await fetch(uploadUrl, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': contentType,
+              'Authorization': `Bearer ${account.accessToken}`
+            },
+            body: arrayBuffer
+          });
+
+          if (!uploadResponse.ok) {
+            const errorText = await uploadResponse.text();
+            console.error('LinkedIn PDF upload error:', errorText);
+            mediaErrors.push(`LinkedIn PDF upload failed (${uploadResponse.status}): ${errorText}`);
+            continue;
+          }
+
+          documentAssets.push(documentUrn);
+          console.log('✓ LinkedIn PDF uploaded successfully:', documentUrn);
+          continue;
+        }
+
+        // Images and videos still go through the legacy Assets API.
+        const recipe = isVideo
           ? 'urn:li:digitalmediaRecipe:feedshare-video'
           : 'urn:li:digitalmediaRecipe:feedshare-image';
-        const targetAssets = isPdf ? documentAssets : isVideo ? videoAssets : imageAssets;
+        const targetAssets = isVideo ? videoAssets : imageAssets;
 
         // Step 1: Register upload with LinkedIn Assets API
         const registerResponse = await fetch('https://api.linkedin.com/v2/assets?action=registerUpload', {
@@ -181,8 +259,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
 
         if (!registerResponse.ok) {
           const errorText = await registerResponse.text();
-          const fileType = isPdf ? 'PDF' : isVideo ? 'video' : 'image';
-          
+          const fileType = isVideo ? 'video' : 'image';
+
           // Check for expired token error
           if (registerResponse.status === 401 || registerResponse.status === 403) {
             const errorTextLower = errorText.toLowerCase();
@@ -194,12 +272,13 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
                 accessToken: admin.firestore.FieldValue.delete(),
                 expiresAt: admin.firestore.FieldValue.delete(),
               });
-              
+
               throw new Error('LinkedIn access token has expired. Please reconnect your LinkedIn account in Settings > Social Connections.');
             }
           }
-          
+
           console.error(`LinkedIn asset registration error for ${fileType}:`, errorText);
+          mediaErrors.push(`LinkedIn ${fileType} registration failed (${registerResponse.status}): ${errorText}`);
           continue;
         }
 
@@ -209,16 +288,10 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
 
         if (!uploadUrl || !assetId) {
           console.error('LinkedIn asset registration missing upload URL or asset ID');
+          mediaErrors.push('LinkedIn asset registration response was missing upload URL or asset ID');
           continue;
         }
 
-        // Step 2: Upload file to LinkedIn
-        // Convert Buffer to ArrayBuffer for fetch
-        const arrayBuffer = fileBuffer.buffer.slice(
-          fileBuffer.byteOffset,
-          fileBuffer.byteOffset + fileBuffer.byteLength
-        ) as ArrayBuffer;
-        
         const uploadResponse = await fetch(uploadUrl, {
           method: 'PUT',
           headers: {
@@ -229,20 +302,29 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
 
         if (!uploadResponse.ok) {
           const errorText = await uploadResponse.text();
-          const fileType = isPdf ? 'PDF' : isVideo ? 'video' : 'image';
+          const fileType = isVideo ? 'video' : 'image';
           console.error(`LinkedIn ${fileType} upload error:`, errorText);
+          mediaErrors.push(`LinkedIn ${fileType} upload failed (${uploadResponse.status}): ${errorText}`);
           continue;
         }
 
-        // Step 3: Store asset URN
         targetAssets.push(assetId);
-        const fileType = isPdf ? 'PDF' : isVideo ? 'video' : 'image';
+        const fileType = isVideo ? 'video' : 'image';
         console.log(`✓ LinkedIn ${fileType} uploaded successfully:`, assetId);
       } catch (error) {
         console.error(`Error processing media file ${mediaUrl} for LinkedIn:`, error);
+        mediaErrors.push(error instanceof Error ? error.message : String(error));
         continue;
       }
     }
+  }
+
+  // Fail loudly if the user attached media but nothing made it through.
+  // Otherwise LinkedIn would publish a text-only post and silently drop the attachment.
+  const totalUploadedAssets = imageAssets.length + documentAssets.length + videoAssets.length;
+  if (totalMediaUrls > 0 && totalUploadedAssets === 0) {
+    const detail = mediaErrors.length > 0 ? mediaErrors.join('; ') : 'Unknown media upload error';
+    throw new Error(`LinkedIn media upload failed — post not published to avoid silently dropping attachment: ${detail}`);
   }
   
   interface LinkedInShareCommentary {
@@ -262,6 +344,88 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
     }>;
   }
 
+  // Documents (PDF carousels) require the /rest/posts endpoint — UGC Posts does not accept
+  // urn:li:document:* URNs. Handle that here and return early.
+  if (documentAssets.length > 0) {
+    const documentUrn = documentAssets[0];
+    const documentTitle = post.content.text?.substring(0, 50) || 'Post document';
+    const restPostsBody = {
+      author,
+      commentary: post.content.text || '',
+      visibility: 'PUBLIC',
+      distribution: {
+        feedDistribution: 'MAIN_FEED',
+        targetEntities: [],
+        thirdPartyDistributionChannels: []
+      },
+      content: {
+        media: {
+          title: documentTitle,
+          id: documentUrn
+        }
+      },
+      lifecycleState: 'PUBLISHED',
+      isReshareDisabledByAuthor: false
+    };
+
+    console.log('Publishing LinkedIn document post via /rest/posts:', {
+      accountId: account.accountId,
+      accountType: account.accountType,
+      author,
+      documentUrn,
+      contentLength: post.content.text?.length || 0
+    });
+
+    const postDocument = async (token: string | undefined): Promise<Response> => {
+      return fetch('https://api.linkedin.com/rest/posts', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'X-Restli-Protocol-Version': '2.0.0',
+          'LinkedIn-Version': '202601'
+        },
+        body: JSON.stringify(restPostsBody)
+      });
+    };
+
+    let docResponse = await postDocument(account.accessToken);
+
+    if (!docResponse.ok && (docResponse.status === 401 || docResponse.status === 403) && account.refreshToken) {
+      const errorText = await docResponse.clone().text();
+      const errorTextLower = errorText.toLowerCase();
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+        try {
+          console.log('LinkedIn token expired on document publish, attempting refresh...');
+          await refreshLinkedInToken(account);
+          docResponse = await postDocument(account.accessToken);
+        } catch (refreshError) {
+          console.error('LinkedIn token refresh failed on document publish:', refreshError);
+        }
+      }
+    }
+
+    if (!docResponse.ok) {
+      const errorText = await docResponse.text();
+      console.error('LinkedIn document publish failed:', {
+        status: docResponse.status,
+        statusText: docResponse.statusText,
+        error: errorText
+      });
+      throw new Error(`LinkedIn API error (${docResponse.status}): ${errorText}`);
+    }
+
+    // /rest/posts returns the post URN in the x-restli-id header (body is usually empty)
+    const postId = docResponse.headers.get('x-restli-id') || undefined;
+    const publishedUrl = postId ? constructPlatformUrl('linkedin', postId, account) : undefined;
+
+    console.log(`Published LinkedIn document post to account: ${account.accountName}`, {
+      postId: postId || 'unknown'
+    });
+
+    return postId ? { postId, publishedUrl } : undefined;
+  }
+
   // Build mention annotations from userTags
   const annotations = buildLinkedInAnnotations(post.content.text, post.content.userTags);
 
@@ -274,8 +438,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
     shareMediaCategory: 'NONE'
   };
 
-  // Add media if available
-  // LinkedIn prioritizes: videos > documents > images
+  // Add media if available — videos preferred over images
   if (videoAssets.length > 0) {
     shareContent.shareMediaCategory = 'VIDEO';
     shareContent.media = videoAssets.map(asset => ({
@@ -283,15 +446,6 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
       media: asset,
       title: {
         text: post.content.text?.substring(0, 50) || 'Post video'
-      }
-    }));
-  } else if (documentAssets.length > 0) {
-    shareContent.shareMediaCategory = 'DOCUMENT';
-    shareContent.media = documentAssets.map(asset => ({
-      status: 'READY',
-      media: asset,
-      title: {
-        text: post.content.text?.substring(0, 50) || 'Post document'
       }
     }));
   } else if (imageAssets.length > 0) {
