@@ -121,7 +121,7 @@
     "zod": "^4.1.1"
   },
   "overrides": {
-    "@swc/helpers": "0.5.17"
+    "@swc/helpers": "0.5.5"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
