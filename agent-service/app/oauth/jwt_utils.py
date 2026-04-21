@@ -13,7 +13,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-ACCESS_TOKEN_TTL = 3600  # 1 hour
+ACCESS_TOKEN_TTL = 86400  # 24 hours
 
 def _get_secret() -> str:
     secret = os.environ.get("OAUTH_JWT_SECRET", "")
