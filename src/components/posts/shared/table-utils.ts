@@ -1,15 +1,43 @@
 import { ScheduledPost, SocialAccount, PostMetrics } from '@/types/database'
 import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor'
 
+// Extract the underlying file path from a URL, unwrapping Firebase Storage
+// object paths and internal image proxy URLs so extension checks work even
+// when query strings like `?alt=media&token=...` are present.
+const extractMediaPath = (url: string): string => {
+  const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+  if (pathMatch && pathMatch[1]) {
+    return decodeURIComponent(pathMatch[1])
+  }
+  const proxyMatch = url.match(/proxy\?url=(.+?)(&|$)/)
+  if (proxyMatch && proxyMatch[1]) {
+    const decoded = decodeURIComponent(proxyMatch[1])
+    const nestedPathMatch = decoded.match(/\/o\/(.+?)(\?|$)/)
+    if (nestedPathMatch && nestedPathMatch[1]) {
+      return decodeURIComponent(nestedPathMatch[1])
+    }
+    return decoded
+  }
+  return url
+}
+
 // Helper function to detect if a media URL is a video
 export const isVideoUrl = (url: string): boolean => {
-  // Extract path from Firebase Storage URL if needed
-  const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
-  const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-  
-  // Check for video extensions
+  const path = extractMediaPath(url)
   const videoExtensions = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i
   return videoExtensions.test(path) || videoExtensions.test(url)
+}
+
+// Helper function to detect if a media URL is an image
+export const isImageUrl = (url: string): boolean => {
+  const path = extractMediaPath(url)
+  return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path)
+}
+
+// Helper function to detect if a media URL is a PDF
+export const isPdfUrl = (url: string): boolean => {
+  const path = extractMediaPath(url)
+  return /\.pdf$/i.test(path)
 }
 
 // Helper function to get platform status

@@ -17,6 +17,7 @@ import {
   ChevronDown,
   Lightbulb,
   Play,
+  FileText,
   Heart,
   MessageCircle,
   Repeat2,
@@ -25,7 +26,7 @@ import {
   MousePointerClick,
   Users
 } from 'lucide-react'
-import { getPostPlatformAccounts, getPlatformStatus, getPublishedUrl, getPostOverallStatus, formatMetricNumber } from '@/components/posts/shared/table-utils'
+import { getPostPlatformAccounts, getPlatformStatus, getPublishedUrl, getPostOverallStatus, formatMetricNumber, isVideoUrl, isImageUrl, isPdfUrl } from '@/components/posts/shared/table-utils'
 import { POST_STATUS_COLORS, type PostStatus } from '@/lib/status-constants'
 import { getImageUrl } from '@/lib/image-utils'
 import { getPlatformLogo, getPlatformDisplayName, platformLogoNeedsInvert } from '@/lib/platform-utils'
@@ -551,11 +552,12 @@ export function PostDetailsModal({
                 post.content.mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'
               )}>
                 {post.content.mediaUrls.map((url, idx) => {
-                  const hasVideoExt = /\.(mp4|mov|avi|webm)$/i.test(url)
-                  const hasImageExt = /\.(jpg|jpeg|png|gif|webp)$/i.test(url)
-                  const isVideo = hasVideoExt || /video\//i.test(url)
-                  const isImage = !isVideo && (hasImageExt || url.includes('generated-image') || url.includes('firebasestorage'))
-                  const imageUrl = getImageUrl(url) || url
+                  const isVideo = isVideoUrl(url)
+                  const isPdf = !isVideo && isPdfUrl(url)
+                  const isImage = !isVideo && !isPdf && (
+                    isImageUrl(url) || url.includes('generated-image') || url.includes('firebasestorage')
+                  )
+                  const mediaUrl = getImageUrl(url) || url
 
                   return (
                     <div
@@ -566,21 +568,10 @@ export function PostDetailsModal({
                       )}
                       onClick={(e) => handleMediaClick(e, post.content.mediaUrls || [], idx)}
                     >
-                      {isImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={imageUrl}
-                          alt={`Media ${idx + 1}`}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                          onError={(e) => {
-                            const target = e.target as HTMLImageElement
-                            target.style.display = 'none'
-                          }}
-                        />
-                      ) : isVideo ? (
+                      {isVideo ? (
                         <div className="relative w-full h-full">
                           <video
-                            src={imageUrl}
+                            src={mediaUrl}
                             className="w-full h-full object-cover"
                             muted
                             preload="metadata"
@@ -591,6 +582,29 @@ export function PostDetailsModal({
                             </div>
                           </div>
                         </div>
+                      ) : isPdf ? (
+                        <div className="relative w-full h-full bg-white">
+                          <iframe
+                            src={`${mediaUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+                            className="absolute inset-0 w-full h-full pointer-events-none"
+                            title={`PDF ${idx + 1}`}
+                          />
+                          <div className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/60 text-white text-[10px] font-medium px-1.5 py-0.5">
+                            <FileText className="h-3 w-3" />
+                            PDF
+                          </div>
+                        </div>
+                      ) : isImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={mediaUrl}
+                          alt={`Media ${idx + 1}`}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement
+                            target.style.display = 'none'
+                          }}
+                        />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
                           <ImageIcon className="h-8 w-8 text-gray-300 dark:text-white/20" />
