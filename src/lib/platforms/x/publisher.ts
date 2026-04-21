@@ -1,9 +1,52 @@
 import { admin } from '@/lib/firebase-admin';
+import { pdfToPng } from 'pdf-to-png-converter';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshXToken, isXTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
+
+const X_MAX_IMAGES_PER_POST = 4;
+
+/**
+ * Read total page count via pdfjs-dist (a transitive dep of pdf-to-png-converter).
+ * Returns -1 if the peek fails — callers should treat that as "unknown".
+ */
+async function getPdfPageCount(pdfBuffer: Buffer): Promise<number> {
+  try {
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(pdfBuffer) }).promise;
+    const n = doc.numPages;
+    await doc.destroy();
+    return n;
+  } catch (error) {
+    console.warn('pdfjs-dist page-count peek failed, truncation warnings will be suppressed:', error);
+    return -1;
+  }
+}
+
+/**
+ * Render the first N pages of a PDF to PNG buffers.
+ * X has no native PDF/carousel support, so PDFs are posted as a multi-image tweet
+ * with each page rendered to a separate image. Uses pdfjs-dist under the hood.
+ * Returns both the rendered pages and the source PDF's total page count so callers
+ * can surface truncation warnings when the PDF exceeds X's 4-media cap.
+ */
+async function renderPdfPagesToPng(
+  pdfBuffer: Buffer,
+  maxPages: number
+): Promise<{ pages: Buffer[]; totalPages: number }> {
+  const totalPages = await getPdfPageCount(pdfBuffer);
+  const pageNumbers = Array.from({ length: maxPages }, (_, i) => i + 1);
+  const rendered = await pdfToPng(pdfBuffer, {
+    viewportScale: 2.0,
+    pagesToProcess: pageNumbers,
+  });
+  const pages = rendered
+    .map(page => page.content)
+    .filter((content): content is Buffer => Boolean(content));
+  return { pages, totalPages };
+}
 
 /**
  * Upload video to X using chunked upload flow (INIT → APPEND → FINALIZE → STATUS)
@@ -186,6 +229,66 @@ async function uploadVideoChunked(
 }
 
 /**
+ * Upload a single image buffer to X via the v2 simple-upload Media API.
+ * Returns the media_id, or throws with a descriptive error. Refreshes the access token once on 401.
+ */
+async function uploadImageToX(
+  account: SocialAccount,
+  buffer: Buffer,
+  contentType: string,
+  mediaErrors: string[]
+): Promise<string | undefined> {
+  const arrayBuffer = buffer.buffer.slice(
+    buffer.byteOffset,
+    buffer.byteOffset + buffer.byteLength
+  ) as ArrayBuffer;
+
+  const buildFormData = (): FormData => {
+    const form = new FormData();
+    form.append('media', new Blob([arrayBuffer], { type: contentType }));
+    form.append('media_category', 'tweet_image');
+    form.append('media_type', contentType);
+    return form;
+  };
+
+  const doUpload = async (accessToken: string): Promise<Response> => {
+    return fetch('https://api.x.com/2/media/upload', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${accessToken}` },
+      body: buildFormData()
+    });
+  };
+
+  let uploadResponse = await doUpload(account.accessToken || '');
+  console.log('X Media API response status:', uploadResponse.status, uploadResponse.statusText);
+
+  if (!uploadResponse.ok && uploadResponse.status === 401 && account.refreshToken) {
+    console.log('X token expired during media upload, attempting refresh...');
+    const newToken = await refreshXToken(account);
+    uploadResponse = await doUpload(newToken);
+  }
+
+  if (!uploadResponse.ok) {
+    const errorText = await uploadResponse.text();
+    console.error('❌ X Media upload error:', {
+      status: uploadResponse.status,
+      statusText: uploadResponse.statusText,
+      error: errorText
+    });
+    mediaErrors.push(`Failed to upload media to X (${uploadResponse.status}): ${errorText}`);
+    if (uploadResponse.status === 401 || uploadResponse.status === 403) {
+      console.error('⚠️  Authentication error - X OAuth token may be missing media upload scope');
+      throw new Error(`X Media upload auth error: ${errorText}`);
+    }
+    throw new Error(`X Media upload error: ${errorText}`);
+  }
+
+  const mediaData = await uploadResponse.json();
+  console.log('X Media API response data:', mediaData);
+  return mediaData.data?.id || mediaData.media_id_string;
+}
+
+/**
  * Publish to X via API v2 using user-context OAuth 2.0 token
  */
 export async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
@@ -266,20 +369,96 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
         }
         
         // Download file as buffer
-        let [fileBuffer] = await file.download();
+        const [downloaded] = await file.download();
+        let fileBuffer: Buffer = downloaded;
 
         // Get file metadata to determine content type
         const [metadata] = await file.getMetadata();
         const isVideo = isPathMediaType(path, 'video');
+        const isPdf = isPathMediaType(path, 'document');
         const extension = path.split('.').pop();
-        let contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
+        let contentType = isPdf
+          ? 'application/pdf'
+          : resolveMediaContentType(metadata.contentType, extension, isVideo);
 
         console.log('✓ Downloaded media:', {
           path,
           size: fileBuffer.length,
           contentType,
-          isVideo
+          isVideo,
+          isPdf
         });
+
+        // X has no native PDF support — render pages as PNGs and upload as a multi-image tweet.
+        if (isPdf) {
+          const remainingSlots = X_MAX_IMAGES_PER_POST - mediaIds.length;
+          if (remainingSlots <= 0) {
+            console.warn('X media limit reached before processing PDF — skipping PDF');
+            continue;
+          }
+
+          let pdfPages: Buffer[];
+          let pdfTotalPages = -1;
+          try {
+            const result = await renderPdfPagesToPng(fileBuffer, remainingSlots);
+            pdfPages = result.pages;
+            pdfTotalPages = result.totalPages;
+          } catch (error) {
+            const errorMsg = error instanceof Error ? error.message : String(error);
+            console.error('❌ Failed to render PDF pages for X:', errorMsg);
+            mediaErrors.push(`PDF rendering failed: ${errorMsg}`);
+            continue;
+          }
+
+          if (pdfPages.length === 0) {
+            mediaErrors.push('PDF contained no pages to render');
+            continue;
+          }
+
+          console.log(`📄 Rendered ${pdfPages.length} PDF page(s) to PNG for X${pdfTotalPages > 0 ? ` (PDF has ${pdfTotalPages} total)` : ''}`);
+
+          // X caps tweets at 4 media attachments — surface a warning when pages are dropped.
+          if (pdfTotalPages > pdfPages.length) {
+            const droppedCount = pdfTotalPages - pdfPages.length;
+            const firstDropped = pdfPages.length + 1;
+            const msg = `X caps posts at ${X_MAX_IMAGES_PER_POST} images — posted pages 1-${pdfPages.length} of ${pdfTotalPages}, pages ${firstDropped}-${pdfTotalPages} (${droppedCount} page${droppedCount === 1 ? '' : 's'}) were not included.`;
+            console.warn('⚠️ ', msg);
+            mediaErrors.push(msg);
+          }
+
+          for (let pageIndex = 0; pageIndex < pdfPages.length; pageIndex++) {
+            let pageBuffer = pdfPages[pageIndex];
+            let pageContentType = 'image/png';
+            try {
+              const adapted = await adaptImageForPlatform(pageBuffer, 'x', pageContentType);
+              if (adapted.wasProcessed) {
+                pageBuffer = adapted.buffer;
+                pageContentType = adapted.contentType;
+              }
+            } catch (error) {
+              console.warn('Image adapter warning for PDF page:', error);
+            }
+
+            try {
+              const pageMediaId = await uploadImageToX(account, pageBuffer, pageContentType, mediaErrors);
+              if (pageMediaId) {
+                mediaIds.push(pageMediaId);
+                console.log(`✅ PDF page ${pageIndex + 1}/${pdfPages.length} uploaded to X:`, pageMediaId);
+              }
+            } catch (error) {
+              if (error instanceof Error && error.message.includes('auth error')) {
+                // break out of media URL loop, consistent with image error handling below
+                throw error;
+              }
+              const errorMsg = error instanceof Error ? error.message : String(error);
+              mediaErrors.push(errorMsg);
+            }
+
+            if (mediaIds.length >= X_MAX_IMAGES_PER_POST) break;
+          }
+
+          continue;
+        }
 
         // Adapt image for platform (resize/convert/compress) — skip videos
         const isImage = isPathMediaType(path, 'image') || isPathMediaType(path, 'gif');
@@ -326,77 +505,19 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           }
         } else {
           // Images/GIFs use simple upload
-          // Docs: https://docs.x.com/x-api/media/upload-media
           console.log('📤 Uploading image to X Media API v2...', {
             contentType,
             size: fileBuffer.length
           });
 
-          const formData = new FormData();
-          formData.append('media', new Blob([arrayBuffer], { type: contentType }));
-          formData.append('media_category', 'tweet_image');
-          if (contentType) {
-            formData.append('media_type', contentType);
-          }
-
-          // Helper function to upload media with token refresh on 401
-          const uploadMedia = async (accessToken: string, formDataToUse: FormData): Promise<Response> => {
-            const uploadResponse = await fetch('https://api.x.com/2/media/upload', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${accessToken}`,
-              },
-              body: formDataToUse
-            });
-
-            console.log('X Media API response status:', uploadResponse.status, uploadResponse.statusText);
-
-            if (!uploadResponse.ok) {
-              const errorText = await uploadResponse.text();
-              console.error('❌ X Media upload error:', {
-                status: uploadResponse.status,
-                statusText: uploadResponse.statusText,
-                error: errorText
-              });
-
-              // Try token refresh on 401 errors
-              if (uploadResponse.status === 401 && account.refreshToken) {
-                console.log('X token expired during media upload, attempting refresh...');
-                const newToken = await refreshXToken(account);
-                const retryFormData = new FormData();
-                retryFormData.append('media', new Blob([arrayBuffer], { type: contentType }));
-                retryFormData.append('media_category', 'tweet_image');
-                if (contentType) {
-                  retryFormData.append('media_type', contentType);
-                }
-                return await uploadMedia(newToken, retryFormData);
-              }
-
-              mediaErrors.push(`Failed to upload media to X (${uploadResponse.status}): ${errorText}`);
-
-              if (uploadResponse.status === 401 || uploadResponse.status === 403) {
-                console.error('⚠️  Authentication error - X OAuth token may be missing media upload scope');
-                throw new Error(`X Media upload auth error: ${errorText}`);
-              }
-              throw new Error(`X Media upload error: ${errorText}`);
-            }
-
-            return uploadResponse;
-          };
-
-          let uploadResponse: Response;
           try {
-            uploadResponse = await uploadMedia(account.accessToken, formData);
+            mediaId = await uploadImageToX(account, fileBuffer, contentType, mediaErrors);
           } catch (error) {
             if (error instanceof Error && error.message.includes('auth error')) {
               break;
             }
             continue;
           }
-
-          const mediaData = await uploadResponse.json();
-          console.log('X Media API response data:', mediaData);
-          mediaId = mediaData.data?.id || mediaData.media_id_string;
         }
 
         if (mediaId) {

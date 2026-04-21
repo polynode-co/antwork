@@ -95,6 +95,17 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         canMixWith: [],
         required: false,
       },
+      // X has no native PDF/carousel support. We accept PDFs at the app layer and render
+      // up to 4 pages to PNG at publish time (see x/publisher.ts → renderPdfPagesToPng).
+      document: {
+        extensions: ['.pdf'],
+        mimeTypes: ['application/pdf'],
+        maxSizeBytes: 100 * 1024 * 1024, // 100 MB
+        maxSizeHuman: '100 MB',
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: false,
+      },
     },
     canMixImageAndVideo: false,
     canMixDocumentWithMedia: false,
@@ -783,6 +794,37 @@ export function resolvePlatformContentType(
   // Fallback to generic resolution
   const isVideo = mediaType === 'video';
   return resolveMediaContentType(existingContentType, extension, isVideo);
+}
+
+/**
+ * Check whether a platform supports a given media type at all (regardless of extension).
+ */
+export function platformSupportsMediaType(platform: string, mediaType: MediaType): boolean {
+  const specs = getPlatformSpecs(platform);
+  if (!specs) return false;
+  return Boolean(specs.mediaTypes[mediaType]);
+}
+
+/**
+ * Find media URLs whose detected type is not supported by the target platform.
+ * Media URLs with an undetectable type are ignored (we can't validate what we can't classify).
+ */
+export function findUnsupportedMediaForPlatform(
+  platform: string,
+  mediaUrls: string[]
+): Array<{ url: string; mediaType: MediaType }> {
+  const unsupported: Array<{ url: string; mediaType: MediaType }> = [];
+  for (const url of mediaUrls) {
+    const storageUrl = extractFirebaseStorageUrl(url) || url;
+    const pathMatch = storageUrl.match(/\/o\/(.+?)\?/);
+    const path = pathMatch?.[1] ? decodeURIComponent(pathMatch[1]) : storageUrl;
+    const mediaType = detectMediaTypeFromPath(path);
+    if (!mediaType) continue;
+    if (!platformSupportsMediaType(platform, mediaType)) {
+      unsupported.push({ url, mediaType });
+    }
+  }
+  return unsupported;
 }
 
 /**

@@ -49,7 +49,7 @@ const nextConfig = {
   
   experimental: {
     // Enable server components directory
-    serverComponentsExternalPackages: ['firebase-admin', '@google-cloud/tasks', 'sharp'],
+    serverComponentsExternalPackages: ['firebase-admin', '@google-cloud/tasks', 'sharp', 'pdf-to-png-converter', '@napi-rs/canvas', 'pdfjs-dist'],
     // Optimize package imports for faster builds and smaller bundles
     optimizePackageImports: [
       'lucide-react',

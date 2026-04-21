@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
-import { isMediaRequired } from '@/lib/platforms/common/media-specs';
+import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
@@ -117,14 +117,15 @@ export async function POST(request: NextRequest) {
       
       // Check each platform to see if it requires media
       const platformsMissingMedia: string[] = [];
-      
+      const unsupportedMediaErrors: string[] = [];
+
       for (const platformOrId of platforms) {
         // Skip if it's not a string
         if (typeof platformOrId !== 'string') continue;
-        
+
         let platformName: string | null = null;
         let accountName: string | null = null;
-        
+
         // Try to find the account to get the platform name
         try {
           const accountSnap = await adminDb.collection('social_accounts').doc(platformOrId).get();
@@ -144,37 +145,62 @@ export async function POST(request: NextRequest) {
             accountName = platformName;
           }
         }
-        
+
         // If we couldn't determine the platform, skip validation for this item
         // (it might be an invalid account ID, but we'll let the publish endpoint handle that)
         if (!platformName) {
           console.log(`Skipping validation for platform/account ID: ${platformOrId} (could not determine platform)`);
           continue;
         }
-        
+
         // Check if this platform requires media
         const requiresMedia = isMediaRequired(platformName);
         console.log(`Platform ${platformName} (${accountName || platformOrId}): requiresMedia=${requiresMedia}, hasMedia=${hasMedia}`);
-        
+
         if (requiresMedia && !hasMedia) {
           platformsMissingMedia.push(accountName || platformName);
         }
+
+        // Reject attached media whose type the platform doesn't accept at all
+        // (e.g. a PDF attached to an X post). X silently drops the upload otherwise.
+        if (hasMedia) {
+          const unsupported = findUnsupportedMediaForPlatform(platformName, mediaUrls);
+          if (unsupported.length > 0) {
+            const displayName = accountName || platformName;
+            const types = Array.from(new Set(unsupported.map(u => u.mediaType))).join(', ');
+            unsupportedMediaErrors.push(`${displayName} does not support ${types} files`);
+          }
+        }
       }
-      
+
       // If any platforms require media but none is provided, fail BEFORE creating post in Firestore
       // This ensures NO post document is created in the database
       if (platformsMissingMedia.length > 0) {
         const platformList = platformsMissingMedia.join(', ');
         console.error(`❌ Validation failed: Platforms requiring media have no media attached: ${platformList}`);
         return NextResponse.json(
-          { 
+          {
             error: `${platformList} requires an image or video to be attached`,
             details: `The following platform(s) require media: ${platformList}. Please add media to your post before publishing.`
           },
           { status: 400 }
         );
       }
-      
+
+      if (unsupportedMediaErrors.length > 0) {
+        const errorMessage = unsupportedMediaErrors.length === 1
+          ? unsupportedMediaErrors[0]
+          : unsupportedMediaErrors.join('; ');
+        console.error('❌ Validation failed: unsupported media type for target platform(s):', unsupportedMediaErrors);
+        return NextResponse.json(
+          {
+            error: errorMessage,
+            details: 'Remove the attachment or unselect the platform(s) that do not support this file type.'
+          },
+          { status: 400 }
+        );
+      }
+
       console.log('✓ Media requirements validation passed');
       
       // Validate text is not empty (required for all platforms) BEFORE creating post in Firestore

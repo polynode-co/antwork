@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
-import { isMediaRequired } from '@/lib/platforms/common/media-specs';
+import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
@@ -144,8 +144,17 @@ export async function PUT(request: NextRequest) {
         if (requiresMedia && !hasMedia) {
           platformsMissingMedia.push(accountName || platformName);
         }
+
+        if (hasMedia) {
+          const unsupported = findUnsupportedMediaForPlatform(platformName, mediaUrls);
+          if (unsupported.length > 0) {
+            const displayName = accountName || platformName;
+            const types = Array.from(new Set(unsupported.map(u => u.mediaType))).join(', ');
+            validationWarnings.push(`${displayName} does not support ${types} files`);
+          }
+        }
       }
-      
+
       // Collect media validation warnings instead of blocking
       if (platformsMissingMedia.length > 0) {
         const platformList = platformsMissingMedia.join(', ');
