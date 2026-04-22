@@ -29,7 +29,7 @@ import {
   getDateDisplay,
   getPostOverallStatus,
 } from './shared/table-utils'
-import { canEditOrDeletePost, cn } from '@/lib/utils'
+import { canDeletePost, cn } from '@/lib/utils'
 
 interface MobilePostCardProps {
   post: ScheduledPost
@@ -83,7 +83,7 @@ export function MobilePostCard({
   const canMoveToDraft = post.status === 'scheduled'
   const canRetry = post.status === 'failed'
   const canReuse = !!onReusePost
-  const canDelete = canEditOrDeletePost(post)
+  const canDelete = canDeletePost(post)
   const hasAnyAction = canSchedule || canPreview || canPostNow || canMoveToDraft || canRetry || canReuse || canDelete
 
   const mediaCount = post.content.mediaUrls?.length || 0

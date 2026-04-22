@@ -193,18 +193,34 @@ export async function POST(
 
     const allSucceeded = failureCount === 0 && successCount > 0;
 
-    // Record per-platform deletion time on the post. If the top-level post doc has already
-    // been hard-deleted by the main delete route, this update silently no-ops via catch.
-    try {
-      await postRef.update({
-        [`platformDeletedAt.${platform}`]: admin.firestore.Timestamp.now(),
-        updatedAt: admin.firestore.Timestamp.now(),
-      });
-    } catch (updateErr) {
-      console.warn(`Could not update platformDeletedAt.${platform} for post ${postId}:`, updateErr);
+    // Only record a successful platform-side deletion. On failure, leave the
+    // field unset so we can surface the error and retry if needed.
+    if (allSucceeded) {
+      try {
+        await postRef.update({
+          [`platformDeletedAt.${platform}`]: admin.firestore.Timestamp.now(),
+          updatedAt: admin.firestore.Timestamp.now(),
+        });
+      } catch (updateErr) {
+        console.warn(`Could not update platformDeletedAt.${platform} for post ${postId}:`, updateErr);
+      }
+    } else {
+      // Persist the error so the UI / logs can show what went wrong.
+      try {
+        await postRef.update({
+          [`platformDeletionError.${platform}`]: {
+            message: errors[0] || `Failed to delete from ${platform}`,
+            failedAt: admin.firestore.Timestamp.now(),
+          },
+          updatedAt: admin.firestore.Timestamp.now(),
+        });
+      } catch (updateErr) {
+        console.warn(`Could not record platformDeletionError.${platform} for post ${postId}:`, updateErr);
+      }
     }
 
     if (!allSucceeded) {
+      console.error(`[delete/${platform}] Post ${postId}: ${failureCount}/${targets.length} accounts failed:`, errors);
       // 4xx so Cloud Tasks does not retry; user-visible errors are persisted above.
       return NextResponse.json(
         {

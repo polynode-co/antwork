@@ -45,7 +45,7 @@ import {
   getAggregatedMetrics
 } from '../shared/table-utils'
 import { MetricsDisplay } from '../shared/metrics-display'
-import { canEditOrDeletePost, cn } from '@/lib/utils'
+import { canDeletePost, cn } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { SchedulePostModal } from '../dialogs/schedule-post-modal'
 import { MobilePostCard } from '../mobile-post-card'
@@ -825,7 +825,7 @@ export function PostsTableView({
                       const canMoveToDraft = post.status === 'scheduled';
                       const canRetry = post.status === 'failed';
                       const canReuse = !!onReusePost;
-                      const canDelete = !isMobile && canEditOrDeletePost(post);
+                      const canDelete = !isMobile && canDeletePost(post);
                       const hasAnyAction = canSchedule || canPreview || canPostNow || canMoveToDraft || canRetry || canReuse || canDelete;
 
                       return (

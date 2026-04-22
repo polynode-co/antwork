@@ -238,17 +238,19 @@ export class DatabaseService {
     
     const snapshot = await getDocs(q);
     console.log('[DatabaseService] Found', snapshot.docs.length, 'posts for workspace', workspaceId);
-    const posts = snapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
-        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
-        updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
-        publishedAt: parseFirestoreDate(data.publishedAt)
-      } as ScheduledPost;
-    });
+    const posts = snapshot.docs
+      .filter(doc => !doc.data().deletedAt)
+      .map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
+          createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+          updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+          publishedAt: parseFirestoreDate(data.publishedAt)
+        } as ScheduledPost;
+      });
     console.log('[DatabaseService] Returning posts:', posts);
     return posts;
   }
@@ -383,16 +385,17 @@ export class DatabaseService {
     );
     
     const snapshot = await getDocs(q);
-    
-    if (snapshot.empty) return null;
-    
+
+    const liveDrafts = snapshot.docs.filter(d => !d.data().deletedAt);
+    if (liveDrafts.length === 0) return null;
+
     // Sort by updatedAt descending to get the most recent draft
-    const sortedDrafts = snapshot.docs.sort((a, b) => {
+    const sortedDrafts = liveDrafts.sort((a, b) => {
       const aUpdated = a.data().updatedAt?.toMillis() || 0;
       const bUpdated = b.data().updatedAt?.toMillis() || 0;
       return bUpdated - aUpdated;
     });
-    
+
     const docSnap = sortedDrafts[0];
     const data = docSnap.data();
     
@@ -415,18 +418,20 @@ export class DatabaseService {
     );
     
     const snapshot = await getDocs(q);
-    
-    return snapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
-        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
-        updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
-        publishedAt: parseFirestoreDate(data.publishedAt)
-      } as ScheduledPost;
-    });
+
+    return snapshot.docs
+      .filter(doc => !doc.data().deletedAt)
+      .map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
+          createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+          updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+          publishedAt: parseFirestoreDate(data.publishedAt)
+        } as ScheduledPost;
+      });
   }
 
   // Generic document operations (for subcollections like brand profiles)
