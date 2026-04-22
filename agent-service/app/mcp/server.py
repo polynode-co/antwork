@@ -996,11 +996,27 @@ async def update_post_tool(
 
 
 @mcp.tool()
-async def delete_post_tool(post_id: str) -> dict:
+async def delete_post_tool(
+    post_id: str,
+    delete_from_platforms: bool | list[str] | None = None,
+    preserve_analytics: bool | None = None,
+) -> dict:
     """Delete a post from the workspace.
+
+    Drafts and scheduled posts are hard-deleted. Published posts are soft-deleted
+    by default (the post is hidden from lists but metrics history is preserved);
+    pass preserve_analytics=False to hard-delete a published post instead.
 
     Args:
         post_id: The post ID to delete.
+        delete_from_platforms: If True, also delete the post from every social
+            platform it was successfully published to. Pass a list of platform
+            names (e.g. ["linkedin", "x"]) to delete from a subset only.
+            TikTok does not expose a delete API and is never included.
+            Omit or pass None to leave platform posts live.
+        preserve_analytics: For published posts, keep metrics history and
+            soft-delete the post. Defaults to True for published posts and
+            False for drafts/scheduled. Pass False to force hard-delete.
     """
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
@@ -1009,12 +1025,16 @@ async def delete_post_tool(post_id: str) -> dict:
     if not wid:
         return {"error": "Post not found."}
     try:
-        # Route through the Next.js delete-post endpoint so any pending
-        # Cloud Tasks for this post are cancelled before the Firestore doc
-        # is removed. Deleting Firestore directly would leave orphan tasks
-        # in the queue that fire publish requests for a non-existent post.
-        await asyncio.to_thread(nextjs_client.delete_post, wid, post_id)
-        return {"success": True, "postId": post_id}
+        user_id = get_user_id()
+        result = await asyncio.to_thread(
+            nextjs_client.delete_post,
+            wid,
+            post_id,
+            delete_from_platforms=delete_from_platforms,
+            preserve_analytics=preserve_analytics,
+            user_id=user_id,
+        )
+        return {"success": True, "postId": post_id, **result}
     except Exception as e:
         logger.error("[MCP delete_post] Error: %s", e)
         return {"error": "Failed to delete post. Please try again."}

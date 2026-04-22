@@ -17,7 +17,7 @@ import { CorporateButton } from '@/components/ui/corporate-button'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import {
   Select,
   SelectContent,
@@ -237,7 +237,7 @@ export default function PostsPage() {
     setShowDeleteConfirmation(true)
   }
 
-  const handleDeleteConfirm = async () => {
+  const handleDeleteConfirm = async (confirm?: { deleteFromPlatforms: string[] }) => {
     if (!postToDelete || !user?.uid) return
 
     setIsDeleting(true)
@@ -249,7 +249,11 @@ export default function PostsPage() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
+        body: JSON.stringify({
+          postId: postToDelete.id,
+          userId: user.uid,
+          deleteFromPlatforms: confirm?.deleteFromPlatforms?.length ? confirm.deleteFromPlatforms : undefined,
+        })
       })
       
       if (response.ok) {
@@ -437,7 +441,7 @@ export default function PostsPage() {
       )}
 
       {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
+      <DeletePostConfirmationDialog
         open={showDeleteConfirmation}
         onOpenChange={(open) => {
           setShowDeleteConfirmation(open)
@@ -445,16 +449,12 @@ export default function PostsPage() {
             setPostToDelete(null)
           }
         }}
-        onConfirm={async () => {
-          await handleDeleteConfirm()
+        onConfirm={async (confirm) => {
+          await handleDeleteConfirm(confirm)
           setShowDeleteConfirmation(false)
         }}
-        isProcessing={isDeleting}
-        variant="danger"
-        title={t('delete.title')}
-        description={t('delete.message')}
-        confirmLabel={t('delete.confirm')}
-        processingLabel={t('delete.deleting')}
+        isDeleting={isDeleting}
+        post={postToDelete}
       />
     </div>
   )

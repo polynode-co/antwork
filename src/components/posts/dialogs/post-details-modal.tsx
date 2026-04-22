@@ -101,7 +101,7 @@ export function PostDetailsModal({
     router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
   }
 
-  const handleDelete = async () => {
+  const handleDelete = async (confirm?: { deleteFromPlatforms: string[] }) => {
     if (!post || !user?.uid) return
 
     setIsDeleting(true)
@@ -113,7 +113,11 @@ export function PostDetailsModal({
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({ postId: post.id, userId: user.uid })
+        body: JSON.stringify({
+          postId: post.id,
+          userId: user.uid,
+          deleteFromPlatforms: confirm?.deleteFromPlatforms?.length ? confirm.deleteFromPlatforms : undefined,
+        })
       })
 
       if (response.ok) {
@@ -639,6 +643,7 @@ export function PostDetailsModal({
         onOpenChange={setShowDeleteConfirmation}
         onConfirm={handleDelete}
         isDeleting={isDeleting}
+        post={post}
       />
     </Dialog>
   )

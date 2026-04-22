@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { CloudTasksService } from '@/services/cloud-tasks-service';
+import { deletePostWithCascade } from '@/lib/posts/delete-post';
 
 const adminDb = getAdminDb();
 
@@ -8,10 +8,16 @@ const adminDb = getAdminDb();
  * POST /api/internal/workspace/[workspaceId]/delete-post
  *
  * Internal endpoint called by the agent service (OIDC auth) to delete a post.
- * Cancels any pending Cloud Tasks before deleting the Firestore document so
- * the queue cannot fire stale publish requests for a post that no longer exists.
+ * Delegates to the shared `deletePostWithCascade` helper so behavior stays
+ * identical to the public /api/posts/delete route (cascade cleanup, soft-delete
+ * of published posts, optional platform-side deletion).
  *
- * Body: { postId: string }
+ * Body: {
+ *   postId: string,
+ *   deleteFromPlatforms?: boolean | string[],
+ *   preserveAnalytics?: boolean,
+ *   userId?: string,
+ * }
  */
 export async function POST(
   request: NextRequest,
@@ -23,46 +29,43 @@ export async function POST(
   }
 
   try {
-    const { postId } = await request.json();
+    const body = await request.json();
+    const { postId, deleteFromPlatforms, preserveAnalytics, userId } = body as {
+      postId?: string;
+      deleteFromPlatforms?: boolean | string[];
+      preserveAnalytics?: boolean;
+      userId?: string;
+    };
+
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
 
+    // Enforce workspace scoping — the agent service must not be able to delete
+    // posts outside the workspace it's acting on.
     const postRef = adminDb.collection('posts').doc(postId);
     const postDoc = await postRef.get();
     if (!postDoc.exists) {
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
-
-    const postData = postDoc.data()!;
-    if (postData.workspaceId !== params.workspaceId) {
+    if (postDoc.data()?.workspaceId !== params.workspaceId) {
       return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
     }
 
-    if (postData.status === 'published') {
-      return NextResponse.json(
-        { error: 'Cannot delete posts that have been published' },
-        { status: 403 }
-      );
-    }
+    const result = await deletePostWithCascade(postId, {
+      deleteFromPlatforms,
+      preserveAnalytics,
+      userId,
+    });
 
-    // Cancel any pending Cloud Tasks (handle both new per-platform map and legacy single name)
-    const cloudTaskNames = postData.cloudTaskNames;
-    const legacyCloudTaskName = postData.cloudTaskName;
-    if (cloudTaskNames) {
-      await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
-    } else if (legacyCloudTaskName) {
-      await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
-    }
-
-    await postRef.delete();
-
-    return NextResponse.json({ success: true, postId });
+    return NextResponse.json({ success: true, ...result });
   } catch (error) {
     console.error('[internal/delete-post] Error:', error);
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    const status = message === 'Post not found' ? 404 : 500;
     return NextResponse.json(
-      { error: 'Failed to delete post' },
-      { status: 500 }
+      { error: message === 'Post not found' ? 'Post not found' : 'Failed to delete post' },
+      { status }
     );
   }
 }
