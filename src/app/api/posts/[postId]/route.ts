@@ -44,6 +44,14 @@ export async function GET(
 
     const postData = postDoc.data();
 
+    // Treat soft-deleted posts as 404.
+    if (postData?.deletedAt) {
+      return NextResponse.json(
+        { error: 'Post not found' },
+        { status: 404 }
+      );
+    }
+
     // Verify workspace ownership
     if (postData?.workspaceId !== workspaceId) {
       return NextResponse.json(

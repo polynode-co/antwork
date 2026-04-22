@@ -42,6 +42,8 @@ def get_workspace_posts(
     posts = []
     for doc in docs:
         data = doc.to_dict() or {}
+        if data.get("deletedAt"):
+            continue
         content = data.get("content") or {}
         platform_metrics = data.get("platformMetrics") or {}
 
@@ -88,6 +90,8 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         return None
 
     data = doc.to_dict() or {}
+    if data.get("deletedAt"):
+        return None
     content = data.get("content") or {}
     platform_metrics = data.get("platformMetrics") or {}
     platform_status = data.get("platformStatus") or {}
@@ -171,6 +175,8 @@ def get_published_posts_with_metrics(
     posts = []
     for doc in docs:
         data = doc.to_dict() or {}
+        if data.get("deletedAt"):
+            continue
         content = data.get("content") or {}
         platform_metrics = data.get("platformMetrics") or {}
 

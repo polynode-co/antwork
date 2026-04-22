@@ -37,7 +37,7 @@ import {
 import { getImageUrl } from '@/lib/image-utils'
 import { getPlatformLogo, getPlatformDisplayName, platformLogoNeedsInvert } from '@/lib/platform-utils'
 import { MediaPreviewDialog } from './media-preview-dialog'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { canEditOrDeletePost } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import { useParams } from 'next/navigation'
@@ -102,7 +102,7 @@ export function PostPreviewModal({
     router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
   }
 
-  const handleDelete = async () => {
+  const handleDelete = async (confirm?: { deleteFromPlatforms: string[] }) => {
     if (!post || !user?.uid) return
     setIsDeleting(true)
     try {
@@ -110,7 +110,11 @@ export function PostPreviewModal({
       const response = await fetch('/api/posts/delete', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ postId: post.id, userId: user.uid }),
+        body: JSON.stringify({
+          postId: post.id,
+          userId: user.uid,
+          deleteFromPlatforms: confirm?.deleteFromPlatforms?.length ? confirm.deleteFromPlatforms : undefined,
+        }),
       })
       if (response.ok) {
         toast.success(tDelete('success'))
@@ -586,16 +590,12 @@ export function PostPreviewModal({
       )}
 
       {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
+      <DeletePostConfirmationDialog
         open={showDeleteConfirmation}
         onOpenChange={setShowDeleteConfirmation}
         onConfirm={handleDelete}
-        isProcessing={isDeleting}
-        variant="danger"
-        title={tDelete('title')}
-        description={tDelete('message')}
-        confirmLabel={tDelete('confirm')}
-        processingLabel={tDelete('deleting')}
+        isDeleting={isDeleting}
+        post={post}
       />
     </Dialog>
   )

@@ -66,10 +66,29 @@ def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     return _call(url, {"postId": post_id})
 
 
-def delete_post(workspace_id: str, post_id: str) -> dict[str, Any]:
-    """Call Next.js to delete a post and cancel its pending Cloud Tasks."""
+def delete_post(
+    workspace_id: str,
+    post_id: str,
+    *,
+    delete_from_platforms: bool | list[str] | None = None,
+    preserve_analytics: bool | None = None,
+    user_id: str | None = None,
+) -> dict[str, Any]:
+    """Call Next.js to delete a post.
+
+    Cancels pending Cloud Tasks, cascades cleanup (workspace_topics.postIds,
+    metrics_history), and optionally queues platform-side deletion
+    (LinkedIn/X/etc. via their public APIs).
+    """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/delete-post"
-    return _call(url, {"postId": post_id})
+    payload: dict[str, Any] = {"postId": post_id}
+    if delete_from_platforms is not None:
+        payload["deleteFromPlatforms"] = delete_from_platforms
+    if preserve_analytics is not None:
+        payload["preserveAnalytics"] = preserve_analytics
+    if user_id is not None:
+        payload["userId"] = user_id
+    return _call(url, payload)
 
 
 def fetch_posts(

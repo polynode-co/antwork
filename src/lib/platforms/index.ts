@@ -57,5 +57,15 @@ export { publishToInstagram } from './instagram/publisher';
 export { publishToTikTok } from './tiktok/publisher';
 export { publishToPinterest } from './pinterest/publisher';
 
+// Platform deleters (server-only - use firebase-admin)
+export { deleteFromLinkedIn } from './linkedin/deleter';
+export { deleteFromX } from './x/deleter';
+export { deleteFromYouTube } from './youtube/deleter';
+export { deleteFromThreads } from './threads/deleter';
+export { deleteFromFacebook } from './facebook/deleter';
+export { deleteFromInstagram } from './instagram/deleter';
+export { deleteFromTikTok } from './tiktok/deleter';
+export { deleteFromPinterest } from './pinterest/deleter';
+
 // Platform-specific utilities
 export { getPinterestApiBaseUrl } from './pinterest/token';

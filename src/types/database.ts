@@ -362,6 +362,22 @@ export interface ScheduledPost {
     pinterest?: PlatformMetrics;
   };
   metricsUpdatedAt?: Date;
+  // Soft-delete marker for published posts whose analytics we want to preserve.
+  // When set, the post is hidden from lists but metrics_history is kept.
+  deletedAt?: Date;
+  deletedBy?: string;
+  // Per-platform record of successful platform-side deletions (LinkedIn/X/etc.).
+  // Populated by /api/posts/delete/[platform] Cloud Tasks workers.
+  platformDeletedAt?: {
+    x?: Date;
+    linkedin?: Date;
+    facebook?: Date;
+    instagram?: Date;
+    threads?: Date;
+    youtube?: Date;
+    tiktok?: Date;
+    pinterest?: Date;
+  };
   // Platform-specific metadata (e.g., Pinterest board IDs per account)
   platformMetadata?: {
     [accountId: string]: {

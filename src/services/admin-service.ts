@@ -40,17 +40,19 @@ export async function getWorkspacePosts(
   }
 
   const snapshot = await query.get();
-  return snapshot.docs.map((doc) => {
-    const data = doc.data();
-    return {
-      id: doc.id,
-      ...data,
-      // Serialize Firestore timestamps
-      scheduledFor: data.scheduledFor?.toDate?.() || data.scheduledFor,
-      createdAt: data.createdAt?.toDate?.() || data.createdAt,
-      updatedAt: data.updatedAt?.toDate?.() || data.updatedAt,
-    } as ScheduledPost;
-  });
+  return snapshot.docs
+    .filter((doc) => !doc.data().deletedAt)
+    .map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        // Serialize Firestore timestamps
+        scheduledFor: data.scheduledFor?.toDate?.() || data.scheduledFor,
+        createdAt: data.createdAt?.toDate?.() || data.createdAt,
+        updatedAt: data.updatedAt?.toDate?.() || data.updatedAt,
+      } as ScheduledPost;
+    });
 }
 
 /**
@@ -109,9 +111,12 @@ export async function getWorkspacePostStats(workspaceId: string): Promise<PostSt
 
   const byStatus: Record<string, number> = {};
   const byPlatform: Record<string, number> = {};
+  let totalCount = 0;
 
   for (const doc of snapshot.docs) {
     const data = doc.data();
+    if (data.deletedAt) continue;
+    totalCount++;
     const status = data.status || 'unknown';
     byStatus[status] = (byStatus[status] || 0) + 1;
 
@@ -121,7 +126,7 @@ export async function getWorkspacePostStats(workspaceId: string): Promise<PostSt
     }
   }
 
-  return { totalCount: snapshot.size, byStatus, byPlatform };
+  return { totalCount, byStatus, byPlatform };
 }
 
 export interface CreateDraftPostInput {

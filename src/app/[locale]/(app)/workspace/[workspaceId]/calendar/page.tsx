@@ -11,7 +11,7 @@ import { ScheduledPost } from '@/types/database'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useParams } from 'next/navigation'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useTranslations, useLocale } from 'next-intl'
 import { getPostPlatformAccounts, getPostOverallStatus, getPlatformStatus } from '@/components/posts/shared/table-utils'
@@ -1439,7 +1439,7 @@ export default function WorkspaceCalendar() {
       )}
 
       {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
+      <DeletePostConfirmationDialog
         open={showDeleteConfirmation}
         onOpenChange={(open) => {
           setShowDeleteConfirmation(open)
@@ -1447,7 +1447,7 @@ export default function WorkspaceCalendar() {
             setPostToDelete(null)
           }
         }}
-        onConfirm={async () => {
+        onConfirm={async (confirm) => {
           if (!postToDelete || !user?.uid) return
 
           setIsDeleting(true)
@@ -1459,7 +1459,11 @@ export default function WorkspaceCalendar() {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`,
               },
-              body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
+              body: JSON.stringify({
+                postId: postToDelete.id,
+                userId: user.uid,
+                deleteFromPlatforms: confirm?.deleteFromPlatforms?.length ? confirm.deleteFromPlatforms : undefined,
+              })
             })
 
             if (response.ok) {
@@ -1478,12 +1482,8 @@ export default function WorkspaceCalendar() {
             setShowDeleteConfirmation(false)
           }
         }}
-        isProcessing={isDeleting}
-        variant="danger"
-        title="Delete Post"
-        description="Are you sure you want to delete this post? This action cannot be undone."
-        confirmLabel="Delete"
-        processingLabel="Deleting..."
+        isDeleting={isDeleting}
+        post={postToDelete}
       />
     </div>
   )

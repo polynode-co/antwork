@@ -169,6 +169,67 @@ export class CloudTasksService {
   }
 
   /**
+   * Queue a platform-side deletion task for each platform a post was published to.
+   * Mirrors schedulePost: one Cloud Task per platform, hitting /api/posts/delete/{platform}.
+   */
+  static async schedulePostDeletion(
+    postId: string,
+    platforms: string[]
+  ): Promise<{ [platform: string]: string }> {
+    this.validateConfig();
+
+    const projectId = this.projectId!;
+    const location = this.location!;
+    const queue = this.queue!;
+
+    const parent = client.queuePath(projectId, location, queue);
+    const serviceUrl = this.getServiceUrl();
+
+    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest'];
+    const uniquePlatforms = Array.from(new Set(platforms.filter(p => supportedPlatforms.includes(p))));
+
+    if (uniquePlatforms.length === 0) {
+      throw new Error('No valid platforms provided for deletion');
+    }
+
+    const taskNames: { [platform: string]: string } = {};
+
+    for (const platform of uniquePlatforms) {
+      const url = `${serviceUrl}/api/posts/delete/${platform}`;
+
+      const task = {
+        httpRequest: {
+          httpMethod: 'POST' as const,
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: Buffer.from(JSON.stringify({ postId })).toString('base64'),
+          oidcToken: {
+            serviceAccountEmail: this.getServiceAccountEmail(),
+            audience: url,
+          },
+        },
+      };
+
+      try {
+        const [response] = await client.createTask({ parent, task });
+        const taskName = response.name!;
+        console.log(`Deletion task created for ${platform}: ${taskName}`);
+        taskNames[platform] = taskName;
+      } catch (error) {
+        console.error(`Error creating deletion Cloud Task for ${platform}:`, error);
+      }
+    }
+
+    if (Object.keys(taskNames).length === 0) {
+      throw new Error('Failed to create any deletion Cloud Tasks');
+    }
+
+    return taskNames;
+  }
+
+  /**
    * Cancel a scheduled post
    * Returns true if task was cancelled, false if it didn't exist
    */
