@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
@@ -17,7 +17,6 @@ import {
   MousePointerClick,
   Share2,
   Users,
-  Globe,
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -133,34 +132,6 @@ export default function WorkspaceAnalytics() {
   }, [currentWorkspace, searchParams, workspaceId, router])
 
   const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
-  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set())
-  const [platformDropdownOpen, setPlatformDropdownOpen] = useState(false)
-  const platformDropdownRef = useRef<HTMLDivElement>(null)
-
-  const togglePlatform = useCallback((platform: string) => {
-    setSelectedPlatforms(prev => {
-      const next = new Set(prev)
-      if (next.has(platform)) {
-        next.delete(platform)
-      } else {
-        next.add(platform)
-      }
-      return next
-    })
-  }, [])
-
-  // Close dropdown on click outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (platformDropdownRef.current && !platformDropdownRef.current.contains(e.target as Node)) {
-        setPlatformDropdownOpen(false)
-      }
-    }
-    if (platformDropdownOpen) {
-      document.addEventListener('mousedown', handleClickOutside)
-      return () => document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [platformDropdownOpen])
   const tQuickStats = useTranslations('analytics.quickStats')
   const tEngagement = useTranslations('analytics.engagementCards')
   const tPlatformBreakdown = useTranslations('analytics.platformBreakdown')
@@ -181,15 +152,6 @@ export default function WorkspaceAnalytics() {
     scheduledPosts.filter(p => p.workspaceId === workspaceId),
     [scheduledPosts, workspaceId]
   )
-
-  // Get available platforms from social accounts
-  const availablePlatforms = useMemo(() => {
-    const platforms = new Set<string>()
-    allSocialAccounts.forEach(acc => {
-      if (acc.platform) platforms.add(acc.platform)
-    })
-    return Array.from(platforms)
-  }, [allSocialAccounts])
 
   // Engagement metrics computation
   // Fetch real per-day analytics for the workspace from the daily_metrics
@@ -234,7 +196,6 @@ export default function WorkspaceAnalytics() {
   }, [user, workspaceId, dateRange])
 
   const engagementMetrics = useMemo(() => {
-    // Build per-platform totals filtered by the platform selector
     const platformTotals: Record<
       string,
       PostMetrics & { saves?: number; clicks?: number; bookmarks?: number; reach?: number }
@@ -247,7 +208,6 @@ export default function WorkspaceAnalytics() {
 
     if (analyticsData) {
       for (const [platform, m] of Object.entries(analyticsData.platformTotals)) {
-        if (selectedPlatforms.size > 0 && !selectedPlatforms.has(platform)) continue
         platformTotals[platform] = {
           likes: m.likes ?? 0,
           comments: m.comments ?? 0,
@@ -295,7 +255,7 @@ export default function WorkspaceAnalytics() {
       publishedCount: publishedInRange.length,
       topPlatform,
     }
-  }, [analyticsData, selectedPlatforms, workspacePosts, dateRangeDates])
+  }, [analyticsData, workspacePosts, dateRangeDates])
 
   if (!currentWorkspace) return null
 
@@ -322,64 +282,6 @@ export default function WorkspaceAnalytics() {
                   {'// analytics'}
                 </h1>
                 <div className="flex items-center gap-2">
-                  <div className="relative" ref={platformDropdownRef}>
-                    <button
-                      onClick={() => setPlatformDropdownOpen(o => !o)}
-                      className="flex items-center gap-2 px-3 py-1.5 bg-[#141414] border border-[#222222] text-[#999999] font-inter text-xs min-w-[150px]"
-                    >
-                      {selectedPlatforms.size === 0 ? (
-                        <>
-                          <Globe className="h-3.5 w-3.5 text-[#777777]" />
-                          <span>all platforms</span>
-                        </>
-                      ) : (
-                        <>
-                          <div className="flex items-center gap-1">
-                            {Array.from(selectedPlatforms).map(p => (
-                              getPlatformLogo(p) ? (
-                                <Image key={p} src={getPlatformLogo(p)!} alt={p} width={14} height={14} className="rounded" />
-                              ) : null
-                            ))}
-                          </div>
-                          <span>{selectedPlatforms.size} selected</span>
-                        </>
-                      )}
-                      <svg className="h-3 w-3 ml-auto text-[#555555]" viewBox="0 0 12 12" fill="none"><path d="M3 5L6 8L9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                    </button>
-                    {platformDropdownOpen && (
-                      <div className="absolute top-full right-0 mt-1 bg-[#141414] border border-[#222222] shadow-xl z-50 min-w-[180px]">
-                        <button
-                          onClick={() => setSelectedPlatforms(new Set())}
-                          className={`flex items-center gap-2 w-full px-3 py-2 text-left font-inter text-xs transition-colors ${
-                            selectedPlatforms.size === 0 ? 'text-white bg-[#1a1a1a]' : 'text-[#999999] hover:bg-[#1a1a1a]'
-                          }`}
-                        >
-                          <Globe className="h-3.5 w-3.5 text-[#555555]" />
-                          <span>all platforms</span>
-                        </button>
-                        {availablePlatforms.map(p => {
-                          const isSelected = selectedPlatforms.has(p)
-                          return (
-                            <button
-                              key={p}
-                              onClick={() => togglePlatform(p)}
-                              className={`flex items-center gap-2 w-full px-3 py-2 text-left font-inter text-xs transition-colors ${
-                                isSelected ? 'text-white bg-[#1a1a1a]' : 'text-[#999999] hover:bg-[#1a1a1a]'
-                              }`}
-                            >
-                              {getPlatformLogo(p) ? (
-                                <Image src={getPlatformLogo(p)!} alt={p} width={14} height={14} className="rounded" />
-                              ) : (
-                                <div className="w-3.5 h-3.5" />
-                              )}
-                              <span>{getPlatformDisplayName(p)}</span>
-                              {isSelected && <svg className="h-3 w-3 ml-auto text-white" viewBox="0 0 12 12" fill="none"><path d="M2 6L5 9L10 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </div>
                   <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
                     <SelectTrigger id="date-range" className="w-[140px] !bg-[#141414] !border-[#222222] !text-[#999999] !rounded-none">
                       <Calendar className="h-3.5 w-3.5 mr-2 text-[#777777]" />
