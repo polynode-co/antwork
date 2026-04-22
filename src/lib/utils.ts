@@ -74,36 +74,42 @@ export function renderBoldText(text: string): React.ReactNode {
 }
 
 /**
- * Check if a post can be edited or deleted
- * Published posts cannot be edited/deleted, but failed posts can be edited/deleted to fix and retry
- * @param post - The post to check
- * @returns true if the post can be edited/deleted, false otherwise
+ * Check if a post can be edited. Published posts can't be edited — the content is
+ * already out on the platform and we can't retroactively rewrite it.
  */
 export function canEditOrDeletePost(post: { status: string; platformStatus?: Record<string, unknown> }): boolean {
-  // Published posts cannot be edited/deleted
+  // Published posts cannot be edited
   if (post.status === 'published') {
     return false
   }
-  
-  // Failed posts CAN be edited/deleted (to fix and retry)
+
+  // Failed posts CAN be edited (to fix and retry)
   if (post.status === 'failed') {
     return true
   }
-  
-  // Draft and scheduled posts can be edited/deleted
+
+  // Draft and scheduled posts can be edited
   if (post.status === 'draft' || post.status === 'scheduled') {
-    // But check if any platform has been published
+    // But if any platform has already published, the content is partially live.
     if (post.platformStatus) {
       const platformStatuses = Object.values(post.platformStatus)
-      const hasPublished = platformStatuses.some(status => 
-        status === 'success' || 
+      const hasPublished = platformStatuses.some(status =>
+        status === 'success' ||
         (typeof status === 'object' && status !== null && 'status' in status && status.status === 'success')
       )
-      // If any platform published, cannot edit/delete
       return !hasPublished
     }
     return true
   }
-  
+
   return false
+}
+
+/**
+ * Check if a post can be deleted. Any status is deletable — published posts get
+ * soft-deleted (analytics preserved) and may be removed from the platform via
+ * the delete confirmation dialog.
+ */
+export function canDeletePost(_post: { status: string }): boolean {
+  return true
 }

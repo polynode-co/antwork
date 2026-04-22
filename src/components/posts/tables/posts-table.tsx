@@ -27,7 +27,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
-import { renderBoldText, canEditOrDeletePost } from '@/lib/utils'
+import { renderBoldText, canEditOrDeletePost, canDeletePost } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
@@ -578,8 +578,8 @@ export function PostsTable({
                             </DropdownMenuItem>
                           )}
                           
-                          {/* Delete - only for draft, scheduled, and failed posts */}
-                          {onDeletePost && canEditOrDeletePost(post) && (
+                          {/* Delete — any status is deletable; published posts are soft-deleted. */}
+                          {onDeletePost && canDeletePost(post) && (
                             <DropdownMenuItem 
                               onClick={(e) => {
                                 e.stopPropagation()

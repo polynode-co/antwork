@@ -73,10 +73,12 @@ export function CommandPalette({
         limit(50)
       )
       const snapshot = await getDocs(q)
-      const postsList = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as ScheduledPost[]
+      const postsList = snapshot.docs
+        .filter(doc => !doc.data().deletedAt)
+        .map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as ScheduledPost[]
       
       // Sort by scheduledFor client-side (most recent first)
       postsList.sort((a, b) => {
