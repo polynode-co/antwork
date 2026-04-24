@@ -65,7 +65,7 @@ export default async function FontGeneratorPage({
       <FontGenerator />
 
       {/* About Section */}
-      <section className="py-16 bg-[#0A0A0A]">
+      <section className="py-16 bg-[#FDFCF9]">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto space-y-8 text-[#BBBBBB]">
             <div>
@@ -96,19 +96,19 @@ export default async function FontGeneratorPage({
                 {tAbout('popularStyles.title')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
                   <h3 className="font-bold text-white mb-2">{tAbout('popularStyles.boldItalic.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.boldItalic.description')}</p>
                 </div>
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
                   <h3 className="font-bold text-white mb-2">{tAbout('popularStyles.monospace.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.monospace.description')}</p>
                 </div>
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
                   <h3 className="font-bold text-white mb-2">{tAbout('popularStyles.cursiveScript.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.cursiveScript.description')}</p>
                 </div>
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
                   <h3 className="font-bold text-white mb-2">{tAbout('popularStyles.outlinedBubble.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.outlinedBubble.description')}</p>
                 </div>

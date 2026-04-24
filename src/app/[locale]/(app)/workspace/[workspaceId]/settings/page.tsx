@@ -124,17 +124,23 @@ export default function SettingsPage() {
   const inputClass = "h-10 border-gray-200 dark:border-[#2a2a2a] dark:bg-[#0F0F0F] dark:text-[#FAFAFA] focus:border-gray-400 dark:focus:border-palette-orange/40 placeholder:text-gray-400 dark:placeholder:text-[#4B5563] rounded-none font-jetbrains text-[13px]";
 
   return (
-    <div className="flex-1 overflow-auto bg-white dark:bg-[#0A0A0A]">
-      <div className="max-w-5xl mx-auto px-6 py-6 md:px-8 md:py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="font-jetbrains text-xl font-bold text-gray-900 dark:text-[#FAFAFA]">
-            {'// '}{t('title').toLowerCase()}
+    <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
+      <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-10 md:py-14 flex flex-col gap-9">
+        {/* Editorial header */}
+        <header className="flex flex-col gap-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-px bg-[#FF6D1F]" />
+            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+              Configuration  ·  Settings
+            </span>
+          </div>
+          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[34px] md:text-[42px] leading-[1.08] tracking-[-0.02em]">
+            {t('title')}
           </h1>
-          <p className="font-jetbrains text-xs text-gray-500 dark:text-[#6B7280] mt-1">
-            {t('subtitle').toLowerCase()}
+          <p className="font-sans text-[#555555] text-[15px] leading-[1.6] max-w-[760px]">
+            {t('subtitle')}
           </p>
-        </div>
+        </header>
 
         {/* Settings Body: Sidebar + Content */}
         <div className="flex border border-gray-200 dark:border-[#1a1a1a] overflow-hidden min-h-[500px]">

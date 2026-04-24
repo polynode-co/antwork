@@ -118,16 +118,16 @@ function VerifyEmailPageContent() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-palette-dark flex items-center justify-center p-4">
-        <Card className="w-full max-w-md border-palette-cream/10 bg-palette-dark-lighter shadow-xl">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
+        <Card className="w-full max-w-md border-[#E5E2DC] bg-[#FAF7F1] shadow-xl">
           <CardHeader className="space-y-3 pb-6">
-            <CardTitle className="text-2xl font-bold text-center text-palette-cream">
+            <CardTitle className="text-2xl font-bold text-center text-[#1A1A1A]">
               {t('errorTitle')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
             <Alert variant="destructive">
-              <AlertDescription className="text-palette-cream">{error}</AlertDescription>
+              <AlertDescription className="text-[#1A1A1A]">{error}</AlertDescription>
             </Alert>
             <Button
               onClick={() => router.push('/login')}
@@ -143,15 +143,15 @@ function VerifyEmailPageContent() {
 
   if (alreadyUsed) {
     return (
-      <div className="min-h-screen bg-palette-dark flex items-center justify-center p-4">
-        <Card className="w-full max-w-md border-palette-cream/10 bg-palette-dark-lighter shadow-xl">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
+        <Card className="w-full max-w-md border-[#E5E2DC] bg-[#FAF7F1] shadow-xl">
           <CardHeader className="space-y-3 pb-6">
-            <CardTitle className="text-2xl font-bold text-center text-palette-cream">
+            <CardTitle className="text-2xl font-bold text-center text-[#1A1A1A]">
               {t('alreadyUsedTitle')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
-            <p className="text-palette-cream/70 text-center">
+            <p className="text-[#1A1A1A]/70 text-center">
               {t('alreadyUsedDescription')}
             </p>
             <Button
@@ -167,7 +167,7 @@ function VerifyEmailPageContent() {
   }
 
   return (
-    <div className="min-h-screen bg-palette-dark flex items-center justify-center">
+    <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center">
       <BrandedLoading message={statusMessage || t('verifying')} />
     </div>
   );

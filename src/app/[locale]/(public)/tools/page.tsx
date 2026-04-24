@@ -98,7 +98,7 @@ export default async function ToolsPage({
     <ToolLayout>
       {/* Hero */}
       <section className="flex flex-col items-center text-center pt-32 md:pt-40 pb-16 px-4">
-        <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px] mb-4">
+        <span className="font-sans text-xs font-semibold text-palette-orange tracking-[3px] mb-4">
           {heroLabel}
         </span>
         <h1 className="text-4xl sm:text-5xl md:text-[48px] font-bold text-white leading-tight mb-4">
@@ -113,10 +113,10 @@ export default async function ToolsPage({
       <section className="pb-20 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="flex items-center justify-between mb-8">
-            <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
+            <span className="font-sans text-xs font-semibold text-palette-orange tracking-[3px]">
               {gridLabel}
             </span>
-            <span className="font-jetbrains text-xs text-[#555555]">
+            <span className="font-sans text-xs text-[#555555]">
               {toolCount}
             </span>
           </div>
@@ -128,10 +128,10 @@ export default async function ToolsPage({
                 <Link
                   key={tool.slug}
                   href={`/tools/${tool.slug}`}
-                  className="group flex flex-col gap-4 bg-[#141414] border border-[#222222] rounded-xl p-6 hover:border-[#333333] transition-all duration-300"
+                  className="group flex flex-col gap-4 bg-[#FAF7F1] border border-[#E5E2DC] rounded-xl p-6 hover:border-[#1A1A1A] transition-all duration-300"
                 >
                   {tool.badge && (
-                    <span className="self-start font-jetbrains text-[10px] font-semibold px-2 py-0.5 bg-palette-orange/10 text-palette-orange rounded">
+                    <span className="self-start font-sans text-[10px] font-semibold px-2 py-0.5 bg-palette-orange/10 text-palette-orange rounded">
                       {tool.badge}
                     </span>
                   )}
@@ -149,7 +149,7 @@ export default async function ToolsPage({
                   </p>
 
                   <div className="flex items-center justify-between text-[11px] mt-auto pt-2">
-                    <span className="font-jetbrains text-[#555555]">{tool.searches} {t('searches')}</span>
+                    <span className="font-sans text-[#555555]">{tool.searches} {t('searches')}</span>
                     <span className="text-palette-orange group-hover:translate-x-1 transition-transform">→</span>
                   </div>
                 </Link>
@@ -160,10 +160,10 @@ export default async function ToolsPage({
       </section>
 
       {/* Why Use Our Tools */}
-      <section className="border-t border-[#1a1a1a]">
+      <section className="border-t border-[#E5E2DC]">
         <div className="max-w-6xl mx-auto px-4 py-16 md:py-24 flex flex-col items-center gap-10">
           <div className="text-center flex flex-col items-center gap-4">
-            <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
+            <span className="font-sans text-xs font-semibold text-palette-orange tracking-[3px]">
               {locale === 'es' ? '// POR QUÉ USARLAS' : '// WHY USE OUR TOOLS'}
             </span>
             <h2 className="text-2xl md:text-[32px] font-bold text-white">
@@ -175,7 +175,7 @@ export default async function ToolsPage({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
-            <div className="flex flex-col items-center text-center gap-3 p-8 rounded-xl border border-[#222222]">
+            <div className="flex flex-col items-center text-center gap-3 p-8 rounded-xl border border-[#E5E2DC]">
               <div className="w-12 h-12 bg-palette-orange/10 rounded-lg flex items-center justify-center">
                 <Zap className="w-6 h-6 text-palette-orange" />
               </div>
@@ -183,7 +183,7 @@ export default async function ToolsPage({
               <p className="text-[13px] text-[#777777] leading-relaxed">{tFeatures('alwaysFree.description')}</p>
             </div>
 
-            <div className="flex flex-col items-center text-center gap-3 p-8 rounded-xl border border-[#222222]">
+            <div className="flex flex-col items-center text-center gap-3 p-8 rounded-xl border border-[#E5E2DC]">
               <div className="w-12 h-12 bg-palette-orange/10 rounded-lg flex items-center justify-center">
                 <Gauge className="w-6 h-6 text-palette-orange" />
               </div>
@@ -191,7 +191,7 @@ export default async function ToolsPage({
               <p className="text-[13px] text-[#777777] leading-relaxed">{tFeatures('fastModern.description')}</p>
             </div>
 
-            <div className="flex flex-col items-center text-center gap-3 p-8 rounded-xl border border-[#222222]">
+            <div className="flex flex-col items-center text-center gap-3 p-8 rounded-xl border border-[#E5E2DC]">
               <div className="w-12 h-12 bg-palette-orange/10 rounded-lg flex items-center justify-center">
                 <Target className="w-6 h-6 text-palette-orange" />
               </div>

@@ -441,12 +441,12 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
           onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
         />
       ) : (
-        <div className="border border-[#1a1a1a] bg-[#0F0F0F] py-16 text-center">
-          <Share2 className="w-8 h-8 text-[#333] mx-auto mb-4" />
-          <h3 className="font-jetbrains text-sm font-semibold text-[#FAFAFA] mb-1">
+        <div className="border border-[#E5E2DC] bg-[#FAF7F1] py-16 text-center">
+          <Share2 className="w-8 h-8 text-[#999999] mx-auto mb-4" />
+          <h3 className="font-playfair text-[18px] font-semibold text-[#1A1A1A] mb-1.5">
             {tEmpty('title')}
           </h3>
-          <p className="font-jetbrains text-[10px] text-[#4B5563] max-w-md mx-auto">
+          <p className="font-sans text-[13px] text-[#777777] max-w-md mx-auto leading-[1.55]">
             {tEmpty('description')}
           </p>
         </div>

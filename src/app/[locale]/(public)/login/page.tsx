@@ -395,20 +395,20 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
   };
 
   return (
-    <div className="min-h-svh bg-[#0A0A0A] flex flex-col items-center justify-center px-4 overflow-auto">
+    <div className="min-h-svh bg-[#FDFCF9] flex flex-col items-center justify-center px-4 overflow-auto">
       <div className="w-full max-w-md space-y-8">
         {/* Header */}
         <div className="flex flex-col items-center gap-4">
           <AntworkLogo size="lg" className="hidden md:flex" />
           <div className="text-center space-y-2">
-            <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
+            <h1 className="font-playfair text-[32px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
               {isSignUp ? t('createAccountTitle') : t('signInTitle')}
             </h1>
-            <p className="font-jetbrains text-xs text-[#6B7280]">
+            <p className="font-sans text-[13px] text-[#777777] leading-[1.55]">
               {websiteParam ? (
                 <span className="flex items-center justify-center gap-2 flex-wrap">
                   <span>{t('boostWebsitePrefix')}</span>
-                  <span className="inline-flex items-center gap-1.5 bg-[#1a1a1a] px-3 py-1 rounded-lg border border-[#3a3a3a]">
+                  <span className="inline-flex items-center gap-1.5 bg-[#FAF7F1] px-3 py-1 border border-[#E5E2DC]">
                     <Image
                       src={`https://www.google.com/s2/favicons?domain=${websiteParam}&sz=32`}
                       alt=""
@@ -417,7 +417,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                       className="flex-shrink-0"
                       unoptimized
                     />
-                    <span className="font-medium text-palette-cream">{websiteParam}</span>
+                    <span className="font-medium text-[#1A1A1A]">{websiteParam}</span>
                   </span>
                   <span>{t('boostWebsiteSuffix')}</span>
                 </span>
@@ -429,7 +429,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
         </div>
 
         {/* Form Card */}
-        <div className="border border-[#1a1a1a] bg-[#0F0F0F] p-6 space-y-6">
+        <div className="border border-[#E5E2DC] bg-[#FAF7F1] p-6 space-y-6">
           {/* Verification Banner */}
           {showVerificationBanner && (
             <Alert className={verificationSent ? "border-green-500 bg-green-500/10" : "border-palette-orange bg-palette-orange/10"}>
@@ -516,7 +516,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   variant="outline"
                   onClick={handleGoogleAuth}
                   disabled={loading}
-                  className="w-full h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] hover:!bg-[#1a1a1a] hover:!border-[#333] !rounded-none font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+                  className="w-full h-11 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] hover:!bg-[#FAF7F1] hover:!border-[#1A1A1A] !rounded-none font-sans !text-sm"
                 >
                   {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : (
                     <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
@@ -529,7 +529,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   {t('continueWithGoogle')}
                 </Button>
                 {lastProvider === 'google' && (
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 font-jetbrains text-[9px] text-[#FF6D1F]">{t('lastUsed')}</span>
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 font-sans text-[9px] text-[#FF6D1F]">{t('lastUsed')}</span>
                 )}
               </div>
               <div className="relative">
@@ -537,7 +537,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   variant="outline"
                   onClick={handleGithubAuth}
                   disabled={loading}
-                  className="w-full h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] hover:!bg-[#1a1a1a] hover:!border-[#333] !rounded-none font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+                  className="w-full h-11 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] hover:!bg-[#FAF7F1] hover:!border-[#1A1A1A] !rounded-none font-sans !text-sm"
                 >
                   <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24" fill="white">
                     <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
@@ -545,7 +545,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   {t('hardcoded.continueWithGithub')}
                 </Button>
                 {lastProvider === 'github' && (
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 font-jetbrains text-[9px] text-[#FF6D1F]">{t('lastUsed')}</span>
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 font-sans text-[9px] text-[#FF6D1F]">{t('lastUsed')}</span>
                 )}
               </div>
             </div>
@@ -554,7 +554,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
           {/* Divider */}
           <div className="flex items-center gap-4">
             <div className="flex-1 h-px bg-[#1a1a1a]" />
-            <span className="font-jetbrains text-[10px] text-[#4B5563] tracking-wider">{t('orContinueWith')}</span>
+            <span className="font-sans text-[10px] text-[#999999] tracking-wider">{t('orContinueWith')}</span>
             <div className="flex-1 h-px bg-[#1a1a1a]" />
           </div>
 
@@ -562,7 +562,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
           <form onSubmit={handleSubmit} className="space-y-4">
             {isSignUp && (
               <div className="space-y-1.5">
-                <Label htmlFor="displayName" className="text-xs font-medium text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)]">
+                <Label htmlFor="displayName" className="text-xs font-medium text-[#777777] font-sans">
                   {t('fullName')}
                 </Label>
                 <Input
@@ -573,13 +573,13 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   value={formData.displayName}
                   onChange={handleInputChange}
                   disabled={loading}
-                  className="h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#4B5563] font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+                  className="h-11 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#999999] font-sans !text-sm"
                 />
               </div>
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-xs font-medium text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)]">
+              <Label htmlFor="email" className="text-xs font-medium text-[#777777] font-sans">
                 {t('email')}
               </Label>
               <Input
@@ -592,13 +592,13 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                 onChange={handleInputChange}
                 required
                 disabled={loading}
-                className="h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#4B5563] font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+                className="h-11 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#999999] font-sans !text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password" className="text-xs font-medium text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)]">
+                <Label htmlFor="password" className="text-xs font-medium text-[#777777] font-sans">
                   {t('password')}
                 </Label>
                 {!isSignUp && (
@@ -624,13 +624,13 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                 required
                 disabled={loading}
                 minLength={6}
-                className="h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#4B5563] font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+                className="h-11 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#999999] font-sans !text-sm"
               />
             </div>
 
             {isSignUp && (
               <div className="space-y-1.5">
-                <Label htmlFor="confirmPassword" className="text-xs font-medium text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)]">
+                <Label htmlFor="confirmPassword" className="text-xs font-medium text-[#777777] font-sans">
                   {t('confirmPassword')}
                 </Label>
                 <Input
@@ -644,7 +644,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   required
                   disabled={loading}
                   minLength={6}
-                  className="h-11 !border-[#222] !bg-[#111] !text-[#FAFAFA] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#4B5563] font-[family-name:var(--font-jetbrains-mono)] !text-sm"
+                  className="h-11 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#999999] font-sans !text-sm"
                 />
                 {formData.password && formData.confirmPassword &&
                  formData.password !== formData.confirmPassword && (
@@ -657,7 +657,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
 
             <Button
               type="submit"
-              className="w-full h-11 bg-[#FF6D1F] text-[#0A0A0A] hover:bg-[#FF6D1F]/90 font-semibold !rounded-none font-[family-name:var(--font-jetbrains-mono)] text-sm transition-colors mt-2"
+              className="w-full h-11 bg-[#FF6D1F] text-[#1A1A1A] hover:bg-[#FF6D1F]/90 font-semibold !rounded-none font-sans text-sm transition-colors mt-2"
               disabled={loading || (isSignUp && formData.password !== formData.confirmPassword)}
             >
               {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ArrowRight className="w-[18px] h-[18px] mr-2" />}
@@ -666,15 +666,15 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
           </form>
 
           {/* Toggle sign-in / sign-up */}
-          <div className="text-center text-xs font-[family-name:var(--font-jetbrains-mono)]">
-            <span className="text-[#4B5563]">
+          <div className="text-center text-xs font-sans">
+            <span className="text-[#999999]">
               {isSignUp ? t('alreadyHaveAccount') : t('dontHaveAccount')}
             </span>{' '}
             <Button
               variant="link"
               onClick={toggleMode}
               disabled={loading}
-              className="p-0 h-auto text-xs text-[#FF6D1F] hover:text-[#FF6D1F]/80 font-semibold font-[family-name:var(--font-jetbrains-mono)]"
+              className="p-0 h-auto text-xs text-[#FF6D1F] hover:text-[#FF6D1F]/80 font-semibold font-sans"
             >
               {isSignUp ? t('signInLink') : t('signUpLink')}
             </Button>

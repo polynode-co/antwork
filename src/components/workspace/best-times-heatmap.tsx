@@ -109,37 +109,37 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
   }, [heatmapData])
 
   return (
-    <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-4">
+    <div className="bg-[#FDFCF9] border border-[#E5E2DC] p-5 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <p className="font-jetbrains text-[13px] font-semibold text-white">{t('title')}</p>
-        <p className="font-jetbrains text-[10px] text-[#555555]">{t('description')}</p>
+        <p className="font-sans text-[13px] font-semibold text-[#1A1A1A]">{t('title')}</p>
+        <p className="font-sans text-[10px] text-[#777777]">{t('description')}</p>
       </div>
 
       {!hasData ? (
-        <div className="flex items-center justify-center h-[200px] text-[#4B5563]">
-          <p className="font-jetbrains text-xs">{t('noData')}</p>
+        <div className="flex items-center justify-center h-[200px] text-[#777777]">
+          <p className="font-sans text-xs">{t('noData')}</p>
         </div>
       ) : isMobile ? (
         /* Mobile: Top 5 posting times list */
         <div className="space-y-2">
           {topTimes.length === 0 ? (
-            <p className="font-jetbrains text-xs text-[#4B5563] text-center py-4">{t('noData')}</p>
+            <p className="font-sans text-xs text-[#777777] text-center py-4">{t('noData')}</p>
           ) : (
             topTimes.map((item, idx) => (
-              <div key={`${item.day}-${item.hour}`} className="flex items-center justify-between py-2 px-3 bg-[#0A0A0A] rounded-lg">
+              <div key={`${item.day}-${item.hour}`} className="flex items-center justify-between py-2 px-3 bg-[#FAF7F1] rounded-lg">
                 <div className="flex items-center gap-3">
-                  <span className="w-5 h-5 flex items-center justify-center rounded-full bg-palette-orange/10 font-jetbrains text-[10px] font-bold text-palette-orange">
+                  <span className="w-5 h-5 flex items-center justify-center rounded-full bg-palette-orange/10 font-sans text-[10px] font-bold text-palette-orange">
                     {idx + 1}
                   </span>
                   <div>
-                    <span className="font-jetbrains text-xs font-medium text-white capitalize">{item.day}</span>
-                    <span className="font-jetbrains text-xs text-[#777777] ml-1.5">{item.hour}</span>
+                    <span className="font-sans text-xs font-semibold text-[#1A1A1A] capitalize">{item.day}</span>
+                    <span className="font-sans text-xs text-[#777777] ml-1.5">{item.hour}</span>
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="font-jetbrains text-xs font-medium text-palette-orange">{item.avg.toFixed(1)}</span>
-                  <span className="font-jetbrains text-[10px] text-[#555555] ml-1">avg</span>
+                  <span className="font-sans text-xs font-medium text-palette-orange">{item.avg.toFixed(1)}</span>
+                  <span className="font-sans text-[10px] text-[#777777] ml-1">avg</span>
                 </div>
               </div>
             ))
@@ -154,10 +154,10 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
               {HOUR_LABELS.map((label, h) => (
                 <div
                   key={h}
-                  className={`flex-1 text-center font-jetbrains text-[7px] ${
+                  className={`flex-1 text-center font-sans text-[7px] ${
                     heatmapData.peakHours.has(h)
                       ? 'text-palette-orange font-semibold'
-                      : 'text-[#333333]'
+                      : 'text-[#999999]'
                   }`}
                 >
                   {label}
@@ -171,7 +171,7 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
                 const dayKey = DAY_KEYS[rowIdx]
                 return (
                   <div key={dayKey} className="flex items-center gap-0.5">
-                    <div className="w-10 flex-shrink-0 font-jetbrains text-[8px] font-medium text-[#555555] pr-2 text-right">
+                    <div className="w-10 flex-shrink-0 font-sans text-[8px] font-medium text-[#777777] pr-2 text-right">
                       {dayKey}
                     </div>
                     {Array.from({ length: 24 }, (_, h) => {
@@ -184,10 +184,10 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
                               style={{ backgroundColor: getColor(cell.avg) }}
                             />
                           </TooltipTrigger>
-                          <TooltipContent className="bg-[#141414] border-[#222222] text-xs">
-                            <p className="font-jetbrains text-[10px] font-medium text-white">{dayKey} {HOUR_LABELS[h]}</p>
-                            <p className="font-jetbrains text-[9px] text-[#999999]">{t('avgEngagement')}: {cell.avg > 0 ? cell.avg.toFixed(1) : '0'}</p>
-                            <p className="font-jetbrains text-[9px] text-[#555555]">{t('posts')}: {cell.postCount}</p>
+                          <TooltipContent className="bg-[#1A1A1A] border-[#2A2A2A] text-xs">
+                            <p className="font-sans text-[10px] font-semibold text-[#1A1A1A]">{dayKey} {HOUR_LABELS[h]}</p>
+                            <p className="font-sans text-[9px] text-[#FDFCF9]">{t('avgEngagement')}: {cell.avg > 0 ? cell.avg.toFixed(1) : '0'}</p>
+                            <p className="font-sans text-[9px] text-[#777777]">{t('posts')}: {cell.postCount}</p>
                           </TooltipContent>
                         </Tooltip>
                       )
@@ -199,14 +199,14 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
 
             {/* Legend */}
             <div className="flex items-center justify-end gap-2 pt-2">
-              <span className="font-jetbrains text-[7px] text-[#333333]">{t('less')}</span>
+              <span className="font-sans text-[7px] text-[#999999]">{t('less')}</span>
               <div className="w-3 h-3" style={{ backgroundColor: '#1a1a1a' }} />
               <div className="w-3 h-3" style={{ backgroundColor: 'rgba(255, 109, 31, 0.15)' }} />
               <div className="w-3 h-3" style={{ backgroundColor: 'rgba(255, 109, 31, 0.35)' }} />
               <div className="w-3 h-3" style={{ backgroundColor: 'rgba(255, 109, 31, 0.55)' }} />
               <div className="w-3 h-3" style={{ backgroundColor: 'rgba(255, 109, 31, 0.8)' }} />
               <div className="w-3 h-3" style={{ backgroundColor: '#FF6D1F' }} />
-              <span className="font-jetbrains text-[7px] text-[#333333]">{t('more')}</span>
+              <span className="font-sans text-[7px] text-[#999999]">{t('more')}</span>
             </div>
           </div>
         </div>

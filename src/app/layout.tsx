@@ -2,7 +2,7 @@ import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
-import { jetbrainsMono, ibmPlexSans } from '@/lib/fonts'
+import { jetbrainsMono, ibmPlexSans, playfairDisplay } from '@/lib/fonts'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -50,16 +50,19 @@ export default async function RootLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
-        {/* Prevent flash of light theme on page load for dark mode users */}
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}})()` }} />
-        {/* Preconnect to critical third-party domains */}
+        {/* Theme bootstrap script removed — the AI-first redesign is committed
+            cream and there's no dark/light toggle. Stripping this prevents a
+            stale `localStorage.theme = 'dark'` from flashing the page black on
+            initial paint. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         <link rel="dns-prefetch" href="https://www.google-analytics.com" />
         <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />
       </head>
-      <body className={`${inter.className} ${jetbrainsMono.variable} ${ibmPlexSans.variable}`}>
+      <body
+        className={`${inter.className} ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${playfairDisplay.variable} bg-[#FDFCF9] text-[#1A1A1A]`}
+      >
         {children}
       </body>
     </html>

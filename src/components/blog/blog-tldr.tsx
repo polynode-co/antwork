@@ -1,6 +1,6 @@
 'use client';
 
-import { Zap, CheckCircle2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 export function BlogTldr({ items }: { items: string[] }) {
@@ -9,24 +9,23 @@ export function BlogTldr({ items }: { items: string[] }) {
   if (!items || items.length === 0) return null;
 
   return (
-    <div className="mb-10 rounded-2xl bg-gradient-to-br from-palette-orange/10 via-palette-orange/5 to-transparent border border-palette-orange/20 overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center gap-3 px-6 py-4 bg-palette-orange/10 border-b border-palette-orange/15">
-        <div className="w-8 h-8 rounded-lg bg-palette-orange/20 flex items-center justify-center">
-          <Zap className="w-4 h-4 text-palette-orange" />
-        </div>
-        <h2 className="text-base font-bold text-palette-orange uppercase tracking-wider">{t('keyTakeaways')}</h2>
+    <aside className="mb-12 bg-[#FAF7F1] border border-[#E5E2DC] p-7 md:p-8 flex flex-col gap-5">
+      <div className="flex items-center gap-2.5">
+        <span className="w-6 h-px bg-[#FF6D1F]" />
+        <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+          {t('keyTakeaways')}
+        </span>
       </div>
-
-      {/* Items */}
-      <div className="px-6 py-5 space-y-3">
+      <ul className="flex flex-col gap-3.5">
         {items.map((item, i) => (
-          <div key={i} className="flex items-start gap-3 group">
-            <CheckCircle2 className="w-5 h-5 text-palette-orange/70 mt-0.5 shrink-0" />
-            <p className="text-[15px] leading-relaxed text-[#999999]">{item}</p>
-          </div>
+          <li key={i} className="flex items-start gap-3">
+            <Check className="w-4 h-4 text-[#FF6D1F] mt-1 shrink-0" strokeWidth={2.5} />
+            <p className="font-sans text-[15px] leading-[1.65] text-[#1A1A1A]">
+              {item}
+            </p>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </aside>
   );
 }

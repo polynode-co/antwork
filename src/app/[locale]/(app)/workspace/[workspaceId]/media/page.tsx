@@ -469,22 +469,34 @@ export default function MediaPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white dark:bg-[#0A0A0A]">
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 md:py-8">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            {t('title')}
-          </h2>
-          <CorporateButton
-            onClick={handleUploadClick}
-            disabled={uploading}
-            loading={uploading}
-          >
-            <Upload className="w-4 h-4 mr-2" />
-            {t('uploadMedia')}
-          </CorporateButton>
-        </div>
+    <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
+      <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-10 md:py-14 flex flex-col gap-9">
+        {/* Editorial header — inspector framing */}
+        <header className="flex flex-col gap-3.5">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <span className="w-6 h-px bg-[#FF6D1F]" />
+              <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+                Inspector  ·  Media
+              </span>
+            </div>
+            <CorporateButton
+              onClick={handleUploadClick}
+              disabled={uploading}
+              loading={uploading}
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              {t('uploadMedia')}
+            </CorporateButton>
+          </div>
+          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[34px] md:text-[42px] leading-[1.08] tracking-[-0.02em] max-w-[1100px]">
+            Every image and video<br className="hidden md:block" /> your AI has on hand.
+          </h1>
+          <p className="font-sans text-[#555555] text-[15px] leading-[1.6] max-w-[760px]">
+            AI-generated images land here automatically. Upload your own when you want
+            to give your AI specific assets to work with.
+          </p>
+        </header>
 
         {/* Media Grid */}
         {loading ? (

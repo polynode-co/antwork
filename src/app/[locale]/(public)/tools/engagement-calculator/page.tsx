@@ -65,7 +65,7 @@ export default async function EngagementCalculatorPage({
       <EngagementCalculator />
 
       {/* About Section */}
-      <section className="py-16 bg-[#0A0A0A]">
+      <section className="py-16 bg-[#FDFCF9]">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto space-y-8 text-[#BBBBBB]">
             <div>
@@ -105,22 +105,22 @@ export default async function EngagementCalculatorPage({
             <div>
               <h2 className="text-2xl font-bold text-white mb-4">{tAbout('benchmarks.title')}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
                   <h3 className="font-bold text-white mb-2">{tAbout('benchmarks.instagram.title')}</h3>
                   <p className="text-sm">{tAbout('benchmarks.instagram.average')}</p>
                   <p className="text-sm text-[#555555]">{tAbout('benchmarks.instagram.good')}</p>
                 </div>
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
                   <h3 className="font-bold text-white mb-2">{tAbout('benchmarks.tiktok.title')}</h3>
                   <p className="text-sm">{tAbout('benchmarks.tiktok.average')}</p>
                   <p className="text-sm text-[#555555]">{tAbout('benchmarks.tiktok.good')}</p>
                 </div>
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
                   <h3 className="font-bold text-white mb-2">{tAbout('benchmarks.linkedin.title')}</h3>
                   <p className="text-sm">{tAbout('benchmarks.linkedin.average')}</p>
                   <p className="text-sm text-[#555555]">{tAbout('benchmarks.linkedin.good')}</p>
                 </div>
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
                   <h3 className="font-bold text-white mb-2">{tAbout('benchmarks.twitter.title')}</h3>
                   <p className="text-sm">{tAbout('benchmarks.twitter.average')}</p>
                   <p className="text-sm text-[#555555]">{tAbout('benchmarks.twitter.good')}</p>

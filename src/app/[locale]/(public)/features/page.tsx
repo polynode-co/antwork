@@ -5,6 +5,8 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { ArrowRight, Sparkles, Calendar, Zap, Bot } from 'lucide-react';
 import { Link } from '@/i18n/routing';
+import { LandingHeader } from '@/components/landing/ai-native/landing-header';
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
 export const revalidate = 3600;
 
@@ -42,78 +44,66 @@ export default async function FeaturesPage({
   const t = createTranslator(messages, 'features');
 
   const features = [
-    {
-      slug: 'brand-dna',
-      icon: Sparkles,
-      title: String(t('list.brandDna.title')),
-      description: String(t('list.brandDna.description')),
-    },
-    {
-      slug: 'ai-content',
-      icon: Zap,
-      title: String(t('list.aiContent.title')),
-      description: String(t('list.aiContent.description')),
-    },
-    {
-      slug: 'scheduling',
-      icon: Calendar,
-      title: String(t('list.scheduling.title')),
-      description: String(t('list.scheduling.description')),
-    },
-    {
-      slug: 'ai-agent',
-      icon: Bot,
-      title: String(t('list.aiAgent.title')),
-      description: String(t('list.aiAgent.description')),
-    }
+    { slug: 'brand-dna', icon: Sparkles, title: String(t('list.brandDna.title')), description: String(t('list.brandDna.description')) },
+    { slug: 'ai-content', icon: Zap, title: String(t('list.aiContent.title')), description: String(t('list.aiContent.description')) },
+    { slug: 'scheduling', icon: Calendar, title: String(t('list.scheduling.title')), description: String(t('list.scheduling.description')) },
+    { slug: 'ai-agent', icon: Bot, title: String(t('list.aiAgent.title')), description: String(t('list.aiAgent.description')) },
   ];
 
   return (
-    <main className="bg-[#0A0A0A] min-h-screen">
-      {/* Hero */}
-      <div className="pt-32 md:pt-40 pb-16 text-center">
-        <div className="max-w-4xl mx-auto px-4 space-y-4">
-          <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
-            {'// FEATURES'}
-          </span>
-          <h1 className="text-4xl sm:text-5xl md:text-[48px] font-extrabold text-white leading-[1.15]">
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <LandingHeader />
+
+      <main>
+        {/* Editorial hero */}
+        <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-px bg-[#FF6D1F]" />
+            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
+              FEATURES
+            </span>
+            <span className="w-7 h-px bg-[#FF6D1F]" />
+          </div>
+          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1000px]">
             {String(t('hero.title'))}
           </h1>
-          <p className="text-base text-[#777777] max-w-xl mx-auto">
+          <p className="font-sans text-[#555555] text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[640px]">
             {String(t('hero.description'))}
           </p>
-        </div>
-      </div>
+        </section>
 
-      {/* Features Grid */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-8 pb-24">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {features.map((feature) => {
-            const Icon = feature.icon;
-            return (
-              <Link
-                key={feature.slug}
-                href={`/features/${feature.slug}` as '/features/brand-dna'}
-                className="group flex flex-col gap-3.5 p-6 md:p-7 rounded-xl bg-[#141414] border border-[#222222] hover:border-[#333333] transition-colors"
-              >
-                <div className="w-11 h-11 rounded-[10px] bg-palette-orange/10 flex items-center justify-center">
-                  <Icon className="w-[22px] h-[22px] text-palette-orange" />
-                </div>
-                <h3 className="text-xl font-bold text-white group-hover:text-palette-orange transition-colors">
-                  {feature.title}
-                </h3>
-                <p className="text-sm text-[#777777] leading-relaxed">
-                  {feature.description}
-                </p>
-                <div className="flex items-center gap-1.5 text-palette-orange text-[13px] font-semibold mt-1">
-                  {t('learnMore')}
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </main>
+        {/* Features grid */}
+        <section className="px-6 md:px-12 lg:px-[72px] pb-24 md:pb-28">
+          <div className="max-w-[1100px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-5">
+            {features.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <Link
+                  key={feature.slug}
+                  href={`/features/${feature.slug}` as '/features/brand-dna'}
+                  className="group flex flex-col gap-4 p-7 md:p-8 bg-[#FAF7F1] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
+                >
+                  <div className="w-11 h-11 bg-[#FF6D1F]/10 flex items-center justify-center">
+                    <Icon className="w-[22px] h-[22px] text-[#FF6D1F]" />
+                  </div>
+                  <h3 className="font-playfair font-semibold text-[24px] md:text-[26px] tracking-[-0.012em] text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
+                    {feature.title}
+                  </h3>
+                  <p className="font-sans text-[14.5px] text-[#555555] leading-[1.65]">
+                    {feature.description}
+                  </p>
+                  <div className="flex items-center gap-1.5 mt-1 font-sans text-[13px] font-semibold text-[#FF6D1F]">
+                    {t('learnMore')}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      </main>
+
+      <LandingFooter />
+    </div>
   );
 }

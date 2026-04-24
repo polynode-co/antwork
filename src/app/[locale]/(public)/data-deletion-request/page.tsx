@@ -122,7 +122,7 @@ export default function DataDeletionRequestPage() {
 
   if (authLoading) {
     return (
-      <main className="bg-palette-dark min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center">
+      <main className="bg-[#FDFCF9] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-palette-gold" />
         </div></main>
     )
@@ -133,18 +133,18 @@ export default function DataDeletionRequestPage() {
     // Show verification required message
     if (confirmationCode === 'VERIFICATION_REQUIRED') {
       return (
-        <main className="bg-palette-dark min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
-            <Card className="w-full max-w-md bg-palette-dark-lighter border border-palette-cream/10">
+        <main className="bg-[#FDFCF9] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
+            <Card className="w-full max-w-md bg-[#FAF7F1] border border-[#E5E2DC]">
               <CardHeader>
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 rounded-full bg-blue-500/20">
                     <AlertCircle className="w-6 h-6 text-blue-400" />
                   </div>
                   <div className="flex-1">
-                    <CardTitle className="text-xl text-palette-cream">
+                    <CardTitle className="text-xl text-[#1A1A1A]">
                       {t('verificationEmailSent')}
                     </CardTitle>
-                    <CardDescription className="text-palette-cream/70">
+                    <CardDescription className="text-[#777777]">
                       {t('verificationEmailDescription')}
                     </CardDescription>
                   </div>
@@ -180,7 +180,7 @@ export default function DataDeletionRequestPage() {
               <div className="space-y-2">
                 <Button
                   variant="outline"
-                  className="w-full hover:text-palette-cream"
+                  className="w-full hover:text-[#1A1A1A]"
                   onClick={() => {
                     setConfirmationCode(null)
                     setEmail('')
@@ -192,7 +192,7 @@ export default function DataDeletionRequestPage() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full hover:text-palette-cream"
+                  className="w-full hover:text-[#1A1A1A]"
                   asChild
                 >
                   <Link href="/">
@@ -208,18 +208,18 @@ export default function DataDeletionRequestPage() {
 
     // Show confirmation code (for direct requests without verification)
     return (
-      <main className="bg-palette-dark min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
-          <Card className="w-full max-w-md bg-palette-dark-lighter border border-palette-cream/10">
+      <main className="bg-[#FDFCF9] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md bg-[#FAF7F1] border border-[#E5E2DC]">
             <CardHeader>
               <div className="flex items-center gap-3 mb-2">
                 <div className="p-2 rounded-full bg-green-500/20">
                   <CheckCircle className="w-6 h-6 text-green-400" />
                 </div>
                 <div className="flex-1">
-                  <CardTitle className="text-xl text-palette-cream">
+                  <CardTitle className="text-xl text-[#1A1A1A]">
                     {t('deletionRequestSubmitted')}
                   </CardTitle>
-                  <CardDescription className="text-palette-cream/70">
+                  <CardDescription className="text-[#777777]">
                     {t('deletionRequestDescription')}
                   </CardDescription>
                 </div>
@@ -230,7 +230,7 @@ export default function DataDeletionRequestPage() {
                 <p className="text-sm font-semibold text-green-300 mb-2">
                   {t('confirmationCode')}
                 </p>
-                <p className="text-xs text-green-200 font-mono bg-palette-dark p-2 rounded border border-palette-cream/10 break-all">
+                <p className="text-xs text-green-200 font-mono bg-[#FDFCF9] p-2 rounded border border-[#E5E2DC] break-all">
                   {confirmationCode}
                 </p>
                 <p className="text-xs text-green-200 mt-2">
@@ -249,7 +249,7 @@ export default function DataDeletionRequestPage() {
               </Button>
               <Button
                 variant="outline"
-                className="w-full hover:text-palette-cream"
+                className="w-full hover:text-[#1A1A1A]"
                 onClick={() => {
                   setConfirmationCode(null)
                   setEmail('')
@@ -266,18 +266,18 @@ export default function DataDeletionRequestPage() {
   }
 
   return (
-    <main className="bg-palette-dark min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
-        <Card className="w-full max-w-lg bg-palette-dark-lighter border border-palette-cream/10 shadow-lg">
+    <main className="bg-[#FDFCF9] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
+        <Card className="w-full max-w-lg bg-[#FAF7F1] border border-[#E5E2DC] shadow-lg">
           <CardHeader className="pb-4">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 rounded-full bg-red-500/20">
                 <Trash2 className="w-6 h-6 text-red-400" />
               </div>
               <div className="flex-1">
-                <h1 className="text-xl font-semibold text-palette-cream mb-1">
+                <h1 className="text-xl font-semibold text-[#1A1A1A] mb-1">
                   {t('title')}
                 </h1>
-                <CardDescription className="text-palette-cream/70">
+                <CardDescription className="text-[#777777]">
                   {t('subtitle')}
                 </CardDescription>
               </div>
@@ -307,7 +307,7 @@ export default function DataDeletionRequestPage() {
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-palette-cream">{t('emailLabel')}</Label>
+                <Label htmlFor="email" className="text-[#1A1A1A]">{t('emailLabel')}</Label>
                 <Input
                   id="email"
                   type="email"
@@ -315,9 +315,9 @@ export default function DataDeletionRequestPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t('emailPlaceholder')}
                   required
-                  className="bg-palette-dark border-palette-cream/10 text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20"
+                  className="bg-[#FDFCF9] border-[#E5E2DC] text-[#1A1A1A] focus:border-palette-orange focus:ring-palette-orange/20"
                 />
-                <p className="text-xs text-palette-cream/60">
+                <p className="text-xs text-[#1A1A1A]/60">
                   {t('emailHelp')}
                 </p>
               </div>
@@ -381,7 +381,7 @@ export default function DataDeletionRequestPage() {
               </Link>
               <Link
                 href="/privacy"
-                className="text-xs text-palette-cream/60 hover:text-palette-cream/80 underline block text-center"
+                className="text-xs text-[#1A1A1A]/60 hover:text-[#1A1A1A]/80 underline block text-center"
               >
                 {t('privacyPolicy')}
               </Link>

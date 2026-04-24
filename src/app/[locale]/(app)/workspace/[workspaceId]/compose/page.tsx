@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { useParams, useSearchParams } from 'next/navigation'
+import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -30,8 +30,22 @@ import { useTranslations } from 'next-intl'
 export default function ComposePage() {
   const params = useParams()
   const searchParams = useSearchParams()
+  const router = useRouter()
   const workspaceId = params.workspaceId as string
   const { user } = useAuth()
+
+  // AI-first repositioning: arriving at /compose with no draft to edit means the
+  // user clicked something stale, or hit the URL directly. We don't offer "create
+  // a blank post" anymore — drafts come from the AI. Send them to the inspector.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const urlParams = new URLSearchParams(window.location.search)
+    const hasPostId = urlParams.has('postId') || searchParams.has('postId')
+    const hasTopicId = urlParams.has('topicId') || searchParams.has('topicId')
+    if (!hasPostId && !hasTopicId) {
+      router.replace(`/workspace/${workspaceId}/posts`)
+    }
+  }, [router, searchParams, workspaceId])
   const tToasts = useTranslations('compose.toasts')
   const tUnsaved = useTranslations('compose.unsavedChanges')
   
@@ -419,7 +433,9 @@ export default function ComposePage() {
 
   const [isSaving, setIsSaving] = useState(false)
   const [draftId, setDraftId] = useState<string | null>(null)
-  const [chatResetKey, setChatResetKey] = useState(0)
+  // Chat reset was previously bumped by the "+ New Post" button (now removed).
+  // Loading a different post drives chat reset via its own props.
+  const chatResetKey = 0
   const [isPublishing, setIsPublishing] = useState(false)
   // Tracks whether the loaded post is scheduled (read-only until unscheduled)
   const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | null>(null)
@@ -760,9 +776,7 @@ export default function ComposePage() {
 
       let scheduledFor: Date | undefined
       if (publishMode === 'schedule' && scheduledDate && scheduledTime) {
-        scheduledFor = new Date(scheduledDate)
-        const [hours, minutes] = scheduledTime.split(':')
-        scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+        scheduledFor = new Date(`${scheduledDate}T${scheduledTime}:00`)
       } else {
         scheduledFor = new Date()
         scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
@@ -907,12 +921,7 @@ export default function ComposePage() {
           content: { text: content, mediaUrls: currentMediaUrls },
           platforms: selectedPlatforms as ScheduledPost['platforms'],
           scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
-            ? (() => {
-                const date = new Date(scheduledDate)
-                const [hours, minutes] = scheduledTime.split(':')
-                date.setHours(parseInt(hours), parseInt(minutes), 0, 0)
-                return date
-              })()
+            ? new Date(`${scheduledDate}T${scheduledTime}:00`)
             : new Date(Date.now() + 60000),
             ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
             platformTexts,
@@ -1063,9 +1072,7 @@ export default function ComposePage() {
 
       let scheduledFor: Date | undefined
       if (publishMode === 'schedule' && scheduledDate && scheduledTime) {
-        scheduledFor = new Date(scheduledDate)
-        const [hours, minutes] = scheduledTime.split(':')
-        scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+        scheduledFor = new Date(`${scheduledDate}T${scheduledTime}:00`)
       } else {
         // For 'now' mode, set a default future time
         scheduledFor = new Date()
@@ -1228,9 +1235,7 @@ export default function ComposePage() {
     // Calculate scheduled date
     let scheduledFor = new Date()
     if (publishMode === 'schedule' && scheduledDate && scheduledTime) {
-      scheduledFor = new Date(scheduledDate)
-      const [hours, minutes] = scheduledTime.split(':')
-      scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+      scheduledFor = new Date(`${scheduledDate}T${scheduledTime}:00`)
     } else {
       // For 'now' mode, set a default future time
       scheduledFor = new Date()
@@ -1389,12 +1394,7 @@ export default function ComposePage() {
           },
           platforms: selectedPlatforms as ScheduledPost['platforms'],
           scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
-            ? (() => {
-                const date = new Date(scheduledDate)
-                const [hours, minutes] = scheduledTime.split(':')
-                date.setHours(parseInt(hours), parseInt(minutes), 0, 0)
-                return date
-              })()
+            ? new Date(`${scheduledDate}T${scheduledTime}:00`)
             : new Date(Date.now() + 60000), // Default: 1 minute from now
             ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
             platformTexts,
@@ -1622,9 +1622,7 @@ export default function ComposePage() {
       }
 
       // Create scheduled post
-      const scheduledFor = new Date(scheduledDate)
-      const [hours, minutes] = scheduledTime.split(':')
-      scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+      const scheduledFor = new Date(`${scheduledDate}T${scheduledTime}:00`)
 
       // Build platformMetadata from platform-specific configs
       const platformMetadata = editor.buildPlatformMetadata(selectedPlatforms)
@@ -1742,57 +1740,6 @@ export default function ComposePage() {
           onPostSelect={handleSidebarPostSelect}
           socialAccounts={socialAccounts}
           selectedPostPlatforms={selectedPlatforms}
-          onNewPost={async () => {
-            // Auto-save current post as draft before creating a new one
-            if (user?.uid && workspaceId && (content.trim() || mediaFiles.length > 0 || workspaceMediaUrls.length > 0)) {
-              try {
-                const currentMediaUrls = [
-                  ...workspaceMediaUrls,
-                  ...mediaFiles.map(f => f.firebaseUrl).filter((url): url is string => !!url)
-                ]
-                const scheduledFor = publishMode === 'schedule' && scheduledDate && scheduledTime
-                  ? (() => {
-                      const date = new Date(scheduledDate)
-                      const [hours, minutes] = scheduledTime.split(':')
-                      date.setHours(parseInt(hours), parseInt(minutes), 0, 0)
-                      return date
-                    })()
-                  : new Date(Date.now() + 60000)
-                const saveData: Partial<ScheduledPost> = {
-                  content: { text: content, mediaUrls: currentMediaUrls },
-                  platforms: selectedPlatforms as ScheduledPost['platforms'],
-                  scheduledFor,
-                            ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
-                    platformTexts,
-                    optimizePerPlatform: true
-                  })
-                }
-                await DatabaseService.saveDraftPost(
-                  user.uid,
-                  workspaceId,
-                  saveData,
-                  draftId ? { updateDraftId: draftId } : { createNew: true }
-                )
-                refreshPosts()
-              } catch (error) {
-                console.error('Error auto-saving before new post:', error)
-              }
-            }
-            // Reset state for a new blank post
-            setContent('')
-            setMediaFiles([])
-            setWorkspaceMediaUrls([])
-            setSelectedPlatforms([])
-                setPublishMode('now')
-            setScheduledDate('')
-            setScheduledTime('')
-            setDraftId(null)
-            setLoadedPostStatus(null)
-            editor.resetAllState()
-            clearPersistedState()
-            isDirtyRef.current = false
-            setChatResetKey(k => k + 1)
-          }}
           onClose={() => setShowPostsSidebar(false)}
           onClonePost={handleClonePost}
           onDeletePost={handleDeletePost}

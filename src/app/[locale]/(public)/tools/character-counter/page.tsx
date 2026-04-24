@@ -66,7 +66,7 @@ export default async function CharacterCounterPage({
       <CharacterCounter />
 
       {/* Character Limits Reference */}
-      <section className="py-16 bg-[#0A0A0A]">
+      <section className="py-16 bg-[#FDFCF9]">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto">
             <h2 className="text-2xl font-bold text-white mb-6 text-center">
@@ -74,7 +74,7 @@ export default async function CharacterCounterPage({
             </h2>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-[#141414] p-6 rounded-lg border border-[#222222]">
+              <div className="bg-[#FAF7F1] p-6 rounded-lg border border-[#E5E2DC]">
                 <h3 className="font-bold text-white mb-3">{tLimits('x.name')}</h3>
                 <div className="space-y-2 text-sm text-[#BBBBBB]">
                   <div className="flex justify-between">
@@ -100,7 +100,7 @@ export default async function CharacterCounterPage({
                 </div>
               </div>
 
-              <div className="bg-[#141414] p-6 rounded-lg border border-[#222222]">
+              <div className="bg-[#FAF7F1] p-6 rounded-lg border border-[#E5E2DC]">
                 <h3 className="font-bold text-white mb-3">{tLimits('instagram.name')}</h3>
                 <div className="space-y-2 text-sm text-[#BBBBBB]">
                   <div className="flex justify-between">
@@ -126,7 +126,7 @@ export default async function CharacterCounterPage({
                 </div>
               </div>
 
-              <div className="bg-[#141414] p-6 rounded-lg border border-[#222222]">
+              <div className="bg-[#FAF7F1] p-6 rounded-lg border border-[#E5E2DC]">
                 <h3 className="font-bold text-white mb-3">{tLimits('linkedin.name')}</h3>
                 <div className="space-y-2 text-sm text-[#BBBBBB]">
                   <div className="flex justify-between">
@@ -152,7 +152,7 @@ export default async function CharacterCounterPage({
                 </div>
               </div>
 
-              <div className="bg-[#141414] p-6 rounded-lg border border-[#222222]">
+              <div className="bg-[#FAF7F1] p-6 rounded-lg border border-[#E5E2DC]">
                 <h3 className="font-bold text-white mb-3">{tLimits('facebook.name')}</h3>
                 <div className="space-y-2 text-sm text-[#BBBBBB]">
                   <div className="flex justify-between">
@@ -179,7 +179,7 @@ export default async function CharacterCounterPage({
       </section>
 
       {/* Tips Section */}
-      <section className="py-16 bg-[#141414]">
+      <section className="py-16 bg-[#FAF7F1]">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto space-y-8 text-[#BBBBBB]">
             <div>

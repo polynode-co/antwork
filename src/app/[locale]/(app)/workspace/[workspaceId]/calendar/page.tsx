@@ -686,9 +686,27 @@ export default function WorkspaceCalendar() {
   }, [today])
 
   return (
-    <div className="h-svh flex flex-col bg-gradient-to-br from-gray-50 to-white dark:from-[#0A0A0A] dark:to-[#0A0A0A] overflow-hidden">
+    <div className="h-svh flex flex-col bg-[#FDFCF9] text-[#1A1A1A] overflow-hidden">
+      {/* Editorial inspector header — replaces the workspace breadcrumb pattern. */}
+      <div className="shrink-0 px-6 md:px-12 pt-10 md:pt-14 pb-6 md:pb-8 border-b border-[#E5E2DC]">
+        <div className="max-w-[1280px] mx-auto flex flex-col gap-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-px bg-[#FF6D1F]" />
+            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+              Inspector  ·  Calendar
+            </span>
+          </div>
+          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[34px] md:text-[42px] leading-[1.08] tracking-[-0.02em] max-w-[1100px]">
+            Your AI&apos;s content calendar.
+          </h1>
+          <p className="font-sans text-[#555555] text-[15px] leading-[1.6] max-w-[760px]">
+            Drag any post to reschedule. Click a post to inspect or edit. To add new posts, ask your AI.
+          </p>
+        </div>
+      </div>
+
       {/* Header */}
-      <header className="flex flex-col md:flex-row md:h-16 shrink-0 px-4 md:px-8 bg-white/80 dark:bg-[#0A0A0A] border-b border-gray-200 dark:border-[#222222]">
+      <header className="flex flex-col md:flex-row md:h-16 shrink-0 px-4 md:px-8 bg-[#FAF7F1] border-b border-[#E5E2DC]">
         {/* Mobile: First Row - Toggles */}
         <div className="flex md:hidden items-center justify-center gap-1 py-2 border-b border-gray-200 dark:border-[#222222]">
           {/* Aggregation Mode Toggle */}

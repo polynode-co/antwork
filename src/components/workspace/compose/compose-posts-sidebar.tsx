@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useCallback } from 'react'
 import Image from 'next/image'
 import { useTranslations, useLocale } from 'next-intl'
-import { FileEdit, Clock, ChevronDown, ChevronRight, Plus, MoreHorizontal, Copy, Trash2 } from 'lucide-react'
+import { FileEdit, Clock, ChevronDown, ChevronRight, MoreHorizontal, Copy, Trash2 } from 'lucide-react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import {
@@ -17,7 +17,6 @@ interface ComposePostsSidebarProps {
   posts: ScheduledPost[]
   selectedPostId: string | null
   onPostSelect: (postId: string) => void
-  onNewPost?: () => void
   onClose?: () => void
   onClonePost?: (postId: string) => void
   onDeletePost?: (postId: string) => void
@@ -176,7 +175,7 @@ function StatusGroup({
   )
 }
 
-export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onNewPost, onClose, onClonePost, onDeletePost, socialAccounts = [], selectedPostPlatforms, currentPostContent }: ComposePostsSidebarProps) {
+export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onClose, onClonePost, onDeletePost, socialAccounts = [], selectedPostPlatforms, currentPostContent }: ComposePostsSidebarProps) {
   const t = useTranslations('compose.postsPanel')
 
   // Build a lookup map from account ID -> platform name
@@ -238,16 +237,8 @@ export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onNew
           <span className="text-[11px] text-gray-400 dark:text-white/40 tabular-nums">{posts.length + (selectedPostId ? 0 : 1)}</span>
         </div>
 
-        {/* New Post button */}
-        {onNewPost && (
-          <button
-            onClick={onNewPost}
-            className="mb-3 mx-3 flex items-center justify-center gap-1.5 w-[calc(100%-1.5rem)] px-3 py-2 text-[13px] font-medium bg-palette-orange text-white hover:bg-palette-orange/90 transition-colors"
-          >
-            <Plus className="h-4 w-4" />
-            {t('newPost')}
-          </button>
-        )}
+        {/* "+ New Post" button removed — Antwork is AI-first; the editor is for
+            reviewing AI-generated drafts, not for starting from scratch. */}
 
         {/* Posts grouped by status */}
         <div className="flex-1 overflow-y-auto min-h-0 space-y-2 compose-sidebar-scrollbar">

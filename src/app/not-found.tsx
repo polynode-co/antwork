@@ -30,10 +30,10 @@ export default function NotFound() {
             $ go home
           </Link>
           <Link
-            href="/docs"
+            href="/blog"
             className="inline-flex items-center justify-center px-6 py-2.5 border border-[#2a2a2a] text-[#9CA3AF] font-jetbrains text-xs font-medium hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors"
           >
-            {'// read the docs'}
+            {'// read the journal'}
           </Link>
         </div>
 

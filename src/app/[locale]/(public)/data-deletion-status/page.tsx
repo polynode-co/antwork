@@ -64,16 +64,16 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
 
   if (!confirmationCode) {
     return (
-      <div className="min-h-screen bg-palette-cream flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
         <Card className="w-full max-w-md bg-white">
           <CardHeader>
-            <CardTitle className="text-palette-navy">{String(t('title'))}</CardTitle>
+            <CardTitle className="text-[#1A1A1A]">{String(t('title'))}</CardTitle>
             <CardDescription>
               {String(t('invalidCode'))}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-palette-navy/70 text-sm">
+            <p className="text-[#777777] text-sm">
               {String(t('invalidCodeDescription'))}
             </p>
           </CardContent>
@@ -99,10 +99,10 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
   // Show error state
   if (error || !deletionStatus) {
     return (
-      <div className="min-h-screen bg-palette-cream flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
         <Card className="w-full max-w-md bg-white">
           <CardHeader>
-            <CardTitle className="text-palette-navy flex items-center gap-2">
+            <CardTitle className="text-[#1A1A1A] flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-red-600" />
               {String(t('errorLoadingStatus'))}
             </CardTitle>
@@ -112,18 +112,18 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-palette-navy">{String(t('confirmationCode'))}</label>
-              <p className="text-sm text-palette-navy/70 font-mono bg-palette-cream/50 p-2 rounded border">
+              <label className="text-sm font-medium text-[#1A1A1A]">{String(t('confirmationCode'))}</label>
+              <p className="text-sm text-[#777777] font-mono bg-[#FAF7F1] p-2 rounded border">
                 {confirmationCode}
               </p>
             </div>
-            <p className="text-sm text-palette-navy/70">
+            <p className="text-sm text-[#777777]">
               {String(t('tryAgainLater'))}
             </p>
             <div className="pt-2">
               <Link 
                 href="/" 
-                className="text-palette-gold hover:text-palette-gold/80 text-sm font-medium underline"
+                className="text-[#FF6D1F] hover:text-[#FF6D1F]/80 text-sm font-medium underline"
               >
                 {String(t('returnToAntwork'))}
               </Link>
@@ -198,7 +198,7 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
     : 'Facebook';
 
   return (
-    <div className="min-h-screen bg-palette-cream flex items-center justify-center p-4 py-8">
+    <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4 py-8">
       <Card className="w-full max-w-lg bg-white border border-gray-200 shadow-lg">
         <CardHeader className="pb-4">
           <div className="flex items-center gap-3 mb-2">
@@ -214,7 +214,7 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
               } ${deletionStatus.status === 'pending' ? 'animate-spin' : ''}`} />
             </div>
             <div className="flex-1">
-              <CardTitle className="text-xl text-palette-navy mb-1">
+              <CardTitle className="text-xl text-[#1A1A1A] mb-1">
                 {config.title}
               </CardTitle>
               <CardDescription className="text-sm">
@@ -226,16 +226,16 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
         <CardContent className="space-y-6">
           {/* Confirmation Code Section */}
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-palette-navy">{String(t('confirmationCode'))}</label>
+            <label className="text-sm font-semibold text-[#1A1A1A]">{String(t('confirmationCode'))}</label>
             <div className="relative">
               <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-lg p-3 pr-12">
-                <code className="text-xs text-palette-navy/80 font-mono flex-1 break-all">
+                <code className="text-xs text-[#1A1A1A]/80 font-mono flex-1 break-all">
                   {confirmationCode}
                 </code>
               </div>
               <CopyConfirmationCode code={confirmationCode} />
             </div>
-            <p className="text-xs text-palette-navy/60">
+            <p className="text-xs text-[#1A1A1A]/60">
               {String(t('saveCodeForRecords'))}
             </p>
           </div>
@@ -249,10 +249,10 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
               <StatusIcon className={`w-3.5 h-3.5 mr-1.5 ${deletionStatus.status === 'pending' ? 'animate-spin' : ''}`} />
               {config.label}
             </Badge>
-            <div className="text-sm text-palette-navy/70">
+            <div className="text-sm text-[#777777]">
               <span className="font-medium">{String(t('requested'))}</span>{' '}
               <span>{requestedDate}</span>
-              {requestedTime && <span className="text-palette-navy/60"> {locale === 'es' ? 'a las' : 'at'} {requestedTime}</span>}
+              {requestedTime && <span className="text-[#1A1A1A]/60"> {locale === 'es' ? 'a las' : 'at'} {requestedTime}</span>}
             </div>
           </div>
 

@@ -34,16 +34,15 @@ export function LegalToc({ items }: LegalTocProps) {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [items])
 
-  const allItems = [...items, { id: 'contact', title: 'contact' }]
+  const allItems = [...items, { id: 'contact', title: 'Contact' }]
 
   return (
-    <aside className="hidden lg:block w-[200px] flex-shrink-0 h-fit sticky top-[105px]">
-      <div className="space-y-2">
-        <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase">
-          on this page
+    <aside className="hidden lg:block w-[220px] flex-shrink-0 h-fit sticky top-[105px]">
+      <div className="border-l border-[#E5E2DC] pl-5 py-1 flex flex-col gap-3">
+        <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+          On this page
         </span>
-        <div className="h-px bg-[#1a1a1a]" />
-        <nav className="space-y-0.5">
+        <nav className="flex flex-col gap-2">
           {allItems.map((item) => {
             const active = activeId === item.id
             return (
@@ -51,10 +50,10 @@ export function LegalToc({ items }: LegalTocProps) {
                 key={item.id}
                 href={`#${item.id}`}
                 className={cn(
-                  'block font-jetbrains text-[11px] py-1 px-2.5 lowercase transition-colors',
+                  'block font-sans text-[13px] leading-[1.4] transition-colors',
                   active
-                    ? 'text-palette-orange border-l-2 border-palette-orange -ml-px'
-                    : 'text-[#6B7280] hover:text-[#FAFAFA]'
+                    ? 'text-[#FF6D1F] font-semibold'
+                    : 'text-[#777777] hover:text-[#1A1A1A]'
                 )}
               >
                 {item.title}

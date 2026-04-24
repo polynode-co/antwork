@@ -3444,8 +3444,9 @@
     "createPost": "Create Post",
     "createFirstPost": "Create First Post",
     "noPosts": {
-      "title": "No posts yet",
-      "description": "Create your first post to get started with scheduling and publishing content"
+      "title": "Your AI hasn't drafted anything yet",
+      "description": "Antwork doesn't make posts — your AI does. Open ChatGPT, Claude, Cursor or any MCP-compatible client and ask it to write a post. Drafts will land here for you to review.",
+      "installCta": "How to install Antwork in your AI"
     },
     "delete": {
       "success": "Post deleted successfully",
@@ -7756,16 +7757,17 @@
     "featured": "FEATURED"
   },
   "blogPost": {
-    "backToBlog": "← Back to Blog",
-    "relatedPosts": "Related Posts",
-    "ctaTitle": "Try Antwork Today",
-    "ctaDescription": "Automate your social media content with AI-powered brand learning",
-    "ctaButton": "Get Started Free",
-    "keyTakeaways": "Key Takeaways",
-    "tableOfContents": "Table of Contents",
-    "sidebarTitle": "Try Antwork Free",
-    "sidebarDescription": "AI-powered social media content that stays on-brand, every time.",
-    "sidebarButton": "Get Started"
+    "backToBlog": "Back to the journal",
+    "relatedPosts": "Keep reading",
+    "viewAll": "View all",
+    "ctaTitle": "Stop reading.\nLet your AI start posting.",
+    "ctaDescription": "Antwork installs into ChatGPT, Claude, Cursor and any MCP-compatible client in one click.",
+    "ctaButton": "Connect your AI",
+    "keyTakeaways": "Key takeaways",
+    "tableOfContents": "On this page",
+    "sidebarTitle": "Your AI's social media co-pilot.",
+    "sidebarDescription": "Drafts, schedules, replies — all from inside the AI tool you already use.",
+    "sidebarButton": "Install Antwork"
   },
   "verifyEmailPage": {
     "verifying": "Verifying your email...",
@@ -8545,5 +8547,282 @@
     "freePlan": "free plan",
     "freePlanUpgrade": "free plan — upgrade for more",
     "upgrade": "upgrade"
+  },
+  "aiNative": {
+    "header": {
+      "nav": {
+        "howItWorks": "How it works",
+        "integrations": "Integrations",
+        "pricing": "Pricing",
+        "examples": "Examples",
+        "changelog": "Changelog"
+      },
+      "signIn": "Sign in",
+      "connectYourAi": "Connect your AI",
+      "toggleMenu": "Toggle menu"
+    },
+    "footer": {
+      "sections": {
+        "product": "Product",
+        "platforms": "Platforms",
+        "resources": "Resources",
+        "legal": "Legal"
+      },
+      "links": {
+        "howItWorks": "How it works",
+        "integrations": "Integrations",
+        "examples": "Examples",
+        "pricing": "Pricing",
+        "blog": "Blog",
+        "docs": "Docs",
+        "changelog": "Changelog",
+        "contact": "Contact",
+        "privacy": "Privacy",
+        "terms": "Terms",
+        "dataDeletion": "Data deletion"
+      },
+      "tagline": "Social media, inside your AI.\nMade in Madrid.",
+      "copyright": "© 2026 Antwork Labs, S.L.",
+      "systemStatus": "All systems normal"
+    },
+    "hero": {
+      "eyebrow": "SOCIAL MEDIA, INSIDE YOUR AI",
+      "headline": "Manage your social media\nfrom your favorite AI.",
+      "subhead": "Antwork plugs into the AI tools you already use. Pick yours below — install in\none click. No signup needed.",
+      "ctaInstall": "Install in your AI",
+      "ctaWatchDemo": "Watch the demo",
+      "pickLabel": "PICK YOURS TO INSTALL",
+      "postsToLabel": "POSTS TO"
+    },
+    "demo": {
+      "eyebrow": "WATCH IT WORK",
+      "headlinePrefix": "90 seconds. From",
+      "headlineWord1": "install",
+      "headlineConnector": "to",
+      "headlineWord2": "posted.",
+      "caption": "One install in Cursor. Three posts across LinkedIn, X, and Instagram. No tab\nswitching."
+    },
+    "pain": {
+      "eyebrow": "THE PROBLEM",
+      "headline1": "The content isn't\nthe hard part.",
+      "headline2": "It's the logistics.",
+      "description": "Running social media today feels like having five different jobs at once — and AI only solved one of them.",
+      "items": {
+        "tabs": {
+          "title": "Eight tabs open, all the time.",
+          "body": "LinkedIn. Instagram. X. Facebook. TikTok. Threads. Buffer. Your analytics dashboard. Each with its own quirks, character counts, and login lockouts."
+        },
+        "courier": {
+          "title": "AI writes it. You're still the courier.",
+          "body": "Your AI drafts something perfect. Then you copy it, switch apps, paste, reformat, hit schedule. Every. Single. Time."
+        },
+        "replies": {
+          "title": "Replies live somewhere you aren't.",
+          "body": "Comments, DMs, mentions — each platform with its own inbox. By the time you get through them, the window to engage has closed."
+        }
+      }
+    },
+    "ahaMoment": {
+      "eyebrow": "THE AHA MOMENT",
+      "headline": "What if you never had\nto leave your AI\nto post anything?",
+      "subhead": "That's it. That's the product."
+    },
+    "howItWorks": {
+      "eyebrow": "HOW IT WORKS",
+      "headline": "Three steps.\nZero new habits.",
+      "description": "You don't learn Antwork. You just talk to the AI you already use — and it starts handling the logistics.",
+      "steps": {
+        "connect": {
+          "title": "Connect your AI",
+          "body": "Add Antwork to ChatGPT, Claude, or the AI tool you already use — in under sixty seconds. Authorize the platforms you post to. That's the setup.",
+          "chip": "One-click MCP install"
+        },
+        "prompt": {
+          "title": "Prompt naturally",
+          "body": "Tell your AI what you want in plain language. \"Post this,\" \"schedule it,\" \"reply to comments\" — the same conversation you were having anyway.",
+          "chip": "No new app. No new interface."
+        },
+        "rest": {
+          "title": "Antwork does the rest",
+          "body": "We publish, schedule, adapt, reply, and track — across every platform. Your AI reports back in the same chat. No dashboards unless you ask.",
+          "chip": "8 platforms. One sentence."
+        }
+      }
+    },
+    "integrations": {
+      "eyebrow": "THE INTEGRATIONS",
+      "headline": "Speaks every AI.\nPublishes to every feed.",
+      "description": "If it talks tools, it talks to Antwork. If it has a feed, Antwork posts to it.",
+      "aiToolsLabel": "THE AI TOOLS YOU ALREADY USE",
+      "mcpNote": "any other MCP-compatible client.",
+      "platformsLabel": "THE PLATFORMS WE PUBLISH TO"
+    },
+    "promptExamples": {
+      "eyebrow": "WHAT YOU CAN SAY",
+      "headline": "Your AI just\ngot promoted.",
+      "description": "From writing helper to actual social media manager. Here's the kind of thing you can ask for — and get.",
+      "prompts": {
+        "publish": {
+          "label": "CREATE & PUBLISH",
+          "text": "Turn this blog post into a LinkedIn carousel and post it now."
+        },
+        "schedule": {
+          "label": "SCHEDULE",
+          "text": "Draft a thread about today's launch and schedule the first tweet for 9am tomorrow."
+        },
+        "reply": {
+          "label": "REPLY",
+          "text": "Reply to every comment on my last IG post in my voice — keep it warm."
+        },
+        "analyze": {
+          "label": "ANALYZE",
+          "text": "Which of my last 20 posts got the best engagement, and what do they have in common?"
+        },
+        "repurpose": {
+          "label": "REPURPOSE",
+          "text": "Rewrite my three best-performing posts for TikTok and queue them up."
+        },
+        "plan": {
+          "label": "PLAN",
+          "text": "What's on my calendar for next week? Move anything on Thursday to Friday morning."
+        }
+      }
+    },
+    "testimonials": {
+      "eyebrow": "EARLY USERS",
+      "headline": "From the people who\nlive in their AI tool.",
+      "items": {
+        "mira": {
+          "body": "I already spend five hours a day in Claude. Antwork means I don't tab out anymore. My posting cadence tripled without me noticing.",
+          "meta": "Founder, Example Co  ·  indie SaaS"
+        },
+        "dev": {
+          "body": "I was paying for Buffer, Hootsuite, and a VA. Now I just say what I want in ChatGPT. Logistics: solved. Three subscriptions: gone.",
+          "meta": "Creator, 84k followers  ·  writes at dispatch.fyi"
+        }
+      }
+    },
+    "stats": {
+      "saved": "saved per week, per user. Time you used to spend alt-tabbing between your AI and every social app.",
+      "tools": "tools replaced, on average. Scheduler, analytics dashboard, reply manager — all replaced by a prompt.",
+      "noTabs": "of posts are published straight from an AI chat — no dashboard visit, no copy-paste, no tab switching."
+    },
+    "finalCta": {
+      "eyebrow": "ONE SENTENCE FROM NOW",
+      "headline": "Your AI.\nNow your social\nmedia manager.",
+      "description": "Connect Antwork to the AI you already use. First five posts are on us.",
+      "ctaConnect": "Connect your AI — free",
+      "ctaDemo": "See it in action (90s)"
+    },
+    "chatDemo": {
+      "connectedBadge": "ANTWORK CONNECTED",
+      "userMessage": "Post this thread to LinkedIn, then schedule the teaser as a tweet for 9am tomorrow — keep it casual.",
+      "attachmentSize": "420 words",
+      "aiResponse": "Done — two actions completed via Antwork.",
+      "linkedinStatus": "POSTED TO LINKEDIN  ·  Just now",
+      "linkedinLink": "View post",
+      "linkedinPreview": "Shipping season never ends — it just rotates. Here's what six months of quiet iteration looks like when it finally meets customers.",
+      "twitterStatus": "SCHEDULED ON X  ·  Tomorrow, 09:00 CET",
+      "twitterLink": "Edit",
+      "twitterPreview": "quick one — we finally shipped the thing six months of quiet weekends were about. a thread 🧵"
+    },
+    "installPanel": {
+      "header": "PICK YOURS TO INSTALL",
+      "connected": "Connected",
+      "footerHelp": "Don't see your AI tool? Any MCP-compatible client works with Antwork — paste {url} as an HTTP MCP server.",
+      "modalAriaLabel": "Install Antwork in {name}",
+      "modalTitle": "Install in {name}",
+      "listening": "Listening for your AI client to connect…",
+      "connectedFrom": "Connected from {name} 🎉",
+      "moreReady": "+ {count} more · ready to post.",
+      "next": "Ready to post — let's connect a social account next.",
+      "continue": "Continue"
+    },
+    "installInstructions": {
+      "copy": "Copy",
+      "copyUrl": "Copy URL",
+      "copied": "Copied",
+      "learnMore": "Learn more"
+    },
+    "mcpInstall": {
+      "cursor": {
+        "step1": "One click — Cursor will open and ask you to confirm the install.",
+        "buttonLabel": "Add to Cursor"
+      },
+      "vscode": {
+        "step1": "One click — VS Code will open and prompt you to confirm.",
+        "buttonLabel": "Add to VS Code",
+        "prereqLabel": "GitHub Copilot required",
+        "prereqDetail": "MCP servers run in Copilot agent mode. The free Copilot tier works."
+      },
+      "claudeCode": {
+        "step1": "Run this command in your terminal.",
+        "step2": "Then in Claude Code, type /mcp to authorize.",
+        "description": "Adds Antwork as an HTTP MCP server",
+        "prereqLabel": "Claude Pro, Max, Team, or API key required",
+        "prereqDetail": "Claude Code authenticates against an Anthropic subscription or API key."
+      },
+      "claudeDesktop": {
+        "step1": "Open Claude Desktop → Settings → Connectors → Add custom connector.",
+        "step2": "Paste the URL below and click Authorize.",
+        "description": "MCP server URL",
+        "prereqLabel": "Claude Pro, Max, Team, or Enterprise required",
+        "prereqDetail": "Custom connectors are not available on the free Claude plan."
+      },
+      "chatgpt": {
+        "step1": "Enable Developer Mode in ChatGPT → Settings → Apps & Connectors.",
+        "step2": "Add a new app: name \"antwork\", URL below, auth \"OAuth\".",
+        "description": "MCP server URL",
+        "prereqLabel": "ChatGPT Plus, Pro, Business, Enterprise, or Edu + Developer Mode",
+        "prereqDetail": "Custom connectors are gated behind paid plans and require turning on Developer Mode in beta features."
+      },
+      "windsurf": {
+        "step1": "Open Windsurf → Settings → MCP servers → Edit raw config.",
+        "step2": "Paste this snippet inside the mcpServers object.",
+        "description": "mcpServers config"
+      },
+      "geminiCli": {
+        "step1": "Run this command in your terminal.",
+        "step2": "Then run /mcp auth antwork inside the Gemini CLI.",
+        "description": "Adds Antwork as an HTTP MCP server"
+      },
+      "openclaw": {
+        "step1": "Run this command in your terminal.",
+        "step2": "Then run mcporter auth antwork to authorize.",
+        "description": "Adds Antwork via mcporter"
+      }
+    },
+    "pricingPage": {
+      "eyebrow": "PRICING",
+      "headline": "Pay for what your AI does.\nNot for seats.",
+      "description": "Free forever for the basics. Upgrade when your AI ships more than five posts a week. No seats, no per-tab add-ons, no surprises.",
+      "trust": "No credit card required to install. Cancel any time.",
+      "faqEyebrow": "QUESTIONS",
+      "faqHeadline": "Things people ask\nbefore they install.",
+      "faq": {
+        "q1": {
+          "q": "Do I need to sign up to install?",
+          "a": "No. Add Antwork to your AI in one click — your account is created the first time your AI calls one of its tools. No form, no email verification dance."
+        },
+        "q2": {
+          "q": "What counts as a \"post\"?",
+          "a": "One published post on one platform. The same caption sent to LinkedIn and X is two posts. Drafts, scheduled posts that never publish, and replies don't count."
+        },
+        "q3": {
+          "q": "Can I switch AIs without losing my brand?",
+          "a": "Yes. Your Brand DNA, voice profiles, and history live in your Antwork workspace — not in any one AI. Install Antwork in Claude today and Cursor tomorrow; both pull from the same brand."
+        },
+        "q4": {
+          "q": "What if I outgrow my plan mid-month?",
+          "a": "You'll get a heads-up at 80% of any limit. Upgrades are pro-rated. Downgrades and refunds are pro-rated too — we don't believe in lock-in."
+        }
+      }
+    },
+    "blogListingCta": {
+      "eyebrow": "WHILE YOU'RE HERE",
+      "headline": "Stop reading.\nLet your AI start posting.",
+      "description": "Antwork installs into ChatGPT, Claude, Cursor, and any MCP client in one click.",
+      "button": "Connect your AI"
+    }
   }
 }

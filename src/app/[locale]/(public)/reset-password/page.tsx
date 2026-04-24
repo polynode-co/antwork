@@ -120,7 +120,7 @@ function ResetPasswordPageContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-palette-dark flex items-center justify-center">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center">
         <BrandedLoading message={t('verifyingResetLink')} />
       </div>
     );
@@ -128,16 +128,16 @@ function ResetPasswordPageContent() {
 
   if (error && !code) {
     return (
-      <div className="min-h-screen bg-palette-dark flex items-center justify-center p-4">
-        <Card className="w-full max-w-md border-palette-cream/10 bg-palette-dark-lighter shadow-xl">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
+        <Card className="w-full max-w-md border-[#E5E2DC] bg-[#FAF7F1] shadow-xl">
           <CardHeader className="space-y-3 pb-6">
-            <CardTitle className="text-2xl font-bold text-center text-palette-cream">
+            <CardTitle className="text-2xl font-bold text-center text-[#1A1A1A]">
               Invalid Reset Link
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
             <Alert variant="destructive">
-              <AlertDescription className="text-palette-cream">{error}</AlertDescription>
+              <AlertDescription className="text-[#1A1A1A]">{error}</AlertDescription>
             </Alert>
             <Button
               onClick={() => router.push('/login')}
@@ -153,10 +153,10 @@ function ResetPasswordPageContent() {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-palette-dark flex items-center justify-center p-4">
-        <Card className="w-full max-w-md border-palette-cream/10 bg-palette-dark-lighter shadow-xl">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
+        <Card className="w-full max-w-md border-[#E5E2DC] bg-[#FAF7F1] shadow-xl">
           <CardHeader className="space-y-3 pb-6">
-            <CardTitle className="text-2xl font-bold text-center text-palette-cream">
+            <CardTitle className="text-2xl font-bold text-center text-[#1A1A1A]">
               Password Reset Successful! ✅
             </CardTitle>
           </CardHeader>
@@ -173,19 +173,19 @@ function ResetPasswordPageContent() {
   }
 
   return (
-    <div className="min-h-screen bg-palette-dark flex items-center justify-center p-4">
-      <Card className="w-full max-w-md border-palette-cream/10 bg-palette-dark-lighter shadow-xl">
+    <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
+      <Card className="w-full max-w-md border-[#E5E2DC] bg-[#FAF7F1] shadow-xl">
         <CardHeader className="space-y-3 pb-6">
           <div className="flex justify-center mb-4">
             <div className="w-16 h-16 bg-palette-orange/20 rounded-full flex items-center justify-center">
               <Lock className="w-8 h-8 text-palette-orange" />
             </div>
           </div>
-          <CardTitle className="text-2xl font-bold text-center text-palette-cream">
+          <CardTitle className="text-2xl font-bold text-center text-[#1A1A1A]">
             Reset Your Password
           </CardTitle>
           {email && (
-            <p className="text-center text-palette-cream/70 text-sm">
+            <p className="text-center text-[#1A1A1A]/70 text-sm">
               Enter a new password for <strong>{email}</strong>
             </p>
           )}
@@ -194,12 +194,12 @@ function ResetPasswordPageContent() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <Alert variant="destructive">
-                <AlertDescription className="text-palette-cream">{error}</AlertDescription>
+                <AlertDescription className="text-[#1A1A1A]">{error}</AlertDescription>
               </Alert>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="newPassword" className="flex items-center gap-2 text-palette-cream font-medium">
+              <Label htmlFor="newPassword" className="flex items-center gap-2 text-[#1A1A1A] font-medium">
                 <Lock className="w-4 h-4 text-palette-orange" />
                 New Password
               </Label>
@@ -215,12 +215,12 @@ function ResetPasswordPageContent() {
                   }}
                   required
                   disabled={resetting}
-                  className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 pr-10 transition-colors placeholder:text-gray-500"
+                  className="border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] focus:border-palette-orange focus:ring-palette-orange/20 h-11 pr-10 transition-colors placeholder:text-gray-500"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-palette-cream/60 hover:text-palette-cream"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#1A1A1A]/60 hover:text-[#1A1A1A]"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -232,7 +232,7 @@ function ResetPasswordPageContent() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword" className="flex items-center gap-2 text-palette-cream font-medium">
+              <Label htmlFor="confirmPassword" className="flex items-center gap-2 text-[#1A1A1A] font-medium">
                 <Lock className="w-4 h-4 text-palette-orange" />
                 Confirm Password
               </Label>
@@ -248,12 +248,12 @@ function ResetPasswordPageContent() {
                   }}
                   required
                   disabled={resetting}
-                  className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 pr-10 transition-colors placeholder:text-gray-500"
+                  className="border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] focus:border-palette-orange focus:ring-palette-orange/20 h-11 pr-10 transition-colors placeholder:text-gray-500"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-palette-cream/60 hover:text-palette-cream"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#1A1A1A]/60 hover:text-[#1A1A1A]"
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -278,7 +278,7 @@ function ResetPasswordPageContent() {
               variant="outline"
               onClick={() => router.push('/login')}
               disabled={resetting}
-              className="w-full border-palette-cream/10 bg-palette-dark-lighter text-palette-cream hover:bg-palette-dark-lighter/80 hover:text-palette-cream"
+              className="w-full border-[#E5E2DC] bg-[#FAF7F1] text-[#1A1A1A] hover:bg-[#FAF7F1]/80 hover:text-[#1A1A1A]"
             >
               Back to Login
             </Button>

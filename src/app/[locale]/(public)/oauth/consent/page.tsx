@@ -45,10 +45,10 @@ export default function OAuthConsentPage() {
 
   if (!code || !clientId) {
     return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center">
         <div className="text-center space-y-4">
           <p className="text-red-500 text-sm">Invalid authorization request.</p>
-          <p className="text-[#555555] text-xs">Missing required parameters.</p>
+          <p className="text-[#777777] text-xs">Missing required parameters.</p>
         </div>
       </div>
     )
@@ -113,15 +113,15 @@ export default function OAuthConsentPage() {
 
   if (authorized) {
     return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
         <div className="w-full max-w-md">
-          <div className="bg-[#141414] border border-[#222222] rounded-2xl overflow-hidden p-8 text-center space-y-4">
+          <div className="bg-[#FAF7F1] border border-[#E5E2DC] rounded-2xl overflow-hidden p-8 text-center space-y-4">
             <div className="flex justify-center mb-2">
               <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center">
                 <Check className="w-6 h-6 text-green-500" />
               </div>
             </div>
-            <h1 className="text-xl font-bold text-white">Connected!</h1>
+            <h1 className="text-xl font-bold text-[#1A1A1A]">Connected!</h1>
             <p className="text-sm text-[#777777]">
               {clientName} has been authorized. You can close this tab and return to the app.
             </p>
@@ -132,10 +132,10 @@ export default function OAuthConsentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Card */}
-        <div className="bg-[#141414] border border-[#222222] rounded-2xl overflow-hidden">
+        <div className="bg-[#FAF7F1] border border-[#E5E2DC] rounded-2xl overflow-hidden">
           {/* Header */}
           <div className="p-8 text-center space-y-4">
             <div className="flex justify-center mb-2">
@@ -143,7 +143,7 @@ export default function OAuthConsentPage() {
             </div>
 
             <div className="space-y-2">
-              <h1 className="text-xl font-bold text-white">Authorize {clientName}</h1>
+              <h1 className="text-xl font-bold text-[#1A1A1A]">Authorize {clientName}</h1>
               <p className="text-sm text-[#777777]">
                 This application wants to access your Antwork workspace on your behalf.
               </p>
@@ -153,7 +153,7 @@ export default function OAuthConsentPage() {
           {/* Scopes */}
           <div className="px-8 pb-6">
             <div className="space-y-3">
-              <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-[2px] uppercase">
+              <p className="font-sans text-[10px] font-semibold text-[#777777] tracking-[2px] uppercase">
                 Permissions requested
               </p>
               {scopes.map((s) => {
@@ -162,8 +162,8 @@ export default function OAuthConsentPage() {
                   <div key={s} className="flex items-start gap-3 py-2">
                     <Shield className="w-4 h-4 text-palette-orange mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-sm font-medium text-white">{info?.label || s}</p>
-                      <p className="text-xs text-[#555555]">{info?.description || ''}</p>
+                      <p className="text-sm font-medium text-[#1A1A1A]">{info?.label || s}</p>
+                      <p className="text-xs text-[#777777]">{info?.description || ''}</p>
                     </div>
                   </div>
                 )
@@ -173,15 +173,15 @@ export default function OAuthConsentPage() {
 
           {/* User info */}
           <div className="px-8 pb-6">
-            <div className="flex items-center gap-3 p-3 rounded-lg bg-[#0A0A0A] border border-[#222222]">
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-[#FDFCF9] border border-[#E5E2DC]">
               <div className="w-8 h-8 rounded-full bg-palette-orange/20 flex items-center justify-center">
                 <span className="text-xs font-bold text-palette-orange">
                   {(user.displayName || user.email || '?')[0].toUpperCase()}
                 </span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-white truncate">{user.displayName || 'User'}</p>
-                <p className="text-xs text-[#555555] truncate">{user.email}</p>
+                <p className="text-sm font-medium text-[#1A1A1A] truncate">{user.displayName || 'User'}</p>
+                <p className="text-xs text-[#777777] truncate">{user.email}</p>
               </div>
             </div>
           </div>
@@ -194,11 +194,11 @@ export default function OAuthConsentPage() {
           )}
 
           {/* Actions */}
-          <div className="flex gap-3 p-6 border-t border-[#222222]">
+          <div className="flex gap-3 p-6 border-t border-[#E5E2DC]">
             <button
               onClick={() => handleAction('deny')}
               disabled={submitting}
-              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg border border-[#222222] text-[#777777] text-sm font-medium hover:text-white hover:border-[#333333] transition-colors disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg border border-[#E5E2DC] text-[#777777] text-sm font-medium hover:text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors disabled:opacity-50"
             >
               <X className="w-4 h-4" />
               Deny
@@ -206,7 +206,7 @@ export default function OAuthConsentPage() {
             <button
               onClick={() => handleAction('approve')}
               disabled={submitting}
-              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg bg-palette-orange text-[#0A0A0A] text-sm font-semibold hover:bg-palette-orange/90 transition-colors disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg bg-palette-orange text-[#1A1A1A] text-sm font-semibold hover:bg-palette-orange/90 transition-colors disabled:opacity-50"
             >
               <Check className="w-4 h-4" />
               {submitting ? 'Authorizing...' : 'Authorize'}
@@ -215,7 +215,7 @@ export default function OAuthConsentPage() {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-[10px] text-[#333333] mt-4">
+        <p className="text-center text-[10px] text-[#999999] mt-4">
           You can revoke access at any time from your workspace settings.
         </p>
       </div>

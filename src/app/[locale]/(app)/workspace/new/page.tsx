@@ -8,10 +8,8 @@ import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { DatabaseService } from '@/services/database-service'
-import { StorageService } from '@/services/storage-service'
 import { doc, setDoc, Timestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
-import { AntworkLogo } from '@/components/ui/antwork-logo'
 import { WorkspaceSetupForm, WorkspaceSetupResult } from '@/components/onboarding/workspace-setup-form'
 
 export default function NewWorkspacePage() {
@@ -50,18 +48,6 @@ export default function NewWorkspacePage() {
       }
       await setDoc(brandDnaRef, brandDnaData, { merge: true })
 
-      // 2b. Upload logo if provided
-      if (result.logoFile) {
-        try {
-          const logoUrl = await StorageService.uploadWorkspaceLogo(workspaceId, result.logoFile)
-          await setDoc(brandDnaRef, {
-            brandIdentity: { branding: { logo: logoUrl } },
-          }, { merge: true })
-        } catch (e) {
-          console.error('Logo upload failed:', e)
-        }
-      }
-
       // 3. Trigger brand extraction if website provided (fire-and-forget)
       if (result.website) {
         try {
@@ -90,10 +76,15 @@ export default function NewWorkspacePage() {
         }
       }
 
-      // 5. Redirect to new workspace (hard redirect to ensure auth guard picks up new subscription)
+      // 5. Redirect — first-time users go through the AI connect step before
+      // landing in the dashboard. Returning users (already have a workspace)
+      // jump straight to the dashboard.
       toast.success(t('created'))
-      const showTour = needsFreeTrial ? '?showTour=true' : ''
-      window.location.href = `/workspace/${workspaceId}/dashboard${showTour}`
+      if (needsFreeTrial) {
+        window.location.href = `/workspace/${workspaceId}/connect-ai`
+      } else {
+        window.location.href = `/workspace/${workspaceId}/dashboard`
+      }
     } catch (error) {
       console.error('Error creating workspace:', error)
       toast.error(t('createError'))
@@ -101,33 +92,39 @@ export default function NewWorkspacePage() {
   }
 
   return (
-    <div className="min-h-svh bg-[#0A0A0A] flex flex-col items-center justify-center px-4">
-      <div className="w-full max-w-md space-y-8">
-        {/* Header */}
-        <div className="flex flex-col items-center gap-4">
-          <AntworkLogo className="h-8" />
-          <div className="text-center space-y-2">
-            <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
+    <div className="min-h-svh bg-[#FDFCF9] flex flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md flex flex-col gap-8">
+        {/* Editorial header */}
+        <div className="flex flex-col items-center gap-5 text-center">
+          <span className="flex items-center justify-center w-10 h-10 bg-[#FF6D1F] font-playfair italic font-bold text-[20px] text-[#FDFCF9]">
+            A
+          </span>
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-center gap-2.5">
+              <span className="w-6 h-px bg-[#FF6D1F]" />
+              <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+                Set up Antwork
+              </span>
+              <span className="w-6 h-px bg-[#FF6D1F]" />
+            </div>
+            <h1 className="font-playfair text-[32px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
               {t('title')}
             </h1>
-            <p className="font-jetbrains text-xs text-[#6B7280]">
+            <p className="font-sans text-[13px] text-[#777777] leading-[1.55]">
               {t('subtitle')}
             </p>
           </div>
         </div>
 
         {/* Form */}
-        <div className="border border-[#1a1a1a] bg-[#0F0F0F] p-6">
-          <WorkspaceSetupForm
-            onSubmit={handleSubmit}
-            submitLabel={t('create')}
-          />
+        <div className="border border-[#E5E2DC] bg-[#FAF7F1] p-6">
+          <WorkspaceSetupForm onSubmit={handleSubmit} submitLabel={t('create')} />
         </div>
 
         {/* Back link */}
         <button
           onClick={() => router.back()}
-          className="w-full text-center font-jetbrains text-xs text-[#4B5563] hover:text-[#9CA3AF] transition-colors"
+          className="w-full text-center font-sans text-[12px] text-[#777777] hover:text-[#1A1A1A] transition-colors"
         >
           {t('back')}
         </button>

@@ -1645,6 +1645,8 @@ export function ComposeCanvas({
   // Handle date/time update
   const handleDateTimeUpdate = async (postId: string, date: string, time: string) => {
     if (!user?.uid || !post) return
+    // Unsaved compose drafts have no real document yet — skip the API call
+    if (postId === 'draft-preview') return
 
     const [hours, minutes] = time.split(':')
     const scheduledFor = new Date(date)
