@@ -6,6 +6,9 @@ import { Link } from '@/i18n/routing'
 import { useRouter } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations } from 'next-intl'
+import { ArrowRight } from 'lucide-react'
+import { LandingHeader } from '@/components/landing/ai-native/landing-header'
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 
 const platforms = [
   {
@@ -18,7 +21,6 @@ const platforms = [
     name: 'X / Twitter',
     slug: 'x',
     logo: '/x-logo.svg',
-    invert: true,
     descKey: 'list.x' as const,
   },
   {
@@ -44,7 +46,6 @@ const platforms = [
     name: 'TikTok',
     slug: 'tiktok',
     logo: '/tiktok-logo.svg',
-    invert: true,
     descKey: 'list.tiktok' as const,
   },
   {
@@ -72,98 +73,116 @@ export function SocialsHubPage() {
   }
 
   return (
-    <div className="bg-[#0A0A0A] min-h-screen">
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <LandingHeader />
+
       {/* Hero */}
-      <section className="flex flex-col items-center px-6 md:px-16 pt-32 md:pt-40 pb-12 gap-5">
-        <span className="font-jetbrains text-xs text-palette-orange tracking-wider lowercase">
-          {'// '}{t('hub.label')}
-        </span>
+      <section className="py-16 sm:py-20 px-4 sm:px-8 text-center">
+        <div className="max-w-3xl mx-auto space-y-4">
+          <span className="font-sans text-[11px] font-semibold text-palette-orange bg-[#FAF7F1] border border-[#E5E2DC] px-4 py-1.5 inline-block">
+            {'// '}{String(t('hub.label')).toLowerCase()}
+          </span>
+          <h1 className="font-sans text-3xl sm:text-4xl font-bold text-[#1A1A1A]">
+            {String(t('hub.title')).toLowerCase()}
+          </h1>
+          <p className="font-sans text-sm text-[#777777] whitespace-pre-line">
+            {String(t('hub.subtitle')).toLowerCase()}
+          </p>
 
-        <h1 className="font-jetbrains text-3xl sm:text-4xl md:text-[44px] font-bold text-[#FAFAFA] lowercase leading-[1.15] text-center max-w-[1000px]">
-          {t('hub.title')}
-        </h1>
-        <p className="font-ibm-plex text-base md:text-lg text-[#6B7280] text-center max-w-[700px] leading-relaxed whitespace-pre-line">
-          {t('hub.subtitle')}
-        </p>
-
-        {/* Logo strip */}
-        <div className="flex flex-wrap justify-center gap-4 pt-4">
-          {platforms.map((p) => (
-            <Link
-              key={p.slug}
-              href={`/socials/${p.slug}`}
-              className="w-[52px] h-[52px] rounded-xl bg-[#111] border border-[#222] flex items-center justify-center hover:border-[#444] transition-colors group"
-            >
-              <Image
-                src={p.logo}
-                alt={p.name}
-                width={24}
-                height={24}
-                className={`object-contain opacity-60 group-hover:opacity-100 transition-opacity ${p.invert ? 'brightness-0 invert' : ''}`}
-                unoptimized={p.unoptimized}
-              />
-            </Link>
-          ))}
+          {/* Logo strip */}
+          <div className="flex flex-wrap justify-center gap-3 pt-4">
+            {platforms.map((p) => (
+              <Link
+                key={p.slug}
+                href={`/socials/${p.slug}`}
+                className="w-12 h-12 bg-[#FAF7F1] border border-[#E5E2DC] flex items-center justify-center hover:border-palette-orange/30 transition-colors"
+              >
+                <Image
+                  src={p.logo}
+                  alt={p.name}
+                  width={22}
+                  height={22}
+                  className="object-contain"
+                  unoptimized={p.unoptimized}
+                />
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
+
+      <div className="h-px bg-[#E5E2DC]" />
 
       {/* Platform cards grid */}
-      <section className="px-6 md:px-16 py-12 border-t border-[#1a1a1a]">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-[1312px] mx-auto">
-          {platforms.map((p) => (
-            <Link
-              key={p.slug}
-              href={`/socials/${p.slug}`}
-              className="flex flex-col gap-3.5 p-7 bg-[#0F0F0F] border border-[#1a1a1a] hover:border-[#2a2a2a] transition-colors group"
-            >
-              <Image
-                src={p.logo}
-                alt={p.name}
-                width={40}
-                height={40}
-                className={`object-contain w-10 h-10 ${p.invert ? 'brightness-0 invert' : ''}`}
-                unoptimized={p.unoptimized}
-              />
-              <h3 className="font-jetbrains text-base font-bold text-[#FAFAFA] lowercase group-hover:text-palette-orange transition-colors">
-                {p.name.toLowerCase()}
-              </h3>
-              <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed lowercase">
-                {t(p.descKey)}
-              </p>
-              <span className="font-jetbrains text-xs text-palette-orange lowercase">
-                {t('learnMore')} {'>>'}
-              </span>
-            </Link>
-          ))}
+      <section className="py-12 sm:py-16 px-4 sm:px-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex items-center justify-center gap-2 mb-10">
+            <span className="font-sans text-palette-orange text-sm font-bold">{'>'}</span>
+            <span className="font-sans text-[15px] font-bold text-[#1A1A1A]">all platforms</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {platforms.map((p) => (
+              <Link
+                key={p.slug}
+                href={`/socials/${p.slug}`}
+                className="flex flex-col gap-3 p-6 bg-[#FAF7F1] border border-[#E5E2DC] hover:border-palette-orange/30 transition-colors group"
+              >
+                <Image
+                  src={p.logo}
+                  alt={p.name}
+                  width={36}
+                  height={36}
+                  className="object-contain w-9 h-9"
+                  unoptimized={p.unoptimized}
+                />
+                <h3 className="font-sans text-[14px] font-bold text-[#1A1A1A] group-hover:text-palette-orange transition-colors">
+                  {p.name.toLowerCase()}
+                </h3>
+                <p className="font-sans text-xs text-[#777777] leading-relaxed">
+                  {String(t(p.descKey)).toLowerCase()}
+                </p>
+                <span className="font-sans text-[11px] font-semibold text-palette-orange mt-auto">
+                  {String(t('learnMore')).toLowerCase()} {'>>'}
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
+      <div className="h-px bg-[#E5E2DC]" />
+
       {/* Final CTA */}
-      <section
-        className="flex flex-col items-center px-6 md:px-16 py-20 gap-6 border-t border-[#1a1a1a]"
-        style={{ background: 'linear-gradient(180deg, rgba(255,109,31,0.04) 0%, #0A0A0A 100%)' }}
-      >
-        <h2 className="font-jetbrains text-2xl md:text-[28px] font-bold text-[#FAFAFA] lowercase text-center">
-          {t('hub.ctaTitle')}
-        </h2>
-        <p className="font-ibm-plex text-sm text-[#6B7280] text-center lowercase">
-          {t('hub.ctaSubtitle')}
-        </p>
-        <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
-          <button
-            onClick={handleCTA}
-            className="inline-flex items-center px-8 py-3.5 bg-palette-orange font-jetbrains text-sm font-medium text-[#0A0A0A] lowercase hover:bg-palette-orange/90 transition-colors"
-          >
-            {t('hub.ctaStart')}
-          </button>
-          <Link
-            href="/docs"
-            className="inline-flex items-center px-8 py-3.5 border border-[#2a2a2a] font-jetbrains text-sm text-[#FAFAFA] lowercase hover:border-[#3a3a3a] transition-colors"
-          >
-            {t('hub.ctaDocs')}
-          </Link>
+      <section className="py-16 sm:py-20 px-4 sm:px-8">
+        <div className="max-w-3xl mx-auto text-center space-y-4">
+          <span className="font-sans text-[11px] font-semibold text-palette-orange bg-[#FAF7F1] border border-[#E5E2DC] px-4 py-1.5 inline-block">
+            {'// ready'}
+          </span>
+          <h2 className="font-sans text-2xl sm:text-3xl font-bold text-[#1A1A1A]">
+            {String(t('hub.ctaTitle')).toLowerCase()}
+          </h2>
+          <p className="font-sans text-sm text-[#777777]">
+            {String(t('hub.ctaSubtitle')).toLowerCase()}
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <button
+              onClick={handleCTA}
+              className="inline-flex items-center gap-2 px-7 py-3 bg-palette-orange text-[#0A0A0A] font-sans text-[13px] font-semibold hover:bg-palette-orange/90 transition-colors"
+            >
+              {`$ ${String(t('hub.ctaStart')).toLowerCase()}`}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <Link
+              href="/docs"
+              className="inline-flex items-center gap-2 px-7 py-3 border border-[#E5E2DC] bg-[#FAF7F1] text-[#1A1A1A] font-sans text-[13px] font-semibold hover:border-palette-orange/30 transition-colors"
+            >
+              {String(t('hub.ctaDocs')).toLowerCase()}
+            </Link>
+          </div>
         </div>
       </section>
+
+      <LandingFooter />
     </div>
   )
 }

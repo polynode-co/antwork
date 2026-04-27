@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { Menu, X, ArrowRight } from 'lucide-react'
@@ -23,9 +24,14 @@ export function LandingHeader() {
       <div className="flex items-center justify-between px-6 md:px-12 lg:px-[72px] py-4 md:py-5">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          <span className="flex items-center justify-center w-7 h-7 bg-[#FF6D1F] font-playfair italic font-bold text-base text-[#FDFCF9]">
-            A
-          </span>
+          <Image
+            src="/logo.svg"
+            alt="Antwork"
+            width={44}
+            height={44}
+            className="w-11 h-11"
+            priority
+          />
           <span className="font-playfair text-[22px] font-bold text-[#1A1A1A] tracking-tight">
             Antwork
           </span>

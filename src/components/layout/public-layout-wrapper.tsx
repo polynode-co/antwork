@@ -22,6 +22,7 @@ export function PublicLayoutWrapper({ children }: { children: React.ReactNode })
     pathname.startsWith('/oauth/') ||
     pathname === '/contact' ||
     pathname.startsWith('/solutions') ||
+    pathname.startsWith('/socials') ||
     pathname.startsWith('/tools') ||
     pathname === '/reset-password' ||
     pathname === '/verify-email' ||

@@ -44,8 +44,8 @@ export function ContactForm() {
   const inputClass = "w-full px-4 py-3 bg-[#FDFCF9] border border-[#E5E2DC] text-[#1A1A1A] font-sans text-[13px] focus:outline-none focus:border-palette-orange/50 transition-colors placeholder:text-[#999999]";
 
   return (
-    <div className="bg-[#FDFCF9] min-h-screen">
-      <div className="pt-[65px]">
+    <div className="bg-[#FDFCF9]">
+      <div>
         {/* Hero */}
         <section className="py-16 sm:py-20 px-4 sm:px-8 text-center">
           <div className="max-w-3xl mx-auto space-y-4">

@@ -6,7 +6,9 @@ import { Link } from '@/i18n/routing'
 import { useRouter } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Send, Calendar, BarChart3, PenTool, ImageIcon, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Send, Calendar, BarChart3, PenTool, ImageIcon, Users } from 'lucide-react'
+import { LandingHeader } from '@/components/landing/ai-native/landing-header'
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 
 interface PlatformSpec {
   label: string
@@ -52,7 +54,6 @@ const featureIcons = {
 export function SocialPageTemplate({
   platformName,
   platformLogo,
-  platformLogoInvert,
   platformLogoUnoptimized,
   title,
   subtitle,
@@ -70,156 +71,224 @@ export function SocialPageTemplate({
   }
 
   return (
-    <div className="bg-[#0A0A0A] min-h-screen">
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <LandingHeader />
+
       {/* Hero */}
-      <section className="flex flex-col items-center px-6 md:px-16 pt-32 md:pt-40 pb-16 gap-5">
-        <Link href="/socials" className="flex items-center gap-1.5 font-jetbrains text-xs text-[#666] hover:text-[#999] transition-colors lowercase">
-          <ArrowLeft className="w-3.5 h-3.5" />
-          {t('allPlatforms')}
-        </Link>
-
-        <Image
-          src={platformLogo}
-          alt={platformName}
-          width={80}
-          height={80}
-          className={`object-contain w-20 h-20 ${platformLogoInvert ? 'brightness-0 invert' : ''}`}
-          unoptimized={platformLogoUnoptimized}
-        />
-
-        <h1 className="font-jetbrains text-3xl sm:text-4xl md:text-[48px] font-bold text-[#FAFAFA] lowercase leading-[1.15] text-center max-w-[900px]">
-          {title}
-        </h1>
-        <p className="font-ibm-plex text-base md:text-lg text-[#6B7280] text-center max-w-[700px] leading-relaxed whitespace-pre-line">
-          {subtitle}
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center gap-4 pt-3">
-          <button
-            onClick={handleCTA}
-            className="inline-flex items-center px-8 py-3.5 bg-palette-orange font-jetbrains text-sm font-medium text-[#0A0A0A] lowercase hover:bg-palette-orange/90 transition-colors"
-          >
-            {t('ctaStart')}
-          </button>
+      <section className="py-16 sm:py-20 px-4 sm:px-8 text-center">
+        <div className="max-w-3xl mx-auto space-y-4 flex flex-col items-center">
           <Link
-            href={`/docs`}
-            className="inline-flex items-center px-8 py-3.5 border border-[#2a2a2a] font-jetbrains text-sm text-[#FAFAFA] lowercase hover:border-[#3a3a3a] transition-colors"
+            href="/socials"
+            className="inline-flex items-center gap-1.5 font-sans text-[11px] text-[#777777] hover:text-[#1A1A1A] transition-colors"
           >
-            {t('ctaDocs')}
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {String(t('allPlatforms')).toLowerCase()}
           </Link>
+
+          <div className="w-16 h-16 bg-[#FAF7F1] border border-[#E5E2DC] flex items-center justify-center">
+            <Image
+              src={platformLogo}
+              alt={platformName}
+              width={36}
+              height={36}
+              className="object-contain w-9 h-9"
+              unoptimized={platformLogoUnoptimized}
+            />
+          </div>
+
+          <span className="font-sans text-[11px] font-semibold text-palette-orange bg-[#FAF7F1] border border-[#E5E2DC] px-4 py-1.5 inline-block">
+            {`// ${platformName.toLowerCase()}`}
+          </span>
+          <h1 className="font-sans text-3xl sm:text-4xl font-bold text-[#1A1A1A]">
+            {title.toLowerCase()}
+          </h1>
+          <p className="font-sans text-sm text-[#777777] whitespace-pre-line">
+            {subtitle.toLowerCase()}
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+            <button
+              onClick={handleCTA}
+              className="inline-flex items-center gap-2 px-7 py-3 bg-palette-orange text-[#0A0A0A] font-sans text-[13px] font-semibold hover:bg-palette-orange/90 transition-colors"
+            >
+              {`$ ${String(t('ctaStart')).toLowerCase()}`}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <Link
+              href="/docs"
+              className="inline-flex items-center gap-2 px-7 py-3 border border-[#E5E2DC] bg-[#FAF7F1] text-[#1A1A1A] font-sans text-[13px] font-semibold hover:border-palette-orange/30 transition-colors"
+            >
+              {String(t('ctaDocs')).toLowerCase()}
+            </Link>
+          </div>
         </div>
       </section>
+
+      <div className="h-px bg-[#E5E2DC]" />
 
       {/* Features */}
-      <section className="flex flex-col items-center px-6 md:px-16 py-20 gap-10 border-t border-[#1a1a1a]">
-        <span className="font-jetbrains text-xs text-palette-orange tracking-wider lowercase">{'// '}{t('featuresLabel')}</span>
-        <h2 className="font-jetbrains text-2xl md:text-[32px] font-bold text-[#FAFAFA] lowercase text-center">
-          {t('featuresTitle', { platform: platformName.toLowerCase() })}
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full max-w-[1312px]">
-          {features.map((f, i) => {
-            const Icon = featureIcons[f.icon]
-            return (
-              <div key={i} className="flex flex-col gap-3 p-7 bg-[#0F0F0F] border border-[#1a1a1a] hover:border-[#2a2a2a] transition-colors">
-                <Icon className="w-[22px] h-[22px] text-palette-orange" />
-                <h3 className="font-jetbrains text-sm font-semibold text-[#FAFAFA] lowercase">{f.title}</h3>
-                <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed lowercase">{f.description}</p>
-              </div>
-            )
-          })}
+      <section className="py-12 sm:py-16 px-4 sm:px-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex items-center justify-center gap-2 mb-10">
+            <span className="font-sans text-palette-orange text-sm font-bold">{'>'}</span>
+            <span className="font-sans text-[15px] font-bold text-[#1A1A1A]">
+              {String(t('featuresTitle', { platform: platformName.toLowerCase() })).toLowerCase()}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {features.map((f, i) => {
+              const Icon = featureIcons[f.icon]
+              return (
+                <div
+                  key={i}
+                  className="flex flex-col gap-2.5 p-6 bg-[#FAF7F1] border border-[#E5E2DC] hover:border-palette-orange/30 transition-colors"
+                >
+                  <Icon className="w-5 h-5 text-palette-orange" />
+                  <h3 className="font-sans text-[13px] font-bold text-[#1A1A1A]">
+                    {f.title.toLowerCase()}
+                  </h3>
+                  <p className="font-sans text-xs text-[#777777] leading-relaxed">
+                    {f.description.toLowerCase()}
+                  </p>
+                </div>
+              )
+            })}
+          </div>
         </div>
       </section>
+
+      <div className="h-px bg-[#E5E2DC]" />
 
       {/* How it works */}
-      <section className="flex flex-col items-center px-6 md:px-16 py-20 gap-10 border-t border-[#1a1a1a] bg-[#0F0F0F]">
-        <span className="font-jetbrains text-xs text-palette-orange tracking-wider lowercase">{'// '}{t('howLabel')}</span>
-        <h2 className="font-jetbrains text-2xl md:text-[32px] font-bold text-[#FAFAFA] lowercase text-center">
-          {t('howTitle', { platform: platformName.toLowerCase() })}
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-[1312px]">
-          {steps.map((step, i) => (
-            <div key={i} className="flex flex-col items-center gap-4 p-8 border border-[#1a1a1a] text-center">
-              <div className="w-10 h-10 rounded-full bg-palette-orange flex items-center justify-center">
-                <span className="font-jetbrains text-base font-bold text-[#0A0A0A]">{i + 1}</span>
+      <section className="py-12 sm:py-16 px-4 sm:px-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex items-center justify-center gap-2 mb-10">
+            <span className="font-sans text-palette-orange text-sm font-bold">{'>'}</span>
+            <span className="font-sans text-[15px] font-bold text-[#1A1A1A]">
+              {String(t('howTitle', { platform: platformName.toLowerCase() })).toLowerCase()}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {steps.map((step, i) => (
+              <div
+                key={i}
+                className="flex flex-col gap-3 p-6 bg-[#FAF7F1] border border-[#E5E2DC]"
+              >
+                <span className="font-sans text-xs font-bold text-palette-orange">
+                  {`0${i + 1}`}
+                </span>
+                <h3 className="font-sans text-[13px] font-bold text-[#1A1A1A]">
+                  {step.title.toLowerCase()}
+                </h3>
+                <p className="font-sans text-xs text-[#777777] leading-relaxed">
+                  {step.description.toLowerCase()}
+                </p>
               </div>
-              <h3 className="font-jetbrains text-sm font-semibold text-[#FAFAFA] lowercase">{step.title}</h3>
-              <p className="font-ibm-plex text-[15px] text-[#6B7280] leading-relaxed lowercase">{step.description}</p>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
+
+      <div className="h-px bg-[#E5E2DC]" />
 
       {/* Platform specs */}
-      <section className="flex flex-col items-center px-6 md:px-16 py-20 gap-10 border-t border-[#1a1a1a]">
-        <span className="font-jetbrains text-xs text-palette-orange tracking-wider lowercase">{'// '}{t('specsLabel')}</span>
-        <h2 className="font-jetbrains text-2xl md:text-[32px] font-bold text-[#FAFAFA] lowercase text-center">
-          {t('specsTitle', { platform: platformName.toLowerCase() })}
-        </h2>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-[1312px]">
-          {specs.map((spec, i) => (
-            <div key={i} className="flex flex-col gap-1 p-5 bg-[#0F0F0F] border border-[#1a1a1a]">
-              <span className="font-jetbrains text-[11px] text-[#6B7280] lowercase">{spec.label}</span>
-              <span className="font-jetbrains text-xl md:text-2xl font-bold text-[#FAFAFA]">{spec.value}</span>
-            </div>
-          ))}
+      <section className="py-12 sm:py-16 px-4 sm:px-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex items-center justify-center gap-2 mb-10">
+            <span className="font-sans text-palette-orange text-sm font-bold">{'>'}</span>
+            <span className="font-sans text-[15px] font-bold text-[#1A1A1A]">
+              {String(t('specsTitle', { platform: platformName.toLowerCase() })).toLowerCase()}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {specs.map((spec, i) => (
+              <div
+                key={i}
+                className="flex flex-col gap-1.5 p-5 bg-[#FAF7F1] border border-[#E5E2DC]"
+              >
+                <span className="font-sans text-[10px] text-[#999999] uppercase tracking-wider">
+                  {spec.label.toLowerCase()}
+                </span>
+                <span className="font-sans text-xl font-bold text-[#1A1A1A]">
+                  {spec.value}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
+
+      <div className="h-px bg-[#E5E2DC]" />
 
       {/* Other platforms */}
-      <section className="flex flex-col items-center px-6 md:px-16 py-16 gap-8 border-t border-[#1a1a1a]">
-        <h2 className="font-jetbrains text-lg md:text-xl font-semibold text-[#FAFAFA] lowercase text-center">
-          {t('otherTitle', { count: otherPlatforms.length })}
-        </h2>
-        <p className="font-ibm-plex text-sm text-[#6B7280] text-center max-w-[600px] leading-relaxed lowercase">
-          {t('otherSubtitle')}
-        </p>
-        <div className="flex flex-wrap justify-center gap-5">
-          {otherPlatforms.map((p) => (
-            <Link
-              key={p.name}
-              href={p.href}
-              className="flex flex-col items-center justify-center gap-1.5 w-14 h-14 rounded-[14px] bg-[#111] border border-[#222] hover:border-[#444] transition-colors group"
-            >
-              <Image
-                src={p.logo}
-                alt={p.name}
-                width={22}
-                height={22}
-                className={`object-contain opacity-60 group-hover:opacity-100 transition-opacity ${p.invert ? 'brightness-0 invert' : ''}`}
-                unoptimized={p.unoptimized}
-              />
-              <span className="font-jetbrains text-[7px] text-[#666] group-hover:text-[#999] transition-colors">{p.name}</span>
-            </Link>
-          ))}
+      <section className="py-12 sm:py-16 px-4 sm:px-8">
+        <div className="max-w-3xl mx-auto text-center space-y-4">
+          <div className="flex items-center justify-center gap-2">
+            <span className="font-sans text-palette-orange text-sm font-bold">{'>'}</span>
+            <span className="font-sans text-[15px] font-bold text-[#1A1A1A]">
+              {String(t('otherTitle', { count: otherPlatforms.length })).toLowerCase()}
+            </span>
+          </div>
+          <p className="font-sans text-xs text-[#777777]">
+            {String(t('otherSubtitle')).toLowerCase()}
+          </p>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            {otherPlatforms.map((p) => (
+              <Link
+                key={p.name}
+                href={p.href}
+                className="flex flex-col items-center justify-center gap-1 w-14 h-14 bg-[#FAF7F1] border border-[#E5E2DC] hover:border-palette-orange/30 transition-colors group"
+              >
+                <Image
+                  src={p.logo}
+                  alt={p.name}
+                  width={20}
+                  height={20}
+                  className="object-contain"
+                  unoptimized={p.unoptimized}
+                />
+                <span className="font-sans text-[7px] text-[#777777] group-hover:text-[#1A1A1A] transition-colors">
+                  {p.name.toLowerCase()}
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
+      <div className="h-px bg-[#E5E2DC]" />
+
       {/* Final CTA */}
-      <section className="flex flex-col items-center px-6 md:px-16 py-20 gap-6 border-t border-[#1a1a1a]" style={{ background: 'linear-gradient(180deg, rgba(255,109,31,0.04) 0%, #0A0A0A 100%)' }}>
-        <h2 className="font-jetbrains text-2xl md:text-[28px] font-bold text-[#FAFAFA] lowercase text-center">
-          {t('ctaTitle', { platform: platformName.toLowerCase() })}
-        </h2>
-        <p className="font-ibm-plex text-sm text-[#6B7280] text-center lowercase">
-          {t('ctaSubtitle')}
-        </p>
-        <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
-          <button
-            onClick={handleCTA}
-            className="inline-flex items-center px-8 py-3.5 bg-palette-orange font-jetbrains text-sm font-medium text-[#0A0A0A] lowercase hover:bg-palette-orange/90 transition-colors"
-          >
-            {t('ctaStart')}
-          </button>
-          <Link
-            href={`/docs`}
-            className="inline-flex items-center px-8 py-3.5 border border-[#2a2a2a] font-jetbrains text-sm text-[#FAFAFA] lowercase hover:border-[#3a3a3a] transition-colors"
-          >
-            {t('ctaDocsplatform', { platform: platformName.toLowerCase() })}
-          </Link>
+      <section className="py-16 sm:py-20 px-4 sm:px-8">
+        <div className="max-w-3xl mx-auto text-center space-y-4">
+          <span className="font-sans text-[11px] font-semibold text-palette-orange bg-[#FAF7F1] border border-[#E5E2DC] px-4 py-1.5 inline-block">
+            {'// ready'}
+          </span>
+          <h2 className="font-sans text-2xl sm:text-3xl font-bold text-[#1A1A1A]">
+            {String(t('ctaTitle', { platform: platformName.toLowerCase() })).toLowerCase()}
+          </h2>
+          <p className="font-sans text-sm text-[#777777]">
+            {String(t('ctaSubtitle')).toLowerCase()}
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <button
+              onClick={handleCTA}
+              className="inline-flex items-center gap-2 px-7 py-3 bg-palette-orange text-[#0A0A0A] font-sans text-[13px] font-semibold hover:bg-palette-orange/90 transition-colors"
+            >
+              {`$ ${String(t('ctaStart')).toLowerCase()}`}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <Link
+              href="/docs"
+              className="inline-flex items-center gap-2 px-7 py-3 border border-[#E5E2DC] bg-[#FAF7F1] text-[#1A1A1A] font-sans text-[13px] font-semibold hover:border-palette-orange/30 transition-colors"
+            >
+              {String(t('ctaDocsplatform', { platform: platformName.toLowerCase() })).toLowerCase()}
+            </Link>
+          </div>
         </div>
       </section>
+
+      <LandingFooter />
     </div>
   )
 }
