@@ -17,7 +17,9 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from app.firestore.brand_dna import get_workspace_brand_dna, update_brand_dna
-from mcp.types import ImageContent, TextContent
+from mcp.types import ImageContent, TextContent, ToolAnnotations
+
+from app.mcp.auth import require_scope
 
 from app.mcp.generate import generate_post_content, generate_campaign_posts, PLATFORM_LIMITS
 from app.mcp.image_gen import generate_image as _generate_image_vertex
@@ -249,10 +251,61 @@ mcp = FastMCP(
 
 
 # ---------------------------------------------------------------------------
+# Tool metadata helpers
+# ---------------------------------------------------------------------------
+
+import functools
+
+
+def _annot(
+    title: str,
+    *,
+    read_only: bool = False,
+    destructive: bool = False,
+    open_world: bool = False,
+) -> ToolAnnotations:
+    """Build ToolAnnotations with the conventions Anthropic's connector
+    directory expects: a human-readable `title`, plus either `readOnlyHint`
+    or `destructiveHint` so the client can decide whether to surface a
+    confirmation prompt before invoking the tool.
+
+    `destructiveHint` is only meaningful when `readOnlyHint` is False, per
+    the MCP spec, so we leave it None for read-only tools.
+    """
+    return ToolAnnotations(
+        title=title,
+        readOnlyHint=read_only,
+        destructiveHint=None if read_only else destructive,
+        openWorldHint=open_world,
+    )
+
+
+def requires(scope: str):
+    """Decorator that enforces an OAuth scope before invoking a tool.
+
+    Tools wrapped with this decorator raise an MCP error when the bearer
+    token doesn't grant the named scope. The wrapped function preserves
+    its signature, so FastMCP's introspection-driven schema generation
+    still produces the right tool schema.
+    """
+    def decorator(fn):
+        @functools.wraps(fn)
+        async def wrapper(*args, **kwargs):
+            require_scope(scope)
+            return await fn(*args, **kwargs)
+        return wrapper
+    return decorator
+
+
+# ---------------------------------------------------------------------------
 # MCP App resources (interactive UIs rendered in MCP clients)
 # ---------------------------------------------------------------------------
 
 _CALENDAR_HTML = Path(__file__).parent / "apps" / "calendar" / "dist" / "mcp-app.html"
+_POST_PREVIEW_HTML = Path(__file__).parent / "apps" / "post-preview" / "dist" / "mcp-app.html"
+_MEDIA_GALLERY_HTML = Path(__file__).parent / "apps" / "media-gallery" / "dist" / "mcp-app.html"
+_ANALYTICS_CHART_HTML = Path(__file__).parent / "apps" / "analytics-chart" / "dist" / "mcp-app.html"
+_POSTS_TABLE_HTML = Path(__file__).parent / "apps" / "posts-table" / "dist" / "mcp-app.html"
 
 
 @mcp.resource("ui://antwork/calendar.html", mime_type="text/html;profile=mcp-app")
@@ -261,12 +314,50 @@ async def calendar_app_ui() -> str:
     return _CALENDAR_HTML.read_text()
 
 
+@mcp.resource("ui://antwork/post-preview.html", mime_type="text/html;profile=mcp-app")
+async def post_preview_app_ui() -> str:
+    """Per-platform post preview rendered alongside post tool results."""
+    return _POST_PREVIEW_HTML.read_text()
+
+
+@mcp.resource("ui://antwork/media-gallery.html", mime_type="text/html;profile=mcp-app")
+async def media_gallery_app_ui() -> str:
+    """Thumbnail-grid view of the workspace media library."""
+    return _MEDIA_GALLERY_HTML.read_text()
+
+
+@mcp.resource("ui://antwork/analytics-chart.html", mime_type="text/html;profile=mcp-app")
+async def analytics_chart_app_ui() -> str:
+    """SVG line chart for time-series engagement metrics."""
+    return _ANALYTICS_CHART_HTML.read_text()
+
+
+@mcp.resource("ui://antwork/posts-table.html", mime_type="text/html;profile=mcp-app")
+async def posts_table_app_ui() -> str:
+    """Compact post-list table for list_posts and search_posts."""
+    return _POSTS_TABLE_HTML.read_text()
+
+
+# Tools that return post-shaped payloads light up the same preview app via
+# `_meta["ui/resourceUri"]`. Centralized so all post tools stay in sync.
+_POST_UI_META = {"ui/resourceUri": "ui://antwork/post-preview.html"}
+
+# list_media / get_media / generate_image / generate_video all share one gallery.
+_MEDIA_UI_META = {"ui/resourceUri": "ui://antwork/media-gallery.html"}
+
+# Time-series metric tools share one line chart.
+_ANALYTICS_UI_META = {"ui/resourceUri": "ui://antwork/analytics-chart.html"}
+
+# list_posts / search_posts share one compact table.
+_POSTS_TABLE_UI_META = {"ui/resourceUri": "ui://antwork/posts-table.html"}
+
+
 # ---------------------------------------------------------------------------
 # Workspace discovery
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Who am I?", read_only=True))
 async def whoami() -> dict:
     """Get the current authenticated user's profile.
 
@@ -292,7 +383,7 @@ async def whoami() -> dict:
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get workspace context", read_only=True))
 async def get_workspace_context() -> dict:
     """Get an overview of a workspace.
 
@@ -335,7 +426,7 @@ async def get_workspace_context() -> dict:
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get brand DNA", read_only=True))
 async def get_brand_dna() -> dict:
     """Retrieve the brand strategy for a workspace.
 
@@ -352,7 +443,7 @@ async def get_brand_dna() -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("List posts", read_only=True), meta=_POSTS_TABLE_UI_META)
 async def list_posts(
     status: str | None = None,
     limit: int = 50,
@@ -371,7 +462,7 @@ async def list_posts(
     return {"posts": posts, "totalCount": len(posts)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("List connected social accounts", read_only=True))
 async def list_social_accounts() -> dict:
     """Retrieve active social media accounts connected to a workspace.
 
@@ -383,7 +474,7 @@ async def list_social_accounts() -> dict:
     return {"accounts": accounts, "totalCount": len(accounts)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True))
 async def get_connection_urls() -> dict:
     """Get OAuth connection URLs for each social platform.
 
@@ -416,7 +507,7 @@ async def get_connection_urls() -> dict:
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Fetch recent posts from social platforms", read_only=True, open_world=True))
 async def fetch_platform_posts(
     platform: str | None = None,
     max_posts: int = 10,
@@ -473,7 +564,7 @@ async def fetch_platform_posts(
     return {"platforms": platforms_result, "totalPosts": total}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get post counts by status", read_only=True))
 async def get_post_stats() -> dict:
     """Retrieve aggregated post statistics for a workspace.
 
@@ -484,7 +575,7 @@ async def get_post_stats() -> dict:
     return await asyncio.to_thread(get_workspace_post_stats, wid)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get workspace settings", read_only=True))
 async def get_workspace_settings_tool() -> dict:
     """Retrieve workspace settings.
 
@@ -495,7 +586,7 @@ async def get_workspace_settings_tool() -> dict:
     return await asyncio.to_thread(get_workspace_settings, wid)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get voice profiles", read_only=True))
 async def get_voice_profiles() -> dict:
     """Retrieve per-platform voice profiles derived from historical posts.
 
@@ -507,7 +598,7 @@ async def get_voice_profiles() -> dict:
     return {"profiles": profiles, "totalCount": len(profiles)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get performance summary", read_only=True))
 async def get_performance(limit: int = 30) -> dict:
     """Get engagement performance data for published posts.
 
@@ -534,7 +625,7 @@ async def get_performance(limit: int = 30) -> dict:
     return {"posts": posts, "summary": summary}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get engagement history", read_only=True), meta=_ANALYTICS_UI_META)
 async def get_engagement_history(
     days: int = 30,
 ) -> dict:
@@ -581,7 +672,7 @@ async def get_engagement_history(
     return data
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get post by ID", read_only=True), meta=_POST_UI_META)
 async def get_post(post_id: str) -> dict:
     """Get a single post by ID, including aggregated and per-platform metrics.
 
@@ -611,7 +702,7 @@ async def get_post(post_id: str) -> dict:
     return post
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get post metric history", read_only=True), meta=_ANALYTICS_UI_META)
 async def get_post_history(post_id: str, days: int | None = None) -> dict:
     """Get the per-day historical metrics for a single post.
 
@@ -667,7 +758,7 @@ async def get_post_history(post_id: str, days: int | None = None) -> dict:
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get optimal posting times", read_only=True))
 async def get_optimal_posting_times() -> dict:
     """Get the workspace's configured posting schedule and connected platforms.
 
@@ -688,7 +779,8 @@ async def get_optimal_posting_times() -> dict:
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Create draft post"), meta=_POST_UI_META)
+@requires("write")
 async def create_post(
     text: str,
     platforms: list[str] | None = None,
@@ -775,7 +867,8 @@ async def create_post(
         return {"error": "Failed to create post. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Update post", destructive=True), meta=_POST_UI_META)
+@requires("write")
 async def update_post_tool(
     post_id: str,
     text: str | None = None,
@@ -868,7 +961,8 @@ async def update_post_tool(
         return {"error": "Failed to update post. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Delete post", destructive=True, open_world=True))
+@requires("write")
 async def delete_post_tool(
     post_id: str,
     delete_from_platforms: bool | list[str] | None = None,
@@ -914,7 +1008,8 @@ async def delete_post_tool(
         return {"error": "Failed to delete post. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Publish post now", destructive=True, open_world=True))
+@requires("publish")
 async def publish_post(post_id: str) -> dict:
     """Publish a draft post immediately to all its configured platforms. Call this after create_post to publish right away instead of scheduling for later.
 
@@ -935,7 +1030,8 @@ async def publish_post(post_id: str) -> dict:
         return {"error": "Failed to publish post. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Schedule post", destructive=True, open_world=True))
+@requires("publish")
 async def schedule_post(post_id: str, scheduled_for: str) -> dict:
     """Schedule a draft post for automatic publishing at a specific time. Call this after create_post to actually schedule the post. The post must exist and have platforms assigned.
 
@@ -957,7 +1053,8 @@ async def schedule_post(post_id: str, scheduled_for: str) -> dict:
         return {"error": "Failed to schedule post. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Retry failed publish", destructive=True, open_world=True))
+@requires("publish")
 async def retry_failed_post(post_id: str) -> dict:
     """Retry a post that failed to publish.
 
@@ -978,7 +1075,8 @@ async def retry_failed_post(post_id: str) -> dict:
         return {"error": "Failed to retry post. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Duplicate post"), meta=_POST_UI_META)
+@requires("write")
 async def duplicate_post(
     post_id: str,
     platforms: list[str] | None = None,
@@ -1034,7 +1132,7 @@ async def duplicate_post(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("List media library", read_only=True), meta=_MEDIA_UI_META)
 async def list_media(
     media_type: str | None = None,
     limit: int = 30,
@@ -1062,7 +1160,8 @@ async def list_media(
     return {"media": items, "totalCount": len(items)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Attach media to post", destructive=True))
+@requires("write")
 async def attach_media(post_id: str, media_urls: list[str]) -> dict:
     """Attach media (images, videos, or PDFs) to an existing post.
 
@@ -1098,7 +1197,8 @@ async def attach_media(post_id: str, media_urls: list[str]) -> dict:
         return {"error": "Failed to attach media. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Upload media file"))
+@requires("media")
 async def upload_media(
     image_url: str | None = None,
     image_base64: str | None = None,
@@ -1183,7 +1283,7 @@ async def upload_media(
         return {"error": "Failed to upload media. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get media item", read_only=True), meta=_MEDIA_UI_META)
 async def get_media(media_id: str) -> dict:
     """Get a single media item by ID.
 
@@ -1203,7 +1303,8 @@ async def get_media(media_id: str) -> dict:
     return item
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Delete media item", destructive=True))
+@requires("media")
 async def delete_media(media_id: str) -> dict:
     """Delete a media item from the workspace media library.
 
@@ -1286,7 +1387,8 @@ async def _fetch_recent_posts_for_platforms(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Generate AI post draft", open_world=True), meta=_POST_UI_META)
+@requires("write")
 async def generate_post(
     topic: str,
     platforms: list[str] | None = None,
@@ -1390,7 +1492,8 @@ async def generate_post(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Create AI content campaign", open_world=True))
+@requires("write")
 async def create_campaign(
     topic: str,
     num_posts: int = 5,
@@ -1494,7 +1597,7 @@ async def create_campaign(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Search posts", read_only=True), meta=_POSTS_TABLE_UI_META)
 async def search_posts(
     query: str,
     status: str | None = None,
@@ -1558,7 +1661,14 @@ async def search_posts(
     return {"posts": results, "totalCount": len(results), "query": query}
 
 
-@mcp.tool(meta={"ui": {"resourceUri": "ui://antwork/calendar.html"}})
+@mcp.tool(
+    annotations=_annot("View content calendar", read_only=True),
+    # MCP Apps spec (2026-01-26): the `_meta` key is the FLAT slash-delimited
+    # key `"ui/resourceUri"`, not a nested `{"ui": {"resourceUri": …}}` object.
+    # Hosts (Claude.ai) match on the literal key — get this wrong and the UI
+    # never renders.
+    meta={"ui/resourceUri": "ui://antwork/calendar.html"},
+)
 async def get_calendar(
     date_from: str | None = None,
     date_to: str | None = None,
@@ -1624,7 +1734,8 @@ async def get_calendar(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Update brand guidelines", destructive=True))
+@requires("write")
 async def update_brand_guidelines(
     tone_of_voice: list[str] | None = None,
     target_audience: list[str] | None = None,
@@ -1687,7 +1798,8 @@ async def update_brand_guidelines(
         return {"error": "Failed to update brand guidelines. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Update brand identity", destructive=True))
+@requires("write")
 async def update_brand_identity(
     brand_name: str | None = None,
     website: str | None = None,
@@ -1754,7 +1866,8 @@ async def update_brand_identity(
         return {"error": "Failed to update brand identity. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Update workspace settings", destructive=True))
+@requires("write")
 async def update_workspace_settings(
     timezone: str | None = None,
     preferred_times: list[str] | None = None,
@@ -1799,7 +1912,7 @@ async def update_workspace_settings(
         return {"error": "Failed to update workspace settings. Please try again."}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Get platform character limits", read_only=True))
 async def get_platform_limits() -> dict:
     """Get character limits, supported media types, and content specs for all platforms.
 
@@ -1823,7 +1936,8 @@ async def get_platform_limits() -> dict:
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Generate image with AI", open_world=True), meta=_MEDIA_UI_META)
+@requires("media")
 async def generate_image(
     prompt: str,
     reference_image_url: str | None = None,
@@ -1925,7 +2039,8 @@ async def generate_image(
     ]
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annot("Generate video with AI", open_world=True), meta=_MEDIA_UI_META)
+@requires("media")
 async def generate_video(
     prompt: str,
     aspect_ratio: str | None = None,

@@ -14,16 +14,22 @@ from typing import Any
 from app.firestore.client import get_db
 
 _user_id: ContextVar[str] = ContextVar("mcp_user_id")
+_scopes: ContextVar[frozenset[str]] = ContextVar("mcp_scopes", default=frozenset())
 _workspaces_cache: ContextVar[list[dict[str, Any]] | None] = ContextVar("mcp_workspaces", default=None)
 
 
-def set_user_context(user_id: str) -> None:
+def set_user_context(user_id: str, scopes: list[str] | None = None) -> None:
     _user_id.set(user_id)
+    _scopes.set(frozenset(scopes or []))
     _workspaces_cache.set(None)
 
 
 def get_user_id() -> str:
     return _user_id.get()
+
+
+def get_user_scopes() -> frozenset[str]:
+    return _scopes.get()
 
 
 def _fetch_user_workspaces(user_id: str) -> list[dict[str, Any]]:

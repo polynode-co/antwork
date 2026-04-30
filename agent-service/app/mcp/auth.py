@@ -1,7 +1,17 @@
-"""OAuth token verification for MCP endpoints.
+"""OAuth token verification + scope enforcement for MCP endpoints.
 
 Access tokens are JWTs signed by the OAuth authorization server.
 Verification is done locally (no Firestore lookup needed for access tokens).
+
+Scope model (advertised in /.well-known/oauth-authorization-server):
+- read: read-only tools (list/get/search)
+- write: tools that mutate Antwork-internal state (create/update drafts, brand)
+- publish: tools that mutate external social platforms (publish, schedule, retry)
+- media: tools that read/write the media library (upload, delete, generate)
+
+`write` is a superset of `read`; `publish` and `media` are independent and
+must be granted explicitly. Tools enforce their required scope at call time
+via `require_scope()`, so a token with only `read` cannot publish/delete/upload.
 """
 
 from __future__ import annotations
@@ -9,9 +19,56 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from mcp import McpError
+from mcp.types import ErrorData
+
+from app.mcp.context import get_user_scopes
 from app.oauth.jwt_utils import verify_access_token
 
 logger = logging.getLogger(__name__)
+
+# Scope hierarchy: a token granted the key implies the values.
+_SCOPE_IMPLIES: dict[str, frozenset[str]] = {
+    "write": frozenset({"read"}),
+    "publish": frozenset({"read"}),
+    "media": frozenset({"read"}),
+}
+
+
+def has_scope(required: str) -> bool:
+    """Check whether the current request's token grants `required`.
+
+    A token grants a scope either directly or via implication
+    (`write` implies `read`, etc.).
+    """
+    granted = get_user_scopes()
+    if required in granted:
+        return True
+    for held in granted:
+        if required in _SCOPE_IMPLIES.get(held, frozenset()):
+            return True
+    return False
+
+
+def require_scope(required: str) -> None:
+    """Raise an MCP error if the current request is missing `required` scope.
+
+    Tools call this at the top of their body. The error surfaces to the LLM
+    so it can prompt the user to reconnect with the right scopes.
+    """
+    if has_scope(required):
+        return
+    granted = sorted(get_user_scopes()) or ["(none)"]
+    raise McpError(
+        ErrorData(
+            code=-32002,  # JSON-RPC: invalid_params (closest in spec)
+            message=(
+                f"Missing required scope '{required}'. "
+                f"Granted: {', '.join(granted)}. "
+                "Reconnect Antwork in your AI client and approve the requested scope."
+            ),
+        )
+    )
 
 
 def verify_oauth_token(token: str) -> dict[str, Any] | None:

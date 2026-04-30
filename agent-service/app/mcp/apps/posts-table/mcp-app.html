@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Antwork Posts</title>
+    <style>
+      :root {
+        --bg: #0a0a0a;
+        --bg-2: #141414;
+        --bg-3: #1a1a1a;
+        --bg-4: #262626;
+        --border: #262626;
+        --border-2: #333;
+        --text: #e5e5e5;
+        --text-dim: #a3a3a3;
+        --text-mute: #737373;
+        --accent: #FF6D1F;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 16px;
+      }
+      #wrapper { display: none; max-width: 820px; margin: 0 auto; }
+
+      .header {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .header h2 { font-size: 14px; font-weight: 600; }
+      .count { font-size: 12px; color: var(--text-mute); }
+
+      .filter-row {
+        margin-left: auto;
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .pill {
+        background: var(--bg-3);
+        border: 1px solid var(--border);
+        color: var(--text-dim);
+        font-size: 11px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+        text-transform: capitalize;
+      }
+      .pill:hover { color: var(--text); border-color: var(--border-2); }
+      .pill.active {
+        background: rgba(255, 109, 31, 0.12);
+        color: var(--accent);
+        border-color: rgba(255, 109, 31, 0.45);
+      }
+
+      .table {
+        background: var(--bg-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 96px 132px minmax(0, 1fr) 130px;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12.5px;
+      }
+      .row:last-child { border-bottom: none; }
+      .row.head {
+        background: var(--bg-3);
+        font-size: 9.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-mute);
+        padding: 8px 12px;
+      }
+      .row.body {
+        cursor: pointer;
+        transition: background .12s;
+      }
+      .row.body:hover { background: var(--bg-3); }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 3px 7px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        white-space: nowrap;
+      }
+      .status .dot { width: 5px; height: 5px; border-radius: 50%; }
+      .status-draft { color: #a3a3a3; }
+      .status-draft .dot { background: #737373; }
+      .status-scheduled { color: #93c5fd; border-color: #1e3a5f; background: rgba(59,130,246,0.06); }
+      .status-scheduled .dot { background: #60a5fa; }
+      .status-published { color: #86efac; border-color: #14532d; background: rgba(34,197,94,0.06); }
+      .status-published .dot { background: #4ade80; }
+      .status-failed { color: #fca5a5; border-color: #7f1d1d; background: rgba(239,68,68,0.06); }
+      .status-failed .dot { background: #f87171; }
+
+      /* Platform icons — compact square chips, not text labels */
+      .platforms {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .platform-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        background: var(--bg-3);
+        color: var(--text-dim);
+      }
+      .platform-icon svg { width: 13px; height: 13px; display: block; }
+      .platform-icon[data-p="linkedin"]  { background: rgba(10,102,194,0.16);   color: #60a5fa; }
+      .platform-icon[data-p="x"]         { background: rgba(255,255,255,0.10);  color: #e5e5e5; }
+      .platform-icon[data-p="instagram"] { background: rgba(220,39,67,0.16);    color: #fda4af; }
+      .platform-icon[data-p="facebook"]  { background: rgba(24,119,242,0.16);   color: #93c5fd; }
+      .platform-icon[data-p="threads"]   { background: rgba(212,212,216,0.10);  color: #e5e5e5; }
+      .platform-icon[data-p="tiktok"]    { background: rgba(255,0,80,0.16);     color: #fda4af; }
+      .platform-icon[data-p="youtube"]   { background: rgba(255,0,51,0.16);     color: #fca5a5; }
+      .platform-icon[data-p="pinterest"] { background: rgba(230,0,35,0.16);     color: #fda4af; }
+
+      .text-cell {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--text);
+        min-width: 0;
+      }
+      .when {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 10.5px;
+        color: var(--text-mute);
+        white-space: nowrap;
+      }
+
+      .empty-state, #loading {
+        text-align: center;
+        padding: 40px 16px;
+        color: var(--text-mute);
+        font-size: 13px;
+      }
+
+      /* Detail modal — inline preview after a row click */
+      #detail {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(4px);
+        z-index: 10;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      #detail.visible { display: flex; }
+      .detail-card {
+        background: var(--bg-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        max-width: 560px;
+        width: 100%;
+        max-height: calc(100vh - 32px);
+        overflow: auto;
+      }
+      .detail-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 14px 14px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .detail-when {
+        margin-left: auto;
+        font-size: 11.5px;
+        color: var(--text-mute);
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+      .detail-body {
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .detail-text {
+        font-size: 14px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+      .detail-text.empty {
+        font-style: italic;
+        color: var(--text-mute);
+      }
+      .detail-hashtags {
+        font-size: 13px;
+        color: #60a5fa;
+      }
+      .detail-media {
+        display: grid;
+        gap: 4px;
+        background: #000;
+        border-radius: 6px;
+        overflow: hidden;
+        margin-top: 4px;
+      }
+      .detail-media.cols-1 { grid-template-columns: 1fr; }
+      .detail-media.cols-2 { grid-template-columns: 1fr 1fr; }
+      .detail-media.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+      .detail-media.cols-4 { grid-template-columns: 1fr 1fr; }
+      .detail-media-cell {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        background: #1a1a1a;
+        overflow: hidden;
+      }
+      .detail-media.cols-1 .detail-media-cell { aspect-ratio: 4 / 3; }
+      .detail-media-cell img,
+      .detail-media-cell video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .detail-foot {
+        padding: 10px 14px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: flex-end;
+      }
+      .btn {
+        background: var(--bg-3);
+        border: 1px solid var(--border-2);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 6px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .btn:hover { background: var(--bg-4); }
+
+      .detail-loader {
+        text-align: center;
+        padding: 40px 16px;
+        color: var(--text-mute);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading">Loading posts…</div>
+    <div id="wrapper">
+      <div class="header">
+        <h2 id="title">Posts</h2>
+        <span id="count" class="count"></span>
+        <div id="filters" class="filter-row"></div>
+      </div>
+      <div class="table">
+        <div class="row head">
+          <div>Status</div>
+          <div>Platforms</div>
+          <div>Caption</div>
+          <div>When</div>
+        </div>
+        <div id="rows"></div>
+      </div>
+      <div id="empty" class="empty-state" style="display:none;">No posts match.</div>
+    </div>
+    <div id="detail">
+      <div class="detail-card">
+        <div id="detail-head" class="detail-head"></div>
+        <div id="detail-body" class="detail-body"></div>
+        <div class="detail-foot">
+          <button id="btn-close" class="btn">Close</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./src/mcp-app.ts"></script>
+  </body>
+</html>

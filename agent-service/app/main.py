@@ -69,6 +69,38 @@ def _get_base_url() -> str:
     return os.environ.get("OAUTH_ISSUER", os.environ.get("AGENT_SERVICE_URL", "https://api.antwork.io"))
 
 
+def _origin_is_allowed(origin: str) -> bool:
+    """Allow Origin headers from known first-party hosts and registered MCP clients.
+
+    The MCP spec REQUIRES servers to validate Origin on Streamable HTTP to prevent
+    DNS rebinding attacks from browser-based attackers. We accept:
+      - Empty/missing Origin (native MCP clients like Claude Desktop don't send one)
+      - First-party app origins (antwork.io, dev.antwork.io, localhost during dev)
+      - Anthropic / Claude origins for the connectors directory
+    """
+    if not origin:
+        return True  # native, non-browser clients
+    base = _get_base_url().rstrip("/")
+    allowed = {
+        base,
+        "https://antwork.io",
+        "https://www.antwork.io",
+        "https://dev.antwork.io",
+        "https://api.antwork.io",
+        "https://claude.ai",
+        "https://claude.com",
+        "https://www.claude.com",
+        "https://console.anthropic.com",
+        os.environ.get("NEXTJS_PUBLIC_URL", ""),
+    }
+    if origin in allowed:
+        return True
+    # Allow any localhost port during local dev
+    if origin.startswith("http://localhost") or origin.startswith("http://127.0.0.1"):
+        return True
+    return False
+
+
 class MCPRoutingMiddleware:
     """ASGI middleware that routes /mcp requests to the MCP session manager.
 
@@ -108,8 +140,21 @@ class MCPRoutingMiddleware:
             await response(scope, receive, send)
             return
 
-        # Extract Authorization: Bearer token
+        # MCP spec: validate Origin on Streamable HTTP to prevent DNS rebinding
+        # attacks. Native clients (Claude Desktop, Cursor, Claude Code) don't send
+        # one; browser-based clients (claude.ai connectors, our own consent UI) do.
         headers = dict(scope.get("headers", []))
+        origin = headers.get(b"origin", b"").decode().strip()
+        if origin and not _origin_is_allowed(origin):
+            logger.warning("[MCP middleware] rejecting disallowed origin: %s", origin)
+            response = StarletteJSONResponse(
+                {"error": "forbidden", "error_description": "Origin not allowed"},
+                status_code=403,
+            )
+            await response(scope, receive, send)
+            return
+
+        # Extract Authorization: Bearer token
         auth_header = headers.get(b"authorization", b"").decode().strip()
 
         if not auth_header.startswith("Bearer "):
@@ -146,8 +191,9 @@ class MCPRoutingMiddleware:
             await response(scope, receive, send)
             return
 
-        # Set user context for MCP tools (via contextvars)
-        set_user_context(token_data["userId"])
+        # Set user context for MCP tools (via contextvars). Scopes are
+        # checked per-tool by `require_scope()` in the tool body.
+        set_user_context(token_data["userId"], token_data.get("scopes") or [])
 
         # Track MCP client activity (fire-and-forget)
         client_id = token_data.get("clientId")

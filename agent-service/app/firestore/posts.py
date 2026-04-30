@@ -141,6 +141,7 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "goal": data.get("goal", ""),
         "topicTitle": data.get("topicTitle", ""),
         "hashtags": content.get("hashtags", []),
+        "mediaUrls": content.get("mediaUrls") or [],
         "platformTexts": data.get("platformTexts") or {},
         "optimizePerPlatform": bool(data.get("optimizePerPlatform")),
         "metrics": metrics,
