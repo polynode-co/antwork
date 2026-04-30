@@ -1,12 +1,17 @@
 "use client";
 
-import React, { useState } from 'react';
-import Image from 'next/image';
-import { useRouter } from '@/i18n/routing';
+import React from 'react';
+import { useRouter, Link } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context-lite';
-import { ArrowRight, ChevronDown, ChevronUp, Sparkles, Wand2, Calendar, Users, Globe, Target, Palette, Eye, RefreshCw, FolderOpen, Zap, MessageSquare, CheckCircle, Hash, Share2, Clock, Shield, Bot, PenTool, BarChart3, Image as ImageIcon, BookOpen, Search, Check } from 'lucide-react';
+import {
+  ArrowRight,
+  Sparkles, Wand2, Calendar, Users, Globe, Target, Palette, Eye, RefreshCw,
+  FolderOpen, Zap, MessageSquare, CheckCircle, Hash, Share2, Clock, Shield,
+  Bot, PenTool, BarChart3, Image as ImageIcon, BookOpen, Search, Check,
+} from 'lucide-react';
+import { LandingHeader } from '@/components/landing/ai-native/landing-header';
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
-// Icon mapping for string-based icon names
 const iconMap = {
   Sparkles, Wand2, Calendar, Users, Globe, Target, Palette, Eye, RefreshCw, FolderOpen,
   Zap, MessageSquare, CheckCircle, Hash, Share2, Clock, Shield, Bot, PenTool, BarChart3,
@@ -47,12 +52,14 @@ export interface RelatedFeature {
 export interface FeaturePageProps {
   heroIcon: IconName | string;
   heroIconColor?: string;
+  heroEyebrow?: string;
   heroTitle: string;
   heroSubtitle: string;
   heroCta: string;
+  /** Kept on the API for backwards-compat with older callers; not rendered. */
   demoTitle?: string;
   demoDescription?: string;
-  demoComponent: React.ReactNode;
+  demoComponent?: React.ReactNode;
   howItWorksTitle: string;
   howItWorksSteps: HowItWorksStep[];
   highlightsTitle: string;
@@ -70,34 +77,23 @@ export interface FeaturePageProps {
   ctaButton: string;
 }
 
-function FaqItem({ question, answer }: { question: string; answer: string }) {
-  const [isOpen, setIsOpen] = useState(false);
+function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <div className="border-b border-[#1a1a1a]">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between py-4 text-left"
-      >
-        <h3 className={`text-sm font-medium pr-4 ${isOpen ? 'text-palette-orange' : 'text-white'}`}>{question}</h3>
-        {isOpen ? (
-          <ChevronUp className="w-4 h-4 text-palette-orange shrink-0" />
-        ) : (
-          <ChevronDown className="w-4 h-4 text-[#555555] shrink-0" />
-        )}
-      </button>
-      {isOpen && (
-        <p className="pb-4 text-[13px] text-[#777777] leading-relaxed">{answer}</p>
-      )}
+    <div className="flex items-center gap-2.5">
+      <span className="w-6 h-px bg-[#FF6D1F]" />
+      <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+        {children}
+      </span>
     </div>
   );
 }
 
 export function FeaturePageTemplate({
   heroIcon,
+  heroEyebrow = 'Feature',
   heroTitle,
   heroSubtitle,
   heroCta,
-  demoComponent,
   howItWorksTitle,
   howItWorksSteps,
   highlightsTitle,
@@ -106,217 +102,298 @@ export function FeaturePageTemplate({
   useCasesTitle,
   useCasesSubtitle,
   useCases,
-
+  relatedFeaturesTitle,
   relatedFeatures,
+  faqTitle,
+  faqItems,
   ctaTitle,
   ctaDescription,
   ctaButton,
-  faqTitle,
-  faqItems,
 }: FeaturePageProps) {
   const router = useRouter();
   const { user } = useAuth();
+  const HeroIcon = iconMap[heroIcon as IconName] ?? Sparkles;
 
   const handleCTA = () => {
     router.push(user ? '/home' : '/login');
   };
 
-  const HeroIcon = heroIcon in iconMap ? iconMap[heroIcon as IconName] : null;
-  const isImagePath = typeof heroIcon === 'string' && !HeroIcon;
-
   return (
-    <>
-      {/* Hero */}
-      <section className="min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-[#0A0A0A]">
-        <div className="max-w-4xl mx-auto px-4 flex flex-col items-center gap-5">
-          <div className="w-14 h-14 rounded-[14px] bg-palette-orange/10 flex items-center justify-center">
-            {HeroIcon ? (
-              <HeroIcon className="w-7 h-7 text-palette-orange" />
-            ) : isImagePath ? (
-              <Image src={heroIcon as string} alt="" width={28} height={28} className="object-contain" />
-            ) : null}
-          </div>
-          <h1 className="text-4xl sm:text-5xl md:text-[48px] font-extrabold text-white leading-[1.15]">
-            {heroTitle}
-          </h1>
-          <p className="text-base text-[#777777] max-w-xl leading-relaxed">
-            {heroSubtitle}
-          </p>
-          <button
-            onClick={handleCTA}
-            className="inline-flex items-center gap-2 bg-palette-orange text-[#0A0A0A] px-7 py-3.5 rounded-lg font-semibold text-sm hover:bg-palette-orange/90 transition-colors mt-2"
-          >
-            {heroCta}
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-      </section>
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen flex flex-col">
+      <LandingHeader />
 
-      {/* Demo */}
-      {demoComponent && (
-        <section className="pb-16 bg-[#0A0A0A]">
-          <div className="max-w-5xl mx-auto px-4">
-            {demoComponent}
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-16 md:pb-20">
+          <div className="max-w-4xl mx-auto flex flex-col gap-6 items-start">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-[#FAF7F1] border border-[#E5E2DC] flex items-center justify-center">
+                <HeroIcon className="w-6 h-6 text-[#FF6D1F]" />
+              </div>
+              <Eyebrow>{heroEyebrow}</Eyebrow>
+            </div>
+            <h1 className="font-playfair text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
+              {heroTitle}
+            </h1>
+            <p className="font-sans text-[16px] md:text-[17px] text-[#555555] leading-[1.65] max-w-2xl">
+              {heroSubtitle}
+            </p>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3">
+              <button
+                onClick={handleCTA}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[14px] font-semibold hover:bg-[#FF6D1F] transition-colors"
+              >
+                {heroCta}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <Link
+                href="/pricing"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[14px] font-medium hover:bg-[#FAF7F1] transition-colors"
+              >
+                See pricing
+              </Link>
+            </div>
           </div>
         </section>
-      )}
 
-      {/* How It Works */}
-      <section className="py-16 md:py-24 bg-[#0A0A0A]">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="text-center mb-10">
-            <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
-              {'// HOW IT WORKS'}
-            </span>
-            <h2 className="text-2xl md:text-[32px] font-bold text-white mt-4">{howItWorksTitle}</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {howItWorksSteps.map((step, index) => {
-
-              return (
-                <div key={step.number} className="flex flex-col gap-4 p-5 md:p-6 rounded-xl bg-[#141414] border border-[#222222]">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                      index === 0 ? 'bg-palette-orange' : 'border border-[#222222]'
-                    }`}>
-                      <span className={`font-jetbrains text-sm font-bold ${index === 0 ? 'text-[#0A0A0A]' : 'text-[#555555]'}`}>
-                        {step.number}
-                      </span>
-                    </div>
-                    <h3 className="text-[15px] font-semibold text-white">{step.title}</h3>
-                  </div>
-                  <p className="text-[13px] text-[#777777] leading-relaxed">{step.description}</p>
-                  {step.visualElement && <div className="mt-2">{step.visualElement}</div>}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Highlights */}
-      <section className="py-16 md:py-24 bg-[#0A0A0A]">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="text-center mb-10">
-            <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
-              {'// FEATURE HIGHLIGHTS'}
-            </span>
-            <h2 className="text-2xl md:text-[32px] font-bold text-white mt-4">{highlightsTitle}</h2>
-            {highlightsSubtitle && <p className="text-sm text-[#777777] mt-3 max-w-lg mx-auto">{highlightsSubtitle}</p>}
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {highlights.map((hl, index) => {
-              const HlIcon = iconMap[hl.icon];
-              return (
-                <div key={index} className="flex flex-col gap-3 p-5 rounded-xl bg-[#141414] border border-[#222222] hover:border-[#333333] transition-colors">
-                  <div className="w-9 h-9 rounded-lg bg-palette-orange/10 flex items-center justify-center">
-                    <HlIcon className="w-[18px] h-[18px] text-palette-orange" />
-                  </div>
-                  <h3 className="text-sm font-semibold text-white">{hl.title}</h3>
-                  <p className="text-xs text-[#777777] leading-relaxed">{hl.description}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Use Cases */}
-      {useCases && useCases.length > 0 && (
-        <section className="py-16 md:py-24 bg-[#0A0A0A]">
-          <div className="max-w-6xl mx-auto px-4">
-            <div className="text-center mb-10">
-              {useCasesTitle && (
-                <>
-                  <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
-                    {'// USE CASES'}
-                  </span>
-                  <h2 className="text-2xl md:text-[32px] font-bold text-white mt-4">{useCasesTitle}</h2>
-                </>
-              )}
-              {useCasesSubtitle && <p className="text-sm text-[#777777] mt-3 max-w-lg mx-auto">{useCasesSubtitle}</p>}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {useCases.map((uc, index) => {
-                const UcIcon = uc.icon ? iconMap[uc.icon] : null;
-                return (
-                  <div key={index} className="flex flex-col gap-3 p-5 rounded-xl bg-[#141414] border border-[#222222] hover:border-[#333333] transition-colors">
-                    {UcIcon && (
-                      <div className="w-9 h-9 rounded-lg bg-palette-orange/10 flex items-center justify-center">
-                        <UcIcon className="w-[18px] h-[18px] text-palette-orange" />
+        {/* How it works */}
+        {howItWorksSteps.length > 0 && (
+          <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+            <div className="max-w-5xl mx-auto flex flex-col gap-10">
+              <div className="flex flex-col gap-4 max-w-2xl">
+                <Eyebrow>How it works</Eyebrow>
+                <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                  {howItWorksTitle}
+                </h2>
+              </div>
+              <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {howItWorksSteps.map((step) => {
+                  const Icon = iconMap[step.icon] ?? Sparkles;
+                  return (
+                    <li
+                      key={step.number}
+                      className="flex flex-col gap-3 p-6 bg-[#FDFCF9] border border-[#E5E2DC]"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
+                          Step {String(step.number).padStart(2, '0')}
+                        </span>
+                        <Icon className="w-5 h-5 text-[#FF6D1F]" />
                       </div>
-                    )}
-                    <h3 className="text-sm font-semibold text-white">{uc.title}</h3>
-                    {uc.description && <p className="text-xs text-[#777777] leading-relaxed">{uc.description}</p>}
-                  </div>
-                );
-              })}
+                      <h3 className="font-playfair text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] leading-[1.2]">
+                        {step.title}
+                      </h3>
+                      <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
+                        {step.description}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </section>
+        )}
+
+        {/* Highlights */}
+        {highlights.length > 0 && (
+          <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-24">
+            <div className="max-w-6xl mx-auto flex flex-col gap-10">
+              <div className="flex flex-col gap-4 max-w-2xl">
+                <Eyebrow>What you get</Eyebrow>
+                <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                  {highlightsTitle}
+                </h2>
+                {highlightsSubtitle && (
+                  <p className="font-sans text-[15px] text-[#555555] leading-[1.65]">
+                    {highlightsSubtitle}
+                  </p>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {highlights.map((h, i) => {
+                  const Icon = iconMap[h.icon] ?? Sparkles;
+                  return (
+                    <article
+                      key={i}
+                      className="flex flex-col gap-3 p-6 bg-[#FAF7F1] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
+                    >
+                      <Icon className="w-5 h-5 text-[#FF6D1F]" />
+                      <h3 className="font-playfair text-[19px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                        {h.title}
+                      </h3>
+                      <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
+                        {h.description}
+                      </p>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Use cases */}
+        {useCases && useCases.length > 0 && (
+          <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+            <div className="max-w-5xl mx-auto flex flex-col gap-10">
+              <div className="flex flex-col gap-4 max-w-2xl">
+                <Eyebrow>Real workflows</Eyebrow>
+                {useCasesTitle && (
+                  <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                    {useCasesTitle}
+                  </h2>
+                )}
+                {useCasesSubtitle && (
+                  <p className="font-sans text-[15px] text-[#555555] leading-[1.65]">
+                    {useCasesSubtitle}
+                  </p>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {useCases.map((uc, i) => {
+                  const Icon = uc.icon ? iconMap[uc.icon] ?? Sparkles : Sparkles;
+                  return (
+                    <article
+                      key={i}
+                      className="flex flex-col gap-3 p-6 bg-[#FDFCF9] border border-[#E5E2DC]"
+                    >
+                      <Icon className="w-5 h-5 text-[#FF6D1F]" />
+                      <h3 className="font-playfair text-[19px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                        {uc.title}
+                      </h3>
+                      {uc.description && (
+                        <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
+                          {uc.description}
+                        </p>
+                      )}
+                      {uc.beforeAfter && (
+                        <div className="grid grid-cols-2 gap-3 mt-2">
+                          <div className="p-3 bg-[#FAF7F1] border border-[#E5E2DC]">
+                            <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#999999] uppercase block mb-1.5">
+                              Before
+                            </span>
+                            <p className="font-sans text-[13px] text-[#777777]">{uc.beforeAfter.before}</p>
+                          </div>
+                          <div className="p-3 bg-[#FFF3EB] border border-[#F7D6C1]">
+                            <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase block mb-1.5">
+                              After
+                            </span>
+                            <p className="font-sans text-[13px] text-[#1A1A1A]">{uc.beforeAfter.after}</p>
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* FAQ */}
+        {faqItems && faqItems.length > 0 && (
+          <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20">
+            <div className="max-w-3xl mx-auto flex flex-col gap-10">
+              <div className="flex flex-col gap-3">
+                <Eyebrow>FAQ</Eyebrow>
+                {faqTitle && (
+                  <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                    {faqTitle}
+                  </h2>
+                )}
+              </div>
+              <div className="flex flex-col">
+                {faqItems.map((f, i) => (
+                  <details key={i} className="group border-b border-[#E5E2DC] last:border-b-0">
+                    <summary className="flex items-start justify-between gap-4 py-5 cursor-pointer list-none">
+                      <span className="font-playfair text-[18px] md:text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                        {f.question}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="shrink-0 mt-1 font-sans text-[20px] leading-none text-[#FF6D1F] transition-transform group-open:rotate-45"
+                      >
+                        +
+                      </span>
+                    </summary>
+                    <p className="font-sans text-[15px] text-[#555555] leading-[1.65] pb-5 max-w-[60ch]">
+                      {f.answer}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Related features */}
+        {relatedFeatures.length > 0 && (
+          <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+            <div className="max-w-5xl mx-auto flex flex-col gap-8">
+              <div className="flex flex-col gap-3">
+                <Eyebrow>More features</Eyebrow>
+                <h2 className="font-playfair text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+                  {relatedFeaturesTitle}
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {relatedFeatures.map((rf) => {
+                  const Icon = iconMap[rf.icon] ?? Sparkles;
+                  return (
+                    <Link
+                      key={rf.slug}
+                      href={`/features/${rf.slug}` as never}
+                      className="group flex flex-col gap-3 p-6 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
+                    >
+                      <Icon className="w-5 h-5 text-[#FF6D1F]" />
+                      <h3 className="font-playfair text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">
+                        {rf.title}
+                      </h3>
+                      <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
+                        {rf.description}
+                      </p>
+                      <span className="inline-flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[#FF6D1F] mt-auto">
+                        Learn more
+                        <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Final CTA */}
+        <section className="px-6 md:px-12 lg:px-[72px] py-20 md:py-24">
+          <div className="max-w-3xl mx-auto flex flex-col gap-5 items-center text-center">
+            <Eyebrow>Ready</Eyebrow>
+            <h2 className="font-playfair text-[32px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
+              {ctaTitle}
+            </h2>
+            <p className="font-sans text-[15px] md:text-[16px] text-[#555555] leading-[1.6] max-w-xl">
+              {ctaDescription}
+            </p>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3">
+              <button
+                onClick={handleCTA}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[14px] font-semibold hover:bg-[#FF6D1F] transition-colors"
+              >
+                {ctaButton}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <Link
+                href="/pricing"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[14px] font-medium hover:bg-[#FAF7F1] transition-colors"
+              >
+                See pricing
+              </Link>
             </div>
           </div>
         </section>
-      )}
+      </main>
 
-      {/* Related Features */}
-      <section className="pb-16 md:pb-24 bg-[#0A0A0A]">
-        <div className="max-w-5xl mx-auto px-4">
-          <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
-            {'// RELATED FEATURES'}
-          </span>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-            {relatedFeatures.map((feature) => {
-              const FeatureIcon = iconMap[feature.icon];
-              return (
-                <button
-                  key={feature.slug}
-                  onClick={() => router.push(`/features/${feature.slug}`)}
-                  className="flex items-center gap-3 p-4 md:p-5 rounded-xl border border-[#222222] hover:border-[#333333] transition-colors text-left group"
-                >
-                  <div className="w-9 h-9 rounded-lg bg-palette-orange/10 flex items-center justify-center shrink-0">
-                    <FeatureIcon className="w-[18px] h-[18px] text-palette-orange" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold text-white group-hover:text-palette-orange transition-colors">{feature.title}</h3>
-                    <p className="text-xs text-[#555555]">{feature.description}</p>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-[#333333] group-hover:text-palette-orange shrink-0 transition-colors" />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      {faqItems && faqItems.length > 0 && (
-        <section className="pb-16 md:pb-24 bg-[#0A0A0A]">
-          <div className="max-w-2xl mx-auto px-4">
-            <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
-              {'// FAQ'}
-            </span>
-            {faqTitle && <h2 className="text-xl font-bold text-white mt-4 mb-6">{faqTitle}</h2>}
-            <div>
-              {faqItems.map((item, index) => (
-                <FaqItem key={index} question={item.question} answer={item.answer} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* CTA */}
-      <section className="bg-[#0A0A0A] border-t border-[#1a1a1a]">
-        <div className="max-w-3xl mx-auto text-center py-16 md:py-24 px-4">
-          <h2 className="text-2xl md:text-[28px] font-bold text-white mb-4">{ctaTitle}</h2>
-          <p className="text-sm text-[#555555] mb-8 max-w-md mx-auto">{ctaDescription}</p>
-          <button
-            onClick={handleCTA}
-            className="inline-flex items-center gap-2 bg-palette-orange text-[#0A0A0A] px-7 py-3.5 rounded-lg font-semibold text-sm hover:bg-palette-orange/90 transition-colors"
-          >
-            {ctaButton}
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-      </section>
-    </>
+      <LandingFooter />
+    </div>
   );
 }

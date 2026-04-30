@@ -86,13 +86,13 @@ export default function EngagementCalculator() {
   };
 
   return (
-    <section className="py-16 bg-[#141414]">
+    <section className="py-16 bg-[#FAF7F1]">
       <div className="container mx-auto px-4">
         <div className="max-w-4xl mx-auto">
-          <div className="bg-[#0A0A0A] border border-[#222222] rounded-2xl p-8 md:p-12">
+          <div className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-2xl p-8 md:p-12">
             {/* Platform Selection */}
             <div className="mb-8">
-              <label className="block text-sm font-semibold text-white mb-3">
+              <label className="block text-sm font-semibold text-[#1A1A1A] mb-3">
                 {t('selectPlatform')}
               </label>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -105,8 +105,8 @@ export default function EngagementCalculator() {
                     }}
                     className={`px-4 py-3 rounded-lg font-medium transition-all ${
                       platform === p
-                        ? 'bg-palette-orange text-white'
-                        : 'bg-[#141414] text-[#777777] border border-[#222222] hover:border-[#333333]'
+                        ? 'bg-[#FF6D1F] text-[#FDFCF9]'
+                        : 'bg-[#FAF7F1] text-[#777777] border border-[#E5E2DC] hover:border-[#E5E2DC]'
                     }`}
                   >
                     {getPlatformName(p)}
@@ -117,7 +117,7 @@ export default function EngagementCalculator() {
 
             {/* Calculation Method */}
             <div className="mb-8">
-              <label className="block text-sm font-semibold text-white mb-3">
+              <label className="block text-sm font-semibold text-[#1A1A1A] mb-3">
                 {t('calculationMethod')}
               </label>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -130,8 +130,8 @@ export default function EngagementCalculator() {
                     }}
                     className={`px-4 py-3 rounded-lg font-medium transition-all text-left ${
                       method === m
-                        ? 'bg-palette-orange text-white'
-                        : 'bg-[#141414] text-[#777777] border border-[#222222] hover:border-[#333333]'
+                        ? 'bg-[#FF6D1F] text-[#FDFCF9]'
+                        : 'bg-[#FAF7F1] text-[#777777] border border-[#E5E2DC] hover:border-[#E5E2DC]'
                     }`}
                   >
                     {t(`by${m.charAt(0).toUpperCase() + m.slice(1)}`)}
@@ -143,7 +143,7 @@ export default function EngagementCalculator() {
             {/* Input Fields */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
               <div>
-                <label className="block text-sm font-semibold text-white mb-2">
+                <label className="block text-sm font-semibold text-[#1A1A1A] mb-2">
                   {t('totalEngagements')}
                 </label>
                 <p className="text-xs text-[#555555] mb-2">
@@ -154,12 +154,12 @@ export default function EngagementCalculator() {
                   value={engagements}
                   onChange={(e) => setEngagements(e.target.value)}
                   placeholder={t('placeholderEngagements')}
-                  className="w-full px-4 py-3 bg-[#141414] border border-[#333333] rounded-lg text-white placeholder:text-white/40 focus:outline-none focus:border-palette-orange transition-colors"
+                  className="w-full px-4 py-3 bg-[#FAF7F1] border border-[#E5E2DC] rounded-lg text-[#1A1A1A] placeholder:text-[#1A1A1A]/40 focus:outline-none focus:border-[#FF6D1F] transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-white mb-2">
+                <label className="block text-sm font-semibold text-[#1A1A1A] mb-2">
                   {getMethodLabel()}
                 </label>
                 <p className="text-xs text-[#555555] mb-2">
@@ -170,7 +170,7 @@ export default function EngagementCalculator() {
                   value={denominator}
                   onChange={(e) => setDenominator(e.target.value)}
                   placeholder={t('placeholderDenominator')}
-                  className="w-full px-4 py-3 bg-[#141414] border border-[#333333] rounded-lg text-white placeholder:text-white/40 focus:outline-none focus:border-palette-orange transition-colors"
+                  className="w-full px-4 py-3 bg-[#FAF7F1] border border-[#E5E2DC] rounded-lg text-[#1A1A1A] placeholder:text-[#1A1A1A]/40 focus:outline-none focus:border-[#FF6D1F] transition-colors"
                 />
               </div>
             </div>
@@ -180,7 +180,7 @@ export default function EngagementCalculator() {
               <Button
                 onClick={calculateRate}
                 disabled={!engagements || !denominator}
-                className="flex-1 bg-palette-orange hover:bg-palette-orange/90 text-white font-semibold py-6 text-base"
+                className="flex-1 bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 text-[#FDFCF9] font-semibold py-6 text-base"
               >
                 <Calculator className="w-5 h-5 mr-2" />
                 {t('calculate')}
@@ -189,7 +189,7 @@ export default function EngagementCalculator() {
                 <Button
                   onClick={resetCalculator}
                   variant="outline"
-                  className="px-6 border-[#333333] text-white hover:bg-white/5"
+                  className="px-6 border-[#E5E2DC] text-[#1A1A1A] hover:bg-[#F0EBE0]"
                 >
                   {t('reset')}
                 </Button>
@@ -198,10 +198,10 @@ export default function EngagementCalculator() {
 
             {/* Results */}
             {result !== null && (
-              <div className="bg-[#141414] border border-palette-orange/30 rounded-xl p-8 animate-in fade-in duration-500">
+              <div className="bg-[#FAF7F1] border border-[#FF6D1F]/30 rounded-xl p-8 animate-in fade-in duration-500">
                 <div className="text-center mb-6">
                   <p className="text-sm text-[#555555] mb-2">{t('yourEngagementRate')}</p>
-                  <p className="text-5xl md:text-6xl font-bold text-palette-orange mb-2">
+                  <p className="text-5xl md:text-6xl font-bold text-[#FF6D1F] mb-2">
                     {result.toFixed(2)}%
                   </p>
                   <p className={`text-lg font-semibold ${getRating(result).color}`}>
@@ -209,8 +209,8 @@ export default function EngagementCalculator() {
                   </p>
                 </div>
 
-                <div className="border-t border-[#222222] pt-6">
-                  <p className="text-sm font-semibold text-white mb-4">
+                <div className="border-t border-[#E5E2DC] pt-6">
+                  <p className="text-sm font-semibold text-[#1A1A1A] mb-4">
                     {getPlatformName(platform)} {t('benchmarks')}
                   </p>
                   <div className="space-y-3">
@@ -241,8 +241,8 @@ export default function EngagementCalculator() {
                   </div>
                 </div>
 
-                <div className="border-t border-[#222222] mt-6 pt-6">
-                  <p className="text-sm text-[#BBBBBB]">
+                <div className="border-t border-[#E5E2DC] mt-6 pt-6">
+                  <p className="text-sm text-[#555555]">
                     {result >= platformBenchmarks[platform].good
                       ? t('resultGood', { rating: getRating(result).label.toLowerCase(), platform: getPlatformName(platform) })
                       : t('resultNeedsWork')

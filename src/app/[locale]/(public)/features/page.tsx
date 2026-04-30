@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
-import { ArrowRight, Sparkles, Calendar, Zap, Bot } from 'lucide-react';
+import { ArrowRight, Sparkles, Calendar, Zap, Bot, BookOpen } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
@@ -43,11 +43,42 @@ export default async function FeaturesPage({
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'features');
 
+  const isEs = locale === 'es';
   const features = [
-    { slug: 'brand-dna', icon: Sparkles, title: String(t('list.brandDna.title')), description: String(t('list.brandDna.description')) },
-    { slug: 'ai-content', icon: Zap, title: String(t('list.aiContent.title')), description: String(t('list.aiContent.description')) },
-    { slug: 'scheduling', icon: Calendar, title: String(t('list.scheduling.title')), description: String(t('list.scheduling.description')) },
-    { slug: 'ai-agent', icon: Bot, title: String(t('list.aiAgent.title')), description: String(t('list.aiAgent.description')) },
+    {
+      slug: 'connect-your-ai',
+      icon: Bot,
+      title: isEs ? 'Conecta tu IA' : 'Connect your AI',
+      description: isEs
+        ? 'Instala Antwork dentro de Claude, ChatGPT, Cursor o cualquier IA con MCP. Tu IA habla con LinkedIn, X, Instagram y 5 más.'
+        : 'Install Antwork inside Claude, ChatGPT, Cursor or any MCP-aware AI. Your AI talks to LinkedIn, X, Instagram and 5 more.',
+    },
+    {
+      slug: 'brand-dna',
+      icon: Sparkles,
+      title: String(t('list.brandDna.title')),
+      description: String(t('list.brandDna.description')),
+    },
+    {
+      slug: 'voice-profiles',
+      icon: BookOpen,
+      title: isEs ? 'Voice profiles' : 'Voice profiles',
+      description: isEs
+        ? 'Una voz por cada cuenta conectada, aprendida desde sus posts existentes. Personal y corporativa nunca se mezclan.'
+        : 'One voice per connected account, learned from that account\'s existing posts. Personal and corporate never mix.',
+    },
+    {
+      slug: 'ai-content',
+      icon: Zap,
+      title: String(t('list.aiContent.title')),
+      description: String(t('list.aiContent.description')),
+    },
+    {
+      slug: 'scheduling',
+      icon: Calendar,
+      title: String(t('list.scheduling.title')),
+      description: String(t('list.scheduling.description')),
+    },
   ];
 
   return (
@@ -80,7 +111,7 @@ export default async function FeaturesPage({
               return (
                 <Link
                   key={feature.slug}
-                  href={`/features/${feature.slug}` as '/features/brand-dna'}
+                  href={`/features/${feature.slug}` as never}
                   className="group flex flex-col gap-4 p-7 md:p-8 bg-[#FAF7F1] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
                 >
                   <div className="w-11 h-11 bg-[#FF6D1F]/10 flex items-center justify-center">

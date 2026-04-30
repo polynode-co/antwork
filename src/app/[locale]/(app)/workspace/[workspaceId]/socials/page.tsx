@@ -20,21 +20,20 @@ export default function SocialsPage() {
 
   return (
     <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-      <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-10 md:py-14 flex flex-col gap-9">
+      <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-6 md:py-8 flex flex-col gap-7">
         {/* Editorial header */}
-        <header className="flex flex-col gap-3.5">
+        <header className="flex flex-col gap-2">
           <div className="flex items-center gap-2.5">
             <span className="w-6 h-px bg-[#FF6D1F]" />
             <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
               Inspector  ·  Socials
             </span>
           </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[34px] md:text-[42px] leading-[1.08] tracking-[-0.02em] max-w-[1100px]">
-            Where your AI<br className="hidden md:block" /> can publish.
+          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[22px] md:text-[26px] leading-[1.2] tracking-[-0.015em]">
+            Socials
           </h1>
-          <p className="font-sans text-[#555555] text-[15px] leading-[1.6] max-w-[760px]">
-            Connect a social account once. After that, your AI publishes there with a
-            single sentence — no copy-paste, no tab switching.
+          <p className="font-sans text-[#555555] text-[13.5px] leading-[1.55] max-w-[640px]">
+            Connect once. Your AI publishes from then on.
           </p>
         </header>
 

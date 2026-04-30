@@ -67,9 +67,9 @@ export default async function CaptionGeneratorPage({
       {/* About Section */}
       <section className="py-16 bg-[#FDFCF9]">
         <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto space-y-8 text-[#BBBBBB]">
+          <div className="max-w-4xl mx-auto space-y-8 text-[#555555]">
             <div>
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
                 {tAbout('howToWrite.title')}
               </h2>
               <p className="mb-4">
@@ -81,7 +81,7 @@ export default async function CaptionGeneratorPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
                 {tAbout('bestPractices.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -92,7 +92,7 @@ export default async function CaptionGeneratorPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
                 {tAbout('hashtagStrategy.title')}
               </h2>
               <p className="mb-4">
@@ -100,31 +100,31 @@ export default async function CaptionGeneratorPage({
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('hashtagStrategy.mixSizes.title')}</h3>
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('hashtagStrategy.mixSizes.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.mixSizes.description')}</p>
                 </div>
                 <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('hashtagStrategy.beSpecific.title')}</h3>
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('hashtagStrategy.beSpecific.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.beSpecific.description')}</p>
                 </div>
                 <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('hashtagStrategy.stayRelevant.title')}</h3>
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('hashtagStrategy.stayRelevant.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.stayRelevant.description')}</p>
                 </div>
                 <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('hashtagStrategy.optimalCount.title')}</h3>
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('hashtagStrategy.optimalCount.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.optimalCount.description')}</p>
                 </div>
               </div>
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
                 {tAbout('captionTones.title')}
               </h2>
               <div className="space-y-4">
                 <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('captionTones.professional.title')}</h3>
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('captionTones.professional.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.professional.description')}
                   </p>
@@ -134,7 +134,7 @@ export default async function CaptionGeneratorPage({
                 </div>
 
                 <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('captionTones.casual.title')}</h3>
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('captionTones.casual.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.casual.description')}
                   </p>
@@ -144,7 +144,7 @@ export default async function CaptionGeneratorPage({
                 </div>
 
                 <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('captionTones.funny.title')}</h3>
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('captionTones.funny.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.funny.description')}
                   </p>
@@ -154,7 +154,7 @@ export default async function CaptionGeneratorPage({
                 </div>
 
                 <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('captionTones.inspirational.title')}</h3>
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('captionTones.inspirational.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.inspirational.description')}
                   </p>
@@ -166,7 +166,7 @@ export default async function CaptionGeneratorPage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
                 {tAbout('aiTips.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">

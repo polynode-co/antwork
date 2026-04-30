@@ -60,14 +60,18 @@ export default function OAuthConsentPage() {
 
     try {
       const idToken = await user.getIdToken()
-      // Derive agent service URL from current origin:
-      // dev.antwork.io → api-dev.antwork.io
-      // antwork.io → api.antwork.io
-      // localhost:3000 → localhost:8081 (from env var)
+      // Resolve agent service URL:
+      // 1. NEXT_PUBLIC_AGENT_SERVICE_URL (explicit env var — used in dev,
+      //    ngrok tunneling, or any non-default deployment)
+      // 2. Origin-based mapping for the known production domains
+      // 3. localhost fallback for local dev without env var
+      const envAgentUrl = process.env.NEXT_PUBLIC_AGENT_SERVICE_URL
       const origin = window.location.origin
       let agentServiceUrl: string
-      if (origin.includes('localhost')) {
-        agentServiceUrl = process.env.NEXT_PUBLIC_AGENT_SERVICE_URL || 'http://localhost:8081'
+      if (envAgentUrl) {
+        agentServiceUrl = envAgentUrl
+      } else if (origin.includes('localhost')) {
+        agentServiceUrl = 'http://localhost:8081'
       } else if (origin.includes('dev.antwork.io')) {
         agentServiceUrl = 'https://api-dev.antwork.io'
       } else {

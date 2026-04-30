@@ -278,7 +278,7 @@ const nextConfig = {
   },
 
   // Allow ngrok dev origins
-  allowedDevOrigins: ['*.ngrok-free.dev', '*.ngrok.io', '*.ngrok.app'],
+  allowedDevOrigins: ['*.ngrok-free.dev', '*.ngrok.dev', '*.ngrok.io', '*.ngrok.app'],
 
   // Image optimization
   images: {
@@ -391,6 +391,10 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '*.ngrok-free.dev',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.ngrok.dev',
       },
       {
         protocol: 'https',

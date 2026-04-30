@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { useParams, useSearchParams, useRouter } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -30,22 +30,9 @@ import { useTranslations } from 'next-intl'
 export default function ComposePage() {
   const params = useParams()
   const searchParams = useSearchParams()
-  const router = useRouter()
   const workspaceId = params.workspaceId as string
   const { user } = useAuth()
 
-  // AI-first repositioning: arriving at /compose with no draft to edit means the
-  // user clicked something stale, or hit the URL directly. We don't offer "create
-  // a blank post" anymore — drafts come from the AI. Send them to the inspector.
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const urlParams = new URLSearchParams(window.location.search)
-    const hasPostId = urlParams.has('postId') || searchParams.has('postId')
-    const hasTopicId = urlParams.has('topicId') || searchParams.has('topicId')
-    if (!hasPostId && !hasTopicId) {
-      router.replace(`/workspace/${workspaceId}/posts`)
-    }
-  }, [router, searchParams, workspaceId])
   const tToasts = useTranslations('compose.toasts')
   const tUnsaved = useTranslations('compose.unsavedChanges')
   

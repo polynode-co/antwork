@@ -11,17 +11,17 @@ export default function ToolHero({ title, description, badge, icon }: ToolHeroPr
   return (
     <section className="flex flex-col items-center text-center pt-32 md:pt-40 pb-12 px-4">
       {badge && (
-        <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-palette-orange/10 text-palette-orange rounded-full font-jetbrains text-[11px] font-semibold mb-4">
+        <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#FF6D1F]/10 text-[#FF6D1F] rounded-full font-sans text-[11px] font-semibold mb-4">
           {icon}
           {badge}
         </span>
       )}
 
-      <h1 className="text-4xl sm:text-5xl md:text-[48px] font-bold text-white leading-tight mb-4">
+      <h1 className="font-playfair text-4xl sm:text-5xl md:text-[52px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.08] mb-4">
         {title}
       </h1>
 
-      <p className="text-base text-[#777777] max-w-xl leading-relaxed">
+      <p className="font-sans text-base text-[#555555] max-w-xl leading-[1.65]">
         {description}
       </p>
     </section>

@@ -253,3 +253,8 @@ assets/*
 
 #ADK
 sessions.db
+
+# next-sitemap output — regenerated on every build
+/public/robots.txt
+/public/sitemap.xml
+/public/sitemap-*.xml

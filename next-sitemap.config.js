@@ -91,12 +91,9 @@ module.exports = {
       }] : []),
       {
         userAgent: '*',
-        // For dev and stg environments: disallow all crawling
-        ...(process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' ? {
-          disallow: ['/'],
-          noindex: true,
-        } : {
-          // For production: allow crawling with some restrictions
+        // Default-deny: only NEXT_PUBLIC_ENV=prd opens the door. Anything else
+        // (dev, stg, undefined, local builds) blocks all crawling.
+        ...(process.env.NEXT_PUBLIC_ENV === 'prd' ? {
           allow: ['/'],
           disallow: [
             '/api/*',
@@ -116,7 +113,12 @@ module.exports = {
             '/usage',
             '/data-deletion-status',
             '/verify-email',
+            '/oauth/*',
+            '/reset-password',
           ],
+        } : {
+          disallow: ['/'],
+          noindex: true,
         }),
       },
     ],
@@ -125,13 +127,13 @@ module.exports = {
       'https://antwork.io/sitemap.xml',
     ] : [],
   },
-  // Environment-specific configurations
-  ...(process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' ? {
-    // Dev and stg environments: generate blocking robots.txt but no sitemap
+  // Environment-specific configurations.
+  // Default-deny: only `prd` produces a real sitemap. Anything else (dev, stg,
+  // undefined, local builds) generates a blocking robots.txt and an empty sitemap.
+  ...(process.env.NEXT_PUBLIC_ENV !== 'prd' ? {
     generateRobotsTxt: true, // Generate robots.txt that blocks all crawling
-    generateIndexSitemap: false, // Don't generate sitemap for dev/stg
-    outDir: 'public', // Generate in public directory for dev/stg
-    // Completely disable sitemap generation for dev/stg
+    generateIndexSitemap: false, // Don't generate sitemap for non-prd
+    outDir: 'public', // Generate in public directory
     exclude: ['/*'], // Exclude all routes from sitemap
     sitemapSize: 0, // No sitemap entries
   } : {
@@ -235,6 +237,24 @@ module.exports = {
             }
           }
         }
+
+        // Add comparison articles dynamically (/compare/[slug])
+        for (const locale of locales) {
+          const compareDir = path.join(process.cwd(), 'content', 'compare', locale);
+          if (fs.existsSync(compareDir)) {
+            const files = fs.readdirSync(compareDir).filter(file => file.endsWith('.mdx'));
+            for (const file of files) {
+              const slug = file.replace(/\.mdx$/, '');
+              const urlPath = locale === 'en' ? `/compare/${slug}` : `/${locale}/compare/${slug}`;
+              paths.push({
+                loc: urlPath,
+                lastmod: new Date().toISOString(),
+                changefreq: 'monthly',
+                priority: 0.7,
+              });
+            }
+          }
+        }
       } catch (error) {
         // If pages can't be loaded, fallback to a minimal list
         console.error('Error discovering public pages for sitemap:', error.message);
@@ -261,9 +281,9 @@ module.exports = {
   // Transform function to add environment-specific metadata and hreflang
   transform: async (config, path) => {
     const baseUrl = process.env.SITE_URL || 'https://antwork.io';
-    
-    // For dev and stg environments: add noindex meta
-    if (process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg') {
+
+    // Default-deny: only `prd` writes real sitemap entries.
+    if (process.env.NEXT_PUBLIC_ENV !== 'prd') {
       return {
         loc: path,
         changefreq: 'never',

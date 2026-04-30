@@ -6,13 +6,12 @@ import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData } from '@/lib/seo';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { Hero } from '@/components/landing/ai-native/hero';
-import { Demo } from '@/components/landing/ai-native/demo';
 import { Pain } from '@/components/landing/ai-native/pain';
 import { AhaMoment } from '@/components/landing/ai-native/aha-moment';
 import { HowItWorks } from '@/components/landing/ai-native/how-it-works';
+import { UseCases } from '@/components/landing/ai-native/use-cases';
 import { Integrations } from '@/components/landing/ai-native/integrations';
 import { PromptExamples } from '@/components/landing/ai-native/prompt-examples';
-import { Testimonials } from '@/components/landing/ai-native/testimonials';
 import { Stats } from '@/components/landing/ai-native/stats';
 import { FinalCta } from '@/components/landing/ai-native/final-cta';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
@@ -49,13 +48,12 @@ export default async function LandingPage({
       <LandingHeader />
       <main>
         <Hero />
-        <Demo />
         <Pain />
         <AhaMoment />
         <HowItWorks />
+        <UseCases />
         <Integrations />
         <PromptExamples />
-        <Testimonials />
         <Stats />
         <FinalCta />
       </main>

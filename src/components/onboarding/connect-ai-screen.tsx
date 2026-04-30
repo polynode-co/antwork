@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import Image from 'next/image'
 import { useRouter } from '@/i18n/routing'
 import { InstallPanel } from './install-panel'
 
@@ -21,9 +22,14 @@ export function ConnectAiScreen({ continueHref, preselectedClientId }: Props) {
       {/* Top bar */}
       <header className="flex items-center justify-between px-6 md:px-12 py-5 border-b border-[#E5E2DC]">
         <div className="flex items-center gap-2.5">
-          <span className="flex items-center justify-center w-7 h-7 bg-[#FF6D1F] font-playfair font-bold text-base text-[#FDFCF9]">
-            A
-          </span>
+          <Image
+            src="/logo.svg"
+            alt="Antwork"
+            width={32}
+            height={32}
+            className="w-8 h-8"
+            priority
+          />
           <span className="font-playfair text-[20px] font-bold text-[#1A1A1A]">Antwork</span>
         </div>
         <button

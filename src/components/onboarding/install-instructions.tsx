@@ -5,7 +5,15 @@ import { useTranslations } from 'next-intl'
 import { Copy, Check, ExternalLink, AlertTriangle } from 'lucide-react'
 import { McpClientMeta, InstallMethod } from '@/lib/mcp-install'
 
-function CopyButton({ value, label }: { value: string; label: string }) {
+function CopyButton({
+  value,
+  label,
+  iconOnly = false,
+}: {
+  value: string
+  label: string
+  iconOnly?: boolean
+}) {
   const t = useTranslations('aiNative.installInstructions')
   const [copied, setCopied] = useState(false)
   return (
@@ -20,10 +28,16 @@ function CopyButton({ value, label }: { value: string; label: string }) {
           /* clipboard not available — user can select manually */
         }
       }}
-      className="inline-flex items-center gap-2 px-3 py-2 border border-[#E5E2DC] hover:border-[#1A1A1A] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[12px] font-semibold transition-colors"
+      aria-label={copied ? t('copied') : label}
+      title={copied ? t('copied') : label}
+      className={
+        iconOnly
+          ? 'inline-flex items-center justify-center w-8 h-8 border border-[#3A3A3A] hover:border-[#FDFCF9] bg-[#1A1A1A]/80 hover:bg-[#1A1A1A] text-[#FDFCF9] transition-colors'
+          : 'inline-flex items-center gap-2 px-3 py-2 border border-[#E5E2DC] hover:border-[#1A1A1A] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[12px] font-semibold transition-colors'
+      }
     >
       {copied ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5" />}
-      {copied ? t('copied') : label}
+      {!iconOnly && (copied ? t('copied') : label)}
     </button>
   )
 }
@@ -52,12 +66,12 @@ function InstallAction({ install }: { install: InstallMethod }) {
         <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-[#777777]">
           {tMessages(install.descriptionKey).toUpperCase()}
         </span>
-        <div className="flex items-stretch gap-0 border border-[#E5E2DC] bg-[#1A1A1A]">
-          <pre className="flex-1 px-4 py-3 font-mono text-[12.5px] text-[#FDFCF9] overflow-x-auto whitespace-pre">
+        <div className="border border-[#E5E2DC] bg-[#1A1A1A] relative">
+          <pre className="px-4 py-3 pr-14 font-mono text-[12.5px] text-[#FDFCF9] overflow-x-auto whitespace-pre">
             <code>$ {install.command}</code>
           </pre>
-          <div className="border-l border-[#2A2A2A] flex items-center px-2">
-            <CopyButton value={install.command} label={t('copy')} />
+          <div className="absolute top-2 right-2">
+            <CopyButton value={install.command} label={t('copy')} iconOnly />
           </div>
         </div>
       </div>

@@ -38,7 +38,7 @@ export function FinalCta() {
       {/* CTAs */}
       <div className="flex flex-col sm:flex-row items-center gap-3.5 mt-3">
         <Link
-          href="/login"
+          href="/connect"
           className="inline-flex items-center gap-2.5 px-8 py-[18px] bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[15px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors"
         >
           {t('ctaConnect')}

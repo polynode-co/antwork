@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { useRouter } from '@/i18n/routing';
+import { useRouter, Link } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context';
 import { ArrowRight } from 'lucide-react';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
@@ -22,36 +22,73 @@ interface Benefit {
   description: string;
 }
 
+interface UseCase {
+  tag: string;
+  prompt: string;
+  outcome: string;
+}
+
+interface Faq {
+  question: string;
+  answer: string;
+}
+
 interface TemplateLabels {
-  challengesTitle: string;
+  challengesEyebrow: string;
+  challengesHeadline: string;
   theProblem: string;
   ourSolution: string;
-  featuresTitle: string;
-  benefitsTitle: string;
-  ctaTitle: string;
-  ctaSubtitle: string;
+  useCasesEyebrow: string;
+  useCasesHeadline: string;
+  useCasesIntro: string;
+  featuresEyebrow: string;
+  featuresHeadline: string;
+  benefitsEyebrow: string;
+  benefitsHeadline: string;
+  faqEyebrow: string;
+  faqHeadline: string;
+  finalEyebrow: string;
+  finalHeadline: string;
+  finalSubtitle: string;
+  pricingCta: string;
 }
 
 interface SolutionPageProps {
   audience: string;
+  eyebrow: string;
   tagline: string;
   description: string;
   challenges: Challenge[];
+  useCases: UseCase[];
   features: Feature[];
   benefits: Benefit[];
+  faqs: Faq[];
   cta: string;
   labels: TemplateLabels;
 }
 
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="w-6 h-px bg-[#FF6D1F]" />
+      <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+        {children}
+      </span>
+    </div>
+  );
+}
+
 export function SolutionPageTemplate({
-  audience,
+  eyebrow,
   tagline,
   description,
   challenges,
+  useCases,
   features,
   benefits,
+  faqs,
   cta,
-  labels
+  labels,
 }: SolutionPageProps) {
   const router = useRouter();
   const { user } = useAuth();
@@ -65,156 +102,240 @@ export function SolutionPageTemplate({
       <LandingHeader />
 
       {/* Hero */}
-      <section className="py-16 sm:py-20 px-4 sm:px-8 text-center">
-        <div className="max-w-3xl mx-auto space-y-4">
-          <span className="font-sans text-[11px] font-semibold text-palette-orange bg-[#FAF7F1] border border-[#E5E2DC] px-4 py-1.5 inline-block">
-            {`// ${audience.toLowerCase()}`}
-          </span>
-          <h1 className="font-sans text-3xl sm:text-4xl font-bold text-[#1A1A1A]">
-            {tagline.toLowerCase()}
+      <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-16 md:pb-20">
+        <div className="max-w-4xl mx-auto flex flex-col gap-6 items-start">
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <h1 className="font-playfair text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
+            {tagline}
           </h1>
-          <p className="font-sans text-sm text-[#777777]">
-            {description.toLowerCase()}
+          <p className="font-sans text-[16px] md:text-[17px] text-[#555555] leading-[1.65] max-w-2xl">
+            {description}
           </p>
-          <div className="pt-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3">
             <button
               onClick={handleCTA}
-              className="inline-flex items-center gap-2 px-7 py-3 bg-palette-orange text-[#0A0A0A] font-sans text-[13px] font-semibold hover:bg-palette-orange/90 transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[14px] font-semibold hover:bg-[#FF6D1F] transition-colors"
             >
-              {`$ ${cta.toLowerCase()}`}
+              {cta}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
+            <Link
+              href="/pricing"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[14px] font-medium hover:bg-[#FAF7F1] transition-colors"
+            >
+              {labels.pricingCta}
+            </Link>
           </div>
         </div>
       </section>
 
-      <div className="h-px bg-[#E5E2DC]" />
-
-      {/* Challenges */}
-      <section className="py-12 sm:py-16 px-4 sm:px-8">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center justify-center gap-2 mb-10">
-            <span className="font-sans text-palette-orange text-sm font-bold">{'>'}</span>
-            <span className="font-sans text-[15px] font-bold text-[#1A1A1A]">
-              {labels.challengesTitle.toLowerCase()}
-            </span>
+      {/* Pain → Promise */}
+      {challenges.length > 0 && (
+        <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+            <div className="flex flex-col gap-4 max-w-2xl">
+              <Eyebrow>{labels.challengesEyebrow}</Eyebrow>
+              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                {labels.challengesHeadline}
+              </h2>
+            </div>
+            <div className="flex flex-col gap-4">
+              {challenges.map((c, i) => (
+                <article
+                  key={i}
+                  className="grid grid-cols-1 md:grid-cols-2 bg-[#FDFCF9] border border-[#E5E2DC]"
+                >
+                  <div className="flex flex-col gap-2 p-6 md:p-8 border-b md:border-b-0 md:border-r border-[#E5E2DC]">
+                    <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#999999] uppercase">
+                      {labels.theProblem}
+                    </span>
+                    <p className="font-sans text-[14px] md:text-[15px] text-[#777777] leading-[1.6]">
+                      {c.problem}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2 p-6 md:p-8">
+                    <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
+                      {labels.ourSolution}
+                    </span>
+                    <p className="font-sans text-[14px] md:text-[15px] text-[#1A1A1A] leading-[1.6]">
+                      {c.solution}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
-          <div className="space-y-3">
-            {challenges.map((challenge, index) => (
-              <div
-                key={index}
-                className="grid grid-cols-1 md:grid-cols-2 bg-[#FAF7F1] border border-[#E5E2DC]"
-              >
-                <div className="p-5 sm:p-6 space-y-2 border-b md:border-b-0 md:border-r border-[#E5E2DC]">
-                  <p className="font-sans text-[10px] font-bold text-red-500 uppercase tracking-wider">
-                    {`// ${labels.theProblem.toLowerCase()}`}
-                  </p>
-                  <p className="font-sans text-xs text-[#777777] leading-relaxed">
-                    {challenge.problem.toLowerCase()}
-                  </p>
-                </div>
-                <div className="p-5 sm:p-6 space-y-2 bg-[#FDFCF9]">
-                  <p className="font-sans text-[10px] font-bold text-emerald-600 uppercase tracking-wider">
-                    {`// ${labels.ourSolution.toLowerCase()}`}
-                  </p>
-                  <p className="font-sans text-xs text-[#1A1A1A] leading-relaxed">
-                    {challenge.solution.toLowerCase()}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      <div className="h-px bg-[#E5E2DC]" />
+      {/* AI prompts you can ship */}
+      {useCases.length > 0 && (
+        <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-24">
+          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+            <div className="flex flex-col gap-4 max-w-2xl">
+              <Eyebrow>{labels.useCasesEyebrow}</Eyebrow>
+              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                {labels.useCasesHeadline}
+              </h2>
+              <p className="font-sans text-[15px] text-[#555555] leading-[1.65]">
+                {labels.useCasesIntro}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-5">
+              {useCases.map((uc, i) => (
+                <article
+                  key={i}
+                  className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6 md:gap-10 p-6 md:p-8 bg-[#FAF7F1] border border-[#E5E2DC]"
+                >
+                  <div className="flex flex-col gap-2">
+                    <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span className="font-playfair italic text-[18px] text-[#1A1A1A]">
+                      {uc.tag}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-4">
+                    <p className="font-playfair italic text-[18px] md:text-[20px] text-[#1A1A1A] leading-[1.4]">
+                      {uc.prompt}
+                    </p>
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-1.5 w-4 h-px bg-[#FF6D1F] shrink-0" />
+                      <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
+                        {uc.outcome}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Features */}
-      <section className="py-12 sm:py-16 px-4 sm:px-8">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex items-center justify-center gap-2 mb-10">
-            <span className="font-sans text-palette-orange text-sm font-bold">{'>'}</span>
-            <span className="font-sans text-[15px] font-bold text-[#1A1A1A]">
-              {labels.featuresTitle.toLowerCase()}
-            </span>
+      {features.length > 0 && (
+        <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+          <div className="max-w-6xl mx-auto flex flex-col gap-10">
+            <div className="flex flex-col gap-4 max-w-2xl">
+              <Eyebrow>{labels.featuresEyebrow}</Eyebrow>
+              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                {labels.featuresHeadline}
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {features.map((f, i) => (
+                <article
+                  key={i}
+                  className="flex flex-col gap-3 p-6 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
+                >
+                  <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <h3 className="font-playfair text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] leading-[1.2]">
+                    {f.title}
+                  </h3>
+                  <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
+                    {f.description}
+                  </p>
+                </article>
+              ))}
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {features.map((feature, index) => (
-              <div
-                key={index}
-                className="flex flex-col gap-2.5 p-6 bg-[#FAF7F1] border border-[#E5E2DC] hover:border-palette-orange/30 transition-colors"
-              >
-                <span className="font-sans text-xs font-bold text-palette-orange">
-                  {`0${index + 1}`}
-                </span>
-                <h3 className="font-sans text-[13px] font-bold text-[#1A1A1A]">
-                  {feature.title.toLowerCase()}
-                </h3>
-                <p className="font-sans text-xs text-[#777777] leading-relaxed">
-                  {feature.description.toLowerCase()}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <div className="h-px bg-[#E5E2DC]" />
+        </section>
+      )}
 
       {/* Benefits */}
-      <section className="py-12 sm:py-16 px-4 sm:px-8">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center justify-center gap-2 mb-10">
-            <span className="font-sans text-palette-orange text-sm font-bold">{'>'}</span>
-            <span className="font-sans text-[15px] font-bold text-[#1A1A1A]">
-              {labels.benefitsTitle.toLowerCase()}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {benefits.map((benefit, index) => (
-              <div
-                key={index}
-                className="flex gap-3 p-5 bg-[#FAF7F1] border border-[#E5E2DC] hover:border-palette-orange/30 transition-colors"
-              >
-                <span className="font-sans text-xs font-bold text-palette-orange flex-shrink-0 mt-0.5">
-                  {'›'}
-                </span>
-                <div className="space-y-1.5">
-                  <h3 className="font-sans text-[13px] font-bold text-[#1A1A1A]">
-                    {benefit.title.toLowerCase()}
+      {benefits.length > 0 && (
+        <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20">
+          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+            <div className="flex flex-col gap-4 max-w-2xl">
+              <Eyebrow>{labels.benefitsEyebrow}</Eyebrow>
+              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                {labels.benefitsHeadline}
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {benefits.map((b, i) => (
+                <article
+                  key={i}
+                  className="flex flex-col gap-2 p-6 bg-[#FAF7F1] border border-[#E5E2DC]"
+                >
+                  <h3 className="font-playfair text-[19px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                    {b.title}
                   </h3>
-                  <p className="font-sans text-xs text-[#777777] leading-relaxed">
-                    {benefit.description.toLowerCase()}
+                  <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
+                    {b.description}
                   </p>
-                </div>
-              </div>
-            ))}
+                </article>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      <div className="h-px bg-[#E5E2DC]" />
+      {/* FAQ */}
+      {faqs.length > 0 && (
+        <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+          <div className="max-w-3xl mx-auto flex flex-col gap-10">
+            <div className="flex flex-col gap-4">
+              <Eyebrow>{labels.faqEyebrow}</Eyebrow>
+              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                {labels.faqHeadline}
+              </h2>
+            </div>
+            <div className="flex flex-col">
+              {faqs.map((f, i) => (
+                <details
+                  key={i}
+                  className="group border-b border-[#E5E2DC] last:border-b-0"
+                >
+                  <summary className="flex items-start justify-between gap-4 py-5 cursor-pointer list-none">
+                    <span className="font-playfair text-[18px] md:text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                      {f.question}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="shrink-0 mt-1 font-sans text-[20px] leading-none text-[#FF6D1F] transition-transform group-open:rotate-45"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <p className="font-sans text-[15px] text-[#555555] leading-[1.65] pb-5 max-w-[60ch]">
+                    {f.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
-      {/* CTA */}
-      <section className="py-16 sm:py-20 px-4 sm:px-8">
-        <div className="max-w-3xl mx-auto text-center space-y-4">
-          <span className="font-sans text-[11px] font-semibold text-palette-orange bg-[#FAF7F1] border border-[#E5E2DC] px-4 py-1.5 inline-block">
-            {'// ready'}
-          </span>
-          <h2 className="font-sans text-2xl sm:text-3xl font-bold text-[#1A1A1A]">
-            {labels.ctaTitle.toLowerCase()}
+      {/* Final CTA */}
+      <section className="px-6 md:px-12 lg:px-[72px] py-20 md:py-24">
+        <div className="max-w-3xl mx-auto flex flex-col gap-5 items-center text-center">
+          <Eyebrow>{labels.finalEyebrow}</Eyebrow>
+          <h2 className="font-playfair text-[32px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
+            {labels.finalHeadline}
           </h2>
-          <p className="font-sans text-sm text-[#777777]">
-            {labels.ctaSubtitle.toLowerCase()}
+          <p className="font-sans text-[15px] md:text-[16px] text-[#555555] leading-[1.6] max-w-xl">
+            {labels.finalSubtitle}
           </p>
-          <div className="pt-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3">
             <button
               onClick={handleCTA}
-              className="inline-flex items-center gap-2 px-7 py-3 bg-palette-orange text-[#0A0A0A] font-sans text-[13px] font-semibold hover:bg-palette-orange/90 transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[14px] font-semibold hover:bg-[#FF6D1F] transition-colors"
             >
-              {`$ ${cta.toLowerCase()}`}
+              {cta}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
+            <Link
+              href="/pricing"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[14px] font-medium hover:bg-[#FAF7F1] transition-colors"
+            >
+              {labels.pricingCta}
+            </Link>
           </div>
         </div>
       </section>

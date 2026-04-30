@@ -7,7 +7,6 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Mail, Loader2, ExternalLink, ArrowRight } from 'lucide-react';
 import { AntworkLogo } from '@/components/ui/antwork-logo';
 import { useAuth } from '@/components/auth/auth-context';
@@ -395,12 +394,19 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
   };
 
   return (
-    <div className="min-h-svh bg-[#FDFCF9] flex flex-col items-center justify-center px-4 overflow-auto">
+    <div className="min-h-svh bg-[#FDFCF9] flex flex-col items-center justify-center px-4 py-10 overflow-auto">
       <div className="w-full max-w-md space-y-8">
         {/* Header */}
-        <div className="flex flex-col items-center gap-4">
-          <AntworkLogo size="lg" className="hidden md:flex" />
-          <div className="text-center space-y-2">
+        <div className="flex flex-col items-center gap-5">
+          <AntworkLogo size="lg" />
+          <div className="flex flex-col items-center gap-3 text-center">
+            <div className="flex items-center justify-center gap-2.5">
+              <span className="w-6 h-px bg-[#FF6D1F]" />
+              <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+                {isSignUp ? t('createAccount') : t('signIn')}
+              </span>
+              <span className="w-6 h-px bg-[#FF6D1F]" />
+            </div>
             <h1 className="font-playfair text-[32px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
               {isSignUp ? t('createAccountTitle') : t('signInTitle')}
             </h1>
@@ -432,70 +438,63 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
         <div className="border border-[#E5E2DC] bg-[#FAF7F1] p-6 space-y-6">
           {/* Verification Banner */}
           {showVerificationBanner && (
-            <Alert className={verificationSent ? "border-green-500 bg-green-500/10" : "border-palette-orange bg-palette-orange/10"}>
-              {verificationSent ? (
-                <>
-                  <div className="flex items-center gap-2 text-green-500">
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
+            verificationSent ? (
+              <div className="border border-[#BBE3C9] bg-[#F1F8F4] p-4 flex items-start gap-3">
+                <svg className="h-4 w-4 text-[#16A34A] mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                <div className="flex-1">
+                  <p className="font-sans text-[13px] font-semibold text-[#16A34A] mb-1">{t('hardcoded.verificationSent')}</p>
+                  <p className="font-sans text-[12.5px] text-[#1A1A1A] leading-[1.55]">
+                    {t('hardcoded.verificationDesc')} <strong>{verificationEmail}</strong>.
+                  </p>
+                  <p className="font-sans text-[11.5px] text-[#777777] mt-2 leading-[1.5]">
+                    {t('hardcoded.verificationResend')}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="border border-[#F7D6C1] bg-[#FFF7F2] p-4 flex items-start gap-3">
+                <Mail className="h-4 w-4 text-[#FF6D1F] mt-0.5 shrink-0" />
+                <div className="flex-1 flex flex-col sm:flex-row sm:items-start gap-3">
+                  <div className="flex-1">
+                    <p className="font-sans text-[13px] font-semibold text-[#1A1A1A] mb-1">{tVerifyEmail('title')}</p>
+                    <p className="font-sans text-[12.5px] text-[#555555] leading-[1.55]">
+                      {tVerifyEmail('content1')} <strong className="text-[#1A1A1A]">{verificationEmail}</strong>. {tVerifyEmail('content2')}
+                    </p>
                   </div>
-                  <AlertDescription className="text-palette-cream">
-                    <p className="font-medium mb-1 text-green-500">{t('hardcoded.verificationSent')}</p>
-                    <p className="text-sm text-palette-cream/80">
-                      {t('hardcoded.verificationDesc')} <strong>{verificationEmail}</strong>.
-                    </p>
-                    <p className="text-xs text-palette-cream/60 mt-2">
-                      {t('hardcoded.verificationResend')}
-                    </p>
-                  </AlertDescription>
-                </>
-              ) : (
-                <>
-                  <Mail className="h-4 w-4 text-palette-orange" />
-                  <AlertDescription className="text-palette-cream flex items-start justify-between gap-3">
-                    <div className="flex-1">
-                      <p className="font-medium mb-1">{tVerifyEmail('title')}</p>
-                      <p className="text-sm text-palette-cream/80">
-                        {tVerifyEmail('content1')} <strong>{verificationEmail}</strong>. {tVerifyEmail('content2')}
-                      </p>
-                    </div>
-                    <div className="flex gap-2 flex-shrink-0">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={handleResendVerification}
-                        disabled={sendingVerification || verificationSent}
-                        className="border-palette-orange text-palette-orange hover:bg-palette-orange hover:text-white h-8 text-xs"
-                      >
-                        {sendingVerification && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
-                        {tVerifyEmail('resendEmail')}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setShowVerificationBanner(false)}
-                        className="h-8 w-8 p-0 text-palette-cream/60 hover:text-palette-cream hover:bg-palette-cream/10"
-                      >
-                        ×
-                      </Button>
-                    </div>
-                  </AlertDescription>
-                </>
-              )}
-            </Alert>
+                  <div className="flex gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleResendVerification}
+                      disabled={sendingVerification || verificationSent}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 h-8 border border-[#FF6D1F] text-[#FF6D1F] hover:bg-[#FF6D1F] hover:text-[#FDFCF9] font-sans text-[11.5px] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {sendingVerification && <Loader2 className="w-3 h-3 animate-spin" />}
+                      {tVerifyEmail('resendEmail')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowVerificationBanner(false)}
+                      className="h-8 w-8 inline-flex items-center justify-center text-[#777777] hover:text-[#1A1A1A] hover:bg-[#FAF7F1] transition-colors"
+                      aria-label="Dismiss"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
           )}
 
           {/* OAuth Buttons */}
           {inAppBrowser ? (
-            <div className="rounded-lg border border-palette-orange/30 bg-palette-orange/5 p-4 space-y-3">
-              <p className="text-sm text-palette-cream/80">
+            <div className="border border-[#F7D6C1] bg-[#FFF7F2] p-4 space-y-3">
+              <p className="font-sans text-[13px] text-[#1A1A1A] leading-[1.55]">
                 {t('inAppBrowserDescription', { browser: getDefaultBrowser() })}
               </p>
-              <Button
-                variant="outline"
+              <button
+                type="button"
                 onClick={() => {
                   const url = window.location.href;
                   const opened = window.open(url, '_system');
@@ -503,11 +502,11 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                     window.open(url, '_blank');
                   }
                 }}
-                className="w-full border-palette-orange/30 bg-palette-orange/10 text-palette-cream hover:bg-palette-orange/20 h-12"
+                className="w-full inline-flex items-center justify-center gap-2 h-11 bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] font-sans text-[14px] font-semibold transition-colors"
               >
-                <ExternalLink className="w-4 h-4 mr-2" />
+                <ExternalLink className="w-4 h-4" />
                 {t('openInBrowser', { browser: getDefaultBrowser() })}
-              </Button>
+              </button>
             </div>
           ) : (
             <div className="space-y-3">
@@ -553,9 +552,9 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
 
           {/* Divider */}
           <div className="flex items-center gap-4">
-            <div className="flex-1 h-px bg-[#1a1a1a]" />
-            <span className="font-sans text-[10px] text-[#999999] tracking-wider">{t('orContinueWith')}</span>
-            <div className="flex-1 h-px bg-[#1a1a1a]" />
+            <div className="flex-1 h-px bg-[#E5E2DC]" />
+            <span className="font-sans text-[10px] text-[#999999] tracking-[0.18em] uppercase">{t('orContinueWith')}</span>
+            <div className="flex-1 h-px bg-[#E5E2DC]" />
           </div>
 
           {/* Email/Password Form */}
@@ -602,15 +601,14 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   {t('password')}
                 </Label>
                 {!isSignUp && (
-                  <Button
+                  <button
                     type="button"
-                    variant="link"
                     onClick={() => setShowPasswordReset(true)}
                     disabled={loading}
-                    className="p-0 h-auto text-xs text-palette-orange hover:text-palette-orange/80 font-medium"
+                    className="font-sans text-[11.5px] text-[#FF6D1F] hover:text-[#FF6D1F]/80 font-semibold transition-colors disabled:opacity-50"
                   >
                     {t('forgotPassword')}
-                  </Button>
+                  </button>
                 )}
               </div>
               <Input
@@ -684,68 +682,78 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
 
       {/* Password Reset Dialog */}
       <Dialog open={showPasswordReset} onOpenChange={setShowPasswordReset}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{tResetPassword('title')}</DialogTitle>
-            {!resetSuccess && (
-              <DialogDescription>
-                {tResetPassword('description')}
-              </DialogDescription>
-            )}
-          </DialogHeader>
-          {resetSuccess ? (
-            <div className="space-y-4">
-              <p className="text-palette-cream/70 text-center">
-                {tResetPassword('successDescription')}
-              </p>
-              <Button
-                onClick={handleClosePasswordReset}
-                className="w-full bg-palette-orange text-white hover:bg-palette-orange/90"
-              >
-                {tResetPassword('close')}
-              </Button>
-            </div>
-          ) : (
-            <form onSubmit={handlePasswordReset} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="resetEmail" className="flex items-center gap-2 text-palette-cream font-medium">
-                  <Mail className="w-4 h-4 text-palette-cream" />
-                  {t('email')}
-                </Label>
-                <Input
-                  id="resetEmail"
-                  type="email"
-                  placeholder={tResetPassword('emailPlaceholder')}
-                  value={resetEmail}
-                  onChange={(e) => {
-                    setResetEmail(e.target.value);
-                  }}
-                  required
-                  disabled={resetLoading}
-                  className="!border-[#3a3a3a] !bg-[#2a2a2a] !text-palette-cream focus:!border-palette-orange focus:!ring-palette-orange/20 h-11 !placeholder-[#555555]"
-                />
+        <DialogContent className="sm:max-w-md rounded-none border border-[#E5E2DC] bg-[#FDFCF9] dark:bg-[#FDFCF9] dark:border-[#E5E2DC] text-[#1A1A1A] dark:text-[#1A1A1A] p-0">
+          <div className="flex flex-col gap-5 p-6">
+            <DialogHeader className="space-y-3 text-left">
+              <div className="flex items-center gap-2.5">
+                <span className="w-5 h-px bg-[#FF6D1F]" />
+                <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+                  {tResetPassword('title')}
+                </span>
               </div>
-              <div className="flex gap-3">
-                <Button
+              <DialogTitle className="font-playfair text-[22px] font-semibold text-[#1A1A1A] tracking-[-0.012em] leading-[1.2]">
+                {tResetPassword('title')}
+              </DialogTitle>
+              {!resetSuccess && (
+                <DialogDescription className="font-sans text-[13px] text-[#555555] leading-[1.55]">
+                  {tResetPassword('description')}
+                </DialogDescription>
+              )}
+            </DialogHeader>
+            {resetSuccess ? (
+              <div className="flex flex-col gap-4">
+                <p className="font-sans text-[13.5px] text-[#1A1A1A] leading-[1.6]">
+                  {tResetPassword('successDescription')}
+                </p>
+                <button
                   type="button"
-                  variant="outline"
                   onClick={handleClosePasswordReset}
-                  disabled={resetLoading}
-                  className="flex-1 border-[#3a3a3a] text-palette-cream hover:bg-[#2a2a2a] hover:text-palette-cream"
+                  className="w-full h-11 inline-flex items-center justify-center bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] font-sans text-[14px] font-semibold transition-colors"
                 >
-                  {tResetPassword('cancel')}
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={resetLoading}
-                  className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90"
-                >
-                  {resetLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  {tResetPassword('sendResetLink')}
-                </Button>
+                  {tResetPassword('close')}
+                </button>
               </div>
-            </form>
-          )}
+            ) : (
+              <form onSubmit={handlePasswordReset} className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="resetEmail" className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase">
+                    {t('email')}
+                  </Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#777777] pointer-events-none" />
+                    <Input
+                      id="resetEmail"
+                      type="email"
+                      placeholder={tResetPassword('emailPlaceholder')}
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      required
+                      disabled={resetLoading}
+                      className="h-11 pl-10 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] !placeholder-[#999999] font-sans !text-sm"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleClosePasswordReset}
+                    disabled={resetLoading}
+                    className="flex-1 h-11 inline-flex items-center justify-center border border-[#1A1A1A] text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-[#FDFCF9] font-sans text-[14px] font-semibold transition-colors disabled:opacity-50"
+                  >
+                    {tResetPassword('cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={resetLoading}
+                    className="flex-1 h-11 inline-flex items-center justify-center gap-2 bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] font-sans text-[14px] font-semibold transition-colors disabled:opacity-50"
+                  >
+                    {resetLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {tResetPassword('sendResetLink')}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

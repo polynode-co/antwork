@@ -40,8 +40,9 @@ export function isExemptFromPaymentGuard(pathname: string | null): boolean {
   );
   if (isAuthOnly) return true;
 
-  // Onboarding flow routes (brand-setup, social account select)
+  // Onboarding flow routes (brand-setup, social account select, connect-ai)
   if (p.includes('/brand-setup')) return true;
+  if (p.includes('/connect-ai')) return true;
   if (p.includes('/socials/') && p.includes('/select')) return true;
 
   return false;

@@ -187,9 +187,13 @@ export default async function ComparePostPage({
           {/* VS Banner — cream pillarbox, mirrors compare-card visual */}
           <div className="flex items-center justify-center gap-6 md:gap-10 h-[140px] md:h-[160px] mb-12 md:mb-14 bg-[#FAF7F1] border-y border-[#E5E2DC]">
             <div className="flex items-center gap-3 md:gap-4">
-              <div className="w-14 h-14 md:w-16 md:h-16 bg-[#FF6D1F] flex items-center justify-center">
-                <span className="font-playfair italic font-bold text-[26px] md:text-[28px] text-[#FDFCF9]">A</span>
-              </div>
+              <Image
+                src="/logo.svg"
+                alt="Antwork"
+                width={64}
+                height={64}
+                className="w-14 h-14 md:w-16 md:h-16"
+              />
               <span className="font-playfair font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
                 Antwork
               </span>

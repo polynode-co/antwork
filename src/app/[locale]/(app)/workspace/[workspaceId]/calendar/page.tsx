@@ -688,19 +688,19 @@ export default function WorkspaceCalendar() {
   return (
     <div className="h-svh flex flex-col bg-[#FDFCF9] text-[#1A1A1A] overflow-hidden">
       {/* Editorial inspector header — replaces the workspace breadcrumb pattern. */}
-      <div className="shrink-0 px-6 md:px-12 pt-10 md:pt-14 pb-6 md:pb-8 border-b border-[#E5E2DC]">
-        <div className="max-w-[1280px] mx-auto flex flex-col gap-3.5">
+      <div className="shrink-0 px-6 md:px-12 pt-6 md:pt-8 pb-5 md:pb-6 border-b border-[#E5E2DC]">
+        <div className="max-w-[1280px] mx-auto flex flex-col gap-2">
           <div className="flex items-center gap-2.5">
             <span className="w-6 h-px bg-[#FF6D1F]" />
             <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
               Inspector  ·  Calendar
             </span>
           </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[34px] md:text-[42px] leading-[1.08] tracking-[-0.02em] max-w-[1100px]">
-            Your AI&apos;s content calendar.
+          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[22px] md:text-[26px] leading-[1.2] tracking-[-0.015em]">
+            Calendar
           </h1>
-          <p className="font-sans text-[#555555] text-[15px] leading-[1.6] max-w-[760px]">
-            Drag any post to reschedule. Click a post to inspect or edit. To add new posts, ask your AI.
+          <p className="font-sans text-[#555555] text-[13.5px] leading-[1.55] max-w-[640px]">
+            Drag to reschedule. Click to inspect.
           </p>
         </div>
       </div>

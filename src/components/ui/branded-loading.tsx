@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { cn } from '@/lib/utils'
 
 interface BrandedLoadingProps {
@@ -20,23 +21,23 @@ export function BrandedLoading({
   className,
 }: BrandedLoadingProps) {
   const sizes = {
-    sm: { wordmark: 'text-[20px]', message: 'text-[12px]', gap: 'gap-3', dot: 'w-1 h-1', mark: 'w-6 h-6 text-sm' },
-    md: { wordmark: 'text-[28px]', message: 'text-[13px]', gap: 'gap-4', dot: 'w-1.5 h-1.5', mark: 'w-8 h-8 text-base' },
-    lg: { wordmark: 'text-[36px]', message: 'text-[14px]', gap: 'gap-5', dot: 'w-2 h-2', mark: 'w-10 h-10 text-lg' },
+    sm: { wordmark: 'text-[20px]', message: 'text-[12px]', gap: 'gap-3', dot: 'w-1 h-1', mark: 'w-6 h-6', markPx: 24 },
+    md: { wordmark: 'text-[28px]', message: 'text-[13px]', gap: 'gap-4', dot: 'w-1.5 h-1.5', mark: 'w-8 h-8', markPx: 32 },
+    lg: { wordmark: 'text-[36px]', message: 'text-[14px]', gap: 'gap-5', dot: 'w-2 h-2', mark: 'w-10 h-10', markPx: 40 },
   }
   const s = sizes[size]
 
   const loader = (
     <div className={cn('flex flex-col items-center', s.gap)}>
       <div className="flex items-center gap-2.5">
-        <span
-          className={cn(
-            'flex items-center justify-center bg-[#FF6D1F] font-playfair italic font-bold text-[#FDFCF9]',
-            s.mark
-          )}
-        >
-          A
-        </span>
+        <Image
+          src="/logo.svg"
+          alt="Antwork"
+          width={s.markPx}
+          height={s.markPx}
+          className={s.mark}
+          priority
+        />
         <span
           className={cn(
             'font-playfair font-semibold text-[#1A1A1A] tracking-tight',

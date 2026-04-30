@@ -22,16 +22,13 @@ export function SocialPlatformPage({ slug }: { slug: string }) {
       platformLogo={config.logo}
       platformLogoInvert={config.logoInvert}
       platformLogoUnoptimized={config.logoUnoptimized}
+      eyebrow={resolveLocale(config.eyebrow, locale)}
       title={resolveLocale(config.title, locale)}
       subtitle={resolveLocale(config.subtitle, locale)}
-      features={config.features.map((f) => ({
-        icon: f.icon,
-        title: resolveLocale(f.title, locale),
-        description: resolveLocale(f.description, locale),
-      }))}
-      steps={config.steps.map((s) => ({
-        title: resolveLocale(s.title, locale),
-        description: resolveLocale(s.description, locale),
+      useCases={config.useCases.map((uc) => ({
+        tag: resolveLocale(uc.tag, locale),
+        prompt: resolveLocale(uc.prompt, locale),
+        outcome: resolveLocale(uc.outcome, locale),
       }))}
       specs={config.specs.map((s) => ({
         label: resolveLocale(s.label, locale),

@@ -1,11 +1,8 @@
-"""MCP server exposing Antwork workspace tools and resources.
+"""MCP server exposing Antwork tools and resources.
 
 Runs as a Streamable HTTP transport mounted on the FastAPI app at /mcp.
-Authenticates via X-API-Key header. API key is user-scoped — a single key
-grants access to all workspaces the user belongs to.
-
-If the user has one workspace, it's auto-selected. If multiple, the agent
-should call list_workspaces first and pass workspace_id to other tools.
+Authenticates via OAuth Bearer token. Each user is single-tenant — workspace
+selection is implicit; the LLM never sees a workspace_id parameter.
 """
 
 from __future__ import annotations
@@ -41,13 +38,11 @@ from app.firestore.posts import (
 from app.firestore.social_accounts import get_workspace_social_accounts
 from app.firestore.voice_profiles import get_workspace_voice_profiles
 from app.firestore.workspace import (
-    create_workspace as _create_workspace,
     get_workspace_daily_metrics,
     get_workspace_post_stats,
     get_workspace_settings,
-    update_workspace as _update_workspace,
 )
-from app.mcp.context import get_user_id, get_user_workspaces, resolve_workspace_id
+from app.mcp.context import get_user_id, resolve_workspace_id
 from app.mcp import nextjs_client
 from app.storage.firebase_storage import (
     upload_from_url,
@@ -79,8 +74,7 @@ VIDEO_GEN_LIMITS: dict[str, int | None] = {
 }
 
 NO_WORKSPACE_MSG = (
-    "You have multiple workspaces. Call list_workspaces to see them, "
-    "then pass the workspace name or ID to this tool."
+    "No Antwork account found for this user. Sign up at https://antwork.io to get started."
 )
 
 
@@ -193,12 +187,10 @@ async def _check_video_gen_quota(user_id: str) -> dict | None:
     return None
 
 
-async def _resolve_wid(workspace_id: str | None) -> str | dict:
-    """Resolve workspace ID. Returns the ID string or an error dict."""
-    wid = await resolve_workspace_id(workspace_id)
+async def _resolve_wid() -> str | dict:
+    """Resolve the current user's workspace. Returns the ID string or an error dict."""
+    wid = await resolve_workspace_id()
     if not wid:
-        if workspace_id:
-            return {"error": "Workspace not found or access denied."}
         return {"error": NO_WORKSPACE_MSG}
     return wid
 
@@ -231,14 +223,7 @@ mcp = FastMCP(
     instructions=(
         "Antwork is a social media management platform. Use these tools to manage "
         "posts, read brand strategy, view connected social accounts, and access "
-        "analytics for a workspace.\n\n"
-        "Workspace selection:\n"
-        "- If the user has one workspace, it is auto-selected.\n"
-        "- If they have multiple, call list_workspaces and ask which one to use.\n"
-        "- Once the user picks a workspace, remember it for the rest of the conversation "
-        "and pass it to all subsequent tool calls. Don't ask again unless they say "
-        "'switch workspace' or mention a different workspace by name.\n"
-        "- The workspace_id parameter accepts both workspace IDs and names.\n\n"
+        "analytics for the authenticated user.\n\n"
         "Post workflow (IMPORTANT):\n"
         "- create_post only creates a DRAFT. It does NOT publish or schedule.\n"
         "- To schedule: call create_post first, then call schedule_post with the returned postId.\n"
@@ -302,112 +287,20 @@ async def whoami() -> dict:
     }
 
 
-@mcp.tool()
-async def list_workspaces() -> dict:
-    """List all workspaces the authenticated user belongs to.
-
-    Call this first if you need to know which workspaces are available.
-    If the user has only one workspace, other tools auto-select it.
-    """
-    workspaces = await get_user_workspaces()
-    return {"workspaces": workspaces, "totalCount": len(workspaces)}
-
-
-# ---------------------------------------------------------------------------
-# Workspace management tools
-# ---------------------------------------------------------------------------
-
-
-@mcp.tool()
-async def create_workspace(
-    name: str,
-    description: str | None = None,
-) -> dict:
-    """Create a new workspace owned by the authenticated user.
-
-    Args:
-        name: Workspace name (required, max 50 characters).
-        description: Optional description of the workspace.
-    """
-    if not name or not name.strip():
-        return {"error": "Workspace name is required."}
-    name = name.strip()
-    if len(name) > 50:
-        return {"error": "Workspace name must be 50 characters or fewer."}
-
-    user_id = get_user_id()
-    try:
-        workspace_id = await asyncio.to_thread(
-            _create_workspace, user_id, name, description
-        )
-        return {"success": True, "workspaceId": workspace_id, "name": name}
-    except Exception as e:
-        logger.error("[MCP create_workspace] Error: %s", e)
-        return {"error": "Failed to create workspace. Please try again."}
-
-
-@mcp.tool()
-async def update_workspace(
-    workspace_id: str | None = None,
-    name: str | None = None,
-    description: str | None = None,
-) -> dict:
-    """Update an existing workspace's name or description.
-
-    Only the provided fields are updated; others remain unchanged.
-
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        name: New workspace name (max 50 characters).
-        description: New workspace description.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    updates: dict[str, Any] = {}
-    updated_fields: list[str] = []
-
-    if name is not None:
-        name = name.strip()
-        if not name:
-            return {"error": "Workspace name cannot be empty."}
-        if len(name) > 50:
-            return {"error": "Workspace name must be 50 characters or fewer."}
-        updates["name"] = name
-        updated_fields.append("name")
-
-    if description is not None:
-        updates["description"] = description
-        updated_fields.append("description")
-
-    if not updates:
-        return {"error": "No fields to update. Provide at least one parameter."}
-
-    try:
-        await asyncio.to_thread(_update_workspace, wid, updates)
-        return {"success": True, "workspaceId": wid, "updatedFields": updated_fields}
-    except Exception as e:
-        logger.error("[MCP update_workspace] Error: %s", e)
-        return {"error": "Failed to update workspace. Please try again."}
-
-
 # ---------------------------------------------------------------------------
 # Read-only tools
 # ---------------------------------------------------------------------------
 
 
 @mcp.tool()
-async def get_workspace_context(workspace_id: str | None = None) -> dict:
+async def get_workspace_context() -> dict:
     """Get an overview of a workspace.
 
     Returns workspace name, brand identity, connected platforms, voice profiles
     summary, and post stats. Call this to understand the workspace before acting.
 
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
 
@@ -443,16 +336,14 @@ async def get_workspace_context(workspace_id: str | None = None) -> dict:
 
 
 @mcp.tool()
-async def get_brand_dna(workspace_id: str | None = None) -> dict:
+async def get_brand_dna() -> dict:
     """Retrieve the brand strategy for a workspace.
 
     Returns brand identity (name, website, colors, logo) and content guidelines
     (target audience, goals, tone of voice, key messages).
 
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     result = await asyncio.to_thread(get_workspace_brand_dna, wid)
@@ -463,18 +354,16 @@ async def get_brand_dna(workspace_id: str | None = None) -> dict:
 
 @mcp.tool()
 async def list_posts(
-    workspace_id: str | None = None,
     status: str | None = None,
     limit: int = 50,
 ) -> dict:
     """Retrieve recent posts from a workspace.
 
     Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         status: Filter by status: "draft", "scheduled", "published", or "failed".
         limit: Max posts to return (default 50, max 50).
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     clamped_limit = min(max(1, limit), 50)
@@ -483,13 +372,11 @@ async def list_posts(
 
 
 @mcp.tool()
-async def list_social_accounts(workspace_id: str | None = None) -> dict:
+async def list_social_accounts() -> dict:
     """Retrieve active social media accounts connected to a workspace.
 
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
@@ -497,18 +384,16 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict:
 
 
 @mcp.tool()
-async def get_connection_urls(workspace_id: str | None = None) -> dict:
+async def get_connection_urls() -> dict:
     """Get OAuth connection URLs for each social platform.
 
     Returns URLs the user can open in a browser to connect their social
     accounts. The MCP client should present these as clickable links.
 
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     from app.config import NEXTJS_PUBLIC_URL
 
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
 
@@ -533,7 +418,6 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict:
 
 @mcp.tool()
 async def fetch_platform_posts(
-    workspace_id: str | None = None,
     platform: str | None = None,
     max_posts: int = 10,
 ) -> dict:
@@ -545,11 +429,10 @@ async def fetch_platform_posts(
     and what's performing well.
 
     Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         platform: Filter to a specific platform (e.g., "linkedin", "x"). If omitted, fetches from all connected platforms.
         max_posts: Maximum posts per account (1-25, default 10).
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
 
@@ -591,39 +474,33 @@ async def fetch_platform_posts(
 
 
 @mcp.tool()
-async def get_post_stats(workspace_id: str | None = None) -> dict:
+async def get_post_stats() -> dict:
     """Retrieve aggregated post statistics for a workspace.
 
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     return await asyncio.to_thread(get_workspace_post_stats, wid)
 
 
 @mcp.tool()
-async def get_workspace_settings_tool(workspace_id: str | None = None) -> dict:
+async def get_workspace_settings_tool() -> dict:
     """Retrieve workspace settings.
 
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     return await asyncio.to_thread(get_workspace_settings, wid)
 
 
 @mcp.tool()
-async def get_voice_profiles(workspace_id: str | None = None) -> dict:
+async def get_voice_profiles() -> dict:
     """Retrieve per-platform voice profiles derived from historical posts.
 
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     profiles = await asyncio.to_thread(get_workspace_voice_profiles, wid)
@@ -631,7 +508,7 @@ async def get_voice_profiles(workspace_id: str | None = None) -> dict:
 
 
 @mcp.tool()
-async def get_performance(workspace_id: str | None = None, limit: int = 30) -> dict:
+async def get_performance(limit: int = 30) -> dict:
     """Get engagement performance data for published posts.
 
     Returns lifetime metrics on each published post (total likes, comments,
@@ -640,10 +517,9 @@ async def get_performance(workspace_id: str | None = None, limit: int = 30) -> d
     get_engagement_history instead.
 
     Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         limit: Max posts to return (default 30, max 50).
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     clamped = min(max(1, limit), 50)
@@ -660,7 +536,6 @@ async def get_performance(workspace_id: str | None = None, limit: int = 30) -> d
 
 @mcp.tool()
 async def get_engagement_history(
-    workspace_id: str | None = None,
     days: int = 30,
 ) -> dict:
     """Get historical per-day engagement for a workspace over the trailing N days.
@@ -681,10 +556,9 @@ async def get_engagement_history(
     instead.
 
     Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         days: Trailing window in days (1–365, default 30). Includes today.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
 
@@ -730,9 +604,10 @@ async def get_post(post_id: str) -> dict:
     if not post:
         return {"error": "Post not found."}
     # Verify user has access to the post's workspace
-    wid = await resolve_workspace_id(post.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    wid = user_wid
     return post
 
 
@@ -762,9 +637,10 @@ async def get_post_history(post_id: str, days: int | None = None) -> dict:
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
-    wid = await resolve_workspace_id(post.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    wid = user_wid
 
     try:
         history = await asyncio.to_thread(get_post_metrics_history, post_id, days=days)
@@ -792,13 +668,11 @@ async def get_post_history(post_id: str, days: int | None = None) -> dict:
 
 
 @mcp.tool()
-async def get_optimal_posting_times(workspace_id: str | None = None) -> dict:
+async def get_optimal_posting_times() -> dict:
     """Get the workspace's configured posting schedule and connected platforms.
 
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     settings = await asyncio.to_thread(get_workspace_settings, wid)
@@ -817,7 +691,6 @@ async def get_optimal_posting_times(workspace_id: str | None = None) -> dict:
 @mcp.tool()
 async def create_post(
     text: str,
-    workspace_id: str | None = None,
     platforms: list[str] | None = None,
     hashtags: list[str] | None = None,
     goal: str | None = None,
@@ -829,7 +702,6 @@ async def create_post(
 
     Args:
         text: The base post text. Include @mentions directly in text for X, Threads, TikTok, and Facebook — they auto-link. For LinkedIn rich mentions and Instagram photo tags, use the user_tags parameter.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         platforms: Target platforms, e.g. ["linkedin", "x", "facebook"].
         hashtags: Hashtags without the # prefix.
         goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
@@ -837,7 +709,7 @@ async def create_post(
         platform_texts: Optional per-platform text overrides, e.g. {"linkedin": "...", "x": "..."}. When provided, the post is saved with platform-optimized variants (one post, multiple texts) instead of using the base `text` everywhere.
         user_tags: Structured tags for platform-specific tagging. Each tag is an object with: username (required), platform (e.g. "linkedin", "instagram"), platformId (LinkedIn URN like "urn:li:organization:12345"), type ("mention" for text mentions, "photo_tag" for Instagram image tags), x and y (0.0-1.0 coordinates for Instagram photo tags). Example: [{"username": "Acme Corp", "platform": "linkedin", "platformId": "urn:li:organization:12345", "type": "mention"}, {"username": "johndoe", "platform": "instagram", "type": "photo_tag", "x": 0.5, "y": 0.5}].
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     platform_err = _validate_platforms(platforms)
@@ -930,9 +802,10 @@ async def update_post_tool(
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
-    wid = await resolve_workspace_id(post.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    wid = user_wid
     if status and status not in VALID_STATUSES:
         return {"error": f"Invalid status. Must be one of: {sorted(VALID_STATUSES)}"}
     platform_err = _validate_platforms(platforms)
@@ -1021,9 +894,10 @@ async def delete_post_tool(
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
-    wid = await resolve_workspace_id(post.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    wid = user_wid
     try:
         user_id = get_user_id()
         result = await asyncio.to_thread(
@@ -1050,9 +924,10 @@ async def publish_post(post_id: str) -> dict:
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
-    wid = await resolve_workspace_id(post.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    wid = user_wid
     try:
         return await asyncio.to_thread(nextjs_client.publish_post, wid, post_id)
     except Exception as e:
@@ -1071,9 +946,10 @@ async def schedule_post(post_id: str, scheduled_for: str) -> dict:
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
-    wid = await resolve_workspace_id(post.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    wid = user_wid
     try:
         return await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for)
     except Exception as e:
@@ -1091,9 +967,10 @@ async def retry_failed_post(post_id: str) -> dict:
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
-    wid = await resolve_workspace_id(post.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    wid = user_wid
     try:
         return await asyncio.to_thread(nextjs_client.retry_post, wid, post_id)
     except Exception as e:
@@ -1119,9 +996,10 @@ async def duplicate_post(
     source = await asyncio.to_thread(get_post_by_id, post_id)
     if not source:
         return {"error": "Source post not found."}
-    wid = await resolve_workspace_id(source.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or source.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    wid = user_wid
 
     # Preserve source variants unless caller overrides them
     new_platforms = platforms or source.get("platforms", [])
@@ -1158,7 +1036,6 @@ async def duplicate_post(
 
 @mcp.tool()
 async def list_media(
-    workspace_id: str | None = None,
     media_type: str | None = None,
     limit: int = 30,
 ) -> dict:
@@ -1170,11 +1047,10 @@ async def list_media(
     LinkedIn document posts.
 
     Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_type: Filter by type: "image", "video", "document" (PDFs), or None for all.
         limit: Max items to return (default 30, max 50).
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     clamped = min(max(1, limit), 50)
@@ -1206,9 +1082,10 @@ async def attach_media(post_id: str, media_urls: list[str]) -> dict:
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
-    wid = await resolve_workspace_id(post.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    wid = user_wid
     if not media_urls:
         return {"error": "At least one media URL is required."}
     try:
@@ -1223,7 +1100,6 @@ async def attach_media(post_id: str, media_urls: list[str]) -> dict:
 
 @mcp.tool()
 async def upload_media(
-    workspace_id: str | None = None,
     image_url: str | None = None,
     image_base64: str | None = None,
     mime_type: str = "image/png",
@@ -1243,12 +1119,11 @@ async def upload_media(
     do NOT call upload_media after generate_image.
 
     Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         image_url: Public URL of the file to upload. Antwork will download and store it. PREFERRED method. Despite the name, accepts images, videos, and PDFs.
         image_base64: Base64-encoded file data. Only use for small files when no URL is available.
         mime_type: MIME type (e.g. "image/png", "application/pdf", "video/mp4"). Used to determine media type and file extension for base64 uploads.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     if not image_url and not image_base64:
@@ -1321,9 +1196,10 @@ async def get_media(media_id: str) -> dict:
     if not item:
         return {"error": "Media not found."}
     # Verify the user has access to the workspace this media belongs to
-    wid = await resolve_workspace_id(item.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or item.get("workspaceId") != user_wid:
         return {"error": "Media not found."}
+    wid = user_wid
     return item
 
 
@@ -1341,9 +1217,10 @@ async def delete_media(media_id: str) -> dict:
     if not item:
         return {"error": "Media not found."}
     # Verify the user has access to the workspace this media belongs to
-    wid = await resolve_workspace_id(item.get("workspaceId"))
-    if not wid:
+    user_wid = await resolve_workspace_id()
+    if not user_wid or item.get("workspaceId") != user_wid:
         return {"error": "Media not found."}
+    wid = user_wid
     try:
         await asyncio.to_thread(delete_media_item, media_id)
         return {"success": True, "deletedMediaId": media_id}
@@ -1412,7 +1289,6 @@ async def _fetch_recent_posts_for_platforms(
 @mcp.tool()
 async def generate_post(
     topic: str,
-    workspace_id: str | None = None,
     platforms: list[str] | None = None,
     goal: str | None = None,
     language: str | None = None,
@@ -1426,14 +1302,13 @@ async def generate_post(
 
     Args:
         topic: What the post should be about (e.g., "product launch", "industry tips").
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         platforms: Target platforms. If omitted, uses all connected platforms.
         goal: Post goal: "Educate", "Engage", "Promote", or "Entertain".
         language: Language for the content (e.g., "English", "Spanish"). Defaults to brand language.
         num_variants: Number of text variants to generate (1-3, default 1).
         auto_create_draft: If true, automatically creates a draft post with the first variant (default true).
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     platform_err = _validate_platforms(platforms)
@@ -1519,7 +1394,6 @@ async def generate_post(
 async def create_campaign(
     topic: str,
     num_posts: int = 5,
-    workspace_id: str | None = None,
     platforms: list[str] | None = None,
     goal: str | None = None,
     language: str | None = None,
@@ -1534,13 +1408,12 @@ async def create_campaign(
     Args:
         topic: Campaign theme (e.g., "product launch week", "holiday promotion").
         num_posts: Number of posts to generate (2-10, default 5).
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         platforms: Target platforms. If omitted, uses all connected platforms.
         goal: Campaign goal: "Educate", "Engage", "Promote", or "Entertain".
         language: Language for content. Defaults to brand language.
         auto_create_drafts: If true, creates draft posts for all generated content (default true).
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     platform_err = _validate_platforms(platforms)
@@ -1624,7 +1497,6 @@ async def create_campaign(
 @mcp.tool()
 async def search_posts(
     query: str,
-    workspace_id: str | None = None,
     status: str | None = None,
     platform: str | None = None,
     date_from: str | None = None,
@@ -1635,14 +1507,13 @@ async def search_posts(
 
     Args:
         query: Search keyword to match against post text (case-insensitive).
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         status: Filter by status: "draft", "scheduled", "published", or "failed".
         platform: Filter by platform (e.g., "linkedin", "x").
         date_from: Filter posts from this date (ISO 8601, e.g., "2026-03-01").
         date_to: Filter posts until this date (ISO 8601, e.g., "2026-03-31").
         limit: Max posts to return (default 20, max 50).
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
     clamped = min(max(1, limit), 50)
@@ -1689,7 +1560,6 @@ async def search_posts(
 
 @mcp.tool(meta={"ui": {"resourceUri": "ui://antwork/calendar.html"}})
 async def get_calendar(
-    workspace_id: str | None = None,
     date_from: str | None = None,
     date_to: str | None = None,
 ) -> dict:
@@ -1700,11 +1570,10 @@ async def get_calendar(
     renders an interactive calendar UI.
 
     Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         date_from: Start date (ISO 8601, e.g., "2026-03-24"). Defaults to today.
         date_to: End date (ISO 8601, e.g., "2026-03-31"). Defaults to 7 days from start.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
 
@@ -1757,7 +1626,6 @@ async def get_calendar(
 
 @mcp.tool()
 async def update_brand_guidelines(
-    workspace_id: str | None = None,
     tone_of_voice: list[str] | None = None,
     target_audience: list[str] | None = None,
     main_goals: list[str] | None = None,
@@ -1771,7 +1639,6 @@ async def update_brand_guidelines(
     Only the provided fields are updated; others remain unchanged.
 
     Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         tone_of_voice: Brand tone descriptors, e.g. ["professional", "friendly"].
         target_audience: Target audience segments, e.g. ["startup founders", "developers"].
         main_goals: Content goals, e.g. ["build authority", "drive signups"].
@@ -1780,7 +1647,7 @@ async def update_brand_guidelines(
         include_hashtags: Hashtag preference: "yes", "no", or "sometimes".
         include_emojis: Emoji preference: "yes", "no", or "sometimes".
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
 
@@ -1822,7 +1689,6 @@ async def update_brand_guidelines(
 
 @mcp.tool()
 async def update_brand_identity(
-    workspace_id: str | None = None,
     brand_name: str | None = None,
     website: str | None = None,
     logo_url: str | None = None,
@@ -1837,7 +1703,6 @@ async def update_brand_identity(
     Use update_brand_guidelines for content guidelines (tone, audience, goals).
 
     Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         brand_name: The brand or company name.
         website: Brand website URL.
         logo_url: URL to the brand logo image.
@@ -1846,7 +1711,7 @@ async def update_brand_identity(
         color_accent: Accent brand color (hex).
         color_background: Background brand color (hex).
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
 
@@ -1891,7 +1756,6 @@ async def update_brand_identity(
 
 @mcp.tool()
 async def update_workspace_settings(
-    workspace_id: str | None = None,
     timezone: str | None = None,
     preferred_times: list[str] | None = None,
 ) -> dict:
@@ -1900,11 +1764,10 @@ async def update_workspace_settings(
     Only the provided fields are updated; others remain unchanged.
 
     Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         timezone: IANA timezone for scheduling, e.g. "Europe/Madrid", "America/New_York".
         preferred_times: List of preferred posting times in HH:MM format, e.g. ["09:00", "18:00"].
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return wid
 
@@ -1963,7 +1826,6 @@ async def get_platform_limits() -> dict:
 @mcp.tool()
 async def generate_image(
     prompt: str,
-    workspace_id: str | None = None,
     reference_image_url: str | None = None,
     aspect_ratio: str | None = None,
     style: str | None = None,
@@ -1979,12 +1841,11 @@ async def generate_image(
 
     Args:
         prompt: Detailed description of the image to generate (e.g., "minimalist social media banner with gradient background and bold typography saying 'Launch Day'").
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         reference_image_url: URL of an existing image to use as reference for iteration. Pass a URL from a previous generate_image result or from the media library.
         aspect_ratio: Desired aspect ratio (e.g., "1:1", "16:9", "9:16", "4:5"). Defaults to "1:1".
         style: Visual style hint (e.g., "photorealistic", "illustration", "flat design", "3d render", "watercolor"). Added to the prompt automatically.
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return [TextContent(type="text", text=json.dumps(wid))]
 
@@ -2067,7 +1928,6 @@ async def generate_image(
 @mcp.tool()
 async def generate_video(
     prompt: str,
-    workspace_id: str | None = None,
     aspect_ratio: str | None = None,
     duration_seconds: int | None = None,
     resolution: str | None = None,
@@ -2087,14 +1947,13 @@ async def generate_video(
     Args:
         prompt: Detailed description of the video to generate (camera, motion,
             subject, scene, mood). Be specific — Veo rewards detailed prompts.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
         aspect_ratio: "16:9" (landscape, default) or "9:16" (portrait — Reels/Shorts/TikTok).
         duration_seconds: Clip duration. Veo 3.1 Lite supports 4–8s. Defaults to model default.
         resolution: "720p" (default) or "1080p".
         generate_audio: Whether to generate an audio track. Defaults to True.
         negative_prompt: Things to avoid in the video (e.g., "blurry, low quality, watermarks").
     """
-    wid = await _resolve_wid(workspace_id)
+    wid = await _resolve_wid()
     if isinstance(wid, dict):
         return [TextContent(type="text", text=json.dumps(wid))]
 

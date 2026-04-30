@@ -110,6 +110,7 @@ export function canEditOrDeletePost(post: { status: string; platformStatus?: Rec
  * soft-deleted (analytics preserved) and may be removed from the platform via
  * the delete confirmation dialog.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function canDeletePost(_post: { status: string }): boolean {
   return true
 }

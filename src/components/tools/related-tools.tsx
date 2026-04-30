@@ -90,13 +90,16 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
   };
 
   return (
-    <section className="border-t border-[#1a1a1a]">
+    <section className="border-t border-[#E5E2DC]">
       <div className="container mx-auto px-4">
         <div className="max-w-6xl mx-auto py-16 md:py-24 flex flex-col items-center gap-8">
-          <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
-            {`// ${t('title').toUpperCase()}`}
-          </span>
-          <h2 className="text-2xl md:text-[28px] font-bold text-white">
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-px bg-[#FF6D1F]" />
+            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+              {t('title')}
+            </span>
+          </div>
+          <h2 className="font-playfair text-2xl md:text-[32px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
             {t('subtitle')}
           </h2>
 
@@ -108,17 +111,17 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
                   key={tool.slug}
                   href={`/tools/${tool.slug}`}
                   onClick={() => handleToolClick(tool.slug)}
-                  className="group flex flex-col gap-3 bg-[#141414] border border-[#222222] rounded-xl p-6 hover:border-[#333333] transition-all duration-300"
+                  className="group flex flex-col gap-3 bg-[#FAF7F1] border border-[#E5E2DC] p-6 hover:border-[#FF6D1F] hover:bg-[#FDFCF9] transition-all duration-200"
                 >
-                  <div className="w-10 h-10 bg-palette-orange/10 rounded-lg flex items-center justify-center group-hover:bg-palette-orange/20 transition-colors">
-                    <Icon className="w-5 h-5 text-palette-orange" />
+                  <div className="w-10 h-10 bg-[#FF6D1F]/10 flex items-center justify-center group-hover:bg-[#FF6D1F]/15 transition-colors">
+                    <Icon className="w-5 h-5 text-[#FF6D1F]" />
                   </div>
 
-                  <h3 className="text-[15px] font-semibold text-white group-hover:text-palette-orange transition-colors">
+                  <h3 className="font-sans text-[15px] font-semibold text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
                     {tool.title}
                   </h3>
 
-                  <p className="text-[13px] text-[#777777] leading-relaxed">
+                  <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
                     {tool.description}
                   </p>
                 </Link>
@@ -128,7 +131,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
 
           <Link
             href="/tools"
-            className="inline-flex items-center gap-2 text-palette-orange font-semibold text-sm hover:gap-3 transition-all"
+            className="inline-flex items-center gap-2 text-[#FF6D1F] font-sans font-semibold text-sm hover:gap-3 transition-all"
           >
             {t('viewAllTools')}
             <span>→</span>

@@ -9,6 +9,7 @@ import {
   Calendar,
   FileText,
   LayoutGrid,
+  PenSquare,
   User,
 } from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -84,6 +85,13 @@ export function MobileBottomNav() {
       icon: LayoutGrid,
       path: `/workspace/${workspaceId}/dashboard`,
       matchPath: '/dashboard',
+    },
+    {
+      id: 'compose',
+      label: 'Compose',
+      icon: PenSquare,
+      path: `/workspace/${workspaceId}/compose`,
+      matchPath: '/compose',
     },
     {
       id: 'calendar',

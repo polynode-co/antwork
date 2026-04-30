@@ -5226,20 +5226,31 @@
     },
     "learnMore": "Learn more",
     "template": {
-      "allPlatforms": "all platforms",
-      "ctaStart": "$ start free",
-      "ctaDocs": "view docs >>",
-      "featuresLabel": "features",
-      "featuresTitle": "everything you need for {platform}.",
-      "howLabel": "how it works",
-      "howTitle": "three steps to {platform} publishing.",
-      "specsLabel": "platform specs",
+      "allPlatforms": "All platforms",
+      "ctaStart": "Start free",
+      "ctaPricing": "See pricing",
+      "useCasesEyebrow": "What you can ship",
+      "useCasesHeadline": "Tell your AI. Antwork posts on {platform}.",
+      "useCasesIntro": "These are real prompts you can paste into Claude, ChatGPT, Cursor, or any MCP-aware AI. Antwork handles the API call, formatting, scheduling, and delivery confirmation.",
+      "specsEyebrow": "Platform specs",
+      "specsHeadline": "What {platform} accepts",
+      "otherEyebrow": "Cross-post",
+      "otherHeadline": "Write once, ship everywhere.",
+      "otherSubtitle": "Antwork connects to every major social network. Same prompt, different platform — adapted automatically.",
+      "finalEyebrow": "Ready",
+      "finalHeadline": "Run {platform} from your AI today.",
+      "finalSubtitle": "No credit card. Free plan stays free. OAuth in one click.",
+      "ctaDocs": "View docs",
+      "featuresLabel": "Features",
+      "featuresTitle": "Everything you need for {platform}.",
+      "howLabel": "How it works",
+      "howTitle": "Three steps to {platform} publishing.",
+      "specsLabel": "Platform specs",
       "specsTitle": "{platform} content specs.",
-      "otherTitle": "also available on {count} other platforms.",
-      "otherSubtitle": "write once, publish everywhere. antwork supports cross-posting to all major social platforms.",
-      "ctaTitle": "ready to publish on {platform}?",
-      "ctaSubtitle": "start free. no credit card required.",
-      "ctaDocsplatform": "view {platform} docs >>"
+      "otherTitle": "Also available on {count} other platforms.",
+      "ctaTitle": "Ready to publish on {platform}?",
+      "ctaSubtitle": "Start free. No credit card required.",
+      "ctaDocsplatform": "View {platform} docs"
     },
     "features": {
       "title": "Why Choose Multi-Platform Management",
@@ -5516,13 +5527,17 @@
       }
     },
     "hub": {
-      "label": "supported platforms",
-      "title": "publish to 8 social platforms.\none api. one dashboard.",
-      "subtitle": "antwork connects your ai agents and workflows to every major social network.\nschedule, publish, and analyze — all from one place.",
-      "ctaTitle": "ready to publish everywhere?",
-      "ctaSubtitle": "start free. no credit card required. connect all your platforms in minutes.",
-      "ctaStart": "$ start free",
-      "ctaDocs": "view docs >>"
+      "label": "Supported platforms",
+      "title": "Eight social networks.\nOne prompt.",
+      "subtitle": "Antwork plugs into every major social platform so your AI can post anywhere — without you switching tabs. Pick the platform you want, see the prompts that ship.",
+      "allLabel": "Where Antwork posts",
+      "allHeadline": "Pick a platform.",
+      "platformCount": "{count} integrations",
+      "ctaLabel": "Get started",
+      "ctaTitle": "Run all your social media from your AI.",
+      "ctaSubtitle": "Free plan stays free. No credit card. Connect any platform in one click.",
+      "ctaStart": "Start free",
+      "ctaPricing": "See pricing"
     }
   },
   "about": {
@@ -5593,10 +5608,13 @@
       "description": "Have questions about Antwork? Need help with your social media automation? Get in touch with the founder directly. Real responses guaranteed."
     },
     "hero": {
+      "label": "Contact",
       "title": "Let's Talk",
       "description": "Questions? Feedback? Just want to chat about the product? I'm here."
     },
     "form": {
+      "label": "Send a message",
+      "headline": "Send me a message",
       "title": "Send Me a Message",
       "type": "What's up?",
       "types": {
@@ -5636,13 +5654,36 @@
       "title": "Already Answered",
       "description": "Check the FAQ first, might already be there.",
       "link": "See FAQ"
+    },
+    "quickLinks": {
+      "label": "Quick links",
+      "pricing": "Pricing",
+      "features": "Features",
+      "platforms": "Platforms",
+      "privacy": "Privacy",
+      "terms": "Terms"
     }
   },
   "solutions": {
     "template": {
+      "challengesEyebrow": "Pain → promise",
+      "challengesHeadline": "Where {audience} usually get stuck.",
+      "theProblem": "The pain",
+      "ourSolution": "What Antwork does",
+      "useCasesEyebrow": "AI prompts you can ship",
+      "useCasesHeadline": "What {audience} actually do with Antwork.",
+      "useCasesIntro": "Real prompts you can paste into Claude, ChatGPT, Cursor or any MCP-aware AI. Antwork handles the API call, formatting, scheduling, and delivery.",
+      "featuresEyebrow": "What you get",
+      "featuresHeadline": "Built for {audience}.",
+      "benefitsEyebrow": "Why {audience} pick Antwork",
+      "benefitsHeadline": "What changes once you switch.",
+      "faqEyebrow": "FAQ",
+      "faqHeadline": "Questions {audience} ask before signing up.",
+      "finalEyebrow": "Ready",
+      "finalHeadline": "Run your social from your AI today.",
+      "finalSubtitle": "No credit card. Free plan stays free. OAuth in one click.",
+      "pricingCta": "See pricing",
       "challengesTitle": "Challenges We Solve for {audience}",
-      "theProblem": "The Problem",
-      "ourSolution": "Our Solution",
       "featuresTitle": "Features Built for {audience}",
       "benefitsTitle": "Why {audience} Choose Antwork",
       "ctaTitle": "Ready to Transform Your Social Media?",
@@ -6149,7 +6190,7 @@
     "list": {
       "brandDna": {
         "title": "AI Brand Kit Generator",
-        "description": "AI-powered brand kit generator that extracts your brand voice, style guidelines, and identity from your website in seconds."
+        "description": "Optional: paste your website and Antwork extracts a brand voice, style guidelines, and identity in seconds. Used as a fallback voice when a connected account has no posts yet."
       },
       "aiContent": {
         "title": "AI Social Media Post Generator",
@@ -6197,7 +6238,7 @@
       },
       "hero": {
         "title": "AI Brand Kit Generator",
-        "subtitle": "Automatically generate your brand style guidelines, brand voice, and complete brand identity from your website. Get a ready-to-use brand guidelines template in seconds.",
+        "subtitle": "Optional but useful: paste your website URL and Antwork extracts a brand voice, style guidelines, and identity in seconds. It then acts as the fallback voice for any account you connect that doesn't have posts to learn from yet.",
         "cta": "Generate Your Brand Kit Free"
       },
       "demo": {
@@ -7754,7 +7795,12 @@
     "noPosts": "No posts yet. Check back soon!",
     "latestPosts": "// LATEST POSTS",
     "postCount": "{count} posts",
-    "featured": "FEATURED"
+    "featured": "FEATURED",
+    "pageOf": "Page {page} of {totalPages}",
+    "previous": "Previous",
+    "next": "Next",
+    "goToPage": "Go to page {page}",
+    "paginationLabel": "Blog pagination"
   },
   "blogPost": {
     "backToBlog": "Back to the journal",
@@ -8552,6 +8598,7 @@
     "header": {
       "nav": {
         "howItWorks": "How it works",
+        "useCases": "Use cases",
         "integrations": "Integrations",
         "pricing": "Pricing",
         "examples": "Examples",
@@ -8559,17 +8606,21 @@
       },
       "signIn": "Sign in",
       "connectYourAi": "Connect your AI",
+      "goToApp": "Go to app",
       "toggleMenu": "Toggle menu"
     },
     "footer": {
       "sections": {
         "product": "Product",
+        "features": "Features",
+        "solutions": "Solutions",
         "platforms": "Platforms",
-        "resources": "Resources",
-        "legal": "Legal"
+        "freeTools": "Free Tools",
+        "company": "Company"
       },
       "links": {
         "howItWorks": "How it works",
+        "useCases": "Use cases",
         "integrations": "Integrations",
         "examples": "Examples",
         "pricing": "Pricing",
@@ -8577,11 +8628,36 @@
         "docs": "Docs",
         "changelog": "Changelog",
         "contact": "Contact",
+        "compare": "Antwork vs others",
         "privacy": "Privacy",
         "terms": "Terms",
-        "dataDeletion": "Data deletion"
+        "dataDeletion": "Data deletion",
+        "features": {
+          "all": "All features",
+          "connectYourAi": "Connect your AI",
+          "voiceProfiles": "Voice profiles",
+          "aiAgent": "AI agent",
+          "aiContent": "AI content",
+          "brandDna": "Brand DNA",
+          "scheduling": "Scheduling"
+        },
+        "solutions": {
+          "agencies": "Agencies",
+          "startups": "Startups",
+          "businesses": "Businesses",
+          "contentCreators": "Content creators",
+          "communityManagers": "Community managers"
+        },
+        "tools": {
+          "all": "All tools",
+          "captionGenerator": "Caption generator",
+          "characterCounter": "Character counter",
+          "engagementCalculator": "Engagement calculator",
+          "fontGenerator": "Font generator",
+          "imageSizeGuide": "Image size guide"
+        }
       },
-      "tagline": "Social media, inside your AI.\nMade in Madrid.",
+      "tagline": "Social media, inside your AI.",
       "copyright": "© 2026 Antwork Labs, S.L.",
       "systemStatus": "All systems normal"
     },
@@ -8647,6 +8723,61 @@
           "body": "We publish, schedule, adapt, reply, and track — across every platform. Your AI reports back in the same chat. No dashboards unless you ask.",
           "chip": "8 platforms. One sentence."
         }
+      }
+    },
+    "useCases": {
+      "eyebrow": "WHO IT'S FOR",
+      "headline": "Different jobs.\nSame conversation.",
+      "description": "Antwork works the way you already work — through your AI. Pick the chair you sit in and see what changes on Monday.",
+      "whatYouAsk": "WHAT YOU'D ASK",
+      "seeMore": "See full breakdown",
+      "personas": {
+        "startups": {
+          "label": "SOLO FOUNDERS & STARTUPS",
+          "outcome": "Ship the product. Let the AI ship the posts.",
+          "prompts": [
+            "Turn today's changelog into a LinkedIn post and a tweet, then schedule both for 9am.",
+            "Draft a launch thread from this Notion page and queue it for Tuesday."
+          ]
+        },
+        "creators": {
+          "label": "CONTENT CREATORS",
+          "outcome": "Stop alt-tabbing. Stay in the chat where you already write.",
+          "prompts": [
+            "Rewrite my three best LinkedIn posts for TikTok and queue them this week.",
+            "Reply to every comment on my last YouTube short in my voice — keep it warm."
+          ]
+        },
+        "community": {
+          "label": "COMMUNITY MANAGERS",
+          "outcome": "Manage every feed without opening a single dashboard.",
+          "prompts": [
+            "What's on the calendar for next week? Move anything on Thursday to Friday morning.",
+            "Summarize this week's mentions across X and Instagram and flag anything urgent."
+          ]
+        },
+        "agencies": {
+          "label": "AGENCIES",
+          "outcome": "One workspace per client. Zero context switching.",
+          "prompts": [
+            "Schedule this campaign across all five client accounts at their best posting times.",
+            "Generate a weekly performance report for the Acme account and email it to me."
+          ]
+        },
+        "businesses": {
+          "label": "MID-SIZE BUSINESSES",
+          "outcome": "Brand voice, governance, and scale — from a prompt.",
+          "prompts": [
+            "Draft three Q2 announcement posts in our brand voice and route them for review.",
+            "Repurpose this case study into LinkedIn, X, and a Threads carousel."
+          ]
+        }
+      },
+      "contact": {
+        "eyebrow": "DON'T SEE YOURS?",
+        "headline": "Tell us what your day looks like.",
+        "description": "Most workflows fit within an hour of setup. Some take a conversation first.",
+        "cta": "Talk to us"
       }
     },
     "integrations": {
@@ -8725,6 +8856,13 @@
       "twitterStatus": "SCHEDULED ON X  ·  Tomorrow, 09:00 CET",
       "twitterLink": "Edit",
       "twitterPreview": "quick one — we finally shipped the thing six months of quiet weekends were about. a thread 🧵"
+    },
+    "connectPage": {
+      "eyebrow": "GET STARTED",
+      "headline": "Pick the AI you\nalready use.",
+      "description": "Antwork plugs into your AI as an MCP server. Installing it from your AI tool is how you sign up — no separate account creation, no dashboard to learn.",
+      "alreadyHaveAccount": "Already have an account?",
+      "signIn": "Sign in"
     },
     "installPanel": {
       "header": "PICK YOURS TO INSTALL",

@@ -12,9 +12,13 @@ export function CompareCard({ post }: { post: ComparePost }) {
     >
       {/* VS header — cream pillarbox */}
       <div className="flex items-center justify-center gap-5 h-40 bg-[#FAF7F1] border-b border-[#E5E2DC]">
-        <div className="w-12 h-12 bg-[#FF6D1F] flex items-center justify-center">
-          <span className="font-playfair italic font-bold text-[20px] text-[#FDFCF9]">A</span>
-        </div>
+        <Image
+          src="/logo.svg"
+          alt="Antwork"
+          width={48}
+          height={48}
+          className="w-12 h-12"
+        />
         <span className="font-playfair italic font-semibold text-[18px] text-[#777777]">vs</span>
         <div className="w-12 h-12 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
           {post.competitorLogo ? (

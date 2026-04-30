@@ -275,9 +275,9 @@ export default function WorkspaceAnalytics() {
         />
       )}
       <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-            <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-10 md:py-14 flex flex-col gap-9">
+            <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-6 md:py-8 flex flex-col gap-7">
               {/* Editorial header — inspector framing */}
-              <header className="flex flex-col gap-3.5">
+              <header className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-4 flex-wrap">
                   <div className="flex items-center gap-2.5">
                     <span className="w-6 h-px bg-[#FF6D1F]" />
@@ -298,16 +298,13 @@ export default function WorkspaceAnalytics() {
                     </SelectContent>
                   </Select>
                 </div>
-                <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[34px] md:text-[42px] leading-[1.08] tracking-[-0.02em] max-w-[1100px]">
-                  {engagementMetrics.publishedCount > 0
-                    ? <>How your AI&apos;s posts<br className="hidden md:block" /> are landing.</>
-                    : <>Nothing to measure yet.</>
-                  }
+                <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[22px] md:text-[26px] leading-[1.2] tracking-[-0.015em]">
+                  {engagementMetrics.publishedCount > 0 ? 'Analytics' : 'No data yet'}
                 </h1>
-                <p className="font-sans text-[#555555] text-[15px] leading-[1.6] max-w-[760px]">
+                <p className="font-sans text-[#555555] text-[13.5px] leading-[1.55] max-w-[640px]">
                   {engagementMetrics.publishedCount > 0
-                    ? 'Engagement, reach and trends across every connected platform. Refreshed when your AI publishes.'
-                    : "Once your AI publishes a few posts, this is where you'll watch impressions, engagement, and best posting times accumulate."}
+                    ? 'Engagement and reach across connected platforms.'
+                    : 'Metrics will appear once your AI publishes a few posts.'}
                 </p>
               </header>
 

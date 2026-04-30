@@ -33,11 +33,11 @@ export default function ImageSizeGuide() {
   };
 
   return (
-    <section className="py-16 bg-[#141414]">
+    <section className="py-16 bg-[#FAF7F1]">
       <div className="container mx-auto px-4">
         <div className="max-w-6xl mx-auto">
           {/* Platform Tabs */}
-          <div className="bg-[#0A0A0A] border border-[#222222] rounded-2xl p-6 mb-8">
+          <div className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-2xl p-6 mb-8">
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
               {platformKeys.map((platform) => (
                 <button
@@ -45,8 +45,8 @@ export default function ImageSizeGuide() {
                   onClick={() => handlePlatformChange(platform)}
                   className={`flex flex-col items-center justify-center gap-2 px-4 py-4 rounded-lg font-medium transition-all ${
                     selectedPlatform === platform
-                      ? 'bg-palette-orange text-white'
-                      : 'bg-[#141414] text-[#777777] border border-[#222222] hover:border-[#333333]'
+                      ? 'bg-[#FF6D1F] text-[#FDFCF9]'
+                      : 'bg-[#FAF7F1] text-[#777777] border border-[#E5E2DC] hover:border-[#E5E2DC]'
                   }`}
                 >
                   {platformIcons[platform]}
@@ -61,40 +61,40 @@ export default function ImageSizeGuide() {
             {platformSizesData[selectedPlatform].map((size, index) => (
               <div
                 key={index}
-                className="bg-[#0A0A0A] border border-[#222222] rounded-xl p-6 hover:border-[#333333] transition-all"
+                className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-xl p-6 hover:border-[#E5E2DC] transition-all"
               >
-                <h3 className="text-lg font-bold text-white mb-4">
+                <h3 className="text-lg font-bold text-[#1A1A1A] mb-4">
                   {tTypes(size.nameKey as string)}
                 </h3>
 
                 <div className="space-y-3 mb-4">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-[#777777]">{t('width')} × {t('height')}:</span>
-                    <span className="text-white font-semibold">
+                    <span className="text-[#1A1A1A] font-semibold">
                       {size.width} × {size.height}px
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-[#777777]">{t('aspectRatio')}:</span>
-                    <span className="text-palette-orange font-semibold">
+                    <span className="text-[#FF6D1F] font-semibold">
                       {size.aspectRatio}
                     </span>
                   </div>
                 </div>
 
                 {size.noteKey && (
-                  <div className="bg-[#141414] border border-palette-orange/20 rounded-lg p-3">
+                  <div className="bg-[#FAF7F1] border border-[#FF6D1F]/20 rounded-lg p-3">
                     <p className="text-xs text-[#777777]">
-                      <strong className="text-white">{t('note')}:</strong> {getTranslatedNote(size.noteKey, size.noteParams)}
+                      <strong className="text-[#1A1A1A]">{t('note')}:</strong> {getTranslatedNote(size.noteKey, size.noteParams)}
                     </p>
                   </div>
                 )}
 
                 {/* Visual Representation */}
-                <div className="mt-4 bg-[#141414] rounded-lg p-4 flex items-center justify-center">
+                <div className="mt-4 bg-[#FAF7F1] rounded-lg p-4 flex items-center justify-center">
                   <div
-                    className="border-2 border-palette-orange/30"
+                    className="border-2 border-[#FF6D1F]/30"
                     style={{
                       width: '100%',
                       maxWidth: '100px',
@@ -107,31 +107,31 @@ export default function ImageSizeGuide() {
           </div>
 
           {/* Quick Reference Table */}
-          <div className="mt-12 bg-[#0A0A0A] border border-[#222222] rounded-2xl p-8">
-            <h3 className="text-2xl font-bold text-white mb-6">
+          <div className="mt-12 bg-[#FDFCF9] border border-[#E5E2DC] rounded-2xl p-8">
+            <h3 className="text-2xl font-bold text-[#1A1A1A] mb-6">
               {t('quickReference', { platform: t(`platforms.${selectedPlatform}`) })}
             </h3>
 
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#333333]">
-                    <th className="text-left py-3 px-4 text-white font-semibold">{t('type')}</th>
-                    <th className="text-left py-3 px-4 text-white font-semibold">{t('dimensions')}</th>
-                    <th className="text-left py-3 px-4 text-white font-semibold">{t('aspectRatio')}</th>
+                  <tr className="border-b border-[#E5E2DC]">
+                    <th className="text-left py-3 px-4 text-[#1A1A1A] font-semibold">{t('type')}</th>
+                    <th className="text-left py-3 px-4 text-[#1A1A1A] font-semibold">{t('dimensions')}</th>
+                    <th className="text-left py-3 px-4 text-[#1A1A1A] font-semibold">{t('aspectRatio')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {platformSizesData[selectedPlatform].map((size, index) => (
                     <tr
                       key={index}
-                      className="border-b border-[#222222] hover:bg-[#141414] transition-colors"
+                      className="border-b border-[#E5E2DC] hover:bg-[#FAF7F1] transition-colors"
                     >
-                      <td className="py-3 px-4 text-[#BBBBBB]">{tTypes(size.nameKey as string)}</td>
-                      <td className="py-3 px-4 text-[#BBBBBB] font-mono">
+                      <td className="py-3 px-4 text-[#555555]">{tTypes(size.nameKey as string)}</td>
+                      <td className="py-3 px-4 text-[#555555] font-mono">
                         {size.width} × {size.height}px
                       </td>
-                      <td className="py-3 px-4 text-palette-orange font-semibold">{size.aspectRatio}</td>
+                      <td className="py-3 px-4 text-[#FF6D1F] font-semibold">{size.aspectRatio}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -140,8 +140,8 @@ export default function ImageSizeGuide() {
           </div>
 
           {/* Download Tip */}
-          <div className="mt-8 p-6 bg-[#0A0A0A] border border-palette-orange/20 rounded-xl">
-            <p className="text-sm text-[#BBBBBB]">
+          <div className="mt-8 p-6 bg-[#FDFCF9] border border-[#FF6D1F]/20 rounded-xl">
+            <p className="text-sm text-[#555555]">
               {t('lastUpdated')}
             </p>
           </div>

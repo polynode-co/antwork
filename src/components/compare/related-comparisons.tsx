@@ -41,9 +41,13 @@ export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePos
             >
               {/* Mini VS header — cream pillarbox */}
               <div className="flex items-center justify-center gap-4 h-[120px] bg-[#FAF7F1] border-b border-[#E5E2DC]">
-                <div className="w-10 h-10 bg-[#FF6D1F] flex items-center justify-center">
-                  <span className="font-playfair italic font-bold text-[16px] text-[#FDFCF9]">A</span>
-                </div>
+                <Image
+                  src="/logo.svg"
+                  alt="Antwork"
+                  width={40}
+                  height={40}
+                  className="w-10 h-10"
+                />
                 <span className="font-playfair italic font-semibold text-[15px] text-[#777777]">vs</span>
                 <div className="w-10 h-10 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
                   {post.competitorLogo ? (

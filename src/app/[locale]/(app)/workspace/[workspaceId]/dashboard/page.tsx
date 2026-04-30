@@ -52,7 +52,7 @@ export default function DashboardPage() {
   const t = useTranslations('usage')
 
   const [usageData, setUsageData] = useState<UsageData | null>(null)
-  const [, setUsageLoading] = useState(true)
+  const [dashboardLoaded, setDashboardLoaded] = useState(false)
   const [mcpClients, setMcpClients] = useState<{ clientId: string; clientName: string; lastActiveAt: string | null }[]>([])
   const [mcpActivity, setMcpActivity] = useState<{ clientName: string; toolName: string; calledAt: string | null }[]>([])
 
@@ -71,7 +71,6 @@ export default function DashboardPage() {
   useEffect(() => {
     if (authLoading || !user) return
     const fetchData = async () => {
-      setUsageLoading(true)
       try {
         const token = await user.getIdToken()
         const [usageRes, mcpRes, activityRes] = await Promise.all([
@@ -86,7 +85,7 @@ export default function DashboardPage() {
         console.error('Error fetching dashboard data:', error)
         toast.error(t('failedToLoad'))
       } finally {
-        setUsageLoading(false)
+        setDashboardLoaded(true)
       }
     }
     fetchData()
@@ -224,7 +223,7 @@ export default function DashboardPage() {
 
   const hasConnectedSocials = (usageData?.usage.socialAccounts.current ?? 0) > 0
   const hasConnectedMcp = dedupedMcpClients.length > 0
-  const showQuickstart = !hasConnectedSocials || !hasConnectedMcp
+  const showQuickstart = dashboardLoaded && (!hasConnectedSocials || !hasConnectedMcp)
 
   if (loading || !currentWorkspace) {
     return (
@@ -238,35 +237,24 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-      <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-10 md:py-14 flex flex-col gap-9">
+      <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-6 md:py-8 flex flex-col gap-7">
         {/* Editorial headline */}
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2.5">
             <span className="w-6 h-px bg-[#FF6D1F]" />
             <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
               Today  ·  {formatWeekdayDate(today)}
             </span>
           </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[34px] md:text-[42px] leading-[1.08] tracking-[-0.02em] max-w-[1100px]">
-            {todayDraftCount > 0 ? (
-              <>
-                Your AI drafted {todayDraftCount} {todayDraftCount === 1 ? 'post' : 'posts'}
-                {todayScheduledCount > 0 && (
-                  <>
-                    <br className="hidden md:block" /> and scheduled {todayScheduledCount} of them.
-                  </>
-                )}
-                {todayScheduledCount === 0 && '.'}
-              </>
-            ) : showQuickstart ? (
-              <>Welcome to Antwork.<br className="hidden md:block" /> Connect your AI to get started.</>
-            ) : (
-              <>Quiet day. Your AI hasn&apos;t drafted anything yet.</>
-            )}
+          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[22px] md:text-[26px] leading-[1.2] tracking-[-0.015em]">
+            {todayDraftCount > 0
+              ? `Your AI drafted ${todayDraftCount} ${todayDraftCount === 1 ? 'post' : 'posts'}${todayScheduledCount > 0 ? `, scheduled ${todayScheduledCount}.` : '.'}`
+              : showQuickstart
+              ? 'Welcome. Connect your AI to get started.'
+              : "Quiet day — nothing drafted yet."}
           </h1>
-          <p className="font-sans text-[#555555] text-[15px] leading-[1.6] max-w-[680px]">
-            Antwork is a passive inspector. Drafts, schedules, and replies all happen
-            inside the AI tool you already use. Open it to do more.
+          <p className="font-sans text-[#555555] text-[13.5px] leading-[1.55] max-w-[600px]">
+            Drafts, schedules and replies live inside your AI tool.
           </p>
         </div>
 

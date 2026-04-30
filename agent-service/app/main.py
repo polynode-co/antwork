@@ -93,6 +93,21 @@ class MCPRoutingMiddleware:
             content_length = int(cl)
         logger.info("[MCP middleware] %s /mcp content-length=%s", method, content_length)
 
+        # MCP StreamableHTTP defines an OPTIONAL listening channel (GET /mcp) that
+        # streams server-initiated SSE notifications. We're stateless (no server-
+        # initiated messages), so the channel is dead weight: Cloud Run holds the
+        # connection open until the 5-minute hard timeout and bills full CPU.
+        # Reject it immediately; clients fall back to POST-only round-trips.
+        if method == "GET":
+            response = StarletteJSONResponse(
+                {"error": "method_not_allowed",
+                 "error_description": "This MCP server is stateless; use POST."},
+                status_code=405,
+                headers={"Allow": "POST"},
+            )
+            await response(scope, receive, send)
+            return
+
         # Extract Authorization: Bearer token
         headers = dict(scope.get("headers", []))
         auth_header = headers.get(b"authorization", b"").decode().strip()

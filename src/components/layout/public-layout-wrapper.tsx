@@ -17,7 +17,8 @@ export function PublicLayoutWrapper({ children }: { children: React.ReactNode })
     pathname === '/privacy' ||
     pathname === '/terms' ||
     pathname === '/login' ||
-    pathname === '/features' ||
+    pathname === '/connect' ||
+    pathname.startsWith('/features') ||
     pathname.startsWith('/compare') ||
     pathname.startsWith('/oauth/') ||
     pathname === '/contact' ||
