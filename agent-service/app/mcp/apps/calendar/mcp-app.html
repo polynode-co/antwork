@@ -34,7 +34,9 @@
         border-radius: 6px;
         cursor: pointer;
       }
-      .btn:hover { background: #262626; color: #e5e5e5; }
+      @media (hover: hover) and (pointer: fine) {
+        .btn:hover { background: #262626; color: #e5e5e5; }
+      }
 
       /* Grid */
       #calendar-container {
@@ -99,7 +101,9 @@
         white-space: nowrap;
         line-height: 1.5;
       }
-      .event:hover { filter: brightness(1.25); }
+      @media (hover: hover) and (pointer: fine) {
+        .event:hover { filter: brightness(1.25); }
+      }
 
       .event-dot {
         display: inline-block;
@@ -192,6 +196,33 @@
         margin-bottom: 8px;
       }
       @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* Phones — squeeze the 7-column grid and let the modal go
+         edge-to-edge. Calendar grid stays month-view; the cells just
+         get tighter. */
+      @media (max-width: 560px) {
+        body { padding: 10px; }
+
+        .toolbar { margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+        .toolbar h2 { font-size: 1em; }
+        .btn { padding: 8px 12px; font-size: 0.78em; }
+
+        .day-header { font-size: 0.62em; padding: 6px 0; }
+        .day-cell { min-height: 64px; padding: 2px; }
+        .day-num { font-size: 0.7em; padding: 1px 3px; }
+        .today-num { width: 18px; height: 18px; font-size: 0.65em; }
+        .event { font-size: 0.62em; padding: 1px 3px; }
+        .more-link { font-size: 0.6em; padding: 1px 3px; }
+
+        #detail-panel {
+          width: 100%;
+          max-width: 100%;
+          max-height: 100vh;
+          border-radius: 0;
+          border: none;
+          padding: 18px;
+        }
+      }
     </style>
   </head>
   <body>

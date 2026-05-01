@@ -61,7 +61,9 @@
         cursor: pointer;
         text-transform: capitalize;
       }
-      .filter-pill:hover { color: var(--text); border-color: var(--border-2); }
+      @media (hover: hover) and (pointer: fine) {
+        .filter-pill:hover { color: var(--text); border-color: var(--border-2); }
+      }
       .filter-pill.active {
         background: rgba(255, 109, 31, 0.12);
         color: var(--accent);
@@ -85,7 +87,9 @@
         cursor: pointer;
         transition: border-color .15s, transform .15s;
       }
-      .tile:hover { border-color: var(--border-2); transform: translateY(-1px); }
+      @media (hover: hover) and (pointer: fine) {
+        .tile:hover { border-color: var(--border-2); transform: translateY(-1px); }
+      }
       .grid.single .tile { aspect-ratio: 16 / 9; }
       .tile img,
       .tile video {
@@ -221,18 +225,24 @@
         border-radius: 6px;
         cursor: pointer;
       }
-      .btn:hover { background: var(--bg-4); }
+      @media (hover: hover) and (pointer: fine) {
+        .btn:hover { background: var(--bg-4); }
+      }
       .btn.primary {
         background: var(--accent);
         border-color: var(--accent);
         color: #1a1a1a;
       }
-      .btn.primary:hover { filter: brightness(1.05); }
+      @media (hover: hover) and (pointer: fine) {
+        .btn.primary:hover { filter: brightness(1.05); }
+      }
       .btn.danger {
         color: var(--red);
         border-color: rgba(248, 113, 113, 0.45);
       }
-      .btn.danger:hover { background: rgba(248, 113, 113, 0.08); }
+      @media (hover: hover) and (pointer: fine) {
+        .btn.danger:hover { background: rgba(248, 113, 113, 0.08); }
+      }
       .btn.copied { color: var(--green); border-color: rgba(74, 222, 128, 0.45); }
 
       .empty-state {
@@ -247,6 +257,41 @@
         padding: 40px 16px;
         color: var(--text-mute);
         font-size: 13px;
+      }
+
+      /* Phones — pin tiles to a 2-column grid (auto-fill at 160px would
+         drop to 1 column at this width), enlarge filter pills and
+         action buttons, and let the lightbox modal go edge-to-edge. */
+      @media (max-width: 560px) {
+        body { padding: 12px; }
+
+        .header { gap: 6px; margin-bottom: 10px; }
+        .filter-row { margin-left: 0; width: 100%; gap: 6px; }
+        .filter-pill { font-size: 12px; padding: 8px 14px; }
+
+        .grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .grid.single { grid-template-columns: 1fr; }
+        .tile-meta { font-size: 10px; padding: 5px 7px; }
+
+        #detail {
+          padding: 0;
+          align-items: stretch;
+          justify-content: stretch;
+        }
+        .detail-card {
+          border-radius: 0;
+          border: none;
+          max-width: 100%;
+          width: 100%;
+          max-height: 100vh;
+        }
+        .detail-preview { max-height: 50vh; }
+        .detail-preview img,
+        .detail-preview video { max-height: 50vh; }
+        .detail-body { padding: 14px; gap: 12px; }
+        .detail-row .key { min-width: 50px; }
+        .actions { gap: 8px; }
+        .btn { padding: 10px 14px; font-size: 13px; }
       }
     </style>
   </head>

@@ -89,7 +89,9 @@
         white-space: nowrap;
         text-transform: capitalize;
       }
-      .tab:hover { color: var(--text-dim); }
+      @media (hover: hover) and (pointer: fine) {
+        .tab:hover { color: var(--text-dim); }
+      }
       .tab.active { color: var(--text); border-bottom-color: var(--accent); }
 
       /* Card */
@@ -278,6 +280,29 @@
       .card[data-platform="pinterest"] .platform-badge { background: #fef0f0; color: #e60023; }
 
       #loading { text-align: center; padding: 40px 16px; color: var(--text-mute); font-size: 13px; }
+
+      /* Phones — keep the single-column card layout but tighten paddings,
+         shrink the avatar, and enlarge the platform tabs for thumb taps. */
+      @media (max-width: 560px) {
+        body { padding: 12px; }
+
+        .meta-bar { gap: 6px; margin-bottom: 10px; font-size: 11.5px; }
+
+        .tabs { margin-bottom: 10px; }
+        .tab { padding: 10px 12px; font-size: 12px; }
+
+        .card-head { padding: 10px 12px; gap: 8px; }
+        .avatar { width: 32px; height: 32px; }
+        .author { font-size: 12.5px; }
+        .author-sub { font-size: 11px; }
+        .platform-badge { font-size: 10px; padding: 3px 6px; }
+
+        .card-body { padding: 12px; }
+        .body-text { font-size: 13.5px; }
+        .hashtags { font-size: 12.5px; }
+
+        .card-foot { padding: 8px 12px; font-size: 11px; gap: 10px; }
+      }
     </style>
   </head>
   <body>

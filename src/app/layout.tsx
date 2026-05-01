@@ -6,7 +6,7 @@ import { jetbrainsMono, ibmPlexSans, playfairDisplay } from '@/lib/fonts'
 
 const inter = Inter({
   subsets: ['latin'],
-  display: 'swap', // Ensure text remains visible during font load
+  display: 'optional',
   preload: true,
   variable: '--font-inter',
 })
