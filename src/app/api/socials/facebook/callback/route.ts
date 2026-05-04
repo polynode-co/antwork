@@ -376,7 +376,7 @@ export async function GET(request: NextRequest) {
     // Redirect directly to success page (no selection page needed)
     const redirectUrl = isOnboarding
       ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=facebook_connected`
-      : `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=facebook_connected`;
+      : `${process.env.APP_URL}/workspace/${workspaceId}/socials?success=facebook_connected`;
     return NextResponse.redirect(redirectUrl);
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);

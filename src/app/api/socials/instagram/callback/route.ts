@@ -359,7 +359,7 @@ export async function GET(request: NextRequest) {
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding
       ? `/workspace/${workspaceId}/dashboard?success=instagram_connected`
-      : `/workspace/${workspaceId}/dashboard?success=instagram_connected`;
+      : `/workspace/${workspaceId}/socials?success=instagram_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in Instagram OAuth callback:', error);

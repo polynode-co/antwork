@@ -89,7 +89,6 @@ export function LandingFooter() {
         { label: t('links.contact'), href: '/contact' },
         { label: t('links.privacy'), href: '/privacy' },
         { label: t('links.terms'), href: '/terms' },
-        { label: t('links.dataDeletion'), href: '/data-deletion-request' },
       ],
     },
   ]

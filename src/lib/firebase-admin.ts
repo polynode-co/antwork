@@ -14,20 +14,32 @@ export function initializeAdmin() {
 
   // In production (Cloud Run), use Application Default Credentials
   // In local dev, explicitly set projectId from environment config
+  let app: admin.app.App;
   if (process.env.NODE_ENV === 'production') {
-    return admin.initializeApp({
+    app = admin.initializeApp({
       credential: admin.credential.applicationDefault(),
       projectId: config.projectId,
       storageBucket: config.firebase.storageBucket,
     });
   } else {
     // Local development: use projectId from environment config
-    return admin.initializeApp({
+    app = admin.initializeApp({
       credential: admin.credential.applicationDefault(),
       projectId: config.projectId,
       storageBucket: config.firebase.storageBucket,
     });
   }
+
+  // Tolerate undefined fields on writes — e.g. social-account callbacks that
+  // construct documents from third-party OAuth responses where optional
+  // fields like profileImageUrl or appScopedUserId may be missing. With the
+  // default `ignoreUndefinedProperties: false`, the entire write would be
+  // rejected. Must be set
+  // before any Firestore operation runs on this app — settings() is locked
+  // after the first read or write.
+  admin.firestore(app).settings({ ignoreUndefinedProperties: true });
+
+  return app;
 }
 
 /**

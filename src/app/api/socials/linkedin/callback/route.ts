@@ -218,13 +218,14 @@ export async function GET(request: NextRequest) {
       String(personId)
     );
 
-    // Add personal account
+    // Add personal account. Omit profileImageUrl entirely when missing —
+    // setting it to `undefined` makes Firestore reject the session write.
     accounts.push({
       id: String(personId), // Ensure ID is always a string
       name: fullName || 'LinkedIn User',
       handle: emailAddress,
       type: 'personal',
-      profileImageUrl: storedPersonalProfileImageUrl || undefined,
+      ...(storedPersonalProfileImageUrl ? { profileImageUrl: storedPersonalProfileImageUrl } : {}),
     });
 
     // Add organization accounts
@@ -268,7 +269,7 @@ export async function GET(request: NextRequest) {
           name: orgName,
           handle: orgVanityName,
           type: 'organization',
-          profileImageUrl: storedOrgLogo || undefined,
+          ...(storedOrgLogo ? { profileImageUrl: storedOrgLogo } : {}),
         });
       } catch (orgError) {
         console.error('Error processing organization:', orgError);

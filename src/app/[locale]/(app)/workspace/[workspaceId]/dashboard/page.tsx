@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'next/navigation'
+import Image from 'next/image'
+import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { SocialsTab } from '@/components/brand-hub/socials-tab'
@@ -12,6 +13,7 @@ import { toast } from 'sonner'
 import { Link } from '@/i18n/routing'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import type { SocialAccount } from '@/types/database'
+import { cn } from '@/lib/utils'
 
 const PLATFORM_COLORS: Record<string, string> = {
   linkedin: '#0077B5',
@@ -35,13 +37,51 @@ interface UsageData {
   }
 }
 
+const PLATFORM_LABELS: Record<string, string> = {
+  linkedin: 'LinkedIn',
+  x: 'X',
+  facebook: 'Facebook',
+  threads: 'Threads',
+  youtube: 'YouTube',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  pinterest: 'Pinterest',
+}
+
+function platformName(platform: string | undefined): string {
+  if (!platform) return 'Account'
+  return PLATFORM_LABELS[platform] || platform.charAt(0).toUpperCase() + platform.slice(1)
+}
+
 export default function DashboardPage() {
   const params = useParams()
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const workspaceId = params.workspaceId as string
   const { currentWorkspace, scheduledPosts, loading } = useWorkspace()
   const { user, loading: authLoading } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const t = useTranslations('usage')
+
+  // Surface success/error toasts from OAuth redirects during onboarding (?success=linkedin_connected, ?error=...).
+  useEffect(() => {
+    const success = searchParams.get('success')
+    const error = searchParams.get('error')
+    if (!success && !error) return
+
+    if (success) {
+      const platform = success.replace(/_connected$/, '')
+      toast.success(`${platformName(platform)} connected`)
+    } else if (error) {
+      const platform = error.replace(/_connection_failed$/, '').replace(/_(?:account_limit_reached|auth_failed)$/, '')
+      toast.error(`Failed to connect ${platformName(platform)}. Please try again.`)
+    }
+
+    const url = new URL(window.location.href)
+    url.searchParams.delete('success')
+    url.searchParams.delete('error')
+    router.replace(`${url.pathname}${url.search}${url.hash}`)
+  }, [searchParams, router])
 
   const [usageData, setUsageData] = useState<UsageData | null>(null)
   const [dashboardLoaded, setDashboardLoaded] = useState(false)
@@ -512,7 +552,7 @@ function ConnectedAccounts({
             .slice(0, 2)
             .join('')
             .toUpperCase()
-          const platformColor = PLATFORM_COLORS[acc.platform] || '#1A1A1A'
+          const platformIcon = getPlatformIcon(acc.platform)
 
           // Right-side border for grid separation (mirrors stats grid pattern)
           const borderClasses = [
@@ -528,7 +568,7 @@ function ConnectedAccounts({
 
           const inner = (
             <>
-              {/* Avatar with platform badge */}
+              {/* Avatar with platform badge — matches the socials page */}
               <div className="relative shrink-0">
                 <div className="w-9 h-9 rounded-full bg-[#F0EDE5] border border-[#E5E2DC] overflow-hidden flex items-center justify-center">
                   {acc.profileImageUrl ? (
@@ -548,15 +588,21 @@ function ConnectedAccounts({
                     </span>
                   )}
                 </div>
-                <span
-                  className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-[#FDFCF9] flex items-center justify-center"
-                  style={{ background: platformColor }}
-                  title={platformLabel(acc.platform)}
-                >
-                  <span className="font-sans font-semibold text-white text-[8px] leading-none">
-                    {platformGlyph(acc.platform)}
-                  </span>
-                </span>
+                {platformIcon.src && (
+                  <div
+                    className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center"
+                    title={platformLabel(acc.platform)}
+                  >
+                    <Image
+                      src={platformIcon.src}
+                      alt={acc.platform}
+                      width={11}
+                      height={11}
+                      className={cn('object-contain', platformIcon.invert && 'brightness-0')}
+                      unoptimized={platformIcon.unoptimized}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="flex-1 min-w-0">
@@ -648,17 +694,28 @@ function platformLabel(platform: string): string {
   }
 }
 
-function platformGlyph(platform: string): string {
+// Same shape as the connected-accounts-table on the socials page —
+// keeps the avatar + platform-badge pattern visually consistent.
+function getPlatformIcon(platform: string): { src: string; invert?: boolean; unoptimized?: boolean } {
   switch (platform) {
-    case 'linkedin': return 'in'
-    case 'x': return '𝕏'
-    case 'instagram': return 'IG'
-    case 'threads': return '@'
-    case 'facebook': return 'f'
-    case 'tiktok': return 'TT'
-    case 'youtube': return 'YT'
-    case 'pinterest': return 'P'
-    default: return '?'
+    case 'linkedin':
+      return { src: '/linkedin-logo.svg' }
+    case 'x':
+      return { src: '/x-logo.svg', invert: true }
+    case 'facebook':
+      return { src: '/facebook-logo.svg' }
+    case 'threads':
+      return { src: '/threads-logo.webp', unoptimized: true }
+    case 'youtube':
+      return { src: '/youtube-logo.svg' }
+    case 'instagram':
+      return { src: '/Instagram_logo_2022.svg.webp', unoptimized: true }
+    case 'tiktok':
+      return { src: '/tiktok-logo.svg', invert: true }
+    case 'pinterest':
+      return { src: '/pinterest-logo.svg' }
+    default:
+      return { src: '' }
   }
 }
 

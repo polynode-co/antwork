@@ -31,6 +31,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
 
   // Check if we're on review or select page via pathname
   const isSelectPage = pathname?.includes('/socials/') && pathname?.includes('/select')
+  const isConnectAiPage = pathname?.includes('/connect-ai')
 
   useEffect(() => {
     setMounted(true)
@@ -67,8 +68,8 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const isComposePage = pathname?.includes('/compose') || false
   const isFullWidthPage = isCalendarPage || isComposePage
 
-  // Select page should render without any workspace chrome
-  if (isSelectPage) {
+  // Select page and connect-ai onboarding should render without any workspace chrome
+  if (isSelectPage || isConnectAiPage) {
     return (
       <WorkspaceErrorBoundary>
         <div className="min-h-screen bg-[#FDFCF9]">

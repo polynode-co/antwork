@@ -1,19 +1,12 @@
 // Antwork media-gallery MCP App. Renders the media library as a thumbnail
-// grid with click-through detail panel. Wired to four tools:
-//   - list_media        → multi-item gallery
-//   - get_media         → single-item detail
-//   - generate_image    → freshly-generated image (single tile, served from
-//                         inline base64 if present, otherwise the URL)
-//   - generate_video    → freshly-generated video (single tile, URL only)
+// grid with click-through detail panel. Wired to two tools:
+//   - list_media → multi-item gallery
+//   - get_media  → single-item detail
 
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 
 interface ToolResultParams {
-  content?: Array<
-    | { type: "text"; text?: string }
-    | { type: "image"; data?: string; mimeType?: string }
-    | { type: string; [k: string]: unknown }
-  >;
+  content?: Array<{ type: "text"; text?: string } | { type: string; [k: string]: unknown }>;
   structuredContent?: unknown;
 }
 
@@ -25,9 +18,7 @@ interface MediaItem {
   type?: string;          // "image" | "video" | "document"
   size?: number;
   uploadedAt?: string;
-  source?: string;        // "ai" | "ai-video" | "upload"
-  /** Base64 fallback for freshly-generated images that haven't propagated yet. */
-  inlineData?: { data: string; mimeType: string };
+  source?: string;        // "upload"
 }
 
 let items: MediaItem[] = [];
@@ -88,10 +79,7 @@ function renderTile(item: MediaItem): HTMLElement {
   const tile = el("div", { class: "tile" + (t === "document" ? " doc" : "") });
 
   if (t === "image") {
-    const src = item.inlineData
-      ? `data:${item.inlineData.mimeType};base64,${item.inlineData.data}`
-      : item.url;
-    tile.appendChild(el("img", { src, alt: item.name || "" }));
+    tile.appendChild(el("img", { src: item.url, alt: item.name || "" }));
   } else if (t === "video") {
     const v = el("video", { src: item.url }) as HTMLVideoElement;
     v.muted = true;
@@ -172,10 +160,7 @@ function openDetail(item: MediaItem) {
   preview.innerHTML = "";
 
   if (t === "image") {
-    const src = item.inlineData
-      ? `data:${item.inlineData.mimeType};base64,${item.inlineData.data}`
-      : item.url;
-    preview.appendChild(el("img", { src, alt: item.name || "" }));
+    preview.appendChild(el("img", { src: item.url, alt: item.name || "" }));
   } else if (t === "video") {
     const v = el("video", { src: item.url, controls: "" }) as HTMLVideoElement;
     v.playsInline = true;
@@ -314,24 +299,6 @@ function extractItems(raw: unknown): MediaItem[] {
           /* not JSON */
         }
       }
-    }
-  }
-
-  // 3) generate_image — first content block is an inline image. Attach it to the
-  //    first item so the iframe can render before Storage propagates.
-  if (params.content && items.length > 0) {
-    const imgBlock = params.content.find((b) => b.type === "image") as
-      | { type: "image"; data?: string; mimeType?: string }
-      | undefined;
-    if (imgBlock?.data) {
-      items[0] = {
-        ...items[0],
-        type: items[0].type || "image",
-        inlineData: {
-          data: imgBlock.data,
-          mimeType: imgBlock.mimeType || "image/png",
-        },
-      };
     }
   }
 

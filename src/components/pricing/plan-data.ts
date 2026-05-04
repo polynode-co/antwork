@@ -2,7 +2,7 @@ export const PLANS = {
   free: {
     id: 'free' as const,
     name: 'Free',
-    description: 'For builders exploring the api',
+    description: 'For creators exploring the api',
     onboardingDescription: 'Explore the API with basic limits',
     monthlyPrice: 0,
     yearlyPrice: 0,

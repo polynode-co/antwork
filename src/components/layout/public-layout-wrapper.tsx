@@ -27,7 +27,8 @@ export function PublicLayoutWrapper({ children }: { children: React.ReactNode })
     pathname.startsWith('/tools') ||
     pathname === '/reset-password' ||
     pathname === '/verify-email' ||
-    pathname.startsWith('/data-deletion');
+    pathname.startsWith('/data-deletion') ||
+    pathname.startsWith('/docs/mcp');
 
   return (
     <>
