@@ -8,6 +8,7 @@ import { Menu, X, ArrowRight, LogOut, Settings, CreditCard } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -91,6 +92,8 @@ export function LandingHeader() {
 
         {/* Desktop actions */}
         <div className="hidden md:flex items-center gap-5">
+          <LanguageSwitcher variant="cream" />
+          <div className="w-px h-4 bg-[#E5E2DC]" />
           {isAuthed ? (
             <>
               <Link
@@ -228,6 +231,10 @@ export function LandingHeader() {
               {link.label}
             </a>
           ))}
+
+          <div className="flex items-center justify-center pt-4 pb-2">
+            <LanguageSwitcher variant="cream" />
+          </div>
 
           {isAuthed ? (
             <>
