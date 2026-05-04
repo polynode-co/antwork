@@ -201,19 +201,98 @@
       /* Phones — squeeze the 7-column grid and let the modal go
          edge-to-edge. Calendar grid stays month-view; the cells just
          get tighter. */
+      /* Agenda view — only shown on very narrow viewports.
+         Default: hidden everywhere. <400px CSS below flips visibility
+         from grid to agenda so the cramped 7-column grid is replaced
+         by a stacked, scrollable list of days with their posts. */
+      #agenda-container { display: none; }
+      .agenda-day {
+        margin-bottom: 14px;
+      }
+      .agenda-date {
+        font-size: 13px;
+        font-weight: 600;
+        color: #a3a3a3;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0 0 6px;
+        border-bottom: 1px solid #1f1f1f;
+        margin-bottom: 8px;
+      }
+      .agenda-date.today {
+        color: #f5f5f5;
+      }
+      .agenda-event {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 8px;
+        background: #141414;
+        border: 1px solid #1f1f1f;
+        margin-bottom: 6px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      .agenda-event-time {
+        font-size: 12px;
+        color: #a3a3a3;
+        min-width: 44px;
+        flex-shrink: 0;
+        padding-top: 1px;
+      }
+      .agenda-event-body { flex: 1; min-width: 0; }
+      .agenda-event-text {
+        font-size: 14px;
+        color: #e5e5e5;
+        line-height: 1.4;
+        word-break: break-word;
+      }
+      .agenda-event-meta {
+        margin-top: 6px;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .agenda-platform {
+        font-size: 11px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #1f1f1f;
+        color: #a3a3a3;
+      }
+      .agenda-empty {
+        text-align: center;
+        color: #737373;
+        padding: 24px 12px;
+        font-size: 14px;
+      }
+
+      @media (max-width: 399px) {
+        #calendar-container { display: none; }
+        #agenda-container { display: block; }
+      }
+
       @media (max-width: 560px) {
         body { padding: 10px; }
 
         .toolbar { margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
-        .toolbar h2 { font-size: 1em; }
-        .btn { padding: 8px 12px; font-size: 0.78em; }
+        .toolbar h2 { font-size: 1.05em; }
+        .btn {
+          min-height: 44px;
+          padding: 10px 16px;
+          font-size: 14px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
 
-        .day-header { font-size: 0.62em; padding: 6px 0; }
-        .day-cell { min-height: 64px; padding: 2px; }
-        .day-num { font-size: 0.7em; padding: 1px 3px; }
-        .today-num { width: 18px; height: 18px; font-size: 0.65em; }
-        .event { font-size: 0.62em; padding: 1px 3px; }
-        .more-link { font-size: 0.6em; padding: 1px 3px; }
+        .day-header { font-size: 12px; padding: 8px 0; }
+        .day-cell { min-height: 64px; padding: 3px; }
+        .day-num { font-size: 12px; padding: 2px 4px; }
+        .today-num { width: 20px; height: 20px; font-size: 11px; }
+        .event { font-size: 11px; padding: 2px 4px; }
+        .more-link { font-size: 11px; padding: 2px 4px; }
 
         #detail-panel {
           width: 100%;
@@ -242,6 +321,7 @@
         <h2 id="cal-title"></h2>
       </div>
       <div id="calendar-container"></div>
+      <div id="agenda-container"></div>
     </div>
 
     <div id="detail-overlay">

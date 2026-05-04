@@ -283,8 +283,11 @@
         .header { gap: 6px; margin-bottom: 10px; }
         .filter-row { margin-left: 0; width: 100%; gap: 6px; }
         .pill {
-          font-size: 12px;
-          padding: 8px 14px;
+          min-height: 44px;
+          font-size: 13px;
+          padding: 11px 16px;
+          display: inline-flex;
+          align-items: center;
         }
 
         .table { border-radius: 6px; }
@@ -296,8 +299,9 @@
             "text   text      text";
           row-gap: 8px;
           column-gap: 8px;
-          padding: 12px;
-          font-size: 13px;
+          padding: 14px;
+          font-size: 14px;
+          min-height: 44px;
         }
         .row > :nth-child(1) { grid-area: status; }
         .row > :nth-child(2) { grid-area: platforms; justify-self: start; }
@@ -334,9 +338,16 @@
           max-height: 100vh;
         }
         .detail-head { padding: 16px 14px 12px; }
-        .detail-body { padding: 14px; }
-        .detail-when { font-size: 11px; }
-        .btn { padding: 10px 16px; font-size: 13px; }
+        .detail-body { padding: 14px; font-size: 14px; }
+        .detail-when { font-size: 12px; }
+        .btn {
+          min-height: 44px;
+          padding: 12px 18px;
+          font-size: 14px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
       }
     </style>
   </head>

@@ -127,23 +127,93 @@ function renderGrid() {
   });
 }
 
+function renderAgenda() {
+  if (!calendarData) return;
+
+  const container = document.getElementById("agenda-container")!;
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+
+  // Filter to days in the current month that have posts, sorted chronologically.
+  const monthPrefix = `${currentYear}-${pad(currentMonth + 1)}-`;
+  const dates = Object.keys(calendarData.calendar)
+    .filter((d) => d.startsWith(monthPrefix) && calendarData!.calendar[d].length > 0)
+    .sort();
+
+  if (dates.length === 0) {
+    container.innerHTML = `<div class="agenda-empty">No posts scheduled in ${MONTHS[currentMonth]} ${currentYear}.</div>`;
+    return;
+  }
+
+  let html = "";
+  for (const dateStr of dates) {
+    const d = new Date(dateStr + "T00:00:00");
+    const dayName = DAYS[(d.getDay() + 6) % 7];
+    const dayNum = d.getDate();
+    const isToday = dateStr === todayStr;
+    const dateLabel = isToday
+      ? `Today &middot; ${dayName} ${dayNum}`
+      : `${dayName} ${dayNum}`;
+
+    html += `<div class="agenda-day">`;
+    html += `<div class="agenda-date${isToday ? " today" : ""}">${dateLabel}</div>`;
+
+    const posts = calendarData.calendar[dateStr];
+    for (const p of posts) {
+      const text = p.text
+        ? p.text.substring(0, 120) + (p.text.length > 120 ? "…" : "")
+        : "(no text)";
+      const platforms = p.platforms.map(
+        (pl) => `<span class="agenda-platform">${pl}</span>`,
+      ).join("");
+
+      html += `<div class="agenda-event" data-id="${p.id}" data-date="${dateStr}">`;
+      html += `<div class="agenda-event-time">${p.time || "--:--"}</div>`;
+      html += `<div class="agenda-event-body">`;
+      html += `<div class="agenda-event-text">${text}</div>`;
+      if (platforms) {
+        html += `<div class="agenda-event-meta">${platforms}</div>`;
+      }
+      html += `</div></div>`;
+    }
+    html += `</div>`;
+  }
+
+  container.innerHTML = html;
+
+  container.querySelectorAll(".agenda-event[data-id]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const id = el.getAttribute("data-id")!;
+      const date = el.getAttribute("data-date")!;
+      const posts = calendarData?.calendar[date] || [];
+      const post = posts.find((p) => p.id === id);
+      if (post) showDetail(post, date);
+    });
+  });
+}
+
+function rerender() {
+  renderGrid();
+  renderAgenda();
+}
+
 function prevMonth() {
   currentMonth--;
   if (currentMonth < 0) { currentMonth = 11; currentYear--; }
-  renderGrid();
+  rerender();
 }
 
 function nextMonth() {
   currentMonth++;
   if (currentMonth > 11) { currentMonth = 0; currentYear++; }
-  renderGrid();
+  rerender();
 }
 
 function goToday() {
   const now = new Date();
   currentYear = now.getFullYear();
   currentMonth = now.getMonth();
-  renderGrid();
+  rerender();
 }
 
 // ── Detail panel ─────────────────────────────────────────────────────
@@ -209,7 +279,7 @@ function initFromData(data: CalendarData) {
 
   document.getElementById("loading")!.style.display = "none";
   document.getElementById("calendar-wrapper")!.style.display = "block";
-  renderGrid();
+  rerender();
 }
 
 interface ToolResultParams {

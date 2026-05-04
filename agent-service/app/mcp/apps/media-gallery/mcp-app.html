@@ -268,11 +268,17 @@
 
         .header { gap: 6px; margin-bottom: 10px; }
         .filter-row { margin-left: 0; width: 100%; gap: 6px; }
-        .filter-pill { font-size: 12px; padding: 8px 14px; }
+        .filter-pill {
+          min-height: 44px;
+          font-size: 13px;
+          padding: 11px 16px;
+          display: inline-flex;
+          align-items: center;
+        }
 
         .grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
         .grid.single { grid-template-columns: 1fr; }
-        .tile-meta { font-size: 10px; padding: 5px 7px; }
+        .tile-meta { font-size: 12px; padding: 6px 8px; }
 
         #detail {
           padding: 0;
@@ -292,7 +298,14 @@
         .detail-body { padding: 14px; gap: 12px; }
         .detail-row .key { min-width: 50px; }
         .actions { gap: 8px; }
-        .btn { padding: 10px 14px; font-size: 13px; }
+        .btn {
+          min-height: 44px;
+          padding: 12px 16px;
+          font-size: 14px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
       }
     </style>
   </head>
