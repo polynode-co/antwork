@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
-import { useParams, useSearchParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { SocialsTab } from '@/components/brand-hub/socials-tab'
@@ -37,51 +37,13 @@ interface UsageData {
   }
 }
 
-const PLATFORM_LABELS: Record<string, string> = {
-  linkedin: 'LinkedIn',
-  x: 'X',
-  facebook: 'Facebook',
-  threads: 'Threads',
-  youtube: 'YouTube',
-  instagram: 'Instagram',
-  tiktok: 'TikTok',
-  pinterest: 'Pinterest',
-}
-
-function platformName(platform: string | undefined): string {
-  if (!platform) return 'Account'
-  return PLATFORM_LABELS[platform] || platform.charAt(0).toUpperCase() + platform.slice(1)
-}
-
 export default function DashboardPage() {
   const params = useParams()
-  const router = useRouter()
-  const searchParams = useSearchParams()
   const workspaceId = params.workspaceId as string
   const { currentWorkspace, scheduledPosts, loading } = useWorkspace()
   const { user, loading: authLoading } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const t = useTranslations('usage')
-
-  // Surface success/error toasts from OAuth redirects during onboarding (?success=linkedin_connected, ?error=...).
-  useEffect(() => {
-    const success = searchParams.get('success')
-    const error = searchParams.get('error')
-    if (!success && !error) return
-
-    if (success) {
-      const platform = success.replace(/_connected$/, '')
-      toast.success(`${platformName(platform)} connected`)
-    } else if (error) {
-      const platform = error.replace(/_connection_failed$/, '').replace(/_(?:account_limit_reached|auth_failed)$/, '')
-      toast.error(`Failed to connect ${platformName(platform)}. Please try again.`)
-    }
-
-    const url = new URL(window.location.href)
-    url.searchParams.delete('success')
-    url.searchParams.delete('error')
-    router.replace(`${url.pathname}${url.search}${url.hash}`)
-  }, [searchParams, router])
 
   const [usageData, setUsageData] = useState<UsageData | null>(null)
   const [dashboardLoaded, setDashboardLoaded] = useState(false)
