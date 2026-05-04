@@ -72,13 +72,19 @@ function NavLink({
     <button
       onClick={onClick}
       className={[
-        "flex items-center gap-3 w-full px-3 py-2 transition-colors text-left",
+        "relative flex items-center gap-3 w-full pl-3 pr-3 py-2 transition-colors text-left",
         isActive
-          ? "bg-[#FF6D1F] text-[#1A1A1A] font-semibold"
+          ? "bg-[#FFF1E6] text-[#1A1A1A] font-semibold"
           : "text-[#1A1A1A] hover:bg-[#1A1A1A]/[0.04]",
       ].join(" ")}
     >
-      <item.icon className="h-4 w-4 shrink-0" strokeWidth={isActive ? 2.25 : 1.75} />
+      {isActive && (
+        <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-[#FF6D1F]" />
+      )}
+      <item.icon
+        className={`h-4 w-4 shrink-0 ${isActive ? "text-[#FF6D1F]" : ""}`}
+        strokeWidth={isActive ? 2.25 : 1.75}
+      />
       <span className="font-sans text-[13px] font-medium tracking-tight">{label}</span>
     </button>
   )
@@ -141,30 +147,22 @@ function ProfileMenu() {
         className="w-64 rounded-none border border-[#E5E2DC] dark:border-[#E5E2DC] bg-[#FDFCF9] dark:bg-[#FDFCF9] text-[#1A1A1A] dark:text-[#1A1A1A] p-0 shadow-[0_18px_50px_-12px_rgba(26,26,26,0.18)]"
       >
         <DropdownMenuLabel className="p-0 font-normal">
-          <div className="flex flex-col gap-2.5 px-3.5 pt-3.5 pb-3 border-b border-[#E5E2DC] bg-[#FAF7F1]">
-            <div className="flex items-center gap-2">
-              <span className="w-5 h-px bg-[#FF6D1F]" />
-              <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-                Account
-              </span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <Avatar className="h-9 w-9 border border-[#E5E2DC]">
-                {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-                <AvatarFallback className="bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[11px] font-semibold">
-                  {getInitials(displayName)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 text-left leading-tight min-w-0">
-                <span className="truncate font-playfair text-[15px] font-semibold text-[#1A1A1A] tracking-[-0.012em]">
-                  {displayName}
-                </span>
-                {userEmail && (
-                  <span className="truncate font-sans text-[11.5px] text-[#777777]">
-                    {userEmail}
-                  </span>
-                )}
+          <div className="flex items-center gap-2.5 px-3 py-3 border-b border-[#E5E2DC]">
+            <Avatar className="h-8 w-8 border border-[#E5E2DC]">
+              {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
+              <AvatarFallback className="bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[10px] font-semibold">
+                {getInitials(displayName)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0 leading-tight">
+              <div className="truncate font-sans text-[13px] font-semibold text-[#1A1A1A]">
+                {displayName}
               </div>
+              {userEmail && (
+                <div className="truncate font-sans text-[11px] text-[#777777]">
+                  {userEmail}
+                </div>
+              )}
             </div>
           </div>
         </DropdownMenuLabel>

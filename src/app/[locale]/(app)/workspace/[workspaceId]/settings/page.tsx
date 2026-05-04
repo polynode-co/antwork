@@ -125,21 +125,12 @@ export default function SettingsPage() {
 
   return (
     <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-      <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-6 md:py-8 flex flex-col gap-7">
-        {/* Editorial header */}
-        <header className="flex flex-col gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="w-6 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-              Configuration  ·  Settings
-            </span>
-          </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[22px] md:text-[26px] leading-[1.2] tracking-[-0.015em]">
+      <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
+        {/* Header */}
+        <header className="flex flex-col gap-1">
+          <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
             {t('title')}
           </h1>
-          <p className="font-sans text-[#555555] text-[13.5px] leading-[1.55] max-w-[640px]">
-            {t('subtitle')}
-          </p>
         </header>
 
         {/* Settings Body: Sidebar + Content */}
@@ -174,13 +165,13 @@ export default function SettingsPage() {
           </nav>
 
           {/* Content Area */}
-          <div className="flex-1 p-8 bg-white dark:bg-[#0A0A0A]">
+          <div className="flex-1 p-5 bg-white dark:bg-[#0A0A0A]">
             {/* Account Tab */}
             {activeTab === 'account' && (
-              <form onSubmit={handleSubmit} className="space-y-7">
-                <h2 className="font-jetbrains text-base font-bold text-gray-900 dark:text-[#FAFAFA]">{'// '}{tAccount('title').toLowerCase()}</h2>
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <h2 className="font-sans text-[14px] font-semibold text-gray-900 dark:text-[#FAFAFA]">{tAccount('title')}</h2>
 
-                <div className="grid grid-cols-2 gap-5">
+                <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="firstName" className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#4B5563] tracking-wider uppercase">{tBasicInfo('firstName')}</Label>
                     <Input id="firstName" value={formData.firstName} onChange={(e) => handleInputChange('firstName', e.target.value)} placeholder={tBasicInfo('firstNamePlaceholder')} className={inputClass} />
@@ -210,9 +201,9 @@ export default function SettingsPage() {
                   <p className="text-xs text-gray-400 dark:text-white/40">{tBasicInfo('emailCannotChange')}</p>
                 </div>
 
-                <div className="border-t border-gray-200 dark:border-[#222222] pt-7">
-                  <h3 className="text-[15px] font-semibold text-gray-900 dark:text-white mb-5">{tProfessionalInfo('title')}</h3>
-                  <div className="grid grid-cols-2 gap-5">
+                <div className="border-t border-gray-200 dark:border-[#222222] pt-5">
+                  <h3 className="font-sans text-[14px] font-semibold text-gray-900 dark:text-white mb-3">{tProfessionalInfo('title')}</h3>
+                  <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="company" className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#4B5563] tracking-wider uppercase">{tProfessionalInfo('company')}</Label>
                       <Input id="company" value={formData.company} onChange={(e) => handleInputChange('company', e.target.value)} placeholder={tProfessionalInfo('companyPlaceholder')} className={inputClass} />
@@ -234,8 +225,8 @@ export default function SettingsPage() {
 
             {/* Language Tab */}
             {activeTab === 'language' && (
-              <div className="space-y-7">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{t('language.title')}</h2>
+              <div className="space-y-5">
+                <h2 className="font-sans text-[14px] font-semibold text-gray-900 dark:text-white">{t('language.title')}</h2>
                 <div className="space-y-1.5 max-w-sm">
                   <Label htmlFor="language" className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#4B5563] tracking-wider uppercase">{t('language.label')}</Label>
                   <Select value={selectedLocale} onValueChange={handleLanguageChange} disabled={isSavingLanguage}>
@@ -270,8 +261,8 @@ export default function SettingsPage() {
 
             {/* Privacy & Data Tab */}
             {activeTab === 'privacy' && (
-              <div className="space-y-7">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{tPrivacy('title')}</h2>
+              <div className="space-y-5">
+                <h2 className="font-sans text-[14px] font-semibold text-gray-900 dark:text-white">{tPrivacy('title')}</h2>
                 <p className="text-sm text-gray-500 dark:text-white/60 leading-relaxed">{tPrivacy('exportDescription')}</p>
                 <div className="bg-gray-50 dark:bg-palette-cream/5 border-l-2 border-gray-300 dark:border-palette-cream/20 rounded-r-sm p-4">
                   <h4 className="font-medium text-sm text-gray-900 dark:text-white mb-2">{tPrivacy('exportTitle')}</h4>
@@ -293,13 +284,13 @@ export default function SettingsPage() {
 
             {/* Notifications Tab */}
             {activeTab === 'notifications' && (
-              <div className="space-y-7">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{tNotifications('title')}</h2>
+              <div className="space-y-5">
+                <h2 className="font-sans text-[14px] font-semibold text-gray-900 dark:text-white">{tNotifications('title')}</h2>
 
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <Mail className="w-4 h-4 text-gray-500 dark:text-white/50" />
-                    <h3 className="text-[15px] font-medium text-gray-900 dark:text-white">{tNotifications('email.title')}</h3>
+                    <h3 className="font-sans text-[14px] font-semibold text-gray-900 dark:text-white">{tNotifications('email.title')}</h3>
                   </div>
                   <p className="text-sm text-gray-500 dark:text-white/60">{tNotifications('email.comingSoon')}</p>
                   <ul className="text-sm text-gray-500 dark:text-white/60 space-y-1.5 ml-1">
@@ -312,10 +303,10 @@ export default function SettingsPage() {
                   </ul>
                 </div>
 
-                <div className="border-t border-gray-200 dark:border-[#222222] pt-6 space-y-4">
+                <div className="border-t border-gray-200 dark:border-[#222222] pt-5 space-y-3">
                   <div className="flex items-center gap-2">
                     <Smartphone className="w-4 h-4 text-gray-500 dark:text-white/50" />
-                    <h3 className="text-[15px] font-medium text-gray-900 dark:text-white">{tNotifications('push.title')}</h3>
+                    <h3 className="font-sans text-[14px] font-semibold text-gray-900 dark:text-white">{tNotifications('push.title')}</h3>
                   </div>
                   <p className="text-sm text-gray-500 dark:text-white/60">{tNotifications('push.comingSoon')}</p>
                   <ul className="text-sm text-gray-500 dark:text-white/60 space-y-1.5 ml-1">
@@ -332,8 +323,8 @@ export default function SettingsPage() {
 
             {/* Delete Account Tab */}
             {activeTab === 'delete' && (
-              <div className="space-y-7">
-                <h2 className="text-lg font-semibold text-red-600 dark:text-red-400">{tDeleteAccount('title')}</h2>
+              <div className="space-y-5">
+                <h2 className="font-sans text-[14px] font-semibold text-red-600 dark:text-red-400">{tDeleteAccount('title')}</h2>
 
                 <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-950/20 border-l-2 border-red-500 dark:border-red-600 rounded-r-sm">
                   <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />

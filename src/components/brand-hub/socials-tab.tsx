@@ -454,20 +454,21 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
 
       {/* Disconnect Confirmation Dialog */}
       <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
-        <AlertDialogContent className="bg-[#0F0F0F] border-[#2a2a2a] rounded-none">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="font-jetbrains text-sm font-bold text-[#FAFAFA]">{tDialog('disconnectTitle')}</AlertDialogTitle>
-            <AlertDialogDescription className="font-jetbrains text-xs text-[#4B5563]">
+        <AlertDialogContent className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-none !p-0 !gap-0 sm:max-w-[420px] shadow-lg overflow-hidden">
+          <div className="h-[2px] w-full bg-[#DC2626]" />
+          <AlertDialogHeader className="px-5 pt-4 pb-0">
+            <AlertDialogTitle className="font-sans text-[15px] font-semibold text-[#1A1A1A] tracking-[-0.005em]">{tDialog('disconnectTitle')}</AlertDialogTitle>
+            <AlertDialogDescription className="font-sans text-[13px] text-[#555555] leading-relaxed pt-2">
               {tDialog('disconnectDescription', { accountName: pendingDisconnect?.accountName || '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="bg-[#1a1a1a] border-[#2a2a2a] text-[#9CA3AF] hover:bg-[#222] hover:text-[#FAFAFA] font-jetbrains text-xs rounded-none">
+          <AlertDialogFooter className="px-5 pb-4 pt-5 flex-row gap-2 sm:justify-end">
+            <AlertDialogCancel className="border border-[#E5E2DC] bg-[#FDFCF9] text-[#555555] hover:text-[#1A1A1A] hover:bg-[#F5F0E5] hover:border-[#D6D2CA] rounded-none font-sans text-[13px] font-medium px-3 py-2">
               {tDialog('cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDisconnect}
-              className="bg-red-600 hover:bg-red-700 text-white font-jetbrains text-xs rounded-none"
+              className="bg-[#DC2626] hover:bg-[#B91C1C] text-[#FDFCF9] rounded-none font-sans text-[13px] font-semibold px-3.5 py-2"
             >
               {tActions('disconnect')}
             </AlertDialogAction>

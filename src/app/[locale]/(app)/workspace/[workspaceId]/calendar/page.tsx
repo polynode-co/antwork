@@ -687,24 +687,6 @@ export default function WorkspaceCalendar() {
 
   return (
     <div className="h-svh flex flex-col bg-[#FDFCF9] text-[#1A1A1A] overflow-hidden">
-      {/* Editorial inspector header — replaces the workspace breadcrumb pattern. */}
-      <div className="shrink-0 px-6 md:px-12 pt-6 md:pt-8 pb-5 md:pb-6 border-b border-[#E5E2DC]">
-        <div className="max-w-[1280px] mx-auto flex flex-col gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="w-6 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-              Inspector  ·  Calendar
-            </span>
-          </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[22px] md:text-[26px] leading-[1.2] tracking-[-0.015em]">
-            Calendar
-          </h1>
-          <p className="font-sans text-[#555555] text-[13.5px] leading-[1.55] max-w-[640px]">
-            Drag to reschedule. Click to inspect.
-          </p>
-        </div>
-      </div>
-
       {/* Header */}
       <header className="flex flex-col md:flex-row md:h-16 shrink-0 px-4 md:px-8 bg-[#FAF7F1] border-b border-[#E5E2DC]">
         {/* Mobile: First Row - Toggles */}
@@ -844,7 +826,7 @@ export default function WorkspaceCalendar() {
       <div data-tour="calendar" data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 px-4 overflow-hidden">
         {/* Days header */}
         {viewMode === 'month' ? (
-          <div className="grid grid-cols-7 border-b border-gray-200 dark:border-[#222222] shrink-0 bg-white/50 dark:bg-[#111111]">
+          <div className="grid grid-cols-7 border-b border-[#E5E2DC] dark:border-[#222222] shrink-0 bg-[#FAF7F1] dark:bg-[#111111]">
             {daysOfWeek.map((day) => (
               <div
                 key={day}
@@ -858,7 +840,7 @@ export default function WorkspaceCalendar() {
 
         {/* Calendar body */}
         {viewMode === 'month' ? (
-          <div className="flex-1 grid grid-cols-7 min-h-0 overflow-hidden bg-white dark:bg-[#0A0A0A]" style={{ gridTemplateRows: 'repeat(6, 1fr)' }}>
+          <div className="flex-1 grid grid-cols-7 min-h-0 overflow-hidden bg-[#FDFCF9] dark:bg-[#0A0A0A]" style={{ gridTemplateRows: 'repeat(6, 1fr)' }}>
             {days.map((day, index) => {
               const posts = getPostsForDate(day.fullDate)
               const isToday = day.fullDate.toDateString() === today.toDateString()
@@ -867,13 +849,13 @@ export default function WorkspaceCalendar() {
                 <div
                   key={index}
                   data-day-index={index}
-                  className={`border-r border-b border-gray-200 dark:border-[#222222] last:border-r-0 overflow-hidden transition-all duration-200 ${
-                    day.isCurrentMonth 
-                      ? isPast 
-                        ? 'bg-gray-100/50 dark:bg-[#1a1a1a] hover:bg-gray-100 dark:hover:bg-[#111111]' 
-                        : 'bg-white dark:bg-[#0A0A0A] hover:bg-gray-50/50 dark:hover:bg-[#111111]'
-                      : 'bg-gray-50/30 dark:bg-[#1a1a1a]'
-                  } ${isToday ? 'bg-primary/10 dark:bg-primary/10' : ''} ${
+                  className={`border-r border-b border-[#E5E2DC] dark:border-[#222222] last:border-r-0 overflow-hidden transition-all duration-200 ${
+                    day.isCurrentMonth
+                      ? isPast
+                        ? 'bg-[#F1ECE0] dark:bg-[#1a1a1a] hover:bg-[#EBE5D6] dark:hover:bg-[#111111]'
+                        : 'bg-[#FDFCF9] dark:bg-[#0A0A0A] hover:bg-[#FAF7F1] dark:hover:bg-[#111111]'
+                      : 'bg-[#F5F0E5] dark:bg-[#1a1a1a]'
+                  } ${isToday ? 'bg-[#FFF1E6] dark:bg-primary/10' : ''} ${
                     dragOverDayIndex === index && isDragging
                       ? 'ring-2 ring-accent dark:ring-accent ring-offset-1 bg-primary/20 dark:bg-primary/20 scale-[1.02]'
                       : ''
@@ -1009,7 +991,7 @@ export default function WorkspaceCalendar() {
             })}
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-auto bg-white dark:bg-[#0A0A0A]">
+          <div className="flex-1 min-h-0 overflow-auto bg-[#FDFCF9] dark:bg-[#0A0A0A]">
             <div className="grid grid-cols-8 gap-0 h-full">
               {/* Hour labels column */}
               {(() => {
@@ -1017,8 +999,8 @@ export default function WorkspaceCalendar() {
                 const hourHeight = (containerHeight / 24) * 1.5 // Make hours 50% taller
                 const totalHeight = hourHeight * 24
                 return (
-                  <div className="border-r border-gray-200 dark:border-[#222222] bg-gray-50/50 dark:bg-[#1a1a1a] flex flex-col">
-                    <div className="h-20 border-b border-gray-200 dark:border-[#222222] shrink-0 bg-white/80 dark:bg-[#0A0A0A]/90 sticky top-0 z-10" />
+                  <div className="border-r border-[#E5E2DC] dark:border-[#222222] bg-[#FAF7F1] dark:bg-[#1a1a1a] flex flex-col">
+                    <div className="h-20 border-b border-[#E5E2DC] dark:border-[#222222] shrink-0 bg-[#FDFCF9]/80 dark:bg-[#0A0A0A]/90 sticky top-0 z-10" />
                     <div className="grid grid-rows-24" style={{ height: `${totalHeight}px` }}>
                       {Array.from({ length: 24 }).map((_, hr) => (
                         <div key={hr} className="border-b border-gray-200 dark:border-[#222222] px-3 text-xs text-gray-600 dark:text-[#999999] flex items-start pt-1.5 font-medium">
@@ -1176,20 +1158,20 @@ export default function WorkspaceCalendar() {
                 })
                 
                 return (
-                  <div key={i} className={`border-r last:border-r-0 border-gray-200 dark:border-[#222222] relative flex flex-col h-full transition-colors ${
-                    isPast 
-                      ? 'bg-gray-100/50 dark:bg-[#1a1a1a]' 
-                      : isToday 
-                        ? 'bg-primary/10 dark:bg-primary/10' 
-                        : 'bg-white dark:bg-[#0A0A0A]'
+                  <div key={i} className={`border-r last:border-r-0 border-[#E5E2DC] dark:border-[#222222] relative flex flex-col h-full transition-colors ${
+                    isPast
+                      ? 'bg-[#F1ECE0] dark:bg-[#1a1a1a]'
+                      : isToday
+                        ? 'bg-[#FFF1E6] dark:bg-primary/10'
+                        : 'bg-[#FDFCF9] dark:bg-[#0A0A0A]'
                   }`}>
                     {/* Day header */}
-                    <div className={`h-20 border-b border-gray-200 dark:border-[#222222] flex items-center justify-center text-sm font-semibold shrink-0 backdrop-blur-sm ${
-                      isPast 
-                        ? 'bg-gray-100/80 dark:bg-[#1a1a1a]/80' 
-                        : isToday 
-                          ? 'bg-primary/20 dark:bg-primary/20' 
-                          : 'bg-white/80 dark:bg-[#0A0A0A]/90'
+                    <div className={`h-20 border-b border-[#E5E2DC] dark:border-[#222222] flex items-center justify-center text-sm font-semibold shrink-0 backdrop-blur-sm ${
+                      isPast
+                        ? 'bg-[#F1ECE0]/80 dark:bg-[#1a1a1a]/80'
+                        : isToday
+                          ? 'bg-[#FFE4D0]/80 dark:bg-primary/20'
+                          : 'bg-[#FDFCF9]/80 dark:bg-[#0A0A0A]/90'
                     }`}>
                       <span className={
                         isToday 
@@ -1206,7 +1188,7 @@ export default function WorkspaceCalendar() {
                       {/* Hour grid lines */}
                       <div className="absolute inset-0 grid grid-rows-24 pointer-events-none">
                         {Array.from({ length: 24 }).map((_, hr) => (
-                          <div key={hr} className="border-b border-gray-200 dark:border-[#222222] bg-white dark:bg-[#0A0A0A]" />
+                          <div key={hr} className="border-b border-[#E5E2DC] dark:border-[#222222] bg-[#FDFCF9] dark:bg-[#0A0A0A]" />
                         ))}
                       </div>
                       {/* Posts positioned absolutely by time */}

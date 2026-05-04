@@ -302,13 +302,10 @@ export function ConnectedAccountsTable({
       <Table className="[&_tbody_tr]:border-[#E5E2DC] [&_thead_tr]:border-[#E5E2DC]">
         <TableHeader>
           <TableRow className="bg-[#FAF7F1] hover:bg-[#FAF7F1] border-b border-[#E5E2DC]">
-            <TableHead className="w-[80px]">
-              <span className={thClasses}>{t('account')}</span>
-            </TableHead>
             <TableHead>
               <Button variant="ghost" size="sm" className={sortBtnClasses} onClick={() => handleSort('name')}>
                 <div className="flex items-center gap-1">
-                  {t('username')}
+                  {t('account')}
                   {getSortIcon('name', sortBy, sortOrder)}
                 </div>
               </Button>
@@ -340,7 +337,7 @@ export function ConnectedAccountsTable({
         <TableBody>
           {sortedAccounts.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="text-center py-8 font-sans text-[12px] text-[#777777]">
+              <TableCell colSpan={5} className="text-center py-8 font-sans text-[12px] text-[#777777]">
                 {tEmpty('noAccounts')}
               </TableCell>
             </TableRow>
@@ -368,64 +365,56 @@ export function ConnectedAccountsTable({
                   )}
                   onClick={() => onRowClick?.(account.id)}
                 >
-                  {/* Platform Icon */}
+                  {/* Avatar (with platform badge) + Name + Handle */}
                   <TableCell className="py-3">
                     <div className="flex items-center gap-3">
-                      <div className="relative">
-                        <div
-                          className="w-7 h-7 rounded flex items-center justify-center bg-[#FAF7F1] border border-[#E5E2DC]"
-                        >
-                          <Image
-                            src={platformIcon.src}
-                            alt={account.platform}
-                            width={16}
-                            height={16}
-                            className={cn(
-                              'object-contain',
-                              platformIcon.invert && 'brightness-0',
-                            )}
-                            unoptimized={platformIcon.unoptimized}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </TableCell>
-
-                  {/* Account Name + Handle */}
-                  <TableCell className="py-3">
-                    <div className="flex items-center gap-2">
-                      {profileImageUrl && (
-                        <Avatar className="w-5 h-5 border border-[#E5E2DC]">
-                          {shouldUseUnoptimized ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={profileImageUrl}
-                              alt={account.accountName}
-                              className="w-full h-full object-cover rounded-full"
-                              crossOrigin="anonymous"
-                              referrerPolicy="no-referrer"
-                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                            />
-                          ) : (
-                            <Image
-                              src={profileImageUrl}
-                              alt={account.accountName}
-                              fill
-                              sizes="20px"
-                              className="object-cover"
-                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                            />
-                          )}
-                          <AvatarFallback className="bg-[#FAF7F1] text-[#777777] font-sans text-[8px] font-semibold">
+                      <div className="relative shrink-0">
+                        <Avatar className="w-9 h-9 border border-[#E5E2DC]">
+                          {profileImageUrl ? (
+                            shouldUseUnoptimized ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={profileImageUrl}
+                                alt={account.accountName}
+                                className="w-full h-full object-cover rounded-full"
+                                crossOrigin="anonymous"
+                                referrerPolicy="no-referrer"
+                                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                              />
+                            ) : (
+                              <Image
+                                src={profileImageUrl}
+                                alt={account.accountName}
+                                fill
+                                sizes="36px"
+                                className="object-cover"
+                                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                              />
+                            )
+                          ) : null}
+                          <AvatarFallback className="bg-[#FAF7F1] text-[#777777] font-sans text-[11px] font-semibold">
                             {getIcon(account.accountName)}
                           </AvatarFallback>
                         </Avatar>
-                      )}
-                      <div>
-                        <div className="font-sans text-[13px] font-semibold text-[#1A1A1A]">{account.accountName}</div>
+                        {/* Platform badge */}
+                        {platformIcon.src && (
+                          <div className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
+                            <Image
+                              src={platformIcon.src}
+                              alt={account.platform}
+                              width={11}
+                              height={11}
+                              className={cn('object-contain', platformIcon.invert && 'brightness-0')}
+                              unoptimized={platformIcon.unoptimized}
+                            />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-sans text-[13px] font-semibold text-[#1A1A1A] truncate">{account.accountName}</div>
                         {account.accountHandle && account.accountHandle !== account.accountName && (
-                          <div className="font-sans text-[11px] text-[#777777] truncate max-w-[200px]">
-                            {account.platform} · {account.accountHandle}
+                          <div className="font-sans text-[11px] text-[#777777] truncate max-w-[260px]">
+                            @{account.accountHandle.replace(/^@/, '')}
                           </div>
                         )}
                       </div>

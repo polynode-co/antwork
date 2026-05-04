@@ -6,21 +6,12 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { SocialsTab } from '@/components/brand-hub/socials-tab'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react'
+import { ArrowRight, Sparkles, CheckCircle2, ExternalLink } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Link } from '@/i18n/routing'
-
-const MCP_CLIENTS = [
-  { name: 'Claude Code', logo: '/claude-code-bot-icon.png', clientId: 'claude-code' },
-  { name: 'Claude Desktop', logo: '/mcp-clients/claude-logo.svg', clientId: 'claude-desktop' },
-  { name: 'Cursor', logo: '/cursor-logo.png', clientId: 'cursor' },
-  { name: 'ChatGPT', logo: '/mcp-clients/chatgpt-logo.png', clientId: 'chatgpt', invert: true },
-  { name: 'VS Code', logo: '/vscode-logo.png', clientId: 'vscode' },
-  { name: 'Windsurf', logo: '/mcp-clients/windsurf-logo.png', clientId: 'windsurf' },
-  { name: 'Gemini CLI', logo: '/mcp-clients/gemini-logo.png', clientId: 'gemini-cli' },
-  { name: 'OpenClaw', logo: '/openclaw-logo.png', clientId: 'openclaw' },
-]
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import type { SocialAccount } from '@/types/database'
 
 const PLATFORM_COLORS: Record<string, string> = {
   linkedin: '#0077B5',
@@ -49,24 +40,13 @@ export default function DashboardPage() {
   const workspaceId = params.workspaceId as string
   const { currentWorkspace, scheduledPosts, loading } = useWorkspace()
   const { user, loading: authLoading } = useAuth()
+  const { socialAccounts } = useSocialAccounts()
   const t = useTranslations('usage')
 
   const [usageData, setUsageData] = useState<UsageData | null>(null)
   const [dashboardLoaded, setDashboardLoaded] = useState(false)
   const [mcpClients, setMcpClients] = useState<{ clientId: string; clientName: string; lastActiveAt: string | null }[]>([])
   const [mcpActivity, setMcpActivity] = useState<{ clientName: string; toolName: string; calledAt: string | null }[]>([])
-
-  const matchMcpClient = (clientName: string) => {
-    const lower = clientName.toLowerCase()
-    const exact = MCP_CLIENTS.find((m) => lower === m.name.toLowerCase())
-    if (exact) return exact
-    const contains = MCP_CLIENTS.find((m) => lower.includes(m.name.toLowerCase()))
-    if (contains) return contains
-    if (lower === 'claude' || lower === 'claude desktop') {
-      return MCP_CLIENTS.find((m) => m.name === 'Claude Desktop')
-    }
-    return null
-  }
 
   useEffect(() => {
     if (authLoading || !user) return
@@ -153,7 +133,18 @@ export default function DashboardPage() {
     [workspacePosts]
   )
 
-  const recentActivity = mcpActivity.slice(0, 5)
+  const recentPosts = useMemo(
+    () =>
+      workspacePosts
+        .slice()
+        .sort((a, b) => {
+          const aTime = new Date((a.updatedAt ?? a.createdAt) as unknown as string).getTime()
+          const bTime = new Date((b.updatedAt ?? b.createdAt) as unknown as string).getTime()
+          return bTime - aTime
+        })
+        .slice(0, 5),
+    [workspacePosts]
+  )
 
   // ---- helpers ----
   const formatWeekdayDate = (d: Date) =>
@@ -187,27 +178,6 @@ export default function DashboardPage() {
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
   }
 
-  const summarizeTool = (toolName: string): string => {
-    const map: Record<string, string> = {
-      create_post: 'Created a draft',
-      update_post: 'Updated a draft',
-      schedule_post: 'Scheduled a post',
-      publish_post: 'Published a post',
-      generate_post: 'Generated a draft',
-      generate_image: 'Generated an image',
-      delete_post_tool: 'Deleted a post',
-      duplicate_post: 'Duplicated a post',
-      list_posts: 'Listed posts',
-      get_post: 'Read a post',
-      get_calendar: 'Checked the calendar',
-      get_performance: 'Checked performance',
-      get_engagement_history: 'Checked engagement history',
-      attach_media: 'Attached media',
-      list_social_accounts: 'Listed connected accounts',
-    }
-    return map[toolName] || toolName.replace(/_/g, ' ')
-  }
-
   const dedupedMcpClients = useMemo(
     () =>
       Array.from(
@@ -237,42 +207,36 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-      <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-6 md:py-8 flex flex-col gap-7">
-        {/* Editorial headline */}
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="w-6 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-              Today  ·  {formatWeekdayDate(today)}
-            </span>
-          </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[22px] md:text-[26px] leading-[1.2] tracking-[-0.015em]">
+      <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
+        {/* Header */}
+        <div className="flex items-baseline justify-between gap-4 flex-wrap">
+          <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
             {todayDraftCount > 0
-              ? `Your AI drafted ${todayDraftCount} ${todayDraftCount === 1 ? 'post' : 'posts'}${todayScheduledCount > 0 ? `, scheduled ${todayScheduledCount}.` : '.'}`
+              ? `${todayDraftCount} ${todayDraftCount === 1 ? 'draft' : 'drafts'} today${todayScheduledCount > 0 ? ` · ${todayScheduledCount} scheduled` : ''}`
               : showQuickstart
-              ? 'Welcome. Connect your AI to get started.'
-              : "Quiet day — nothing drafted yet."}
+              ? 'Welcome'
+              : 'Dashboard'}
           </h1>
-          <p className="font-sans text-[#555555] text-[13.5px] leading-[1.55] max-w-[600px]">
-            Drafts, schedules and replies live inside your AI tool.
-          </p>
+          <span className="font-sans text-[12px] text-[#777777]">
+            {formatWeekdayDate(today)}
+          </span>
         </div>
 
-        {/* Stats strip */}
-        <div className="grid grid-cols-2 md:grid-cols-4 border-y border-[#E5E2DC]">
-          <Stat label="DRAFTS THIS WEEK" value={stats.draftsThisWeek} hint={stats.draftsThisWeek > 0 ? 'across your AI tools' : undefined} divider />
+        {/* Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
+          <Stat label="Drafts this week" value={stats.draftsThisWeek} hint={stats.draftsThisWeek > 0 ? 'across your AI tools' : undefined} divider />
           <Stat
-            label="SCHEDULED"
+            label="Scheduled"
             value={stats.scheduled}
             hint={
               upcomingPosts[0]?.scheduledFor
-                ? `next: ${formatRelativeDay(new Date(upcomingPosts[0].scheduledFor as unknown as string)).toLowerCase()}, ${formatTime(new Date(upcomingPosts[0].scheduledFor as unknown as string))}`
+                ? `next ${formatRelativeDay(new Date(upcomingPosts[0].scheduledFor as unknown as string)).toLowerCase()}, ${formatTime(new Date(upcomingPosts[0].scheduledFor as unknown as string))}`
                 : 'nothing queued'
             }
             divider
           />
-          <Stat label="PUBLISHED THIS WEEK" value={stats.publishedThisWeek} hint={hasConnectedSocials ? `${usageData?.usage.socialAccounts.current ?? 0} accounts connected` : undefined} divider />
-          <Stat label="AI ACTIONS" value={stats.aiActionsThisWeek} hint={dedupedMcpClients.length > 0 ? `via ${dedupedMcpClients.length} connected ${dedupedMcpClients.length === 1 ? 'AI tool' : 'AI tools'}` : undefined} />
+          <Stat label="Published this week" value={stats.publishedThisWeek} hint={hasConnectedSocials ? `${usageData?.usage.socialAccounts.current ?? 0} accounts` : undefined} divider />
+          <Stat label="AI actions" value={stats.aiActionsThisWeek} hint={dedupedMcpClients.length > 0 ? `${dedupedMcpClients.length} ${dedupedMcpClients.length === 1 ? 'tool' : 'tools'}` : undefined} />
         </div>
 
         {/* Quickstart prompt for new users */}
@@ -284,54 +248,83 @@ export default function DashboardPage() {
           />
         )}
 
+        {/* Connected accounts */}
+        {socialAccounts.length > 0 && (
+          <ConnectedAccounts
+            workspaceId={workspaceId}
+            accounts={socialAccounts}
+          />
+        )}
+
         {/* Two-column: activity feed + scheduled queue */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 items-start">
-          {/* Left — What your AI did */}
-          <div className="flex flex-col gap-5">
-            <div className="flex items-end justify-between gap-4">
-              <h2 className="font-playfair font-semibold text-[24px] tracking-[-0.02em]">
-                What your AI did
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">
+          {/* Left — Activity */}
+          <div className="flex flex-col gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
+                Recent posts
               </h2>
-              {mcpActivity.length > 5 && (
+              {workspacePosts.length > 5 && (
                 <Link
                   href={`/workspace/${workspaceId}/posts`}
-                  className="font-sans text-[12px] font-semibold text-[#FF6D1F] hover:text-[#FF6D1F]/80"
+                  className="font-sans text-[12px] font-medium text-[#FF6D1F] hover:text-[#FF6D1F]/80"
                 >
-                  View all activity →
+                  View all →
                 </Link>
               )}
             </div>
-            <div className="bg-[#FAF7F1] border border-[#E5E2DC]">
-              {recentActivity.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 py-16 px-6 text-center">
-                  <p className="font-playfair italic text-[16px] text-[#777777]">
-                    Nothing yet. Open your AI and ask Antwork to write a post.
+            <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
+              {recentPosts.length === 0 ? (
+                <div className="flex items-center justify-center py-10 px-6 text-center">
+                  <p className="font-sans text-[13px] text-[#777777]">
+                    No posts yet. Ask your AI to draft one.
                   </p>
                 </div>
               ) : (
-                recentActivity.map((entry, i) => {
-                  const matchedMcp = matchMcpClient(entry.clientName)
-                  const displayName = matchedMcp ? matchedMcp.name : entry.clientName
+                recentPosts.map((post, i) => {
+                  const platform = post.platforms?.[0] || 'linkedin'
+                  const preview = post.content?.text || ''
+                  const stamp = (post.updatedAt ?? post.createdAt) as unknown as string
+                  const statusLabel =
+                    post.status === 'published'
+                      ? 'Published'
+                      : post.status === 'scheduled'
+                      ? 'Scheduled'
+                      : post.status === 'failed'
+                      ? 'Failed'
+                      : 'Draft'
+                  const statusColor =
+                    post.status === 'published'
+                      ? 'text-[#16A34A]'
+                      : post.status === 'scheduled'
+                      ? 'text-[#FF6D1F]'
+                      : post.status === 'failed'
+                      ? 'text-[#DC2626]'
+                      : 'text-[#777777]'
                   return (
-                    <div
-                      key={i}
-                      className={`flex gap-5 px-6 py-5 ${i < recentActivity.length - 1 ? 'border-b border-[#E5E2DC]' : ''}`}
+                    <Link
+                      key={post.id}
+                      href={`/workspace/${workspaceId}/compose?postId=${post.id}` as never}
+                      className={`group flex items-center gap-4 px-4 py-3 hover:bg-[#FAF7F1] transition-colors overflow-hidden ${i < recentPosts.length - 1 ? 'border-b border-[#E5E2DC]' : ''}`}
                     >
-                      <div className="flex flex-col w-20 shrink-0 gap-0.5">
-                        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
-                          {formatActivityTimestamp(entry.calledAt)}
+                      <div className="flex flex-col w-24 shrink-0">
+                        <span className="font-sans text-[12px] font-medium text-[#1A1A1A]">
+                          {formatActivityTimestamp(stamp)}
                         </span>
-                        <span className="font-sans text-[11px] text-[#777777]">{displayName}</span>
-                      </div>
-                      <div className="flex-1 min-w-0 flex flex-col gap-1">
-                        <span className="font-sans text-[14px] font-semibold text-[#1A1A1A]">
-                          {summarizeTool(entry.toolName)}
-                        </span>
-                        <span className="font-mono text-[11.5px] text-[#777777]">
-                          {entry.toolName}
+                        <span className={`font-sans text-[11px] font-medium ${statusColor}`}>
+                          {statusLabel}
                         </span>
                       </div>
-                    </div>
+                      <div className="flex-1 min-w-0 flex items-center gap-2">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ background: PLATFORM_COLORS[platform.toLowerCase()] || '#1A1A1A' }}
+                        />
+                        <span className="font-sans text-[13px] text-[#1A1A1A] truncate">
+                          {preview || <span className="italic text-[#999999]">Empty post</span>}
+                        </span>
+                      </div>
+                    </Link>
                   )
                 })
               )}
@@ -339,24 +332,24 @@ export default function DashboardPage() {
           </div>
 
           {/* Right — Next up */}
-          <div className="flex flex-col gap-5">
-            <div className="flex items-end justify-between gap-4">
-              <h2 className="font-playfair font-semibold text-[24px] tracking-[-0.02em]">Next up</h2>
+          <div className="flex flex-col gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">Next up</h2>
               <Link
                 href={`/workspace/${workspaceId}/calendar`}
-                className="font-sans text-[12px] font-semibold text-[#FF6D1F] hover:text-[#FF6D1F]/80"
+                className="font-sans text-[12px] font-medium text-[#FF6D1F] hover:text-[#FF6D1F]/80"
               >
                 Calendar →
               </Link>
             </div>
 
             {upcomingPosts.length === 0 ? (
-              <div className="flex flex-col gap-2 px-5 py-6 bg-[#FAF7F1] border border-[#E5E2DC]">
-                <p className="font-sans text-[14px] font-semibold text-[#1A1A1A]">
-                  Nothing scheduled.
+              <div className="flex flex-col gap-1.5 px-4 py-4 bg-[#FDFCF9] border border-[#E5E2DC]">
+                <p className="font-sans text-[13px] font-medium text-[#1A1A1A]">
+                  Nothing scheduled
                 </p>
-                <p className="font-sans text-[13px] text-[#555555] leading-[1.55]">
-                  Your AI can schedule posts for you. Try: <span className="font-mono text-[12px]">&ldquo;schedule this for tomorrow at 9am&rdquo;</span>
+                <p className="font-sans text-[12px] text-[#777777] leading-[1.5]">
+                  Try <span className="font-mono text-[11px]">&ldquo;schedule this for tomorrow 9am&rdquo;</span>
                 </p>
               </div>
             ) : (
@@ -368,42 +361,36 @@ export default function DashboardPage() {
                   <Link
                     key={post.id}
                     href={`/workspace/${workspaceId}/compose?postId=${post.id}` as never}
-                    className="group flex flex-col gap-3 px-5 py-5 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
+                    className="group flex flex-col gap-2 px-4 py-3 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
                   >
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <span
-                          className="w-3.5 h-3.5"
+                          className="w-2 h-2 rounded-full"
                           style={{ background: PLATFORM_COLORS[platform.toLowerCase()] || '#1A1A1A' }}
                         />
-                        <span className="font-sans text-[12px] font-semibold capitalize">
+                        <span className="font-sans text-[11px] font-medium text-[#555555] capitalize">
                           {platform}
                         </span>
                       </div>
-                      <span className="font-sans text-[11px] font-bold tracking-[0.1em] text-[#FF6D1F] uppercase">
+                      <span className="font-sans text-[11px] font-medium text-[#FF6D1F]">
                         {formatRelativeDay(scheduled)}, {formatTime(scheduled)}
                       </span>
                     </div>
-                    <p className="font-playfair italic text-[16px] text-[#1A1A1A] leading-[1.4] line-clamp-3">
-                      &ldquo;{preview.slice(0, 140)}{preview.length > 140 ? '…' : ''}&rdquo;
+                    <p className="font-sans text-[13px] text-[#1A1A1A] leading-[1.45] line-clamp-3">
+                      {preview.slice(0, 140)}{preview.length > 140 ? '…' : ''}
                     </p>
                   </Link>
                 )
               })
             )}
 
-            {/* Quiet-state panel — only when nothing needs attention */}
             {upcomingPosts.length > 0 && stats.draftsThisWeek === 0 && (
-              <div className="flex flex-col gap-2 px-5 py-5 bg-[#F1F8F4] border border-[#BBE3C9]">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
-                  <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
-                    Nothing needs your attention
-                  </span>
-                </div>
-                <p className="font-sans text-[12px] text-[#555555] leading-[1.55]">
-                  All drafts approved. No failed posts. No comments waiting too long.
-                </p>
+              <div className="flex items-center gap-2 px-4 py-3 bg-[#F1F8F4] border border-[#BBE3C9]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                <span className="font-sans text-[12px] text-[#1A1A1A]">
+                  Nothing needs your attention
+                </span>
               </div>
             )}
           </div>
@@ -428,16 +415,16 @@ function Stat({
 }) {
   return (
     <div
-      className={`flex flex-col gap-1.5 px-6 py-6 ${divider ? 'md:border-r md:border-[#E5E2DC]' : ''}`}
+      className={`flex flex-col gap-1 px-4 py-3.5 ${divider ? 'md:border-r md:border-[#E5E2DC]' : ''}`}
     >
-      <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777]">
+      <span className="font-sans text-[11px] font-medium text-[#777777]">
         {label}
       </span>
-      <span className="font-playfair font-semibold text-[40px] leading-none tracking-[-0.04em] text-[#1A1A1A]">
+      <span className="font-sans font-semibold text-[24px] leading-none tracking-[-0.01em] text-[#1A1A1A] tabular-nums">
         {value}
       </span>
       {hint && (
-        <span className="font-sans text-[12px] text-[#777777] mt-0.5">{hint}</span>
+        <span className="font-sans text-[11px] text-[#999999] mt-0.5">{hint}</span>
       )}
     </div>
   )
@@ -453,24 +440,21 @@ function Quickstart({
   hasConnectedMcp: boolean
 }) {
   return (
-    <section className="flex flex-col gap-5 p-6 md:p-8 bg-[#FFF7F2] border border-[#F7D6C1]">
-      <div className="flex items-center gap-2.5">
-        <Sparkles className="w-4 h-4 text-[#FF6D1F]" />
-        <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-          Get connected
-        </span>
+    <section className="flex flex-col gap-3 p-4 md:p-5 bg-[#FFF7F2] border border-[#F7D6C1]">
+      <div className="flex items-center gap-2">
+        <Sparkles className="w-3.5 h-3.5 text-[#FF6D1F]" />
+        <h2 className="font-sans font-semibold text-[#1A1A1A] text-[14px]">
+          Two quick steps to get started
+        </h2>
       </div>
-      <h2 className="font-playfair font-semibold text-[#1A1A1A] text-[26px] md:text-[28px] leading-[1.15] tracking-[-0.015em]">
-        Two quick connections and your AI takes over.
-      </h2>
-      <div className="flex flex-col gap-4 mt-2">
+      <div className="flex flex-col gap-2">
         <QuickstartStep
           n={1}
           title="Connect a social account"
           description="So Antwork has somewhere to publish."
           done={hasConnectedSocials}
           href={`/workspace/${workspaceId}/socials`}
-          ctaLabel="Connect a social account"
+          ctaLabel="Connect"
         />
         <QuickstartStep
           n={2}
@@ -478,16 +462,204 @@ function Quickstart({
           description="So your AI can ask Antwork to do things."
           done={hasConnectedMcp}
           href={`/workspace/${workspaceId}/connect-ai`}
-          ctaLabel="Install in your AI"
+          ctaLabel="Install"
         />
       </div>
       {!hasConnectedSocials && (
-        <div className="mt-2">
+        <div className="mt-1">
           <SocialsTab workspaceId={workspaceId} hideHeader />
         </div>
       )}
     </section>
   )
+}
+
+function ConnectedAccounts({
+  workspaceId,
+  accounts,
+}: {
+  workspaceId: string
+  accounts: SocialAccount[]
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
+          Connected accounts
+          <span className="ml-2 font-normal text-[12px] text-[#777777]">
+            ({accounts.length})
+          </span>
+        </h2>
+        <Link
+          href={`/workspace/${workspaceId}/socials`}
+          className="font-sans text-[12px] font-medium text-[#FF6D1F] hover:text-[#FF6D1F]/80"
+        >
+          Manage →
+        </Link>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
+        {accounts.map((acc, i) => {
+          const url = externalProfileUrl(acc)
+          const handleText = acc.accountHandle && acc.accountHandle !== acc.accountName
+            ? acc.accountHandle.startsWith('@')
+              ? acc.accountHandle
+              : `@${acc.accountHandle}`
+            : platformLabel(acc.platform)
+          const initials = (acc.accountName || acc.platform || '?')
+            .split(/\s+/)
+            .map((p) => p[0])
+            .filter(Boolean)
+            .slice(0, 2)
+            .join('')
+            .toUpperCase()
+          const platformColor = PLATFORM_COLORS[acc.platform] || '#1A1A1A'
+
+          // Right-side border for grid separation (mirrors stats grid pattern)
+          const borderClasses = [
+            i % 2 === 0 ? 'sm:border-r sm:border-[#E5E2DC]' : '',
+            i % 3 !== 2 ? 'lg:border-r lg:border-[#E5E2DC]' : '',
+            i % 4 !== 3 ? 'xl:border-r xl:border-[#E5E2DC]' : '',
+            // Bottom border for all rows except the visual last row (handled by container's own bottom border)
+            i < accounts.length - 4 ? 'xl:border-b xl:border-[#E5E2DC]' : '',
+            i < accounts.length - 3 ? 'lg:border-b lg:border-[#E5E2DC]' : '',
+            i < accounts.length - 2 ? 'sm:border-b sm:border-[#E5E2DC]' : '',
+            i < accounts.length - 1 ? 'border-b border-[#E5E2DC]' : '',
+          ].join(' ')
+
+          const inner = (
+            <>
+              {/* Avatar with platform badge */}
+              <div className="relative shrink-0">
+                <div className="w-9 h-9 rounded-full bg-[#F0EDE5] border border-[#E5E2DC] overflow-hidden flex items-center justify-center">
+                  {acc.profileImageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={acc.profileImageUrl}
+                      alt={acc.accountName}
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).style.display = 'none'
+                      }}
+                    />
+                  ) : (
+                    <span className="font-sans font-semibold text-[11px] text-[#555555]">
+                      {initials}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-[#FDFCF9] flex items-center justify-center"
+                  style={{ background: platformColor }}
+                  title={platformLabel(acc.platform)}
+                >
+                  <span className="font-sans font-semibold text-white text-[8px] leading-none">
+                    {platformGlyph(acc.platform)}
+                  </span>
+                </span>
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-sans text-[13px] font-medium text-[#1A1A1A] truncate">
+                    {acc.accountName}
+                  </span>
+                  {acc.tokenHealthStatus === 'needs_reconnection' && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-[#DC2626] shrink-0"
+                      title="Needs reconnection"
+                    />
+                  )}
+                </div>
+                <span className="font-sans text-[11px] text-[#777777] truncate block">
+                  {handleText}
+                </span>
+              </div>
+
+              {url && (
+                <ExternalLink className="w-3.5 h-3.5 text-[#999999] shrink-0 group-hover:text-[#FF6D1F] transition-colors" />
+              )}
+            </>
+          )
+
+          const baseClasses = `group flex items-center gap-3 px-4 py-3 hover:bg-[#FAF7F1] transition-colors min-w-0 ${borderClasses}`
+
+          return url ? (
+            <a
+              key={acc.id}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={baseClasses}
+            >
+              {inner}
+            </a>
+          ) : (
+            <div key={acc.id} className={baseClasses}>
+              {inner}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function externalProfileUrl(acc: SocialAccount): string | null {
+  const handle = (acc.accountHandle || '').replace(/^@/, '').trim()
+  switch (acc.platform) {
+    case 'linkedin':
+      if (!handle) return null
+      return acc.accountType === 'organization'
+        ? `https://www.linkedin.com/company/${handle}`
+        : `https://www.linkedin.com/in/${handle}`
+    case 'x':
+      return handle ? `https://x.com/${handle}` : null
+    case 'instagram':
+      return handle ? `https://instagram.com/${handle}` : null
+    case 'threads':
+      return handle ? `https://www.threads.net/@${handle}` : null
+    case 'facebook':
+      if (acc.accountId) return `https://facebook.com/${acc.accountId}`
+      return handle ? `https://facebook.com/${handle}` : null
+    case 'tiktok':
+      return handle ? `https://www.tiktok.com/@${handle}` : null
+    case 'youtube':
+      if (handle) return `https://www.youtube.com/@${handle}`
+      return acc.accountId ? `https://www.youtube.com/channel/${acc.accountId}` : null
+    case 'pinterest':
+      return handle ? `https://www.pinterest.com/${handle}` : null
+    default:
+      return null
+  }
+}
+
+function platformLabel(platform: string): string {
+  switch (platform) {
+    case 'x': return 'X'
+    case 'linkedin': return 'LinkedIn'
+    case 'instagram': return 'Instagram'
+    case 'threads': return 'Threads'
+    case 'facebook': return 'Facebook'
+    case 'tiktok': return 'TikTok'
+    case 'youtube': return 'YouTube'
+    case 'pinterest': return 'Pinterest'
+    default: return platform
+  }
+}
+
+function platformGlyph(platform: string): string {
+  switch (platform) {
+    case 'linkedin': return 'in'
+    case 'x': return '𝕏'
+    case 'instagram': return 'IG'
+    case 'threads': return '@'
+    case 'facebook': return 'f'
+    case 'tiktok': return 'TT'
+    case 'youtube': return 'YT'
+    case 'pinterest': return 'P'
+    default: return '?'
+  }
 }
 
 function QuickstartStep({
@@ -506,22 +678,22 @@ function QuickstartStep({
   ctaLabel: string
 }) {
   return (
-    <div className="flex items-center gap-4 px-4 py-3 bg-[#FDFCF9] border border-[#E5E2DC]">
+    <div className="flex items-center gap-3 px-3 py-2.5 bg-[#FDFCF9] border border-[#E5E2DC]">
       <span
-        className={`flex items-center justify-center w-8 h-8 font-playfair font-semibold text-[16px] shrink-0 ${
+        className={`flex items-center justify-center w-6 h-6 font-sans font-semibold text-[12px] shrink-0 ${
           done ? 'bg-[#16A34A] text-[#FDFCF9]' : 'bg-[#1A1A1A] text-[#FDFCF9]'
         }`}
       >
-        {done ? <CheckCircle2 className="w-4 h-4" /> : String(n).padStart(2, '0')}
+        {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : n}
       </span>
       <div className="flex-1 min-w-0">
-        <p className="font-sans text-[14px] font-semibold text-[#1A1A1A]">{title}</p>
-        <p className="font-sans text-[12.5px] text-[#777777]">{description}</p>
+        <p className="font-sans text-[13px] font-medium text-[#1A1A1A]">{title}</p>
+        <p className="font-sans text-[12px] text-[#777777]">{description}</p>
       </div>
       {!done && (
         <Link
           href={href as never}
-          className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[12px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors shrink-0"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[12px] font-medium hover:bg-[#FF6D1F]/90 transition-colors shrink-0"
         >
           {ctaLabel}
           <ArrowRight className="w-3 h-3" />

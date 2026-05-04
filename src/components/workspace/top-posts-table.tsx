@@ -89,7 +89,7 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
             <div key={item.post.id} className="flex items-start gap-3 py-2.5 border-b border-[#E5E2DC] last:border-0">
               <span className="font-sans text-sm font-bold text-palette-orange flex-shrink-0 mt-0.5" style={{ opacity: 1 - index * 0.15 }}>{index + 1}</span>
               <div className="flex-1 min-w-0">
-                <p className="text-[#CCCCCC] text-xs line-clamp-2">{item.post.content.text}</p>
+                <p className="text-[#1A1A1A] text-xs line-clamp-2">{item.post.content.text}</p>
                 <div className="flex items-center gap-3 mt-1.5">
                   <div className="flex items-center gap-1">
                     {Array.from(new Set(item.platforms)).map(platform => (
@@ -100,7 +100,7 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
                           alt={getPlatformDisplayName(platform)}
                           width={12}
                           height={12}
-                          className={`${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'invert brightness-0' : ''}`}
+                          className={`${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'brightness-0' : ''}`}
                         />
                       )
                     ))}
@@ -108,7 +108,7 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
                   <div className="flex items-center gap-2 text-[10px] font-sans tabular-nums">
                     <span className="text-pink-500 flex items-center gap-0.5"><Heart className="w-2.5 h-2.5" />{formatMetricNumber(item.likes)}</span>
                     <span className="text-blue-500 flex items-center gap-0.5"><MessageCircle className="w-2.5 h-2.5" />{formatMetricNumber(item.comments)}</span>
-                    <span className="text-white font-medium">{formatMetricNumber(item.totalEngagement)}</span>
+                    <span className="text-[#1A1A1A] font-medium">{formatMetricNumber(item.totalEngagement)}</span>
                   </div>
                 </div>
               </div>
@@ -147,7 +147,7 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
                     <span className="font-sans text-xs font-bold text-palette-orange" style={{ opacity: 1 - index * 0.2 }}>{index + 1}</span>
                   </td>
                   <td className="py-2.5 pr-4 min-w-0 overflow-hidden">
-                    <p className="text-[#CCCCCC] truncate font-inter text-[11px]">
+                    <p className="text-[#1A1A1A] truncate font-inter text-[11px]">
                       {item.post.content.text}
                     </p>
                     <p className="font-sans text-[10px] text-[#777777] mt-0.5">
@@ -164,7 +164,7 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
                             alt={getPlatformDisplayName(platform)}
                             width={14}
                             height={14}
-                            className={`rounded ${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'invert brightness-0' : ''}`}
+                            className={`rounded ${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'brightness-0' : ''}`}
                             title={getPlatformDisplayName(platform)}
                           />
                         )

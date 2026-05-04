@@ -8901,7 +8901,7 @@
         "prereqDetail": "Claude Code authenticates against an Anthropic subscription or API key."
       },
       "claudeDesktop": {
-        "step1": "Open Claude Desktop → Settings → Connectors → Add custom connector.",
+        "step1": "Open Claude Desktop → Customize → Connectors → Add custom connector.",
         "step2": "Paste the URL below and click Authorize.",
         "description": "MCP server URL",
         "prereqLabel": "Claude Pro, Max, Team, or Enterprise required",

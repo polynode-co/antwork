@@ -17,7 +17,7 @@ const platforms = [
   { name: 'Facebook', slug: 'facebook', logo: '/facebook-logo.svg', descKey: 'list.facebook' as const },
   { name: 'YouTube', slug: 'youtube', logo: '/youtube-logo.svg', descKey: 'list.youtube' as const },
   { name: 'TikTok', slug: 'tiktok', logo: '/tiktok-logo.svg', descKey: 'list.tiktok' as const },
-  { name: 'Threads', slug: 'threads', logo: '/threads-white-icon.webp', unoptimized: true, descKey: 'list.threads' as const },
+  { name: 'Threads', slug: 'threads', logo: '/threads-logo.webp', unoptimized: true, descKey: 'list.threads' as const },
   { name: 'Pinterest', slug: 'pinterest', logo: '/pinterest-logo.svg', descKey: 'list.pinterest' as const },
 ]
 

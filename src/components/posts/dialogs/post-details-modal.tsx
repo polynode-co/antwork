@@ -204,48 +204,48 @@ export function PostDetailsModal({
   }
 
   const statusAccentColor = computedStatus === 'published'
-    ? 'from-green-500/80 to-emerald-500/80'
+    ? 'bg-[#16A34A]'
     : computedStatus === 'failed'
-    ? 'from-red-500/80 to-rose-500/80'
+    ? 'bg-[#DC2626]'
     : computedStatus === 'scheduled'
-    ? 'from-blue-500/80 to-indigo-500/80'
-    : 'from-gray-400/80 to-gray-500/80'
+    ? 'bg-[#FF6D1F]'
+    : 'bg-[#999999]'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!max-w-2xl sm:!max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto terminal-scrollbar bg-white dark:bg-[#1a1a1a] border-gray-200 dark:border-white/[0.08] p-0 gap-0 rounded-2xl shadow-2xl [&>button[class*='absolute']]:hidden">
-        {/* Accent top bar */}
-        <div className={cn('h-1 w-full bg-gradient-to-r rounded-t-2xl', statusAccentColor)} />
+      <DialogContent className="!max-w-2xl sm:!max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto bg-[#FDFCF9] border border-[#E5E2DC] p-0 gap-0 rounded-none shadow-lg [&>button[class*='absolute']]:hidden">
+        {/* Status accent line */}
+        <div className={cn('h-[2px] w-full', statusAccentColor)} />
 
         {/* Header */}
-        <DialogHeader className="px-6 pt-5 pb-4">
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-[#E5E2DC]">
           <div className="flex items-start justify-between gap-4">
-            <div className="space-y-2.5 min-w-0">
+            <div className="flex flex-col gap-1.5 min-w-0">
               <div className="flex items-center gap-2.5">
-                <DialogTitle className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">
+                <DialogTitle className="font-sans text-[16px] font-semibold text-[#1A1A1A] tracking-[-0.005em]">
                   {tDetails('title')}
                 </DialogTitle>
                 <span
                   className={cn(
-                    'shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border',
-                    computedStatus === 'scheduled' && 'text-blue-600 dark:text-blue-400 border-blue-200/60 dark:border-blue-500/20',
-                    computedStatus === 'published' && 'text-green-600 dark:text-green-400 border-green-200/60 dark:border-green-500/20',
-                    computedStatus === 'failed' && 'text-red-600 dark:text-red-400 border-red-200/60 dark:border-red-500/20',
-                    computedStatus === 'draft' && 'text-gray-600 dark:text-gray-400 border-gray-200/60 dark:border-gray-500/20'
+                    'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium border',
+                    computedStatus === 'scheduled' && 'text-[#FF6D1F] border-[#F7D6C1] bg-[#FFF1E6]',
+                    computedStatus === 'published' && 'text-[#16A34A] border-[#BBE3C9] bg-[#F1F8F4]',
+                    computedStatus === 'failed' && 'text-[#DC2626] border-[#F5C2C2] bg-[#FCEFEF]',
+                    computedStatus === 'draft' && 'text-[#777777] border-[#E5E2DC] bg-[#FAF7F1]'
                   )}
                 >
-                  {getStatusIcon(computedStatus)}
+                  {getStatusIcon(computedStatus, 'h-3 w-3')}
                   {tDetails(`status${computedStatus.charAt(0).toUpperCase() + computedStatus.slice(1)}` as 'statusDraft' | 'statusScheduled' | 'statusPublished' | 'statusFailed')}
                 </span>
               </div>
               {/* Schedule info inline under the title */}
-              <div className="flex items-center gap-4 text-[13px] text-gray-500 dark:text-white/50">
+              <div className="flex items-center gap-3 font-sans text-[12px] text-[#777777]">
                 <span className="flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5" />
+                  <Calendar className="h-3 w-3" />
                   {scheduledDate}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" />
+                  <Clock className="h-3 w-3" />
                   {scheduledTime}
                 </span>
               </div>
@@ -255,14 +255,14 @@ export function PostDetailsModal({
                 <button
                   onClick={handleEdit}
                   title={tDetails('edit')}
-                  className="p-2 rounded-lg text-gray-500 dark:text-white/40 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+                  className="p-1.5 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#F5F0E5] transition-colors"
                 >
                   <Edit className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => setShowDeleteConfirmation(true)}
                   title={tDetails('delete')}
-                  className="p-2 rounded-lg text-gray-500 dark:text-white/40 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                  className="p-1.5 text-[#777777] hover:text-[#DC2626] hover:bg-[#FCEFEF] transition-colors"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -271,16 +271,14 @@ export function PostDetailsModal({
           </div>
         </DialogHeader>
 
-        <div className="h-px bg-gray-100 dark:bg-white/[0.06] mx-6" />
-
-        <div className="px-6 py-5 space-y-5">
+        <div className="px-5 py-4 flex flex-col gap-4">
           {/* Target Platforms */}
           <div>
-            <div className="flex items-center gap-2 mb-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-white/40">
+            <div className="flex items-center gap-2 mb-2">
+              <h3 className="font-sans text-[11px] font-semibold text-[#777777]">
                 {tDetails('targetPlatforms')}
               </h3>
-              <span className="text-[11px] font-medium text-gray-400 dark:text-white/30 bg-gray-100 dark:bg-white/[0.06] rounded-full px-1.5 py-0.5 leading-none">
+              <span className="font-sans text-[10px] font-medium text-[#777777] bg-[#F0EBE0] px-1.5 py-0.5 leading-none">
                 {platformAccounts.length}
               </span>
             </div>
@@ -303,20 +301,20 @@ export function PostDetailsModal({
                     <div
                       onClick={() => setSelectedPlatformIndex(index)}
                       className={cn(
-                        'flex items-center gap-2.5 pl-2 pr-3 py-2 rounded-xl border transition-all duration-200 cursor-pointer',
+                        'flex items-center gap-2.5 pl-2 pr-3 py-2 border transition-colors cursor-pointer',
                         platformStatus === 'success'
-                          ? 'bg-green-50/80 dark:bg-green-500/[0.08] border-green-200/80 dark:border-green-500/20'
+                          ? 'bg-[#F1F8F4] border-[#BBE3C9]'
                           : platformStatus === 'failed'
-                          ? 'bg-red-50/80 dark:bg-red-500/[0.08] border-red-200/80 dark:border-red-500/20'
-                          : 'bg-gray-50/80 dark:bg-white/[0.03] border-gray-200/80 dark:border-white/[0.08]',
+                          ? 'bg-[#FCEFEF] border-[#F5C2C2]'
+                          : 'bg-[#FAF7F1] border-[#E5E2DC]',
                         isSelected
-                          ? 'ring-2 ring-palette-orange/50 dark:ring-palette-orange/40 border-palette-orange/30 dark:border-palette-orange/30'
-                          : 'hover:border-gray-300 dark:hover:border-white/[0.15]'
+                          ? 'border-[#FF6D1F]'
+                          : 'hover:border-[#D6D2CA]'
                       )}
                     >
                       {/* Profile Picture with Platform Badge */}
                       <div className="relative shrink-0">
-                        <div className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-gray-200 to-gray-300 dark:from-white/10 dark:to-white/5 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full overflow-hidden bg-[#F0EBE0] flex items-center justify-center">
                           {account?.profileImageUrl && !failedImages.has(account.id) ? (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img
@@ -327,27 +325,27 @@ export function PostDetailsModal({
                               onError={() => { setFailedImages(prev => new Set(prev).add(account.id)) }}
                             />
                           ) : (
-                            <span className="text-xs font-bold text-gray-500 dark:text-white/40">
+                            <span className="font-sans text-[11px] font-semibold text-[#777777]">
                               {(account?.accountName || platform).charAt(0).toUpperCase()}
                             </span>
                           )}
                         </div>
                         {/* Platform logo badge */}
                         {platformLogo && (
-                          <div className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-white dark:bg-[#1a1a1a] border-[1.5px] border-white dark:border-[#1a1a1a] flex items-center justify-center shadow-sm">
+                          <div className="absolute -bottom-0.5 -right-0.5 w-[16px] h-[16px] rounded-full bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={platformLogo} alt={platform} className={`w-2.5 h-2.5 object-contain ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`} />
+                            <img src={platformLogo} alt={platform} className={`w-2 h-2 object-contain ${platformLogoNeedsInvert(platform) ? '' : ''}`} />
                           </div>
                         )}
                       </div>
 
                       {/* Platform Info */}
                       <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-gray-900 dark:text-white truncate leading-tight">
+                        <p className="font-sans text-[12px] font-semibold text-[#1A1A1A] truncate leading-tight">
                           {getPlatformDisplayName(platform)}
                         </p>
                         {account && (
-                          <p className="text-[11px] text-gray-500 dark:text-white/40 truncate leading-tight mt-0.5">
+                          <p className="font-sans text-[11px] text-[#777777] truncate leading-tight mt-0.5">
                             @{(account.accountHandle || account.accountName).replace(/^@/, '')}
                           </p>
                         )}
@@ -361,7 +359,7 @@ export function PostDetailsModal({
                             href={publishedUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-1 text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 rounded-md transition-colors"
+                            className="p-1 text-[#FF6D1F] hover:text-[#FF6D1F]/80 transition-colors"
                             title={tDetails('viewPublishedPost')}
                             onClick={(e) => e.stopPropagation()}
                           >
@@ -371,7 +369,7 @@ export function PostDetailsModal({
                         {hasError && (
                           <button
                             onClick={() => toggleError(platform)}
-                            className="p-1 text-red-500 dark:text-red-400 rounded-md transition-colors"
+                            className="p-1 text-[#DC2626] transition-colors"
                           >
                             <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', isErrorExpanded && 'rotate-180')} />
                           </button>
@@ -383,15 +381,15 @@ export function PostDetailsModal({
                     {hasError && errorDetails && (
                       <Collapsible open={isErrorExpanded}>
                         <CollapsibleContent>
-                          <div className="mt-1.5 p-3 bg-red-50/80 dark:bg-red-500/[0.06] border border-red-200/60 dark:border-red-500/15 rounded-xl text-xs">
+                          <div className="mt-1.5 p-3 bg-[#FCEFEF] border border-[#F5C2C2] text-[12px]">
                             <div className="flex items-start gap-2 mb-2">
-                              <AlertCircle className="h-3.5 w-3.5 text-red-500 dark:text-red-400 shrink-0 mt-0.5" />
-                              <p className="text-red-700 dark:text-red-200/80">{errorDetails.errorMessage}</p>
+                              <AlertCircle className="h-3.5 w-3.5 text-[#DC2626] shrink-0 mt-0.5" />
+                              <p className="text-[#9B1C1C]">{errorDetails.errorMessage}</p>
                             </div>
                             {errorDetails.actionableAdvice && (
-                              <div className="flex items-start gap-2 pt-2 border-t border-red-200/40 dark:border-red-500/10">
-                                <Lightbulb className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
-                                <p className="text-amber-700 dark:text-amber-200/80">{errorDetails.actionableAdvice}</p>
+                              <div className="flex items-start gap-2 pt-2 border-t border-[#F5C2C2]">
+                                <Lightbulb className="h-3.5 w-3.5 text-[#D97706] shrink-0 mt-0.5" />
+                                <p className="text-[#92400E]">{errorDetails.actionableAdvice}</p>
                               </div>
                             )}
                           </div>
@@ -417,12 +415,12 @@ export function PostDetailsModal({
 
             return (
               <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-white/40">
+                <div className="flex items-center gap-2 mb-2">
+                  <h3 className="font-sans text-[11px] font-semibold text-[#777777]">
                     {tDetails('performance')}
                   </h3>
                 </div>
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   {publishedPlatforms.map((platform) => {
                     const pm = post.platformMetrics?.[platform as keyof typeof post.platformMetrics]
                     const metrics = pm?.metrics || { likes: 0, comments: 0, shares: 0, impressions: 0 }
@@ -436,7 +434,7 @@ export function PostDetailsModal({
                         { icon: MessageCircle, value: metrics.comments, label: tDetails('metricsComments'), color: 'text-blue-500' },
                         { icon: Repeat2, value: metrics.shares, label: tDetails('metricsShares'), color: 'text-green-500' },
                       ] : []),
-                      { icon: Eye, value: metrics.impressions, label: tDetails('metricsImpressions'), color: 'text-gray-500 dark:text-gray-400' },
+                      { icon: Eye, value: metrics.impressions, label: tDetails('metricsImpressions'), color: 'text-[#777777]' },
                       ...(metrics.saves != null ? [{ icon: Bookmark, value: metrics.saves, label: tDetails('metricsSaves'), color: 'text-amber-500' }] : []),
                       ...(metrics.clicks != null ? [{ icon: MousePointerClick, value: metrics.clicks, label: tDetails('metricsClicks'), color: 'text-indigo-500' }] : []),
                       ...(metrics.reach != null ? [{ icon: Users, value: metrics.reach, label: tDetails('metricsReach'), color: 'text-teal-500' }] : []),
@@ -446,14 +444,14 @@ export function PostDetailsModal({
                     return (
                       <div
                         key={platform}
-                        className="bg-gray-50/80 dark:bg-white/[0.03] rounded-xl p-3 border border-gray-200/60 dark:border-white/[0.06]"
+                        className="bg-[#FAF7F1] p-3 border border-[#E5E2DC]"
                       >
                         <div className="flex items-center gap-2 mb-2">
                           {platformLogo && (
                             /* eslint-disable-next-line @next/next/no-img-element */
-                            <img src={platformLogo} alt={platform} className={`w-4 h-4 object-contain ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`} />
+                            <img src={platformLogo} alt={platform} className={`w-4 h-4 object-contain ${platformLogoNeedsInvert(platform) ? 'brightness-0' : ''}`} />
                           )}
-                          <span className="text-xs font-semibold text-gray-700 dark:text-white/70">
+                          <span className="font-sans text-[12px] font-semibold text-[#1A1A1A]">
                             {getPlatformDisplayName(platform)}
                           </span>
                         </div>
@@ -461,10 +459,10 @@ export function PostDetailsModal({
                           {metricItems.map(({ icon: Icon, value, label, color }) => (
                             <div key={label} className="flex items-center gap-1">
                               <Icon className={`h-3.5 w-3.5 ${color}`} />
-                              <span className="text-xs font-medium text-gray-900 dark:text-white tabular-nums">
+                              <span className="font-sans text-[12px] font-medium text-[#1A1A1A] tabular-nums">
                                 {formatMetricNumber(value)}
                               </span>
-                              <span className="text-[10px] text-gray-400 dark:text-white/30">
+                              <span className="font-sans text-[10px] text-[#777777]">
                                 {label}
                               </span>
                             </div>
@@ -474,7 +472,7 @@ export function PostDetailsModal({
                     )
                   })}
                   {post.metricsUpdatedAt && (
-                    <p className="text-[11px] text-gray-400 dark:text-white/30 mt-1">
+                    <p className="font-sans text-[11px] text-[#777777] mt-1">
                       {tDetails('metricsLastUpdated', {
                         time: toDate(post.metricsUpdatedAt).toLocaleString(dateLocale, {
                           month: 'short',
@@ -493,25 +491,25 @@ export function PostDetailsModal({
           {/* Metrics coming soon for published posts without metrics */}
           {computedStatus === 'published' && (!post.platformMetrics || Object.keys(post.platformMetrics).length === 0) && (
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-white/40">
+              <div className="flex items-center gap-2 mb-2">
+                <h3 className="font-sans text-[11px] font-semibold text-[#777777]">
                   {tDetails('performance')}
                 </h3>
               </div>
-              <div className="bg-gray-50/80 dark:bg-white/[0.03] rounded-xl p-4 border border-gray-200/60 dark:border-white/[0.06] text-center">
-                <p className="text-xs text-gray-400 dark:text-white/30">{tDetails('metricsComingSoon')}</p>
+              <div className="bg-[#FAF7F1] p-4 border border-[#E5E2DC] text-center">
+                <p className="font-sans text-[12px] text-[#777777]">{tDetails('metricsComingSoon')}</p>
               </div>
             </div>
           )}
 
           {/* Content Section */}
           <div>
-            <div className="flex items-center gap-2 mb-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-white/40">
+            <div className="flex items-center gap-2 mb-2">
+              <h3 className="font-sans text-[11px] font-semibold text-[#777777]">
                 {tDetails('content')}
               </h3>
               {platformAccounts.length > 0 && (
-                <span className="text-[11px] text-gray-400 dark:text-white/30">
+                <span className="font-sans text-[11px] text-[#999999]">
                   — {getPlatformDisplayName(platformAccounts[selectedPlatformIndex]?.platform || '')}
                   {platformAccounts[selectedPlatformIndex]?.account && (
                     <> @{(platformAccounts[selectedPlatformIndex].account!.accountHandle || platformAccounts[selectedPlatformIndex].account!.accountName).replace(/^@/, '')}</>
@@ -520,8 +518,8 @@ export function PostDetailsModal({
               )}
             </div>
 
-            <div className="bg-gray-50/80 dark:bg-white/[0.03] rounded-xl p-4 border border-gray-200/60 dark:border-white/[0.06]">
-              <p className="text-sm text-gray-800 dark:text-white/80 leading-relaxed whitespace-pre-wrap break-words">
+            <div className="bg-[#FAF7F1] p-4 border border-[#E5E2DC]">
+              <p className="font-sans text-[13px] text-[#1A1A1A] leading-relaxed whitespace-pre-wrap break-words">
                 {selectedContentText}
               </p>
             </div>
@@ -530,12 +528,12 @@ export function PostDetailsModal({
             {((post.content.hashtags && post.content.hashtags.length > 0) || (post.content.mentions && post.content.mentions.length > 0)) && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {post.content.hashtags?.map((tag, idx) => (
-                  <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 dark:bg-blue-500/[0.08] text-blue-600 dark:text-blue-300 border border-blue-200/50 dark:border-blue-500/15">
+                  <span key={idx} className="inline-flex items-center px-2 py-0.5 font-sans text-[11px] font-medium bg-[#FAF7F1] text-[#555555] border border-[#E5E2DC]">
                     #{tag}
                   </span>
                 ))}
                 {post.content.mentions?.map((mention, idx) => (
-                  <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-purple-50 dark:bg-purple-500/[0.08] text-purple-600 dark:text-purple-300 border border-purple-200/50 dark:border-purple-500/15">
+                  <span key={idx} className="inline-flex items-center px-2 py-0.5 font-sans text-[11px] font-medium bg-[#FFF1E6] text-[#FF6D1F] border border-[#F7D6C1]">
                     @{mention}
                   </span>
                 ))}
@@ -546,8 +544,8 @@ export function PostDetailsModal({
           {/* Media Section */}
           {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-white/40">
+              <div className="flex items-center gap-2 mb-2">
+                <h3 className="font-sans text-[11px] font-semibold text-[#777777]">
                   {tDetails('media', { count: post.content.mediaUrls.length })}
                 </h3>
               </div>
@@ -567,7 +565,7 @@ export function PostDetailsModal({
                     <div
                       key={idx}
                       className={cn(
-                        'relative rounded-xl overflow-hidden border border-gray-200/60 dark:border-white/[0.06] bg-gray-100 dark:bg-white/[0.03] cursor-pointer group transition-all duration-200 hover:border-gray-300 dark:hover:border-white/[0.12]',
+                        'relative overflow-hidden border border-[#E5E2DC] bg-[#F0EBE0] cursor-pointer group transition-colors hover:border-[#FF6D1F]',
                         post.content.mediaUrls!.length === 1 ? 'aspect-video max-h-[300px]' : 'aspect-square'
                       )}
                       onClick={(e) => handleMediaClick(e, post.content.mediaUrls || [], idx)}
@@ -581,19 +579,19 @@ export function PostDetailsModal({
                             preload="metadata"
                           />
                           <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
-                            <div className="w-10 h-10 rounded-full bg-white/90 dark:bg-white/80 flex items-center justify-center shadow-lg">
-                              <Play className="h-4 w-4 text-gray-900 ml-0.5" />
+                            <div className="w-9 h-9 rounded-full bg-[#FDFCF9]/95 flex items-center justify-center">
+                              <Play className="h-4 w-4 text-[#1A1A1A] ml-0.5" />
                             </div>
                           </div>
                         </div>
                       ) : isPdf ? (
-                        <div className="relative w-full h-full bg-white">
+                        <div className="relative w-full h-full bg-[#FDFCF9]">
                           <iframe
                             src={`${mediaUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
                             className="absolute inset-0 w-full h-full pointer-events-none"
                             title={`PDF ${idx + 1}`}
                           />
-                          <div className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/60 text-white text-[10px] font-medium px-1.5 py-0.5">
+                          <div className="absolute bottom-2 left-2 inline-flex items-center gap-1 bg-[#1A1A1A]/80 text-[#FDFCF9] text-[10px] font-medium px-1.5 py-0.5">
                             <FileText className="h-3 w-3" />
                             PDF
                           </div>
@@ -603,7 +601,7 @@ export function PostDetailsModal({
                         <img
                           src={mediaUrl}
                           alt={`Media ${idx + 1}`}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          className="w-full h-full object-cover"
                           onError={(e) => {
                             const target = e.target as HTMLImageElement
                             target.style.display = 'none'
@@ -611,12 +609,8 @@ export function PostDetailsModal({
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <ImageIcon className="h-8 w-8 text-gray-300 dark:text-white/20" />
+                          <ImageIcon className="h-7 w-7 text-[#999999]" />
                         </div>
-                      )}
-                      {/* Subtle hover overlay */}
-                      {isImage && (
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 dark:group-hover:bg-white/5 transition-colors duration-200" />
                       )}
                     </div>
                   )

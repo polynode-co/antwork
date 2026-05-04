@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { db } from '@/lib/firebase'
-import { collection, query, where, getDocs } from 'firebase/firestore'
+import { collection, query, where, getDocs, onSnapshot } from 'firebase/firestore'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import type { SocialAccount } from '@/types/database'
 import type { MediaFile } from '@/components/ui/media-upload'
@@ -56,39 +56,28 @@ export function PlatformSelector({
           where('isActive', '==', true)
         )
         const snapshot = await getDocs(q)
-        
-        const accounts: SocialAccount[] = []
-        const selectedAccountIds = currentWorkspace.settings?.selectedSocialAccounts || {}
 
-        snapshot.docs.forEach(doc => {
+        const accounts: SocialAccount[] = snapshot.docs.map(doc => {
           const data = doc.data()
-          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest'
-          
-          // Check if this account is in the selected accounts for this workspace
-          const platformSelectedIds = selectedAccountIds[platform] || []
-          const isSelected = platformSelectedIds.length === 0 || platformSelectedIds.includes(doc.id)
-          
-          if (isSelected) {
-            accounts.push({
-              id: doc.id,
-              workspaceId: currentWorkspace.id,
-              ownerId: user.uid,
-              platform: data.platform,
-              accountId: data.accountId || doc.id,
-              accountName: data.accountName || data.name || 'Unknown',
-              accountHandle: data.accountHandle || data.handle || '',
-              accountType: data.accountType,
-              profileImageUrl: data.profileImageUrl || data.profilePicture,
-              isActive: data.isActive,
-              connectedAt: data.connectedAt?.toDate() || new Date(),
-              lastSyncAt: data.lastSyncAt?.toDate(),
-              accessToken: data.accessToken,
-              refreshToken: data.refreshToken,
-              expiresAt: data.expiresAt?.toDate(),
-              voiceProfileStatus: data.voiceProfileStatus,
-              voicePostCount: data.voicePostCount,
-            } as SocialAccount)
-          }
+          return {
+            id: doc.id,
+            workspaceId: currentWorkspace.id,
+            ownerId: user.uid,
+            platform: data.platform,
+            accountId: data.accountId || doc.id,
+            accountName: data.accountName || data.name || 'Unknown',
+            accountHandle: data.accountHandle || data.handle || '',
+            accountType: data.accountType,
+            profileImageUrl: data.profileImageUrl || data.profilePicture,
+            isActive: data.isActive,
+            connectedAt: data.connectedAt?.toDate() || new Date(),
+            lastSyncAt: data.lastSyncAt?.toDate(),
+            accessToken: data.accessToken,
+            refreshToken: data.refreshToken,
+            expiresAt: data.expiresAt?.toDate(),
+            voiceProfileStatus: data.voiceProfileStatus,
+            voicePostCount: data.voicePostCount,
+          } as SocialAccount
         })
 
         setSocialAccounts(accounts)
@@ -100,7 +89,7 @@ export function PlatformSelector({
     }
 
     fetchSocialAccounts()
-  }, [currentWorkspace?.id, user?.uid, currentWorkspace?.settings?.selectedSocialAccounts])
+  }, [currentWorkspace?.id, user?.uid])
 
   // Check which platforms should be disabled based on media requirements using platform specs
   const hasVideoFiles = mediaFiles.some(file => file.type === 'video')
@@ -240,67 +229,65 @@ export function useSocialAccounts() {
   const [socialAccounts, setSocialAccounts] = useState<SocialAccount[]>([])
   const [loading, setLoading] = useState(true)
 
+  const workspaceId = currentWorkspace?.id
+  const userId = user?.uid
+
   useEffect(() => {
-    const fetchSocialAccounts = async () => {
-      if (!currentWorkspace?.id || !user?.uid) {
-        setLoading(false)
-        return
-      }
+    if (!workspaceId || !userId) {
+      setSocialAccounts([])
+      setLoading(false)
+      return
+    }
 
-      try {
-        const accountsRef = collection(db, 'social_accounts')
-        const q = query(
-          accountsRef,
-          where('workspaceId', '==', currentWorkspace.id),
-          where('ownerId', '==', user.uid),
-          where('isActive', '==', true)
-        )
-        const snapshot = await getDocs(q)
-        
-        const accounts: SocialAccount[] = []
-        const selectedAccountIds = currentWorkspace.settings?.selectedSocialAccounts || {}
+    setLoading(true)
 
-        snapshot.docs.forEach(doc => {
+    const accountsRef = collection(db, 'social_accounts')
+    const q = query(
+      accountsRef,
+      where('workspaceId', '==', workspaceId),
+      where('ownerId', '==', userId),
+      where('isActive', '==', true)
+    )
+
+    // Realtime subscription so newly-connected accounts (e.g. just after OAuth)
+    // appear immediately without requiring a manual refetch / page reload.
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const accounts: SocialAccount[] = snapshot.docs.map(doc => {
           const data = doc.data()
-          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest'
-          
-          // Check if this account is in the selected accounts for this workspace
-          const platformSelectedIds = selectedAccountIds[platform] || []
-          const isSelected = platformSelectedIds.length === 0 || platformSelectedIds.includes(doc.id)
-          
-          if (isSelected) {
-            accounts.push({
-              id: doc.id,
-              workspaceId: currentWorkspace.id,
-              ownerId: user.uid,
-              platform: data.platform,
-              accountId: data.accountId || doc.id,
-              accountName: data.accountName || data.name || 'Unknown',
-              accountHandle: data.accountHandle || data.handle || '',
-              accountType: data.accountType,
-              profileImageUrl: data.profileImageUrl || data.profilePicture,
-              isActive: data.isActive,
-              connectedAt: data.connectedAt?.toDate() || new Date(),
-              lastSyncAt: data.lastSyncAt?.toDate(),
-              accessToken: data.accessToken,
-              refreshToken: data.refreshToken,
-              expiresAt: data.expiresAt?.toDate(),
-              voiceProfileStatus: data.voiceProfileStatus,
-              voicePostCount: data.voicePostCount,
-            } as SocialAccount)
-          }
+          return {
+            id: doc.id,
+            workspaceId,
+            ownerId: userId,
+            platform: data.platform,
+            accountId: data.accountId || doc.id,
+            accountName: data.accountName || data.name || 'Unknown',
+            accountHandle: data.accountHandle || data.handle || '',
+            accountType: data.accountType,
+            profileImageUrl: data.profileImageUrl || data.profilePicture,
+            isActive: data.isActive,
+            connectedAt: data.connectedAt?.toDate() || new Date(),
+            lastSyncAt: data.lastSyncAt?.toDate(),
+            accessToken: data.accessToken,
+            refreshToken: data.refreshToken,
+            expiresAt: data.expiresAt?.toDate(),
+            voiceProfileStatus: data.voiceProfileStatus,
+            voicePostCount: data.voicePostCount,
+          } as SocialAccount
         })
 
         setSocialAccounts(accounts)
-      } catch (error) {
-        console.error('Error fetching social accounts:', error)
-      } finally {
+        setLoading(false)
+      },
+      (error) => {
+        console.error('Error subscribing to social accounts:', error)
         setLoading(false)
       }
-    }
+    )
 
-    fetchSocialAccounts()
-  }, [currentWorkspace?.id, user?.uid, currentWorkspace?.settings?.selectedSocialAccounts])
+    return unsubscribe
+  }, [workspaceId, userId])
 
   return { socialAccounts, loading }
 }

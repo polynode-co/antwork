@@ -206,8 +206,12 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
           setLastFetched(cached.timestamp);
           setLoading(false);
           initialFetchDone.current = true;
-          // Validate in background (non-blocking)
-          fetchSubscription(false);
+          // Only revalidate in the background if the cache is stale.
+          // The interval below also enforces this — no need to refetch on every reload.
+          const isStale = Date.now() - cached.timestamp > CACHE_DURATION_MS;
+          if (isStale) {
+            fetchSubscription(false);
+          }
         } else {
           // No cache — blocking fetch as before
           fetchSubscription(true);

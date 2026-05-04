@@ -8,7 +8,6 @@ selection is implicit; the LLM never sees a workspace_id parameter.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -17,13 +16,11 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from app.firestore.brand_dna import get_workspace_brand_dna, update_brand_dna
-from mcp.types import ImageContent, TextContent, ToolAnnotations
+from mcp.types import TextContent, ToolAnnotations
 
 from app.mcp.auth import require_scope
 
 from app.mcp.generate import generate_post_content, generate_campaign_posts, PLATFORM_LIMITS
-from app.mcp.image_gen import generate_image as _generate_image_vertex
-from app.mcp.video_gen import generate_video as _generate_video_vertex
 from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
@@ -49,7 +46,6 @@ from app.mcp import nextjs_client
 from app.storage.firebase_storage import (
     upload_from_url,
     upload_image_to_storage,
-    upload_video_to_storage,
 )
 
 logger = logging.getLogger(__name__)
@@ -57,136 +53,9 @@ logger = logging.getLogger(__name__)
 VALID_PLATFORMS = {"linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"}
 VALID_STATUSES = {"draft", "scheduled"}
 
-# Image generation limits per plan (must match src/lib/plan-limits.ts)
-IMAGE_GEN_LIMITS: dict[str, int | None] = {
-    "free": 5,
-    "solo": 50,
-    "grow": 200,
-    "scale": 500,
-}
-
-# Video generation limits per plan. Veo Lite is significantly more expensive
-# per call than image generation, so the per-plan caps are much lower.
-# Must mirror src/lib/plan-limits.ts videoGenerations.
-VIDEO_GEN_LIMITS: dict[str, int | None] = {
-    "free": 0,
-    "solo": 5,
-    "grow": 20,
-    "scale": 50,
-}
-
 NO_WORKSPACE_MSG = (
     "No Antwork account found for this user. Sign up at https://antwork.io to get started."
 )
-
-
-async def _check_image_gen_quota(user_id: str) -> dict | None:
-    """Check if user has remaining image generation quota.
-
-    Returns an error dict if limit reached, or None if OK.
-    """
-    from app.firestore.client import get_db
-
-    db = get_db()
-    user_doc = await asyncio.to_thread(lambda: db.collection("users").document(user_id).get())
-    user_data = user_doc.to_dict() or {}
-    plan = user_data.get("plan", "free")
-    limit = IMAGE_GEN_LIMITS.get(plan, 5)
-
-    if limit is None:
-        return None
-
-    # Resolve billing cycle start
-    cycle_start = None
-    for field in ("currentPeriodStart", "trialStartDate", "createdAt"):
-        val = user_data.get(field)
-        if val is not None:
-            cycle_start = val if isinstance(val, datetime) else val
-            break
-    if cycle_start is None:
-        from datetime import date
-        today = date.today()
-        cycle_start = datetime(today.year, today.month, 1, tzinfo=timezone.utc)
-
-    media_query = (
-        db.collection("media")
-        .where("ownerId", "==", user_id)
-        .where("source", "==", "ai")
-        .where("uploadedAt", ">=", cycle_start)
-    )
-    docs = await asyncio.to_thread(lambda: media_query.get())
-    current = len(docs)
-
-    if current >= limit:
-        return {
-            "error": f"Monthly image generation limit reached ({current}/{limit}). "
-                     f"Upgrade your plan for more AI-generated images.",
-            "current": current,
-            "limit": limit,
-        }
-    return None
-
-
-async def _check_video_gen_quota(user_id: str) -> dict | None:
-    """Check if user has remaining video generation quota.
-
-    Returns an error dict if limit reached, or None if OK.
-    """
-    from app.firestore.client import get_db
-
-    db = get_db()
-    user_doc = await asyncio.to_thread(lambda: db.collection("users").document(user_id).get())
-    user_data = user_doc.to_dict() or {}
-
-    # Validate plan against known list. Unknown/legacy plan strings (e.g.
-    # "starter", "pro") fall back to "free" — never a more permissive default.
-    raw_plan = user_data.get("plan")
-    plan = raw_plan if raw_plan in VIDEO_GEN_LIMITS else "free"
-    limit = VIDEO_GEN_LIMITS.get(plan, 0)
-
-    if limit is None:
-        return None
-
-    # Plan with 0 quota → video generation isn't part of this plan at all.
-    if limit == 0:
-        return {
-            "error": (
-                "Video generation isn't included in your current plan. "
-                "Upgrade to Solo, Grow, or Scale to generate AI videos with Veo 3.1."
-            ),
-            "current": 0,
-            "limit": 0,
-            "plan": plan,
-        }
-
-    cycle_start = None
-    for field in ("currentPeriodStart", "trialStartDate", "createdAt"):
-        val = user_data.get(field)
-        if val is not None:
-            cycle_start = val if isinstance(val, datetime) else val
-            break
-    if cycle_start is None:
-        from datetime import date
-        today = date.today()
-        cycle_start = datetime(today.year, today.month, 1, tzinfo=timezone.utc)
-
-    media_query = (
-        db.collection("media")
-        .where("ownerId", "==", user_id)
-        .where("source", "==", "ai-video")
-        .where("uploadedAt", ">=", cycle_start)
-    )
-    docs = await asyncio.to_thread(lambda: media_query.get())
-    current = len(docs)
-
-    if current >= limit:
-        return {
-            "error": f"Monthly video generation limit reached ({current}/{limit}). "
-                     f"Upgrade your plan for more AI-generated videos.",
-            "current": current,
-            "limit": limit,
-        }
-    return None
 
 
 async def _resolve_wid() -> str | dict:
@@ -238,11 +107,10 @@ mcp = FastMCP(
         "- Use fetch_platform_posts to get recent posts from connected social accounts. "
         "Call it before generate_post or create_campaign when you need context about what was recently posted "
         "(e.g., to avoid repetition or to understand recent themes). Not every generation needs it.\n\n"
-        "Image generation:\n"
-        "- Use generate_image to create images with AI. Images are auto-saved to the media library — do NOT call upload_media after generate_image.\n"
-        "- To iterate on an image, pass the URL from a previous generate_image result as reference_image_url.\n"
-        "- Use attach_media to add a generated image to a post.\n"
-        "- For upload_media, always prefer image_url over image_base64 to avoid timeouts with large payloads."
+        "Media:\n"
+        "- Use list_media to find existing images, videos, or PDFs in the workspace library.\n"
+        "- Use upload_media to add new files (image_url is preferred over base64 to avoid timeouts).\n"
+        "- Use attach_media to add media to a post."
     ),
     stateless_http=True,
     json_response=True,
@@ -339,17 +207,17 @@ async def posts_table_app_ui() -> str:
 
 
 # Tools that return post-shaped payloads light up the same preview app via
-# `_meta["ui/resourceUri"]`. Centralized so all post tools stay in sync.
-_POST_UI_META = {"ui/resourceUri": "ui://antwork/post-preview.html"}
+# `_meta.ui.resourceUri`. Centralized so all post tools stay in sync.
+_POST_UI_META = {"ui": {"resourceUri": "ui://antwork/post-preview.html"}}
 
-# list_media / get_media / generate_image / generate_video all share one gallery.
-_MEDIA_UI_META = {"ui/resourceUri": "ui://antwork/media-gallery.html"}
+# list_media / get_media share one gallery.
+_MEDIA_UI_META = {"ui": {"resourceUri": "ui://antwork/media-gallery.html"}}
 
 # Time-series metric tools share one line chart.
-_ANALYTICS_UI_META = {"ui/resourceUri": "ui://antwork/analytics-chart.html"}
+_ANALYTICS_UI_META = {"ui": {"resourceUri": "ui://antwork/analytics-chart.html"}}
 
 # list_posts / search_posts share one compact table.
-_POSTS_TABLE_UI_META = {"ui/resourceUri": "ui://antwork/posts-table.html"}
+_POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
 
 
 # ---------------------------------------------------------------------------
@@ -358,6 +226,7 @@ _POSTS_TABLE_UI_META = {"ui/resourceUri": "ui://antwork/posts-table.html"}
 
 
 @mcp.tool(annotations=_annot("Who am I?", read_only=True))
+@requires("read")
 async def whoami() -> dict:
     """Get the current authenticated user's profile.
 
@@ -384,6 +253,7 @@ async def whoami() -> dict:
 
 
 @mcp.tool(annotations=_annot("Get workspace context", read_only=True))
+@requires("read")
 async def get_workspace_context() -> dict:
     """Get an overview of a workspace.
 
@@ -427,6 +297,7 @@ async def get_workspace_context() -> dict:
 
 
 @mcp.tool(annotations=_annot("Get brand DNA", read_only=True))
+@requires("read")
 async def get_brand_dna() -> dict:
     """Retrieve the brand strategy for a workspace.
 
@@ -444,6 +315,7 @@ async def get_brand_dna() -> dict:
 
 
 @mcp.tool(annotations=_annot("List posts", read_only=True), meta=_POSTS_TABLE_UI_META)
+@requires("read")
 async def list_posts(
     status: str | None = None,
     limit: int = 50,
@@ -463,9 +335,14 @@ async def list_posts(
 
 
 @mcp.tool(annotations=_annot("List connected social accounts", read_only=True))
+@requires("read")
 async def list_social_accounts() -> dict:
-    """Retrieve active social media accounts connected to a workspace.
+    """List the social media accounts currently connected to the workspace.
 
+    Returns one entry per active connection with platform, account name,
+    handle, account ID, and token health. Use before publishing or scheduling
+    to confirm the target platforms are connected — call get_connection_urls
+    if any expected platform is missing.
     """
     wid = await _resolve_wid()
     if isinstance(wid, dict):
@@ -475,6 +352,7 @@ async def list_social_accounts() -> dict:
 
 
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True))
+@requires("read")
 async def get_connection_urls() -> dict:
     """Get OAuth connection URLs for each social platform.
 
@@ -508,6 +386,7 @@ async def get_connection_urls() -> dict:
 
 
 @mcp.tool(annotations=_annot("Fetch recent posts from social platforms", read_only=True, open_world=True))
+@requires("read")
 async def fetch_platform_posts(
     platform: str | None = None,
     max_posts: int = 10,
@@ -565,9 +444,13 @@ async def fetch_platform_posts(
 
 
 @mcp.tool(annotations=_annot("Get post counts by status", read_only=True))
+@requires("read")
 async def get_post_stats() -> dict:
-    """Retrieve aggregated post statistics for a workspace.
+    """Get aggregated post counts grouped by status (draft, scheduled, published, failed).
 
+    Useful as a quick health check for the workspace's content pipeline —
+    shows how many drafts are awaiting scheduling, how many posts are
+    queued, and whether any recent publishes have failed and need retry.
     """
     wid = await _resolve_wid()
     if isinstance(wid, dict):
@@ -575,10 +458,14 @@ async def get_post_stats() -> dict:
     return await asyncio.to_thread(get_workspace_post_stats, wid)
 
 
-@mcp.tool(annotations=_annot("Get workspace settings", read_only=True))
+@mcp.tool(name="get_workspace_settings", annotations=_annot("Get workspace settings", read_only=True))
+@requires("read")
 async def get_workspace_settings_tool() -> dict:
-    """Retrieve workspace settings.
+    """Get the workspace's configuration: name, default posting schedule, timezone, and connected platforms.
 
+    Use this to discover the workspace's preferred posting times and
+    timezone before suggesting schedule slots, or to confirm which
+    platforms the user has selected as their primary publishing targets.
     """
     wid = await _resolve_wid()
     if isinstance(wid, dict):
@@ -587,9 +474,16 @@ async def get_workspace_settings_tool() -> dict:
 
 
 @mcp.tool(annotations=_annot("Get voice profiles", read_only=True))
+@requires("read")
 async def get_voice_profiles() -> dict:
-    """Retrieve per-platform voice profiles derived from historical posts.
+    """Get the per-platform voice profiles extracted from the user's historical posts.
 
+    Each profile captures tone, recurring phrases, post structure, and
+    typical hashtag/emoji usage for one platform. Use these to ground
+    AI generation so new posts sound like the user — generate_post and
+    generate_campaign already pull voice profiles automatically; call
+    this tool directly to inspect what was extracted or to surface
+    voice characteristics in conversation.
     """
     wid = await _resolve_wid()
     if isinstance(wid, dict):
@@ -599,6 +493,7 @@ async def get_voice_profiles() -> dict:
 
 
 @mcp.tool(annotations=_annot("Get performance summary", read_only=True))
+@requires("read")
 async def get_performance(limit: int = 30) -> dict:
     """Get engagement performance data for published posts.
 
@@ -626,6 +521,7 @@ async def get_performance(limit: int = 30) -> dict:
 
 
 @mcp.tool(annotations=_annot("Get engagement history", read_only=True), meta=_ANALYTICS_UI_META)
+@requires("read")
 async def get_engagement_history(
     days: int = 30,
 ) -> dict:
@@ -657,7 +553,7 @@ async def get_engagement_history(
         data = await asyncio.to_thread(get_workspace_daily_metrics, wid, days=days)
     except Exception as e:
         logger.error("[MCP get_engagement_history] Error: %s", e)
-        return {"error": "Failed to fetch engagement history. Please try again."}
+        return {"error": f"Failed to fetch engagement history (days={days}): {type(e).__name__}: {e}"}
 
     series = data.get("series", [])
     if not series or not data.get("platforms"):
@@ -673,6 +569,7 @@ async def get_engagement_history(
 
 
 @mcp.tool(annotations=_annot("Get post by ID", read_only=True), meta=_POST_UI_META)
+@requires("read")
 async def get_post(post_id: str) -> dict:
     """Get a single post by ID, including aggregated and per-platform metrics.
 
@@ -698,11 +595,11 @@ async def get_post(post_id: str) -> dict:
     user_wid = await resolve_workspace_id()
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
-    wid = user_wid
     return post
 
 
 @mcp.tool(annotations=_annot("Get post metric history", read_only=True), meta=_ANALYTICS_UI_META)
+@requires("read")
 async def get_post_history(post_id: str, days: int | None = None) -> dict:
     """Get the per-day historical metrics for a single post.
 
@@ -737,7 +634,7 @@ async def get_post_history(post_id: str, days: int | None = None) -> dict:
         history = await asyncio.to_thread(get_post_metrics_history, post_id, days=days)
     except Exception as e:
         logger.error("[MCP get_post_history] Error: %s", e)
-        return {"error": "Failed to load post history. Please try again."}
+        return {"error": f"Failed to load history for post {post_id}: {type(e).__name__}: {e}"}
 
     if history is None:
         return {"error": "Post not found."}
@@ -759,9 +656,14 @@ async def get_post_history(post_id: str, days: int | None = None) -> dict:
 
 
 @mcp.tool(annotations=_annot("Get optimal posting times", read_only=True))
+@requires("read")
 async def get_optimal_posting_times() -> dict:
-    """Get the workspace's configured posting schedule and connected platforms.
+    """Get the workspace's preferred posting times, timezone, and selected accounts per platform.
 
+    Returns the schedule the user configured (e.g. ["09:00", "18:00"] in
+    their timezone) plus the per-platform account selections. Use this
+    when scheduling a post to pick a time that aligns with the user's
+    posting cadence rather than guessing.
     """
     wid = await _resolve_wid()
     if isinstance(wid, dict):
@@ -864,10 +766,10 @@ async def create_post(
         return result
     except Exception as e:
         logger.error("[MCP create_post] Error: %s", e)
-        return {"error": "Failed to create post. Please try again."}
+        return {"error": f"Failed to create post: {type(e).__name__}: {e}"}
 
 
-@mcp.tool(annotations=_annot("Update post", destructive=True), meta=_POST_UI_META)
+@mcp.tool(name="update_post", annotations=_annot("Update post"), meta=_POST_UI_META)
 @requires("write")
 async def update_post_tool(
     post_id: str,
@@ -958,10 +860,10 @@ async def update_post_tool(
         return {"success": True, "postId": post_id, "updatedFields": updated_fields}
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e)
-        return {"error": "Failed to update post. Please try again."}
+        return {"error": f"Failed to update post: {type(e).__name__}: {e}"}
 
 
-@mcp.tool(annotations=_annot("Delete post", destructive=True, open_world=True))
+@mcp.tool(name="delete_post", annotations=_annot("Delete post", destructive=True, open_world=True))
 @requires("write")
 async def delete_post_tool(
     post_id: str,
@@ -1005,7 +907,7 @@ async def delete_post_tool(
         return {"success": True, "postId": post_id, **result}
     except Exception as e:
         logger.error("[MCP delete_post] Error: %s", e)
-        return {"error": "Failed to delete post. Please try again."}
+        return {"error": f"Failed to delete post {post_id}: {type(e).__name__}: {e}"}
 
 
 @mcp.tool(annotations=_annot("Publish post now", destructive=True, open_world=True))
@@ -1027,7 +929,7 @@ async def publish_post(post_id: str) -> dict:
         return await asyncio.to_thread(nextjs_client.publish_post, wid, post_id)
     except Exception as e:
         logger.error("[MCP publish_post] Error: %s", e)
-        return {"error": "Failed to publish post. Please try again."}
+        return {"error": f"Failed to publish post {post_id}: {type(e).__name__}: {e}"}
 
 
 @mcp.tool(annotations=_annot("Schedule post", destructive=True, open_world=True))
@@ -1050,7 +952,7 @@ async def schedule_post(post_id: str, scheduled_for: str) -> dict:
         return await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for)
     except Exception as e:
         logger.error("[MCP schedule_post] Error: %s", e)
-        return {"error": "Failed to schedule post. Please try again."}
+        return {"error": f"Failed to schedule post {post_id} for {scheduled_for}: {type(e).__name__}: {e}"}
 
 
 @mcp.tool(annotations=_annot("Retry failed publish", destructive=True, open_world=True))
@@ -1072,7 +974,7 @@ async def retry_failed_post(post_id: str) -> dict:
         return await asyncio.to_thread(nextjs_client.retry_post, wid, post_id)
     except Exception as e:
         logger.error("[MCP retry_failed_post] Error: %s", e)
-        return {"error": "Failed to retry post. Please try again."}
+        return {"error": f"Failed to retry post {post_id}: {type(e).__name__}: {e}"}
 
 
 @mcp.tool(annotations=_annot("Duplicate post"), meta=_POST_UI_META)
@@ -1124,7 +1026,7 @@ async def duplicate_post(
         return {"success": True, "postId": new_id, "duplicatedFrom": post_id}
     except Exception as e:
         logger.error("[MCP duplicate_post] Error: %s", e)
-        return {"error": "Failed to duplicate post. Please try again."}
+        return {"error": f"Failed to duplicate post {post_id}: {type(e).__name__}: {e}"}
 
 
 # ---------------------------------------------------------------------------
@@ -1133,6 +1035,7 @@ async def duplicate_post(
 
 
 @mcp.tool(annotations=_annot("List media library", read_only=True), meta=_MEDIA_UI_META)
+@requires("read")
 async def list_media(
     media_type: str | None = None,
     limit: int = 30,
@@ -1160,7 +1063,7 @@ async def list_media(
     return {"media": items, "totalCount": len(items)}
 
 
-@mcp.tool(annotations=_annot("Attach media to post", destructive=True))
+@mcp.tool(annotations=_annot("Attach media to post"))
 @requires("write")
 async def attach_media(post_id: str, media_urls: list[str]) -> dict:
     """Attach media (images, videos, or PDFs) to an existing post.
@@ -1184,7 +1087,6 @@ async def attach_media(post_id: str, media_urls: list[str]) -> dict:
     user_wid = await resolve_workspace_id()
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
-    wid = user_wid
     if not media_urls:
         return {"error": "At least one media URL is required."}
     try:
@@ -1194,7 +1096,7 @@ async def attach_media(post_id: str, media_urls: list[str]) -> dict:
         return {"success": True, "postId": post_id, "mediaCount": len(media_urls)}
     except Exception as e:
         logger.error("[MCP attach_media] Error: %s", e)
-        return {"error": "Failed to attach media. Please try again."}
+        return {"error": f"Failed to attach media to post {post_id}: {type(e).__name__}: {e}"}
 
 
 @mcp.tool(annotations=_annot("Upload media file"))
@@ -1207,16 +1109,13 @@ async def upload_media(
     """Upload a media file (image, video, or PDF) to the workspace media library.
 
     IMPORTANT: Prefer image_url over image_base64 whenever possible.
-    Base64 uploads with large payloads may time out. If you have a URL
-    (e.g., from generate_image), use image_url instead.
+    Base64 uploads with large payloads may time out. If you have a URL,
+    use image_url instead.
 
     Supported types:
       - Images: image/png, image/jpeg, image/gif
       - Videos: video/mp4, video/quicktime, video/webm
       - Documents: application/pdf (LinkedIn document posts only)
-
-    Note: generate_image already saves to the media library automatically —
-    do NOT call upload_media after generate_image.
 
     Args:
         image_url: Public URL of the file to upload. Antwork will download and store it. PREFERRED method. Despite the name, accepts images, videos, and PDFs.
@@ -1280,10 +1179,11 @@ async def upload_media(
         return {"success": True, "url": url, "mediaId": doc_ref.id, "type": media_type}
     except Exception as e:
         logger.error("[MCP upload_media] Error: %s", e, exc_info=True)
-        return {"error": "Failed to upload media. Please try again."}
+        return {"error": f"Failed to upload media: {type(e).__name__}: {e}"}
 
 
 @mcp.tool(annotations=_annot("Get media item", read_only=True), meta=_MEDIA_UI_META)
+@requires("read")
 async def get_media(media_id: str) -> dict:
     """Get a single media item by ID.
 
@@ -1299,7 +1199,6 @@ async def get_media(media_id: str) -> dict:
     user_wid = await resolve_workspace_id()
     if not user_wid or item.get("workspaceId") != user_wid:
         return {"error": "Media not found."}
-    wid = user_wid
     return item
 
 
@@ -1321,13 +1220,12 @@ async def delete_media(media_id: str) -> dict:
     user_wid = await resolve_workspace_id()
     if not user_wid or item.get("workspaceId") != user_wid:
         return {"error": "Media not found."}
-    wid = user_wid
     try:
         await asyncio.to_thread(delete_media_item, media_id)
         return {"success": True, "deletedMediaId": media_id}
     except Exception as e:
         logger.error("[MCP delete_media] Error: %s", e)
-        return {"error": "Failed to delete media. Please try again."}
+        return {"error": f"Failed to delete media {media_id}: {type(e).__name__}: {e}"}
 
 
 # ---------------------------------------------------------------------------
@@ -1450,7 +1348,7 @@ async def generate_post(
         num_variants=num_variants,
     )
     if not variants:
-        return {"error": "Failed to generate content. Please try again."}
+        return {"error": f"Content generation returned no variants for topic '{topic}'. Try a more specific topic, fewer platforms, or check that the workspace has voice profiles."}
 
     result: dict[str, Any] = {"variants": variants}
 
@@ -1553,7 +1451,7 @@ async def create_campaign(
         language=lang,
     )
     if not posts:
-        return {"error": "Failed to generate campaign. Please try again."}
+        return {"error": f"Campaign generation returned no posts for theme '{theme}'. Try refining the theme or reducing post_count."}
 
     result: dict[str, Any] = {"campaign": posts, "postCount": len(posts)}
 
@@ -1598,6 +1496,7 @@ async def create_campaign(
 
 
 @mcp.tool(annotations=_annot("Search posts", read_only=True), meta=_POSTS_TABLE_UI_META)
+@requires("read")
 async def search_posts(
     query: str,
     status: str | None = None,
@@ -1663,12 +1562,9 @@ async def search_posts(
 
 @mcp.tool(
     annotations=_annot("View content calendar", read_only=True),
-    # MCP Apps spec (2026-01-26): the `_meta` key is the FLAT slash-delimited
-    # key `"ui/resourceUri"`, not a nested `{"ui": {"resourceUri": …}}` object.
-    # Hosts (Claude.ai) match on the literal key — get this wrong and the UI
-    # never renders.
-    meta={"ui/resourceUri": "ui://antwork/calendar.html"},
+    meta={"ui": {"resourceUri": "ui://antwork/calendar.html"}},
 )
+@requires("read")
 async def get_calendar(
     date_from: str | None = None,
     date_to: str | None = None,
@@ -1762,20 +1658,45 @@ async def update_brand_guidelines(
     if isinstance(wid, dict):
         return wid
 
+    # Resolve the current locale from existing brand DNA so we only overwrite
+    # the user's preferred language. The other locale's existing value is
+    # preserved (so a Spanish edit doesn't clobber the English AI-generated
+    # content, and vice versa). This mirrors brand-setup/page.tsx.
+    existing = await asyncio.to_thread(get_workspace_brand_dna, wid) or {}
+    existing_guidelines = existing.get("contentGuidelines") or {}
+    current_lang = "es" if existing_guidelines.get("language") == "es" else "en"
+    other_lang = "en" if current_lang == "es" else "es"
+
+    def _bilingual_array(field: str, values: list[str]) -> dict:
+        existing_field = existing_guidelines.get(field)
+        if isinstance(existing_field, dict):
+            other_values = existing_field.get(other_lang) or values
+        else:
+            other_values = values
+        return {current_lang: values, other_lang: other_values}
+
+    def _bilingual_string(field: str, value: str) -> dict:
+        existing_field = existing_guidelines.get(field)
+        if isinstance(existing_field, dict):
+            other_value = existing_field.get(other_lang) or value
+        else:
+            other_value = value
+        return {current_lang: value, other_lang: other_value}
+
     updates: dict[str, Any] = {}
     updated_fields = []
 
     if tone_of_voice is not None:
-        updates["contentGuidelines.toneOfVoice"] = {"en": tone_of_voice, "es": tone_of_voice}
+        updates["contentGuidelines.toneOfVoice"] = _bilingual_array("toneOfVoice", tone_of_voice)
         updated_fields.append("toneOfVoice")
     if target_audience is not None:
-        updates["contentGuidelines.targetAudience"] = {"en": target_audience, "es": target_audience}
+        updates["contentGuidelines.targetAudience"] = _bilingual_array("targetAudience", target_audience)
         updated_fields.append("targetAudience")
     if main_goals is not None:
-        updates["contentGuidelines.mainGoals"] = {"en": main_goals, "es": main_goals}
+        updates["contentGuidelines.mainGoals"] = _bilingual_array("mainGoals", main_goals)
         updated_fields.append("mainGoals")
     if additional_guidance is not None:
-        updates["contentGuidelines.additionalGuidance"] = {"en": additional_guidance, "es": additional_guidance}
+        updates["contentGuidelines.additionalGuidance"] = _bilingual_string("additionalGuidance", additional_guidance)
         updated_fields.append("additionalGuidance")
     if language is not None:
         updates["contentGuidelines.language"] = language
@@ -1795,7 +1716,7 @@ async def update_brand_guidelines(
         return {"success": True, "updatedFields": updated_fields}
     except Exception as e:
         logger.error("[MCP update_brand_guidelines] Error: %s", e)
-        return {"error": "Failed to update brand guidelines. Please try again."}
+        return {"error": f"Failed to update brand guidelines: {type(e).__name__}: {e}"}
 
 
 @mcp.tool(annotations=_annot("Update brand identity", destructive=True))
@@ -1863,7 +1784,7 @@ async def update_brand_identity(
         return {"success": True, "updatedFields": updated_fields}
     except Exception as e:
         logger.error("[MCP update_brand_identity] Error: %s", e)
-        return {"error": "Failed to update brand identity. Please try again."}
+        return {"error": f"Failed to update brand identity: {type(e).__name__}: {e}"}
 
 
 @mcp.tool(annotations=_annot("Update workspace settings", destructive=True))
@@ -1909,7 +1830,7 @@ async def update_workspace_settings(
         return {"success": True, "workspaceId": wid, "updatedFields": updated_fields}
     except Exception as e:
         logger.error("[MCP update_workspace_settings] Error: %s", e)
-        return {"error": "Failed to update workspace settings. Please try again."}
+        return {"error": f"Failed to update workspace settings: {type(e).__name__}: {e}"}
 
 
 @mcp.tool(annotations=_annot("Get platform character limits", read_only=True))
@@ -1931,205 +1852,3 @@ async def get_platform_limits() -> dict:
     return {"platforms": specs}
 
 
-# ---------------------------------------------------------------------------
-# Image generation tools
-# ---------------------------------------------------------------------------
-
-
-@mcp.tool(annotations=_annot("Generate image with AI", open_world=True), meta=_MEDIA_UI_META)
-@requires("media")
-async def generate_image(
-    prompt: str,
-    reference_image_url: str | None = None,
-    aspect_ratio: str | None = None,
-    style: str | None = None,
-) -> list:
-    """Generate an image using AI and save it to the workspace media library.
-
-    The image is AUTOMATICALLY uploaded to the media library. Do NOT call
-    upload_media after this — the returned URL is already stored. Use
-    attach_media with the returned URL to add the image to a post.
-
-    For iteration: pass reference_image_url (a URL from a previous
-    generate_image call or from the media library) to modify an existing image.
-
-    Args:
-        prompt: Detailed description of the image to generate (e.g., "minimalist social media banner with gradient background and bold typography saying 'Launch Day'").
-        reference_image_url: URL of an existing image to use as reference for iteration. Pass a URL from a previous generate_image result or from the media library.
-        aspect_ratio: Desired aspect ratio (e.g., "1:1", "16:9", "9:16", "4:5"). Defaults to "1:1".
-        style: Visual style hint (e.g., "photorealistic", "illustration", "flat design", "3d render", "watercolor"). Added to the prompt automatically.
-    """
-    wid = await _resolve_wid()
-    if isinstance(wid, dict):
-        return [TextContent(type="text", text=json.dumps(wid))]
-
-    # Check image generation quota
-    user_id = get_user_id()
-    quota_err = await _check_image_gen_quota(user_id)
-    if quota_err:
-        return [TextContent(type="text", text=json.dumps(quota_err))]
-
-    # Build the full prompt with optional style
-    full_prompt = prompt
-    if style:
-        full_prompt = f"{prompt}. Style: {style}."
-    if aspect_ratio:
-        full_prompt = f"{full_prompt} Aspect ratio: {aspect_ratio}."
-
-    # Download reference image if provided
-    ref_base64 = None
-    ref_mime = None
-    if reference_image_url:
-        try:
-            import base64 as b64
-            import httpx
-            resp = await asyncio.to_thread(
-                lambda: httpx.get(reference_image_url, timeout=15, follow_redirects=True)
-            )
-            resp.raise_for_status()
-            ref_base64 = b64.b64encode(resp.content).decode("utf-8")
-            ref_mime = resp.headers.get("content-type", "image/png").split(";")[0].strip()
-        except Exception as e:
-            logger.warning("[MCP generate_image] Failed to download reference image: %s", e)
-
-    # Generate the image
-    result = await asyncio.to_thread(
-        _generate_image_vertex,
-        prompt=full_prompt,
-        reference_image_base64=ref_base64,
-        reference_mime_type=ref_mime,
-        aspect_ratio=aspect_ratio,
-    )
-
-    if not result:
-        return [TextContent(type="text", text=json.dumps({
-            "error": "Failed to generate image. Try a different prompt or try again."
-        }))]
-
-    image_base64, mime_type = result
-
-    # Upload to media library
-    try:
-        url = await asyncio.to_thread(
-            upload_image_to_storage, wid, image_base64, mime_type
-        )
-        from google.cloud.firestore_v1 import SERVER_TIMESTAMP
-        from app.firestore.client import get_db
-        db = get_db()
-        ext = mime_type.split("/")[-1] if "/" in mime_type else "png"
-        _, doc_ref = await asyncio.to_thread(
-            lambda: db.collection("media").add({
-                "workspaceId": wid,
-                "ownerId": user_id,
-                "url": url,
-                "name": f"ai-generated.{ext}",
-                "type": "image",
-                "source": "ai",
-                "uploadedAt": SERVER_TIMESTAMP,
-            })
-        )
-        media_info = {"url": url, "mediaId": doc_ref.id}
-    except Exception as e:
-        logger.error("[MCP generate_image] Failed to save to media library: %s", e)
-        media_info = {"error": "Image generated but failed to save to media library."}
-
-    return [
-        ImageContent(type="image", data=image_base64, mimeType=mime_type),
-        TextContent(type="text", text=json.dumps(media_info)),
-    ]
-
-
-@mcp.tool(annotations=_annot("Generate video with AI", open_world=True), meta=_MEDIA_UI_META)
-@requires("media")
-async def generate_video(
-    prompt: str,
-    aspect_ratio: str | None = None,
-    duration_seconds: int | None = None,
-    resolution: str | None = None,
-    generate_audio: bool | None = None,
-    negative_prompt: str | None = None,
-) -> list:
-    """Generate a short video using Veo 3.1 Lite and save it to the workspace media library.
-
-    The video is AUTOMATICALLY uploaded to the media library. Do NOT call
-    upload_media after this — the returned URL is already stored. Use
-    attach_media with the returned media URL to add the video to a post.
-
-    Veo 3.1 Lite supports 4–8 second clips at 16:9 (landscape) or 9:16 (portrait).
-    Generation typically takes 30–120 seconds — this tool blocks until the
-    video is ready and uploaded.
-
-    Args:
-        prompt: Detailed description of the video to generate (camera, motion,
-            subject, scene, mood). Be specific — Veo rewards detailed prompts.
-        aspect_ratio: "16:9" (landscape, default) or "9:16" (portrait — Reels/Shorts/TikTok).
-        duration_seconds: Clip duration. Veo 3.1 Lite supports 4–8s. Defaults to model default.
-        resolution: "720p" (default) or "1080p".
-        generate_audio: Whether to generate an audio track. Defaults to True.
-        negative_prompt: Things to avoid in the video (e.g., "blurry, low quality, watermarks").
-    """
-    wid = await _resolve_wid()
-    if isinstance(wid, dict):
-        return [TextContent(type="text", text=json.dumps(wid))]
-
-    user_id = get_user_id()
-    quota_err = await _check_video_gen_quota(user_id)
-    if quota_err:
-        return [TextContent(type="text", text=json.dumps(quota_err))]
-
-    # Generate the video (long-running, ~30–120s)
-    result = await asyncio.to_thread(
-        _generate_video_vertex,
-        prompt=prompt,
-        aspect_ratio=aspect_ratio,
-        duration_seconds=duration_seconds,
-        resolution=resolution,
-        generate_audio=generate_audio,
-        negative_prompt=negative_prompt,
-    )
-
-    if not result:
-        return [TextContent(type="text", text=json.dumps({
-            "error": "Failed to generate video. Try a different prompt or try again."
-        }))]
-
-    video_bytes, mime_type = result
-
-    # Upload to media library
-    try:
-        url = await asyncio.to_thread(
-            upload_video_to_storage, wid, video_bytes, mime_type
-        )
-        from google.cloud.firestore_v1 import SERVER_TIMESTAMP
-        from app.firestore.client import get_db
-        db = get_db()
-        ext = mime_type.split("/")[-1] if "/" in mime_type else "mp4"
-        _, doc_ref = await asyncio.to_thread(
-            lambda: db.collection("media").add({
-                "workspaceId": wid,
-                "ownerId": user_id,
-                "url": url,
-                "name": f"ai-generated.{ext}",
-                "type": "video",
-                "source": "ai-video",
-                "model": "veo-3.1-lite",
-                "prompt": prompt,
-                "aspectRatio": aspect_ratio or "16:9",
-                "durationSeconds": duration_seconds,
-                "resolution": resolution or "720p",
-                "hasAudio": True if generate_audio is None else bool(generate_audio),
-                "uploadedAt": SERVER_TIMESTAMP,
-            })
-        )
-        media_info = {
-            "url": url,
-            "mediaId": doc_ref.id,
-            "type": "video",
-            "mimeType": mime_type,
-            "model": "veo-3.1-lite",
-        }
-    except Exception as e:
-        logger.error("[MCP generate_video] Failed to save to media library: %s", e)
-        media_info = {"error": "Video generated but failed to save to media library."}
-
-    return [TextContent(type="text", text=json.dumps(media_info))]

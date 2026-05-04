@@ -83,7 +83,7 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
   }, [posts, dateRange])
 
   const getColor = (avg: number): string => {
-    if (heatmapData.maxAvg === 0 || avg === 0) return '#1a1a1a'
+    if (heatmapData.maxAvg === 0 || avg === 0) return '#FAF6EE'
     const intensity = avg / heatmapData.maxAvg
     // Orange gradient matching brand color #FF6D1F
     const alpha = Math.round(intensity * 200 + 20)
@@ -200,7 +200,7 @@ export function BestTimesHeatmap({ posts, dateRange }: BestTimesHeatmapProps) {
             {/* Legend */}
             <div className="flex items-center justify-end gap-2 pt-2">
               <span className="font-sans text-[7px] text-[#999999]">{t('less')}</span>
-              <div className="w-3 h-3" style={{ backgroundColor: '#1a1a1a' }} />
+              <div className="w-3 h-3" style={{ backgroundColor: '#FAF6EE' }} />
               <div className="w-3 h-3" style={{ backgroundColor: 'rgba(255, 109, 31, 0.15)' }} />
               <div className="w-3 h-3" style={{ backgroundColor: 'rgba(255, 109, 31, 0.35)' }} />
               <div className="w-3 h-3" style={{ backgroundColor: 'rgba(255, 109, 31, 0.55)' }} />

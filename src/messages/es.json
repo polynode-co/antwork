@@ -8923,7 +8923,7 @@
         "prereqDetail": "Claude Code se autentica contra una suscripción de Anthropic o una clave de API."
       },
       "claudeDesktop": {
-        "step1": "Abre Claude Desktop → Ajustes → Conectores → Añadir conector personalizado.",
+        "step1": "Abre Claude Desktop → Personalizar → Conectores → Añadir conector personalizado.",
         "step2": "Pega la URL de abajo y haz clic en Autorizar.",
         "description": "URL del servidor MCP",
         "prereqLabel": "Se requiere Claude Pro, Max, Team o Enterprise",
