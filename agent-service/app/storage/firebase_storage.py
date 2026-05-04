@@ -36,7 +36,7 @@ def upload_image_to_storage(
         mime_type = detected_mime
 
     ext = mime_type.split("/")[1] if "/" in mime_type else "png"
-    file_name = f"ai-generated-{int(time.time() * 1000)}.{ext}"
+    file_name = f"upload-{int(time.time() * 1000)}.{ext}"
     storage_path = f"workspaces/{workspace_id}/media/{file_name}"
 
     bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)

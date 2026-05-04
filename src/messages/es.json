@@ -1652,6 +1652,72 @@
         ],
         "note": "Cuando usas nuestras funciones de generación de contenido con IA, los datos de tu perfil de marca son procesados por Google Gemini API. Por favor revisa la política de privacidad de Google para entender cómo manejan tus datos."
       },
+      "aiConnectors": {
+        "title": "Conectores con asistentes de IA",
+        "intro": "Antwork se puede conectar a asistentes de IA (Claude, ChatGPT, Cursor y otros clientes compatibles con el Model Context Protocol) para que puedas gestionar publicaciones, estrategia de marca, analítica y medios desde el propio chat. Esta sección explica cómo trata tus datos esa integración.",
+        "dataAccessed": {
+          "title": "Datos accesibles a través del conector",
+          "items": [
+            "Publicaciones que creas, actualizas o consultas (borradores, programadas, publicadas, fallidas)",
+            "Brand DNA: identidad de marca, directrices de contenido, perfiles de voz",
+            "Metadatos de cuentas sociales conectadas (plataforma, nombre, handle) — nunca los tokens de acceso subyacentes",
+            "Configuración del workspace, calendario de publicación, métricas diarias y por publicación",
+            "Elementos de tu biblioteca de medios (URLs, nombres, tipos) y el contenido binario que subas mediante el conector",
+            "Tu perfil básico (ID de usuario, email, plan) para la herramienta whoami"
+          ]
+        },
+        "scopes": {
+          "title": "Ámbitos (scopes) de permisos",
+          "intro": "Los tokens OAuth están delimitados por categoría. Cada herramienta exige el ámbito mínimo necesario en cada petición.",
+          "items": [
+            {
+              "label": "read:",
+              "text": "Listar e inspeccionar publicaciones, medios, brand DNA, analítica, perfiles de voz."
+            },
+            {
+              "label": "write:",
+              "text": "Crear y actualizar borradores, directrices de marca, ajustes del workspace, adjuntar medios."
+            },
+            {
+              "label": "publish:",
+              "text": "Publicar o programar en redes sociales; reintentar publicaciones fallidas; eliminar publicaciones."
+            },
+            {
+              "label": "media:",
+              "text": "Subir y eliminar elementos en la biblioteca de medios."
+            }
+          ]
+        },
+        "noConversationData": {
+          "title": "Datos de conversación",
+          "content": "Antwork no recopila ni almacena historial de chat, prompts ni contenido de conversación con la IA. El conector solo ve las llamadas explícitas a herramientas que el asistente realiza en tu nombre (por ejemplo, \"crea un borrador con este texto\") y las respuestas estructuradas que enviamos. El chat permanece dentro del host de IA (Claude.ai, ChatGPT, etc.)."
+        },
+        "tokens": {
+          "title": "Tokens OAuth",
+          "items": [
+            "Los access tokens son JWTs de corta duración verificados localmente en cada petición — sin lookup en Firestore por llamada.",
+            "Los refresh tokens se almacenan cifrados en reposo en nuestro backend y están vinculados al cliente OAuth de origen.",
+            "Los tokens se revocan inmediatamente al desconectar el conector (en el host de IA o en Antwork → Ajustes → Apps conectadas)."
+          ]
+        },
+        "retention": {
+          "title": "Retención",
+          "content": "Los datos accedidos vía el conector siguen la misma política de retención que tu cuenta de Antwork — ver \"Retención de datos\" arriba. Desconectar el conector no elimina los datos del workspace; para borrado completo usa la página de solicitud de eliminación de datos."
+        },
+        "revoke": {
+          "title": "Revocar acceso",
+          "intro": "Puedes revocar en cualquier momento:",
+          "items": [
+            "En el host de IA: Ajustes → Conectores → Antwork → Desconectar.",
+            "En Antwork: Ajustes → Apps conectadas.",
+            "Para borrado completo de datos: envía una solicitud en /data-deletion-request."
+          ]
+        },
+        "moreInfo": {
+          "content": "La documentación técnica del conector está publicada en",
+          "linkLabel": "/docs/mcp"
+        }
+      },
       "internationalTransfers": {
         "title": "9. Transferencias Internacionales de Datos",
         "intro": "Tu información puede ser transferida y procesada en países distintos al tuyo. Nos aseguramos de que existan salvaguardas apropiadas para tales transferencias, incluyendo:",
@@ -3881,6 +3947,9 @@
   },
   "dataDeletion": {
     "request": {
+      "eyebrow": "Privacidad",
+      "formLabel": "Envía tu solicitud",
+      "formHeadline": "Verifica tu email para empezar",
       "title": "Solicitar Eliminación de Datos",
       "subtitle": "Solicita la eliminación de los datos de tu cuenta de redes sociales",
       "whatWillBeDeleted": "¿Qué se eliminará?",

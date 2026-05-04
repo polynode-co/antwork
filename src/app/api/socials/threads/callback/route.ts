@@ -145,7 +145,7 @@ export async function GET(request: NextRequest) {
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding
       ? `/workspace/${workspaceId}/dashboard?success=threads_connected`
-      : `/workspace/${workspaceId}/dashboard?success=threads_connected`;
+      : `/workspace/${workspaceId}/socials?success=threads_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
 
   } catch (error) {
@@ -302,9 +302,10 @@ async function saveThreadsAccount(
     connectedAt: new Date(),
     lastSyncAt: new Date(),
     tokenHealthStatus: 'healthy',
-    // Store app-scoped user ID for data deletion matching
-    // Meta sends this ID in deletion requests, not the Threads user ID
-    appScopedUserId: appScopedUserId ? String(appScopedUserId) : undefined,
+    // Store app-scoped user ID for data deletion matching.
+    // Meta sends this ID in deletion requests, not the Threads user ID.
+    // Omit the field when missing — `undefined` would make Firestore reject the write.
+    ...(appScopedUserId ? { appScopedUserId: String(appScopedUserId) } : {}),
   };
 
   // Always set expiresAt - required field

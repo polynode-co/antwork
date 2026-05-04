@@ -1242,7 +1242,7 @@
       "freeTier": {
         "name": "free",
         "price": "$0",
-        "desc": "for builders exploring the api.",
+        "desc": "for creators exploring the api.",
         "cta": "$ get started free",
         "includes": "includes:",
         "features": {
@@ -1651,6 +1651,72 @@
           }
         ],
         "note": "When you use our AI content generation features, your brand profile data is processed by Google Gemini API. Please review Google's privacy policy to understand how they handle your data."
+      },
+      "aiConnectors": {
+        "title": "AI assistant connectors",
+        "intro": "Antwork can be connected to AI assistants (Claude, ChatGPT, Cursor, and other clients that support the Model Context Protocol) so you can manage posts, brand strategy, analytics, and media from inside the chat. This section explains how that integration handles your data.",
+        "dataAccessed": {
+          "title": "Data accessed via the connector",
+          "items": [
+            "Posts you create, update, or list (drafts, scheduled, published, failed)",
+            "Brand DNA: brand identity, content guidelines, voice profiles",
+            "Connected social-account metadata (platform, account name, handle) — never the underlying access tokens",
+            "Workspace settings, posting schedule, daily and per-post engagement metrics",
+            "Items in your media library (URLs, names, types) and the binary content you upload through the connector",
+            "Your basic profile (user ID, email, plan) for the whoami tool"
+          ]
+        },
+        "scopes": {
+          "title": "Permission scopes",
+          "intro": "OAuth tokens are scoped per category. Each tool enforces the minimum scope it needs on every request.",
+          "items": [
+            {
+              "label": "read:",
+              "text": "List and inspect posts, media, brand DNA, analytics, voice profiles."
+            },
+            {
+              "label": "write:",
+              "text": "Create and update drafts, brand guidelines, workspace settings, attach media."
+            },
+            {
+              "label": "publish:",
+              "text": "Publish or schedule posts to social platforms; retry failed publishes; delete posts."
+            },
+            {
+              "label": "media:",
+              "text": "Upload and delete items in the media library."
+            }
+          ]
+        },
+        "noConversationData": {
+          "title": "Conversation data",
+          "content": "Antwork does not collect or store any chat history, prompts, or AI conversation content. The connector only sees the explicit tool calls the AI assistant makes on your behalf (e.g. \"create a draft post with this text\") and the structured responses we send back. The chat itself stays inside the AI host (Claude.ai, ChatGPT, etc.)."
+        },
+        "tokens": {
+          "title": "OAuth tokens",
+          "items": [
+            "Access tokens are short-lived JWTs verified locally on every request — no Firestore lookup per call.",
+            "Refresh tokens are stored encrypted at rest in our backend and are bound to the originating OAuth client.",
+            "Tokens are revoked immediately when you disconnect the connector (in the AI host or in Antwork → Settings → Connected apps)."
+          ]
+        },
+        "retention": {
+          "title": "Retention",
+          "content": "Data accessed through the connector follows the same retention policy as your regular Antwork account — see \"Data retention\" above. Disconnecting the connector does not delete your underlying workspace data; for full data removal use the data deletion request page."
+        },
+        "revoke": {
+          "title": "Revoking access",
+          "intro": "You can revoke at any time:",
+          "items": [
+            "In the AI host: Settings → Connectors → Antwork → Disconnect.",
+            "In Antwork: Settings → Connected apps.",
+            "For full data deletion: submit a request at /data-deletion-request."
+          ]
+        },
+        "moreInfo": {
+          "content": "Technical documentation for the connector is published at",
+          "linkLabel": "/docs/mcp"
+        }
       },
       "internationalTransfers": {
         "title": "9. International Data Transfers",
@@ -3881,6 +3947,9 @@
   },
   "dataDeletion": {
     "request": {
+      "eyebrow": "Privacy",
+      "formLabel": "Submit your request",
+      "formHeadline": "Verify your email to begin",
       "title": "Request Data Deletion",
       "subtitle": "Request deletion of your social media account data",
       "whatWillBeDeleted": "What will be deleted?",

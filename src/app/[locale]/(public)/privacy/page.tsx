@@ -169,6 +169,35 @@ export default async function PrivacyPolicyPage({
       ),
     },
     {
+      id: 'ai-connectors',
+      title: tSections('aiConnectors.title'),
+      content: (
+        <>
+          <P>{tSections('aiConnectors.intro')}</P>
+          <Sub>{tSections('aiConnectors.dataAccessed.title')}</Sub>
+          <List items={(tSections.raw('aiConnectors.dataAccessed.items') as string[])} />
+          <Sub>{tSections('aiConnectors.scopes.title')}</Sub>
+          <P>{tSections('aiConnectors.scopes.intro')}</P>
+          <List items={(tSections.raw('aiConnectors.scopes.items') as Array<{label: string, text: string}>).map(item => (
+            <><strong className="text-[#9CA3AF]">{item.label}</strong> {item.text}</>
+          ))} />
+          <Sub>{tSections('aiConnectors.noConversationData.title')}</Sub>
+          <P>{tSections('aiConnectors.noConversationData.content')}</P>
+          <Sub>{tSections('aiConnectors.tokens.title')}</Sub>
+          <List items={(tSections.raw('aiConnectors.tokens.items') as string[])} />
+          <Sub>{tSections('aiConnectors.retention.title')}</Sub>
+          <P>{tSections('aiConnectors.retention.content')}</P>
+          <Sub>{tSections('aiConnectors.revoke.title')}</Sub>
+          <P>{tSections('aiConnectors.revoke.intro')}</P>
+          <List items={(tSections.raw('aiConnectors.revoke.items') as string[])} />
+          <P>
+            {tSections('aiConnectors.moreInfo.content')}{' '}
+            <Link href="/docs/mcp" className="text-palette-orange hover:underline">{tSections('aiConnectors.moreInfo.linkLabel')}</Link>.
+          </P>
+        </>
+      ),
+    },
+    {
       id: 'international-transfers',
       title: tSections('internationalTransfers.title'),
       content: (
