@@ -80,7 +80,7 @@ export function Hero() {
           <InstallPanel
             mode="public"
             hideHeader
-            gridClassName="grid-cols-1 sm:grid-cols-2"
+            gridClassName="grid-cols-2"
           />
         </div>
 
