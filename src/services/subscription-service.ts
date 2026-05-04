@@ -11,7 +11,7 @@ export interface UserSubscription {
   stripeCustomerId: string;
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
-  plan: 'free' | 'solo' | 'grow' | 'scale';
+  plan: 'free' | 'solo';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;
@@ -19,7 +19,7 @@ export interface UserSubscription {
 }
 
 export interface SubscriptionLimits {
-  maxSocialAccounts: number;
+  maxSocialAccounts: number | null; // null means unlimited
   maxScheduledPosts: number | null; // null means unlimited
 }
 

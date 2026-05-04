@@ -14,14 +14,10 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 export function PricingSection() {
   const router = useRouter();
   const t = useTranslations('landing.pricing');
-  const tStarter = useTranslations('landing.pricing.plans.starter');
-  const tPro = useTranslations('landing.pricing.plans.pro');
-  const tBusiness = useTranslations('landing.pricing.plans.business');
-
+  const tPlan = useTranslations('landing.pricing.plans.starter');
   const tTooltips = useTranslations('landing.pricing.planCard.featureTooltips');
 
-  const getTranslatedPlanData = (planId: 'solo' | 'grow' | 'scale') => {
-    const tPlan = planId === 'solo' ? tStarter : planId === 'grow' ? tPro : tBusiness;
+  const getTranslatedPlanData = (planId: 'solo') => {
     const featuresRaw = tPlan.raw('features') as Record<string, string>;
     const features = Object.entries(featuresRaw).map(([key, label]) => ({
       label,
@@ -69,13 +65,13 @@ export function PricingSection() {
           </p>
         </div>
 
-        {/* Pricing Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto mb-6 relative z-10 ">
-          {(['solo', 'grow', 'scale'] as const).map((planId) => {
+        {/* Pricing Card */}
+        <div className="max-w-md mx-auto mb-6 relative z-10">
+          {(() => {
+            const planId = 'solo' as const;
             const planData = getTranslatedPlanData(planId);
             return (
               <PlanCard
-                key={planId}
                 planId={planId}
                 name={planData.name}
                 description={planData.description}
@@ -86,7 +82,7 @@ export function PricingSection() {
                 buttonOnClick={handleViewPricing}
               />
             );
-          })}
+          })()}
         </div>
 
         {/* Simple pricing note */}

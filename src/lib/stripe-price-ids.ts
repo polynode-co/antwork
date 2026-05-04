@@ -69,37 +69,46 @@ export function getPriceIds(plan: keyof typeof STRIPE_PRICE_IDS) {
   return STRIPE_PRICE_IDS[plan];
 }
 
-type SubscriptionPlan = keyof typeof STRIPE_PRICE_IDS;
+// Active plan IDs (post single-tier consolidation). Legacy 'grow' / 'scale'
+// price IDs still resolve and get mapped to 'solo' via normalizeLegacyPlan.
+export type ActivePlan = 'solo';
 
 /**
  * Get monthly price ID for a plan
  */
-export function getMonthlyPriceId(plan: SubscriptionPlan): string {
+export function getMonthlyPriceId(plan: ActivePlan): string {
   return STRIPE_PRICE_IDS[plan].monthly;
 }
 
 /**
  * Get yearly price ID for a plan
  */
-export function getYearlyPriceId(plan: SubscriptionPlan): string {
+export function getYearlyPriceId(plan: ActivePlan): string {
   return STRIPE_PRICE_IDS[plan].yearly;
 }
 
 /**
  * Get all price IDs (monthly + yearly) for a plan as an array
  */
-export function getAllPriceIdsForPlan(plan: SubscriptionPlan): string[] {
+export function getAllPriceIdsForPlan(plan: ActivePlan): string[] {
   return [STRIPE_PRICE_IDS[plan].monthly, STRIPE_PRICE_IDS[plan].yearly];
+}
+
+// Map any historical Stripe plan id ('grow' / 'scale') to the single
+// active paid tier, since they all share the same entitlements now.
+function normalizeLegacyPlan(rawPlan: string): ActivePlan | null {
+  if (rawPlan === 'solo' || rawPlan === 'grow' || rawPlan === 'scale') return 'solo';
+  return null;
 }
 
 /**
  * Get plan name from price ID (reverse lookup)
  */
-export function getPlanFromPriceId(priceId: string): SubscriptionPlan | null {
+export function getPlanFromPriceId(priceId: string): ActivePlan | null {
   for (const [plan, prices] of Object.entries(STRIPE_PRICE_IDS)) {
     const subscriptionPrices = prices as { monthly: string; yearly: string };
     if (subscriptionPrices.monthly === priceId || subscriptionPrices.yearly === priceId) {
-      return plan as SubscriptionPlan;
+      return normalizeLegacyPlan(plan);
     }
   }
   return null;
@@ -109,11 +118,11 @@ export function getPlanFromPriceId(priceId: string): SubscriptionPlan | null {
  * Get plan name from product ID (fallback when price ID is not recognized)
  * Handles cases where a subscription uses an old/migrated price ID that is no longer in config
  */
-export function getPlanFromProductId(productId: string): SubscriptionPlan | null {
+export function getPlanFromProductId(productId: string): ActivePlan | null {
   for (const [plan, prices] of Object.entries(STRIPE_PRICE_IDS)) {
     const planPrices = prices as { productId: string };
     if (planPrices.productId === productId) {
-      return plan as SubscriptionPlan;
+      return normalizeLegacyPlan(plan);
     }
   }
   return null;

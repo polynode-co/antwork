@@ -162,11 +162,10 @@ export async function POST(request: NextRequest) {
         const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
         const hasSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
 
-        // Trial users get their chosen plan's limits (not downgraded to starter)
-        // AI credits are handled separately and capped at 300 for trial users
+        // null = unlimited (paid tier).
         const limit = hasSubscription ? PLAN_LIMITS[userPlan].socialAccounts : 5; // 5 during onboarding
-        
-        if (currentCount + newAccounts.length > limit) {
+
+        if (limit !== null && currentCount + newAccounts.length > limit) {
           const availableSlots = limit - currentCount;
           const errorMessage = onboarding
             ? `You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.`

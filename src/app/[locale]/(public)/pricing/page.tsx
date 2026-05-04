@@ -14,60 +14,24 @@ import { Loader2, CreditCard, ArrowRight, ShieldCheck, Check } from 'lucide-reac
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
-const planOrder: ('free' | 'solo' | 'grow' | 'scale')[] = ['free', 'solo', 'grow', 'scale'];
-// Workspace ('scale') tier hidden — multi-workspace UX is dropped pre-launch.
-// We're not selling agency support until we validate that anyone wants it.
-const paidPlanOrder: ('solo' | 'grow')[] = ['solo', 'grow'];
+const paidPlanOrder: ('solo')[] = ['solo'];
 
 const FEATURE_ROWS = [
   'socialAccounts',
   'posts',
-  'aiImages',
-  'aiVideos',
-  'brandDna',
-  'mcpAccess',
-  'support',
 ] as const;
 
 type FeatureRow = (typeof FEATURE_ROWS)[number];
-type PlanId = 'free' | 'solo' | 'grow' | 'scale';
+type PlanId = 'free' | 'solo';
 
 const FEATURE_I18N_MAP: Record<PlanId, Record<FeatureRow, string | null>> = {
   free: {
     socialAccounts: 'freeTier.features.socialAccounts',
     posts: 'freeTier.features.posts',
-    aiImages: 'freeTier.features.aiImages',
-    aiVideos: null,
-    brandDna: 'freeTier.features.brandDna',
-    mcpAccess: 'freeTier.features.mcpAccess',
-    support: null,
   },
   solo: {
     socialAccounts: 'planFeatures.solo.socialAccounts',
     posts: 'planFeatures.solo.posts',
-    aiImages: 'planFeatures.solo.aiImages',
-    aiVideos: 'planFeatures.solo.aiVideos',
-    brandDna: 'planFeatures.solo.brandDna',
-    mcpAccess: 'planFeatures.solo.mcpAccess',
-    support: null,
-  },
-  grow: {
-    socialAccounts: 'planFeatures.grow.socialAccounts',
-    posts: 'planFeatures.grow.unlimitedPosts',
-    aiImages: 'planFeatures.grow.aiImages',
-    aiVideos: 'planFeatures.grow.aiVideos',
-    brandDna: 'planFeatures.grow.brandDna',
-    mcpAccess: 'planFeatures.grow.mcpAccess',
-    support: null,
-  },
-  scale: {
-    socialAccounts: 'planFeatures.scale.socialAccounts',
-    posts: 'planFeatures.scale.unlimitedPosts',
-    aiImages: 'planFeatures.scale.aiImages',
-    aiVideos: 'planFeatures.scale.aiVideos',
-    brandDna: 'planFeatures.scale.brandDna',
-    mcpAccess: 'planFeatures.scale.mcpAccess',
-    support: 'planFeatures.scale.support',
   },
 };
 
@@ -108,39 +72,28 @@ export default function PricingPage() {
     }
   };
 
-  const getPlanStatus = (planId: 'solo' | 'grow' | 'scale') => {
+  const getPlanStatus = (planId: 'solo') => {
     if (loading) return 'choose';
     if (!currentPlan || currentPlan === 'free') return 'choose';
     if (hasPlan && planId === currentPlan) return 'current';
-    if (!hasPlan) return 'choose';
-    const currentIndex = planOrder.indexOf(currentPlan);
-    const planIndex = planOrder.indexOf(planId);
-    return planIndex > currentIndex ? 'upgrade' : 'downgrade';
+    return 'choose';
   };
 
-  const renderPlanButton = (planId: 'solo' | 'grow' | 'scale') => {
+  const renderPlanButton = (planId: 'solo') => {
     const status = getPlanStatus(planId);
-    const isPopular = PLANS[planId].isPopular;
-    const baseClass = isPopular
-      ? 'inline-flex items-center justify-center gap-2 w-full py-3.5 font-sans text-[14px] font-semibold bg-[#FF6D1F] text-[#1A1A1A] hover:bg-[#FF6D1F]/90 transition-colors'
-      : 'inline-flex items-center justify-center gap-2 w-full py-3.5 font-sans text-[14px] font-semibold border border-[#1A1A1A] text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-[#FDFCF9] transition-colors';
+    const baseClass = 'inline-flex items-center justify-center gap-2 w-full py-3.5 font-sans text-[14px] font-semibold bg-[#FF6D1F] text-[#FDFCF9] hover:bg-[#FF6D1F]/90 transition-colors';
 
     if (status === 'current') {
       return (
-        <button disabled className={`${baseClass} opacity-50 cursor-not-allowed`}>
-          {t('cardLabels.currentPlan')}
-        </button>
-      );
-    }
-
-    if ((status === 'upgrade' || status === 'downgrade') && user) {
-      const isLoading = loadingPortal === planId;
-      return (
-        <button onClick={() => handleOpenCustomerPortal(planId)} disabled={isLoading} className={baseClass}>
-          {isLoading ? (
+        <button
+          onClick={() => handleOpenCustomerPortal(planId)}
+          disabled={loadingPortal === planId}
+          className={baseClass}
+        >
+          {loadingPortal === planId ? (
             <><Loader2 className="w-4 h-4 animate-spin" />{t('buttons.loading')}</>
           ) : (
-            <><CreditCard className="w-4 h-4" />{status === 'upgrade' ? t('buttons.upgradeNow') : t('buttons.downgrade')}<ArrowRight className="w-4 h-4" /></>
+            <><CreditCard className="w-4 h-4" />{t('cardLabels.currentPlan')}</>
           )}
         </button>
       );
@@ -152,7 +105,6 @@ export default function PricingPage() {
         <StripeCheckoutButton
           priceId={priceId}
           className={baseClass}
-          isBusiness={isPopular}
           onError={(error) => toast.error(error)}
         >
           {t('buttons.choosePlan')}
@@ -243,7 +195,7 @@ export default function PricingPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-[1080px]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-[820px]">
               {/* Free tier */}
               <div className="flex flex-col gap-6 p-8 bg-[#FDFCF9] border border-[#E5E2DC]">
                 <div className="flex flex-col gap-5">
@@ -298,16 +250,7 @@ export default function PricingPage() {
                       return (
                         <li key={row} className="flex items-start gap-2.5">
                           <Check className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2.5} />
-                          {row === 'brandDna' ? (
-                            <span
-                              className="font-sans text-[13.5px] text-[#1A1A1A] underline decoration-dotted decoration-[#CCCCCC] underline-offset-4 cursor-help"
-                              title={t('tooltips.brandDna')}
-                            >
-                              {t(i18nKey)}
-                            </span>
-                          ) : (
-                            <span className="font-sans text-[13.5px] text-[#1A1A1A]">{t(i18nKey)}</span>
-                          )}
+                          <span className="font-sans text-[13.5px] text-[#1A1A1A]">{t(i18nKey)}</span>
                         </li>
                       );
                     })}
@@ -318,27 +261,15 @@ export default function PricingPage() {
               {/* Paid tiers */}
               {paidPlanOrder.map((planId) => {
                 const plan = PLANS[planId];
-                const isPopular = plan.isPopular;
                 const tierKey = planId;
 
                 return (
                   <div
                     key={planId}
-                    className={`relative flex flex-col gap-6 p-8 ${
-                      isPopular
-                        ? 'bg-[#FDFCF9] border-2 border-[#FF6D1F] shadow-[0_18px_40px_-12px_rgba(255,109,31,0.25)]'
-                        : 'bg-[#FAF7F1] border border-[#E5E2DC]'
-                    }`}
+                    className="relative flex flex-col gap-6 p-8 bg-[#FDFCF9] border border-[#E5E2DC]"
                   >
-                    {isPopular && (
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#FF6D1F] px-3 py-1">
-                        <span className="font-sans text-[10px] font-bold text-[#1A1A1A] tracking-[0.2em] whitespace-nowrap">
-                          {t('cardLabels.mostPopular')}
-                        </span>
-                      </div>
-                    )}
                     <div className="flex flex-col gap-5">
-                      <span className={`font-sans text-[11px] font-bold tracking-[0.25em] ${isPopular ? 'text-[#FF6D1F]' : 'text-[#777777]'}`}>
+                      <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#777777]">
                         {t(`tierLabels.${tierKey}`).toUpperCase()}
                       </span>
                       <div className="flex items-end gap-1.5">
@@ -384,16 +315,7 @@ export default function PricingPage() {
                           return (
                             <li key={row} className="flex items-start gap-2.5">
                               <Check className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2.5} />
-                              {row === 'brandDna' ? (
-                                <span
-                                  className="font-sans text-[13.5px] text-[#1A1A1A] underline decoration-dotted decoration-[#CCCCCC] underline-offset-4 cursor-help"
-                                  title={t('tooltips.brandDna')}
-                                >
-                                  {t(i18nKey)}
-                                </span>
-                              ) : (
-                                <span className="font-sans text-[13.5px] text-[#1A1A1A]">{t(i18nKey)}</span>
-                              )}
+                              <span className="font-sans text-[13.5px] text-[#1A1A1A]">{t(i18nKey)}</span>
                             </li>
                           );
                         })}

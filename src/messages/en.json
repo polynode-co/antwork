@@ -768,7 +768,7 @@
         },
         {
           "question": "Is there a free plan?",
-          "answer": "Yes — Antwork has a free plan with 2 social accounts, 20 posts/month, and 5 AI images. No credit card required. Upgrade anytime.",
+          "answer": "Yes — Antwork has a free plan with 2 social accounts and 20 posts/month. No credit card required. Upgrade anytime.",
           "popular": true
         },
         {
@@ -1247,49 +1247,21 @@
         "includes": "includes:",
         "features": {
           "socialAccounts": "2 social accounts",
-          "posts": "20 posts / month",
-          "aiImages": "5 AI images / month (Nano Banana)",
-          "brandDna": "brand dna & voice",
-          "mcpAccess": "all mcp tools"
+          "posts": "20 posts / month"
         },
         "stillFree": "still free :)"
       },
       "planDescriptions": {
-        "solo": "for solo creators.",
-        "grow": "for growing brands.",
-        "scale": "for agencies & teams."
+        "solo": "everything, no limits."
       },
       "planFeatures": {
         "solo": {
-          "socialAccounts": "5 social accounts",
-          "posts": "100 posts / month",
-          "aiImages": "50 AI images / month (Nano Banana)",
-          "aiVideos": "5 AI videos / month (Veo 3.1)",
-          "brandDna": "brand dna & voice",
-          "mcpAccess": "all mcp tools"
-        },
-        "grow": {
-          "socialAccounts": "15 social accounts",
-          "unlimitedPosts": "unlimited posts",
-          "aiImages": "200 AI images / month (Nano Banana)",
-          "aiVideos": "20 AI videos / month (Veo 3.1)",
-          "brandDna": "brand dna & voice",
-          "mcpAccess": "all mcp tools"
-        },
-        "scale": {
-          "socialAccounts": "50 social accounts",
-          "unlimitedPosts": "unlimited posts",
-          "aiImages": "500 AI images / month (Nano Banana)",
-          "aiVideos": "50 AI videos / month (Veo 3.1)",
-          "brandDna": "brand dna & voice",
-          "mcpAccess": "all mcp tools",
-          "support": "priority support"
+          "socialAccounts": "unlimited social accounts",
+          "posts": "unlimited posts"
         }
       },
       "tierLabels": {
-        "solo": "solo",
-        "grow": "grow",
-        "agency": "scale"
+        "solo": "pro"
       },
       "cardLabels": {
         "perMonth": "/month",
@@ -2648,16 +2620,6 @@
     },
     "monthlyPosts": {
       "title": "Posts This Month",
-      "unlimited": "Unlimited",
-      "resetsOn": "Resets {date}"
-    },
-    "imageGenerations": {
-      "title": "AI Images This Month",
-      "unlimited": "Unlimited",
-      "resetsOn": "Resets {date}"
-    },
-    "videoGenerations": {
-      "title": "AI Videos This Month",
       "unlimited": "Unlimited",
       "resetsOn": "Resets {date}"
     },

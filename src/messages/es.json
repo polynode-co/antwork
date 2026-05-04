@@ -735,7 +735,7 @@
         },
         {
           "question": "¿Hay una plan gratuito?",
-          "answer": "Sí — Antwork tiene un plan gratuito con 2 cuentas sociales, 20 posts/mes y 5 imágenes IA. Sin tarjeta de crédito. Mejora cuando quieras.",
+          "answer": "Sí — Antwork tiene un plan gratuito con 2 cuentas sociales y 20 posts/mes. Sin tarjeta de crédito. Mejora cuando quieras.",
           "popular": true
         },
         {
@@ -1247,49 +1247,21 @@
         "includes": "incluye:",
         "features": {
           "socialAccounts": "2 cuentas sociales",
-          "posts": "20 posts / mes",
-          "aiImages": "5 imágenes IA / mes (Nano Banana)",
-          "brandDna": "brand dna y voz",
-          "mcpAccess": "todas las herramientas mcp"
+          "posts": "20 posts / mes"
         },
         "stillFree": "sigue siendo gratis :)"
       },
       "planDescriptions": {
-        "solo": "para creadores independientes.",
-        "grow": "para marcas en crecimiento.",
-        "scale": "para agencias y equipos."
+        "solo": "todo, sin límites."
       },
       "planFeatures": {
         "solo": {
-          "socialAccounts": "5 cuentas sociales",
-          "posts": "100 posts / mes",
-          "aiImages": "50 imágenes IA / mes (Nano Banana)",
-          "aiVideos": "5 vídeos IA / mes (Veo 3.1)",
-          "brandDna": "brand dna y voz",
-          "mcpAccess": "todas las herramientas mcp"
-        },
-        "grow": {
-          "socialAccounts": "15 cuentas sociales",
-          "unlimitedPosts": "posts ilimitados",
-          "aiImages": "200 imágenes IA / mes (Nano Banana)",
-          "aiVideos": "20 vídeos IA / mes (Veo 3.1)",
-          "brandDna": "brand dna y voz",
-          "mcpAccess": "todas las herramientas mcp"
-        },
-        "scale": {
-          "socialAccounts": "50 cuentas sociales",
-          "unlimitedPosts": "posts ilimitados",
-          "aiImages": "500 imágenes IA / mes (Nano Banana)",
-          "aiVideos": "50 vídeos IA / mes (Veo 3.1)",
-          "brandDna": "brand dna y voz",
-          "mcpAccess": "todas las herramientas mcp",
-          "support": "soporte prioritario"
+          "socialAccounts": "cuentas sociales ilimitadas",
+          "posts": "posts ilimitados"
         }
       },
       "tierLabels": {
-        "solo": "solo",
-        "grow": "grow",
-        "agency": "scale"
+        "solo": "pro"
       },
       "cardLabels": {
         "perMonth": "/mes",
@@ -2648,16 +2620,6 @@
     },
     "monthlyPosts": {
       "title": "Posts Este Mes",
-      "unlimited": "Ilimitados",
-      "resetsOn": "Se renueva {date}"
-    },
-    "imageGenerations": {
-      "title": "Imágenes IA Este Mes",
-      "unlimited": "Ilimitadas",
-      "resetsOn": "Se renueva {date}"
-    },
-    "videoGenerations": {
-      "title": "Vídeos IA Este Mes",
       "unlimited": "Ilimitados",
       "resetsOn": "Se renueva {date}"
     },

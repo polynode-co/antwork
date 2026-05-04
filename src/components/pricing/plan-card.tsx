@@ -3,7 +3,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Check, Info, Star, Rocket, Building2 } from 'lucide-react';
+import { Check, Info, Star } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -18,7 +18,7 @@ export interface PlanFeature {
 }
 
 export interface PlanCardProps {
-  planId: 'solo' | 'grow' | 'scale';
+  planId: 'solo';
   name: string;
   description: string;
   price: string;
@@ -36,16 +36,6 @@ export interface PlanCardProps {
 const planConfig = {
   solo: {
     icon: Star,
-    iconBgColor: 'bg-palette-orange/20',
-    iconColor: 'text-palette-orange',
-  },
-  grow: {
-    icon: Rocket,
-    iconBgColor: 'bg-white',
-    iconColor: 'text-palette-orange',
-  },
-  scale: {
-    icon: Building2,
     iconBgColor: 'bg-palette-orange/20',
     iconColor: 'text-palette-orange',
   },

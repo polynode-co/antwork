@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, ArrowDown, Play } from 'lucide-react'
+import { ArrowRight, ArrowDown } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { PostsToGrid } from './posts-to-grid'
 
@@ -50,13 +50,6 @@ export function Hero() {
         >
           {t('ctaInstall')}
           <ArrowRight className="w-4 h-4" />
-        </a>
-        <a
-          href="#demo"
-          className="inline-flex items-center gap-2.5 px-7 py-3.5 border border-[#1A1A1A] text-[#1A1A1A] font-sans text-[15px] font-semibold hover:bg-[#1A1A1A] hover:text-[#FDFCF9] transition-colors"
-        >
-          <Play className="w-3.5 h-3.5" />
-          {t('ctaWatchDemo')}
         </a>
       </div>
 

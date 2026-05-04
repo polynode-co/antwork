@@ -26,11 +26,11 @@ const PLATFORM_COLORS: Record<string, string> = {
 }
 
 interface UsageData {
-  plan: 'solo' | 'grow' | 'scale'
-  effectivePlan?: 'solo' | 'grow' | 'scale'
+  plan: 'free' | 'solo'
+  effectivePlan?: 'free' | 'solo'
   subscriptionStatus: string
   usage: {
-    socialAccounts: { current: number; limit: number }
+    socialAccounts: { current: number; limit: number | null }
     monthlyPosts: { current: number; limit: number | null }
   }
 }

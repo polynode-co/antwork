@@ -3,7 +3,7 @@
 import React from 'react'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, Play } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
 export function FinalCta() {
   const t = useTranslations('aiNative.finalCta')
@@ -44,13 +44,6 @@ export function FinalCta() {
           {t('ctaConnect')}
           <ArrowRight className="w-4 h-4" />
         </Link>
-        <a
-          href="#demo"
-          className="inline-flex items-center gap-2.5 px-8 py-[18px] border border-[#3A3A3A] text-[#FDFCF9] font-sans text-[15px] font-semibold hover:bg-[#FDFCF9] hover:text-[#1A1A1A] transition-colors"
-        >
-          <Play className="w-3.5 h-3.5" />
-          {t('ctaDemo')}
-        </a>
       </div>
     </section>
   )

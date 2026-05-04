@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     }
 
     const userData = userDoc.data();
-    const userPlan = (userData?.plan as 'solo' | 'grow' | 'scale') || 'solo'; // User's chosen plan
+    const userPlan = (userData?.plan as 'free' | 'solo') || 'free'; // User's chosen plan
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
     // Get billing cycle reset date and trial end date from subscription
     let billingCycleResetDate: Date | null = null;
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get effective plan (user's chosen plan, even during trial)
-    let effectivePlan: 'free' | 'solo' | 'grow' | 'scale' = 'free';
+    let effectivePlan: 'free' | 'solo' = 'free';
     try {
       effectivePlan = (await SubscriptionService.getEffectivePlan(userId)) as typeof effectivePlan;
     } catch (error) {
@@ -83,24 +83,6 @@ export async function GET(request: NextRequest) {
       .get();
     const monthlyPostsCount = monthlyPostsSnapshot.size;
 
-    // Count AI-generated images in current billing cycle
-    const imageGenSnapshot = await adminDb
-      .collection('media')
-      .where('ownerId', '==', userId)
-      .where('source', '==', 'ai')
-      .where('uploadedAt', '>=', cycleStart)
-      .get();
-    const imageGenCount = imageGenSnapshot.size;
-
-    // Count AI-generated videos (Veo) in current billing cycle
-    const videoGenSnapshot = await adminDb
-      .collection('media')
-      .where('ownerId', '==', userId)
-      .where('source', '==', 'ai-video')
-      .where('uploadedAt', '>=', cycleStart)
-      .get();
-    const videoGenCount = videoGenSnapshot.size;
-
     // Build response
     const usageData = {
       plan: userPlan,
@@ -116,14 +98,6 @@ export async function GET(request: NextRequest) {
         monthlyPosts: {
           current: monthlyPostsCount,
           limit: limits.scheduledPosts,
-        },
-        imageGenerations: {
-          current: imageGenCount,
-          limit: limits.imageGenerations,
-        },
-        videoGenerations: {
-          current: videoGenCount,
-          limit: limits.videoGenerations,
         },
       },
     };
