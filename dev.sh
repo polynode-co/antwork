@@ -1,6 +1,10 @@
 #!/bin/bash
 # Run both Next.js frontend and Python agent service locally.
 # Usage: ./dev.sh [--ngrok]
+#
+# --ngrok exposes BOTH the frontend (:3000) and the agent service (:8081)
+# through ngrok. Requires the ngrok agent (>= v3) to be installed and an
+# authtoken configured (`ngrok config add-authtoken <token>`).
 
 set -e
 
@@ -22,9 +26,27 @@ cleanup() {
   echo "Stopping..."
   kill "${PIDS[@]}" 2>/dev/null
   wait "${PIDS[@]}" 2>/dev/null
+  rm -f /tmp/antwork-ngrok.yml
   exit 0
 }
 trap cleanup INT TERM
+
+# Resolve public URLs up front so the agent service inherits them via env vars.
+# The agent service uses OAUTH_ISSUER and NEXTJS_PUBLIC_URL to advertise correct
+# OAuth discovery metadata to MCP clients. If these point at production while
+# the service is reached via ngrok, the OAuth handshake breaks.
+if [ "$USE_NGROK" = true ]; then
+  NGROK_FRONTEND_DOMAIN="${NGROK_FRONTEND_DOMAIN:-antwork-app.ngrok.dev}"
+  NGROK_AGENT_DOMAIN="${NGROK_AGENT_DOMAIN:-antwork-agent.ngrok.dev}"
+  export OAUTH_ISSUER="https://${NGROK_AGENT_DOMAIN}"
+  export AGENT_SERVICE_URL="https://${NGROK_AGENT_DOMAIN}"
+  export NEXTJS_PUBLIC_URL="https://${NGROK_FRONTEND_DOMAIN}"
+  FRONTEND_AGENT_URL="https://${NGROK_AGENT_DOMAIN}"
+  PUBLIC_AGENT_URL="https://${NGROK_AGENT_DOMAIN}"
+else
+  FRONTEND_AGENT_URL="http://localhost:8081"
+  PUBLIC_AGENT_URL="http://localhost:8081"
+fi
 
 # Agent service (FastAPI on port 8081)
 echo "Starting agent service on :8081..."
@@ -33,6 +55,13 @@ echo "Starting agent service on :8081..."
   source .venv/bin/activate
   # Load agent-service .env (FIREBASE_STORAGE_BUCKET, LOG_LEVEL, etc.)
   set -a; source .env 2>/dev/null; set +a
+  # When running behind ngrok, override .env's localhost OAuth URLs with the
+  # public domains so /.well-known/oauth-* metadata advertises reachable URLs.
+  if [ "$USE_NGROK" = true ]; then
+    export OAUTH_ISSUER="https://${NGROK_AGENT_DOMAIN}"
+    export AGENT_SERVICE_URL="https://${NGROK_AGENT_DOMAIN}"
+    export NEXTJS_PUBLIC_URL="https://${NGROK_FRONTEND_DOMAIN}"
+  fi
   export GOOGLE_GENAI_USE_VERTEXAI=True
   export GOOGLE_CLOUD_PROJECT="${NEXT_PUBLIC_PROJECT_ID:-antwork-app-dev-01}"
   export GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION:-global}"
@@ -40,13 +69,148 @@ echo "Starting agent service on :8081..."
 ) &
 PIDS+=($!)
 
+# Ngrok tunnel (both frontend and agent service)
+if [ "$USE_NGROK" = true ]; then
+  if ! command -v ngrok &>/dev/null; then
+    echo "Error: ngrok is not installed. Install it from https://ngrok.com/download"
+    exit 1
+  fi
+
+  # Resolve the user's existing ngrok config and pull only the authtoken.
+  # We do NOT pass the user's config to `ngrok start` — merging configs makes
+  # tunnel definitions collide and only one tunnel ends up running.
+  NGROK_USER_CONFIG=""
+  for candidate in \
+    "$HOME/Library/Application Support/ngrok/ngrok.yml" \
+    "$HOME/.config/ngrok/ngrok.yml" \
+    "$HOME/.ngrok2/ngrok.yml"; do
+    if [ -f "$candidate" ]; then
+      NGROK_USER_CONFIG="$candidate"
+      break
+    fi
+  done
+  if [ -z "$NGROK_USER_CONFIG" ]; then
+    echo "Error: ngrok authtoken not found. Run: ngrok config add-authtoken <token>"
+    exit 1
+  fi
+
+  NGROK_TOKEN=$(python3 -c "
+import re, sys
+with open('$NGROK_USER_CONFIG') as f:
+    for line in f:
+        m = re.match(r'^\s*authtoken\s*:\s*(.+?)\s*\$', line)
+        if m:
+            print(m.group(1).strip().strip('\"').strip(\"'\"))
+            break
+")
+  if [ -z "$NGROK_TOKEN" ]; then
+    echo "Error: could not read authtoken from $NGROK_USER_CONFIG"
+    exit 1
+  fi
+
+  # Reserved ngrok domains.
+  # Override in .env if you want different domains.
+  NGROK_FRONTEND_DOMAIN="${NGROK_FRONTEND_DOMAIN:-antwork-app.ngrok.dev}"
+  NGROK_AGENT_DOMAIN="${NGROK_AGENT_DOMAIN:-antwork-agent.ngrok.dev}"
+  FRONTEND_DOMAIN_LINE="    domain: $NGROK_FRONTEND_DOMAIN"
+  AGENT_DOMAIN_LINE="    domain: $NGROK_AGENT_DOMAIN"
+
+  # Self-contained v2 config: works on any ngrok 3.x agent and avoids any
+  # conflict with the user's existing tunnel definitions.
+  cat > /tmp/antwork-ngrok.yml <<EOF
+version: "2"
+authtoken: $NGROK_TOKEN
+tunnels:
+  frontend:
+    proto: http
+    addr: 3000
+$FRONTEND_DOMAIN_LINE
+  agent:
+    proto: http
+    addr: 8081
+$AGENT_DOMAIN_LINE
+EOF
+
+  echo ""
+  echo "Starting ngrok tunnels (frontend :3000, agent :8081)..."
+  ngrok start --all \
+    --config /tmp/antwork-ngrok.yml \
+    --log=stdout > /tmp/ngrok.log 2>&1 &
+  PIDS+=($!)
+
+  # Wait for both tunnels to come up.
+  # Match by tunnel name PREFIX so both `frontend` and `frontend (https)` work
+  # across ngrok agent versions. Always prefer the https public_url. Each
+  # named tunnel must point to the configured local addr (3000 vs 8081) — that
+  # check catches the case where ngrok aliases two tunnels to one URL.
+  NGROK_FRONTEND_URL=""
+  NGROK_AGENT_URL=""
+  for i in {1..20}; do
+    sleep 1
+    TUNNELS_JSON=$(curl -s http://localhost:4040/api/tunnels 2>/dev/null || echo "")
+    if [ -n "$TUNNELS_JSON" ]; then
+      PARSED=$(echo "$TUNNELS_JSON" | python3 -c "
+import json, sys
+data = json.load(sys.stdin)
+def pick(prefix, addr_suffix):
+    best = None
+    for t in data.get('tunnels', []):
+        name = t.get('name', '')
+        url = t.get('public_url', '')
+        cfg = (t.get('config') or {}).get('addr', '')
+        if not name.startswith(prefix):
+            continue
+        if addr_suffix and not cfg.endswith(addr_suffix):
+            continue
+        if url.startswith('https://'):
+            return url
+        if url and best is None:
+            best = url
+    return best or ''
+print(pick('frontend', ':3000'))
+print(pick('agent', ':8081'))
+" 2>/dev/null)
+      NGROK_FRONTEND_URL=$(echo "$PARSED" | sed -n 1p)
+      NGROK_AGENT_URL=$(echo "$PARSED" | sed -n 2p)
+    fi
+    if [ -n "$NGROK_FRONTEND_URL" ] && [ -n "$NGROK_AGENT_URL" ] \
+       && [ "$NGROK_FRONTEND_URL" != "$NGROK_AGENT_URL" ]; then
+      break
+    fi
+  done
+
+  if [ -z "$NGROK_FRONTEND_URL" ] || [ -z "$NGROK_AGENT_URL" ] \
+     || [ "$NGROK_FRONTEND_URL" = "$NGROK_AGENT_URL" ]; then
+    echo "Error: ngrok did not return two distinct tunnel URLs."
+    echo "  frontend: $NGROK_FRONTEND_URL"
+    echo "  agent:    $NGROK_AGENT_URL"
+    echo "Raw tunnels response:"
+    curl -s http://localhost:4040/api/tunnels | python3 -m json.tool 2>/dev/null || echo "(could not fetch)"
+    echo ""
+    echo "If the URLs are identical, your ngrok plan is binding both tunnels to the same"
+    echo "static domain. Set NGROK_FRONTEND_DOMAIN or NGROK_AGENT_DOMAIN in .env to pin"
+    echo "your reserved domain to one service; the other will get a random subdomain."
+    echo "Also see /tmp/ngrok.log for the agent log."
+    cleanup
+  fi
+
+  FRONTEND_AGENT_URL="$NGROK_AGENT_URL"
+  PUBLIC_AGENT_URL="$NGROK_AGENT_URL"
+
+  echo ""
+  echo "Frontend (ngrok): $NGROK_FRONTEND_URL"
+  echo "Agent    (ngrok): $NGROK_AGENT_URL"
+fi
+
 # Frontend (Next.js on port 3000)
+echo ""
 echo "Starting frontend on :3000..."
 if [ "$USE_NGROK" = true ]; then
-  # When using ngrok, run Next.js without the auto-open script (we'll open the ngrok URL instead)
-  AGENT_SERVICE_URL=http://localhost:8081 npx next dev --turbo &
+  AGENT_SERVICE_URL="$FRONTEND_AGENT_URL" \
+  NEXT_PUBLIC_AGENT_SERVICE_URL="$PUBLIC_AGENT_URL" \
+    npx next dev --turbo &
 else
-  AGENT_SERVICE_URL=http://localhost:8081 npm run dev &
+  AGENT_SERVICE_URL="$FRONTEND_AGENT_URL" npm run dev &
 fi
 PIDS+=($!)
 
@@ -63,42 +227,17 @@ echo ""
 echo "Frontend:      http://localhost:3000"
 echo "Agent service: http://localhost:8081"
 
-# Ngrok tunnel (optional)
-if [ "$USE_NGROK" = true ]; then
-  if ! command -v ngrok &>/dev/null; then
-    echo "Error: ngrok is not installed. Install it from https://ngrok.com/download"
-    exit 1
-  fi
-  echo ""
-  echo "Starting ngrok tunnel on :3000..."
-  ngrok http 3000 --log=stdout > /tmp/ngrok.log 2>&1 &
-  PIDS+=($!)
-
-  # Wait for ngrok to start and extract the public URL
-  for i in {1..10}; do
-    sleep 1
-    NGROK_URL=$(curl -s http://localhost:4040/api/tunnels 2>/dev/null | grep -o '"public_url":"https://[^"]*"' | head -1 | cut -d'"' -f4)
-    if [ -n "$NGROK_URL" ]; then
-      echo ""
-      echo "Ngrok URL:     $NGROK_URL"
-      echo ""
-      # Open ngrok URL in browser once Next.js is ready
-      (
-        for j in {1..30}; do
-          if curl -s -o /dev/null http://localhost:3000 2>/dev/null; then
-            open "$NGROK_URL"
-            break
-          fi
-          sleep 1
-        done
-      ) &
-      break
-    fi
-  done
-
-  if [ -z "$NGROK_URL" ]; then
-    echo "Warning: Could not retrieve ngrok URL. Check http://localhost:4040"
-  fi
+# Open ngrok frontend URL in browser once Next.js is ready
+if [ "$USE_NGROK" = true ] && [ -n "$NGROK_FRONTEND_URL" ]; then
+  (
+    for j in {1..30}; do
+      if curl -s -o /dev/null http://localhost:3000 2>/dev/null; then
+        open "$NGROK_FRONTEND_URL"
+        break
+      fi
+      sleep 1
+    done
+  ) &
 fi
 
 echo ""

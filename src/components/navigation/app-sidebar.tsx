@@ -1,22 +1,23 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import { useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { useState, useEffect } from "react"
 import { useTranslations } from "next-intl"
 import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Settings,
   BarChart3,
   Calendar,
   FileText,
-  PenTool,
   Image as ImageIcon,
-  RotateCcw,
   LayoutGrid,
+  Crown,
+  PenSquare,
+  Share2,
+  LogOut,
+  CreditCard,
+  ChevronsUpDown,
 } from "lucide-react"
 
 import {
@@ -24,454 +25,270 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  useSidebar,
 } from "@/components/ui/sidebar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import { RestoreWorkspaceDialog } from "@/components/workspaces/restore-workspace-dialog"
-import { useAuth } from "@/components/auth/auth-context"
+import { cn } from "@/lib/utils"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { useSubscription } from "@/hooks/use-subscription"
-import { DatabaseService } from "@/services/database-service"
-import { Crown } from "lucide-react"
+import { useAuth } from "@/components/auth/auth-context"
 
-// Upgrade banner for free plan users
-function UpgradeBanner({ isCollapsed }: { isCollapsed: boolean }) {
+const getInitials = (name: string) =>
+  name
+    .split(" ")
+    .map((word) => word.charAt(0))
+    .join("")
+    .toUpperCase()
+    .slice(0, 2)
+
+type NavItem = {
+  key: string
+  labelKey: string
+  href: string
+  match: string
+  icon: typeof LayoutGrid
+}
+
+function NavLink({
+  item,
+  isActive,
+  label,
+  onClick,
+}: {
+  item: NavItem
+  isActive: boolean
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={[
+        "relative flex items-center gap-3 w-full pl-3 pr-3 py-2 transition-colors text-left",
+        isActive
+          ? "bg-[#FFF1E6] text-[#1A1A1A] font-semibold"
+          : "text-[#1A1A1A] hover:bg-[#1A1A1A]/[0.04]",
+      ].join(" ")}
+    >
+      {isActive && (
+        <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-[#FF6D1F]" />
+      )}
+      <item.icon
+        className={`h-4 w-4 shrink-0 ${isActive ? "text-[#FF6D1F]" : ""}`}
+        strokeWidth={isActive ? 2.25 : 1.75}
+      />
+      <span className="font-sans text-[13px] font-medium tracking-tight">{label}</span>
+    </button>
+  )
+}
+
+function ProfileMenu() {
+  const router = useRouter()
+  const tNav = useTranslations("navigation")
+  const { user, userProfile, logout } = useAuth()
+
+  if (!user) return null
+
+  const displayName = userProfile?.displayName || user.displayName || "User"
+  const userEmail = user.email || ""
+  const avatarUrl = userProfile?.photoURL || user.photoURL || ""
+
+  const handleLogout = async () => {
+    try {
+      await logout()
+      router.push("/")
+    } catch (error) {
+      console.error("Logout error:", error)
+      router.push("/")
+    }
+  }
+
+  const dropdownItemClasses =
+    "cursor-pointer font-sans text-[13px] rounded-none text-[#1A1A1A] dark:text-[#1A1A1A] focus:bg-[#FAF7F1] focus:text-[#1A1A1A] hover:bg-[#FAF7F1] dark:focus:bg-[#FAF7F1] dark:focus:text-[#1A1A1A] dark:hover:bg-[#FAF7F1] py-2.5 px-3.5 gap-2.5 [&_svg]:size-3.5 [&_svg]:text-[#6B6B6B] dark:[&_svg]:text-[#6B6B6B]"
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          aria-label={displayName}
+          className="w-full flex items-center gap-2.5 px-2 py-2 hover:bg-[#1A1A1A]/[0.04] transition-colors text-left"
+        >
+          <Avatar className="h-7 w-7 border border-[#E5E2DC] shrink-0">
+            {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
+            <AvatarFallback className="bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[10px] font-semibold">
+              {getInitials(displayName)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0 leading-tight">
+            <div className="truncate font-sans text-[12.5px] font-semibold text-[#1A1A1A]">
+              {displayName}
+            </div>
+            {userEmail && (
+              <div className="truncate font-sans text-[11px] text-[#777777]">
+                {userEmail}
+              </div>
+            )}
+          </div>
+          <ChevronsUpDown className="w-3.5 h-3.5 text-[#777777] shrink-0" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="top"
+        align="end"
+        sideOffset={8}
+        className="w-64 rounded-none border border-[#E5E2DC] dark:border-[#E5E2DC] bg-[#FDFCF9] dark:bg-[#FDFCF9] text-[#1A1A1A] dark:text-[#1A1A1A] p-0 shadow-[0_18px_50px_-12px_rgba(26,26,26,0.18)]"
+      >
+        <DropdownMenuLabel className="p-0 font-normal">
+          <div className="flex items-center gap-2.5 px-3 py-3 border-b border-[#E5E2DC]">
+            <Avatar className="h-8 w-8 border border-[#E5E2DC]">
+              {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
+              <AvatarFallback className="bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[10px] font-semibold">
+                {getInitials(displayName)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0 leading-tight">
+              <div className="truncate font-sans text-[13px] font-semibold text-[#1A1A1A]">
+                {displayName}
+              </div>
+              {userEmail && (
+                <div className="truncate font-sans text-[11px] text-[#777777]">
+                  {userEmail}
+                </div>
+              )}
+            </div>
+          </div>
+        </DropdownMenuLabel>
+        <DropdownMenuGroup className="py-1.5">
+          <DropdownMenuItem
+            onClick={() => router.push("/settings")}
+            className={dropdownItemClasses}
+          >
+            <Settings />
+            {tNav("settings")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => router.push("/billing")}
+            className={dropdownItemClasses}
+          >
+            <CreditCard />
+            {tNav("billing")}
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator className="bg-[#E5E2DC] dark:bg-[#E5E2DC] my-0" />
+        <DropdownMenuItem
+          onClick={handleLogout}
+          className={cn(
+            dropdownItemClasses,
+            "my-1.5 hover:!text-[#B91C1C] focus:!text-[#B91C1C] dark:hover:!text-[#B91C1C] dark:focus:!text-[#B91C1C] [&_svg]:hover:!text-[#B91C1C] [&_svg]:focus:!text-[#B91C1C]"
+          )}
+        >
+          <LogOut />
+          {tNav("signOut")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function UpgradeBanner() {
   const { getCurrentPlan } = useSubscription()
   const router = useRouter()
-  const t = useTranslations('sidebar')
+  const t = useTranslations("sidebar")
 
   const plan = getCurrentPlan()
-  const justPaid = typeof window !== 'undefined' && localStorage.getItem('antwork_payment_completed') === 'true'
-
-  // Clear stale payment flag if user is still on free plan
-  if (justPaid && plan === 'free') {
-    localStorage.removeItem('antwork_payment_completed')
-  }
-
-  // Only show for free plan users (hide briefly after checkout to avoid flicker)
-  if (plan !== 'free') return null
-
-  if (isCollapsed) {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            onClick={() => router.push('/pricing')}
-            className="flex items-center justify-center w-full p-1.5 transition-all bg-[#1a1a1a] text-palette-orange hover:bg-[#222]"
-          >
-            <Crown className="h-3.5 w-3.5" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-          <p>{t('freePlanUpgrade')}</p>
-        </TooltipContent>
-      </Tooltip>
-    )
-  }
+  const justPaid =
+    typeof window !== "undefined" &&
+    localStorage.getItem("antwork_payment_completed") === "true"
+  if (justPaid && plan === "free") localStorage.removeItem("antwork_payment_completed")
+  if (plan !== "free") return null
 
   return (
     <button
-      onClick={() => router.push('/pricing')}
-      className="w-full flex items-center gap-2 px-3 py-2.5 transition-all bg-[#FF6D1F]/10 hover:bg-[#FF6D1F]/15 border border-[#FF6D1F]/20"
+      onClick={() => router.push("/pricing")}
+      className="w-full flex items-center gap-2 px-3 py-2.5 bg-[#FFF7F2] hover:bg-[#FFE8D9] border border-[#F7D6C1] transition-colors"
     >
-      <Crown className="h-3 w-3 flex-shrink-0 text-palette-orange" />
-      <span className="font-jetbrains text-[11px] font-medium truncate text-[#9CA3AF]">
-        {t('freePlan')}
+      <Crown className="h-3 w-3 flex-shrink-0 text-[#FF6D1F]" />
+      <span className="font-sans text-[12px] font-medium truncate text-[#1A1A1A]">
+        {t("freePlan")}
       </span>
-      <span className="ml-auto font-jetbrains text-[10px] font-semibold text-palette-orange">{t('upgrade')}</span>
+      <span className="ml-auto font-sans text-[11px] font-semibold text-[#FF6D1F]">
+        {t("upgrade")}
+      </span>
     </button>
   )
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { user } = useAuth()
-  const { state, toggleSidebar } = useSidebar()
   const router = useRouter()
   const pathname = useSafePathname()
-  const t = useTranslations('navigation')
-  const {
-    currentWorkspace,
-    workspaces,
-  } = useWorkspace()
-  
-  const isCollapsed = state === "collapsed"
-  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
-  const [hasDeletedWorkspaces, setHasDeletedWorkspaces] = useState(false)
+  const t = useTranslations("navigation")
+  const { currentWorkspace } = useWorkspace()
 
-  // Check if user has deleted workspaces (for showing restore option)
-  useEffect(() => {
-    const checkDeletedWorkspaces = async () => {
-      if (!user?.uid) {
-        setHasDeletedWorkspaces(false)
-        return
-      }
-      try {
-        const deleted = await DatabaseService.getDeletedWorkspacesByUser(user.uid)
-        setHasDeletedWorkspaces(deleted.length > 0)
-      } catch (error) {
-        console.error('Error checking deleted workspaces:', error)
-        setHasDeletedWorkspaces(false)
-      }
-    }
-    checkDeletedWorkspaces()
-  }, [user?.uid, workspaces]) // Re-check when workspaces change (after delete or restore)
+  if (!currentWorkspace) return null
+
+  const wsId = currentWorkspace.id
+  // Brand DNA was removed from the sidebar — it's a one-time setup, not a daily
+  // destination. It's still reachable from the dashboard Quickstart card and
+  // from inside Settings.
+  const inspectorItems: NavItem[] = [
+    { key: "today", labelKey: "dashboard", href: `/workspace/${wsId}/dashboard`, match: "/dashboard", icon: LayoutGrid },
+    { key: "compose", labelKey: "compose", href: `/workspace/${wsId}/compose`, match: "/compose", icon: PenSquare },
+    { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },
+    { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
+    { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
+    { key: "socials", labelKey: "socials", href: `/workspace/${wsId}/socials`, match: "/socials", icon: Share2 },
+    { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: BarChart3 },
+    { key: "settings", labelKey: "settings", href: `/workspace/${wsId}/settings`, match: "/settings", icon: Settings },
+  ]
 
   return (
-    <>
-    <Sidebar collapsible="icon" {...props}>
-      <TooltipProvider delayDuration={0}>
-        <SidebarHeader className="relative flex flex-row items-center gap-2 p-3 h-14 border-b border-[#1a1a1a]">
-          {isCollapsed ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div
-                  data-tour="workspace-dropdown"
-                  className="flex items-center justify-center w-full p-2"
-                >
-                  <span className="font-jetbrains text-[12px] font-bold text-[#FF6D1F]">&gt;_</span>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-                <p>{currentWorkspace?.name || t('selectWorkspace')}</p>
-              </TooltipContent>
-            </Tooltip>
-          ) : hasDeletedWorkspaces ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  data-tour="workspace-dropdown"
-                  className="flex items-center gap-2 w-full px-1 min-w-0 hover:bg-[#1a1a1a] p-2 transition-all"
-                >
-                  <div className="flex-1 min-w-0 text-left">
-                    <div className="font-jetbrains text-[12px] font-semibold text-[#FAFAFA] truncate">
-                      {currentWorkspace?.name || t('selectWorkspace')}
-                    </div>
-                  </div>
-                  <ChevronDown className="h-3 w-3 text-[#4B5563] flex-shrink-0" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-52 bg-[#0F0F0F] border-[#2a2a2a] rounded-none shadow-2xl p-1">
-                <DropdownMenuItem
-                  className="font-jetbrains text-[11px] text-[#9CA3AF] hover:!bg-[#1a1a1a] cursor-pointer gap-2 py-2"
-                  onClick={() => setRestoreDialogOpen(true)}
-                >
-                  <RotateCcw className="h-3.5 w-3.5 text-[#4B5563]" />
-                  {t('restoreWorkspace')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <div
-              data-tour="workspace-dropdown"
-              className="flex items-center gap-2 w-full px-1 min-w-0 p-2"
-            >
-              <div className="flex-1 min-w-0 text-left">
-                <div className="font-jetbrains text-[12px] font-semibold text-[#FAFAFA] truncate">
-                  {currentWorkspace?.name || t('selectWorkspace')}
-                </div>
-              </div>
-            </div>
-          )}
-        </SidebarHeader>
-        
-        <SidebarContent className="px-2 pt-4 pb-4 scrollbar-hide">
+    <Sidebar
+      collapsible="none"
+      className="bg-[#FAF7F1] border-r border-[#E5E2DC] h-svh sticky top-0 flex flex-col"
+      {...props}
+    >
+      <SidebarHeader className="relative flex flex-row items-center gap-2 px-4 py-4 h-14 border-b border-[#E5E2DC] bg-[#FAF7F1] shrink-0">
+        <div className="flex items-center gap-2.5">
+          <Image
+            src="/logo.svg"
+            alt="Antwork"
+            width={36}
+            height={36}
+            className="w-9 h-9"
+            priority
+          />
+          <span className="font-playfair text-[22px] font-bold text-[#1A1A1A] tracking-tight">
+            Antwork
+          </span>
+        </div>
+      </SidebarHeader>
 
-        {/* Navigation */}
-        {currentWorkspace && (
-          <div>
-            <div className="space-y-0.5">
-              {/* Dashboard */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/dashboard`)}
-                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
-                        pathname?.includes('/dashboard')
-                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                      }`}
-                    >
-                      <LayoutGrid className="h-4 w-4 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-                    <p>{t('dashboard')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/dashboard`)}
-                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
-                    pathname?.includes('/dashboard')
-                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  <LayoutGrid className="h-4 w-4 flex-shrink-0" />
-                  <span className="font-jetbrains text-[11px] font-medium">{t('dashboard')}</span>
-                </button>
-              )}
+      <SidebarContent className="px-2 pt-4 pb-4 bg-[#FAF7F1] scrollbar-hide flex-1">
+        <div className="flex flex-col gap-0.5">
+          {inspectorItems.map((item) => (
+            <NavLink
+              key={item.key}
+              item={item}
+              isActive={pathname?.includes(item.match) || false}
+              label={t(item.labelKey)}
+              onClick={() => router.push(item.href)}
+            />
+          ))}
+        </div>
+      </SidebarContent>
 
-              {/* Compose View */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
-                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
-                        pathname?.includes('/compose')
-                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                      }`}
-                    >
-                      <PenTool className="h-4 w-4 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-                    <p>{t('compose')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  data-tour="compose"
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
-                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
-                    pathname?.includes('/compose')
-                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  <PenTool className="h-4 w-4 flex-shrink-0" />
-                  <span className="font-jetbrains text-[11px] font-medium">{t('compose')}</span>
-                </button>
-              )}
-
-              {/* Calendar View */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button 
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
-                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
-                        pathname?.includes('/calendar') 
-                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold' 
-                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                      }`}
-                    >
-                      <Calendar className="h-4 w-4 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-                    <p>{t('calendar')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  data-tour="calendar"
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
-                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
-                    pathname?.includes('/calendar')
-                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  <Calendar className="h-4 w-4 flex-shrink-0" />
-                  <span className="font-jetbrains text-[11px] font-medium">{t('calendar')}</span>
-                </button>
-              )}
-
-              {/* Posts View */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
-                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
-                        pathname?.includes('/posts')
-                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                      }`}
-                    >
-                      <FileText className="h-4 w-4 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs max-w-xs">
-                    <p>{t('posts')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  data-tour="posts"
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
-                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
-                    pathname?.includes('/posts')
-                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  <FileText className="h-4 w-4 flex-shrink-0" />
-                  <span className="font-jetbrains text-[11px] font-medium">{t('posts')}</span>
-                </button>
-              )}
-
-              {/* Media View */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button 
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
-                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
-                        pathname?.includes('/media') 
-                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold' 
-                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                      }`}
-                    >
-                      <ImageIcon className="h-4 w-4 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-                    <p>{t('media')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  data-tour="media"
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
-                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
-                    pathname?.includes('/media')
-                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  <ImageIcon className="h-4 w-4 flex-shrink-0" />
-                  <span className="font-jetbrains text-[11px] font-medium">{t('media')}</span>
-                </button>
-              )}
-
-              {/* Analytics */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/analytics`)}
-                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
-                        pathname?.includes('/analytics')
-                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                      }`}
-                    >
-                      <BarChart3 className="h-4 w-4 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-                    <p>{t('analytics')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/analytics`)}
-                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
-                    pathname?.includes('/analytics')
-                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  <BarChart3 className="h-4 w-4 flex-shrink-0" />
-                  <span className="font-jetbrains text-[11px] font-medium">{t('analytics')}</span>
-                </button>
-              )}
-
-              {/* Settings */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/workspace-settings`)}
-                      className={`flex items-center gap-3 py-2 px-3 transition-all w-full justify-center ${
-                        pathname?.includes('/workspace-settings')
-                          ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                          : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                      }`}
-                    >
-                      <Settings className="h-4 w-4 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-                    <p>{t('settings')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/workspace-settings`)}
-                  className={`flex items-center gap-3 py-2 px-3 transition-all w-full ${
-                    pathname?.includes('/workspace-settings')
-                      ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] font-semibold'
-                      : 'hover:bg-[#1a1a1a] text-[#4B5563] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  <Settings className="h-4 w-4 flex-shrink-0" />
-                  <span className="font-jetbrains text-[11px] font-medium">{t('settings')}</span>
-                </button>
-              )}
-
-
-            </div>
-          </div>
-        )}
-
-        </SidebarContent>
-
-        {currentWorkspace && (
-          <SidebarFooter className="p-2">
-            <UpgradeBanner isCollapsed={isCollapsed} />
-          </SidebarFooter>
-        )}
-      </TooltipProvider>
-      
-      {/* Restore Workspace Dialog */}
-      <RestoreWorkspaceDialog
-        open={restoreDialogOpen}
-        onOpenChange={setRestoreDialogOpen}
-      />
+      <SidebarFooter className="p-2 bg-[#FAF7F1] border-t border-[#E5E2DC] shrink-0 flex flex-col gap-1.5">
+        <UpgradeBanner />
+        <ProfileMenu />
+      </SidebarFooter>
     </Sidebar>
-    
-    {/* Collapsible trigger - positioned outside sidebar in main content area */}
-    <TooltipProvider delayDuration={0}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            onClick={toggleSidebar}
-            className="group fixed top-1/2 -translate-y-1/2 z-50 w-6 h-8 hidden md:flex items-center justify-center transition-all duration-200"
-            style={{ left: isCollapsed ? 'calc(var(--sidebar-rail-width, 56px) + var(--sidebar-width-icon, 3rem) + 32px)' : 'calc(var(--sidebar-rail-width, 56px) + var(--sidebar-width, 16rem) + 12px)' }}
-            aria-label={isCollapsed ? t('expandSidebar') : t('collapseSidebar')}
-          >
-            <div className="h-8 w-0.5 bg-[#2a2a2a] group-hover:opacity-0 transition-opacity" />
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              {isCollapsed ? (
-                <ChevronRight className="h-4 w-4 text-[#4B5563]" />
-              ) : (
-                <ChevronLeft className="h-4 w-4 text-[#4B5563]" />
-              )}
-            </div>
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="right" className="bg-[#0F0F0F] text-[#FAFAFA] border-[#2a2a2a] font-jetbrains text-xs">
-          <p>{isCollapsed ? t('expandSidebar') : t('collapseSidebar')}</p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-    </>
   )
 }

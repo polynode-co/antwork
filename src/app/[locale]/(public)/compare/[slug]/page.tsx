@@ -14,6 +14,8 @@ import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
 import { Link } from '@/i18n/routing';
 import { BlogTldr } from '@/components/blog/blog-tldr';
 import { RelatedComparisons } from '@/components/compare/related-comparisons';
+import { LandingHeader } from '@/components/landing/ai-native/landing-header';
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { ArrowLeft } from 'lucide-react';
 
 export const dynamicParams = true;
@@ -118,127 +120,137 @@ export default async function ComparePostPage({
   const otherComparisons = allPosts.filter(p => p.slug !== slug);
 
   const backLabel = locale === 'es' ? 'Volver a comparativas' : 'Back to comparisons';
+  const eyebrow = locale === 'es' ? 'COMPARATIVA' : 'COMPARISON';
+  const dateLabel = new Date(post.date).toLocaleDateString(
+    locale === 'es' ? 'es-ES' : 'en-US',
+    { year: 'numeric', month: 'long', day: 'numeric' }
+  );
+  const competitorName = post.competitor || 'Competitor';
 
   return (
-    <article className="pt-24 pb-20 bg-[#0A0A0A] min-h-screen">
-      <div className="container mx-auto px-4">
-        {/* Back Link */}
-        <Link
-          href="/compare"
-          className="inline-flex items-center gap-1.5 text-[13px] text-[#555555] hover:text-[#777777] transition-colors mb-8"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          {backLabel}
-        </Link>
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <LandingHeader />
 
-        {/* Cover Section */}
-        <header className="mb-8">
-          {/* Tags */}
-          {post.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-5">
-              {post.tags.map((tag, i) => (
-                <span
-                  key={tag}
-                  className={`font-jetbrains text-[10px] font-semibold px-2.5 py-1 rounded ${
-                    i === 0
-                      ? 'bg-palette-orange/10 text-palette-orange'
-                      : 'bg-[#1a1a1a] text-[#777777]'
-                  }`}
-                >
-                  {tag}
-                </span>
-              ))}
+      <article className="pb-20">
+        <div className="max-w-[1280px] mx-auto px-6 md:px-12 lg:px-[72px]">
+          {/* Back link */}
+          <div className="pt-10">
+            <Link
+              href="/compare"
+              className="inline-flex items-center gap-2 font-sans text-[13px] text-[#777777] hover:text-[#FF6D1F] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              {backLabel}
+            </Link>
+          </div>
+
+          {/* Editorial header */}
+          <header className="flex flex-col gap-5 pt-10 md:pt-14 pb-10 md:pb-12 max-w-[860px]">
+            <div className="flex items-center gap-2.5">
+              <span className="w-6 h-px bg-[#FF6D1F]" />
+              <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+                {eyebrow}  ·  {post.readingTime}
+              </span>
             </div>
-          )}
 
-          {/* Title */}
-          <h1 className="text-3xl lg:text-[40px] font-extrabold text-white leading-[1.15] mb-5 max-w-3xl">
-            {post.title}
-          </h1>
+            <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[40px] sm:text-[52px] md:text-[64px] leading-[1.04] tracking-[-0.025em]">
+              {post.title}
+            </h1>
 
-          {/* Meta */}
-          <div className="flex items-center gap-4 text-sm">
-            <div className="flex items-center gap-2">
+            {post.description && (
+              <p className="font-playfair italic text-[#555555] text-[19px] md:text-[22px] leading-[1.5]">
+                {post.description}
+              </p>
+            )}
+
+            <div className="flex items-center gap-3 pt-3 font-sans text-[14px]">
               <Image
                 src="/profile-croped.jpg"
                 alt="Iker G."
-                width={28}
-                height={28}
-                className="rounded-full object-cover object-top w-7 h-7"
+                width={32}
+                height={32}
+                className="rounded-full object-cover object-top w-8 h-8"
               />
-              <Link href="https://www.linkedin.com/in/ikgonzal/" target="_blank" rel="noopener noreferrer" className="text-[13px] font-semibold text-white hover:text-palette-orange transition-colors">
+              <Link
+                href="https://www.linkedin.com/in/ikgonzal/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
+              >
                 Iker G.
               </Link>
+              <span className="text-[#CCCCCC]">·</span>
+              <time dateTime={post.date} className="text-[#777777]">{dateLabel}</time>
             </div>
-            <span className="text-[#333333]">·</span>
-            <time dateTime={post.date} className="font-jetbrains text-xs text-[#555555]">
-              {new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </time>
-            <span className="text-[#333333]">·</span>
-            <span className="font-jetbrains text-xs text-[#555555]">{post.readingTime}</span>
-          </div>
-        </header>
+          </header>
 
-        {/* VS Banner */}
-        <div className="flex items-center justify-center gap-8 h-[120px] mb-10 bg-gradient-to-b from-[#FF6D1F08] to-[#0A0A0A] border-y border-[#1a1a1a]">
-          <div className="w-16 h-16 rounded-2xl bg-palette-orange/10 border border-palette-orange/20 flex items-center justify-center">
-            <span className="font-jetbrains text-2xl font-bold text-palette-orange">&gt;</span>
-          </div>
-          <span className="text-lg font-bold text-white">Antwork</span>
-          <div className="w-12 h-12 rounded-full bg-palette-orange flex items-center justify-center">
-            <span className="font-jetbrains text-sm font-extrabold text-[#0A0A0A]">vs</span>
-          </div>
-          <span className="text-lg font-bold text-white">{post.competitor || 'Competitor'}</span>
-          <div className="w-16 h-16 rounded-2xl bg-white/[0.06] border border-white/[0.12] flex items-center justify-center">
-            {post.competitorLogo ? (
+          {/* VS Banner — cream pillarbox, mirrors compare-card visual */}
+          <div className="flex items-center justify-center gap-6 md:gap-10 h-[140px] md:h-[160px] mb-12 md:mb-14 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+            <div className="flex items-center gap-3 md:gap-4">
               <Image
-                src={post.competitorLogo}
-                alt={post.competitor || 'Competitor'}
-                width={36}
-                height={36}
+                src="/logo.svg"
+                alt="Antwork"
+                width={64}
+                height={64}
+                className="w-14 h-14 md:w-16 md:h-16"
               />
-            ) : (
-              <span className="text-[28px] font-bold text-white/40">
-                {post.competitor?.charAt(0) || '?'}
+              <span className="font-playfair font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
+                Antwork
               </span>
-            )}
-          </div>
-        </div>
-
-        {/* Two Column Layout */}
-        <div className="flex gap-12">
-          {/* Sidebar */}
-          <aside className="hidden lg:block w-[240px] shrink-0">
-            <div className="sticky top-32 space-y-6">
-              <BlogTableOfContents />
-              <CtaSidebar />
             </div>
-          </aside>
-
-          {/* Article Content */}
-          <div className="flex-1 min-w-0">
-            {/* TL;DR */}
-            {post.tldr && post.tldr.length > 0 && <BlogTldr items={post.tldr} />}
-
-            <div className="prose prose-xl max-w-none">
-              <MDXRemote source={post.content} components={mdxComponents} options={{ mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] } }} />
+            <span className="font-playfair italic font-semibold text-[20px] md:text-[24px] text-[#777777]">vs</span>
+            <div className="flex items-center gap-3 md:gap-4">
+              <div className="w-14 h-14 md:w-16 md:h-16 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
+                {post.competitorLogo ? (
+                  <Image
+                    src={post.competitorLogo}
+                    alt={competitorName}
+                    width={36}
+                    height={36}
+                    className="object-contain"
+                  />
+                ) : (
+                  <span className="font-playfair font-semibold text-[24px] md:text-[26px] text-[#777777]">
+                    {competitorName.charAt(0)}
+                  </span>
+                )}
+              </div>
+              <span className="font-playfair font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
+                {competitorName}
+              </span>
             </div>
           </div>
+
+          {/* Two-column layout */}
+          <div className="flex gap-12 lg:gap-16">
+            <aside className="hidden lg:block w-[260px] shrink-0">
+              <div className="sticky top-24 space-y-8">
+                <BlogTableOfContents />
+                <CtaSidebar />
+              </div>
+            </aside>
+
+            <div className="flex-1 min-w-0 max-w-[760px]">
+              {post.tldr && post.tldr.length > 0 && <BlogTldr items={post.tldr} />}
+
+              <div className="max-w-none">
+                <MDXRemote
+                  source={post.content}
+                  components={mdxComponents}
+                  options={{ mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] } }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <RelatedComparisons posts={otherComparisons} locale={locale} />
+
+          <BlogCta />
         </div>
+      </article>
 
-        {/* Divider */}
-        <div className="h-px bg-[#1a1a1a] mt-12" />
-
-        {/* Related Comparisons */}
-        <RelatedComparisons posts={otherComparisons} locale={locale} />
-
-        {/* Footer CTA */}
-        <BlogCta />
-      </div>
-    </article>
+      <LandingFooter />
+    </div>
   );
 }
+

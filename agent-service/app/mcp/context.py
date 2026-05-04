@@ -1,8 +1,8 @@
 """Request-scoped context for MCP tools.
 
 The auth middleware sets user_id per request via contextvars.
-Workspace is resolved per tool call — auto-selected if user has one workspace,
-or explicitly passed by the agent.
+Each user effectively has one workspace (single-tenant per user); workspace
+selection happens implicitly inside MCP tools — never exposed to the LLM.
 """
 
 from __future__ import annotations
@@ -14,16 +14,22 @@ from typing import Any
 from app.firestore.client import get_db
 
 _user_id: ContextVar[str] = ContextVar("mcp_user_id")
+_scopes: ContextVar[frozenset[str]] = ContextVar("mcp_scopes", default=frozenset())
 _workspaces_cache: ContextVar[list[dict[str, Any]] | None] = ContextVar("mcp_workspaces", default=None)
 
 
-def set_user_context(user_id: str) -> None:
+def set_user_context(user_id: str, scopes: list[str] | None = None) -> None:
     _user_id.set(user_id)
+    _scopes.set(frozenset(scopes or []))
     _workspaces_cache.set(None)
 
 
 def get_user_id() -> str:
     return _user_id.get()
+
+
+def get_user_scopes() -> frozenset[str]:
+    return _scopes.get()
 
 
 def _fetch_user_workspaces(user_id: str) -> list[dict[str, Any]]:
@@ -64,30 +70,13 @@ async def get_user_workspaces() -> list[dict[str, Any]]:
     return workspaces
 
 
-async def resolve_workspace_id(workspace_id: str | None = None) -> str | None:
-    """Resolve workspace ID — accepts ID or name, auto-selects if single workspace.
+async def resolve_workspace_id() -> str | None:
+    """Resolve the active workspace for the current user.
 
-    Returns the workspace ID if resolved, or None if the user needs to specify one.
-    Also validates that the user is a member of the workspace.
+    Each user is single-tenant; if they have multiple workspace docs (legacy data),
+    the first is used. Returns None only if the user has no workspaces at all.
     """
     workspaces = await get_user_workspaces()
-
-    if workspace_id:
-        # Try exact ID match first
-        if any(w["id"] == workspace_id for w in workspaces):
-            return workspace_id
-        # Try case-insensitive name match
-        for w in workspaces:
-            if w["name"].lower() == workspace_id.lower():
-                return w["id"]
-        # Try partial name match (contains)
-        matches = [w for w in workspaces if workspace_id.lower() in w["name"].lower()]
-        if len(matches) == 1:
-            return matches[0]["id"]
-        return None  # No match or ambiguous
-
-    # Auto-select if single workspace
-    if len(workspaces) == 1:
-        return workspaces[0]["id"]
-
-    return None  # Multiple workspaces, user must specify
+    if not workspaces:
+        return None
+    return workspaces[0]["id"]

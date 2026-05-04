@@ -2,10 +2,9 @@
 
 /**
  * Dev Environment Cleanup Utility - DEV ONLY
- * 
+ *
  * This script completely wipes the dev environment including:
  * - Firestore database (all collections)
- * - Vertex AI Search datastores
  * - Stripe test mode customers and subscriptions
  * 
  * SAFETY FEATURES:
@@ -34,7 +33,6 @@
  */
 
 const admin = require('firebase-admin');
-const { v1 } = require('@google-cloud/discoveryengine');
 const readline = require('readline');
 const Stripe = require('stripe');
 const fs = require('fs');
@@ -51,7 +49,6 @@ if (fs.existsSync('.env.local')) {
 // HARDCODED DEV PROJECT ID FOR SAFETY
 const DEV_PROJECT_ID = 'antwork-app-dev-01';
 const DEV_DATABASE_ID = '(default)';
-const VERTEX_AI_SEARCH_LOCATION = process.env.VERTEX_AI_SEARCH_LOCATION || 'global';
 
 // Known collections to clean up (in order of dependencies)
 // Note: The script will also discover and clean up any other collections
@@ -154,50 +151,6 @@ async function getAllCollections(db) {
     console.error('Error listing collections:', error.message);
     // Fallback to known collections if listing fails
     return KNOWN_COLLECTIONS;
-  }
-}
-
-/**
- * Get all Vertex AI Search datastores
- */
-async function getAllDatastores(dataStoreClient) {
-  try {
-    const parent = `projects/${DEV_PROJECT_ID}/locations/${VERTEX_AI_SEARCH_LOCATION}/collections/default_collection`;
-    const [datastores] = await dataStoreClient.listDataStores({
-      parent,
-    });
-    
-    return datastores.map(ds => {
-      // Extract datastore ID from the full name path
-      const nameParts = ds.name.split('/');
-      const dataStoreId = nameParts[nameParts.length - 1];
-      return {
-        id: dataStoreId,
-        name: ds.name,
-        displayName: ds.displayName || dataStoreId,
-      };
-    });
-  } catch (error) {
-    console.error('Error listing datastores:', error.message);
-    return [];
-  }
-}
-
-/**
- * Delete a Vertex AI Search datastore
- */
-async function deleteDatastore(dataStoreClient, dataStoreId) {
-  const name = `projects/${DEV_PROJECT_ID}/locations/${VERTEX_AI_SEARCH_LOCATION}/collections/default_collection/dataStores/${dataStoreId}`;
-  
-  try {
-    const [operation] = await dataStoreClient.deleteDataStore({ name });
-    await operation.promise();
-    return true;
-  } catch (error) {
-    if (error.code === 5) { // NOT_FOUND
-      return true; // Already deleted, consider it success
-    }
-    throw error;
   }
 }
 
@@ -400,7 +353,7 @@ async function cleanupStripeData(stripe) {
 /**
  * Display current database state
  */
-async function displayDatabaseState(db, dataStoreClient, stripe = null) {
+async function displayDatabaseState(db, stripe = null) {
   console.log('\n📊 Current Database State:');
   console.log('━'.repeat(50));
   
@@ -436,15 +389,6 @@ async function displayDatabaseState(db, dataStoreClient, stripe = null) {
     }
   }
   
-  // Display Vertex AI Search datastores
-  const datastores = await getAllDatastores(dataStoreClient);
-  if (datastores.length > 0) {
-    console.log('\n  🔍 Vertex AI Search Datastores:');
-    for (const ds of datastores) {
-      console.log(`  ${ds.id.padEnd(30)} : ${ds.displayName}`);
-    }
-  }
-  
   // Display Stripe test data if available
   let stripeData = { customers: 0, subscriptions: 0, testClockSubscriptions: 0, testClocks: 0 };
   if (stripe) {
@@ -464,7 +408,6 @@ async function displayDatabaseState(db, dataStoreClient, stripe = null) {
   
   console.log('━'.repeat(50));
   console.log(`  Total Firestore documents: ${totalDocs}`);
-  console.log(`  Total Datastores: ${datastores.length}`);
   if (stripe) {
     console.log(`  Total Stripe Customers: ${stripeData.customers}${stripeData.hasMore ? '+' : ''}`);
     console.log(`  Total Stripe Subscriptions: ${stripeData.subscriptions}${stripeData.hasMore ? '+' : ''}`);
@@ -474,7 +417,7 @@ async function displayDatabaseState(db, dataStoreClient, stripe = null) {
   }
   console.log('');
   
-  return { totalDocs, allCollections, datastores, stripeData };
+  return { totalDocs, allCollections, stripeData };
 }
 
 /**
@@ -510,12 +453,7 @@ async function cleanupDevEnvironment() {
     console.log('✅ Connected to Firestore successfully\n');
     console.log('💡 Authenticated as:', process.env.USER || process.env.USERNAME || 'current user');
     console.log('');
-    
-    // Initialize Discovery Engine client for Vertex AI Search datastores
-    const dataStoreClient = new v1.DataStoreServiceClient({
-      // Use Application Default Credentials (same as Firebase Admin)
-    });
-    
+
     // Initialize Stripe (only if API key is available)
     let stripe = null;
     let stripeEnabled = false;
@@ -540,12 +478,12 @@ async function cleanupDevEnvironment() {
     }
     
     // Display current database state
-    const { totalDocs, allCollections, datastores, stripeData } = await displayDatabaseState(db, dataStoreClient, stripe);
-    
+    const { totalDocs, allCollections, stripeData } = await displayDatabaseState(db, stripe);
+
     const hasStripeData = stripeEnabled && (stripeData.customers > 0 || stripeData.subscriptions > 0 || stripeData.testClocks > 0);
-    
-    if (totalDocs === 0 && datastores.length === 0 && !hasStripeData) {
-      console.log('✨ Database, datastores, and Stripe are already empty. Nothing to clean up.\n');
+
+    if (totalDocs === 0 && !hasStripeData) {
+      console.log('✨ Database and Stripe are already empty. Nothing to clean up.\n');
       rl.close();
       return;
     }
@@ -557,12 +495,6 @@ async function cleanupDevEnvironment() {
     if (unknownCollections.length > 0) {
       console.log('📦 Additional collections found that will also be cleaned:');
       unknownCollections.forEach(col => console.log(`   - ${col}`));
-      console.log('');
-    }
-    
-    if (datastores.length > 0) {
-      console.log('🔍 Vertex AI Search datastores that will be deleted:');
-      datastores.forEach(ds => console.log(`   - ${ds.id} (${ds.displayName})`));
       console.log('');
     }
     
@@ -581,7 +513,6 @@ async function cleanupDevEnvironment() {
     // Ask for confirmation
     let warningMessage = '⚠️  WARNING: This will DELETE ALL DATA from:\n';
     warningMessage += '   - Dev Firestore database\n';
-    warningMessage += '   - All Vertex AI Search datastores\n';
     if (hasStripeData) {
       warningMessage += '   - All Stripe TEST MODE customers, subscriptions, and test clocks\n';
     }
@@ -629,22 +560,6 @@ async function cleanupDevEnvironment() {
       }
     }
     
-    // Delete all Vertex AI Search datastores
-    if (datastores.length > 0) {
-      console.log('\n  Deleting Vertex AI Search datastores...\n');
-      
-      for (const ds of datastores) {
-        process.stdout.write(`  Deleting datastore ${ds.id}... `);
-        
-        try {
-          await deleteDatastore(dataStoreClient, ds.id);
-          console.log(`✅ Deleted`);
-        } catch (error) {
-          console.log(`❌ Failed: ${error.message}`);
-        }
-      }
-    }
-    
     // Delete all Stripe test data
     if (hasStripeData && stripe) {
       console.log('\n  Deleting Stripe test data...\n');
@@ -654,7 +569,7 @@ async function cleanupDevEnvironment() {
     console.log('\n✅ Cleanup completed!\n');
     
     // Display final state
-    await displayDatabaseState(db, dataStoreClient, stripe);
+    await displayDatabaseState(db, stripe);
     
   } catch (error) {
     console.error('\n❌ Error during cleanup:', error.message);
@@ -669,7 +584,6 @@ async function cleanupDevEnvironment() {
     } else if (error.message.includes('permission')) {
       console.error('\n💡 Permission issue detected. Make sure your user has:');
       console.error('   - Cloud Datastore User role (for Firestore)');
-      console.error('   - Discovery Engine Admin role (for Vertex AI Search datastores)');
       console.error('   - Owner or Editor role on the project\n');
     }
     

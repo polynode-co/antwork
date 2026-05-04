@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Image from 'next/image'
 import {
   Globe,
@@ -15,7 +14,6 @@ import {
   CheckCircle2,
   Loader2,
   Sparkles,
-  ImageIcon,
 } from 'lucide-react'
 import { validateWebsiteFormat, extractDomain, isValidDomainFormat, normalizeWebsiteUrl } from '@/lib/website-validation'
 import { localeConfig, locales } from '@/i18n/config'
@@ -24,7 +22,6 @@ export interface WorkspaceSetupResult {
   workspaceName: string
   website?: string
   language: string
-  logoFile?: File
 }
 
 interface WorkspaceSetupFormProps {
@@ -46,7 +43,9 @@ export function WorkspaceSetupForm({
   const locale = (params.locale as string) || 'en'
   const t = useTranslations('workspaceSetupForm')
 
-  // Form state
+  // Form state — workspace name + logo are no longer asked of the user under the
+  // AI-first reframe; we auto-derive a name from the website domain (falling back
+  // to a generic placeholder) so the underlying record still has a label.
   const [workspaceName, setWorkspaceName] = useState(initialName)
   const [website, setWebsite] = useState(initialWebsite)
   const [language, setLanguage] = useState(locale)
@@ -58,12 +57,8 @@ export function WorkspaceSetupForm({
   const [websiteServerValidated, setWebsiteServerValidated] = useState(false)
   const [faviconUrl, setFaviconUrl] = useState<string | null>(null)
   const [faviconError, setFaviconError] = useState(false)
-  const [logoFile, setLogoFile] = useState<File | null>(null)
-  const [logoPreview, setLogoPreview] = useState<string | null>(null)
-  const logoInputRef = useRef<HTMLInputElement>(null)
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const faviconTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const nameAutoSuggestedRef = useRef(false)
 
   // Cleanup timeouts
   useEffect(() => {
@@ -130,18 +125,20 @@ export function WorkspaceSetupForm({
     return () => { if (faviconTimeoutRef.current) clearTimeout(faviconTimeoutRef.current) }
   }, [website])
 
-  // Auto-suggest workspace name from domain
+  // Auto-derive workspace name from website domain (or default to "My brand")
+  // since we no longer surface the field to the user. Re-runs on every website
+  // change so it always tracks the latest input.
   useEffect(() => {
-    if (workspaceName && !nameAutoSuggestedRef.current) return
-    if (!website || website.length < 4) return
+    if (!website || website.length < 4) {
+      if (!workspaceName) setWorkspaceName('My brand')
+      return
+    }
     try {
       const domain = extractDomain(website)
       if (domain && isValidDomainFormat(domain)) {
         const name = domain.replace(/^www\./, '').split('.')[0]
         if (name && name.length > 1) {
-          const capitalized = name.charAt(0).toUpperCase() + name.slice(1)
-          setWorkspaceName(capitalized)
-          nameAutoSuggestedRef.current = true
+          setWorkspaceName(name.charAt(0).toUpperCase() + name.slice(1))
         }
       }
     } catch { /* ignore */ }
@@ -156,21 +153,9 @@ export function WorkspaceSetupForm({
     }, 300)
   }
 
-  const handleNameChange = (value: string) => {
-    setWorkspaceName(value)
-    nameAutoSuggestedRef.current = false
-  }
-
-  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (file.size > 5 * 1024 * 1024) return
-    setLogoFile(file)
-    setLogoPreview(URL.createObjectURL(file))
-  }
-
   const handleSubmit = async () => {
-    if (!workspaceName.trim() || isSubmitting) return
+    if (isSubmitting) return
+    const finalName = workspaceName.trim() || 'My brand'
 
     // Validate website if provided
     if (website.trim()) {
@@ -196,67 +181,30 @@ export function WorkspaceSetupForm({
     setIsSubmitting(true)
     try {
       await onSubmit({
-        workspaceName: workspaceName.trim(),
+        workspaceName: finalName,
         website: website.trim() ? normalizeWebsiteUrl(website.trim()) : undefined,
         language,
-        logoFile: logoFile || undefined,
       })
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  const inputClass = "h-11 border-[#2a2a2a] bg-[#0A0A0A] text-[#FAFAFA] focus:border-palette-orange focus:ring-1 focus:ring-palette-orange/20 hover:border-[#444] placeholder:text-[#4B5563] font-jetbrains text-sm rounded-none"
+  const inputClass = "h-11 border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] focus:border-[#FF6D1F] focus:ring-1 focus:ring-[#FF6D1F]/20 hover:border-[#1A1A1A] placeholder:text-[#999999] font-sans text-sm rounded-none"
 
   return (
     <div className={`space-y-6 ${className}`}>
-      {/* Workspace Name + Logo */}
-      <div className="space-y-2">
-        <Label className="font-jetbrains text-xs font-semibold text-[#FAFAFA]">
-          {t('workspaceName')} <span className="text-palette-orange">*</span>
-        </Label>
-        <div className="flex items-center gap-3">
-          {/* Logo upload */}
-          <input
-            ref={logoInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/svg+xml,image/webp"
-            className="hidden"
-            onChange={handleLogoChange}
-          />
-          <button
-            type="button"
-            onClick={() => logoInputRef.current?.click()}
-            className="flex-shrink-0 group"
-          >
-            <Avatar className="w-11 h-11 rounded-[8px] border border-[#2a2a2a] hover:border-[#444] transition-colors">
-              {logoPreview ? (
-                <AvatarImage src={logoPreview} alt="" className="object-contain p-0.5" />
-              ) : null}
-              <AvatarFallback className="rounded-[8px] bg-[#0A0A0A] text-[#4B5563] group-hover:text-[#6B7280] transition-colors">
-                <ImageIcon className="w-4 h-4" />
-              </AvatarFallback>
-            </Avatar>
-          </button>
-          <Input
-            type="text"
-            value={workspaceName}
-            onChange={(e) => handleNameChange(e.target.value)}
-            placeholder={t('workspaceNamePlaceholder')}
-            maxLength={50}
-            className={inputClass}
-            autoFocus
-          />
-        </div>
-      </div>
+      {/* Workspace name + logo upload removed — both surfaced the multi-tenant
+          model the AI-first reframe is hiding. The underlying record still has
+          a name, auto-derived from the website domain (or "My brand"). */}
 
       {/* Website URL */}
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <Label className="font-jetbrains text-xs font-semibold text-[#FAFAFA]">
+          <Label className="font-sans text-xs font-semibold text-[#1A1A1A]">
             {t('websiteUrl')}
           </Label>
-          <span className="font-jetbrains text-[10px] text-[#4B5563]">({t('optional')})</span>
+          <span className="font-sans text-[10px] text-[#999999]">({t('optional')})</span>
         </div>
         <div className="relative">
           <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none z-10">
@@ -271,9 +219,9 @@ export function WorkspaceSetupForm({
                 unoptimized
               />
             ) : (
-              <Globe className={`w-4 h-4 ${websiteError ? 'text-red-400' : 'text-[#6B7280]'}`} />
+              <Globe className={`w-4 h-4 ${websiteError ? 'text-red-400' : 'text-[#777777]'}`} />
             )}
-            <span className={`font-jetbrains text-xs ${websiteError ? 'text-red-400' : 'text-[#4B5563]'}`}>
+            <span className={`font-sans text-xs ${websiteError ? 'text-red-400' : 'text-[#999999]'}`}>
               https://
             </span>
           </div>
@@ -301,11 +249,11 @@ export function WorkspaceSetupForm({
         {websiteError && (
           <div className="flex items-start gap-2 p-2.5 bg-red-900/20 border border-red-800">
             <AlertCircle className="w-3.5 h-3.5 text-red-400 flex-shrink-0 mt-0.5" />
-            <p className="font-jetbrains text-[11px] text-red-300">{websiteError}</p>
+            <p className="font-sans text-[11px] text-red-300">{websiteError}</p>
           </div>
         )}
         {!websiteError && website.trim() && (
-          <p className="font-jetbrains text-[11px] text-[#6B7280] flex items-center gap-1">
+          <p className="font-sans text-[11px] text-[#777777] flex items-center gap-1">
             <Sparkles className="w-3 h-3 text-palette-orange" />
             {t('brandExtractHint')}
           </p>
@@ -314,7 +262,7 @@ export function WorkspaceSetupForm({
 
       {/* Language */}
       <div className="space-y-2">
-        <Label className="font-jetbrains text-xs font-semibold text-[#FAFAFA]">
+        <Label className="font-sans text-xs font-semibold text-[#1A1A1A]">
           {t('language')}
         </Label>
         <Select value={language} onValueChange={setLanguage}>
@@ -328,11 +276,11 @@ export function WorkspaceSetupForm({
               ) : language}
             </SelectValue>
           </SelectTrigger>
-          <SelectContent className="bg-[#0F0F0F] border-[#2a2a2a]">
+          <SelectContent className="bg-[#FDFCF9] border-[#E5E2DC]">
             {locales.map((loc) => {
               const config = localeConfig[loc as keyof typeof localeConfig]
               return (
-                <SelectItem key={loc} value={loc} className="cursor-pointer font-jetbrains text-sm">
+                <SelectItem key={loc} value={loc} className="cursor-pointer font-sans text-sm">
                   <span className="flex items-center gap-2">
                     <span>{config.flag}</span>
                     <span>{config.label}</span>
@@ -347,8 +295,8 @@ export function WorkspaceSetupForm({
       {/* Submit */}
       <Button
         onClick={handleSubmit}
-        disabled={!workspaceName.trim() || isSubmitting || isValidatingWebsite}
-        className="w-full bg-palette-orange text-[#0A0A0A] hover:bg-palette-orange/90 font-jetbrains text-sm font-semibold rounded-none h-11"
+        disabled={isSubmitting || isValidatingWebsite}
+        className="w-full bg-palette-orange text-[#1A1A1A] hover:bg-palette-orange/90 font-sans text-sm font-semibold rounded-none h-11"
       >
         {isValidatingWebsite ? (
           <><Loader2 className="w-4 h-4 animate-spin mr-2" />{t('validating')}</>

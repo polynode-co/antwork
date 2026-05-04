@@ -131,19 +131,9 @@ describe('SubscriptionService', () => {
       expect(limits.maxSocialAccounts).toBe(2);
     });
 
-    it('should return correct limits for starter plan', () => {
+    it('should return correct limits for paid plan', () => {
       const limits = SubscriptionService.getSubscriptionLimits('solo');
-      expect(limits.maxSocialAccounts).toBe(5);
-    });
-
-    it('should return correct limits for pro plan', () => {
-      const limits = SubscriptionService.getSubscriptionLimits('grow');
-      expect(limits.maxSocialAccounts).toBe(15);
-    });
-
-    it('should return correct limits for business plan', () => {
-      const limits = SubscriptionService.getSubscriptionLimits('scale');
-      expect(limits.maxSocialAccounts).toBe(50);
+      expect(limits.maxSocialAccounts).toBeNull();
     });
 
   });

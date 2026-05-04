@@ -56,9 +56,9 @@ function VideoThumbnail({ url }: { url: string }) {
     return (
       <div className="w-full h-full flex items-center justify-center">
         {isLoading ? (
-          <Loader2 className="w-6 h-6 text-[#555] animate-spin" />
+          <Loader2 className="w-6 h-6 text-[#999999] animate-spin" />
         ) : (
-          <Film className="w-8 h-8 text-[#555]" />
+          <Film className="w-8 h-8 text-[#999999]" />
         )}
       </div>
     )
@@ -371,15 +371,15 @@ export function UploadMediaModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[85vh] overflow-hidden flex flex-col !p-0 !max-w-[70vw] bg-[#0A0A0A] border-[#222] !gap-0"
+        className="max-h-[85vh] overflow-hidden flex flex-col !p-0 !max-w-[70vw] bg-[#FDFCF9] border-[#E5E2DC] !gap-0"
         style={{ maxWidth: '80vw', width: '80vw' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#222]">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-[#E5E2DC]">
           <div>
             <DialogHeader className="!space-y-1">
-              <DialogTitle className="text-lg font-semibold text-white">{t('title')}</DialogTitle>
-              <DialogDescription className="text-sm text-[#777]">
+              <DialogTitle className="font-playfair text-[22px] font-semibold text-[#1A1A1A] tracking-tight">{t('title')}</DialogTitle>
+              <DialogDescription className="font-sans text-sm text-[#777777]">
                 {t('description')}
               </DialogDescription>
             </DialogHeader>
@@ -389,17 +389,17 @@ export function UploadMediaModal({
         {/* Tabs */}
         <Tabs defaultValue="upload" className="flex-1 flex flex-col overflow-hidden">
           <div className="px-6 pt-4">
-            <TabsList className="grid w-full grid-cols-2 gap-0 bg-[#141414] p-1 rounded-lg border border-[#222] !h-auto">
+            <TabsList className="grid w-full grid-cols-2 gap-0 bg-[#FAF7F1] p-1 rounded-lg border border-[#E5E2DC] !h-auto">
               <TabsTrigger
                 value="upload"
-                className="text-sm font-medium rounded-md py-2.5 px-4 !h-auto m-0 transition-all data-[state=active]:bg-[#FF6D1F] data-[state=active]:text-[#0A0A0A] data-[state=active]:font-semibold data-[state=active]:shadow-md data-[state=inactive]:bg-transparent data-[state=inactive]:text-[#777]"
+                className="text-sm font-medium font-sans rounded-md py-2.5 px-4 !h-auto m-0 transition-all data-[state=active]:bg-[#FF6D1F] data-[state=active]:text-[#FDFCF9] data-[state=active]:font-semibold data-[state=active]:shadow-md data-[state=inactive]:bg-transparent data-[state=inactive]:text-[#777777]"
               >
                 <Upload className="w-3.5 h-3.5 mr-2" />
                 {t('tabs.uploadFromComputer')}
               </TabsTrigger>
               <TabsTrigger
                 value="workspace"
-                className="text-sm font-medium rounded-md py-2.5 px-4 !h-auto m-0 transition-all data-[state=active]:bg-[#FF6D1F] data-[state=active]:text-[#0A0A0A] data-[state=active]:font-semibold data-[state=active]:shadow-md data-[state=inactive]:bg-transparent data-[state=inactive]:text-[#777]"
+                className="text-sm font-medium font-sans rounded-md py-2.5 px-4 !h-auto m-0 transition-all data-[state=active]:bg-[#FF6D1F] data-[state=active]:text-[#FDFCF9] data-[state=active]:font-semibold data-[state=active]:shadow-md data-[state=inactive]:bg-transparent data-[state=inactive]:text-[#777777]"
               >
                 <ImageIcon className="w-3.5 h-3.5 mr-2" />
                 {t('tabs.selectFromWorkspace')}
@@ -416,7 +416,7 @@ export function UploadMediaModal({
                   'border-2 border-dashed rounded-xl p-10 text-center transition-all cursor-pointer group',
                   dragActive
                     ? 'border-[#FF6D1F] bg-[#FF6D1F]/5'
-                    : 'border-[#333] hover:border-[#FF6D1F]/50 bg-[#141414]/50 hover:bg-[#141414]'
+                    : 'border-[#D6D2CA] hover:border-[#FF6D1F]/50 bg-[#FAF7F1]/50 hover:bg-[#FAF7F1]'
                 )}
                 onDrop={handleDrop}
                 onDragOver={handleDrag}
@@ -433,13 +433,13 @@ export function UploadMediaModal({
                   className="hidden"
                 />
                 <div className="flex flex-col items-center">
-                  <div className="mb-3 p-3 rounded-full bg-[#1a1a1a] group-hover:bg-[#FF6D1F]/10 transition-colors">
-                    <Upload className="w-8 h-8 text-[#555] group-hover:text-[#FF6D1F] transition-colors" />
+                  <div className="mb-3 p-3 rounded-full bg-[#F0EBE0] group-hover:bg-[#FF6D1F]/10 transition-colors">
+                    <Upload className="w-8 h-8 text-[#777777] group-hover:text-[#FF6D1F] transition-colors" />
                   </div>
-                  <p className="text-sm font-medium text-white mb-1">
+                  <p className="font-sans text-sm font-medium text-[#1A1A1A] mb-1">
                     {t('upload.instruction')}
                   </p>
-                  <p className="text-xs text-[#666]">
+                  <p className="font-sans text-xs text-[#777777]">
                     {t('upload.fileTypes')}
                   </p>
                 </div>
@@ -448,7 +448,7 @@ export function UploadMediaModal({
               {/* Upload Previews */}
               {uploadFiles.length > 0 && (
                 <div className="space-y-3">
-                  <h4 className="text-sm font-medium text-[#999]">
+                  <h4 className="font-sans text-sm font-medium text-[#777777]">
                     {t('upload.selectedFiles')} ({uploadFiles.length})
                   </h4>
                   <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
@@ -460,7 +460,7 @@ export function UploadMediaModal({
 
                       return (
                         <div key={index} className="relative group">
-                          <div className="aspect-square rounded-xl overflow-hidden bg-[#141414] border border-[#222] hover:border-[#FF6D1F]/50 transition-all">
+                          <div className="aspect-square rounded-xl overflow-hidden bg-[#FAF7F1] border border-[#E5E2DC] hover:border-[#FF6D1F]/50 transition-all">
                             {isImage ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={previewUrl} alt={file.name} className="w-full h-full object-cover" />
@@ -484,17 +484,17 @@ export function UploadMediaModal({
                               </div>
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
-                                <FileIcon className="w-8 h-8 text-[#555]" />
+                                <FileIcon className="w-8 h-8 text-[#999999]" />
                               </div>
                             )}
                           </div>
                           <button
                             onClick={() => setUploadFiles(prev => prev.filter((_, i) => i !== index))}
-                            className="absolute -top-1.5 -right-1.5 bg-[#0A0A0A] border border-[#333] text-[#777] hover:text-white hover:border-red-500 rounded-full p-1 opacity-0 group-hover:opacity-100 transition-all z-10"
+                            className="absolute -top-1.5 -right-1.5 bg-[#FDFCF9] border border-[#E5E2DC] text-[#777777] hover:text-[#B91C1C] hover:border-[#B91C1C] rounded-full p-1 opacity-0 group-hover:opacity-100 transition-all z-10"
                           >
                             <X className="w-3 h-3" />
                           </button>
-                          <p className="text-xs text-[#777] mt-1.5 truncate font-mono" title={file.name}>
+                          <p className="font-sans text-xs text-[#777777] mt-1.5 truncate" title={file.name}>
                             {file.name}
                           </p>
                         </div>
@@ -514,11 +514,11 @@ export function UploadMediaModal({
               </div>
             ) : workspaceMedia.length === 0 ? (
               <div className="text-center py-16">
-                <div className="inline-flex p-4 rounded-full bg-[#141414] border border-[#222] mb-4">
-                  <ImageIcon className="w-10 h-10 text-[#555]" />
+                <div className="inline-flex p-4 rounded-full bg-[#FAF7F1] border border-[#E5E2DC] mb-4">
+                  <ImageIcon className="w-10 h-10 text-[#999999]" />
                 </div>
-                <p className="text-sm font-medium text-[#999]">{t('workspace.emptyState.title')}</p>
-                <p className="text-xs text-[#666] mt-1">{t('workspace.emptyState.description')}</p>
+                <p className="font-sans text-sm font-medium text-[#1A1A1A]">{t('workspace.emptyState.title')}</p>
+                <p className="font-sans text-xs text-[#777777] mt-1">{t('workspace.emptyState.description')}</p>
               </div>
             ) : (
               <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
@@ -532,10 +532,10 @@ export function UploadMediaModal({
                         'relative group cursor-pointer rounded-xl overflow-hidden border transition-all',
                         isSelected
                           ? 'border-[#FF6D1F] ring-1 ring-[#FF6D1F]/30'
-                          : 'border-[#222] hover:border-[#FF6D1F]/50'
+                          : 'border-[#E5E2DC] hover:border-[#FF6D1F]/50'
                       )}
                     >
-                      <div className="aspect-square bg-[#141414] relative">
+                      <div className="aspect-square bg-[#FAF7F1] relative">
                         {item.type === 'image' ? (
                           <Image
                             src={item.url}
@@ -566,20 +566,20 @@ export function UploadMediaModal({
                           })()
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
-                            <FileIcon className="w-8 h-8 text-[#555]" />
+                            <FileIcon className="w-8 h-8 text-[#999999]" />
                           </div>
                         )}
 
                         {/* Selection indicator */}
                         {isSelected && (
-                          <div className="absolute top-2 right-2 bg-[#FF6D1F] text-[#0A0A0A] rounded-full p-1 shadow-lg">
+                          <div className="absolute top-2 right-2 bg-[#FF6D1F] text-[#FDFCF9] rounded-full p-1 shadow-lg">
                             <Check className="w-3.5 h-3.5" strokeWidth={3} />
                           </div>
                         )}
 
                         {/* Filename overlay */}
-                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-2.5 pb-2 pt-6">
-                          <p className="text-[11px] text-white/90 truncate font-mono">{item.name}</p>
+                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-6">
+                          <p className="font-sans text-[11px] text-white/95 truncate">{item.name}</p>
                         </div>
                       </div>
                     </div>
@@ -591,22 +591,22 @@ export function UploadMediaModal({
         </Tabs>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-[#222] bg-[#0A0A0A]">
-          <p className="text-xs text-[#555]">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-[#E5E2DC] bg-[#FAF7F1]">
+          <p className="font-sans text-xs text-[#777777]">
             {totalSelected > 0 ? `${totalSelected} file${totalSelected > 1 ? 's' : ''} selected` : 'No files selected'}
           </p>
           <div className="flex gap-2">
             <Button
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="px-4 py-2 text-sm border-[#333] bg-transparent text-[#999] hover:text-white hover:bg-[#1a1a1a] hover:border-[#444]"
+              className="px-4 py-2 text-sm font-sans border-[#E5E2DC] bg-transparent text-[#1A1A1A] hover:text-[#1A1A1A] hover:bg-[#F0EBE0] hover:border-[#D6D2CA]"
             >
               {tCommon('cancel')}
             </Button>
             <Button
               onClick={handleConfirm}
               disabled={!hasSelection}
-              className="px-5 py-2 text-sm bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 text-[#0A0A0A] font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-5 py-2 text-sm font-sans bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 text-[#FDFCF9] font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t('addButton')} {totalSelected > 0 && `(${totalSelected})`}
             </Button>

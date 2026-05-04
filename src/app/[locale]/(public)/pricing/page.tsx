@@ -10,69 +10,30 @@ import { getMonthlyPriceId, getYearlyPriceId } from '@/lib/stripe-price-ids';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { StripeService } from '@/services/stripe-service';
-import { Loader2, CreditCard, ArrowRight, ShieldCheck, Check, Zap } from 'lucide-react';
-import McpConnectSection from '@/components/landing/terminal/mcp-connect-section';
+import { Loader2, CreditCard, ArrowRight, ShieldCheck, Check } from 'lucide-react';
+import { LandingHeader } from '@/components/landing/ai-native/landing-header';
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
-const planOrder: ('free' | 'solo' | 'grow' | 'scale')[] = ['free', 'solo', 'grow', 'scale'];
-const paidPlanOrder: ('solo' | 'grow' | 'scale')[] = ['solo', 'grow', 'scale'];
+const paidPlanOrder: ('solo')[] = ['solo'];
 
-// Master row order shared by every plan card so the "includes" lists are
-// horizontally aligned across columns. Plans that don't include a row render
-// a dim em-dash placeholder in the same vertical slot.
 const FEATURE_ROWS = [
   'socialAccounts',
   'posts',
-  'aiImages',
-  'aiVideos',
-  'brandDna',
-  'mcpAccess',
-  'support',
 ] as const;
 
 type FeatureRow = (typeof FEATURE_ROWS)[number];
-type PlanId = 'free' | 'solo' | 'grow' | 'scale';
+type PlanId = 'free' | 'solo';
 
-// Maps each (plan, row) to the i18n key path it should render. `null` means
-// "this row doesn't exist for this plan" and the card renders a placeholder.
 const FEATURE_I18N_MAP: Record<PlanId, Record<FeatureRow, string | null>> = {
   free: {
     socialAccounts: 'freeTier.features.socialAccounts',
     posts: 'freeTier.features.posts',
-    aiImages: 'freeTier.features.aiImages',
-    aiVideos: null,
-    brandDna: 'freeTier.features.brandDna',
-    mcpAccess: 'freeTier.features.mcpAccess',
-    support: null,
   },
   solo: {
     socialAccounts: 'planFeatures.solo.socialAccounts',
     posts: 'planFeatures.solo.posts',
-    aiImages: 'planFeatures.solo.aiImages',
-    aiVideos: 'planFeatures.solo.aiVideos',
-    brandDna: 'planFeatures.solo.brandDna',
-    mcpAccess: 'planFeatures.solo.mcpAccess',
-    support: null,
-  },
-  grow: {
-    socialAccounts: 'planFeatures.grow.socialAccounts',
-    posts: 'planFeatures.grow.unlimitedPosts',
-    aiImages: 'planFeatures.grow.aiImages',
-    aiVideos: 'planFeatures.grow.aiVideos',
-    brandDna: 'planFeatures.grow.brandDna',
-    mcpAccess: 'planFeatures.grow.mcpAccess',
-    support: null,
-  },
-  scale: {
-    socialAccounts: 'planFeatures.scale.socialAccounts',
-    posts: 'planFeatures.scale.unlimitedPosts',
-    aiImages: 'planFeatures.scale.aiImages',
-    aiVideos: 'planFeatures.scale.aiVideos',
-    brandDna: 'planFeatures.scale.brandDna',
-    mcpAccess: 'planFeatures.scale.mcpAccess',
-    support: 'planFeatures.scale.support',
   },
 };
-
 
 export default function PricingPage() {
   const router = useRouter();
@@ -81,6 +42,7 @@ export default function PricingPage() {
   const loading = authLoading || (user ? subLoading : false);
   const currentPlan = user ? getCurrentPlan() : null;
   const t = useTranslations('landing.pricing');
+  const tNew = useTranslations('aiNative.pricingPage');
   const [loadingPortal, setLoadingPortal] = useState<string | null>(null);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
 
@@ -110,39 +72,28 @@ export default function PricingPage() {
     }
   };
 
-  const getPlanStatus = (planId: 'solo' | 'grow' | 'scale') => {
+  const getPlanStatus = (planId: 'solo') => {
     if (loading) return 'choose';
     if (!currentPlan || currentPlan === 'free') return 'choose';
     if (hasPlan && planId === currentPlan) return 'current';
-    if (!hasPlan) return 'choose';
-    const currentIndex = planOrder.indexOf(currentPlan);
-    const planIndex = planOrder.indexOf(planId);
-    return planIndex > currentIndex ? 'upgrade' : 'downgrade';
+    return 'choose';
   };
 
-  const renderPlanButton = (planId: 'solo' | 'grow' | 'scale') => {
+  const renderPlanButton = (planId: 'solo') => {
     const status = getPlanStatus(planId);
-    const isPopular = PLANS[planId].isPopular;
-    const baseClass = isPopular
-      ? 'w-full py-3 font-jetbrains text-[13px] font-semibold bg-palette-orange !text-[#0A0A0A] hover:bg-palette-orange/90 transition-colors'
-      : 'w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] !text-[#9CA3AF] hover:!text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors';
+    const baseClass = 'inline-flex items-center justify-center gap-2 w-full py-3.5 font-sans text-[14px] font-semibold bg-[#FF6D1F] text-[#FDFCF9] hover:bg-[#FF6D1F]/90 transition-colors';
 
     if (status === 'current') {
       return (
-        <button disabled className={`${baseClass} opacity-50 cursor-not-allowed`}>
-          {t('cardLabels.currentPlan')}
-        </button>
-      );
-    }
-
-    if ((status === 'upgrade' || status === 'downgrade') && user) {
-      const isLoading = loadingPortal === planId;
-      return (
-        <button onClick={() => handleOpenCustomerPortal(planId)} disabled={isLoading} className={baseClass}>
-          {isLoading ? (
-            <><Loader2 className="w-4 h-4 mr-2 animate-spin inline" />{t('buttons.loading')}</>
+        <button
+          onClick={() => handleOpenCustomerPortal(planId)}
+          disabled={loadingPortal === planId}
+          className={baseClass}
+        >
+          {loadingPortal === planId ? (
+            <><Loader2 className="w-4 h-4 animate-spin" />{t('buttons.loading')}</>
           ) : (
-            <><CreditCard className="w-4 h-4 mr-2 inline" />{status === 'upgrade' ? t('buttons.upgradeNow') : t('buttons.downgrade')}<ArrowRight className="w-4 h-4 ml-2 inline" /></>
+            <><CreditCard className="w-4 h-4" />{t('cardLabels.currentPlan')}</>
           )}
         </button>
       );
@@ -154,176 +105,221 @@ export default function PricingPage() {
         <StripeCheckoutButton
           priceId={priceId}
           className={baseClass}
-          isBusiness={isPopular}
           onError={(error) => toast.error(error)}
         >
-          $ {t('buttons.choosePlan').toLowerCase()}
+          {t('buttons.choosePlan')}
         </StripeCheckoutButton>
       );
     }
 
     return (
       <button onClick={() => router.push('/login')} className={baseClass}>
-        $ {t('buttons.choosePlan').toLowerCase()}
+        {t('buttons.choosePlan')}
       </button>
     );
   };
 
-  return (
-    <div className="bg-[#0A0A0A] min-h-screen">
-      <div className="pt-[65px]">
-        {/* Pricing Cards */}
-        <section className="py-16 sm:py-20 lg:py-24 px-4 sm:px-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center mb-12 space-y-5">
-              <div className="space-y-3">
-                <span className="font-jetbrains text-[11px] font-semibold text-palette-orange tracking-wider">{t('section.label')}</span>
-                <h1 className="font-jetbrains text-2xl sm:text-3xl font-bold text-[#FAFAFA]">{t('section.title')}</h1>
-                <p className="font-jetbrains text-sm text-[#6B7280]">{t('section.subtitle')}</p>
-              </div>
+  const FAQS = (['q1', 'q2', 'q3', 'q4'] as const).map((key) => ({
+    q: tNew(`faq.${key}.q`),
+    a: tNew(`faq.${key}.a`),
+  }));
+  const headlineLines = tNew('headline').split('\n');
+  const descriptionLines = tNew('description').split('\n');
+  const faqHeadlineLines = tNew('faqHeadline').split('\n');
 
-              {/* Billing cycle toggle */}
-              <div className="inline-flex items-center bg-[#0F0F0F] border border-[#1a1a1a] p-1">
-                <button
-                  onClick={() => setBillingCycle('monthly')}
-                  className={`font-jetbrains text-xs px-5 py-2 transition-colors ${
-                    billingCycle === 'monthly'
-                      ? 'bg-[#1a1a1a] text-[#FAFAFA] font-medium'
-                      : 'text-[#6B7280] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  {t('billing.monthly')}
-                </button>
-                <button
-                  onClick={() => setBillingCycle('yearly')}
-                  className={`font-jetbrains text-xs px-5 py-2 transition-colors flex items-center gap-2 ${
-                    billingCycle === 'yearly'
-                      ? 'bg-[#1a1a1a] text-[#FAFAFA] font-medium'
-                      : 'text-[#6B7280] hover:text-[#9CA3AF]'
-                  }`}
-                >
-                  {t('billing.yearly')}
-                  <span className="font-jetbrains text-[10px] text-palette-orange font-semibold">{t('billing.save20')}</span>
-                </button>
-              </div>
+  return (
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <LandingHeader />
+
+      <main>
+        {/* Hero */}
+        <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-24 pb-16 md:pb-20">
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-px bg-[#FF6D1F]" />
+            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
+              {tNew('eyebrow')}
+            </span>
+            <span className="w-7 h-px bg-[#FF6D1F]" />
+          </div>
+          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1100px]">
+            {headlineLines.map((line, i) => (
+              <React.Fragment key={i}>
+                {line}
+                {i < headlineLines.length - 1 && <br className="hidden sm:block" />}
+              </React.Fragment>
+            ))}
+          </h1>
+          <p className="font-sans text-[#555555] text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[680px]">
+            {descriptionLines.map((line, i) => (
+              <React.Fragment key={i}>
+                {line}
+                {i < descriptionLines.length - 1 && ' '}
+              </React.Fragment>
+            ))}
+          </p>
+          <div className="flex items-center gap-2.5 pt-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A]" />
+            <span className="font-sans text-[13px] font-medium text-[#777777]">
+              {tNew('trust')}
+            </span>
+          </div>
+        </section>
+
+        {/* Pricing tiers */}
+        <section className="px-6 md:px-12 lg:px-[72px] pb-24 md:pb-28 border-t border-[#E5E2DC]">
+          <div className="max-w-[1280px] mx-auto pt-16 md:pt-20 flex flex-col items-center gap-12">
+            {/* Billing cycle toggle */}
+            <div className="inline-flex items-center bg-[#FAF7F1] border border-[#E5E2DC] p-1">
+              <button
+                onClick={() => setBillingCycle('monthly')}
+                className={`font-sans text-[13px] px-5 py-2 transition-colors ${
+                  billingCycle === 'monthly'
+                    ? 'bg-[#1A1A1A] text-[#FDFCF9] font-semibold'
+                    : 'text-[#777777] hover:text-[#1A1A1A]'
+                }`}
+              >
+                {t('billing.monthly')}
+              </button>
+              <button
+                onClick={() => setBillingCycle('yearly')}
+                className={`font-sans text-[13px] px-5 py-2 transition-colors flex items-center gap-2 ${
+                  billingCycle === 'yearly'
+                    ? 'bg-[#1A1A1A] text-[#FDFCF9] font-semibold'
+                    : 'text-[#777777] hover:text-[#1A1A1A]'
+                }`}
+              >
+                {t('billing.yearly')}
+                <span className="font-sans text-[10px] font-bold text-[#FF6D1F] tracking-wider">
+                  {t('billing.save20')}
+                </span>
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-20">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-[820px]">
               {/* Free tier */}
-              <div className="flex flex-col bg-[#0F0F0F] border border-[#1a1a1a]">
-                <div className="p-6 sm:p-8 space-y-4">
-                  <span className="font-jetbrains text-[13px] font-semibold text-[#6B7280] tracking-wider lowercase">{t('freeTier.name')}</span>
-                  <div className="flex items-end gap-2">
-                    <span className="font-jetbrains text-4xl font-bold text-[#FAFAFA]">{t('freeTier.price')}</span>
-                    <span className="font-jetbrains text-sm text-[#4B5563] mb-1">{t('cardLabels.perMonth')}</span>
+              <div className="flex flex-col gap-6 p-8 bg-[#FDFCF9] border border-[#E5E2DC]">
+                <div className="flex flex-col gap-5">
+                  <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#777777]">
+                    {t('freeTier.name').toUpperCase()}
+                  </span>
+                  <div className="flex items-end gap-1.5">
+                    <span className="font-playfair text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
+                      {t('freeTier.price')}
+                    </span>
+                    <span className="font-sans text-[13px] text-[#777777] mb-1.5">
+                      {t('cardLabels.perMonth')}
+                    </span>
                   </div>
-                  {billingCycle === 'yearly' && (
-                    <p className="font-jetbrains text-[11px] text-palette-orange">{t('freeTier.stillFree')}</p>
-                  )}
-                  <p className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">{t('freeTier.desc')}</p>
+                  <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
+                    {t('freeTier.desc')}
+                  </p>
                   {currentPlan === 'free' ? (
-                    <button disabled className="w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#4B5563] opacity-50 cursor-not-allowed">
+                    <button disabled className="inline-flex items-center justify-center w-full py-3.5 font-sans text-[14px] font-semibold border border-[#E5E2DC] text-[#777777] opacity-60 cursor-not-allowed">
                       {t('cardLabels.currentPlan')}
                     </button>
                   ) : hasPlan ? (
-                    <button onClick={() => handleOpenCustomerPortal('free')} disabled={loadingPortal === 'free'} className="w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#9CA3AF] hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors">
+                    <button
+                      onClick={() => handleOpenCustomerPortal('free')}
+                      disabled={loadingPortal === 'free'}
+                      className="inline-flex items-center justify-center gap-2 w-full py-3.5 font-sans text-[14px] font-semibold border border-[#1A1A1A] text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-[#FDFCF9] transition-colors"
+                    >
                       {loadingPortal === 'free' ? (
-                        <><Loader2 className="w-4 h-4 mr-2 animate-spin inline" />{t('buttons.loading')}</>
+                        <><Loader2 className="w-4 h-4 animate-spin" />{t('buttons.loading')}</>
                       ) : (
-                        <><CreditCard className="w-4 h-4 mr-2 inline" />{t('buttons.downgrade')}<ArrowRight className="w-4 h-4 ml-2 inline" /></>
+                        <><CreditCard className="w-4 h-4" />{t('buttons.downgrade')}<ArrowRight className="w-4 h-4" /></>
                       )}
                     </button>
                   ) : (
-                    <button onClick={() => router.push('/login')} className="w-full py-3 font-jetbrains text-[13px] font-medium border border-[#2a2a2a] text-[#9CA3AF] hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors">
+                    <button
+                      onClick={() => router.push('/login')}
+                      className="inline-flex items-center justify-center w-full py-3.5 font-sans text-[14px] font-semibold border border-[#1A1A1A] text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-[#FDFCF9] transition-colors"
+                    >
                       {t('freeTier.cta')}
                     </button>
                   )}
                 </div>
-                <div className="h-px bg-[#1a1a1a]" />
-                <div className="p-6 sm:p-8 space-y-3 flex-1">
-                  <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider">{t('freeTier.includes')}</span>
-                  <div className="space-y-2.5">
+                <div className="h-px bg-[#E5E2DC]" />
+                <div className="flex flex-col gap-3">
+                  <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777]">
+                    {t('freeTier.includes').toUpperCase()}
+                  </span>
+                  <ul className="flex flex-col gap-2.5">
                     {FEATURE_ROWS.map((row) => {
                       const i18nKey = FEATURE_I18N_MAP.free[row];
                       if (!i18nKey) return null;
                       return (
-                        <div key={row} className="flex items-center gap-2.5">
-                          <span className="font-jetbrains text-xs text-palette-orange">›</span>
-                          {row === 'brandDna' ? (
-                            <span
-                              className="font-jetbrains text-xs text-[#9CA3AF] underline decoration-dotted decoration-[#4B5563] underline-offset-4 cursor-help"
-                              title={t('tooltips.brandDna')}
-                            >
-                              {t(i18nKey)}
-                            </span>
-                          ) : (
-                            <span className="font-jetbrains text-xs text-[#9CA3AF]">{t(i18nKey)}</span>
-                          )}
-                        </div>
+                        <li key={row} className="flex items-start gap-2.5">
+                          <Check className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2.5} />
+                          <span className="font-sans text-[13.5px] text-[#1A1A1A]">{t(i18nKey)}</span>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 </div>
               </div>
 
               {/* Paid tiers */}
               {paidPlanOrder.map((planId) => {
                 const plan = PLANS[planId];
-                const isPopular = plan.isPopular;
-                const tierKey = planId === 'scale' ? 'agency' : planId;
+                const tierKey = planId;
 
                 return (
-                  <div key={planId} className={`relative flex flex-col bg-[#0F0F0F] border ${isPopular ? 'border-palette-orange' : 'border-[#1a1a1a]'}`}>
-                    {isPopular && (
-                      <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-palette-orange px-4 py-1">
-                        <span className="font-jetbrains text-[10px] font-bold text-[#0A0A0A] tracking-wider uppercase whitespace-nowrap">{t('cardLabels.mostPopular')}</span>
-                      </div>
-                    )}
-                    <div className="p-6 sm:p-8 space-y-4">
-                      <span className="font-jetbrains text-[13px] font-semibold text-[#6B7280] tracking-wider lowercase">{t(`tierLabels.${tierKey}`)}</span>
-                      <div className="flex items-end gap-2">
+                  <div
+                    key={planId}
+                    className="relative flex flex-col gap-6 p-8 bg-[#FDFCF9] border border-[#E5E2DC]"
+                  >
+                    <div className="flex flex-col gap-5">
+                      <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#777777]">
+                        {t(`tierLabels.${tierKey}`).toUpperCase()}
+                      </span>
+                      <div className="flex items-end gap-1.5">
                         {billingCycle === 'yearly' ? (
                           <>
-                            <span className="font-jetbrains text-4xl font-bold text-[#FAFAFA]">${Math.floor(plan.yearlyPrice / 12)}</span>
-                            <span className="font-jetbrains text-sm text-[#4B5563] mb-1">{t('cardLabels.perMonth')}</span>
+                            <span className="font-playfair text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
+                              ${Math.floor(plan.yearlyPrice / 12)}
+                            </span>
+                            <span className="font-sans text-[13px] text-[#777777] mb-1.5">
+                              {t('cardLabels.perMonth')}
+                            </span>
                           </>
                         ) : (
                           <>
-                            <span className="font-jetbrains text-4xl font-bold text-[#FAFAFA]">${plan.monthlyPrice}</span>
-                            <span className="font-jetbrains text-sm text-[#4B5563] mb-1">{t('cardLabels.perMonth')}</span>
+                            <span className="font-playfair text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
+                              ${plan.monthlyPrice}
+                            </span>
+                            <span className="font-sans text-[13px] text-[#777777] mb-1.5">
+                              {t('cardLabels.perMonth')}
+                            </span>
                           </>
                         )}
                       </div>
                       {billingCycle === 'yearly' && (
-                        <p className="font-jetbrains text-[11px] text-palette-orange">${Math.floor(plan.yearlyPrice)}{t('billing.billedYearly')}</p>
+                        <p className="font-sans text-[12px] text-[#FF6D1F] font-semibold">
+                          ${Math.floor(plan.yearlyPrice)}{t('billing.billedYearly')}
+                        </p>
                       )}
-                      <p className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">{t(`planDescriptions.${planId}`)}</p>
+                      <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
+                        {t(`planDescriptions.${planId}`)}
+                      </p>
                       {renderPlanButton(planId)}
                     </div>
-                    <div className="h-px bg-[#1a1a1a]" />
-                    <div className="p-6 sm:p-8 space-y-3 flex-1">
-                      <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider">{t('cardLabels.includes')}</span>
-                      <div className="space-y-2.5">
+                    <div className="h-px bg-[#E5E2DC]" />
+                    <div className="flex flex-col gap-3">
+                      <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777]">
+                        {t('cardLabels.includes').toUpperCase()}
+                      </span>
+                      <ul className="flex flex-col gap-2.5">
                         {FEATURE_ROWS.map((row) => {
                           const i18nKey = FEATURE_I18N_MAP[planId][row];
                           if (!i18nKey) return null;
                           return (
-                            <div key={row} className="flex items-center gap-2.5">
-                              <span className="font-jetbrains text-xs text-palette-orange">›</span>
-                              {row === 'brandDna' ? (
-                                <span
-                                  className="font-jetbrains text-xs text-[#9CA3AF] underline decoration-dotted decoration-[#4B5563] underline-offset-4 cursor-help"
-                                  title={t('tooltips.brandDna')}
-                                >
-                                  {t(i18nKey)}
-                                </span>
-                              ) : (
-                                <span className="font-jetbrains text-xs text-[#9CA3AF]">{t(i18nKey)}</span>
-                              )}
-                            </div>
+                            <li key={row} className="flex items-start gap-2.5">
+                              <Check className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2.5} />
+                              <span className="font-sans text-[13.5px] text-[#1A1A1A]">{t(i18nKey)}</span>
+                            </li>
                           );
                         })}
-                      </div>
+                      </ul>
                     </div>
                   </div>
                 );
@@ -332,26 +328,48 @@ export default function PricingPage() {
           </div>
         </section>
 
-        <McpConnectSection />
-
-        {/* Trust Indicators */}
-        <div className="border-y border-[#1a1a1a] py-6 px-4">
-          <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-around gap-6">
-            {[
-              { icon: ShieldCheck, text: t('trustIndicators.secureAndPrivate') },
-              { icon: Check, text: t('trustIndicators.noSetupFees') },
-              { icon: CreditCard, text: t('trustIndicators.noCreditCard') },
-              { icon: Zap, text: t('trustIndicators.cancelAnytime') },
-            ].map((item) => (
-              <div key={item.text} className="flex items-center gap-2">
-                <item.icon className="w-4 h-4 text-palette-orange" />
-                <span className="font-jetbrains text-[11px] text-[#6B7280]">{item.text}</span>
+        {/* FAQ */}
+        <section className="bg-[#FAF7F1] px-6 md:px-12 lg:px-[72px] py-24 md:py-28">
+          <div className="max-w-[860px] mx-auto flex flex-col gap-14">
+            <div className="flex flex-col items-center gap-5 text-center">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-px bg-[#FF6D1F]" />
+                <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
+                  {tNew('faqEyebrow')}
+                </span>
+                <span className="w-7 h-px bg-[#FF6D1F]" />
               </div>
-            ))}
+              <h2 className="font-playfair font-semibold text-[#1A1A1A] text-[36px] md:text-[48px] lg:text-[54px] leading-[1.05] tracking-[-0.02em]">
+                {faqHeadlineLines.map((line, i) => (
+                  <React.Fragment key={i}>
+                    {line}
+                    {i < faqHeadlineLines.length - 1 && <br className="hidden sm:block" />}
+                  </React.Fragment>
+                ))}
+              </h2>
+            </div>
+            <div className="flex flex-col">
+              {FAQS.map((faq, i) => (
+                <div
+                  key={faq.q}
+                  className={`flex flex-col gap-3.5 py-7 border-t border-[#E5E2DC] ${
+                    i === FAQS.length - 1 ? 'border-b' : ''
+                  }`}
+                >
+                  <h3 className="font-playfair font-semibold text-[20px] md:text-[22px] tracking-[-0.012em] text-[#1A1A1A]">
+                    {faq.q}
+                  </h3>
+                  <p className="font-sans text-[15px] text-[#555555] leading-[1.65]">
+                    {faq.a}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </section>
+      </main>
 
-      </div>
+      <LandingFooter />
     </div>
   );
 }

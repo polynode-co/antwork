@@ -1645,6 +1645,8 @@ export function ComposeCanvas({
   // Handle date/time update
   const handleDateTimeUpdate = async (postId: string, date: string, time: string) => {
     if (!user?.uid || !post) return
+    // Unsaved compose drafts have no real document yet — skip the API call
+    if (postId === 'draft-preview') return
 
     const [hours, minutes] = time.split(':')
     const scheduledFor = new Date(date)
@@ -1835,7 +1837,7 @@ export function ComposeCanvas({
             </div>
           )}
 
-          <Card className="bg-white dark:bg-[#141414] !border !border-gray-200 dark:!border-[#222222] shadow-none rounded-xl overflow-hidden">
+          <Card className="bg-[#FDFCF9] dark:bg-[#141414] !border !border-[#E5E2DC] dark:!border-[#222222] shadow-none rounded-xl overflow-hidden">
             <CardContent className="p-0 flex flex-col min-w-0">
               <div className="flex flex-col min-w-0">
                 {/* Scheduled post banner */}

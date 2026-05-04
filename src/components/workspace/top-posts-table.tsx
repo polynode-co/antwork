@@ -74,22 +74,22 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
   }, [posts, socialAccounts, dateRange])
 
   return (
-    <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
+    <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
       <div className="px-5 pt-4 pb-2">
-        <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{t('title')}</p>
+        <p className="font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">{t('title')}</p>
       </div>
       {topPosts.length === 0 ? (
-        <div className="flex items-center justify-center h-[120px] text-[#4B5563]">
-          <p className="font-jetbrains text-xs">{t('noPosts')}</p>
+        <div className="flex items-center justify-center h-[120px] text-[#777777]">
+          <p className="font-sans text-xs">{t('noPosts')}</p>
         </div>
       ) : isMobile ? (
         /* Mobile card layout */
         <div className="space-y-2 px-4 pb-4">
           {topPosts.map((item, index) => (
-            <div key={item.post.id} className="flex items-start gap-3 py-2.5 border-b border-[#1a1a1a] last:border-0">
-              <span className="font-jetbrains text-sm font-bold text-palette-orange flex-shrink-0 mt-0.5" style={{ opacity: 1 - index * 0.15 }}>{index + 1}</span>
+            <div key={item.post.id} className="flex items-start gap-3 py-2.5 border-b border-[#E5E2DC] last:border-0">
+              <span className="font-sans text-sm font-bold text-palette-orange flex-shrink-0 mt-0.5" style={{ opacity: 1 - index * 0.15 }}>{index + 1}</span>
               <div className="flex-1 min-w-0">
-                <p className="text-[#CCCCCC] text-xs line-clamp-2">{item.post.content.text}</p>
+                <p className="text-[#1A1A1A] text-xs line-clamp-2">{item.post.content.text}</p>
                 <div className="flex items-center gap-3 mt-1.5">
                   <div className="flex items-center gap-1">
                     {Array.from(new Set(item.platforms)).map(platform => (
@@ -100,15 +100,15 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
                           alt={getPlatformDisplayName(platform)}
                           width={12}
                           height={12}
-                          className={`${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'invert brightness-0' : ''}`}
+                          className={`${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'brightness-0' : ''}`}
                         />
                       )
                     ))}
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] font-jetbrains tabular-nums">
+                  <div className="flex items-center gap-2 text-[10px] font-sans tabular-nums">
                     <span className="text-pink-500 flex items-center gap-0.5"><Heart className="w-2.5 h-2.5" />{formatMetricNumber(item.likes)}</span>
                     <span className="text-blue-500 flex items-center gap-0.5"><MessageCircle className="w-2.5 h-2.5" />{formatMetricNumber(item.comments)}</span>
-                    <span className="text-white font-medium">{formatMetricNumber(item.totalEngagement)}</span>
+                    <span className="text-[#1A1A1A] font-medium">{formatMetricNumber(item.totalEngagement)}</span>
                   </div>
                 </div>
               </div>
@@ -127,30 +127,30 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
               <col className="w-16" />
             </colgroup>
             <thead>
-              <tr className="border-b border-[#1a1a1a]">
-                <th className="text-left py-2 px-5 font-jetbrains text-[10px] font-semibold text-[#333333] tracking-wider uppercase">#</th>
-                <th className="text-left py-2 pr-4 font-jetbrains text-[10px] font-semibold text-[#333333] tracking-wider uppercase">{t('post')}</th>
-                <th className="text-left py-2 px-3 font-jetbrains text-[10px] font-semibold text-[#333333] tracking-wider uppercase">{t('platforms')}</th>
-                <th className="text-right py-2 px-2 text-[#333333]">
+              <tr className="border-b border-[#E5E2DC]">
+                <th className="text-left py-2 px-5 font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">#</th>
+                <th className="text-left py-2 pr-4 font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">{t('post')}</th>
+                <th className="text-left py-2 px-3 font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">{t('platforms')}</th>
+                <th className="text-right py-2 px-2 text-[#777777]">
                   <Heart className="h-3 w-3 inline text-pink-500" />
                 </th>
-                <th className="text-right py-2 px-2 text-[#333333]">
+                <th className="text-right py-2 px-2 text-[#777777]">
                   <MessageCircle className="h-3 w-3 inline text-blue-500" />
                 </th>
-                <th className="text-right py-2 px-5 font-jetbrains text-[10px] font-semibold text-[#333333] tracking-wider uppercase">{t('total')}</th>
+                <th className="text-right py-2 px-5 font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">{t('total')}</th>
               </tr>
             </thead>
             <tbody>
               {topPosts.map((item, index) => (
-                <tr key={item.post.id} className="border-b border-[#1a1a1a] last:border-0">
+                <tr key={item.post.id} className="border-b border-[#E5E2DC] last:border-0">
                   <td className="py-2.5 px-5">
-                    <span className="font-jetbrains text-xs font-bold text-palette-orange" style={{ opacity: 1 - index * 0.2 }}>{index + 1}</span>
+                    <span className="font-sans text-xs font-bold text-palette-orange" style={{ opacity: 1 - index * 0.2 }}>{index + 1}</span>
                   </td>
                   <td className="py-2.5 pr-4 min-w-0 overflow-hidden">
-                    <p className="text-[#CCCCCC] truncate font-inter text-[11px]">
+                    <p className="text-[#1A1A1A] truncate font-inter text-[11px]">
                       {item.post.content.text}
                     </p>
-                    <p className="font-jetbrains text-[10px] text-[#333333] mt-0.5">
+                    <p className="font-sans text-[10px] text-[#777777] mt-0.5">
                       {item.post.scheduledFor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </p>
                   </td>
@@ -164,16 +164,16 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
                             alt={getPlatformDisplayName(platform)}
                             width={14}
                             height={14}
-                            className={`rounded ${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'invert brightness-0' : ''}`}
+                            className={`rounded ${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'brightness-0' : ''}`}
                             title={getPlatformDisplayName(platform)}
                           />
                         )
                       ))}
                     </div>
                   </td>
-                  <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#4B5563]">{formatMetricNumber(item.likes)}</td>
-                  <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#4B5563]">{formatMetricNumber(item.comments)}</td>
-                  <td className="text-right py-2.5 px-5 font-jetbrains text-[11px] tabular-nums font-medium text-white">{formatMetricNumber(item.totalEngagement)}</td>
+                  <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums text-[#777777]">{formatMetricNumber(item.likes)}</td>
+                  <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums text-[#777777]">{formatMetricNumber(item.comments)}</td>
+                  <td className="text-right py-2.5 px-5 font-sans text-[11px] tabular-nums font-semibold text-[#1A1A1A]">{formatMetricNumber(item.totalEngagement)}</td>
                 </tr>
               ))}
             </tbody>

@@ -7,74 +7,79 @@ import { ComparePost } from '@/lib/compare';
 export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePost[]; locale?: string }) {
   if (posts.length === 0) return null;
 
-  const title = locale === 'es' ? '// OTRAS COMPARATIVAS' : '// OTHER COMPARISONS';
-  const viewAll = locale === 'es' ? 'Ver todas →' : 'View all →';
+  const title = locale === 'es' ? 'Otras comparativas' : 'Other comparisons';
+  const viewAll = locale === 'es' ? 'Ver todas' : 'View all';
 
   return (
-    <section className="mt-10">
-      <div className="flex items-center justify-between mb-5">
-        <span className="font-jetbrains text-xs font-semibold text-palette-orange tracking-[3px]">
+    <section className="mt-20 md:mt-24 flex flex-col gap-8">
+      <div className="flex items-end justify-between gap-4">
+        <h2 className="font-playfair font-semibold text-[28px] md:text-[32px] tracking-[-0.02em] text-[#1A1A1A]">
           {title}
-        </span>
-        <Link href="/compare" className="text-xs text-[#555555] hover:text-[#777777] transition-colors">
-          {viewAll}
+        </h2>
+        <Link
+          href="/compare"
+          className="font-sans text-[12px] font-semibold text-[#FF6D1F] hover:text-[#FF6D1F]/80"
+        >
+          {viewAll} →
         </Link>
       </div>
 
-      <div className="flex gap-5 overflow-x-auto pb-2 scrollbar-hide">
-        {posts.map((post) => (
-          <Link
-            key={post.slug}
-            href={`/compare/${post.slug}`}
-            className="group flex flex-col bg-[#141414] border border-[#222222] rounded-xl overflow-hidden hover:border-[#333333] transition-all duration-300 w-[300px] shrink-0"
-          >
-            {/* Mini VS Header */}
-            <div className="flex items-center justify-center gap-4 h-24 bg-gradient-to-br from-[#FF6D1F08] to-[#141414]">
-              <div className="w-10 h-10 rounded-lg bg-palette-orange/10 flex items-center justify-center">
-                <span className="font-jetbrains text-base font-bold text-palette-orange">&gt;</span>
-              </div>
-              <span className="font-jetbrains text-sm font-extrabold text-palette-orange">vs</span>
-              <div className="w-10 h-10 rounded-lg bg-white/[0.06] flex items-center justify-center">
-                {post.competitorLogo ? (
-                  <Image
-                    src={post.competitorLogo}
-                    alt={post.competitor || 'Competitor'}
-                    width={20}
-                    height={20}
-                    className="rounded"
-                  />
-                ) : (
-                  <span className="text-lg font-bold text-white/40">
-                    {post.competitor?.charAt(0) || '?'}
-                  </span>
-                )}
-              </div>
-            </div>
+      <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
+        {posts.map((post) => {
+          const primaryTag = post.tags[0];
+          const dateLabel = new Date(post.date).toLocaleDateString(
+            locale === 'es' ? 'es-ES' : 'en-US',
+            { month: 'short', day: 'numeric' }
+          );
+          const competitorName = post.competitor || 'Competitor';
 
-            {/* Body */}
-            <div className="flex flex-col gap-2 p-4">
-              <div className="flex flex-wrap gap-1.5">
-                {post.tags.slice(0, 1).map(tag => (
-                  <span
-                    key={tag}
-                    className="font-jetbrains text-[10px] font-semibold px-2 py-0.5 bg-palette-orange/10 text-palette-orange rounded"
-                  >
-                    {tag}
-                  </span>
-                ))}
+          return (
+            <Link
+              key={post.slug}
+              href={`/compare/${post.slug}`}
+              className="group flex flex-col w-[300px] flex-shrink-0 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors overflow-hidden"
+            >
+              {/* Mini VS header — cream pillarbox */}
+              <div className="flex items-center justify-center gap-4 h-[120px] bg-[#FAF7F1] border-b border-[#E5E2DC]">
+                <Image
+                  src="/logo.svg"
+                  alt="Antwork"
+                  width={40}
+                  height={40}
+                  className="w-10 h-10"
+                />
+                <span className="font-playfair italic font-semibold text-[15px] text-[#777777]">vs</span>
+                <div className="w-10 h-10 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
+                  {post.competitorLogo ? (
+                    <Image
+                      src={post.competitorLogo}
+                      alt={competitorName}
+                      width={22}
+                      height={22}
+                      className="object-contain"
+                    />
+                  ) : (
+                    <span className="font-playfair font-semibold text-[15px] text-[#777777]">
+                      {competitorName.charAt(0)}
+                    </span>
+                  )}
+                </div>
               </div>
-              <h3 className="text-[15px] font-semibold text-white leading-snug line-clamp-2 group-hover:text-palette-orange transition-colors">
-                {post.title}
-              </h3>
-              <span className="font-jetbrains text-[10px] text-[#555555]">
-                {new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                })} · {post.readingTime}
-              </span>
-            </div>
-          </Link>
-        ))}
+
+              <div className="flex flex-col flex-1 px-5 py-5 gap-2.5">
+                <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
+                  {primaryTag ? `${primaryTag}  ·  ${post.readingTime}` : post.readingTime}
+                </span>
+                <h3 className="font-playfair text-[17px] font-semibold text-[#1A1A1A] leading-[1.2] tracking-[-0.012em] line-clamp-3 group-hover:text-[#FF6D1F] transition-colors">
+                  {post.title}
+                </h3>
+                <span className="font-sans text-[11.5px] text-[#777777] mt-auto">
+                  {dateLabel}
+                </span>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );

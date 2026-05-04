@@ -274,86 +274,68 @@ export default function WorkspaceAnalytics() {
           }}
         />
       )}
-      <div className="flex-1 overflow-auto bg-[#0A0A0A]">
-            <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8 space-y-5">
-              {/* Header + Date Range */}
-              <div className="flex items-center justify-between">
-                <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
-                  {'// analytics'}
+      <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
+            <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
+              {/* Header */}
+              <header className="flex items-baseline justify-between gap-4 flex-wrap">
+                <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
+                  {engagementMetrics.publishedCount > 0 ? 'Analytics' : 'No data yet'}
                 </h1>
-                <div className="flex items-center gap-2">
-                  <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
-                    <SelectTrigger id="date-range" className="w-[140px] !bg-[#141414] !border-[#222222] !text-[#999999] !rounded-none">
-                      <Calendar className="h-3.5 w-3.5 mr-2 text-[#777777]" />
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="7">{tQuickStats('last7Days')}</SelectItem>
-                      <SelectItem value="30">{tQuickStats('last30Days')}</SelectItem>
-                      <SelectItem value="90">{tQuickStats('last90Days')}</SelectItem>
-                      <SelectItem value="365">{tQuickStats('lastYear')}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
+                <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
+                  <SelectTrigger id="date-range" className="w-[160px] !bg-[#FDFCF9] !border-[#E5E2DC] !text-[#1A1A1A] !rounded-none font-sans text-[13px]">
+                    <Calendar className="h-3.5 w-3.5 mr-2 text-[#777777]" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#FDFCF9] border-[#E5E2DC]">
+                    <SelectItem value="7">{tQuickStats('last7Days')}</SelectItem>
+                    <SelectItem value="30">{tQuickStats('last30Days')}</SelectItem>
+                    <SelectItem value="90">{tQuickStats('last90Days')}</SelectItem>
+                    <SelectItem value="365">{tQuickStats('lastYear')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </header>
 
-              {/* Stat Cards */}
-              <div data-tour="quick-stats" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Impressions */}
-                <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
-                  <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('totalImpressions')}</p>
-                  <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
-                    {formatMetricNumber(engagementMetrics.totalImpressions)}
-                  </p>
-                  <p className="font-jetbrains text-[11px] text-[#555555]">
-                    {engagementMetrics.publishedCount > 0
-                      ? `${formatMetricNumber(Math.round(engagementMetrics.totalImpressions / engagementMetrics.publishedCount))} ${tEngagement('avgPerPost')}`
-                      : tEngagement('noData')}
-                  </p>
-                </div>
-
-                {/* Engagement */}
-                <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
-                  <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('totalEngagement')}</p>
-                  <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
-                    {formatMetricNumber(engagementMetrics.totalEngagement)}
-                  </p>
-                  <div className="flex items-center gap-3 font-jetbrains text-[10px] text-[#4B5563]">
-                    <span className="flex items-center gap-1"><Heart className="h-3 w-3 text-pink-400" />{formatMetricNumber(engagementMetrics.totalLikes)}</span>
-                    <span className="flex items-center gap-1"><MessageCircle className="h-3 w-3 text-blue-400" />{formatMetricNumber(engagementMetrics.totalComments)}</span>
-                    <span className="flex items-center gap-1"><Repeat2 className="h-3 w-3 text-green-400" />{formatMetricNumber(engagementMetrics.totalShares)}</span>
-                  </div>
-                </div>
-
-                {/* Engagement Rate */}
-                <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
-                  <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('engagementRate')}</p>
-                  <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
-                    {engagementMetrics.totalImpressions > 0
-                      ? `${((engagementMetrics.totalEngagement / engagementMetrics.totalImpressions) * 100).toFixed(1)}%`
-                      : '—'}
-                  </p>
-                  <p className="font-jetbrains text-[11px] text-emerald-500">
-                    {engagementMetrics.totalImpressions > 0
-                      ? tEngagement('engRateFormula')
-                      : tEngagement('noData')}
-                  </p>
-                </div>
-
-                {/* Posts Published */}
-                <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-1.5">
-                  <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{tEngagement('avgEngagement')}</p>
-                  <p className="font-jetbrains text-[26px] font-semibold text-white leading-none">
-                    {engagementMetrics.publishedCount > 0
-                      ? formatMetricNumber(Math.round(engagementMetrics.totalEngagement / engagementMetrics.publishedCount))
-                      : '—'}
-                  </p>
-                  <p className="font-jetbrains text-[11px] text-[#555555]">
-                    {engagementMetrics.publishedCount > 0
-                      ? `${engagementMetrics.publishedCount} ${tEngagement('publishedPosts').toLowerCase()}`
-                      : tEngagement('noData')}
-                  </p>
-                </div>
+              {/* Stats */}
+              <div data-tour="quick-stats" className="grid grid-cols-2 md:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
+                <AnalyticsStat
+                  label={tEngagement('totalImpressions')}
+                  value={formatMetricNumber(engagementMetrics.totalImpressions)}
+                  hint={engagementMetrics.publishedCount > 0
+                    ? `${formatMetricNumber(Math.round(engagementMetrics.totalImpressions / engagementMetrics.publishedCount))} ${tEngagement('avgPerPost')}`
+                    : tEngagement('noData')}
+                  divider
+                />
+                <AnalyticsStat
+                  label={tEngagement('totalEngagement')}
+                  value={formatMetricNumber(engagementMetrics.totalEngagement)}
+                  divider
+                  customHint={
+                    <div className="flex items-center gap-3 font-sans text-[11px] text-[#999999] mt-0.5">
+                      <span className="flex items-center gap-1"><Heart className="h-3 w-3 text-pink-500" />{formatMetricNumber(engagementMetrics.totalLikes)}</span>
+                      <span className="flex items-center gap-1"><MessageCircle className="h-3 w-3 text-blue-500" />{formatMetricNumber(engagementMetrics.totalComments)}</span>
+                      <span className="flex items-center gap-1"><Repeat2 className="h-3 w-3 text-green-600" />{formatMetricNumber(engagementMetrics.totalShares)}</span>
+                    </div>
+                  }
+                />
+                <AnalyticsStat
+                  label={tEngagement('engagementRate')}
+                  value={engagementMetrics.totalImpressions > 0
+                    ? `${((engagementMetrics.totalEngagement / engagementMetrics.totalImpressions) * 100).toFixed(1)}%`
+                    : '—'}
+                  hint={engagementMetrics.totalImpressions > 0
+                    ? tEngagement('engRateFormula')
+                    : tEngagement('noData')}
+                  divider
+                />
+                <AnalyticsStat
+                  label={tEngagement('avgEngagement')}
+                  value={engagementMetrics.publishedCount > 0
+                    ? formatMetricNumber(Math.round(engagementMetrics.totalEngagement / engagementMetrics.publishedCount))
+                    : '—'}
+                  hint={engagementMetrics.publishedCount > 0
+                    ? `${engagementMetrics.publishedCount} ${tEngagement('publishedPosts').toLowerCase()}`
+                    : tEngagement('noData')}
+                />
               </div>
 
               {/* Engagement Trend - Hero Chart */}
@@ -380,48 +362,26 @@ export default function WorkspaceAnalytics() {
                   const hasBookmarks = totals.some(m => (m.bookmarks ?? 0) > 0)
                   const hasReach = totals.some(m => (m.reach ?? 0) > 0)
                   return (
-                  <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
-                    <div className="px-5 pt-4 pb-2">
-                      <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase">{tPlatformBreakdown('title')}</p>
+                  <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
+                    <div className="px-4 py-3 border-b border-[#E5E2DC]">
+                      <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
+                        {tPlatformBreakdown('title')}
+                      </h2>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
                         <thead>
-                          <tr className="border-b border-[#1a1a1a]">
-                            <th className="text-left py-2 px-5 font-jetbrains text-[10px] font-semibold text-[#333333] tracking-wider uppercase">{tPlatformBreakdown('platform')}</th>
-                            <th className="text-right py-2 px-2 text-[#333333]">
-                              <Heart className="h-3 w-3 inline text-pink-500" />
-                            </th>
-                            <th className="text-right py-2 px-2 text-[#333333]">
-                              <MessageCircle className="h-3 w-3 inline text-blue-500" />
-                            </th>
-                            <th className="text-right py-2 px-2 text-[#333333]">
-                              <Repeat2 className="h-3 w-3 inline text-green-500" />
-                            </th>
-                            <th className="text-right py-2 px-2 text-[#333333]">
-                              <Eye className="h-3 w-3 inline text-[#555555]" />
-                            </th>
-                            {hasSaves && (
-                              <th className="text-right py-2 px-2 text-[#333333]">
-                                <Bookmark className="h-3 w-3 inline text-orange-500" />
-                              </th>
-                            )}
-                            {hasClicks && (
-                              <th className="text-right py-2 px-2 text-[#333333]">
-                                <MousePointerClick className="h-3 w-3 inline text-cyan-500" />
-                              </th>
-                            )}
-                            {hasBookmarks && (
-                              <th className="text-right py-2 px-2 text-[#333333]">
-                                <Share2 className="h-3 w-3 inline text-indigo-500" />
-                              </th>
-                            )}
-                            {hasReach && (
-                              <th className="text-right py-2 px-2 text-[#333333]">
-                                <Users className="h-3 w-3 inline text-teal-500" />
-                              </th>
-                            )}
-                            <th className="text-right py-2 px-5 font-jetbrains text-[10px] font-semibold text-[#333333] tracking-wider uppercase">eng %</th>
+                          <tr className="border-b border-[#E5E2DC] bg-[#FAF7F1]">
+                            <th className="text-left py-2.5 px-4 font-sans text-[11px] font-medium text-[#777777]">{tPlatformBreakdown('platform')}</th>
+                            <th className="text-right py-2.5 px-2"><Heart className="h-3 w-3 inline text-pink-500" /></th>
+                            <th className="text-right py-2.5 px-2"><MessageCircle className="h-3 w-3 inline text-blue-500" /></th>
+                            <th className="text-right py-2.5 px-2"><Repeat2 className="h-3 w-3 inline text-green-600" /></th>
+                            <th className="text-right py-2.5 px-2"><Eye className="h-3 w-3 inline text-[#777777]" /></th>
+                            {hasSaves && (<th className="text-right py-2.5 px-2"><Bookmark className="h-3 w-3 inline text-orange-500" /></th>)}
+                            {hasClicks && (<th className="text-right py-2.5 px-2"><MousePointerClick className="h-3 w-3 inline text-cyan-600" /></th>)}
+                            {hasBookmarks && (<th className="text-right py-2.5 px-2"><Share2 className="h-3 w-3 inline text-indigo-500" /></th>)}
+                            {hasReach && (<th className="text-right py-2.5 px-2"><Users className="h-3 w-3 inline text-teal-600" /></th>)}
+                            <th className="text-right py-2.5 px-4 font-sans text-[11px] font-medium text-[#777777]">eng %</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -431,38 +391,30 @@ export default function WorkspaceAnalytics() {
                               const engagement = metrics.likes + metrics.comments + metrics.shares
                               const engRate = metrics.impressions > 0 ? (engagement / metrics.impressions) * 100 : 0
                               return (
-                            <tr key={platform} className="border-b border-[#1a1a1a] last:border-0">
-                              <td className="py-2.5 px-5">
-                                <div className="flex items-center gap-2">
+                            <tr key={platform} className="border-b border-[#E5E2DC] last:border-0">
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-2.5">
                                   {getPlatformLogo(platform) && (
                                     <Image
                                       src={getPlatformLogo(platform)!}
                                       alt={platform}
                                       width={18}
                                       height={18}
-                                      className={`rounded ${platform === 'x' || platform === 'tiktok' || platform === 'threads' ? 'invert brightness-0' : ''}`}
+                                      className="rounded"
                                     />
                                   )}
-                                  <span className="font-inter text-[11px] text-[#CCCCCC]">{getPlatformDisplayName(platform)}</span>
+                                  <span className="font-sans text-[13px] font-medium text-[#1A1A1A]">{getPlatformDisplayName(platform)}</span>
                                 </div>
                               </td>
-                              <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.likes)}</td>
-                              <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.comments)}</td>
-                              <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.shares)}</td>
-                              <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.impressions)}</td>
-                              {hasSaves && (
-                                <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.saves ?? 0)}</td>
-                              )}
-                              {hasClicks && (
-                                <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.clicks ?? 0)}</td>
-                              )}
-                              {hasBookmarks && (
-                                <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.bookmarks ?? 0)}</td>
-                              )}
-                              {hasReach && (
-                                <td className="text-right py-2.5 px-2 font-jetbrains text-[11px] tabular-nums text-[#999999]">{formatMetricNumber(metrics.reach ?? 0)}</td>
-                              )}
-                              <td className="text-right py-2.5 px-5 font-jetbrains text-[11px] tabular-nums text-emerald-500 font-medium">{engRate > 0 ? `${engRate.toFixed(1)}%` : '—'}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.likes)}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.comments)}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.shares)}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.impressions)}</td>
+                              {hasSaves && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.saves ?? 0)}</td>)}
+                              {hasClicks && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.clicks ?? 0)}</td>)}
+                              {hasBookmarks && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.bookmarks ?? 0)}</td>)}
+                              {hasReach && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.reach ?? 0)}</td>)}
+                              <td className="text-right py-3 px-4 font-sans text-[12.5px] tabular-nums text-[#16A34A] font-semibold">{engRate > 0 ? `${engRate.toFixed(1)}%` : '—'}</td>
                             </tr>
                               )
                           })}
@@ -472,10 +424,10 @@ export default function WorkspaceAnalytics() {
                   </div>
                   )
                 })() : (
-                  <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5">
-                    <p className="font-jetbrains text-[10px] font-semibold text-[#555555] tracking-wider uppercase mb-4">{tPlatformBreakdown('title')}</p>
-                    <div className="flex items-center justify-center h-[120px] text-[#4B5563]">
-                      <p className="font-jetbrains text-xs">{tPlatformBreakdown('noMetricsYet')}</p>
+                  <div className="bg-[#FDFCF9] border border-[#E5E2DC] p-4">
+                    <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A] mb-3">{tPlatformBreakdown('title')}</h2>
+                    <div className="flex items-center justify-center h-[120px]">
+                      <p className="font-sans text-[13px] text-[#777777]">{tPlatformBreakdown('noMetricsYet')}</p>
                     </div>
                   </div>
                 )}
@@ -492,5 +444,33 @@ export default function WorkspaceAnalytics() {
 
 
     </>
+  )
+}
+
+/* -------------------- AnalyticsStat (cream inspector) -------------------- */
+
+function AnalyticsStat({
+  label,
+  value,
+  hint,
+  customHint,
+  divider,
+}: {
+  label: string
+  value: number | string
+  hint?: string
+  customHint?: React.ReactNode
+  divider?: boolean
+}) {
+  return (
+    <div
+      className={`flex flex-col gap-1 px-4 py-3.5 ${divider ? 'md:border-r md:border-[#E5E2DC]' : ''}`}
+    >
+      <span className="font-sans text-[11px] font-medium text-[#777777]">{label}</span>
+      <span className="font-sans font-semibold text-[24px] leading-none tracking-[-0.01em] text-[#1A1A1A] tabular-nums">
+        {value}
+      </span>
+      {customHint || (hint && <span className="font-sans text-[11px] text-[#999999] mt-0.5">{hint}</span>)}
+    </div>
   )
 }

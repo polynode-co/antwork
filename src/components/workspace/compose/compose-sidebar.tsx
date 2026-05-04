@@ -391,7 +391,7 @@ export function ComposeSidebar({
           <button
             onClick={onToggleCollapse}
             aria-label="Toggle Sidebar"
-            className="hidden md:block fixed top-0 right-0 z-30 w-4 h-svh cursor-w-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-[#222222] hover:after:bg-[#444444] after:transition-colors"
+            className="hidden md:block fixed top-0 right-0 z-30 w-4 h-svh cursor-w-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-[#E5E2DC] hover:after:bg-[#D6D2CA] after:transition-colors"
           />
         )}
       </>
@@ -401,12 +401,12 @@ export function ComposeSidebar({
   // Shared tabs content used by both desktop sidebar and mobile drawer
   const tabsContent = (
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
-        <div className="flex-shrink-0 overflow-hidden border-b border-[#1a1a1a] bg-[#0A0A0A]">
+        <div className="flex-shrink-0 overflow-hidden border-b border-[#E5E2DC] bg-[#FAF7F1]">
           <TabsList className="grid grid-cols-2 bg-transparent h-auto p-0 rounded-none gap-0">
             <TabsTrigger
               value="schedule"
               data-tour="compose-schedule-tab"
-              className="flex items-center justify-center gap-2 rounded-none py-3.5 font-jetbrains text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:!text-palette-orange data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#4B5563] hover:text-[#9CA3AF]"
+              className="flex items-center justify-center gap-2 rounded-none py-3.5 font-sans text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-[#FF6D1F] data-[state=active]:!text-[#FF6D1F] data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#777777] hover:text-[#1A1A1A]"
             >
               <CalendarClock className="h-3.5 w-3.5" />
               <span className="truncate">{t('schedule')}</span>
@@ -414,7 +414,7 @@ export function ComposeSidebar({
             <TabsTrigger
               value="preview"
               data-tour="compose-preview-tab"
-              className="flex items-center justify-center gap-2 rounded-none py-3.5 font-jetbrains text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:!text-palette-orange data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#4B5563] hover:text-[#9CA3AF]"
+              className="flex items-center justify-center gap-2 rounded-none py-3.5 font-sans text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-[#FF6D1F] data-[state=active]:!text-[#FF6D1F] data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#777777] hover:text-[#1A1A1A]"
             >
               <Eye className="h-3.5 w-3.5" />
               <span className="truncate">{t('preview')}</span>
@@ -631,20 +631,20 @@ export function ComposeSidebar({
   // Mobile drawer mode: render sidebar content without fixed wrapper
   if (mobileDrawerMode) {
     return (
-      <div className="flex flex-col h-full w-full overflow-hidden bg-[#0A0A0A]">
+      <div className="flex flex-col h-full w-full overflow-hidden bg-[#FDFCF9]">
         {tabsContent}
       </div>
     )
   }
 
   return (
-    <div className="hidden md:flex w-[448px] border-l border-gray-300 dark:border-[#222222] bg-white dark:bg-[#0A0A0A] flex-col h-svh overflow-hidden fixed top-0 right-0" data-tour="compose-sidebar">
+    <div className="hidden md:flex w-[448px] border-l border-[#E5E2DC] bg-[#FDFCF9] flex-col h-svh overflow-hidden fixed top-0 right-0" data-tour="compose-sidebar">
       {/* Rail toggle on left edge of sidebar */}
       {onToggleCollapse && (
         <button
           onClick={onToggleCollapse}
           aria-label="Toggle Sidebar"
-          className="absolute top-0 left-0 z-20 w-4 h-full -translate-x-1/2 cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-gray-400 dark:hover:after:bg-[#444444] after:transition-colors"
+          className="absolute top-0 left-0 z-20 w-4 h-full -translate-x-1/2 cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-[#D6D2CA] after:transition-colors"
         />
       )}
       {tabsContent}

@@ -1696,6 +1696,7 @@ export function ComposeActions({
                   time={scheduledTime}
                   onDateChange={(date) => onScheduledDateChange?.(date)}
                   onTimeChange={(time) => onScheduledTimeChange?.(time)}
+                  onDateTimeUpdate={onDateTimeUpdate}
                   mode="compose"
                 />
               </div>

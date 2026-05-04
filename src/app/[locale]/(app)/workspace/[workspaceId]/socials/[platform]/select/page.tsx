@@ -120,22 +120,22 @@ function AccountCard({
   return (
     <div
       className={`
-        flex flex-col gap-4 rounded-[10px] p-5 transition-all cursor-pointer
+        flex flex-col gap-3 p-4 transition-colors cursor-pointer border
         ${isConnected
-          ? 'bg-[#141418] border border-emerald-600/50'
+          ? 'bg-[#F1F8F4] border-[#BBE3C9]'
           : isSelected
-            ? 'bg-[#141418] border-[1.5px] border-[#FF6D1F]'
-            : 'bg-[#141418] border border-[#222222] hover:border-[#333333]'
+            ? 'bg-[#FFF1E6] border-[#FF6D1F]'
+            : 'bg-[#FDFCF9] border-[#E5E2DC] hover:border-[#D6D2CA]'
         }
       `}
       onClick={() => onToggle(account.id, isConnected)}
     >
       {/* Top: Avatar + Info + Checkbox */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           {/* Avatar */}
           {account.profileImageUrl ? (
-            <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+            <div className="relative w-9 h-9 rounded-full overflow-hidden flex-shrink-0 bg-[#F0EBE0]">
               <Image
                 src={account.profileImageUrl}
                 alt={account.name}
@@ -144,16 +144,16 @@ function AccountCard({
               />
             </div>
           ) : (
-            <div className={`w-10 h-10 rounded-full ${config.avatarBg} flex items-center justify-center flex-shrink-0`}>
+            <div className={`w-9 h-9 rounded-full ${config.avatarBg} flex items-center justify-center flex-shrink-0`}>
               {config.avatarContent}
             </div>
           )}
           {/* Info */}
           <div className="flex flex-col gap-0.5 min-w-0">
-            <span className={`font-inter text-[13px] font-semibold truncate ${dimmed ? 'text-[#888888]' : 'text-[#F5F0E8]'}`}>
+            <span className={`font-sans text-[13px] font-semibold truncate ${dimmed ? 'text-[#777777]' : 'text-[#1A1A1A]'}`}>
               {account.name}
             </span>
-            <span className={`font-jetbrains text-[10px] ${dimmed ? 'text-[#444444]' : 'text-[#555555]'}`}>
+            <span className={`font-sans text-[11px] ${dimmed ? 'text-[#999999]' : 'text-[#777777]'}`}>
               {getTypeLabel()}
               {getAccountDisplayName() && ` · ${getAccountDisplayName()}`}
             </span>
@@ -162,22 +162,22 @@ function AccountCard({
 
         {/* Checkbox / Connected Badge */}
         {isConnected ? (
-          <div className="w-[22px] h-[22px] rounded-md bg-emerald-600 flex items-center justify-center flex-shrink-0">
-            <Check className="w-3.5 h-3.5 text-white" />
+          <div className="w-5 h-5 bg-[#16A34A] flex items-center justify-center flex-shrink-0">
+            <Check className="w-3 h-3 text-[#FDFCF9]" />
           </div>
         ) : isSelected ? (
-          <div className="w-[22px] h-[22px] rounded-md bg-[#FF6D1F] flex items-center justify-center flex-shrink-0">
-            <Check className="w-3.5 h-3.5 text-[#0A0A0A]" />
+          <div className="w-5 h-5 bg-[#FF6D1F] flex items-center justify-center flex-shrink-0">
+            <Check className="w-3 h-3 text-[#FDFCF9]" />
           </div>
         ) : (
-          <div className="w-[22px] h-[22px] rounded-md border-[1.5px] border-[#333333] flex-shrink-0" />
+          <div className="w-5 h-5 border border-[#D6D2CA] bg-[#FDFCF9] flex-shrink-0" />
         )}
       </div>
 
       {/* Connected label */}
       {isConnected && (
-        <span className="font-jetbrains text-[10px] text-emerald-500 font-semibold">
-          already connected
+        <span className="font-sans text-[11px] text-[#16A34A] font-medium">
+          Already connected
         </span>
       )}
     </div>
@@ -344,20 +344,20 @@ export default function SocialAccountSelectPage() {
   // Empty state
   if (accounts.length === 0) {
     return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-6 max-w-md text-center">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center px-6">
+        <div className="flex flex-col items-center gap-5 max-w-md text-center">
           <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ backgroundColor: config.dotColor }}>
             {config.avatarContent}
           </div>
-          <div className="flex flex-col gap-2">
-            <h2 className="font-jetbrains text-lg font-bold text-[#F5F0E8]">{config.noAccountsTitle}</h2>
-            <p className="font-inter text-sm text-[#666666]">{config.noAccountsMessage}</p>
+          <div className="flex flex-col gap-1.5">
+            <h2 className="font-sans text-[16px] font-semibold text-[#1A1A1A] tracking-[-0.005em]">{config.noAccountsTitle}</h2>
+            <p className="font-sans text-[13px] text-[#555555] leading-relaxed">{config.noAccountsMessage}</p>
           </div>
           <button
             onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
-            className="font-jetbrains text-xs font-semibold text-[#0A0A0A] bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 transition-colors px-6 py-2.5 rounded-lg"
+            className="font-sans text-[13px] font-semibold text-[#FDFCF9] bg-[#1A1A1A] hover:bg-[#1A1A1A]/90 transition-colors px-4 py-2"
           >
-            {isOnboarding ? 'back to onboarding' : 'back to social accounts'}
+            {isOnboarding ? 'Back to onboarding' : 'Back to social accounts'}
           </button>
         </div>
       </div>
@@ -378,15 +378,15 @@ export default function SocialAccountSelectPage() {
   const renderSection = (title: string, sectionAccounts: SocialAccount[], count: string) => {
     if (sectionAccounts.length === 0) return null;
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {/* Section header */}
-        <div className="flex items-center gap-2.5">
-          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: config.dotColor }} />
-          <span className="font-jetbrains text-sm font-semibold text-[#F5F0E8]">{title}</span>
-          <span className="font-jetbrains text-[11px] text-[#555555]">{count}</span>
+        <div className="flex items-center gap-2">
+          <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: config.dotColor }} />
+          <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">{title}</span>
+          <span className="font-sans text-[11px] text-[#777777]">{count}</span>
         </div>
         {/* Cards grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {sectionAccounts.map((account) => (
             <AccountCard
               key={account.id}
@@ -403,60 +403,58 @@ export default function SocialAccountSelectPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A]">
-      <div className="max-w-5xl mx-auto px-8 py-10 flex flex-col gap-8">
+    <div className="min-h-screen bg-[#FDFCF9] text-[#1A1A1A]">
+      <div className="max-w-5xl mx-auto px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
         {/* Header */}
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-2.5">
               <button
                 onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
-                className="text-[#666666] hover:text-[#999999] transition-colors"
+                className="p-1 -ml-1 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#F5F0E5] transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
-              <h1 className="font-jetbrains text-xl font-bold text-[#F5F0E8]">
-                {'// '}select_{platform}_accounts
+              <h1 className="font-sans text-[18px] font-semibold text-[#1A1A1A] tracking-[-0.005em]">
+                Connect {config.name} accounts
               </h1>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               {selectedAccounts.size > 0 && (
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1A1A1F] border border-[#2A2A35]">
-                  <span className="font-jetbrains text-[11px] font-semibold text-[#FF6D1F]">
-                    {selectedAccounts.size} selected
-                  </span>
-                </div>
+                <span className="font-sans text-[12px] font-medium text-[#FF6D1F]">
+                  {selectedAccounts.size} selected
+                </span>
               )}
               <button
                 onClick={handleSave}
                 disabled={saving || selectedAccounts.size === 0}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
-                <Plus className="w-3.5 h-3.5 text-[#0A0A0A]" />
-                <span className="font-jetbrains text-xs font-semibold text-[#0A0A0A]">
-                  {saving ? 'Connecting...' : 'Connect Selected'}
+                <Plus className="w-3.5 h-3.5 text-[#FDFCF9]" />
+                <span className="font-sans text-[13px] font-semibold text-[#FDFCF9]">
+                  {saving ? 'Connecting…' : 'Connect selected'}
                 </span>
               </button>
             </div>
           </div>
 
-          <p className="font-inter text-[13px] text-[#666666]">
+          <p className="font-sans text-[13px] text-[#555555]">
             Select the accounts you want to connect. You can choose multiple profiles from each platform.
           </p>
         </div>
 
         {/* Account sections */}
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-5">
           {config.supportsAccountTypes ? (
             <>
               {renderSection(
-                'Personal Account',
+                'Personal account',
                 personalAccounts,
                 `${personalAccounts.length} found`
               )}
               {renderSection(
-                'Organization Pages',
+                'Organization pages',
                 organizationAccounts,
                 `${organizationAccounts.length} found`
               )}
@@ -471,9 +469,9 @@ export default function SocialAccountSelectPage() {
         </div>
 
         {/* Footer tip */}
-        <div className="flex items-start gap-2 pt-4">
-          <Info className="w-3.5 h-3.5 text-[#444444] mt-0.5 flex-shrink-0" />
-          <span className="font-inter text-xs text-[#444444]">
+        <div className="flex items-start gap-2 pt-2">
+          <Info className="w-3.5 h-3.5 text-[#999999] mt-0.5 flex-shrink-0" />
+          <span className="font-sans text-[12px] text-[#777777] leading-relaxed">
             {platform === 'linkedin'
               ? 'LinkedIn lets you connect personal profiles and organization pages separately. Select all the accounts you want to manage.'
               : platform === 'youtube'

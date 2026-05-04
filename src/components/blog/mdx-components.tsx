@@ -5,41 +5,53 @@ import React from 'react';
 type ComponentProps = React.HTMLAttributes<HTMLElement>;
 type ImageProps = React.ImgHTMLAttributes<HTMLImageElement>;
 
+/**
+ * MDX components for blog post body — editorial cream/Playfair style matching
+ * the AI-native landing. Headings in Playfair Display, body in Inter, links
+ * underline in orange, code in muted cream surfaces.
+ */
 export const mdxComponents = {
-  // Headings with your color scheme
   h1: (props: ComponentProps) => (
     <h1
-      className="text-4xl font-black text-white mb-6 mt-8"
+      className="font-playfair font-semibold text-[#1A1A1A] text-[36px] md:text-[40px] leading-[1.1] tracking-[-0.02em] mt-12 mb-6"
       {...props}
     />
   ),
   h2: (props: ComponentProps) => (
     <h2
-      className="text-3xl font-bold text-white mb-4 mt-8"
+      className="font-playfair font-semibold text-[#1A1A1A] text-[28px] md:text-[32px] leading-[1.15] tracking-[-0.018em] mt-12 mb-5 scroll-mt-24"
       {...props}
     />
   ),
   h3: (props: ComponentProps) => (
     <h3
-      className="text-2xl font-semibold text-white mb-3 mt-6"
+      className="font-playfair font-semibold text-[#1A1A1A] text-[22px] md:text-[24px] leading-[1.2] tracking-[-0.012em] mt-9 mb-4 scroll-mt-24"
       {...props}
     />
   ),
-  
-  // Paragraphs
+
   p: (props: ComponentProps) => (
-    <p className="text-lg text-[#999999] leading-relaxed mb-4" {...props} />
+    <p
+      className="font-sans text-[17px] text-[#1A1A1A] leading-[1.75] mb-5"
+      {...props}
+    />
   ),
-  
-  // Lists
+
   ul: (props: ComponentProps) => (
-    <ul className="list-disc list-inside mb-4 space-y-2 text-[#999999]" {...props} />
+    <ul
+      className="font-sans text-[17px] text-[#1A1A1A] leading-[1.7] mb-5 ml-5 list-disc marker:text-[#FF6D1F] flex flex-col gap-2"
+      {...props}
+    />
   ),
   ol: (props: ComponentProps) => (
-    <ol className="list-decimal list-inside mb-4 space-y-2 text-[#999999]" {...props} />
+    <ol
+      className="font-sans text-[17px] text-[#1A1A1A] leading-[1.7] mb-5 ml-5 list-decimal marker:text-[#FF6D1F] marker:font-semibold flex flex-col gap-2"
+      {...props}
+    />
   ),
-  
-  // Links — external links get native <a> with auto-nofollow on competitor domains
+
+  // Links — competitor mentions get nofollow; everything else opens in new tab
+  // for external URLs, in-app for internal ones.
   a: ({ href: rawHref, children, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
     const href = rawHref || '#';
     const isExternal = href.startsWith('http://') || href.startsWith('https://');
@@ -49,12 +61,12 @@ export const mdxComponents = {
         'hootsuite.com', 'buffer.com', 'sproutsocial.com', 'later.com',
         'socialbee.com', 'sendible.com', 'agorapulse.com', 'iconosquare.com',
       ];
-      const isCompetitor = NOFOLLOW_DOMAINS.some(d => href.includes(d));
+      const isCompetitor = NOFOLLOW_DOMAINS.some((d) => href.includes(d));
       const rel = isCompetitor ? 'nofollow noopener' : 'noopener';
 
       return (
         <a
-          className="text-palette-orange hover:underline font-medium"
+          className="text-[#FF6D1F] underline decoration-[#FF6D1F]/40 underline-offset-[3px] hover:decoration-[#FF6D1F] font-medium transition-colors"
           href={href}
           target="_blank"
           rel={rel}
@@ -67,7 +79,7 @@ export const mdxComponents = {
 
     return (
       <Link
-        className="text-palette-orange hover:underline font-medium"
+        className="text-[#FF6D1F] underline decoration-[#FF6D1F]/40 underline-offset-[3px] hover:decoration-[#FF6D1F] font-medium transition-colors"
         href={href}
         {...rest}
       >
@@ -75,39 +87,42 @@ export const mdxComponents = {
       </Link>
     );
   },
-  
-  // Code blocks with custom styling
+
+  // Inline code + fenced code
   code: (props: React.HTMLAttributes<HTMLElement>) => {
     const { children, className } = props;
     const isInline = !className;
-    
+
     if (isInline) {
       return (
-        <code className="bg-[#222222] text-palette-orange px-1.5 py-0.5 rounded text-sm font-mono">
+        <code className="bg-[#FAF7F1] border border-[#E5E2DC] text-[#1A1A1A] px-1.5 py-0.5 text-[0.9em] font-mono">
           {children}
         </code>
       );
     }
-    
-    return <code className="text-sm" {...props} />;
+
+    return <code className="text-[13.5px] font-mono text-[#FDFCF9]" {...props} />;
   },
-  
-  // Pre blocks (code blocks)
+
   pre: (props: ComponentProps) => (
-    <pre className="bg-[#1a1a1a] text-white p-4 rounded-lg overflow-x-auto mb-6 border border-[#222222]" {...props} />
+    <pre
+      className="bg-[#1A1A1A] text-[#FDFCF9] p-5 overflow-x-auto mb-7 border border-[#1A1A1A] text-[13.5px] leading-[1.6]"
+      {...props}
+    />
   ),
-  
-  // Blockquotes
+
   blockquote: (props: ComponentProps) => (
-    <blockquote className="border-l-4 border-palette-orange pl-4 italic text-[#999999] my-6" {...props} />
+    <blockquote
+      className="border-l-2 border-[#FF6D1F] pl-6 my-8 font-playfair italic text-[20px] md:text-[22px] leading-[1.5] text-[#1A1A1A]"
+      {...props}
+    />
   ),
-  
-  // Images
+
   img: (props: ImageProps) => {
     // eslint-disable-next-line jsx-a11y/alt-text
     return (
       <Image
-        className="rounded-lg my-6"
+        className="my-8 border border-[#E5E2DC]"
         width={800}
         height={400}
         alt={props.alt || 'Blog image'}
@@ -115,38 +130,39 @@ export const mdxComponents = {
       />
     );
   },
-  
-  // Horizontal rule
-  hr: () => (
-    <hr className="my-8 border-[#222222]" />
-  ),
-  
-  // Tables
+
+  hr: () => <hr className="my-12 border-[#E5E2DC]" />,
+
   table: (props: React.TableHTMLAttributes<HTMLTableElement>) => (
-    <div className="overflow-x-auto my-6">
-      <table className="min-w-full divide-y divide-[#222222]" {...props} />
+    <div className="overflow-x-auto my-8 border border-[#E5E2DC]">
+      <table className="min-w-full" {...props} />
     </div>
   ),
   th: (props: React.ThHTMLAttributes<HTMLTableCellElement>) => (
-    <th className="px-4 py-2 bg-[#222222] text-white font-semibold text-left" {...props} />
+    <th
+      className="px-4 py-3 bg-[#FAF7F1] border-b border-[#E5E2DC] text-[#1A1A1A] font-sans text-[12px] font-bold tracking-[0.08em] uppercase text-left"
+      {...props}
+    />
   ),
   td: (props: React.TdHTMLAttributes<HTMLTableCellElement>) => (
-    <td className="px-4 py-2 border-t border-[#222222] text-[#999999]" {...props} />
+    <td
+      className="px-4 py-3 border-b border-[#E5E2DC] text-[#1A1A1A] font-sans text-[14px] last:border-b-0"
+      {...props}
+    />
   ),
-  
-  // Custom callout component
+
+  // Custom callout
   Callout: ({ type = 'info', children }: { type?: 'info' | 'warning' | 'success'; children: React.ReactNode }) => {
-    const styles = {
-      info: 'bg-blue-500/10 border-blue-400 text-blue-200',
-      warning: 'bg-yellow-500/10 border-yellow-400 text-yellow-200',
-      success: 'bg-green-500/10 border-green-400 text-green-200',
+    const styles: Record<string, string> = {
+      info: 'bg-[#FAF7F1] border-[#E5E2DC] text-[#1A1A1A]',
+      warning: 'bg-[#FFF6E5] border-[#F5D38B] text-[#5C4A1F]',
+      success: 'bg-[#F1F8F4] border-[#BBE3C9] text-[#14532D]',
     };
-    
+
     return (
-      <div className={`border-l-4 p-4 my-4 rounded ${styles[type]}`}>
+      <div className={`border-l-2 px-5 py-4 my-6 font-sans text-[15px] leading-[1.65] ${styles[type]}`}>
         {children}
       </div>
     );
   },
 };
-

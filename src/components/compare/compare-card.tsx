@@ -3,28 +3,34 @@ import Image from 'next/image';
 import { ComparePost } from '@/lib/compare';
 
 export function CompareCard({ post }: { post: ComparePost }) {
+  const primaryTag = post.tags[0];
+
   return (
     <Link
       href={`/compare/${post.slug}`}
-      className="group flex flex-col bg-[#141414] border border-[#222222] rounded-xl overflow-hidden hover:border-[#333333] transition-all duration-300"
+      className="group flex flex-col bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors overflow-hidden"
     >
-      {/* VS Header */}
-      <div className="flex items-center justify-center gap-6 h-40 bg-gradient-to-br from-[#FF6D1F10] to-[#141414]">
-        <div className="w-14 h-14 rounded-xl bg-palette-orange/10 border border-palette-orange/20 flex items-center justify-center">
-          <span className="font-jetbrains text-xl font-bold text-palette-orange">&gt;</span>
-        </div>
-        <span className="font-jetbrains text-xl font-extrabold text-palette-orange">vs</span>
-        <div className="w-14 h-14 rounded-xl bg-white/[0.06] border border-white/[0.12] flex items-center justify-center">
+      {/* VS header — cream pillarbox */}
+      <div className="flex items-center justify-center gap-5 h-40 bg-[#FAF7F1] border-b border-[#E5E2DC]">
+        <Image
+          src="/logo.svg"
+          alt="Antwork"
+          width={48}
+          height={48}
+          className="w-12 h-12"
+        />
+        <span className="font-playfair italic font-semibold text-[18px] text-[#777777]">vs</span>
+        <div className="w-12 h-12 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
           {post.competitorLogo ? (
             <Image
               src={post.competitorLogo}
               alt={post.competitor || 'Competitor'}
-              width={32}
-              height={32}
-              className="rounded"
+              width={28}
+              height={28}
+              className="object-contain"
             />
           ) : (
-            <span className="text-2xl font-bold text-white/40">
+            <span className="font-playfair font-semibold text-[18px] text-[#777777]">
               {post.competitor?.charAt(0) || '?'}
             </span>
           )}
@@ -32,35 +38,24 @@ export function CompareCard({ post }: { post: ComparePost }) {
       </div>
 
       {/* Body */}
-      <div className="flex flex-col gap-3 p-5 pt-5">
-        {post.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {post.tags.slice(0, 2).map(tag => (
-              <span
-                key={tag}
-                className="font-jetbrains text-[10px] font-semibold px-2 py-0.5 bg-palette-orange/10 text-palette-orange rounded"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
+      <div className="flex flex-col gap-3 px-5 py-6">
+        {primaryTag && (
+          <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
+            {primaryTag}
+          </span>
         )}
 
-        <h3 className="text-[17px] font-bold text-white leading-snug group-hover:text-palette-orange transition-colors">
+        <h3 className="font-playfair text-[20px] font-semibold tracking-[-0.012em] text-[#1A1A1A] leading-[1.2] group-hover:text-[#FF6D1F] transition-colors line-clamp-2">
           {post.title}
         </h3>
 
-        <p className="text-[13px] text-[#777777] leading-relaxed line-clamp-2">
+        <p className="font-sans text-[14px] text-[#555555] leading-[1.55] line-clamp-2">
           {post.description}
         </p>
 
-        <div className="flex items-center gap-3 text-[11px] text-[#555555] font-jetbrains">
-          <span>{new Date(post.date).toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-          })}</span>
-          <span>·</span>
+        <div className="flex items-center gap-2 mt-1 font-sans text-[12px] text-[#777777]">
+          <span>{new Date(post.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+          <span className="text-[#CCCCCC]">·</span>
           <span>{post.readingTime}</span>
         </div>
       </div>

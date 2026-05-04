@@ -12,16 +12,23 @@ export default function SocialsPage() {
 
   if (loading || !currentWorkspace) {
     return (
-      <div className="flex items-center justify-center h-full w-full">
+      <div className="flex items-center justify-center h-full w-full bg-[#FDFCF9]">
         <BrandedLoading />
       </div>
     )
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-[#0A0A0A]">
-      <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8">
-        <SocialsTab workspaceId={workspaceId} />
+    <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
+      <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
+        {/* Header */}
+        <header className="flex items-baseline justify-between gap-4 flex-wrap">
+          <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
+            Socials
+          </h1>
+        </header>
+
+        <SocialsTab workspaceId={workspaceId} hideHeader />
       </div>
     </div>
   )

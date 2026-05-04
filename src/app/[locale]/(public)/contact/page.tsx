@@ -4,6 +4,8 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { ContactForm } from '@/components/contact/contact-form';
+import { LandingHeader } from '@/components/landing/ai-native/landing-header';
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
 export const revalidate = 3600; // Cache for 1 hour with on-demand revalidation
 
@@ -41,5 +43,11 @@ export default async function ContactPage({
   // Set the locale for this request
   setRequestLocale(locale);
   
-  return <ContactForm />;
+  return (
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <LandingHeader />
+      <ContactForm />
+      <LandingFooter />
+    </div>
+  );
 }

@@ -172,39 +172,47 @@ export function PostPreviewModal({
     switch (status) {
       case 'published':
       case 'success':
-        return <CheckCircle2 className={`${size} text-[#22C55E]`} />
+        return <CheckCircle2 className={`${size} text-[#16A34A]`} />
       case 'failed':
-        return <XCircle className={`${size} text-[#EF4444]`} />
+        return <XCircle className={`${size} text-[#DC2626]`} />
       case 'scheduled':
-        return <Clock className={`${size} text-[#3B82F6]`} />
+        return <Clock className={`${size} text-[#FF6D1F]`} />
       default:
-        return <AlertCircle className={`${size} text-[#777]`} />
+        return <AlertCircle className={`${size} text-[#777777]`} />
     }
   }
 
   const statusBadgeStyle = computedStatus === 'published'
-    ? 'bg-[#22C55E]/10 text-[#22C55E] border-[#22C55E]/20'
+    ? 'bg-[#F1F8F4] text-[#16A34A] border-[#BBE3C9]'
     : computedStatus === 'failed'
-    ? 'bg-[#EF4444]/10 text-[#EF4444] border-[#EF4444]/20'
+    ? 'bg-[#FCEFEF] text-[#DC2626] border-[#F5C2C2]'
     : computedStatus === 'scheduled'
-    ? 'bg-[#3B82F6]/10 text-[#3B82F6] border-[#3B82F6]/20'
-    : 'bg-[#777]/10 text-[#777] border-[#777]/20'
+    ? 'bg-[#FFF1E6] text-[#FF6D1F] border-[#F7D6C1]'
+    : 'bg-[#FAF7F1] text-[#777777] border-[#E5E2DC]'
+
+  const accentColor = computedStatus === 'published'
+    ? 'bg-[#16A34A]'
+    : computedStatus === 'failed'
+    ? 'bg-[#DC2626]'
+    : computedStatus === 'scheduled'
+    ? 'bg-[#FF6D1F]'
+    : 'bg-[#999999]'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[90vh] overflow-hidden flex flex-col !p-0 !gap-0 bg-[#0A0A0A] border-[#222] sm:!max-w-[620px] [&>button[class*='absolute']]:hidden"
+        className="max-h-[90vh] overflow-hidden flex flex-col !p-0 !gap-0 bg-[#FDFCF9] border border-[#E5E2DC] !rounded-none sm:!max-w-[620px] [&>button[class*='absolute']]:hidden"
         style={{ maxWidth: '620px', width: '95vw' }}
       >
-        {/* Accent gradient top */}
-        <div className="h-1.5 w-full bg-gradient-to-b from-[#FF6D1F] to-transparent" />
+        {/* Status accent line */}
+        <div className={cn('h-[2px] w-full shrink-0', accentColor)} />
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#222]">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-[#E5E2DC]">
           <DialogHeader className="!space-y-0">
-            <DialogTitle className="text-[17px] font-semibold text-white flex items-center gap-2.5">
+            <DialogTitle className="font-sans text-[16px] font-semibold text-[#1A1A1A] tracking-[-0.005em] flex items-center gap-2.5">
               {tDetails('title')}
-              <span className={cn('text-[11px] font-medium px-2.5 py-0.5 rounded border', statusBadgeStyle)}>
+              <span className={cn('font-sans text-[11px] font-medium px-2 py-0.5 border', statusBadgeStyle)}>
                 {tDetails(`status${computedStatus.charAt(0).toUpperCase() + computedStatus.slice(1)}` as 'statusDraft' | 'statusScheduled' | 'statusPublished' | 'statusFailed')}
               </span>
             </DialogTitle>
@@ -215,14 +223,14 @@ export function PostPreviewModal({
                 <button
                   onClick={handleEdit}
                   title={tDetails('edit')}
-                  className="p-2 rounded-md border border-[#333] text-[#777] hover:text-white hover:border-[#555] transition-colors"
+                  className="p-1.5 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#F5F0E5] transition-colors"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
                 <button
                   onClick={() => setShowDeleteConfirmation(true)}
                   title={tDetails('delete')}
-                  className="p-2 rounded-md border border-[#333] text-[#777] hover:text-[#EF4444] hover:border-[#EF4444]/30 transition-colors"
+                  className="p-1.5 text-[#777777] hover:text-[#DC2626] hover:bg-[#FCEFEF] transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -230,7 +238,7 @@ export function PostPreviewModal({
             )}
             <button
               onClick={() => onOpenChange(false)}
-              className="p-2 rounded-md text-[#555] hover:text-white transition-colors"
+              className="p-1.5 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#F5F0E5] transition-colors"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -238,25 +246,25 @@ export function PostPreviewModal({
         </div>
 
         {/* Schedule bar */}
-        <div className="flex items-center gap-5 px-6 py-3 border-b border-[#222]">
-          <span className="flex items-center gap-1.5 text-xs text-[#999]">
-            <Calendar className="h-3.5 w-3.5 text-[#555]" />
+        <div className="flex items-center gap-5 px-5 py-2.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
+          <span className="flex items-center gap-1.5 font-sans text-[12px] text-[#555555]">
+            <Calendar className="h-3 w-3 text-[#777777]" />
             {scheduledDate}
           </span>
-          <span className="flex items-center gap-1.5 text-xs text-[#999]">
-            <Clock className="h-3.5 w-3.5 text-[#555]" />
+          <span className="flex items-center gap-1.5 font-sans text-[12px] text-[#555555]">
+            <Clock className="h-3 w-3 text-[#777777]" />
             {scheduledTime}
           </span>
         </div>
 
         {/* Scrollable body */}
-        <div className="flex-1 overflow-auto px-6 py-5 space-y-5">
+        <div className="flex-1 overflow-auto px-5 py-4 flex flex-col gap-4">
 
           {/* ── TARGET PLATFORMS ── */}
-          <div className="space-y-2.5">
+          <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#666]">{tDetails('targetPlatforms')}</h3>
-              <span className="text-[10px] font-medium text-[#555] bg-[#1a1a1a] rounded-full px-1.5 py-0.5">{platformAccounts.length}</span>
+              <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('targetPlatforms')}</h3>
+              <span className="font-sans text-[10px] font-medium text-[#777777] bg-[#F0EBE0] px-1.5 py-0.5">{platformAccounts.length}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {platformAccounts.map(({ platform, account }, index) => {
@@ -277,18 +285,18 @@ export function PostPreviewModal({
                     <div
                       onClick={() => setSelectedPlatformIndex(index)}
                       className={cn(
-                        'flex items-center gap-2.5 pl-2.5 pr-3 py-2 rounded-[10px] border transition-all cursor-pointer',
+                        'flex items-center gap-2.5 pl-2 pr-3 py-2 border transition-colors cursor-pointer',
                         platformStatus === 'success'
-                          ? 'bg-[#141414] border-[#22C55E]/15'
+                          ? 'bg-[#F1F8F4] border-[#BBE3C9]'
                           : platformStatus === 'failed'
-                          ? 'bg-[#141414] border-[#EF4444]/15'
-                          : 'bg-[#141414] border-[#222]',
-                        isSelected && 'ring-1 ring-[#FF6D1F]/40 border-[#FF6D1F]/30'
+                          ? 'bg-[#FCEFEF] border-[#F5C2C2]'
+                          : 'bg-[#FAF7F1] border-[#E5E2DC]',
+                        isSelected && 'border-[#FF6D1F]'
                       )}
                     >
                       {/* Avatar with platform badge */}
                       <div className="relative shrink-0">
-                        <div className="w-9 h-9 rounded-full overflow-hidden bg-[#2a2a2a] flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full overflow-hidden bg-[#F0EBE0] flex items-center justify-center">
                           {account?.profileImageUrl && !failedImages.has(account.id) ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -299,26 +307,26 @@ export function PostPreviewModal({
                               onError={() => { setFailedImages(prev => new Set(prev).add(account.id)) }}
                             />
                           ) : (
-                            <span className="text-xs font-bold text-[#666]">
+                            <span className="font-sans text-[11px] font-semibold text-[#777777]">
                               {(account?.accountName || platform).charAt(0).toUpperCase()}
                             </span>
                           )}
                         </div>
                         {platformLogo && (
-                          <div className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-[#0A0A0A] border-2 border-[#0A0A0A] flex items-center justify-center">
+                          <div className="absolute -bottom-0.5 -right-0.5 w-[16px] h-[16px] rounded-full bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={platformLogo} alt={platform} className={`w-2.5 h-2.5 object-contain ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`} />
+                            <img src={platformLogo} alt={platform} className={`w-2 h-2 object-contain ${platformLogoNeedsInvert(platform) ? 'brightness-0' : ''}`} />
                           </div>
                         )}
                       </div>
 
                       {/* Info */}
                       <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-white truncate leading-tight">
+                        <p className="font-sans text-[12px] font-semibold text-[#1A1A1A] truncate leading-tight">
                           {getPlatformDisplayName(platform)}
                         </p>
                         {account && (
-                          <p className="text-[11px] text-[#555] truncate leading-tight mt-0.5">
+                          <p className="font-sans text-[11px] text-[#777777] truncate leading-tight mt-0.5">
                             @{(account.accountHandle || account.accountName).replace(/^@/, '')}
                           </p>
                         )}
@@ -332,7 +340,7 @@ export function PostPreviewModal({
                             href={publishedUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[#3B82F6] hover:text-[#60A5FA] transition-colors"
+                            className="text-[#FF6D1F] hover:text-[#FF6D1F]/80 transition-colors"
                             title={tDetails('viewPublishedPost')}
                             onClick={(e) => e.stopPropagation()}
                           >
@@ -342,7 +350,7 @@ export function PostPreviewModal({
                         {hasError && (
                           <button
                             onClick={(e) => { e.stopPropagation(); toggleError(platform) }}
-                            className="text-[#EF4444] transition-colors"
+                            className="text-[#DC2626] transition-colors"
                           >
                             <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', isErrorExpanded && 'rotate-180')} />
                           </button>
@@ -354,15 +362,15 @@ export function PostPreviewModal({
                     {hasError && errorDetails && (
                       <Collapsible open={isErrorExpanded}>
                         <CollapsibleContent>
-                          <div className="mt-1.5 p-3 bg-[#EF4444]/5 border border-[#EF4444]/10 rounded-lg text-xs space-y-2">
+                          <div className="mt-1.5 p-3 bg-[#FCEFEF] border border-[#F5C2C2] text-[12px] space-y-2">
                             <div className="flex items-start gap-2">
-                              <AlertCircle className="h-3.5 w-3.5 text-[#EF4444] shrink-0 mt-0.5" />
-                              <p className="text-[#EF9999] leading-relaxed">{errorDetails.errorMessage}</p>
+                              <AlertCircle className="h-3.5 w-3.5 text-[#DC2626] shrink-0 mt-0.5" />
+                              <p className="text-[#9B1C1C] leading-relaxed">{errorDetails.errorMessage}</p>
                             </div>
                             {errorDetails.actionableAdvice && (
-                              <div className="flex items-start gap-2 pt-2 border-t border-[#EF4444]/10">
-                                <Lightbulb className="h-3.5 w-3.5 text-[#F59E0B] shrink-0 mt-0.5" />
-                                <p className="text-[#D4A76A] leading-relaxed">{errorDetails.actionableAdvice}</p>
+                              <div className="flex items-start gap-2 pt-2 border-t border-[#F5C2C2]">
+                                <Lightbulb className="h-3.5 w-3.5 text-[#D97706] shrink-0 mt-0.5" />
+                                <p className="text-[#92400E] leading-relaxed">{errorDetails.actionableAdvice}</p>
                               </div>
                             )}
                           </div>
@@ -386,9 +394,9 @@ export function PostPreviewModal({
             if (publishedPlatforms.length === 0) return null
 
             return (
-              <div className="space-y-2.5">
-                <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#666]">{tDetails('performance')}</h3>
-                <div className="space-y-2">
+              <div className="flex flex-col gap-2">
+                <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('performance')}</h3>
+                <div className="flex flex-col gap-2">
                   {publishedPlatforms.map((platform) => {
                     const pm = post.platformMetrics?.[platform as keyof typeof post.platformMetrics]
                     const metrics = pm?.metrics || { likes: 0, comments: 0, shares: 0, impressions: 0 }
@@ -398,30 +406,30 @@ export function PostPreviewModal({
                       ...(!isPinterest ? [
                         { icon: Heart, value: metrics.likes, label: tDetails('metricsLikes'), color: 'text-[#EC4899]' },
                         { icon: MessageCircle, value: metrics.comments, label: tDetails('metricsComments'), color: 'text-[#3B82F6]' },
-                        { icon: Repeat2, value: metrics.shares, label: tDetails('metricsShares'), color: 'text-[#22C55E]' },
+                        { icon: Repeat2, value: metrics.shares, label: tDetails('metricsShares'), color: 'text-[#16A34A]' },
                       ] : []),
-                      { icon: Eye, value: metrics.impressions, label: tDetails('metricsImpressions'), color: 'text-[#777]' },
-                      ...(metrics.saves != null ? [{ icon: Bookmark, value: metrics.saves, label: tDetails('metricsSaves'), color: 'text-[#F59E0B]' }] : []),
+                      { icon: Eye, value: metrics.impressions, label: tDetails('metricsImpressions'), color: 'text-[#777777]' },
+                      ...(metrics.saves != null ? [{ icon: Bookmark, value: metrics.saves, label: tDetails('metricsSaves'), color: 'text-[#D97706]' }] : []),
                       ...(metrics.clicks != null ? [{ icon: MousePointerClick, value: metrics.clicks, label: tDetails('metricsClicks'), color: 'text-[#6366F1]' }] : []),
                       ...(metrics.reach != null ? [{ icon: Users, value: metrics.reach, label: tDetails('metricsReach'), color: 'text-[#14B8A6]' }] : []),
                       ...(metrics.bookmarks != null ? [{ icon: Bookmark, value: metrics.bookmarks, label: tDetails('metricsBookmarks'), color: 'text-[#A855F7]' }] : []),
                     ]
 
                     return (
-                      <div key={platform} className="bg-[#141414] rounded-[10px] p-3 border border-[#222]">
+                      <div key={platform} className="bg-[#FAF7F1] p-3 border border-[#E5E2DC]">
                         <div className="flex items-center gap-2 mb-2">
                           {platformLogo && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={platformLogo} alt={platform} className={`w-3.5 h-3.5 object-contain ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`} />
+                            <img src={platformLogo} alt={platform} className={`w-3.5 h-3.5 object-contain ${platformLogoNeedsInvert(platform) ? 'brightness-0' : ''}`} />
                           )}
-                          <span className="text-xs font-semibold text-[#aaa]">{getPlatformDisplayName(platform)}</span>
+                          <span className="font-sans text-[12px] font-semibold text-[#1A1A1A]">{getPlatformDisplayName(platform)}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                           {metricItems.map(({ icon: Icon, value, label, color }) => (
                             <div key={label} className="flex items-center gap-1">
                               <Icon className={`h-3.5 w-3.5 ${color}`} />
-                              <span className="text-xs font-medium text-white tabular-nums">{formatMetricNumber(value)}</span>
-                              <span className="text-[10px] text-[#555]">{label}</span>
+                              <span className="font-sans text-[12px] font-medium text-[#1A1A1A] tabular-nums">{formatMetricNumber(value)}</span>
+                              <span className="font-sans text-[10px] text-[#777777]">{label}</span>
                             </div>
                           ))}
                         </div>
@@ -429,7 +437,7 @@ export function PostPreviewModal({
                     )
                   })}
                   {post.metricsUpdatedAt && (
-                    <p className="text-[10px] text-[#444]">
+                    <p className="font-sans text-[10px] text-[#999999]">
                       {tDetails('metricsLastUpdated', {
                         time: toDate(post.metricsUpdatedAt).toLocaleString(dateLocale, {
                           month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -444,20 +452,20 @@ export function PostPreviewModal({
 
           {/* Metrics coming soon */}
           {computedStatus === 'published' && (!post.platformMetrics || Object.keys(post.platformMetrics).length === 0) && (
-            <div className="space-y-2.5">
-              <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#666]">{tDetails('performance')}</h3>
-              <div className="bg-[#141414] rounded-[10px] p-4 border border-[#222] text-center">
-                <p className="text-xs text-[#555]">{tDetails('metricsComingSoon')}</p>
+            <div className="flex flex-col gap-2">
+              <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('performance')}</h3>
+              <div className="bg-[#FAF7F1] p-4 border border-[#E5E2DC] text-center">
+                <p className="font-sans text-[12px] text-[#777777]">{tDetails('metricsComingSoon')}</p>
               </div>
             </div>
           )}
 
           {/* ── CONTENT ── */}
-          <div className="space-y-2.5">
+          <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#666]">{tDetails('content')}</h3>
+              <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('content')}</h3>
               {platformAccounts.length > 0 && (
-                <span className="text-[11px] text-[#444]">
+                <span className="font-sans text-[11px] text-[#999999]">
                   — {getPlatformDisplayName(platformAccounts[selectedPlatformIndex]?.platform || '')}
                   {platformAccounts[selectedPlatformIndex]?.account && (
                     <> @{(platformAccounts[selectedPlatformIndex].account!.accountHandle || platformAccounts[selectedPlatformIndex].account!.accountName).replace(/^@/, '')}</>
@@ -474,10 +482,10 @@ export function PostPreviewModal({
                     key={platform}
                     onClick={() => setSelectedPlatformIndex(index)}
                     className={cn(
-                      'text-[11px] font-medium px-3 py-1 rounded-md border transition-all',
+                      'font-sans text-[11px] font-medium px-2.5 py-1 border transition-colors',
                       selectedPlatformIndex === index
-                        ? 'bg-[#FF6D1F]/10 text-[#FF6D1F] border-[#FF6D1F]/20'
-                        : 'text-[#777] border-[#333] hover:border-[#555]'
+                        ? 'bg-[#FFF1E6] text-[#FF6D1F] border-[#F7D6C1]'
+                        : 'text-[#555555] bg-[#FDFCF9] border-[#E5E2DC] hover:border-[#D6D2CA]'
                     )}
                   >
                     {getPlatformDisplayName(platform)}
@@ -486,21 +494,21 @@ export function PostPreviewModal({
               </div>
             )}
 
-            <div className="bg-[#141414] rounded-[10px] p-4 border border-[#222] space-y-3">
-              <p className="text-[13px] text-[#ccc] leading-relaxed whitespace-pre-wrap break-words">
+            <div className="bg-[#FAF7F1] p-4 border border-[#E5E2DC] flex flex-col gap-3">
+              <p className="font-sans text-[13px] text-[#1A1A1A] leading-relaxed whitespace-pre-wrap break-words">
                 {selectedContentText}
               </p>
 
               {/* Hashtags & Mentions */}
               {((post.content.hashtags && post.content.hashtags.length > 0) || (post.content.mentions && post.content.mentions.length > 0)) && (
-                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#222]">
+                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#E5E2DC]">
                   {post.content.hashtags?.map((tag, idx) => (
-                    <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#3B82F6]/8 text-[#60A5FA] border border-[#3B82F6]/15">
+                    <span key={idx} className="inline-flex items-center px-2 py-0.5 font-sans text-[11px] font-medium bg-[#FDFCF9] text-[#555555] border border-[#E5E2DC]">
                       #{tag}
                     </span>
                   ))}
                   {post.content.mentions?.map((mention, idx) => (
-                    <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#A855F7]/8 text-[#C084FC] border border-[#A855F7]/15">
+                    <span key={idx} className="inline-flex items-center px-2 py-0.5 font-sans text-[11px] font-medium bg-[#FFF1E6] text-[#FF6D1F] border border-[#F7D6C1]">
                       @{mention}
                     </span>
                   ))}
@@ -511,10 +519,10 @@ export function PostPreviewModal({
 
           {/* ── MEDIA ── */}
           {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
-            <div className="space-y-2.5">
+            <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
-                <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#666]">{tDetails('media', { count: post.content.mediaUrls.length })}</h3>
-                <span className="text-[10px] font-medium text-[#555] bg-[#1a1a1a] rounded-full px-1.5 py-0.5">{post.content.mediaUrls.length}</span>
+                <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('media', { count: post.content.mediaUrls.length })}</h3>
+                <span className="font-sans text-[10px] font-medium text-[#777777] bg-[#F0EBE0] px-1.5 py-0.5">{post.content.mediaUrls.length}</span>
               </div>
               <div className={cn(
                 'grid gap-2',
@@ -531,7 +539,7 @@ export function PostPreviewModal({
                     <div
                       key={idx}
                       className={cn(
-                        'relative rounded-[10px] overflow-hidden border border-[#222] bg-[#141414] cursor-pointer group transition-all hover:border-[#333]',
+                        'relative overflow-hidden border border-[#E5E2DC] bg-[#F0EBE0] cursor-pointer group transition-colors hover:border-[#FF6D1F]',
                         post.content.mediaUrls!.length === 1 ? 'aspect-video max-h-[260px]' : 'aspect-square'
                       )}
                       onClick={(e) => handleMediaClick(e, post.content.mediaUrls || [], idx)}
@@ -541,22 +549,22 @@ export function PostPreviewModal({
                         <img
                           src={imageUrl}
                           alt={`Media ${idx + 1}`}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          className="w-full h-full object-cover"
                           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                         />
                       ) : isVideo ? (
                         <div className="relative w-full h-full">
                           <video src={imageUrl} className="w-full h-full object-cover" muted preload="metadata" />
                           <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                            <div className="w-10 h-10 rounded-full bg-black/50 flex items-center justify-center">
-                              <Play className="h-4 w-4 text-white ml-0.5" />
+                            <div className="w-9 h-9 rounded-full bg-[#FDFCF9]/95 flex items-center justify-center">
+                              <Play className="h-4 w-4 text-[#1A1A1A] ml-0.5" />
                             </div>
                           </div>
                         </div>
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center gap-1">
-                          <Film className="h-7 w-7 text-[#333]" />
-                          <span className="text-[10px] text-[#555] font-mono">media</span>
+                          <Film className="h-6 w-6 text-[#999999]" />
+                          <span className="font-sans text-[10px] text-[#777777]">media</span>
                         </div>
                       )}
                     </div>
@@ -568,13 +576,13 @@ export function PostPreviewModal({
         </div>
 
         {/* ── FOOTER ── */}
-        <div className="flex items-center gap-4 px-6 py-3 border-t border-[#222] text-[10px]">
-          <span className="text-[#444]">
-            Created <span className="text-[#666] font-mono">{toDate(post.createdAt).toLocaleString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+        <div className="flex items-center gap-3 px-5 py-2.5 border-t border-[#E5E2DC] bg-[#FAF7F1] font-sans text-[10px]">
+          <span className="text-[#777777]">
+            Created <span className="text-[#555555] tabular-nums">{toDate(post.createdAt).toLocaleString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
           </span>
-          <span className="text-[#333]">·</span>
-          <span className="text-[#444]">
-            Updated <span className="text-[#666] font-mono">{toDate(post.updatedAt).toLocaleString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+          <span className="text-[#D6D2CA]">·</span>
+          <span className="text-[#777777]">
+            Updated <span className="text-[#555555] tabular-nums">{toDate(post.updatedAt).toLocaleString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
           </span>
         </div>
       </DialogContent>

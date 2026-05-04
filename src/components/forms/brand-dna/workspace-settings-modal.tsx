@@ -11,11 +11,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Heart, FileText, Settings as SettingsIcon, Loader2 } from 'lucide-react'
+import { Heart, FileText, Loader2 } from 'lucide-react'
 import { BrandDNA, BrandIdentity, Workspace } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
 import { BrandDnaFormContent } from './brand-dna-form-content'
-import { WorkspaceSettingsTab } from './workspace-settings-tab'
 import { 
   calculateBrandIdentityCompletion, 
   calculateContentGuidelinesCompletion 
@@ -66,8 +65,6 @@ export function WorkspaceSettingsModal({
   const [websiteError, setWebsiteError] = useState<string | null>(null)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [workspaceName, setWorkspaceName] = useState('')
-  const [isUpdating, setIsUpdating] = useState(false)
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Load brand DNA when modal opens
@@ -127,7 +124,6 @@ export function WorkspaceSettingsModal({
     }
 
     loadBrandDna()
-    setWorkspaceName(workspace.name || '')
   }, [open, workspace])
 
   // Reset tab when modal opens
@@ -200,33 +196,6 @@ export function WorkspaceSettingsModal({
     handleDataChange(updatedBrandDna)
   }
 
-  const handleUpdateWorkspace = async () => {
-    if (!user?.uid || !workspace) {
-      toast.error('You must be logged in to update a workspace')
-      return
-    }
-
-    if (!workspaceName.trim()) {
-      toast.error('Workspace name cannot be empty')
-      return
-    }
-
-    if (workspaceName.trim() === workspace.name) {
-      return // No change
-    }
-
-    try {
-      setIsUpdating(true)
-      await DatabaseService.updateWorkspace(workspace.id, { name: workspaceName.trim() })
-      toast.success(tToasts('workspaceUpdated'))
-      await refreshData()
-    } catch (error) {
-      console.error('Error updating workspace:', error)
-      toast.error('Failed to update workspace. Please try again.')
-    } finally {
-      setIsUpdating(false)
-    }
-  }
 
   const handleDeleteWorkspace = async () => {
     if (!user?.uid || !workspace) {
@@ -385,17 +354,9 @@ export function WorkspaceSettingsModal({
                     ({completion.contentGuidelines}%)
                   </span>
                 </TabsTrigger>
-                <TabsTrigger
-                  value="3"
-                  className={cn(
-                    "px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-gold data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none",
-                    "text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream",
-                    "flex items-center gap-2"
-                  )}
-                >
-                  <SettingsIcon className="w-4 h-4" />
-                  <span>Settings</span>
-                </TabsTrigger>
+                {/* "Settings" tab removed — exposed workspace name editing and
+                    delete-workspace, both of which contradict the AI-first reframe
+                    (every user has one auto-resolved workspace, hidden from the UI). */}
               </TabsList>
             </Tabs>
           </DialogHeader>
@@ -408,15 +369,6 @@ export function WorkspaceSettingsModal({
                 <div className="flex items-center justify-center h-full">
                   <Loader2 className="w-8 h-8 animate-spin text-palette-navy dark:text-palette-cream" />
                 </div>
-              ) : currentTab === 3 ? (
-                <WorkspaceSettingsTab
-                  workspace={workspace}
-                  workspaceName={workspaceName}
-                  setWorkspaceName={setWorkspaceName}
-                  onUpdate={handleUpdateWorkspace}
-                  onDelete={() => setShowDeleteDialog(true)}
-                  isUpdating={isUpdating}
-                />
               ) : brandDna ? (
                 <BrandDnaFormContent
                   brandDna={brandDna}

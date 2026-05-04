@@ -6,7 +6,13 @@ import { localeConfig } from '@/i18n/config'
 import { useAuth } from '@/components/auth/auth-context'
 import { cn } from '@/lib/utils'
 
-export function LanguageSwitcher() {
+type Variant = 'dark' | 'cream'
+
+interface LanguageSwitcherProps {
+  variant?: Variant
+}
+
+export function LanguageSwitcher({ variant = 'dark' }: LanguageSwitcherProps) {
   const locale = useLocale()
   const router = useRouter()
   const pathname = usePathname()
@@ -30,6 +36,8 @@ export function LanguageSwitcher() {
     router.replace(pathname, { locale: newLocale })
   }
 
+  const isCream = variant === 'cream'
+
   return (
     <div className="flex items-center gap-0.5">
       {Object.entries(localeConfig).map(([loc, config]) => {
@@ -39,10 +47,17 @@ export function LanguageSwitcher() {
             key={loc}
             onClick={() => switchLocale(loc)}
             className={cn(
-              "px-2 py-1 font-jetbrains text-[11px] transition-colors",
+              'transition-colors',
+              isCream
+                ? 'px-2 py-1 font-sans text-[12px] font-medium'
+                : 'px-2 py-1 font-jetbrains text-[11px]',
               isActive
-                ? "text-palette-orange font-semibold"
-                : "text-[#4B5563] hover:text-[#9CA3AF]"
+                ? isCream
+                  ? 'text-[#FF6D1F] font-semibold'
+                  : 'text-palette-orange font-semibold'
+                : isCream
+                  ? 'text-[#6B6B6B] hover:text-[#1A1A1A]'
+                  : 'text-[#4B5563] hover:text-[#9CA3AF]'
             )}
             aria-label={config.label}
             aria-pressed={isActive}

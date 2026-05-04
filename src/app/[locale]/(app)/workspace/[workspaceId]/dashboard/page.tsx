@@ -6,495 +6,699 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { SocialsTab } from '@/components/brand-hub/socials-tab'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Crown, Check, Info, ChevronLeft, ChevronRight } from 'lucide-react'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { ArrowRight, Sparkles, CheckCircle2, ExternalLink } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import Image from 'next/image'
 import { Link } from '@/i18n/routing'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import type { SocialAccount } from '@/types/database'
 
-const MCP_CLIENTS = [
-  { name: 'Claude Code', logo: '/claude-code-bot-icon.png', href: '/docs/mcp/claude-code' },
-  { name: 'Claude Desktop', logo: '/mcp-clients/claude-logo.svg', href: '/docs/mcp/claude-desktop' },
-  { name: 'Cursor', logo: '/cursor-logo.png', href: '/docs/mcp/cursor' },
-  { name: 'ChatGPT', logo: '/mcp-clients/chatgpt-logo.png', href: '/docs/mcp/chatgpt', invert: true },
-  { name: 'VS Code', logo: '/vscode-logo.png', href: '/docs/mcp/vscode' },
-  { name: 'Windsurf', logo: '/mcp-clients/windsurf-logo.png', href: '/docs/mcp/windsurf' },
-  { name: 'Gemini CLI', logo: '/mcp-clients/gemini-logo.png', href: '/docs/mcp/gemini-cli' },
-  { name: 'OpenClaw', logo: '/openclaw-logo.png', href: '/docs/mcp/openclaw' },
-]
+const PLATFORM_COLORS: Record<string, string> = {
+  linkedin: '#0077B5',
+  x: '#1A1A1A',
+  twitter: '#1A1A1A',
+  instagram: '#E1306C',
+  facebook: '#1877F2',
+  tiktok: '#000000',
+  threads: '#000000',
+  youtube: '#FF0000',
+  pinterest: '#E60023',
+}
 
 interface UsageData {
-  plan: 'solo' | 'grow' | 'scale';
-  effectivePlan?: 'solo' | 'grow' | 'scale';
-  subscriptionStatus: string;
-  billingCycleResetDate?: string | null;
-  trialEnd?: string | null;
+  plan: 'free' | 'solo'
+  effectivePlan?: 'free' | 'solo'
+  subscriptionStatus: string
   usage: {
-    socialAccounts: {
-      current: number;
-      limit: number;
-    };
-    monthlyPosts: {
-      current: number;
-      limit: number | null;
-    };
-    imageGenerations?: {
-      current: number;
-      limit: number | null;
-    };
-    videoGenerations?: {
-      current: number;
-      limit: number | null;
-    };
-  };
+    socialAccounts: { current: number; limit: number | null }
+    monthlyPosts: { current: number; limit: number | null }
+  }
 }
 
 export default function DashboardPage() {
   const params = useParams()
   const workspaceId = params.workspaceId as string
-  const { currentWorkspace, loading } = useWorkspace()
+  const { currentWorkspace, scheduledPosts, loading } = useWorkspace()
   const { user, loading: authLoading } = useAuth()
+  const { socialAccounts } = useSocialAccounts()
   const t = useTranslations('usage')
-  const tPlans = useTranslations('usage.plans')
 
   const [usageData, setUsageData] = useState<UsageData | null>(null)
-  const [usageLoading, setUsageLoading] = useState(true)
+  const [dashboardLoaded, setDashboardLoaded] = useState(false)
   const [mcpClients, setMcpClients] = useState<{ clientId: string; clientName: string; lastActiveAt: string | null }[]>([])
   const [mcpActivity, setMcpActivity] = useState<{ clientName: string; toolName: string; calledAt: string | null }[]>([])
-  const [activityPage, setActivityPage] = useState(0)
-  const ACTIVITY_PAGE_SIZE = 10
-
-  const matchMcpClient = (clientName: string) => {
-    const lower = clientName.toLowerCase()
-    // Exact match first (e.g. "Claude Code" matches before "Claude Desktop")
-    const exact = MCP_CLIENTS.find((m) => lower === m.name.toLowerCase())
-    if (exact) return exact
-    // Contains match
-    const contains = MCP_CLIENTS.find((m) => lower.includes(m.name.toLowerCase()))
-    if (contains) return contains
-    // "Claude" alone (without "Code") → Claude Desktop
-    if (lower === 'claude' || lower === 'claude desktop') {
-      return MCP_CLIENTS.find((m) => m.name === 'Claude Desktop')
-    }
-    return null
-  }
-
-  const activityTotalPages = Math.ceil(mcpActivity.length / ACTIVITY_PAGE_SIZE)
-  const paginatedActivity = useMemo(
-    () => mcpActivity.slice(activityPage * ACTIVITY_PAGE_SIZE, (activityPage + 1) * ACTIVITY_PAGE_SIZE),
-    [mcpActivity, activityPage]
-  )
 
   useEffect(() => {
     if (authLoading || !user) return
-
-    const fetchUsageData = async () => {
-      setUsageLoading(true)
+    const fetchData = async () => {
       try {
         const token = await user.getIdToken()
         const [usageRes, mcpRes, activityRes] = await Promise.all([
-          fetch('/api/user/usage', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/user/mcp-clients', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/user/mcp-activity', { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch('/api/user/usage', { headers: { Authorization: `Bearer ${token}` } }),
+          fetch('/api/user/mcp-clients', { headers: { Authorization: `Bearer ${token}` } }),
+          fetch('/api/user/mcp-activity', { headers: { Authorization: `Bearer ${token}` } }),
         ])
-        if (usageRes.ok) {
-          setUsageData(await usageRes.json())
-        } else {
-          const text = await usageRes.text().catch(() => '')
-          console.error('[dashboard] /api/user/usage failed', usageRes.status, text)
-        }
-        if (mcpRes.ok) {
-          const mcpData = await mcpRes.json()
-          setMcpClients(mcpData.clients || [])
-        }
-        if (activityRes.ok) {
-          const activityData = await activityRes.json()
-          setMcpActivity(activityData.activity || [])
-        }
+        if (usageRes.ok) setUsageData(await usageRes.json())
+        if (mcpRes.ok) setMcpClients((await mcpRes.json()).clients || [])
+        if (activityRes.ok) setMcpActivity((await activityRes.json()).activity || [])
       } catch (error) {
         console.error('Error fetching dashboard data:', error)
         toast.error(t('failedToLoad'))
       } finally {
-        setUsageLoading(false)
+        setDashboardLoaded(true)
       }
     }
-
-    fetchUsageData()
+    fetchData()
   }, [user, authLoading, t])
 
-  const getUsagePercentage = (current: number, limit: number | null): number => {
-    if (limit === null) return 0
-    return Math.min((current / limit) * 100, 100)
+  // ---- derived data ----
+  const workspacePosts = useMemo(
+    () => scheduledPosts.filter((p) => p.workspaceId === workspaceId),
+    [scheduledPosts, workspaceId]
+  )
+
+  const startOfWeek = useMemo(() => {
+    const d = new Date()
+    const day = d.getDay() // 0 = Sun
+    const diff = day === 0 ? 6 : day - 1 // back to Monday
+    d.setDate(d.getDate() - diff)
+    d.setHours(0, 0, 0, 0)
+    return d
+  }, [])
+
+  const stats = useMemo(() => {
+    const draftsThisWeek = workspacePosts.filter(
+      (p) => p.status === 'draft' && new Date(p.createdAt as unknown as string) >= startOfWeek
+    ).length
+    const scheduled = workspacePosts.filter((p) => p.status === 'scheduled').length
+    const publishedThisWeek = workspacePosts.filter(
+      (p) => p.status === 'published' && p.publishedAt && new Date(p.publishedAt as unknown as string) >= startOfWeek
+    ).length
+    const aiActionsThisWeek = mcpActivity.filter(
+      (a) => a.calledAt && new Date(a.calledAt) >= startOfWeek
+    ).length
+    return { draftsThisWeek, scheduled, publishedThisWeek, aiActionsThisWeek }
+  }, [workspacePosts, mcpActivity, startOfWeek])
+
+  // Real today copy: "Your AI drafted X posts and scheduled Y of them."
+  const todayDraftCount = useMemo(() => {
+    const startOfToday = new Date()
+    startOfToday.setHours(0, 0, 0, 0)
+    return workspacePosts.filter(
+      (p) => p.createdAt && new Date(p.createdAt as unknown as string) >= startOfToday
+    ).length
+  }, [workspacePosts])
+
+  const todayScheduledCount = useMemo(() => {
+    const startOfToday = new Date()
+    startOfToday.setHours(0, 0, 0, 0)
+    return workspacePosts.filter(
+      (p) =>
+        p.status === 'scheduled' &&
+        p.createdAt &&
+        new Date(p.createdAt as unknown as string) >= startOfToday
+    ).length
+  }, [workspacePosts])
+
+  const upcomingPosts = useMemo(
+    () =>
+      workspacePosts
+        .filter((p) => p.status === 'scheduled' && p.scheduledFor)
+        .sort(
+          (a, b) =>
+            new Date(a.scheduledFor as unknown as string).getTime() -
+            new Date(b.scheduledFor as unknown as string).getTime()
+        )
+        .slice(0, 2),
+    [workspacePosts]
+  )
+
+  const recentPosts = useMemo(
+    () =>
+      workspacePosts
+        .slice()
+        .sort((a, b) => {
+          const aTime = new Date((a.updatedAt ?? a.createdAt) as unknown as string).getTime()
+          const bTime = new Date((b.updatedAt ?? b.createdAt) as unknown as string).getTime()
+          return bTime - aTime
+        })
+        .slice(0, 5),
+    [workspacePosts]
+  )
+
+  // ---- helpers ----
+  const formatWeekdayDate = (d: Date) =>
+    d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+
+  const formatRelativeDay = (date: Date) => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const target = new Date(date)
+    target.setHours(0, 0, 0, 0)
+    const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000)
+    if (diffDays === 0) return 'Today'
+    if (diffDays === 1) return 'Tomorrow'
+    if (diffDays === -1) return 'Yesterday'
+    if (diffDays > 0 && diffDays < 7) return date.toLocaleDateString(undefined, { weekday: 'long' })
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
   }
 
-  const getUsageColor = (percentage: number): string => {
-    if (percentage >= 90) return 'bg-red-500'
-    if (percentage >= 75) return 'bg-palette-orange'
-    return 'bg-emerald-500'
+  const formatTime = (date: Date) =>
+    date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })
+
+  const formatActivityTimestamp = (calledAt: string | null) => {
+    if (!calledAt) return ''
+    const d = new Date(calledAt)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const target = new Date(d)
+    target.setHours(0, 0, 0, 0)
+    if (target.getTime() === today.getTime()) return formatTime(d)
+    if ((today.getTime() - target.getTime()) / 86400000 === 1) return 'Yesterday'
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
   }
 
-  const getRelativeTime = (dateStr: string | null): string => {
-    if (!dateStr) return 'never'
-    const diff = Date.now() - new Date(dateStr).getTime()
-    const mins = Math.floor(diff / 60000)
-    if (mins < 1) return 'just now'
-    if (mins < 60) return `${mins}m ago`
-    const hours = Math.floor(mins / 60)
-    if (hours < 24) return `${hours}h ago`
-    const days = Math.floor(hours / 24)
-    if (days < 30) return `${days}d ago`
-    return `${Math.floor(days / 30)}mo ago`
-  }
+  const dedupedMcpClients = useMemo(
+    () =>
+      Array.from(
+        mcpClients
+          .filter((c) => c.clientName?.toLowerCase() !== 'mcp cli proxy')
+          .reduce((map, client) => {
+            if (!map.has(client.clientName)) map.set(client.clientName, client)
+            return map
+          }, new Map<string, typeof mcpClients[0]>()).values()
+      ),
+    [mcpClients]
+  )
 
-  const getPlanDisplayName = (plan: string): string => {
-    const planNames: Record<string, string> = {
-      solo: tPlans('solo'),
-      grow: tPlans('grow'),
-      scale: tPlans('scale'),
-      free: tPlans('free'),
-    }
-    return planNames[plan] || tPlans('free')
-  }
+  const hasConnectedSocials = (usageData?.usage.socialAccounts.current ?? 0) > 0
+  const hasConnectedMcp = dedupedMcpClients.length > 0
+  const showQuickstart = dashboardLoaded && (!hasConnectedSocials || !hasConnectedMcp)
 
   if (loading || !currentWorkspace) {
     return (
-      <div className="flex items-center justify-center h-full w-full">
+      <div className="flex items-center justify-center h-full w-full bg-[#FDFCF9]">
         <BrandedLoading />
       </div>
     )
   }
 
-  return (
-    <div className="flex-1 overflow-auto bg-[#0A0A0A]">
-      <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8 space-y-6">
+  const today = new Date()
 
+  return (
+    <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
+      <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
         {/* Header */}
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
-{t('dashboardTitle')}
+        <div className="flex items-baseline justify-between gap-4 flex-wrap">
+          <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
+            {todayDraftCount > 0
+              ? `${todayDraftCount} ${todayDraftCount === 1 ? 'draft' : 'drafts'} today${todayScheduledCount > 0 ? ` · ${todayScheduledCount} scheduled` : ''}`
+              : showQuickstart
+              ? 'Welcome'
+              : 'Dashboard'}
           </h1>
-          {usageData && (
-            <div className="flex items-center gap-2 px-4 py-2 border border-[#2a2a2a]">
-              <Crown className="w-3.5 h-3.5 text-palette-orange" />
-              <span className="font-jetbrains text-xs font-semibold text-[#FAFAFA]">
-                {getPlanDisplayName(usageData.plan)}
-              </span>
-              <span className="font-jetbrains text-[10px] font-semibold text-emerald-500">
-                {t(`statuses.${usageData.subscriptionStatus}`)}
-              </span>
-              {usageData.subscriptionStatus === 'trialing' && usageData.trialEnd && (
-                <span className="font-jetbrains text-[10px] text-[#4B5563]">
-                  · {t('trialBanner.daysLeft', { days: Math.ceil((new Date(usageData.trialEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) })}
-                </span>
-              )}
-            </div>
-          )}
+          <span className="font-sans text-[12px] text-[#777777]">
+            {formatWeekdayDate(today)}
+          </span>
         </div>
 
-        {/* Usage Stats Row */}
-        {usageLoading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-        ) : usageData && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Social Accounts */}
-            <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase">
-                  {t('socialAccounts.title')}
-                </span>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Info className="w-3 h-3 text-[#4B5563] cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="max-w-xs bg-[#0F0F0F] border border-[#2a2a2a]">
-                      <p className="font-jetbrains text-xs text-[#9CA3AF]">
-                        {t('tooltips.socialAccountsLimit', { limit: usageData.usage.socialAccounts.limit })}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-              <div className="flex items-end gap-1.5">
-                <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">
-                  {usageData.usage.socialAccounts.current}
-                </span>
-                <span className="font-jetbrains text-sm text-[#4B5563] mb-0.5">
-                  / {usageData.usage.socialAccounts.limit}
-                </span>
-              </div>
-              <div className="w-full h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all ${getUsageColor(getUsagePercentage(usageData.usage.socialAccounts.current, usageData.usage.socialAccounts.limit))}`}
-                  style={{ width: `${Math.max(getUsagePercentage(usageData.usage.socialAccounts.current, usageData.usage.socialAccounts.limit), 2)}%` }}
-                />
-              </div>
-            </div>
+        {/* Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
+          <Stat label="Drafts this week" value={stats.draftsThisWeek} hint={stats.draftsThisWeek > 0 ? 'across your AI tools' : undefined} divider />
+          <Stat
+            label="Scheduled"
+            value={stats.scheduled}
+            hint={
+              upcomingPosts[0]?.scheduledFor
+                ? `next ${formatRelativeDay(new Date(upcomingPosts[0].scheduledFor as unknown as string)).toLowerCase()}, ${formatTime(new Date(upcomingPosts[0].scheduledFor as unknown as string))}`
+                : 'nothing queued'
+            }
+            divider
+          />
+          <Stat label="Published this week" value={stats.publishedThisWeek} hint={hasConnectedSocials ? `${usageData?.usage.socialAccounts.current ?? 0} accounts` : undefined} divider />
+          <Stat label="AI actions" value={stats.aiActionsThisWeek} hint={dedupedMcpClients.length > 0 ? `${dedupedMcpClients.length} ${dedupedMcpClients.length === 1 ? 'tool' : 'tools'}` : undefined} />
+        </div>
 
-            {/* Monthly Posts */}
-            <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-2">
-              <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase block">
-                {t('monthlyPosts.title')}
-              </span>
-              {usageData.usage.monthlyPosts.limit === null ? (
-                <div className="flex items-end gap-1.5">
-                  <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">
-                    {usageData.usage.monthlyPosts.current}
-                  </span>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-500/20 rounded text-[10px] font-jetbrains font-medium text-emerald-500 mb-1">
-                    <Check className="w-3 h-3" />
-                    {t('monthlyPosts.unlimited')}
-                  </span>
-                </div>
-              ) : (
-                <>
-                  <div className="flex items-end gap-1.5">
-                    <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">
-                      {usageData.usage.monthlyPosts.current}
-                    </span>
-                    <span className="font-jetbrains text-sm text-[#4B5563] mb-0.5">
-                      / {usageData.usage.monthlyPosts.limit}
-                    </span>
-                  </div>
-                  <div className="w-full h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all ${getUsageColor(getUsagePercentage(usageData.usage.monthlyPosts.current, usageData.usage.monthlyPosts.limit))}`}
-                      style={{ width: `${Math.max(getUsagePercentage(usageData.usage.monthlyPosts.current, usageData.usage.monthlyPosts.limit), 2)}%` }}
-                    />
-                  </div>
-                </>
-              )}
-              {usageData.billingCycleResetDate && (
-                <span className="font-jetbrains text-[10px] text-[#4B5563]">
-                  {t('monthlyPosts.resetsOn', { date: new Date(usageData.billingCycleResetDate).toLocaleDateString() })}
-                </span>
-              )}
-            </div>
-
-            {/* Image Generations */}
-            {usageData.usage.imageGenerations && (
-              <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-2">
-                <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase block">
-                  {t('imageGenerations.title')}
-                </span>
-                {usageData.usage.imageGenerations.limit === null ? (
-                  <div className="flex items-end gap-1.5">
-                    <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">
-                      {usageData.usage.imageGenerations.current}
-                    </span>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-500/20 rounded text-[10px] font-jetbrains font-medium text-emerald-500 mb-1">
-                      <Check className="w-3 h-3" />
-                      {t('imageGenerations.unlimited')}
-                    </span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-end gap-1.5">
-                      <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">
-                        {usageData.usage.imageGenerations.current}
-                      </span>
-                      <span className="font-jetbrains text-sm text-[#4B5563] mb-0.5">
-                        / {usageData.usage.imageGenerations.limit}
-                      </span>
-                    </div>
-                    <div className="w-full h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all ${getUsageColor(getUsagePercentage(usageData.usage.imageGenerations.current, usageData.usage.imageGenerations.limit))}`}
-                        style={{ width: `${Math.max(getUsagePercentage(usageData.usage.imageGenerations.current, usageData.usage.imageGenerations.limit), 2)}%` }}
-                      />
-                    </div>
-                  </>
-                )}
-                {usageData.billingCycleResetDate && (
-                  <span className="font-jetbrains text-[10px] text-[#4B5563]">
-                    {t('imageGenerations.resetsOn', { date: new Date(usageData.billingCycleResetDate).toLocaleDateString() })}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* Video Generations (Veo) */}
-            {usageData.usage.videoGenerations && (
-              <div className="bg-[#0F0F0F] border border-[#1a1a1a] p-5 space-y-2">
-                <span className="font-jetbrains text-[10px] font-semibold text-[#4B5563] tracking-wider uppercase block">
-                  {t('videoGenerations.title')}
-                </span>
-                {usageData.usage.videoGenerations.limit === null ? (
-                  <div className="flex items-end gap-1.5">
-                    <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">
-                      {usageData.usage.videoGenerations.current}
-                    </span>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-500/20 rounded text-[10px] font-jetbrains font-medium text-emerald-500 mb-1">
-                      <Check className="w-3 h-3" />
-                      {t('videoGenerations.unlimited')}
-                    </span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-end gap-1.5">
-                      <span className="font-jetbrains text-2xl font-bold text-[#FAFAFA]">
-                        {usageData.usage.videoGenerations.current}
-                      </span>
-                      <span className="font-jetbrains text-sm text-[#4B5563] mb-0.5">
-                        / {usageData.usage.videoGenerations.limit}
-                      </span>
-                    </div>
-                    <div className="w-full h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all ${getUsageColor(getUsagePercentage(usageData.usage.videoGenerations.current, usageData.usage.videoGenerations.limit))}`}
-                        style={{ width: `${Math.max(getUsagePercentage(usageData.usage.videoGenerations.current, usageData.usage.videoGenerations.limit), 2)}%` }}
-                      />
-                    </div>
-                  </>
-                )}
-                {usageData.billingCycleResetDate && (
-                  <span className="font-jetbrains text-[10px] text-[#4B5563]">
-                    {t('videoGenerations.resetsOn', { date: new Date(usageData.billingCycleResetDate).toLocaleDateString() })}
-                  </span>
-                )}
-              </div>
-            )}
-
-          </div>
+        {/* Quickstart prompt for new users */}
+        {showQuickstart && (
+          <Quickstart
+            workspaceId={workspaceId}
+            hasConnectedSocials={hasConnectedSocials}
+            hasConnectedMcp={hasConnectedMcp}
+          />
         )}
 
-        {/* Quickstart — Step 1: Connect Socials */}
-        <div className="space-y-4" data-tour="connect-socials">
-          <div className="flex items-center gap-3">
-            <span className="flex items-center justify-center w-5 h-5 rounded-full bg-palette-orange/10 font-jetbrains text-[10px] font-bold text-palette-orange">1</span>
-            <h2 className="font-jetbrains text-lg font-bold text-[#FAFAFA]">
-{t('connectSocials')}
-            </h2>
-          </div>
-          <SocialsTab workspaceId={workspaceId} hideHeader />
-        </div>
+        {/* Connected accounts */}
+        {socialAccounts.length > 0 && (
+          <ConnectedAccounts
+            workspaceId={workspaceId}
+            accounts={socialAccounts}
+          />
+        )}
 
-        {/* Quickstart — Step 2: Connect AI Agents */}
-        <div className="space-y-4" data-tour="connect-mcp">
-          <div className="flex items-center gap-3">
-            <span className="flex items-center justify-center w-5 h-5 rounded-full bg-palette-orange/10 font-jetbrains text-[10px] font-bold text-palette-orange">2</span>
-            <h2 className="font-jetbrains text-lg font-bold text-[#FAFAFA]">
-{t('connectAi')}
-            </h2>
-            {mcpClients.length > 0 && Array.from(
-              mcpClients
-                // Hide the mcp-remote stdio bridge — it's not a real client,
-                // it's a shim other clients use to talk OAuth/HTTPS to us.
-                .filter((c) => c.clientName?.toLowerCase() !== 'mcp cli proxy')
-                .reduce((map, client) => {
-                  if (!map.has(client.clientName)) map.set(client.clientName, client)
-                  return map
-                }, new Map<string, typeof mcpClients[0]>()).values()
-            ).map((client) => {
-              const matchedMcp = matchMcpClient(client.clientName)
-              return (
-                <span key={client.clientId} className="inline-flex items-center gap-1.5 font-jetbrains text-[10px] font-semibold text-emerald-500 px-2 py-0.5 bg-emerald-500/10 rounded">
-                  {matchedMcp && (
-                    <Image src={matchedMcp.logo} alt="" width={12} height={12} className={`object-contain ${matchedMcp.invert ? 'brightness-0 invert' : ''}`} />
-                  )}
-                  {matchedMcp ? matchedMcp.name : client.clientName}
-                </span>
-              )
-            })}
-          </div>
-          {mcpClients.length === 0 && (
-            <>
-              <p className="font-jetbrains text-[11px] text-[#4B5563]">
-{t('mcpDescription')}
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-                {MCP_CLIENTS.map((mcp) => (
-                  <Link
-                    key={mcp.name}
-                    href={mcp.href}
-                    className="group flex flex-col items-center gap-2 p-3 rounded-lg border bg-[#0F0F0F] border-[#1a1a1a] hover:border-[#2a2a2a] transition-colors"
-                  >
-                    <div className="w-9 h-9 rounded-lg bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center group-hover:border-[#3a3a3a] transition-colors">
-                      <Image
-                        src={mcp.logo}
-                        alt={mcp.name}
-                        width={22}
-                        height={22}
-                        className={`object-contain opacity-60 group-hover:opacity-100 transition-opacity ${mcp.invert ? 'brightness-0 invert' : ''}`}
-                      />
-                    </div>
-                    <span className="font-jetbrains text-[10px] text-[#4B5563] group-hover:text-[#9CA3AF] transition-colors text-center leading-tight">
-                      {mcp.name}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
-
-          {/* MCP Activity Log */}
-          {mcpActivity.length > 0 && (
-            <div className="mt-4 border border-[#1a1a1a] rounded-lg overflow-hidden overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-[#1a1a1a] bg-[#0A0A0A]">
-                    <th className="text-left font-jetbrains text-[10px] font-semibold text-[#4B5563] px-4 py-2 uppercase tracking-wider">client</th>
-                    <th className="text-left font-jetbrains text-[10px] font-semibold text-[#4B5563] px-4 py-2 uppercase tracking-wider">tool</th>
-                    <th className="text-right font-jetbrains text-[10px] font-semibold text-[#4B5563] px-4 py-2 uppercase tracking-wider">time</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedActivity.map((entry, i) => {
-                    const matchedMcp = matchMcpClient(entry.clientName)
-                    const displayName = matchedMcp ? matchedMcp.name : entry.clientName
-                    return (
-                      <tr key={activityPage * ACTIVITY_PAGE_SIZE + i} className="border-b border-[#1a1a1a] last:border-0 hover:bg-[#111]">
-                        <td className="px-4 py-2 flex items-center gap-2">
-                          {matchedMcp && (
-                            <Image src={matchedMcp.logo} alt="" width={14} height={14} className={`object-contain ${matchedMcp.invert ? 'brightness-0 invert' : ''}`} />
-                          )}
-                          <span className="font-jetbrains text-[11px] text-[#9CA3AF]">{displayName}</span>
-                        </td>
-                        <td className="px-4 py-2">
-                          <span className="font-jetbrains text-[11px] text-palette-orange">{entry.toolName}</span>
-                        </td>
-                        <td className="px-4 py-2 text-right">
-                          <span className="font-jetbrains text-[10px] text-[#4B5563]">{getRelativeTime(entry.calledAt)}</span>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-              {activityTotalPages > 1 && (
-                <div className="flex items-center justify-between px-4 py-2 border-t border-[#1a1a1a] bg-[#0A0A0A]">
-                  <span className="font-jetbrains text-[10px] text-[#4B5563]">
-                    {activityPage * ACTIVITY_PAGE_SIZE + 1}–{Math.min((activityPage + 1) * ACTIVITY_PAGE_SIZE, mcpActivity.length)} of {mcpActivity.length}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setActivityPage((p) => Math.max(0, p - 1))}
-                      disabled={activityPage === 0}
-                      className="p-1 rounded hover:bg-[#1a1a1a] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5 text-[#9CA3AF]" />
-                    </button>
-                    <button
-                      onClick={() => setActivityPage((p) => Math.min(activityTotalPages - 1, p + 1))}
-                      disabled={activityPage >= activityTotalPages - 1}
-                      className="p-1 rounded hover:bg-[#1a1a1a] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                    >
-                      <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
-                    </button>
-                  </div>
-                </div>
+        {/* Two-column: activity feed + scheduled queue */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">
+          {/* Left — Activity */}
+          <div className="flex flex-col gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
+                Recent posts
+              </h2>
+              {workspacePosts.length > 5 && (
+                <Link
+                  href={`/workspace/${workspaceId}/posts`}
+                  className="font-sans text-[12px] font-medium text-[#FF6D1F] hover:text-[#FF6D1F]/80"
+                >
+                  View all →
+                </Link>
               )}
             </div>
-          )}
+            <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
+              {recentPosts.length === 0 ? (
+                <div className="flex items-center justify-center py-10 px-6 text-center">
+                  <p className="font-sans text-[13px] text-[#777777]">
+                    No posts yet. Ask your AI to draft one.
+                  </p>
+                </div>
+              ) : (
+                recentPosts.map((post, i) => {
+                  const platform = post.platforms?.[0] || 'linkedin'
+                  const preview = post.content?.text || ''
+                  const stamp = (post.updatedAt ?? post.createdAt) as unknown as string
+                  const statusLabel =
+                    post.status === 'published'
+                      ? 'Published'
+                      : post.status === 'scheduled'
+                      ? 'Scheduled'
+                      : post.status === 'failed'
+                      ? 'Failed'
+                      : 'Draft'
+                  const statusColor =
+                    post.status === 'published'
+                      ? 'text-[#16A34A]'
+                      : post.status === 'scheduled'
+                      ? 'text-[#FF6D1F]'
+                      : post.status === 'failed'
+                      ? 'text-[#DC2626]'
+                      : 'text-[#777777]'
+                  return (
+                    <Link
+                      key={post.id}
+                      href={`/workspace/${workspaceId}/compose?postId=${post.id}` as never}
+                      className={`group flex items-center gap-4 px-4 py-3 hover:bg-[#FAF7F1] transition-colors overflow-hidden ${i < recentPosts.length - 1 ? 'border-b border-[#E5E2DC]' : ''}`}
+                    >
+                      <div className="flex flex-col w-24 shrink-0">
+                        <span className="font-sans text-[12px] font-medium text-[#1A1A1A]">
+                          {formatActivityTimestamp(stamp)}
+                        </span>
+                        <span className={`font-sans text-[11px] font-medium ${statusColor}`}>
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <div className="flex-1 min-w-0 flex items-center gap-2">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ background: PLATFORM_COLORS[platform.toLowerCase()] || '#1A1A1A' }}
+                        />
+                        <span className="font-sans text-[13px] text-[#1A1A1A] truncate">
+                          {preview || <span className="italic text-[#999999]">Empty post</span>}
+                        </span>
+                      </div>
+                    </Link>
+                  )
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Right — Next up */}
+          <div className="flex flex-col gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">Next up</h2>
+              <Link
+                href={`/workspace/${workspaceId}/calendar`}
+                className="font-sans text-[12px] font-medium text-[#FF6D1F] hover:text-[#FF6D1F]/80"
+              >
+                Calendar →
+              </Link>
+            </div>
+
+            {upcomingPosts.length === 0 ? (
+              <div className="flex flex-col gap-1.5 px-4 py-4 bg-[#FDFCF9] border border-[#E5E2DC]">
+                <p className="font-sans text-[13px] font-medium text-[#1A1A1A]">
+                  Nothing scheduled
+                </p>
+                <p className="font-sans text-[12px] text-[#777777] leading-[1.5]">
+                  Try <span className="font-mono text-[11px]">&ldquo;schedule this for tomorrow 9am&rdquo;</span>
+                </p>
+              </div>
+            ) : (
+              upcomingPosts.map((post) => {
+                const platform = post.platforms?.[0] || 'linkedin'
+                const scheduled = new Date(post.scheduledFor as unknown as string)
+                const preview = post.content?.text || ''
+                return (
+                  <Link
+                    key={post.id}
+                    href={`/workspace/${workspaceId}/compose?postId=${post.id}` as never}
+                    className="group flex flex-col gap-2 px-4 py-3 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ background: PLATFORM_COLORS[platform.toLowerCase()] || '#1A1A1A' }}
+                        />
+                        <span className="font-sans text-[11px] font-medium text-[#555555] capitalize">
+                          {platform}
+                        </span>
+                      </div>
+                      <span className="font-sans text-[11px] font-medium text-[#FF6D1F]">
+                        {formatRelativeDay(scheduled)}, {formatTime(scheduled)}
+                      </span>
+                    </div>
+                    <p className="font-sans text-[13px] text-[#1A1A1A] leading-[1.45] line-clamp-3">
+                      {preview.slice(0, 140)}{preview.length > 140 ? '…' : ''}
+                    </p>
+                  </Link>
+                )
+              })
+            )}
+
+            {upcomingPosts.length > 0 && stats.draftsThisWeek === 0 && (
+              <div className="flex items-center gap-2 px-4 py-3 bg-[#F1F8F4] border border-[#BBE3C9]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                <span className="font-sans text-[12px] text-[#1A1A1A]">
+                  Nothing needs your attention
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+/* -------------------------------- helpers -------------------------------- */
+
+function Stat({
+  label,
+  value,
+  hint,
+  divider,
+}: {
+  label: string
+  value: number | string
+  hint?: string
+  divider?: boolean
+}) {
+  return (
+    <div
+      className={`flex flex-col gap-1 px-4 py-3.5 ${divider ? 'md:border-r md:border-[#E5E2DC]' : ''}`}
+    >
+      <span className="font-sans text-[11px] font-medium text-[#777777]">
+        {label}
+      </span>
+      <span className="font-sans font-semibold text-[24px] leading-none tracking-[-0.01em] text-[#1A1A1A] tabular-nums">
+        {value}
+      </span>
+      {hint && (
+        <span className="font-sans text-[11px] text-[#999999] mt-0.5">{hint}</span>
+      )}
+    </div>
+  )
+}
+
+function Quickstart({
+  workspaceId,
+  hasConnectedSocials,
+  hasConnectedMcp,
+}: {
+  workspaceId: string
+  hasConnectedSocials: boolean
+  hasConnectedMcp: boolean
+}) {
+  return (
+    <section className="flex flex-col gap-3 p-4 md:p-5 bg-[#FFF7F2] border border-[#F7D6C1]">
+      <div className="flex items-center gap-2">
+        <Sparkles className="w-3.5 h-3.5 text-[#FF6D1F]" />
+        <h2 className="font-sans font-semibold text-[#1A1A1A] text-[14px]">
+          Two quick steps to get started
+        </h2>
+      </div>
+      <div className="flex flex-col gap-2">
+        <QuickstartStep
+          n={1}
+          title="Connect a social account"
+          description="So Antwork has somewhere to publish."
+          done={hasConnectedSocials}
+          href={`/workspace/${workspaceId}/socials`}
+          ctaLabel="Connect"
+        />
+        <QuickstartStep
+          n={2}
+          title="Install Antwork in your AI"
+          description="So your AI can ask Antwork to do things."
+          done={hasConnectedMcp}
+          href={`/workspace/${workspaceId}/connect-ai`}
+          ctaLabel="Install"
+        />
+      </div>
+      {!hasConnectedSocials && (
+        <div className="mt-1">
+          <SocialsTab workspaceId={workspaceId} hideHeader />
+        </div>
+      )}
+    </section>
+  )
+}
+
+function ConnectedAccounts({
+  workspaceId,
+  accounts,
+}: {
+  workspaceId: string
+  accounts: SocialAccount[]
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
+          Connected accounts
+          <span className="ml-2 font-normal text-[12px] text-[#777777]">
+            ({accounts.length})
+          </span>
+        </h2>
+        <Link
+          href={`/workspace/${workspaceId}/socials`}
+          className="font-sans text-[12px] font-medium text-[#FF6D1F] hover:text-[#FF6D1F]/80"
+        >
+          Manage →
+        </Link>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
+        {accounts.map((acc, i) => {
+          const url = externalProfileUrl(acc)
+          const handleText = acc.accountHandle && acc.accountHandle !== acc.accountName
+            ? acc.accountHandle.startsWith('@')
+              ? acc.accountHandle
+              : `@${acc.accountHandle}`
+            : platformLabel(acc.platform)
+          const initials = (acc.accountName || acc.platform || '?')
+            .split(/\s+/)
+            .map((p) => p[0])
+            .filter(Boolean)
+            .slice(0, 2)
+            .join('')
+            .toUpperCase()
+          const platformColor = PLATFORM_COLORS[acc.platform] || '#1A1A1A'
+
+          // Right-side border for grid separation (mirrors stats grid pattern)
+          const borderClasses = [
+            i % 2 === 0 ? 'sm:border-r sm:border-[#E5E2DC]' : '',
+            i % 3 !== 2 ? 'lg:border-r lg:border-[#E5E2DC]' : '',
+            i % 4 !== 3 ? 'xl:border-r xl:border-[#E5E2DC]' : '',
+            // Bottom border for all rows except the visual last row (handled by container's own bottom border)
+            i < accounts.length - 4 ? 'xl:border-b xl:border-[#E5E2DC]' : '',
+            i < accounts.length - 3 ? 'lg:border-b lg:border-[#E5E2DC]' : '',
+            i < accounts.length - 2 ? 'sm:border-b sm:border-[#E5E2DC]' : '',
+            i < accounts.length - 1 ? 'border-b border-[#E5E2DC]' : '',
+          ].join(' ')
+
+          const inner = (
+            <>
+              {/* Avatar with platform badge */}
+              <div className="relative shrink-0">
+                <div className="w-9 h-9 rounded-full bg-[#F0EDE5] border border-[#E5E2DC] overflow-hidden flex items-center justify-center">
+                  {acc.profileImageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={acc.profileImageUrl}
+                      alt={acc.accountName}
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).style.display = 'none'
+                      }}
+                    />
+                  ) : (
+                    <span className="font-sans font-semibold text-[11px] text-[#555555]">
+                      {initials}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-[#FDFCF9] flex items-center justify-center"
+                  style={{ background: platformColor }}
+                  title={platformLabel(acc.platform)}
+                >
+                  <span className="font-sans font-semibold text-white text-[8px] leading-none">
+                    {platformGlyph(acc.platform)}
+                  </span>
+                </span>
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-sans text-[13px] font-medium text-[#1A1A1A] truncate">
+                    {acc.accountName}
+                  </span>
+                  {acc.tokenHealthStatus === 'needs_reconnection' && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-[#DC2626] shrink-0"
+                      title="Needs reconnection"
+                    />
+                  )}
+                </div>
+                <span className="font-sans text-[11px] text-[#777777] truncate block">
+                  {handleText}
+                </span>
+              </div>
+
+              {url && (
+                <ExternalLink className="w-3.5 h-3.5 text-[#999999] shrink-0 group-hover:text-[#FF6D1F] transition-colors" />
+              )}
+            </>
+          )
+
+          const baseClasses = `group flex items-center gap-3 px-4 py-3 hover:bg-[#FAF7F1] transition-colors min-w-0 ${borderClasses}`
+
+          return url ? (
+            <a
+              key={acc.id}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={baseClasses}
+            >
+              {inner}
+            </a>
+          ) : (
+            <div key={acc.id} className={baseClasses}>
+              {inner}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function externalProfileUrl(acc: SocialAccount): string | null {
+  const handle = (acc.accountHandle || '').replace(/^@/, '').trim()
+  switch (acc.platform) {
+    case 'linkedin':
+      if (!handle) return null
+      return acc.accountType === 'organization'
+        ? `https://www.linkedin.com/company/${handle}`
+        : `https://www.linkedin.com/in/${handle}`
+    case 'x':
+      return handle ? `https://x.com/${handle}` : null
+    case 'instagram':
+      return handle ? `https://instagram.com/${handle}` : null
+    case 'threads':
+      return handle ? `https://www.threads.net/@${handle}` : null
+    case 'facebook':
+      if (acc.accountId) return `https://facebook.com/${acc.accountId}`
+      return handle ? `https://facebook.com/${handle}` : null
+    case 'tiktok':
+      return handle ? `https://www.tiktok.com/@${handle}` : null
+    case 'youtube':
+      if (handle) return `https://www.youtube.com/@${handle}`
+      return acc.accountId ? `https://www.youtube.com/channel/${acc.accountId}` : null
+    case 'pinterest':
+      return handle ? `https://www.pinterest.com/${handle}` : null
+    default:
+      return null
+  }
+}
+
+function platformLabel(platform: string): string {
+  switch (platform) {
+    case 'x': return 'X'
+    case 'linkedin': return 'LinkedIn'
+    case 'instagram': return 'Instagram'
+    case 'threads': return 'Threads'
+    case 'facebook': return 'Facebook'
+    case 'tiktok': return 'TikTok'
+    case 'youtube': return 'YouTube'
+    case 'pinterest': return 'Pinterest'
+    default: return platform
+  }
+}
+
+function platformGlyph(platform: string): string {
+  switch (platform) {
+    case 'linkedin': return 'in'
+    case 'x': return '𝕏'
+    case 'instagram': return 'IG'
+    case 'threads': return '@'
+    case 'facebook': return 'f'
+    case 'tiktok': return 'TT'
+    case 'youtube': return 'YT'
+    case 'pinterest': return 'P'
+    default: return '?'
+  }
+}
+
+function QuickstartStep({
+  n,
+  title,
+  description,
+  done,
+  href,
+  ctaLabel,
+}: {
+  n: number
+  title: string
+  description: string
+  done: boolean
+  href: string
+  ctaLabel: string
+}) {
+  return (
+    <div className="flex items-center gap-3 px-3 py-2.5 bg-[#FDFCF9] border border-[#E5E2DC]">
+      <span
+        className={`flex items-center justify-center w-6 h-6 font-sans font-semibold text-[12px] shrink-0 ${
+          done ? 'bg-[#16A34A] text-[#FDFCF9]' : 'bg-[#1A1A1A] text-[#FDFCF9]'
+        }`}
+      >
+        {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : n}
+      </span>
+      <div className="flex-1 min-w-0">
+        <p className="font-sans text-[13px] font-medium text-[#1A1A1A]">{title}</p>
+        <p className="font-sans text-[12px] text-[#777777]">{description}</p>
+      </div>
+      {!done && (
+        <Link
+          href={href as never}
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[12px] font-medium hover:bg-[#FF6D1F]/90 transition-colors shrink-0"
+        >
+          {ctaLabel}
+          <ArrowRight className="w-3 h-3" />
+        </Link>
+      )}
     </div>
   )
 }

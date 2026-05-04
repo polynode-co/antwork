@@ -246,7 +246,7 @@ describe('Subscription Lifecycle E2E', () => {
       // Requires existing subscription
 
       await createTestUser(testUserId, {
-        plan: 'grow',
+        plan: 'solo',
         subscriptionStatus: 'active',
       });
 

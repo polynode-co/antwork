@@ -217,12 +217,12 @@ export default function FontGenerator() {
   };
 
   return (
-    <section className="py-16 bg-[#141414]">
+    <section className="py-16 bg-[#FAF7F1]">
       <div className="container mx-auto px-4">
         <div className="max-w-4xl mx-auto">
           {/* Input */}
-          <div className="bg-[#0A0A0A] border border-[#222222] rounded-2xl p-8 md:p-12 mb-8">
-            <label className="block text-sm font-semibold text-white mb-3">
+          <div className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-2xl p-8 md:p-12 mb-8">
+            <label className="block text-sm font-semibold text-[#1A1A1A] mb-3">
               {t('enterText')}
             </label>
             <input
@@ -230,7 +230,7 @@ export default function FontGenerator() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t('placeholder')}
-              className="w-full px-6 py-4 bg-[#141414] border border-[#333333] rounded-lg text-white text-lg placeholder:text-white/40 focus:outline-none focus:border-[#333333] transition-colors"
+              className="w-full px-6 py-4 bg-[#FAF7F1] border border-[#E5E2DC] rounded-lg text-[#1A1A1A] text-lg placeholder:text-[#1A1A1A]/40 focus:outline-none focus:border-[#E5E2DC] transition-colors"
             />
             <p className="text-xs text-[#555555] mt-2">
               {t('helpText')}
@@ -246,7 +246,7 @@ export default function FontGenerator() {
               return (
                 <div
                   key={fontKey}
-                  className="bg-[#0A0A0A] border border-[#222222] rounded-xl p-6 hover:border-[#333333] transition-all"
+                  className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-xl p-6 hover:border-[#E5E2DC] transition-all"
                 >
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-semibold text-[#777777]">
@@ -259,8 +259,8 @@ export default function FontGenerator() {
                       variant={isCopied ? 'default' : 'outline'}
                       className={
                         isCopied
-                          ? 'bg-green-500 text-white'
-                          : 'border-[#333333] text-white hover:bg-white/5'
+                          ? 'bg-green-500 text-[#1A1A1A]'
+                          : 'border-[#E5E2DC] text-[#1A1A1A] hover:bg-[#F0EBE0]'
                       }
                     >
                       {isCopied ? (
@@ -276,10 +276,10 @@ export default function FontGenerator() {
                       )}
                     </Button>
                   </div>
-                  <div className="bg-[#141414] border border-[#222222] rounded-lg p-4 min-h-[60px] flex items-center">
-                    <p className="text-white text-lg break-all">
+                  <div className="bg-[#FAF7F1] border border-[#E5E2DC] rounded-lg p-4 min-h-[60px] flex items-center">
+                    <p className="text-[#1A1A1A] text-lg break-all">
                       {convertedText || (
-                        <span className="text-white/40">
+                        <span className="text-[#1A1A1A]/40">
                           {t('emptyPlaceholder')}
                         </span>
                       )}
@@ -291,11 +291,11 @@ export default function FontGenerator() {
           </div>
 
           {/* Tips */}
-          <div className="mt-8 p-6 bg-[#0A0A0A] border border-[#222222] rounded-xl">
-            <h3 className="text-lg font-bold text-white mb-3">
+          <div className="mt-8 p-6 bg-[#FDFCF9] border border-[#E5E2DC] rounded-xl">
+            <h3 className="text-lg font-bold text-[#1A1A1A] mb-3">
               💡 {t('proTips.title')}
             </h3>
-            <ul className="space-y-2 text-sm text-[#BBBBBB]">
+            <ul className="space-y-2 text-sm text-[#555555]">
               {[0, 1, 2, 3, 4].map((i) => (
                 <li key={i}>• {t(`proTips.tips.${i}`)}</li>
               ))}

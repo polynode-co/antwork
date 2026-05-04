@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 
@@ -27,20 +26,18 @@ export function CopyConfirmationCode({ code }: CopyConfirmationCodeProps) {
   }
 
   return (
-    <Button
+    <button
       type="button"
-      variant="ghost"
-      size="sm"
       onClick={handleCopy}
-      className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 p-0 hover:bg-gray-100"
       title="Copy confirmation code"
+      className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-8 h-8 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#FAF7F1] transition-colors"
     >
       {copied ? (
-        <Check className="h-4 w-4 text-green-600" />
+        <Check className="h-4 w-4 text-[#16A34A]" />
       ) : (
-        <Copy className="h-4 w-4 text-palette-navy/60" />
+        <Copy className="h-4 w-4" />
       )}
-    </Button>
+    </button>
   )
 }
 

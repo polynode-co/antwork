@@ -56,21 +56,23 @@ export function BlogTableOfContents() {
   if (headings.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-[#222222] bg-[#141414] p-5">
-      <h4 className="text-sm font-bold text-white tracking-wide uppercase mb-4">
-        {t('tableOfContents')}
-      </h4>
+    <div className="border-l border-[#E5E2DC] pl-5 py-1">
+      <div className="flex items-center gap-2.5 mb-4">
+        <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+          {t('tableOfContents')}
+        </span>
+      </div>
       <nav>
-        <ul className="space-y-2">
+        <ul className="flex flex-col gap-2.5">
           {headings.map((heading) => (
             <li key={heading.id}>
               <a
                 href={`#${heading.id}`}
                 onClick={(e) => handleClick(e, heading.id)}
-                className={`block text-sm leading-snug transition-colors ${
+                className={`block font-sans text-[13px] leading-[1.45] transition-colors ${
                   activeId === heading.id
-                    ? 'text-palette-orange'
-                    : 'text-[#777777] hover:text-palette-orange'
+                    ? 'text-[#FF6D1F] font-semibold'
+                    : 'text-[#777777] hover:text-[#1A1A1A]'
                 }`}
               >
                 {heading.text}

@@ -65,11 +65,11 @@ export default async function ImageSizeGuidePage({
       <ImageSizeGuide />
 
       {/* About Section */}
-      <section className="py-16 bg-[#0A0A0A]">
+      <section className="py-16 bg-[#FDFCF9]">
         <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto space-y-8 text-[#BBBBBB]">
+          <div className="max-w-4xl mx-auto space-y-8 text-[#555555]">
             <div>
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
                 {tAbout('whyDimensionsMatter.title')}
               </h2>
               <p className="mb-4">
@@ -81,7 +81,7 @@ export default async function ImageSizeGuidePage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
                 {tAbout('bestPractices.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -92,33 +92,33 @@ export default async function ImageSizeGuidePage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
                 {tAbout('imageFormats.title')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('imageFormats.jpeg.title')}</h3>
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('imageFormats.jpeg.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.jpeg.bestFor')}</p>
                   <p className="text-xs text-[#555555]">
                     {tAbout('imageFormats.jpeg.description')}
                   </p>
                 </div>
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('imageFormats.png.title')}</h3>
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('imageFormats.png.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.png.bestFor')}</p>
                   <p className="text-xs text-[#555555]">
                     {tAbout('imageFormats.png.description')}
                   </p>
                 </div>
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('imageFormats.webp.title')}</h3>
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('imageFormats.webp.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.webp.bestFor')}</p>
                   <p className="text-xs text-[#555555]">
                     {tAbout('imageFormats.webp.description')}
                   </p>
                 </div>
-                <div className="bg-[#141414] p-4 rounded-lg border border-[#222222]">
-                  <h3 className="font-bold text-white mb-2">{tAbout('imageFormats.gif.title')}</h3>
+                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
+                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('imageFormats.gif.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.gif.bestFor')}</p>
                   <p className="text-xs text-[#555555]">
                     {tAbout('imageFormats.gif.description')}
@@ -128,7 +128,7 @@ export default async function ImageSizeGuidePage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
                 {tAbout('commonMistakes.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -139,7 +139,7 @@ export default async function ImageSizeGuidePage({
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
                 {tAbout('howToResize.title')}
               </h2>
               <p className="mb-4">

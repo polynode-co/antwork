@@ -213,12 +213,12 @@ const getSortIcon = (
   sortOrder: SortOrder
 ) => {
   if (sortBy !== column) {
-    return <ArrowUpDown className="h-3 w-3 text-[#333]" />;
+    return <ArrowUpDown className="h-3 w-3 text-[#C9C4BA]" />;
   }
   return sortOrder === 'asc' ? (
-    <ArrowUp className="h-3 w-3 text-[#9CA3AF]" />
+    <ArrowUp className="h-3 w-3 text-[#1A1A1A]" />
   ) : (
-    <ArrowDown className="h-3 w-3 text-[#9CA3AF]" />
+    <ArrowDown className="h-3 w-3 text-[#1A1A1A]" />
   );
 };
 
@@ -294,21 +294,18 @@ export function ConnectedAccountsTable({
     return sorted;
   }, [accounts, sortBy, sortOrder]);
 
-  const thClasses = "font-jetbrains text-[10px] font-semibold text-[#4B5563] uppercase tracking-[1px]";
-  const sortBtnClasses = "h-auto p-0 font-jetbrains text-[10px] font-semibold text-[#4B5563] uppercase tracking-[1px] hover:text-[#9CA3AF] hover:bg-transparent";
+  const thClasses = "font-sans text-[10px] font-semibold text-[#777777] uppercase tracking-[1px]";
+  const sortBtnClasses = "h-auto p-0 font-sans text-[10px] font-semibold text-[#777777] uppercase tracking-[1px] hover:text-[#1A1A1A] hover:bg-transparent";
 
   return (
-    <div className="w-full overflow-x-auto border border-[#1a1a1a] bg-[#0F0F0F]">
-      <Table className="[&_tbody_tr]:border-[#1a1a1a] [&_thead_tr]:border-[#1a1a1a]">
+    <div className="w-full overflow-x-auto border border-[#E5E2DC] bg-[#FDFCF9]">
+      <Table className="[&_tbody_tr]:border-[#E5E2DC] [&_thead_tr]:border-[#E5E2DC]">
         <TableHeader>
-          <TableRow className="bg-[#0A0A0A] hover:bg-[#0A0A0A] border-b border-[#1a1a1a]">
-            <TableHead className="w-[80px]">
-              <span className={thClasses}>{t('account')}</span>
-            </TableHead>
+          <TableRow className="bg-[#FAF7F1] hover:bg-[#FAF7F1] border-b border-[#E5E2DC]">
             <TableHead>
               <Button variant="ghost" size="sm" className={sortBtnClasses} onClick={() => handleSort('name')}>
                 <div className="flex items-center gap-1">
-                  {t('username')}
+                  {t('account')}
                   {getSortIcon('name', sortBy, sortOrder)}
                 </div>
               </Button>
@@ -340,7 +337,7 @@ export function ConnectedAccountsTable({
         <TableBody>
           {sortedAccounts.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="text-center py-8 font-jetbrains text-[11px] text-[#4B5563]">
+              <TableCell colSpan={5} className="text-center py-8 font-sans text-[12px] text-[#777777]">
                 {tEmpty('noAccounts')}
               </TableCell>
             </TableRow>
@@ -363,69 +360,61 @@ export function ConnectedAccountsTable({
                 <TableRow
                   key={account.id}
                   className={cn(
-                    "hover:bg-[#141414] transition-colors border-b border-[#1a1a1a]",
+                    "hover:bg-[#FAF7F1] transition-colors border-b border-[#E5E2DC]",
                     onRowClick && "cursor-pointer"
                   )}
                   onClick={() => onRowClick?.(account.id)}
                 >
-                  {/* Platform Icon */}
+                  {/* Avatar (with platform badge) + Name + Handle */}
                   <TableCell className="py-3">
                     <div className="flex items-center gap-3">
-                      <div className="relative">
-                        <div
-                          className="w-7 h-7 rounded flex items-center justify-center bg-[#1a1a1a] border border-[#2a2a2a]"
-                        >
-                          <Image
-                            src={platformIcon.src}
-                            alt={account.platform}
-                            width={16}
-                            height={16}
-                            className={cn(
-                              'object-contain',
-                              platformIcon.invert && 'brightness-0 invert',
-                            )}
-                            unoptimized={platformIcon.unoptimized}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </TableCell>
-
-                  {/* Account Name + Handle */}
-                  <TableCell className="py-3">
-                    <div className="flex items-center gap-2">
-                      {profileImageUrl && (
-                        <Avatar className="w-5 h-5 border border-[#2a2a2a]">
-                          {shouldUseUnoptimized ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={profileImageUrl}
-                              alt={account.accountName}
-                              className="w-full h-full object-cover rounded-full"
-                              crossOrigin="anonymous"
-                              referrerPolicy="no-referrer"
-                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                            />
-                          ) : (
-                            <Image
-                              src={profileImageUrl}
-                              alt={account.accountName}
-                              fill
-                              sizes="20px"
-                              className="object-cover"
-                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                            />
-                          )}
-                          <AvatarFallback className="bg-[#1a1a1a] text-[#4B5563] font-jetbrains text-[8px] font-semibold">
+                      <div className="relative shrink-0">
+                        <Avatar className="w-9 h-9 border border-[#E5E2DC]">
+                          {profileImageUrl ? (
+                            shouldUseUnoptimized ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={profileImageUrl}
+                                alt={account.accountName}
+                                className="w-full h-full object-cover rounded-full"
+                                crossOrigin="anonymous"
+                                referrerPolicy="no-referrer"
+                                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                              />
+                            ) : (
+                              <Image
+                                src={profileImageUrl}
+                                alt={account.accountName}
+                                fill
+                                sizes="36px"
+                                className="object-cover"
+                                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                              />
+                            )
+                          ) : null}
+                          <AvatarFallback className="bg-[#FAF7F1] text-[#777777] font-sans text-[11px] font-semibold">
                             {getIcon(account.accountName)}
                           </AvatarFallback>
                         </Avatar>
-                      )}
-                      <div>
-                        <div className="font-jetbrains text-[11px] font-semibold text-[#FAFAFA]">{account.accountName}</div>
+                        {/* Platform badge */}
+                        {platformIcon.src && (
+                          <div className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
+                            <Image
+                              src={platformIcon.src}
+                              alt={account.platform}
+                              width={11}
+                              height={11}
+                              className={cn('object-contain', platformIcon.invert && 'brightness-0')}
+                              unoptimized={platformIcon.unoptimized}
+                            />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-sans text-[13px] font-semibold text-[#1A1A1A] truncate">{account.accountName}</div>
                         {account.accountHandle && account.accountHandle !== account.accountName && (
-                          <div className="font-jetbrains text-[9px] text-[#4B5563] truncate max-w-[200px]">
-                            {account.platform} · {account.accountHandle}
+                          <div className="font-sans text-[11px] text-[#777777] truncate max-w-[260px]">
+                            @{account.accountHandle.replace(/^@/, '')}
                           </div>
                         )}
                       </div>
@@ -439,14 +428,14 @@ export function ConnectedAccountsTable({
 
                   {/* Connected Date */}
                   <TableCell className="py-3">
-                    <span className="font-jetbrains text-[11px] text-[#333]">
+                    <span className="font-sans text-[12px] text-[#777777]">
                       {formatDate(account.connectedAt, locale)}
                     </span>
                   </TableCell>
 
                   {/* Last Sync */}
                   <TableCell className="hidden lg:table-cell py-3">
-                    <span className="font-jetbrains text-[11px] text-[#333]">
+                    <span className="font-sans text-[12px] text-[#777777]">
                       {formatDateTime(account.lastSyncAt, locale)}
                     </span>
                   </TableCell>
@@ -459,13 +448,13 @@ export function ConnectedAccountsTable({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 w-7 p-0 hover:bg-[#1a1a1a]"
+                            className="h-7 w-7 p-0 hover:bg-[#F0EBE0]"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <MoreVertical className="h-3.5 w-3.5 text-[#4B5563]" />
+                            <MoreVertical className="h-3.5 w-3.5 text-[#777777]" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-[#0F0F0F] border-[#2a2a2a] rounded-none shadow-2xl">
+                        <DropdownMenuContent align="end" className="bg-[#FDFCF9] border-[#E5E2DC] rounded-none shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)]">
                           {onRefresh &&
                             account.refreshToken &&
                             account.platform !== 'facebook' &&
@@ -475,7 +464,7 @@ export function ConnectedAccountsTable({
                                   e.stopPropagation();
                                   onRefresh(account.id, account.accountName, account.platform);
                                 }}
-                                className="cursor-pointer font-jetbrains text-[11px] text-[#9CA3AF] hover:!bg-[#1a1a1a] hover:!text-[#FAFAFA]"
+                                className="cursor-pointer font-sans text-[12px] text-[#1A1A1A] hover:!bg-[#FAF7F1] hover:!text-[#1A1A1A]"
                               >
                                 <RefreshCw className="w-3 h-3 mr-2" />
                                 {tActions('refreshConnection')}
@@ -487,7 +476,7 @@ export function ConnectedAccountsTable({
                                 e.stopPropagation();
                                 onReauthenticate(account.id, account.accountName, account.platform);
                               }}
-                              className="cursor-pointer font-jetbrains text-[11px] text-[#9CA3AF] hover:!bg-[#1a1a1a] hover:!text-[#FAFAFA]"
+                              className="cursor-pointer font-sans text-[12px] text-[#1A1A1A] hover:!bg-[#FAF7F1] hover:!text-[#1A1A1A]"
                             >
                               <KeyRound className="w-3 h-3 mr-2" />
                               {tActions('reauthenticate')}
@@ -499,13 +488,13 @@ export function ConnectedAccountsTable({
                                 account.refreshToken &&
                                 account.platform !== 'facebook' &&
                                 account.platform !== 'threads') ||
-                                onReauthenticate) && <DropdownMenuSeparator className="bg-[#1a1a1a]" />}
+                                onReauthenticate) && <DropdownMenuSeparator className="bg-[#E5E2DC]" />}
                               <DropdownMenuItem
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onDisconnect(account.id, account.accountName, account.platform);
                                 }}
-                                className="cursor-pointer font-jetbrains text-[11px] text-red-400 hover:!bg-[#1a1a1a] hover:!text-red-300"
+                                className="cursor-pointer font-sans text-[12px] text-[#B91C1C] hover:!bg-[#FAF7F1] hover:!text-[#991B1B]"
                               >
                                 <Unlink className="w-3 h-3 mr-2" />
                                 {tActions('disconnect')}

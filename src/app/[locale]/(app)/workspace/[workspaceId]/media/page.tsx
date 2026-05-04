@@ -469,13 +469,13 @@ export default function MediaPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white dark:bg-[#0A0A0A]">
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 md:py-8">
+    <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
+      <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            {t('title')}
-          </h2>
+        <header className="flex items-baseline justify-between gap-4 flex-wrap">
+          <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
+            Media library
+          </h1>
           <CorporateButton
             onClick={handleUploadClick}
             disabled={uploading}
@@ -484,7 +484,7 @@ export default function MediaPage() {
             <Upload className="w-4 h-4 mr-2" />
             {t('uploadMedia')}
           </CorporateButton>
-        </div>
+        </header>
 
         {/* Media Grid */}
         {loading ? (

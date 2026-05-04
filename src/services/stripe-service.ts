@@ -68,57 +68,18 @@ export class StripeService {
 export const PRICING_TIERS: PricingTier[] = [
   {
     id: 'solo',
-    name: 'Solo',
+    name: 'Pro',
     price: {
       monthly: 19,
       yearly: 182,
     },
     features: [
-      '5 social accounts',
-      '100 posts / month',
-      'Brand DNA & voice',
-      'All MCP tools',
+      'Unlimited social accounts',
+      'Unlimited posts',
     ],
     stripePriceId: {
       monthly: STRIPE_PRICE_IDS.solo.monthly,
       yearly: STRIPE_PRICE_IDS.solo.yearly,
     },
   },
-  {
-    id: 'grow',
-    name: 'Grow',
-    price: {
-      monthly: 49,
-      yearly: 470,
-    },
-    features: [
-      '15 social accounts',
-      'Unlimited posts',
-      'Brand DNA & voice',
-      'All MCP tools',
-    ],
-    stripePriceId: {
-      monthly: STRIPE_PRICE_IDS.grow.monthly,
-      yearly: STRIPE_PRICE_IDS.grow.yearly,
-    },
-  },
-  {
-    id: 'scale',
-    name: 'Scale',
-    price: {
-      monthly: 99,
-      yearly: 950,
-    },
-    features: [
-      '50 social accounts',
-      'Unlimited posts',
-      'Brand DNA & voice',
-      'All MCP tools',
-      'Priority support',
-    ],
-    stripePriceId: {
-      monthly: STRIPE_PRICE_IDS.scale.monthly,
-      yearly: STRIPE_PRICE_IDS.scale.yearly,
-    },
-  },
-]; 
+];

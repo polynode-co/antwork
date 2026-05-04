@@ -85,29 +85,29 @@ export function ClockTimePicker({
   const HAND_LENGTH = NUMBER_RADIUS
 
   return (
-    <div className="w-[280px] bg-[#0F0F0F]">
+    <div className="w-[280px] bg-[#FDFCF9]">
       {/* Header: digital time + AM/PM */}
       <div className="flex items-center justify-between px-5 pt-5 pb-3">
         <div className="flex items-baseline gap-0.5">
           <button
             onClick={() => setView('hours')}
             className={cn(
-              "text-4xl font-[family-name:var(--font-jetbrains-mono)] font-semibold tracking-tight transition-colors",
+              "text-4xl font-sans font-semibold tracking-tight transition-colors",
               view === 'hours'
                 ? "text-[#FF6D1F]"
-                : "text-[#4B5563]"
+                : "text-[#1A1A1A]"
             )}
           >
             {selectedHour.toString().padStart(2, '0')}
           </button>
-          <span className="text-4xl font-[family-name:var(--font-jetbrains-mono)] font-semibold text-[#4B5563]">:</span>
+          <span className="text-4xl font-sans font-semibold text-[#777777]">:</span>
           <button
             onClick={() => setView('minutes')}
             className={cn(
-              "text-4xl font-[family-name:var(--font-jetbrains-mono)] font-semibold tracking-tight transition-colors",
+              "text-4xl font-sans font-semibold tracking-tight transition-colors",
               view === 'minutes'
                 ? "text-[#FF6D1F]"
-                : "text-[#4B5563]"
+                : "text-[#1A1A1A]"
             )}
           >
             {selectedMinute.toString().padStart(2, '0')}
@@ -115,7 +115,7 @@ export function ClockTimePicker({
         </div>
         <button
           onClick={handleAmPmToggle}
-          className="px-2.5 py-1 text-sm font-bold font-[family-name:var(--font-jetbrains-mono)] bg-[#FF6D1F] text-[#0A0A0A] transition-colors"
+          className="px-2.5 py-1 text-sm font-bold font-sans bg-[#FF6D1F] text-[#FDFCF9] transition-colors"
         >
           {isPM ? 'PM' : 'AM'}
         </button>
@@ -138,8 +138,8 @@ export function ClockTimePicker({
             cx={CENTER}
             cy={CENTER}
             r={CENTER - 4}
-            fill="#111111"
-            stroke="#222222"
+            fill="#FAF7F1"
+            stroke="#E5E2DC"
             strokeWidth={1}
           />
 
@@ -156,7 +156,7 @@ export function ClockTimePicker({
                 cx={cx}
                 cy={cy}
                 r={isMajor ? 2 : 1}
-                fill={isMajor ? '#4B5563' : '#333333'}
+                fill={isMajor ? '#777777' : '#D6D2CA'}
               />
             )
           })}
@@ -210,15 +210,15 @@ export function ClockTimePicker({
                       cy={y}
                       r={18}
                       fill={isSelected ? '#FF6D1F' : 'transparent'}
-                      className={cn(!isSelected && "hover:fill-[#1a1a1a]")}
+                      className={cn(!isSelected && "hover:fill-[#F0EBE0]")}
                     />
                     <text
                       x={x}
                       y={y}
                       textAnchor="middle"
                       dominantBaseline="central"
-                      className="text-sm font-medium pointer-events-none select-none font-[family-name:var(--font-jetbrains-mono)]"
-                      fill={isSelected ? '#0A0A0A' : '#9CA3AF'}
+                      className="text-sm font-medium pointer-events-none select-none font-sans"
+                      fill={isSelected ? '#FDFCF9' : '#1A1A1A'}
                     >
                       {h}
                     </text>
@@ -237,15 +237,15 @@ export function ClockTimePicker({
                       cy={y}
                       r={18}
                       fill={isSelected ? '#FF6D1F' : 'transparent'}
-                      className={cn(!isSelected && "hover:fill-[#1a1a1a]")}
+                      className={cn(!isSelected && "hover:fill-[#F0EBE0]")}
                     />
                     <text
                       x={x}
                       y={y}
                       textAnchor="middle"
                       dominantBaseline="central"
-                      className="text-sm font-medium pointer-events-none select-none font-[family-name:var(--font-jetbrains-mono)]"
-                      fill={isSelected ? '#0A0A0A' : '#9CA3AF'}
+                      className="text-sm font-medium pointer-events-none select-none font-sans"
+                      fill={isSelected ? '#FDFCF9' : '#1A1A1A'}
                     >
                       {m.toString().padStart(2, '0')}
                     </text>
@@ -260,13 +260,13 @@ export function ClockTimePicker({
       <div className="flex items-center justify-between px-5 pb-4 pt-1">
         <button
           onClick={handleReset}
-          className="text-sm font-medium font-[family-name:var(--font-jetbrains-mono)] text-[#6B7280] hover:text-[#FAFAFA] transition-colors px-3 py-1.5 hover:bg-[#1a1a1a]"
+          className="text-sm font-medium font-sans text-[#777777] hover:text-[#1A1A1A] transition-colors px-3 py-1.5 hover:bg-[#F5F2EB]"
         >
           Reset
         </button>
         <button
           onClick={handleOk}
-          className="text-sm font-bold font-[family-name:var(--font-jetbrains-mono)] text-[#0A0A0A] bg-[#FF6D1F] px-5 py-1.5 hover:bg-[#FF6D1F]/90 transition-colors"
+          className="text-sm font-bold font-sans text-[#FDFCF9] bg-[#FF6D1F] px-5 py-1.5 hover:bg-[#FF6D1F]/90 transition-colors"
         >
           OK
         </button>
@@ -325,9 +325,9 @@ export function DateTimePicker({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="flex items-center gap-2 text-sm font-medium font-[family-name:var(--font-jetbrains-mono)] px-4 py-2 h-auto bg-[#0F0F0F] text-[#9CA3AF] border border-[#222] hover:bg-[#1a1a1a] hover:text-[#FAFAFA] hover:border-[#333] flex-1 min-w-0 rounded-none"
+            className="flex items-center gap-2 text-sm font-medium font-sans px-4 py-2 h-auto bg-[#FAF7F1] text-[#1A1A1A] border border-[#E5E2DC] hover:bg-[#F0EBE0] hover:border-[#D6D2CA] flex-1 min-w-0 rounded-none"
           >
-            <Calendar className="h-4 w-4 text-[#6B7280] flex-shrink-0" />
+            <Calendar className="h-4 w-4 text-[#777777] flex-shrink-0" />
             <span className="truncate">
               {date ? new Date(date + 'T00:00:00').toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
                 weekday: 'short',
@@ -338,7 +338,7 @@ export function DateTimePicker({
             </span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0 bg-[#0F0F0F] border border-[#222]" align="start">
+        <PopoverContent className="w-auto p-0 bg-[#FDFCF9] border border-[#E5E2DC]" align="start">
           <CalendarComponent
             mode="single"
             selected={date ? new Date(date + 'T00:00:00') : undefined}
@@ -355,7 +355,7 @@ export function DateTimePicker({
               return compareDate < today || compareDate > maxDate
             }}
             initialFocus
-            className="border-0 bg-[#0F0F0F]"
+            className="border-0 bg-[#FDFCF9]"
           />
         </PopoverContent>
       </Popover>
@@ -364,13 +364,13 @@ export function DateTimePicker({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="flex items-center gap-2 text-sm font-medium font-[family-name:var(--font-jetbrains-mono)] px-4 py-2 h-auto bg-[#0F0F0F] text-[#9CA3AF] border border-[#222] hover:bg-[#1a1a1a] hover:text-[#FAFAFA] hover:border-[#333] flex-1 min-w-0 rounded-none"
+            className="flex items-center gap-2 text-sm font-medium font-sans px-4 py-2 h-auto bg-[#FAF7F1] text-[#1A1A1A] border border-[#E5E2DC] hover:bg-[#F0EBE0] hover:border-[#D6D2CA] flex-1 min-w-0 rounded-none"
           >
-            <Clock className="h-4 w-4 text-[#6B7280] flex-shrink-0" />
+            <Clock className="h-4 w-4 text-[#777777] flex-shrink-0" />
             <span className="truncate">{formatDisplayTime(time)}</span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0 bg-[#0F0F0F] border border-[#222]" align="start">
+        <PopoverContent className="w-auto p-0 bg-[#FDFCF9] border border-[#E5E2DC]" align="start">
           <ClockTimePicker
             value={time}
             onChange={handleTimeSelect}

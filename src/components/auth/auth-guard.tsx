@@ -156,7 +156,11 @@ export function AuthGuard({ children }: AuthGuardProps) {
     const redirectMap: Partial<Record<AuthState['status'], string>> = {
       not_authenticated: '/login',
       email_not_verified: '/login',
-      payment_required: '/workspace/new',
+      // payment_required → /home, not /workspace/new. /home checks whether the
+      // user already has a workspace and routes them to it (free-plan users have
+      // no Stripe subscription but still own a workspace and should land in the
+      // inspector, not the workspace-creation form).
+      payment_required: '/home',
       subscription_expired: '/billing',
       subscription_past_due: '/billing',
     };

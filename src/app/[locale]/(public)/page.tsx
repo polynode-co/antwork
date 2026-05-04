@@ -4,14 +4,18 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData } from '@/lib/seo';
-import TerminalHero from '@/components/landing/terminal/terminal-hero';
-import HowItWorks from '@/components/landing/terminal/how-it-works';
-import McpToolsGrid from '@/components/landing/terminal/mcp-tools-grid';
-import IntegrationsSection from '@/components/landing/terminal/integrations-section';
-import FinalCta from '@/components/landing/terminal/final-cta';
-import McpConnectSection from '@/components/landing/terminal/mcp-connect-section';
+import { LandingHeader } from '@/components/landing/ai-native/landing-header';
+import { Hero } from '@/components/landing/ai-native/hero';
+import { Pain } from '@/components/landing/ai-native/pain';
+import { AhaMoment } from '@/components/landing/ai-native/aha-moment';
+import { HowItWorks } from '@/components/landing/ai-native/how-it-works';
+import { UseCases } from '@/components/landing/ai-native/use-cases';
+import { Integrations } from '@/components/landing/ai-native/integrations';
+import { PromptExamples } from '@/components/landing/ai-native/prompt-examples';
+import { Stats } from '@/components/landing/ai-native/stats';
+import { FinalCta } from '@/components/landing/ai-native/final-cta';
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
-// Enable ISR for caching benefits without build-time rendering issues
 export const revalidate = 3600;
 
 export async function generateMetadata({
@@ -40,13 +44,20 @@ export default async function LandingPage({
   setRequestLocale(locale);
 
   return (
-    <div className="bg-[#0A0A0A] min-h-screen">
-      <TerminalHero />
-      <McpConnectSection />
-      <HowItWorks />
-      <IntegrationsSection />
-      <McpToolsGrid />
-      <FinalCta />
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <LandingHeader />
+      <main>
+        <Hero />
+        <Pain />
+        <AhaMoment />
+        <HowItWorks />
+        <UseCases />
+        <Integrations />
+        <PromptExamples />
+        <Stats />
+        <FinalCta />
+      </main>
+      <LandingFooter />
 
       <StructuredData data={[
         organizationStructuredData(locale),

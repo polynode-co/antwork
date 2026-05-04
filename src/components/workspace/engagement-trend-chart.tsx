@@ -180,13 +180,13 @@ export function EngagementTrendChart({
 
   if (isLoading) {
     return (
-      <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
+      <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
         <div className="px-6 pt-5 pb-3">
-          <p className="font-jetbrains text-[13px] font-semibold text-white">{t('title')}</p>
-          <p className="font-jetbrains text-[11px] text-[#555555] mt-1">{t('description')}</p>
+          <p className="font-sans text-[13px] font-semibold text-[#1A1A1A]">{t('title')}</p>
+          <p className="font-sans text-[11px] text-[#777777] mt-1">{t('description')}</p>
         </div>
-        <div className="flex items-center justify-center h-[250px] text-[#4B5563]">
-          <p className="font-jetbrains text-xs">{t('loading') || 'Loading...'}</p>
+        <div className="flex items-center justify-center h-[250px] text-[#777777]">
+          <p className="font-sans text-xs">{t('loading') || 'Loading...'}</p>
         </div>
       </div>
     )
@@ -194,13 +194,13 @@ export function EngagementTrendChart({
 
   if (availablePlatforms.length === 0) {
     return (
-      <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
+      <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
         <div className="px-6 pt-5 pb-3">
-          <p className="font-jetbrains text-[13px] font-semibold text-white">{t('title')}</p>
-          <p className="font-jetbrains text-[11px] text-[#555555] mt-1">{t('description')}</p>
+          <p className="font-sans text-[13px] font-semibold text-[#1A1A1A]">{t('title')}</p>
+          <p className="font-sans text-[11px] text-[#777777] mt-1">{t('description')}</p>
         </div>
-        <div className="flex items-center justify-center h-[250px] text-[#4B5563]">
-          <p className="font-jetbrains text-xs">{t('noData')}</p>
+        <div className="flex items-center justify-center h-[250px] text-[#777777]">
+          <p className="font-sans text-xs">{t('noData')}</p>
         </div>
       </div>
     )
@@ -217,8 +217,8 @@ export function EngagementTrendChart({
     const impressionItems = payload.filter(p => p.dataKey.endsWith('_imp'))
 
     return (
-      <div className="bg-[#141414] border border-[#222222] px-3 py-2 shadow-md text-sm min-w-[200px]">
-        <p className="font-jetbrains text-xs font-medium text-white mb-1.5">{dateStr}</p>
+      <div className="bg-[#FAF7F1] border border-[#E5E2DC] px-3 py-2 shadow-md text-sm min-w-[200px]">
+        <p className="font-sans text-xs font-medium text-[#1A1A1A] mb-1.5">{dateStr}</p>
         {engagementItems.map(item => {
           const platform = item.dataKey
           const impItem = impressionItems.find(i => i.dataKey === `${platform}_imp`)
@@ -258,11 +258,11 @@ export function EngagementTrendChart({
   }
 
   return (
-    <div className="bg-[#0F0F0F] border border-[#1a1a1a]">
-      <div className="flex flex-col items-stretch border-b border-[#1a1a1a] sm:flex-row">
+    <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
+      <div className="flex flex-col items-stretch border-b border-[#E5E2DC] sm:flex-row">
         <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-5 pb-3 sm:!py-4">
-          <p className="font-jetbrains text-[13px] font-semibold text-white">{t('title')}</p>
-          <p className="font-jetbrains text-[11px] text-[#555555]">{t('description')}</p>
+          <p className="font-sans text-[13px] font-semibold text-[#1A1A1A]">{t('title')}</p>
+          <p className="font-sans text-[11px] text-[#777777]">{t('description')}</p>
         </div>
         <div className="flex">
           {/* Impressions toggle */}
@@ -271,14 +271,14 @@ export function EngagementTrendChart({
               className={cn(
                 'relative flex flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-6 sm:py-3 transition-colors',
                 showImpressions
-                  ? 'bg-[#1a1a1a] border-[#1a1a1a]'
-                  : 'bg-[#0F0F0F] border-[#1a1a1a] opacity-50',
-                'hover:bg-[#222222]'
+                  ? 'bg-[#FAF7F1] border-[#E5E2DC]'
+                  : 'bg-[#FDFCF9] border-[#E5E2DC] opacity-50',
+                'hover:bg-[#1A1A1A]/[0.04]'
               )}
               onClick={() => setShowImpressions(prev => !prev)}
             >
-              <Eye className={cn('h-4 w-4', showImpressions ? 'text-[#999999]' : 'text-gray-300 dark:text-palette-cream/30')} />
-              <span className={cn('text-[10px] leading-tight', showImpressions ? 'text-[#999999]' : 'text-[#555555]')}>
+              <Eye className={cn('h-4 w-4', showImpressions ? 'text-[#1A1A1A]' : 'text-gray-300 dark:text-palette-cream/30')} />
+              <span className={cn('text-[10px] leading-tight', showImpressions ? 'text-[#1A1A1A]' : 'text-[#777777]')}>
                 {t('impressions')}
               </span>
             </button>
@@ -293,9 +293,9 @@ export function EngagementTrendChart({
                 className={cn(
                   'relative flex flex-1 flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-6 sm:py-3 transition-colors',
                   isVisible
-                    ? 'bg-gray-50/50 dark:bg-[#1a1a1a] border-gray-300 dark:border-[#222222]'
-                    : 'bg-white dark:bg-[#141414] border-gray-200 dark:border-[#222222] opacity-50',
-                  'hover:bg-gray-100 dark:hover:bg-[#222222]'
+                    ? 'bg-gray-50/50 dark:bg-[#FAF7F1] border-gray-300 dark:border-[#E5E2DC]'
+                    : 'bg-white dark:bg-[#FAF7F1] border-gray-200 dark:border-[#E5E2DC] opacity-50',
+                  'hover:bg-gray-100 dark:hover:bg-[#1A1A1A]/[0.04]'
                 )}
                 onClick={() => togglePlatform(platform)}
               >
@@ -312,7 +312,7 @@ export function EngagementTrendChart({
                     )}
                   </div>
                 )}
-                <span className={cn('text-[10px] leading-tight', isVisible ? 'text-[#999999]' : 'text-[#555555]')}>
+                <span className={cn('text-[10px] leading-tight', isVisible ? 'text-[#1A1A1A]' : 'text-[#777777]')}>
                   {platform.charAt(0).toUpperCase() + platform.slice(1)}
                 </span>
               </button>

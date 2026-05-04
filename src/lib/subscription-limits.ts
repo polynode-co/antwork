@@ -7,12 +7,12 @@
  * 2. Actually enforced in the backend
  */
 
-import { PLAN_LIMITS } from './plan-limits';
+import { PLAN_LIMITS, type PlanType } from './plan-limits';
 
-export type SubscriptionPlan = 'free' | 'solo' | 'grow' | 'scale';
+export type SubscriptionPlan = PlanType;
 
 export interface SubscriptionLimits {
-  maxSocialAccounts: number;
+  maxSocialAccounts: number | null; // null means unlimited
   maxScheduledPosts: number | null; // null means unlimited
 }
 

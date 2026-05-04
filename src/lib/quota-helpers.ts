@@ -12,7 +12,7 @@ import { type PlanType, getPlanLimits } from './plan-limits';
  * Get effective plan for a user
  * Returns the user's actual plan (trial users now get their chosen plan's limits)
  */
-const VALID_PLANS: PlanType[] = ['free', 'solo', 'grow', 'scale'];
+const VALID_PLANS: PlanType[] = ['free', 'solo'];
 
 async function getEffectivePlan(userId: string): Promise<PlanType> {
   const adminDb = getAdminDb();
@@ -22,6 +22,10 @@ async function getEffectivePlan(userId: string): Promise<PlanType> {
   const rawPlan = userData?.plan as string | undefined;
   if (rawPlan && VALID_PLANS.includes(rawPlan as PlanType)) {
     return rawPlan as PlanType;
+  }
+  // Legacy plans (grow / scale) all map to the single paid tier.
+  if (rawPlan === 'grow' || rawPlan === 'scale') {
+    return 'solo';
   }
   return 'free';
 }
@@ -82,6 +86,9 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
 
   const currentCount = accountsSnapshot.size;
   const limit = getPlanLimits(plan).socialAccounts;
+
+  // null = unlimited
+  if (limit === null) return;
 
   if (currentCount >= limit) {
     throw new Error(
@@ -183,62 +190,3 @@ export async function getMonthlyPostUsage(userId: string): Promise<{ current: nu
   return { current: postsSnapshot.size, limit };
 }
 
-/**
- * Check if user can generate a new image (monthly image generation limit).
- * Counts AI-generated images in the current billing cycle.
- * @throws Error if limit is reached
- */
-export async function checkImageGenerationLimit(userId: string): Promise<void> {
-  const adminDb = getAdminDb();
-
-  const plan = await getEffectivePlan(userId);
-  const limit = getPlanLimits(plan).imageGenerations;
-
-  if (limit === null) {
-    return;
-  }
-
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  const cycleStart = resolveBillingCycleStart(userData);
-
-  // Count AI-generated images (source: "ai") since cycle start
-  const mediaSnapshot = await adminDb
-    .collection('media')
-    .where('ownerId', '==', userId)
-    .where('source', '==', 'ai')
-    .where('uploadedAt', '>=', cycleStart)
-    .get();
-
-  const currentCount = mediaSnapshot.size;
-
-  if (currentCount >= limit) {
-    throw new Error(
-      `Monthly image generation limit reached (${currentCount}/${limit}). Upgrade your plan for more AI-generated images.`
-    );
-  }
-}
-
-/**
- * Get current image generation usage for a user.
- * Returns { current, limit } where limit is null for unlimited.
- */
-export async function getImageGenerationUsage(userId: string): Promise<{ current: number; limit: number | null }> {
-  const adminDb = getAdminDb();
-
-  const plan = await getEffectivePlan(userId);
-  const limit = getPlanLimits(plan).imageGenerations;
-
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  const cycleStart = resolveBillingCycleStart(userData);
-
-  const mediaSnapshot = await adminDb
-    .collection('media')
-    .where('ownerId', '==', userId)
-    .where('source', '==', 'ai')
-    .where('uploadedAt', '>=', cycleStart)
-    .get();
-
-  return { current: mediaSnapshot.size, limit };
-}

@@ -1,6 +1,8 @@
 import React from 'react'
 import { Link } from '@/i18n/routing'
 import { LegalToc } from './legal-toc'
+import { LandingHeader } from '@/components/landing/ai-native/landing-header'
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 
 export interface LegalSection {
   id: string
@@ -16,116 +18,138 @@ interface LegalPageLayoutProps {
   contactEmail: string
 }
 
+/**
+ * Cream/Playfair AI-native layout for legal pages (privacy, terms, etc).
+ * Editorial header + sticky TOC + serif body. Same content shape as before;
+ * only the visual layer changed.
+ */
 export function LegalPageLayout({ title, subtitle, lastUpdated, sections, contactEmail }: LegalPageLayoutProps) {
   return (
-    <div className="bg-[#0A0A0A] min-h-screen">
-      <div className="pt-[65px]">
-        {/* Hero */}
-        <section className="py-16 sm:py-20 px-4 sm:px-8 text-center">
-          <div className="max-w-3xl mx-auto space-y-4">
-            <span className="font-jetbrains text-[11px] font-semibold text-palette-orange bg-[#1A1A1A] border border-[#2a2a2a] px-4 py-1.5 inline-block">
-              {'// legal'}
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <LandingHeader />
+
+      {/* Editorial hero */}
+      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24 pb-12 md:pb-16">
+        <div className="max-w-[1200px] mx-auto flex flex-col gap-5">
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-px bg-[#FF6D1F]" />
+            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+              Legal
             </span>
-            <h1 className="font-jetbrains text-3xl sm:text-4xl font-bold text-[#FAFAFA]">{title}</h1>
-            <p className="font-jetbrains text-sm text-[#6B7280]">{subtitle}</p>
-            <div className="flex items-center justify-center gap-4 pt-2">
-              <span className="font-jetbrains text-[11px] text-[#4B5563]">last updated: {lastUpdated}</span>
-              <span className="font-jetbrains text-[11px] text-[#4B5563]">·</span>
-              <span className="font-jetbrains text-[11px] text-palette-orange">antwork.io</span>
-            </div>
           </div>
-        </section>
-
-        <div className="h-px bg-[#1a1a1a]" />
-
-        {/* Body: TOC + Content */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-12 flex gap-16">
-          {/* TOC Sidebar — client component with scroll tracking */}
-          <LegalToc items={sections.map(s => ({ id: s.id, title: s.title }))} />
-
-          {/* Content */}
-          <main className="flex-1 min-w-0">
-            {sections.map((section, idx) => (
-              <React.Fragment key={section.id}>
-                {idx > 0 && <div className="h-px bg-[#2a2a2a] mt-14 mb-14" />}
-                <section id={section.id} className="scroll-mt-[120px]">
-                  <h2 className="font-jetbrains text-lg font-bold text-[#FAFAFA] mb-4">
-                    {'// '}{section.title}
-                  </h2>
-                  <div className="space-y-4">
-                    {section.content}
-                  </div>
-                </section>
-              </React.Fragment>
-            ))}
-
-            {/* Contact block */}
-            <div className="h-px bg-[#2a2a2a] mt-14 mb-14" />
-            <section id="contact" className="scroll-mt-[120px]">
-              <h2 className="font-jetbrains text-lg font-bold text-[#FAFAFA] mb-4">
-                {'// contact'}
-              </h2>
-              <p className="font-jetbrains text-[13px] text-[#6B7280] leading-relaxed mb-4">
-                questions? reach out to us.
-              </p>
-              <div className="bg-[#0F0F0F] border border-[#2a2a2a] p-5 space-y-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="font-jetbrains text-xs font-bold text-palette-orange">$</span>
-                  <a href={`mailto:${contactEmail}`} className="font-jetbrains text-[13px] text-[#FAFAFA] hover:text-palette-orange transition-colors">
-                    {contactEmail}
-                  </a>
-                </div>
-                <p className="font-jetbrains text-[11px] text-[#4B5563]">antwork · spain · eu</p>
-              </div>
-            </section>
-
-            {/* Back links */}
-            <div className="h-px bg-[#2a2a2a] mt-14 mb-14" />
-            <div className="flex items-center gap-6">
-              <Link href="/privacy" className="font-jetbrains text-[11px] text-[#6B7280] hover:text-palette-orange transition-colors">
-                {'// privacy policy'}
-              </Link>
-              <Link href="/terms" className="font-jetbrains text-[11px] text-[#6B7280] hover:text-palette-orange transition-colors">
-                {'// terms of service'}
-              </Link>
-            </div>
-          </main>
+          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] lg:text-[64px] leading-[1.04] tracking-[-0.025em] max-w-[900px]">
+            {title}
+          </h1>
+          <p className="font-sans text-[#555555] text-[15px] md:text-[17px] leading-[1.6] max-w-[680px]">
+            {subtitle}
+          </p>
+          <div className="flex items-center gap-3 pt-2 font-sans text-[12px] text-[#777777]">
+            <span>Last updated: {lastUpdated}</span>
+            <span className="text-[#CCCCCC]">·</span>
+            <span className="text-[#FF6D1F] font-semibold">antwork.io</span>
+          </div>
         </div>
+      </section>
+
+      <div className="border-t border-[#E5E2DC]" />
+
+      {/* Body: TOC + content */}
+      <div className="max-w-[1200px] mx-auto px-6 md:px-12 lg:px-[72px] py-12 flex gap-12 lg:gap-16">
+        <LegalToc items={sections.map((s) => ({ id: s.id, title: s.title }))} />
+
+        <main className="flex-1 min-w-0 max-w-[760px]">
+          {sections.map((section, idx) => (
+            <React.Fragment key={section.id}>
+              {idx > 0 && <hr className="my-14 border-[#E5E2DC]" />}
+              <section id={section.id} className="scroll-mt-[120px]">
+                <h2 className="font-playfair font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.018em] leading-[1.15] mb-5">
+                  {section.title}
+                </h2>
+                <div className="flex flex-col gap-4">{section.content}</div>
+              </section>
+            </React.Fragment>
+          ))}
+
+          {/* Contact block */}
+          <hr className="my-14 border-[#E5E2DC]" />
+          <section id="contact" className="scroll-mt-[120px]">
+            <h2 className="font-playfair font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.018em] leading-[1.15] mb-5">
+              Contact
+            </h2>
+            <p className="font-sans text-[15px] text-[#555555] leading-[1.65] mb-5">
+              Questions? Reach out to us.
+            </p>
+            <div className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 flex flex-col gap-1.5">
+              <a
+                href={`mailto:${contactEmail}`}
+                className="font-sans text-[15px] font-semibold text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
+              >
+                {contactEmail}
+              </a>
+              <p className="font-sans text-[12px] text-[#777777]">Antwork · Spain · EU</p>
+            </div>
+          </section>
+
+          {/* Cross-links */}
+          <hr className="my-14 border-[#E5E2DC]" />
+          <div className="flex items-center gap-6">
+            <Link
+              href="/privacy"
+              className="font-sans text-[13px] text-[#777777] hover:text-[#FF6D1F] transition-colors"
+            >
+              Privacy policy
+            </Link>
+            <Link
+              href="/terms"
+              className="font-sans text-[13px] text-[#777777] hover:text-[#FF6D1F] transition-colors"
+            >
+              Terms of service
+            </Link>
+          </div>
+        </main>
       </div>
+
+      <LandingFooter />
     </div>
   )
 }
 
 /** Helper: renders a paragraph */
 export function P({ children }: { children: React.ReactNode }) {
-  return <p className="font-jetbrains text-[13px] text-[#6B7280] leading-relaxed">{children}</p>
+  return (
+    <p className="font-sans text-[15px] text-[#1A1A1A] leading-[1.7]">{children}</p>
+  )
 }
 
-/** Helper: renders a list with › markers */
+/** Helper: renders a list with check markers */
 export function List({ items }: { items: React.ReactNode[] }) {
   return (
-    <div className="space-y-2">
+    <ul className="flex flex-col gap-2.5">
       {items.map((item, i) => (
-        <div key={i} className="flex items-start gap-2.5">
-          <span className="font-jetbrains text-xs text-palette-orange mt-0.5">›</span>
-          <span className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">{item}</span>
-        </div>
+        <li key={i} className="flex items-start gap-2.5">
+          <span className="font-sans text-[15px] text-[#FF6D1F] leading-[1.7] mt-0">›</span>
+          <span className="font-sans text-[15px] text-[#1A1A1A] leading-[1.7]">{item}</span>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
 
 /** Helper: renders a subsection title */
 export function Sub({ children }: { children: React.ReactNode }) {
-  return <h3 className="font-jetbrains text-sm font-semibold text-[#9CA3AF] pt-4">{children}</h3>
+  return (
+    <h3 className="font-playfair font-semibold text-[20px] text-[#1A1A1A] tracking-[-0.012em] pt-4">
+      {children}
+    </h3>
+  )
 }
 
 /** Helper: renders a callout box */
 export function Callout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex gap-2.5 p-3.5 bg-[#0F0F0F] border border-[#2a2a2a] items-start">
-      <span className="font-jetbrains text-xs font-bold text-palette-orange">[!]</span>
-      <span className="font-jetbrains text-xs text-[#6B7280] leading-relaxed">{children}</span>
+    <div className="flex gap-3 p-4 bg-[#FFF6E5] border border-[#F5D38B] items-start">
+      <span className="font-sans text-[14px] font-bold text-[#B8730A]">!</span>
+      <span className="font-sans text-[14px] text-[#5C4A1F] leading-[1.65]">{children}</span>
     </div>
   )
 }

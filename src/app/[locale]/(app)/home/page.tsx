@@ -155,21 +155,17 @@ function HomeRedirectContent() {
       // Mark as redirected to prevent re-running
       setHasRedirected(true);
 
-      // No subscription at all → onboarding
-      if (!subscription) {
-        console.log('[Home] No subscription found, redirecting to onboarding');
-        router.replace('/workspace/new');
-        return;
-      }
-
-      // Has subscription but no workspaces → first-time user, go to onboarding
+      // Whether the user has a Stripe subscription is no longer the gate — free
+      // plan users have no subscription record but still own a workspace and
+      // should land in the inspector. The only "needs onboarding" condition is
+      // genuinely having no workspace at all.
       if (workspaces.length === 0) {
         console.log('[Home] No workspaces found, redirecting to onboarding');
         router.replace('/workspace/new');
         return;
       }
 
-      // User has subscription + workspace — redirect to workspace dashboard
+      // User has a workspace — redirect to it regardless of subscription status.
       if (targetWorkspace) {
         // Clear onboarding redirect flags since we successfully found a workspace
         if (user?.uid) {
@@ -182,11 +178,11 @@ function HomeRedirectContent() {
         const finalUrl = showTour === 'true' ? `${redirectUrl}?showTour=true` : redirectUrl;
         router.replace(finalUrl);
       } else {
-        // Has subscription but no workspace - recovery scenario
-        console.error('[Home] CRITICAL: Has subscription but no workspace exists. Redirecting to onboarding recovery.');
+        // Recovery: workspaces.length > 0 was true above, so this branch should
+        // only fire if every workspace failed to resolve (e.g. transient error).
+        console.error('[Home] CRITICAL: workspaces array non-empty but no targetWorkspace resolved.');
         toast.error('No workspace found. Please complete setup again.');
 
-        // Clear onboarding flags to allow re-running
         if (user?.uid) {
           localStorage.removeItem(`onboarding_workspace_id_${user.uid}`);
           localStorage.removeItem(`is_onboarding_${user.uid}`);

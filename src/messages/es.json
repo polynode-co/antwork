@@ -735,7 +735,7 @@
         },
         {
           "question": "¿Hay una plan gratuito?",
-          "answer": "Sí — Antwork tiene un plan gratuito con 2 cuentas sociales, 20 posts/mes y 5 imágenes IA. Sin tarjeta de crédito. Mejora cuando quieras.",
+          "answer": "Sí — Antwork tiene un plan gratuito con 2 cuentas sociales y 20 posts/mes. Sin tarjeta de crédito. Mejora cuando quieras.",
           "popular": true
         },
         {
@@ -1247,49 +1247,21 @@
         "includes": "incluye:",
         "features": {
           "socialAccounts": "2 cuentas sociales",
-          "posts": "20 posts / mes",
-          "aiImages": "5 imágenes IA / mes (Nano Banana)",
-          "brandDna": "brand dna y voz",
-          "mcpAccess": "todas las herramientas mcp"
+          "posts": "20 posts / mes"
         },
         "stillFree": "sigue siendo gratis :)"
       },
       "planDescriptions": {
-        "solo": "para creadores independientes.",
-        "grow": "para marcas en crecimiento.",
-        "scale": "para agencias y equipos."
+        "solo": "todo, sin límites."
       },
       "planFeatures": {
         "solo": {
-          "socialAccounts": "5 cuentas sociales",
-          "posts": "100 posts / mes",
-          "aiImages": "50 imágenes IA / mes (Nano Banana)",
-          "aiVideos": "5 vídeos IA / mes (Veo 3.1)",
-          "brandDna": "brand dna y voz",
-          "mcpAccess": "todas las herramientas mcp"
-        },
-        "grow": {
-          "socialAccounts": "15 cuentas sociales",
-          "unlimitedPosts": "posts ilimitados",
-          "aiImages": "200 imágenes IA / mes (Nano Banana)",
-          "aiVideos": "20 vídeos IA / mes (Veo 3.1)",
-          "brandDna": "brand dna y voz",
-          "mcpAccess": "todas las herramientas mcp"
-        },
-        "scale": {
-          "socialAccounts": "50 cuentas sociales",
-          "unlimitedPosts": "posts ilimitados",
-          "aiImages": "500 imágenes IA / mes (Nano Banana)",
-          "aiVideos": "50 vídeos IA / mes (Veo 3.1)",
-          "brandDna": "brand dna y voz",
-          "mcpAccess": "todas las herramientas mcp",
-          "support": "soporte prioritario"
+          "socialAccounts": "cuentas sociales ilimitadas",
+          "posts": "posts ilimitados"
         }
       },
       "tierLabels": {
-        "solo": "solo",
-        "grow": "grow",
-        "agency": "scale"
+        "solo": "pro"
       },
       "cardLabels": {
         "perMonth": "/mes",
@@ -2651,16 +2623,6 @@
       "unlimited": "Ilimitados",
       "resetsOn": "Se renueva {date}"
     },
-    "imageGenerations": {
-      "title": "Imágenes IA Este Mes",
-      "unlimited": "Ilimitadas",
-      "resetsOn": "Se renueva {date}"
-    },
-    "videoGenerations": {
-      "title": "Vídeos IA Este Mes",
-      "unlimited": "Ilimitados",
-      "resetsOn": "Se renueva {date}"
-    },
     "workspaces": {
       "title": "Espacios de Trabajo",
       "description": "Espacios de trabajo activos que posees",
@@ -3444,8 +3406,9 @@
     "createPost": "Crear Post",
     "createFirstPost": "Crear Primer Post",
     "noPosts": {
-      "title": "Aún no hay posts",
-      "description": "Crea tu primer post para comenzar a programar y publicar contenido"
+      "title": "Tu IA aún no ha redactado nada",
+      "description": "Antwork no crea posts — los crea tu IA. Abre ChatGPT, Claude, Cursor o cualquier cliente compatible con MCP y pídele que escriba un post. Los borradores aparecerán aquí para que los revises.",
+      "installCta": "Cómo instalar Antwork en tu IA"
     },
     "delete": {
       "success": "Post eliminado exitosamente",
@@ -4450,20 +4413,31 @@
     },
     "learnMore": "Más información",
     "template": {
-      "allPlatforms": "todas las plataformas",
-      "ctaStart": "$ empieza gratis",
-      "ctaDocs": "ver docs >>",
-      "featuresLabel": "funcionalidades",
-      "featuresTitle": "todo lo que necesitas para {platform}.",
-      "howLabel": "cómo funciona",
-      "howTitle": "tres pasos para publicar en {platform}.",
-      "specsLabel": "especificaciones",
-      "specsTitle": "especificaciones de contenido de {platform}.",
-      "otherTitle": "también disponible en {count} plataformas más.",
-      "otherSubtitle": "escribe una vez, publica en todas partes. antwork soporta publicación cruzada en todas las redes sociales.",
-      "ctaTitle": "¿listo para publicar en {platform}?",
-      "ctaSubtitle": "empieza gratis. sin tarjeta de crédito.",
-      "ctaDocsplatform": "ver docs de {platform} >>"
+      "allPlatforms": "Todas las plataformas",
+      "ctaStart": "Empieza gratis",
+      "ctaPricing": "Ver precios",
+      "useCasesEyebrow": "Lo que puedes publicar",
+      "useCasesHeadline": "Dile a tu IA. Antwork publica en {platform}.",
+      "useCasesIntro": "Son prompts reales que puedes pegar en Claude, ChatGPT, Cursor o cualquier IA con MCP. Antwork gestiona la llamada API, el formato, la programación y la confirmación de entrega.",
+      "specsEyebrow": "Specs de la plataforma",
+      "specsHeadline": "Qué acepta {platform}",
+      "otherEyebrow": "Cross-post",
+      "otherHeadline": "Escribe una vez, publica en todas.",
+      "otherSubtitle": "Antwork se conecta a todas las grandes redes sociales. Mismo prompt, distinta plataforma — adaptado automáticamente.",
+      "finalEyebrow": "Listo",
+      "finalHeadline": "Gestiona {platform} desde tu IA hoy.",
+      "finalSubtitle": "Sin tarjeta de crédito. El plan gratis sigue gratis. OAuth en un clic.",
+      "ctaDocs": "Ver docs",
+      "featuresLabel": "Funcionalidades",
+      "featuresTitle": "Todo lo que necesitas para {platform}.",
+      "howLabel": "Cómo funciona",
+      "howTitle": "Tres pasos para publicar en {platform}.",
+      "specsLabel": "Especificaciones",
+      "specsTitle": "Especificaciones de contenido de {platform}.",
+      "otherTitle": "También disponible en {count} plataformas más.",
+      "ctaTitle": "¿Listo para publicar en {platform}?",
+      "ctaSubtitle": "Empieza gratis. Sin tarjeta de crédito.",
+      "ctaDocsplatform": "Ver docs de {platform}"
     },
     "features": {
       "title": "Por Qué Elegir Gestión Multiplataforma",
@@ -4740,13 +4714,17 @@
       }
     },
     "hub": {
-      "label": "plataformas soportadas",
-      "title": "publica en 8 redes sociales.\nuna api. un solo panel.",
-      "subtitle": "antwork conecta tus agentes de ia y flujos de trabajo a todas las redes sociales.\nprograma, publica y analiza — todo desde un solo lugar.",
-      "ctaTitle": "¿listo para publicar en todas partes?",
-      "ctaSubtitle": "empieza gratis. sin tarjeta de crédito. conecta todas tus plataformas en minutos.",
-      "ctaStart": "$ empieza gratis",
-      "ctaDocs": "ver docs >>"
+      "label": "Plataformas soportadas",
+      "title": "Ocho redes sociales.\nUn solo prompt.",
+      "subtitle": "Antwork se conecta a todas las grandes redes sociales para que tu IA publique en cualquier lugar — sin que cambies de pestaña. Elige la plataforma y mira los prompts que la mueven.",
+      "allLabel": "Dónde publica Antwork",
+      "allHeadline": "Elige una plataforma.",
+      "platformCount": "{count} integraciones",
+      "ctaLabel": "Empieza",
+      "ctaTitle": "Gestiona todas tus redes desde tu IA.",
+      "ctaSubtitle": "El plan gratis sigue gratis. Sin tarjeta de crédito. Conecta cualquier plataforma en un clic.",
+      "ctaStart": "Empieza gratis",
+      "ctaPricing": "Ver precios"
     }
   },
   "brandHub": {
@@ -5594,60 +5572,86 @@
   },
   "contact": {
     "meta": {
-      "title": "Contáctanos - Ponte en Contacto | Antwork",
-      "description": "¿Tienes preguntas sobre Antwork? Contacta a nuestro equipo para soporte, consultas de ventas o asociaciones. Estamos aquí para ayudar."
+      "title": "Contacta a Iker | Preguntas sobre Antwork",
+      "description": "¿Tienes preguntas sobre Antwork? ¿Necesitas ayuda con tu automatización en redes sociales? Escríbele directamente al fundador. Respuestas reales garantizadas."
     },
     "hero": {
-      "title": "Ponte en Contacto",
-      "description": "¿Tienes preguntas? ¿Quieres saber más? Estamos aquí para ayudar."
+      "label": "Contacto",
+      "title": "Hablemos",
+      "description": "¿Preguntas? ¿Comentarios? ¿Solo quieres charlar sobre el producto? Aquí estoy."
     },
     "form": {
-      "title": "Envíanos un Mensaje",
-      "type": "¿En qué podemos ayudarte?",
+      "label": "Envía un mensaje",
+      "headline": "Escríbeme un mensaje",
+      "title": "Escríbeme un Mensaje",
+      "type": "¿En qué puedo ayudarte?",
       "types": {
-        "general": "Consulta General",
-        "sales": "Ventas y Precios",
-        "support": "Soporte Técnico",
-        "partnership": "Oportunidad de Asociación"
+        "general": "Consulta general",
+        "sales": "Ventas y precios",
+        "support": "Soporte técnico",
+        "partnership": "Oportunidad de colaboración"
       },
-      "name": "Tu Nombre",
+      "name": "Tu nombre",
       "namePlaceholder": "Juan Pérez",
-      "email": "Dirección de Email",
+      "email": "Correo electrónico",
       "emailPlaceholder": "juan@empresa.com",
       "subject": "Asunto",
       "subjectPlaceholder": "¿De qué se trata?",
       "message": "Mensaje",
-      "messagePlaceholder": "Cuéntanos más sobre tu consulta...",
-      "send": "Enviar Mensaje",
+      "messagePlaceholder": "Cuéntame más sobre tu consulta...",
+      "send": "Enviar mensaje",
       "sending": "Enviando...",
-      "success": "¡Mensaje enviado exitosamente!",
-      "error": "Error al enviar mensaje. Por favor intenta de nuevo.",
-      "successTitle": "¡Mensaje Enviado!",
-      "successMessage": "Te responderemos dentro de 24 horas."
+      "success": "¡Mensaje enviado!",
+      "error": "Error al enviar el mensaje. Por favor inténtalo de nuevo.",
+      "successTitle": "¡Mensaje enviado!",
+      "successMessage": "Recibido. Te respondo pronto."
     },
     "info": {
-      "title": "Información de Contacto",
+      "title": "Contáctame directamente",
       "email": "Email",
       "linkedin": "LinkedIn"
     },
     "response": {
-      "title": "Tiempo de Respuesta",
-      "description": "Típicamente respondemos dentro de:",
+      "title": "Cuándo recibirás respuesta",
+      "description": "Suelo responder en:",
       "general": "Consultas generales: 24-48 horas",
-      "sales": "Consultas de ventas: 12-24 horas",
-      "support": "Solicitudes de soporte: 4-8 horas (días hábiles)"
+      "sales": "Si estás pensando en comprar: 12-24 horas",
+      "support": "Si algo se rompió: 4-8 horas (días laborables)"
     },
     "faq": {
-      "title": "Respuestas Rápidas",
-      "description": "¿Buscas respuestas inmediatas? Consulta nuestra sección de FAQ para preguntas comunes.",
+      "title": "Ya respondidas",
+      "description": "Échale un ojo a las FAQ primero, puede que ya esté ahí.",
       "link": "Ver FAQ"
+    },
+    "quickLinks": {
+      "label": "Enlaces rápidos",
+      "pricing": "Precios",
+      "features": "Funcionalidades",
+      "platforms": "Plataformas",
+      "privacy": "Privacidad",
+      "terms": "Términos"
     }
   },
   "solutions": {
     "template": {
+      "challengesEyebrow": "Dolor → promesa",
+      "challengesHeadline": "Dónde se atascan {audience}.",
+      "theProblem": "El dolor",
+      "ourSolution": "Lo que hace Antwork",
+      "useCasesEyebrow": "Prompts que puedes lanzar ya",
+      "useCasesHeadline": "Lo que {audience} hacen con Antwork.",
+      "useCasesIntro": "Prompts reales que puedes pegar en Claude, ChatGPT, Cursor o cualquier IA con MCP. Antwork gestiona la llamada API, el formato, la programación y la entrega.",
+      "featuresEyebrow": "Lo que obtienes",
+      "featuresHeadline": "Hecho para {audience}.",
+      "benefitsEyebrow": "Por qué {audience} eligen Antwork",
+      "benefitsHeadline": "Qué cambia cuando te pasas.",
+      "faqEyebrow": "FAQ",
+      "faqHeadline": "Lo que {audience} preguntan antes de registrarse.",
+      "finalEyebrow": "Listo",
+      "finalHeadline": "Gestiona tus redes desde tu IA hoy.",
+      "finalSubtitle": "Sin tarjeta de crédito. El plan gratis sigue gratis. OAuth en un clic.",
+      "pricingCta": "Ver precios",
       "challengesTitle": "Desafíos Que Resolvemos para {audience}",
-      "theProblem": "El Problema",
-      "ourSolution": "Nuestra Solución",
       "featuresTitle": "Funcionalidades para {audience}",
       "benefitsTitle": "Por Qué {audience} Eligen Antwork",
       "ctaTitle": "¿Listo para Transformar Tus Redes Sociales?",
@@ -6154,7 +6158,7 @@
     "list": {
       "brandDna": {
         "title": "Identidad de Marca con IA",
-        "description": "Extrae tu identidad corporativa, identidad visual, manual de marca y posicionamiento de marca de tu sitio web en segundos con IA."
+        "description": "Opcional: pega la URL de tu web y Antwork extrae voz de marca, guía de estilo e identidad en segundos. Se usa como voz de respaldo cuando una cuenta conectada todavía no tiene posts."
       },
       "aiContent": {
         "title": "Generador de Posts con IA para Redes Sociales",
@@ -6202,7 +6206,7 @@
       },
       "hero": {
         "title": "Tu Identidad Corporativa en segundos con IA",
-        "subtitle": "Construye tu identidad corporativa e identidad visual con inteligencia artificial. Extrae tu personalidad de marca, propuesta de valor, público objetivo y posicionamiento de marca de tu sitio web automáticamente.",
+        "subtitle": "Opcional pero útil: pega la URL de tu web y Antwork extrae voz de marca, guía de estilo e identidad en segundos. Funciona como voz de respaldo para cualquier cuenta que conectes y todavía no tenga posts de los que aprender.",
         "cta": "Crea tu Identidad de Marca Gratis"
       },
       "demo": {
@@ -7775,19 +7779,25 @@
     "noPosts": "Aún no hay publicaciones. ¡Vuelve pronto!",
     "latestPosts": "// ÚLTIMOS POSTS",
     "postCount": "{count} posts",
-    "featured": "DESTACADO"
+    "featured": "DESTACADO",
+    "pageOf": "Página {page} de {totalPages}",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "goToPage": "Ir a la página {page}",
+    "paginationLabel": "Paginación del blog"
   },
   "blogPost": {
-    "backToBlog": "← Volver al Blog",
-    "relatedPosts": "Artículos Relacionados",
-    "ctaTitle": "Prueba Antwork Hoy",
-    "ctaDescription": "Automatiza tu contenido en redes sociales con IA que aprende tu marca",
-    "ctaButton": "Empieza Gratis",
-    "keyTakeaways": "Puntos Clave",
-    "tableOfContents": "Tabla de Contenidos",
-    "sidebarTitle": "Prueba Antwork Gratis",
-    "sidebarDescription": "Contenido para redes sociales con IA que siempre mantiene tu marca.",
-    "sidebarButton": "Empezar"
+    "backToBlog": "Volver al diario",
+    "relatedPosts": "Sigue leyendo",
+    "viewAll": "Ver todo",
+    "ctaTitle": "Deja de leer.\nQue tu IA empiece a publicar.",
+    "ctaDescription": "Antwork se instala en ChatGPT, Claude, Cursor y cualquier cliente compatible con MCP en un clic.",
+    "ctaButton": "Conecta tu IA",
+    "keyTakeaways": "Puntos clave",
+    "tableOfContents": "En esta página",
+    "sidebarTitle": "El co-piloto de redes para tu IA.",
+    "sidebarDescription": "Borradores, programación y respuestas — todo desde la herramienta de IA que ya usas.",
+    "sidebarButton": "Instalar Antwork"
   },
   "verifyEmailPage": {
     "verifying": "Verificando tu correo electrónico...",
@@ -8567,5 +8577,374 @@
     "freePlan": "plan gratuito",
     "freePlanUpgrade": "plan gratuito — mejora para más",
     "upgrade": "mejorar"
+  },
+  "aiNative": {
+    "header": {
+      "nav": {
+        "howItWorks": "Cómo funciona",
+        "useCases": "Casos de uso",
+        "integrations": "Integraciones",
+        "pricing": "Precios",
+        "examples": "Ejemplos",
+        "changelog": "Novedades"
+      },
+      "signIn": "Iniciar sesión",
+      "connectYourAi": "Conecta tu IA",
+      "goToApp": "Ir a la app",
+      "toggleMenu": "Abrir menú"
+    },
+    "footer": {
+      "sections": {
+        "product": "Producto",
+        "features": "Funciones",
+        "solutions": "Soluciones",
+        "platforms": "Plataformas",
+        "freeTools": "Herramientas gratis",
+        "company": "Empresa"
+      },
+      "links": {
+        "howItWorks": "Cómo funciona",
+        "useCases": "Casos de uso",
+        "integrations": "Integraciones",
+        "examples": "Ejemplos",
+        "pricing": "Precios",
+        "blog": "Blog",
+        "docs": "Documentación",
+        "changelog": "Novedades",
+        "contact": "Contacto",
+        "compare": "Antwork vs otros",
+        "privacy": "Privacidad",
+        "terms": "Términos",
+        "dataDeletion": "Eliminación de datos",
+        "features": {
+          "all": "Todas las funciones",
+          "connectYourAi": "Conecta tu IA",
+          "voiceProfiles": "Voice profiles",
+          "aiAgent": "Agente IA",
+          "aiContent": "Contenido IA",
+          "brandDna": "ADN de marca",
+          "scheduling": "Programación"
+        },
+        "solutions": {
+          "agencies": "Agencias",
+          "startups": "Startups",
+          "businesses": "Empresas",
+          "contentCreators": "Creadores de contenido",
+          "communityManagers": "Community managers"
+        },
+        "tools": {
+          "all": "Todas las herramientas",
+          "captionGenerator": "Generador de captions",
+          "characterCounter": "Contador de caracteres",
+          "engagementCalculator": "Calculadora de engagement",
+          "fontGenerator": "Generador de fuentes",
+          "imageSizeGuide": "Guía de tamaños de imagen"
+        }
+      },
+      "tagline": "Redes sociales, dentro de tu IA.",
+      "copyright": "© 2026 Antwork Labs, S.L.",
+      "systemStatus": "Todos los sistemas operativos"
+    },
+    "hero": {
+      "eyebrow": "REDES SOCIALES, DENTRO DE TU IA",
+      "headline": "Gestiona tus redes sociales\ndesde tu IA favorita.",
+      "subhead": "Antwork se conecta a las herramientas de IA que ya usas. Elige la tuya abajo — instala\nen un clic. Sin registro.",
+      "ctaInstall": "Instala en tu IA",
+      "ctaWatchDemo": "Ver la demo",
+      "pickLabel": "ELIGE LA TUYA PARA INSTALAR",
+      "postsToLabel": "PUBLICA EN"
+    },
+    "demo": {
+      "eyebrow": "VELO EN ACCIÓN",
+      "headlinePrefix": "90 segundos. De",
+      "headlineWord1": "instalar",
+      "headlineConnector": "a",
+      "headlineWord2": "publicar.",
+      "caption": "Una instalación en Cursor. Tres publicaciones en LinkedIn, X e Instagram.\nSin cambiar de pestaña."
+    },
+    "pain": {
+      "eyebrow": "EL PROBLEMA",
+      "headline1": "El contenido no es\nlo difícil.",
+      "headline2": "Es la logística.",
+      "description": "Llevar redes sociales hoy es como tener cinco trabajos a la vez — y la IA solo resolvió uno.",
+      "items": {
+        "tabs": {
+          "title": "Ocho pestañas abiertas, siempre.",
+          "body": "LinkedIn. Instagram. X. Facebook. TikTok. Threads. Buffer. Tu panel de analíticas. Cada uno con sus rarezas, límites de caracteres y bloqueos de sesión."
+        },
+        "courier": {
+          "title": "La IA lo escribe. Tú sigues siendo el mensajero.",
+          "body": "Tu IA redacta algo perfecto. Luego lo copias, cambias de app, pegas, reformateas, programas. Una. Y. Otra. Vez."
+        },
+        "replies": {
+          "title": "Las respuestas viven donde tú no estás.",
+          "body": "Comentarios, DMs, menciones — cada plataforma con su propia bandeja. Para cuando los revisas, la ventana para interactuar ya se cerró."
+        }
+      }
+    },
+    "ahaMoment": {
+      "eyebrow": "EL MOMENTO AJÁ",
+      "headline": "¿Y si nunca tuvieras\nque salir de tu IA\npara publicar nada?",
+      "subhead": "Eso es. Ese es el producto."
+    },
+    "howItWorks": {
+      "eyebrow": "CÓMO FUNCIONA",
+      "headline": "Tres pasos.\nCero hábitos nuevos.",
+      "description": "No aprendes Antwork. Solo hablas con la IA que ya usas — y ella se encarga de la logística.",
+      "steps": {
+        "connect": {
+          "title": "Conecta tu IA",
+          "body": "Añade Antwork a ChatGPT, Claude o la herramienta de IA que ya usas — en menos de sesenta segundos. Autoriza las plataformas donde publicas. Esa es la configuración.",
+          "chip": "Instalación MCP en un clic"
+        },
+        "prompt": {
+          "title": "Habla con naturalidad",
+          "body": "Dile a tu IA lo que quieres en lenguaje natural. \"Publica esto,\" \"prográmalo,\" \"responde a los comentarios\" — la misma conversación que ya tenías.",
+          "chip": "Sin app nueva. Sin interfaz nueva."
+        },
+        "rest": {
+          "title": "Antwork hace el resto",
+          "body": "Publicamos, programamos, adaptamos, respondemos y medimos — en cada plataforma. Tu IA te responde en el mismo chat. Sin paneles, salvo que los pidas.",
+          "chip": "8 plataformas. Una frase."
+        }
+      }
+    },
+    "useCases": {
+      "eyebrow": "PARA QUIÉN ES",
+      "headline": "Trabajos distintos.\nMisma conversación.",
+      "description": "Antwork funciona como ya trabajas — a través de tu IA. Elige tu silla y mira qué cambia el lunes.",
+      "whatYouAsk": "LO QUE LE PEDIRÍAS",
+      "seeMore": "Ver el detalle completo",
+      "personas": {
+        "startups": {
+          "label": "FUNDADORES SOLO Y STARTUPS",
+          "outcome": "Tú lanza producto. Que la IA lance los posts.",
+          "prompts": [
+            "Convierte el changelog de hoy en un post de LinkedIn y un tweet, y prográmalos para las 9.",
+            "Redacta un hilo de lanzamiento desde esta página de Notion y déjalo en cola para el martes."
+          ]
+        },
+        "creators": {
+          "label": "CREADORES DE CONTENIDO",
+          "outcome": "Deja de cambiar de pestaña. Quédate en el chat donde ya escribes.",
+          "prompts": [
+            "Reescribe mis tres mejores posts de LinkedIn para TikTok y prográmalos esta semana.",
+            "Responde a cada comentario de mi último short de YouTube con mi voz — cercano y cálido."
+          ]
+        },
+        "community": {
+          "label": "COMMUNITY MANAGERS",
+          "outcome": "Gestiona todos los feeds sin abrir un solo panel.",
+          "prompts": [
+            "¿Qué hay en el calendario la semana que viene? Pasa lo del jueves al viernes por la mañana.",
+            "Resume las menciones de esta semana en X e Instagram y marca lo urgente."
+          ]
+        },
+        "agencies": {
+          "label": "AGENCIAS",
+          "outcome": "Un workspace por cliente. Cero cambios de contexto.",
+          "prompts": [
+            "Programa esta campaña en las cinco cuentas de clientes a sus mejores horas.",
+            "Genera el informe semanal de la cuenta de Acme y envíamelo por email."
+          ]
+        },
+        "businesses": {
+          "label": "EMPRESAS MEDIANAS",
+          "outcome": "Voz de marca, gobierno y escala — desde un prompt.",
+          "prompts": [
+            "Redacta tres posts del anuncio de Q2 en nuestra voz de marca y mándalos a revisión.",
+            "Reaprovecha este caso de estudio en LinkedIn, X y un carrusel para Threads."
+          ]
+        }
+      },
+      "contact": {
+        "eyebrow": "¿NO VES EL TUYO?",
+        "headline": "Cuéntanos cómo es tu día.",
+        "description": "La mayoría de flujos se monta en menos de una hora. Algunos piden una conversación primero.",
+        "cta": "Hablemos"
+      }
+    },
+    "integrations": {
+      "eyebrow": "LAS INTEGRACIONES",
+      "headline": "Habla con toda IA.\nPublica en todo feed.",
+      "description": "Si habla con herramientas, habla con Antwork. Si tiene feed, Antwork publica en él.",
+      "aiToolsLabel": "LAS HERRAMIENTAS DE IA QUE YA USAS",
+      "mcpNote": "cualquier otro cliente compatible con MCP.",
+      "platformsLabel": "LAS PLATAFORMAS DONDE PUBLICAMOS"
+    },
+    "promptExamples": {
+      "eyebrow": "LO QUE PUEDES DECIR",
+      "headline": "Tu IA acaba\nde ser ascendida.",
+      "description": "De asistente de escritura a verdadero community manager. Esto es lo que puedes pedirle — y conseguir.",
+      "prompts": {
+        "publish": {
+          "label": "CREAR Y PUBLICAR",
+          "text": "Convierte este artículo en un carrusel de LinkedIn y publícalo ya."
+        },
+        "schedule": {
+          "label": "PROGRAMAR",
+          "text": "Redacta un hilo sobre el lanzamiento de hoy y programa el primer tweet para mañana a las 9."
+        },
+        "reply": {
+          "label": "RESPONDER",
+          "text": "Responde a cada comentario de mi último post de IG con mi voz — cercano."
+        },
+        "analyze": {
+          "label": "ANALIZAR",
+          "text": "¿Cuáles de mis últimos 20 posts tuvieron más engagement, y qué tienen en común?"
+        },
+        "repurpose": {
+          "label": "REUTILIZAR",
+          "text": "Reescribe mis tres posts con mejor rendimiento para TikTok y prográmalos."
+        },
+        "plan": {
+          "label": "PLANIFICAR",
+          "text": "¿Qué hay en mi calendario la próxima semana? Mueve lo del jueves al viernes por la mañana."
+        }
+      }
+    },
+    "testimonials": {
+      "eyebrow": "PRIMEROS USUARIOS",
+      "headline": "De gente que\nvive en su herramienta de IA.",
+      "items": {
+        "mira": {
+          "body": "Paso cinco horas al día en Claude. Con Antwork ya no salgo a otra pestaña. Mi cadencia de publicación se triplicó sin darme cuenta.",
+          "meta": "Fundadora, Slowburn  ·  SaaS indie"
+        },
+        "dev": {
+          "body": "Pagaba Buffer, Hootsuite y una asistente virtual. Ahora solo digo lo que quiero en ChatGPT. Logística: resuelta. Tres suscripciones: fuera.",
+          "meta": "Creador, 84k seguidores  ·  escribe en dispatch.fyi"
+        }
+      }
+    },
+    "stats": {
+      "saved": "ahorradas por semana, por usuario. El tiempo que pasabas saltando entre tu IA y cada app social.",
+      "tools": "herramientas reemplazadas de media. Programador, panel de analíticas, gestor de respuestas — todo reemplazado por un prompt.",
+      "noTabs": "de los posts se publican directamente desde un chat de IA — sin visitar paneles, sin copiar y pegar, sin cambiar de pestaña."
+    },
+    "finalCta": {
+      "eyebrow": "A UNA FRASE DE DISTANCIA",
+      "headline": "Tu IA.\nAhora tu community\nmanager.",
+      "description": "Conecta Antwork a la IA que ya usas. Los primeros cinco posts corren de nuestra cuenta.",
+      "ctaConnect": "Conecta tu IA — gratis",
+      "ctaDemo": "Velo en acción (90s)"
+    },
+    "chatDemo": {
+      "connectedBadge": "ANTWORK CONECTADO",
+      "userMessage": "Publica este hilo en LinkedIn, luego programa el adelanto como tweet para mañana a las 9 — tono informal.",
+      "attachmentSize": "420 palabras",
+      "aiResponse": "Listo — dos acciones completadas vía Antwork.",
+      "linkedinStatus": "PUBLICADO EN LINKEDIN  ·  Ahora mismo",
+      "linkedinLink": "Ver post",
+      "linkedinPreview": "La temporada de lanzamientos nunca acaba — solo rota. Esto es lo que parece seis meses de iteración silenciosa cuando por fin llega a los clientes.",
+      "twitterStatus": "PROGRAMADO EN X  ·  Mañana, 09:00 CET",
+      "twitterLink": "Editar",
+      "twitterPreview": "rápido — por fin lanzamos lo que llevaba seis meses de fines de semana silenciosos. un hilo 🧵"
+    },
+    "connectPage": {
+      "eyebrow": "EMPIEZA AQUÍ",
+      "headline": "Elige la IA\nque ya usas.",
+      "description": "Antwork se conecta a tu IA como servidor MCP. Instalarlo desde tu herramienta de IA es lo que crea tu cuenta — sin registro aparte, sin panel que aprender.",
+      "alreadyHaveAccount": "¿Ya tienes cuenta?",
+      "signIn": "Iniciar sesión"
+    },
+    "installPanel": {
+      "header": "ELIGE LA TUYA PARA INSTALAR",
+      "connected": "Conectado",
+      "footerHelp": "¿No ves tu herramienta de IA? Cualquier cliente compatible con MCP funciona con Antwork — pega {url} como servidor MCP HTTP.",
+      "modalAriaLabel": "Instalar Antwork en {name}",
+      "modalTitle": "Instalar en {name}",
+      "listening": "Esperando a que tu cliente de IA se conecte…",
+      "connectedFrom": "Conectado desde {name} 🎉",
+      "moreReady": "+ {count} más · listos para publicar.",
+      "next": "Listo para publicar — ahora conectemos una cuenta social.",
+      "continue": "Continuar"
+    },
+    "installInstructions": {
+      "copy": "Copiar",
+      "copyUrl": "Copiar URL",
+      "copied": "Copiado",
+      "learnMore": "Saber más"
+    },
+    "mcpInstall": {
+      "cursor": {
+        "step1": "Un clic — Cursor se abrirá y te pedirá confirmar la instalación.",
+        "buttonLabel": "Añadir a Cursor"
+      },
+      "vscode": {
+        "step1": "Un clic — VS Code se abrirá y te pedirá confirmar.",
+        "buttonLabel": "Añadir a VS Code",
+        "prereqLabel": "Se requiere GitHub Copilot",
+        "prereqDetail": "Los servidores MCP se ejecutan en el modo agente de Copilot. El plan gratuito de Copilot funciona."
+      },
+      "claudeCode": {
+        "step1": "Ejecuta este comando en tu terminal.",
+        "step2": "Luego en Claude Code, escribe /mcp para autorizar.",
+        "description": "Añade Antwork como servidor MCP HTTP",
+        "prereqLabel": "Se requiere Claude Pro, Max, Team o clave de API",
+        "prereqDetail": "Claude Code se autentica contra una suscripción de Anthropic o una clave de API."
+      },
+      "claudeDesktop": {
+        "step1": "Abre Claude Desktop → Personalizar → Conectores → Añadir conector personalizado.",
+        "step2": "Pega la URL de abajo y haz clic en Autorizar.",
+        "description": "URL del servidor MCP",
+        "prereqLabel": "Se requiere Claude Pro, Max, Team o Enterprise",
+        "prereqDetail": "Los conectores personalizados no están disponibles en el plan gratuito de Claude."
+      },
+      "chatgpt": {
+        "step1": "Activa el modo desarrollador en ChatGPT → Ajustes → Apps y conectores.",
+        "step2": "Añade una nueva app: nombre \"antwork\", URL de abajo, autenticación \"OAuth\".",
+        "description": "URL del servidor MCP",
+        "prereqLabel": "ChatGPT Plus, Pro, Business, Enterprise o Edu + Modo Desarrollador",
+        "prereqDetail": "Los conectores personalizados requieren plan de pago y activar el Modo Desarrollador en las funciones beta."
+      },
+      "windsurf": {
+        "step1": "Abre Windsurf → Ajustes → Servidores MCP → Editar configuración.",
+        "step2": "Pega este fragmento dentro del objeto mcpServers.",
+        "description": "Configuración de mcpServers"
+      },
+      "geminiCli": {
+        "step1": "Ejecuta este comando en tu terminal.",
+        "step2": "Luego ejecuta /mcp auth antwork dentro de la CLI de Gemini.",
+        "description": "Añade Antwork como servidor MCP HTTP"
+      },
+      "openclaw": {
+        "step1": "Ejecuta este comando en tu terminal.",
+        "step2": "Luego ejecuta mcporter auth antwork para autorizar.",
+        "description": "Añade Antwork vía mcporter"
+      }
+    },
+    "pricingPage": {
+      "eyebrow": "PRECIOS",
+      "headline": "Paga por lo que hace tu IA.\nNo por asientos.",
+      "description": "Gratis para siempre lo básico. Mejora cuando tu IA publique más de cinco posts por semana. Sin asientos, sin extras por pestaña, sin sorpresas.",
+      "trust": "No hace falta tarjeta para instalar. Cancela cuando quieras.",
+      "faqEyebrow": "PREGUNTAS",
+      "faqHeadline": "Lo que la gente pregunta\nantes de instalar.",
+      "faq": {
+        "q1": {
+          "q": "¿Necesito registrarme para instalar?",
+          "a": "No. Añade Antwork a tu IA en un clic — tu cuenta se crea la primera vez que tu IA llama a una de sus herramientas. Sin formulario, sin verificación por email."
+        },
+        "q2": {
+          "q": "¿Qué cuenta como \"post\"?",
+          "a": "Un post publicado en una plataforma. El mismo texto enviado a LinkedIn y X son dos posts. Borradores, posts programados que nunca se publican y respuestas no cuentan."
+        },
+        "q3": {
+          "q": "¿Puedo cambiar de IA sin perder mi marca?",
+          "a": "Sí. Tu Brand DNA, perfiles de voz e historial viven en tu workspace de Antwork — no en ninguna IA en concreto. Instala Antwork en Claude hoy y en Cursor mañana; ambos usan la misma marca."
+        },
+        "q4": {
+          "q": "¿Y si me quedo corto a mitad de mes?",
+          "a": "Te avisaremos al 80% de cualquier límite. Las mejoras se prorratean. Las bajadas y reembolsos también — no creemos en la permanencia."
+        }
+      }
+    },
+    "blogListingCta": {
+      "eyebrow": "YA QUE ESTÁS AQUÍ",
+      "headline": "Deja de leer.\nQue tu IA empiece a publicar.",
+      "description": "Antwork se instala en ChatGPT, Claude, Cursor y cualquier cliente MCP en un clic.",
+      "button": "Conecta tu IA"
+    }
   }
 }

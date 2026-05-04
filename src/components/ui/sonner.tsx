@@ -7,32 +7,32 @@ type ToasterProps = React.ComponentProps<typeof Sonner>
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
-      theme="dark"
+      theme="light"
       className="toaster group"
       toastOptions={{
         classNames: {
           toast:
-            "group toast !bg-[#111111] !border !border-[#222222] !text-[#FAFAFA] !shadow-lg !rounded-none !font-[family-name:var(--font-jetbrains-mono)]",
+            "group toast !bg-[#FDFCF9] !border !border-[#E5E2DC] !text-[#1A1A1A] !shadow-lg !rounded-none",
           title:
-            "!text-[#FAFAFA] !font-semibold !text-xs !font-[family-name:var(--font-jetbrains-mono)]",
+            "!text-[#1A1A1A] !font-semibold !text-[13px] !tracking-[-0.005em]",
           description:
-            "!text-[#6B7280] !text-[11px] !font-[family-name:var(--font-ibm-plex-mono)]",
+            "!text-[#555555] !text-[12px] !leading-relaxed",
           actionButton:
-            "!bg-[#FF6D1F] !text-[#0A0A0A] !font-semibold !text-xs !rounded-none !font-[family-name:var(--font-jetbrains-mono)]",
+            "!bg-[#FF6D1F] !text-[#FDFCF9] !font-semibold !text-[12px] !rounded-none",
           cancelButton:
-            "!bg-transparent !border !border-[#333] !text-[#9CA3AF] !rounded-none !font-[family-name:var(--font-jetbrains-mono)]",
+            "!bg-[#FDFCF9] !border !border-[#E5E2DC] !text-[#555555] !rounded-none",
           closeButton:
-            "!bg-transparent !border-none !text-[#4B5563] hover:!text-[#9CA3AF] !transition-colors !right-2 !left-auto !top-1/2 !-translate-y-1/2",
+            "!bg-transparent !border-none !text-[#777777] hover:!text-[#1A1A1A] !transition-colors !right-2 !left-auto !top-1/2 !-translate-y-1/2",
           success:
-            "!border-[#222222] [&>[data-icon]]:!text-[#22C55E]",
+            "!border-[#BBE3C9] [&>[data-icon]]:!text-[#16A34A]",
           error:
-            "!border-[#EF444430] [&>[data-icon]]:!text-[#EF4444]",
+            "!border-[#F5C2C2] [&>[data-icon]]:!text-[#DC2626]",
           warning:
-            "!border-[#F59E0B30] [&>[data-icon]]:!text-[#F59E0B]",
+            "!border-[#F7D6C1] [&>[data-icon]]:!text-[#D97706]",
           info:
-            "!border-[#222222] [&>[data-icon]]:!text-[#3B82F6]",
+            "!border-[#F7D6C1] [&>[data-icon]]:!text-[#FF6D1F]",
           loading:
-            "!border-[#FF6D1F30] [&>[data-icon]]:!text-[#FF6D1F]",
+            "!border-[#F7D6C1] [&>[data-icon]]:!text-[#FF6D1F]",
         },
       }}
       {...props}

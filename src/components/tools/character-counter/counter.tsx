@@ -108,13 +108,13 @@ export default function CharacterCounter() {
   };
 
   return (
-    <section className="py-16 bg-[#141414]">
+    <section className="py-16 bg-[#FAF7F1]">
       <div className="container mx-auto px-4">
         <div className="max-w-4xl mx-auto">
-          <div className="bg-[#0A0A0A] border border-[#222222] rounded-2xl p-8 md:p-12">
+          <div className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-2xl p-8 md:p-12">
             {/* Platform Selection */}
             <div className="mb-6">
-              <label className="block text-sm font-semibold text-white mb-3">
+              <label className="block text-sm font-semibold text-[#1A1A1A] mb-3">
                 {t('selectPlatform')}
               </label>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -127,8 +127,8 @@ export default function CharacterCounter() {
                     }}
                     className={`px-4 py-3 rounded-lg font-medium transition-all ${
                       platform === p
-                        ? 'bg-palette-orange text-white'
-                        : 'bg-[#141414] text-[#777777] border border-[#222222] hover:border-[#333333]'
+                        ? 'bg-[#FF6D1F] text-[#FDFCF9]'
+                        : 'bg-[#FAF7F1] text-[#777777] border border-[#E5E2DC] hover:border-[#E5E2DC]'
                     }`}
                   >
                     {getPlatformName(p)}
@@ -139,7 +139,7 @@ export default function CharacterCounter() {
 
             {/* Text Input */}
             <div className="mb-6">
-              <label className="block text-sm font-semibold text-white mb-2">
+              <label className="block text-sm font-semibold text-[#1A1A1A] mb-2">
                 {t('enterText')}
               </label>
               <textarea
@@ -149,12 +149,12 @@ export default function CharacterCounter() {
                   setShowThread(false);
                 }}
                 placeholder={t('placeholder', { platform: getPlatformName(platform) })}
-                className="w-full h-48 px-4 py-3 bg-[#141414] border border-[#333333] rounded-lg text-white placeholder:text-white/40 focus:outline-none focus:border-palette-orange transition-colors resize-none"
+                className="w-full h-48 px-4 py-3 bg-[#FAF7F1] border border-[#E5E2DC] rounded-lg text-[#1A1A1A] placeholder:text-[#1A1A1A]/40 focus:outline-none focus:border-[#FF6D1F] transition-colors resize-none"
               />
             </div>
 
             {/* Character Count Display */}
-            <div className="bg-[#141414] border border-[#222222] rounded-xl p-6 mb-6">
+            <div className="bg-[#FAF7F1] border border-[#E5E2DC] rounded-xl p-6 mb-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <p className="text-sm text-[#555555] mb-1">{t('characterCount')}</p>
@@ -171,7 +171,7 @@ export default function CharacterCounter() {
               </div>
 
               {/* Progress Bar */}
-              <div className="w-full bg-[#1a1a1a] rounded-full h-3 overflow-hidden">
+              <div className="w-full bg-[#F0EBE0] rounded-full h-3 overflow-hidden">
                 <div
                   className={`h-full transition-all duration-300 ${
                     percentage >= 100
@@ -180,7 +180,7 @@ export default function CharacterCounter() {
                       ? 'bg-orange-500'
                       : percentage >= 75
                       ? 'bg-yellow-500'
-                      : 'bg-palette-orange'
+                      : 'bg-[#FF6D1F]'
                   }`}
                   style={{ width: `${Math.min(percentage, 100)}%` }}
                 />
@@ -199,7 +199,7 @@ export default function CharacterCounter() {
                 onClick={() => copyToClipboard(text)}
                 disabled={!text}
                 variant="outline"
-                className="flex-1 border-[#333333] text-white hover:bg-white/5"
+                className="flex-1 border-[#E5E2DC] text-[#1A1A1A] hover:bg-[#F0EBE0]"
               >
                 <Copy className="w-4 h-4 mr-2" />
                 {copySuccess ? t('copied') : t('copyText')}
@@ -208,7 +208,7 @@ export default function CharacterCounter() {
               {platform === 'x' && text.length > limit && (
                 <Button
                   onClick={splitIntoThread}
-                  className="flex-1 bg-palette-orange hover:bg-palette-orange/90 text-white"
+                  className="flex-1 bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 text-[#FDFCF9]"
                 >
                   <Scissors className="w-4 h-4 mr-2" />
                   {t('splitIntoThread')}
@@ -218,16 +218,16 @@ export default function CharacterCounter() {
 
             {/* Thread Display */}
             {showThread && thread.length > 0 && (
-              <div className="mt-8 bg-[#141414] border border-palette-orange/30 rounded-xl p-6 animate-in fade-in duration-500">
+              <div className="mt-8 bg-[#FAF7F1] border border-[#FF6D1F]/30 rounded-xl p-6 animate-in fade-in duration-500">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-white">
+                  <h3 className="text-lg font-bold text-[#1A1A1A]">
                     {t('threadPreview', { count: thread.length.toString() })}
                   </h3>
                   <Button
                     onClick={copyThread}
                     size="sm"
                     variant="outline"
-                    className="border-[#333333] text-white hover:bg-white/5"
+                    className="border-[#E5E2DC] text-[#1A1A1A] hover:bg-[#F0EBE0]"
                   >
                     <Copy className="w-4 h-4 mr-2" />
                     {t('copyAll')}
@@ -238,20 +238,20 @@ export default function CharacterCounter() {
                   {thread.map((tweet, index) => (
                     <div
                       key={index}
-                      className="bg-[#1a1a1a] border border-[#222222] rounded-lg p-4"
+                      className="bg-[#F0EBE0] border border-[#E5E2DC] rounded-lg p-4"
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-semibold text-palette-orange">
+                        <span className="text-xs font-semibold text-[#FF6D1F]">
                           {t('tweet', { number: (index + 1).toString() })}
                         </span>
                         <button
                           onClick={() => copyToClipboard(tweet)}
-                          className="text-xs text-[#555555] hover:text-palette-orange transition-colors"
+                          className="text-xs text-[#555555] hover:text-[#FF6D1F] transition-colors"
                         >
                           {t('copy')}
                         </button>
                       </div>
-                      <p className="text-sm text-[#BBBBBB] whitespace-pre-wrap">
+                      <p className="text-sm text-[#555555] whitespace-pre-wrap">
                         {tweet}
                       </p>
                       <p className="text-xs text-[#555555] mt-2">
@@ -264,9 +264,9 @@ export default function CharacterCounter() {
             )}
 
             {/* Tips */}
-            <div className="mt-6 p-4 bg-[#141414]/50 border border-palette-orange/10 rounded-lg">
+            <div className="mt-6 p-4 bg-[#FAF7F1]/50 border border-[#FF6D1F]/10 rounded-lg">
               <p className="text-xs text-[#555555]">
-                <strong className="text-white">💡</strong> {t('tipText')}
+                <strong className="text-[#1A1A1A]">💡</strong> {t('tipText')}
               </p>
             </div>
           </div>

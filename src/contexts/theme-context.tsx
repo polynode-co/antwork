@@ -24,58 +24,29 @@ function isPublicRoute(pathname: string | null): boolean {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('dark')
+  // The AI-first redesign is committed cream — workspace pages no longer offer a
+  // dark/light toggle. We hard-pin to light mode here so every workspace page
+  // renders with the cream `--background` token instead of the legacy `#0A0A0A`
+  // dark token. Any leftover `localStorage.theme = 'dark'` from earlier sessions
+  // is ignored.
+  const [theme, setThemeState] = useState<Theme>('light')
   const [mounted, setMounted] = useState(false)
   const pathname = usePathname()
 
-  // Load theme from localStorage on mount
   useEffect(() => {
     setMounted(true)
-    // Check localStorage for saved theme preference
-    const savedTheme = localStorage.getItem('theme') as Theme | null
-    if (savedTheme === 'dark' || savedTheme === 'light') {
-      setThemeState(savedTheme)
-    }
-    // If no saved preference, keep default dark mode for first-time users
   }, [])
 
-  // Restore theme from localStorage when navigating to workspace pages
-  // This ensures user preference is restored after visiting public pages (which force dark mode)
   useEffect(() => {
     if (!mounted) return
-    
-    const isPublic = isPublicRoute(pathname)
-    
-    // If navigating to a workspace page (not public), restore saved preference
-    if (!isPublic) {
-      const savedTheme = localStorage.getItem('theme') as Theme | null
-      if (savedTheme === 'dark' || savedTheme === 'light') {
-        // Always restore from localStorage when entering workspace pages
-        // This ensures user preference is respected even if public pages forced dark mode
-        setThemeState(savedTheme)
-      }
-    }
-  }, [pathname, mounted])
 
-  useEffect(() => {
-    if (!mounted) return
-    
-    const isPublic = isPublicRoute(pathname)
-    
-    // Don't apply theme changes on public pages - PublicLayoutClient handles that
-    // Only apply theme for workspace/app pages
-    if (isPublic) {
-      return
-    }
-    
-    // Apply theme to document for workspace pages
-    const root = document.documentElement
-    if (theme === 'dark') {
-      root.classList.add('dark')
-    } else {
-      root.classList.remove('dark')
-    }
-  }, [theme, mounted, pathname])
+    // Public pages (landing, pricing, blog) own their own theming via PublicLayoutClient;
+    // we don't apply or remove `.dark` for them.
+    if (isPublicRoute(pathname)) return
+
+    // Workspace pages: always strip the dark class so cream tokens win.
+    document.documentElement.classList.remove('dark')
+  }, [mounted, pathname])
 
   const setTheme = useCallback((newTheme: Theme) => {
     setThemeState(newTheme)

@@ -1,78 +1,8 @@
-// Lightweight MCP App — implements the postMessage JSON-RPC protocol directly
-// instead of pulling in the full @modelcontextprotocol/ext-apps SDK (~360KB).
+// Antwork calendar MCP App. Bridge transport is shared across all Antwork
+// MCP Apps via _shared/ui-bridge — only calendar-specific rendering lives
+// here.
 
-// ── MCP App Protocol ─────────────────────────────────────────────────
-
-let _reqId = 0;
-const _pending = new Map<number, { resolve: (v: any) => void; reject: (e: any) => void }>();
-let _ontoolresult: ((result: any) => void) | null = null;
-
-function send(msg: Record<string, unknown>) {
-  window.parent.postMessage(msg, "*");
-}
-
-function sendRequest(method: string, params?: Record<string, unknown>): Promise<any> {
-  const id = ++_reqId;
-  return new Promise((resolve, reject) => {
-    _pending.set(id, { resolve, reject });
-    send({ jsonrpc: "2.0", id, method, params });
-  });
-}
-
-function sendNotification(method: string, params?: Record<string, unknown>) {
-  send({ jsonrpc: "2.0", method, params });
-}
-
-window.addEventListener("message", (e) => {
-  const msg = e.data;
-  if (!msg || msg.jsonrpc !== "2.0") return;
-
-  // Response to our request
-  if ("id" in msg && _pending.has(msg.id)) {
-    const p = _pending.get(msg.id)!;
-    _pending.delete(msg.id);
-    if (msg.error) p.reject(msg.error);
-    else p.resolve(msg.result);
-    return;
-  }
-
-  // Request from host (needs a response)
-  if ("id" in msg && "method" in msg) {
-    if (msg.method === "ui/initialize") {
-      send({
-        jsonrpc: "2.0",
-        id: msg.id,
-        result: {
-          protocolVersion: "2025-03-26",
-          capabilities: {},
-          appInfo: { name: "Antwork Calendar", version: "1.0.0" },
-        },
-      });
-    } else if (msg.method === "ui/teardown") {
-      send({ jsonrpc: "2.0", id: msg.id, result: {} });
-    } else {
-      // Unknown request — respond with empty result
-      send({ jsonrpc: "2.0", id: msg.id, result: {} });
-    }
-    return;
-  }
-
-  // Notification from host
-  if ("method" in msg && !("id" in msg)) {
-    if (msg.method === "ui/notifications/tool-result" && _ontoolresult) {
-      _ontoolresult(msg.params);
-    }
-  }
-});
-
-function connect() {
-  // Signal readiness — host will send ui/initialize
-  sendNotification("ui/notifications/ready");
-}
-
-async function callServerTool(name: string, args: Record<string, unknown> = {}): Promise<any> {
-  return sendRequest("tools/call", { name, arguments: args });
-}
+import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -197,23 +127,93 @@ function renderGrid() {
   });
 }
 
+function renderAgenda() {
+  if (!calendarData) return;
+
+  const container = document.getElementById("agenda-container")!;
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+
+  // Filter to days in the current month that have posts, sorted chronologically.
+  const monthPrefix = `${currentYear}-${pad(currentMonth + 1)}-`;
+  const dates = Object.keys(calendarData.calendar)
+    .filter((d) => d.startsWith(monthPrefix) && calendarData!.calendar[d].length > 0)
+    .sort();
+
+  if (dates.length === 0) {
+    container.innerHTML = `<div class="agenda-empty">No posts scheduled in ${MONTHS[currentMonth]} ${currentYear}.</div>`;
+    return;
+  }
+
+  let html = "";
+  for (const dateStr of dates) {
+    const d = new Date(dateStr + "T00:00:00");
+    const dayName = DAYS[(d.getDay() + 6) % 7];
+    const dayNum = d.getDate();
+    const isToday = dateStr === todayStr;
+    const dateLabel = isToday
+      ? `Today &middot; ${dayName} ${dayNum}`
+      : `${dayName} ${dayNum}`;
+
+    html += `<div class="agenda-day">`;
+    html += `<div class="agenda-date${isToday ? " today" : ""}">${dateLabel}</div>`;
+
+    const posts = calendarData.calendar[dateStr];
+    for (const p of posts) {
+      const text = p.text
+        ? p.text.substring(0, 120) + (p.text.length > 120 ? "…" : "")
+        : "(no text)";
+      const platforms = p.platforms.map(
+        (pl) => `<span class="agenda-platform">${pl}</span>`,
+      ).join("");
+
+      html += `<div class="agenda-event" data-id="${p.id}" data-date="${dateStr}">`;
+      html += `<div class="agenda-event-time">${p.time || "--:--"}</div>`;
+      html += `<div class="agenda-event-body">`;
+      html += `<div class="agenda-event-text">${text}</div>`;
+      if (platforms) {
+        html += `<div class="agenda-event-meta">${platforms}</div>`;
+      }
+      html += `</div></div>`;
+    }
+    html += `</div>`;
+  }
+
+  container.innerHTML = html;
+
+  container.querySelectorAll(".agenda-event[data-id]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const id = el.getAttribute("data-id")!;
+      const date = el.getAttribute("data-date")!;
+      const posts = calendarData?.calendar[date] || [];
+      const post = posts.find((p) => p.id === id);
+      if (post) showDetail(post, date);
+    });
+  });
+}
+
+function rerender() {
+  renderGrid();
+  renderAgenda();
+}
+
 function prevMonth() {
   currentMonth--;
   if (currentMonth < 0) { currentMonth = 11; currentYear--; }
-  renderGrid();
+  rerender();
 }
 
 function nextMonth() {
   currentMonth++;
   if (currentMonth > 11) { currentMonth = 0; currentYear++; }
-  renderGrid();
+  rerender();
 }
 
 function goToday() {
   const now = new Date();
   currentYear = now.getFullYear();
   currentMonth = now.getMonth();
-  renderGrid();
+  rerender();
 }
 
 // ── Detail panel ─────────────────────────────────────────────────────
@@ -234,11 +234,11 @@ async function showDetail(post: CalendarPost, date: string) {
   ].join("");
 
   try {
-    const result = await callServerTool("get_post", { post_id: post.id });
-    const tc = result?.content?.find((c: { type: string }) => c.type === "text");
-    if (tc && "text" in tc) {
+    const result = await callServerTool<ToolResultParams>("get_post", { post_id: post.id });
+    const tc = result.content?.find((c) => c.type === "text");
+    if (tc && typeof tc.text === "string") {
       try {
-        const full = JSON.parse(tc.text);
+        const full = JSON.parse(tc.text) as { text?: string; content?: { text?: string } };
         textEl.textContent = full.text || full.content?.text || post.text;
       } catch {
         textEl.textContent = tc.text;
@@ -279,25 +279,31 @@ function initFromData(data: CalendarData) {
 
   document.getElementById("loading")!.style.display = "none";
   document.getElementById("calendar-wrapper")!.style.display = "block";
-  renderGrid();
+  rerender();
 }
 
-_ontoolresult = (params: any) => {
-  const tc = params?.content?.find((c: { type: string }) => c.type === "text");
-  if (tc && "text" in tc) {
+interface ToolResultParams {
+  content?: Array<{ type: string; text?: string }>;
+  structuredContent?: unknown;
+}
+
+onToolResult((raw) => {
+  const params = (raw ?? {}) as ToolResultParams;
+  const tc = params.content?.find((c) => c.type === "text");
+  if (tc && typeof tc.text === "string") {
     try {
-      const data: CalendarData = JSON.parse(tc.text);
+      const data = JSON.parse(tc.text) as CalendarData;
       if (data.calendar) { initFromData(data); return; }
     } catch { /* not JSON */ }
   }
 
-  if (params?.structuredContent) {
+  if (params.structuredContent) {
     const data = params.structuredContent as CalendarData;
     if (data.calendar) { initFromData(data); return; }
   }
 
   document.getElementById("loading")!.innerHTML =
     "No calendar data received. Ask the assistant to show your calendar.";
-};
+});
 
-connect();
+connect({ appInfo: { name: "Antwork Calendar", version: "1.0.0" } });

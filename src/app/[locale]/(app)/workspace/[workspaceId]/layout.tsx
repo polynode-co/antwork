@@ -71,7 +71,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   if (isSelectPage) {
     return (
       <WorkspaceErrorBoundary>
-        <div className="min-h-screen bg-[#0A0A0A]">
+        <div className="min-h-screen bg-[#FDFCF9]">
           {children}
         </div>
       </WorkspaceErrorBoundary>
@@ -82,12 +82,12 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     <WorkspaceErrorBoundary>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset className="bg-[#0A0A0A] min-h-svh">
-          <div className={`flex flex-1 min-w-0 flex-col ${isFullWidthPage ? 'overflow-hidden h-svh' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
+        <SidebarInset className="bg-[#FDFCF9] min-h-svh">
+          <div className={`flex flex-1 min-w-0 flex-col ${isFullWidthPage ? 'overflow-hidden h-svh' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-[#FDFCF9]`}>
             {isFullWidthPage ? (
               children
             ) : (
-              <div className="px-4 sm:px-6 md:px-8 lg:px-16 xl:px-20 2xl:px-24 w-full h-full">
+              <div className="w-full h-full bg-[#FDFCF9]">
                 {children}
               </div>
             )}

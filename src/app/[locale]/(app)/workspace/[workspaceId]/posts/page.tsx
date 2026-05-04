@@ -5,15 +5,9 @@ import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations } from 'next-intl'
-import {
-  FileText,
-  Plus,
-} from 'lucide-react'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { EmptyState } from '@/components/ui/empty-state'
-import { CorporateButton } from '@/components/ui/corporate-button'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -297,11 +291,22 @@ export default function PostsPage() {
     return <BrandedLoading variant="inline" />
   }
 
+  const totalPosts = sortedRows.length
+
   return (
-    <div data-tour="posts-page" className="flex-1 overflow-auto bg-white dark:bg-[#0A0A0A]">
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 md:py-8">
-        {/* Page Title */}
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Posts</h2>
+    <div data-tour="posts-page" className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
+      <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
+        {/* Header */}
+        <header className="flex items-baseline justify-between gap-4 flex-wrap">
+          <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
+            {totalPosts > 0 ? 'Posts' : 'No posts yet'}
+          </h1>
+          {totalPosts > 0 && (
+            <span className="font-sans text-[12px] text-[#777777]">
+              {totalPosts} {totalPosts === 1 ? 'post' : 'posts'}
+            </span>
+          )}
+        </header>
 
         {/* Table */}
         {/* Always show table if filters are applied, even if no matches - this keeps headers visible */}
@@ -325,14 +330,10 @@ export default function PostsPage() {
             onStatusTabChange={setStatusTab}
             onRefresh={handleRefresh}
             isRefreshing={isRefreshing}
-            headerActions={
-              <CorporateButton
-                onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                {t('createPost')}
-              </CorporateButton>
-            }
+            // No headerActions — Antwork is AI-first; users don't manually create
+            // posts from the inspector. They ask their AI to write something, then
+            // come here to review.
+            headerActions={undefined}
             footer={!loading && !postsLoading && sortedRows.length > 0 ? (
               <div className="flex items-center justify-between border-t border-gray-200 dark:border-palette-cream/10 px-6 py-3.5">
                 <span className="text-[13px] text-gray-500 dark:text-palette-cream/60">
@@ -392,18 +393,10 @@ export default function PostsPage() {
             ) : undefined}
           />
         ) : (
-          <div>
-            <EmptyState
-              icon={FileText}
-              title={t('noPosts.title')}
-              description={t('noPosts.description')}
-              action={{
-                label: t('createFirstPost'),
-                onClick: () => router.push(`/workspace/${workspaceId}/compose`),
-                icon: Plus,
-              }}
-            />
-          </div>
+          // Editorial header above already conveys the empty state ("Your AI hasn't
+          // drafted anything yet"); rendering EmptyState below would duplicate the
+          // message and break the calm inspector tone.
+          null
         )}
 
       </div>
