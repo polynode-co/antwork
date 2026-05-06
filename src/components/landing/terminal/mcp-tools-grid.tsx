@@ -7,10 +7,10 @@ import { useTranslations } from 'next-intl'
 const toolKeys = [
   { name: 'create_post', key: 'createPost' },
   { name: 'get_performance', key: 'getPerformance' },
-  { name: 'get_brand_dna', key: 'getBrandDna' },
   { name: 'list_social_accounts', key: 'listSocialAccounts' },
   { name: 'schedule_post', key: 'schedulePost' },
   { name: 'get_optimal_posting_times', key: 'getOptimalTimes' },
+  { name: 'get_workspace_context', key: 'getWorkspaceContext' },
 ]
 
 export default function McpToolsGrid() {

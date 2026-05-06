@@ -3,7 +3,95 @@
  * Used by post-preview/mcp-app.html (full iframe) and posts-table/mcp-app.html
  * (detail modal). Surface tokens come from design-tokens.css. */
 
-.post-card-root { display: flex; flex-direction: column; }
+.post-card-root { display: flex; flex-direction: column; position: relative; }
+
+/* Media picker overlay — shown when the user clicks the "Media" action
+   in the card footer. Lists items from list_media; clicking a tile
+   attaches/detaches it via attach_media + get_post refresh. */
+.post-card-root .media-picker {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  z-index: 5;
+  overflow: hidden;
+}
+.post-card-root .media-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.post-card-root .media-picker-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.post-card-root .media-picker-body {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+  position: relative;
+}
+.post-card-root .media-picker-body.busy { opacity: 0.6; pointer-events: none; }
+.post-card-root .media-picker-status {
+  font-size: 12px;
+  color: var(--text-mute);
+  text-align: center;
+  padding: 24px 12px;
+}
+.post-card-root .media-picker-status.error {
+  color: var(--red);
+  background: var(--red-tint);
+  border: 1px solid var(--red-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+.post-card-root .media-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.post-card-root .media-picker-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--bg-3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}
+.post-card-root .media-picker-tile img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .media-picker-tile:hover { border-color: var(--accent); }
+}
+.post-card-root .media-picker-tile.attached {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-tint) inset;
+}
+.post-card-root .media-picker-check {
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 22px; height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 50%;
+  line-height: 1;
+}
 
 .post-card-root .meta-bar {
   display: flex;

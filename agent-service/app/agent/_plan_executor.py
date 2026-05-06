@@ -11,9 +11,9 @@ from google.cloud import aiplatform
 from google.genai import types as genai_types
 
 from app.config import GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION
-from app.firestore.brand_dna import get_workspace_brand_dna, _get_string_array_value, _get_string_value
 from app.firestore.posts import create_draft_post
 from app.firestore.voice_profiles import get_workspace_voice_profiles
+from app.firestore.workspace import get_workspace_settings
 
 logger = logging.getLogger(__name__)
 
@@ -22,48 +22,30 @@ def _build_brand_context(
     workspace_id: str,
     plan_platforms: set[str],
 ) -> str:
-    """Build brand context string for post text generation."""
-    brand_dna = get_workspace_brand_dna(workspace_id)
+    """Build brand context string for post text generation.
+
+    Brand DNA was removed; the only stable workspace-level context is the
+    workspace name + (optional) website, plus per-platform voice profiles
+    derived from the user's actual historical posts. Tone, audience, and
+    goals come exclusively from voice profiles now.
+    """
+    workspace = get_workspace_settings(workspace_id) or {}
     voice_profiles = get_workspace_voice_profiles(workspace_id)
-
-    identity = (brand_dna or {}).get("brandIdentity") or {}
-    guidelines = (brand_dna or {}).get("contentGuidelines") or {}
-
-    brand_name = identity.get("brandName", "")
-    audience = ", ".join(_get_string_array_value(guidelines.get("targetAudience")))
-    goals = ", ".join(_get_string_array_value(guidelines.get("mainGoals")))
 
     parts = [
         "=== BRAND STRATEGY ===",
-        f"Brand: {brand_name}" if brand_name else "",
-        f"Website: {identity.get('website', '')}" if identity.get("website") else "",
-        f"Target audience: {audience}" if audience else "",
-        f"Main goals: {goals}" if goals else "",
-        f"Key messages: {guidelines.get('keyMessages', '')}" if guidelines.get("keyMessages") else "",
-        f"Additional guidance: {_get_string_value(guidelines.get('additionalGuidance'))}"
-        if _get_string_value(guidelines.get("additionalGuidance"))
-        else "",
-        f"Include hashtags: {guidelines.get('includeHashtags', 'no')}",
-        f"Include emojis: {guidelines.get('includeEmojis', 'no')}",
+        f"Brand: {workspace.get('name', '')}" if workspace.get("name") else "",
+        f"Website: {workspace.get('website', '')}" if workspace.get("website") else "",
     ]
     brand_context = "\n".join(p for p in parts if p)
 
     matched_vp = [vp for vp in (voice_profiles or []) if vp.get("platform") in plan_platforms]
     if matched_vp:
-        brand_context += "\n\n=== VOICE & STYLE (from actual posts — takes precedence) ==="
+        brand_context += "\n\n=== VOICE & STYLE (from actual posts) ==="
         for vp in matched_vp:
             brand_context += f"\nVoice profile for {vp['platform']} (@{vp.get('accountHandle', '')}): {json.dumps(vp.get('analysis', {}))}"
-    else:
-        tone = ", ".join(_get_string_array_value(guidelines.get("toneOfVoice")))
-        themes = guidelines.get("contentThemes", "")
-        if tone or themes:
-            brand_context += "\n\n=== VOICE & STYLE (from brand guidelines) ==="
-            if tone:
-                brand_context += f"\nTone of voice: {tone}"
-            if themes:
-                brand_context += f"\nContent themes: {themes}"
 
-    if not brand_name and not audience and not goals and not matched_vp:
+    if not workspace.get("name") and not matched_vp:
         brand_context = "=== BRAND STRATEGY ===\nNo specific brand strategy provided. Write general-purpose, engaging social media content."
 
     return brand_context

@@ -1,24 +1,8 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { firestoreCache } from '@/lib/cache/firestore-cache';
-import type { BrandDNA, ScheduledPost, SocialAccount, VoiceProfile, Workspace, WorkspaceTopic } from '@/types/database';
+import type { ScheduledPost, SocialAccount, VoiceProfile, Workspace, WorkspaceTopic } from '@/types/database';
 
 const adminDb = getAdminDb();
-
-/**
- * Get workspace brand DNA with caching
- */
-export async function getWorkspaceBrandDNA(workspaceId: string): Promise<BrandDNA | null> {
-  const cacheKey = `brand_dna:${workspaceId}`;
-  const cached = firestoreCache.get<BrandDNA>(cacheKey);
-  if (cached) return cached;
-
-  const doc = await adminDb.collection('brand_dna').doc(workspaceId).get();
-  if (!doc.exists) return null;
-
-  const brandDna = doc.data() as BrandDNA;
-  firestoreCache.set(cacheKey, brandDna);
-  return brandDna;
-}
 
 /**
  * Get workspace posts

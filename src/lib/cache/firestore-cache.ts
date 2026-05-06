@@ -34,7 +34,7 @@ class FirestoreCache {
   }
 
   /**
-   * Invalidate all keys matching a prefix (e.g. "brand_dna:ws123" pattern).
+   * Invalidate all keys matching a prefix (e.g. "voice_profiles:ws123" pattern).
    */
   invalidateByPrefix(prefix: string): void {
     for (const key of Array.from(this.cache.keys())) {

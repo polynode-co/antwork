@@ -40,6 +40,7 @@ from app.firestore.posts import (
 from app.firestore.social_accounts import get_workspace_social_accounts
 from app.firestore.voice_profiles import get_workspace_voice_profiles
 from app.firestore.workspace import (
+    create_workspace as _create_workspace,
     get_workspace_daily_metrics,
     get_workspace_post_stats,
     get_workspace_settings,
@@ -288,6 +289,51 @@ async def list_workspaces() -> dict:
     """
     workspaces = await get_user_workspaces()
     return {"workspaces": workspaces, "totalCount": len(workspaces)}
+
+
+@mcp.tool(annotations=_annot("Create workspace"))
+@requires("write")
+async def create_workspace(
+    name: str,
+    description: str | None = None,
+) -> dict:
+    """Create a new workspace owned by the authenticated user.
+
+    Use this when the user wants a separate brand / client / project space —
+    each workspace has its own connected social accounts, brand DNA, posts,
+    and media library. Subsequent tool calls can target the new workspace
+    by passing `workspace_id` (its returned ID or its name).
+
+    Args:
+        name: Workspace name (required, 1–50 characters).
+        description: Optional one-line description.
+    """
+    if not name or not name.strip():
+        return {"error": "Workspace name is required."}
+    trimmed = name.strip()
+    if len(trimmed) > 50:
+        return {"error": "Workspace name must be 50 characters or fewer."}
+
+    user_id = get_user_id()
+    try:
+        workspace_id = await asyncio.to_thread(
+            _create_workspace, user_id, trimmed, description
+        )
+    except Exception as e:
+        logger.error("[MCP create_workspace] Error: %s", e)
+        return {"error": "Failed to create workspace. Please try again."}
+
+    # Invalidate the per-request workspace cache so subsequent tool calls
+    # in this same MCP session see the new workspace immediately.
+    from app.mcp.context import _workspaces_cache
+    _workspaces_cache.set(None)
+
+    return {
+        "success": True,
+        "workspaceId": workspace_id,
+        "name": trimmed,
+        "description": description or "",
+    }
 
 
 # ---------------------------------------------------------------------------

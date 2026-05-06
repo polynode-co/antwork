@@ -16,7 +16,6 @@ from typing import Any
 
 from google.adk.tools import ToolContext
 
-from app.firestore.brand_dna import get_workspace_brand_dna
 from app.firestore.posts import (
     create_draft_post,
     get_workspace_posts,
@@ -33,19 +32,6 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Read-only tools
 # ---------------------------------------------------------------------------
-
-
-async def get_brand_dna(tool_context: ToolContext) -> dict:
-    """Retrieves the brand strategy for this workspace — brand identity (name, website, colors, logo) and strategic content guidelines (target audience, goals, key messages). This defines WHAT to communicate. For HOW to write (tone, style, mannerisms), prefer voice profiles from getVoiceProfiles when available."""
-    workspace_id = tool_context.state["workspace_id"]
-    try:
-        result = await asyncio.to_thread(get_workspace_brand_dna, workspace_id)
-        if not result:
-            return {"error": "No brand DNA found for this workspace."}
-        return result
-    except Exception as e:
-        logger.error("[getBrandDNA] Error: %s", e)
-        return {"error": "Failed to retrieve brand DNA. Please try again."}
 
 
 async def get_posts(tool_context: ToolContext) -> dict:
@@ -95,14 +81,14 @@ async def get_workspace_settings_tool(tool_context: ToolContext) -> dict:
 
 
 async def get_voice_profiles(tool_context: ToolContext) -> dict:
-    """Retrieves per-platform voice profiles derived from the user's actual historical posts. Returns writing style, tone, emoji usage, hashtag patterns, content themes, and unique mannerisms per platform. This defines HOW to write and takes precedence over brand DNA tone/themes for platform-specific content. Use alongside getBrandDNA (which provides strategic WHAT: audience, goals, key messages)."""
+    """Retrieves per-platform voice profiles derived from the user's actual historical posts. Returns writing style, tone, emoji usage, hashtag patterns, content themes, and unique mannerisms per platform. This is the canonical source for HOW to write — combine with the workspace name/website (from getWorkspaceSettings) for context."""
     workspace_id = tool_context.state["workspace_id"]
     try:
         profiles = await asyncio.to_thread(get_workspace_voice_profiles, workspace_id)
         if not profiles:
             return {
                 "profiles": [],
-                "message": "No voice profiles available yet. Posts will be created using brand DNA guidelines.",
+                "message": "No voice profiles available yet. Posts will fall back to general writing guidelines.",
             }
         return {"profiles": profiles}
     except Exception as e:

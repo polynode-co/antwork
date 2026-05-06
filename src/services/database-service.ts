@@ -1,17 +1,15 @@
-import { 
-  collection, 
-  doc, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  getDoc as firestoreGetDoc, 
-  getDocs, 
-  query, 
-  where, 
+import {
+  collection,
+  doc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  getDoc as firestoreGetDoc,
+  getDocs,
+  query,
+  where,
   orderBy,
   Timestamp,
-  onSnapshot,
-  Unsubscribe,
   setDoc as firestoreSetDoc
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -20,11 +18,7 @@ import {
   ScheduledPost,
   CreateWorkspaceData,
   CreateScheduledPostData,
-  UserHierarchy,
-  AIChatHistory,
-  ChatMessage,
-  AgentConversation,
-  AgentConversationMessage
+  UserHierarchy
 } from '@/types/database';
 
 // Helper to parse Firestore dates (handles various formats including serialized timestamps from Cloud Run)
@@ -451,238 +445,4 @@ export class DatabaseService {
     await firestoreSetDoc(docRef, docData, { merge: true });
   }
 
-  // AI Chat History operations
-  // Chat history has a 1:1 relationship with posts (postId is always required)
-  
-  /**
-   * Get chat history for a specific post
-   * @param workspaceId - Workspace ID
-   * @param postId - Post ID (required)
-   * @returns Chat history document or null if not found
-   */
-  static async getChatHistory(workspaceId: string, postId: string): Promise<AIChatHistory | null> {
-    const chatId = `${workspaceId}_${postId}`;
-    const docRef = doc(db, 'ai_chat_history', chatId);
-    const docSnap = await firestoreGetDoc(docRef);
-    
-    if (!docSnap.exists()) {
-      return null;
-    }
-    
-    const data = docSnap.data();
-    const messages = data.messages || [];
-    
-    
-    return {
-      id: docSnap.id,
-      workspaceId: data.workspaceId,
-      postId: data.postId,
-      userId: data.userId,
-      messages: messages,
-      createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt),
-      updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate() : new Date(data.updatedAt)
-    };
-  }
-
-  /**
-   * Save or update chat history for a post
-   * @param workspaceId - Workspace ID
-   * @param postId - Post ID (required)
-   * @param messages - Array of chat messages
-   * @param userId - User ID creating/updating the chat
-   * @returns Chat history document ID
-   */
-  static async saveChatHistory(
-    workspaceId: string, 
-    postId: string, 
-    messages: ChatMessage[],
-    userId: string
-  ): Promise<string> {
-    const chatId = `${workspaceId}_${postId}`;
-    const docRef = doc(db, 'ai_chat_history', chatId);
-    const now = Timestamp.now();
-    
-    // Clean messages array: remove undefined fields from each message
-    const cleanedMessages = messages.map(msg => {
-      const cleaned: ChatMessage = {
-        role: msg.role,
-        content: msg.content
-      };
-      if (msg.reasoning !== undefined) cleaned.reasoning = msg.reasoning;
-      if (msg.imageUrl !== undefined) cleaned.imageUrl = msg.imageUrl;
-      if (msg.mode !== undefined) cleaned.mode = msg.mode;
-      if (msg.mentionedPages !== undefined && msg.mentionedPages.length > 0) cleaned.mentionedPages = msg.mentionedPages;
-      if (msg.citations !== undefined && msg.citations.length > 0) cleaned.citations = msg.citations;
-      if (msg.status !== undefined) cleaned.status = msg.status;
-      return cleaned;
-    });
-    
-    
-    // Check if document exists
-    const docSnap = await firestoreGetDoc(docRef);
-    
-    if (docSnap.exists()) {
-      // Update existing document
-      await updateDoc(docRef, {
-        messages: cleanedMessages,
-        updatedAt: now
-      });
-    } else {
-      // Create new document
-      const chatData = removeUndefined({
-        workspaceId,
-        postId,
-        userId,
-        messages: cleanedMessages,
-        createdAt: now,
-        updatedAt: now
-      });
-      
-      await firestoreSetDoc(docRef, chatData);
-    }
-    
-    return chatId;
-  }
-
-  /**
-   * Update chat history messages
-   * @param chatId - Chat history document ID (format: workspaceId_postId)
-   * @param messages - Array of chat messages
-   */
-  static async updateChatHistory(chatId: string, messages: ChatMessage[]): Promise<void> {
-    const docRef = doc(db, 'ai_chat_history', chatId);
-    
-    // Clean messages array: remove undefined fields from each message
-    const cleanedMessages = messages.map(msg => {
-      const cleaned: ChatMessage = {
-        role: msg.role,
-        content: msg.content
-      };
-      if (msg.imageUrl !== undefined) cleaned.imageUrl = msg.imageUrl;
-      if (msg.mode !== undefined) cleaned.mode = msg.mode;
-      if (msg.mentionedPages !== undefined && msg.mentionedPages.length > 0) cleaned.mentionedPages = msg.mentionedPages;
-      if (msg.citations !== undefined && msg.citations.length > 0) cleaned.citations = msg.citations;
-      return cleaned;
-    });
-    
-    await updateDoc(docRef, {
-      messages: cleanedMessages,
-      updatedAt: Timestamp.now()
-    });
-  }
-
-  /**
-   * Delete chat history
-   * @param chatId - Chat history document ID (format: workspaceId_postId)
-   */
-  static async deleteChatHistory(chatId: string): Promise<void> {
-    const docRef = doc(db, 'ai_chat_history', chatId);
-    await deleteDoc(docRef);
-  }
-
-  // ─── Agent Conversations ──────────────────────────────────────────
-
-  static async getAgentConversations(workspaceId: string): Promise<AgentConversation[]> {
-    const q = query(
-      collection(db, 'agent_conversations'),
-      where('workspaceId', '==', workspaceId),
-      orderBy('updatedAt', 'desc')
-    );
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(d => {
-      const data = d.data();
-      return {
-        id: d.id,
-        workspaceId: data.workspaceId,
-        userId: data.userId,
-        title: data.title,
-        messages: data.messages || [],
-        agentSessionId: data.agentSessionId,
-        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
-        updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
-      } as AgentConversation;
-    });
-  }
-
-  static async getAgentConversation(conversationId: string): Promise<AgentConversation | null> {
-    const docRef = doc(db, 'agent_conversations', conversationId);
-    const docSnap = await firestoreGetDoc(docRef);
-    if (!docSnap.exists()) return null;
-    const data = docSnap.data();
-    return {
-      id: docSnap.id,
-      workspaceId: data.workspaceId,
-      userId: data.userId,
-      title: data.title,
-      messages: data.messages || [],
-      agentSessionId: data.agentSessionId,
-      createdAt: parseFirestoreDate(data.createdAt) || new Date(),
-      updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
-    } as AgentConversation;
-  }
-
-  static async createAgentConversation(
-    workspaceId: string,
-    userId: string,
-    title: string,
-    messages: AgentConversationMessage[]
-  ): Promise<string> {
-    const now = Timestamp.now();
-    const data = removeUndefined({
-      workspaceId,
-      userId,
-      title,
-      messages,
-      createdAt: now,
-      updatedAt: now,
-    });
-    const docRef = await addDoc(collection(db, 'agent_conversations'), data);
-    return docRef.id;
-  }
-
-  static async updateAgentConversation(
-    conversationId: string,
-    updates: { messages?: AgentConversationMessage[]; title?: string; agentSessionId?: string }
-  ): Promise<void> {
-    const docRef = doc(db, 'agent_conversations', conversationId);
-    await updateDoc(docRef, removeUndefined({
-      ...updates,
-      updatedAt: Timestamp.now(),
-    }));
-  }
-
-  static async deleteAgentConversation(conversationId: string): Promise<void> {
-    const docRef = doc(db, 'agent_conversations', conversationId);
-    await deleteDoc(docRef);
-  }
-
-  static subscribeToAgentConversations(
-    workspaceId: string,
-    callback: (conversations: AgentConversation[]) => void
-  ): Unsubscribe {
-    const q = query(
-      collection(db, 'agent_conversations'),
-      where('workspaceId', '==', workspaceId),
-      orderBy('updatedAt', 'desc')
-    );
-    return onSnapshot(q, (snapshot) => {
-      const conversations = snapshot.docs.map(d => {
-        const data = d.data();
-        return {
-          id: d.id,
-          workspaceId: data.workspaceId,
-          userId: data.userId,
-          title: data.title,
-          messages: data.messages || [],
-          agentSessionId: data.agentSessionId,
-          createdAt: parseFirestoreDate(data.createdAt) || new Date(),
-          updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
-        } as AgentConversation;
-      });
-      callback(conversations);
-    }, (error) => {
-      console.error('[DatabaseService] agent_conversations subscription error:', error);
-      callback([]);
-    });
-  }
 }

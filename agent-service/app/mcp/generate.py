@@ -26,25 +26,23 @@ PLATFORM_LIMITS = {
 }
 
 
-def _build_brand_context(brand: dict, voice_profiles: list[dict], platforms: list[str] | None) -> str:
-    """Build a brand context block from brand DNA and voice profiles."""
+def _build_brand_context(workspace: dict, voice_profiles: list[dict], platforms: list[str] | None) -> str:
+    """Build a brand context block from the workspace doc + voice profiles.
+
+    Brand DNA was removed; the only stable workspace-level signal is the
+    workspace name and (optional) website. Tone, audience, and goals now
+    come exclusively from voice profiles, which are derived from the user's
+    actual posts on each connected platform.
+    """
     parts = []
 
-    identity = brand.get("brandIdentity", {})
-    guidelines = brand.get("contentGuidelines", {})
+    if workspace.get("name"):
+        parts.append(f"Brand: {workspace['name']}")
+    if workspace.get("website"):
+        parts.append(f"Website: {workspace['website']}")
 
-    if identity.get("brandName"):
-        parts.append(f"Brand: {identity['brandName']}")
-    if guidelines.get("toneOfVoice"):
-        parts.append(f"Tone of voice: {', '.join(guidelines['toneOfVoice'])}")
-    if guidelines.get("targetAudience"):
-        parts.append(f"Target audience: {', '.join(guidelines['targetAudience'])}")
-    if guidelines.get("mainGoals"):
-        parts.append(f"Content goals: {', '.join(guidelines['mainGoals'])}")
-    if guidelines.get("additionalGuidance"):
-        parts.append(f"Additional guidance: {guidelines['additionalGuidance']}")
-
-    # Add relevant voice profiles
+    # Voice profiles (per-platform writing style derived from real posts)
+    # are the canonical source of tone now.
     if voice_profiles and platforms:
         for profile in voice_profiles:
             if profile.get("platform") in platforms:
@@ -95,7 +93,7 @@ def generate_post_content(
     *,
     topic: str,
     platforms: list[str],
-    brand: dict,
+    workspace: dict,
     voice_profiles: list[dict],
     goal: str | None = None,
     language: str | None = None,
@@ -106,7 +104,7 @@ def generate_post_content(
 
     Returns a list of variants, each with 'text', 'hashtags', and 'platform'.
     """
-    brand_context = _build_brand_context(brand, voice_profiles, platforms)
+    brand_context = _build_brand_context(workspace, voice_profiles, platforms)
 
     platform_instructions = []
     for p in platforms:
@@ -198,7 +196,7 @@ def generate_campaign_posts(
     topic: str,
     num_posts: int,
     platforms: list[str],
-    brand: dict,
+    workspace: dict,
     voice_profiles: list[dict],
     goal: str | None = None,
     language: str | None = None,
@@ -208,7 +206,7 @@ def generate_campaign_posts(
 
     Returns a list of post drafts with 'text', 'hashtags', 'platforms', and 'dayOffset'.
     """
-    brand_context = _build_brand_context(brand, voice_profiles, platforms)
+    brand_context = _build_brand_context(workspace, voice_profiles, platforms)
 
     platform_list = ", ".join(platforms) if platforms else "all connected platforms"
 

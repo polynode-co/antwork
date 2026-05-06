@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount } from '@/types/database'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { MediaFile } from '@/components/ui/media-upload'
 import { UploadMediaModal } from '@/components/posts/dialogs/upload-media-modal'
@@ -30,7 +31,6 @@ import {
 } from '@/lib/platforms/common/text-validations'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
-import { BrandDNA } from '@/types/database'
 import { 
   createTextDiff, 
   consolidateChunks, 
@@ -222,6 +222,7 @@ export function ComposeCanvas({
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
   const tCompose = useTranslations('compose.editor')
+  const { currentWorkspace } = useWorkspace()
   const isSidebarCollapsed = true // Sidebar removed - always use expanded layout
 
   // Derive isPlatformOptimized from platformTexts
@@ -953,33 +954,9 @@ export function ComposeCanvas({
     })
 
     try {
-      // Get brand DNA
-      let brandDna: BrandDNA | null = null
-      try {
-        const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
-        if (brandDnaDoc.exists()) {
-          brandDna = brandDnaDoc.data() as BrandDNA
-        } else {
-          brandDna = {
-            workspaceId,
-            brandIdentity: {
-              brandName: 'Brand'
-            },
-            contentGuidelines: {}
-          }
-        }
-      } catch (error) {
-        console.error('Error loading brand DNA:', error)
-        brandDna = {
-          workspaceId,
-          brandIdentity: {
-            brandName: 'Brand'
-          },
-          contentGuidelines: {}
-        }
-      }
-
-      const brandName = brandDna?.brandIdentity?.brandName || 'Brand'
+      // Brand identity (name + website + logo) lives directly on the
+      // workspace doc now; AI generation just needs the name as a label.
+      const brandName = currentWorkspace?.name || 'Brand'
       const postText = editContent
       const refinementMode = refinementModes.get(postId) || 'text'
 

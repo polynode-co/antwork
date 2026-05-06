@@ -1,15 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { useEffect, useState } from "react"
 import Image from "next/image"
 import { useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { useTranslations } from "next-intl"
-import { db } from "@/lib/firebase"
-import { doc, getDoc } from "firebase/firestore"
 import { getImageUrl } from "@/lib/image-utils"
-import type { BrandDNA } from "@/types/database"
 import {
   Settings,
   BarChart3,
@@ -106,35 +102,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = useSafePathname()
   const t = useTranslations("navigation")
   const { currentWorkspace } = useWorkspace()
-  const [workspaceLogo, setWorkspaceLogo] = useState<string | null>(null)
-  const [workspaceModalOpen, setWorkspaceModalOpen] = useState(false)
-
-  // Load the current workspace's brand logo so the sidebar header reflects
-  // the active workspace identity (logo + name) instead of the Antwork brand.
-  useEffect(() => {
-    if (!currentWorkspace) {
-      setWorkspaceLogo(null)
-      return
-    }
-    let cancelled = false
-    ;(async () => {
-      try {
-        const snap = await getDoc(doc(db, "brand_dna", currentWorkspace.id))
-        if (cancelled) return
-        if (snap.exists()) {
-          const dna = snap.data() as BrandDNA
-          setWorkspaceLogo(dna.brandIdentity?.branding?.logo || null)
-        } else {
-          setWorkspaceLogo(null)
-        }
-      } catch {
-        if (!cancelled) setWorkspaceLogo(null)
-      }
-    })()
-    return () => { cancelled = true }
-  }, [currentWorkspace])
+  const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
 
   if (!currentWorkspace) return null
+
+  // Logo lives directly on the workspace doc — no separate fetch needed.
+  const workspaceLogo = currentWorkspace.logoUrl ?? null
 
   const wsId = currentWorkspace.id
   const workspaceInitial = currentWorkspace.name.charAt(0).toUpperCase()

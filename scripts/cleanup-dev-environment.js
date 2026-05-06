@@ -66,7 +66,6 @@ const KNOWN_COLLECTIONS = [
   'workspaces',
   'users',
   'oauth_sessions',
-  'ai_chat_history',
 
   'brand_extractions',
   'notifications',

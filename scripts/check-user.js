@@ -18,8 +18,6 @@ const WS_ID = 'RedactedWorkspace01';
     ['posts published', async () => (await db.collection('posts').where('workspaceId', '==', WS_ID).where('status', '==', 'published').count().get()).data().count],
     ['posts failed', async () => (await db.collection('posts').where('workspaceId', '==', WS_ID).where('status', '==', 'failed').count().get()).data().count],
     ['workspace_topics (ws)', async () => (await db.collection('workspace_topics').where('workspaceId', '==', WS_ID).count().get()).data().count],
-    ['agent_conversations (ws)', async () => (await db.collection('agent_conversations').where('workspaceId', '==', WS_ID).count().get()).data().count],
-    ['ai_chat_history (ws)', async () => (await db.collection('ai_chat_history').where('workspaceId', '==', WS_ID).count().get()).data().count],
   ];
   for (const [label, fn] of checks) {
     try { console.log(`${label.padEnd(32)} ${await fn()}`); }

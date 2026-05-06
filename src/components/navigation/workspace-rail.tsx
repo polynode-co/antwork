@@ -41,9 +41,6 @@ import { useAuth } from "@/components/auth/auth-context"
 import { useTranslations } from "next-intl"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { getImageUrl } from "@/lib/image-utils"
-import { BrandDNA } from "@/types/database"
-import { getDoc, doc } from "firebase/firestore"
-import { db } from "@/lib/firebase"
 import { UserSettingsModal } from "@/components/settings/user-settings-modal"
 
 const getInitials = (name: string) =>
@@ -267,8 +264,6 @@ export function WorkspaceRail() {
     setCurrentWorkspace,
   } = useWorkspace()
 
-  const [workspaceLogos, setWorkspaceLogos] = useState<Record<string, string | null>>({})
-
   // Local order state — updated optimistically on drag, synced to Firestore
   const [localOrder, setLocalOrder] = useState<string[]>([])
 
@@ -310,34 +305,12 @@ export function WorkspaceRail() {
     )
   }, [localOrder, updateUserProfile])
 
-  // Load logos for workspaces that don't have one cached yet
-  useEffect(() => {
-    const wsIds = workspaces.map(ws => ws.id)
-    const missing = wsIds.filter(id => !(id in workspaceLogos))
-    if (missing.length === 0) return
-
-    const loadLogos = async () => {
-      const newLogos: Record<string, string | null> = {}
-      await Promise.all(
-        missing.map(async (id) => {
-          try {
-            const brandDoc = await getDoc(doc(db, 'brand_dna', id))
-            if (brandDoc.exists()) {
-              const brandDna = brandDoc.data() as BrandDNA
-              newLogos[id] = brandDna.brandIdentity?.branding?.logo || null
-            } else {
-              newLogos[id] = null
-            }
-          } catch {
-            newLogos[id] = null
-          }
-        })
-      )
-      setWorkspaceLogos(prev => ({ ...prev, ...newLogos }))
-    }
-    loadLogos()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaces.map(w => w.id).join(',')])
+  // Logos live directly on the workspace doc now — no per-workspace fetch needed.
+  const workspaceLogos = useMemo(() => {
+    const out: Record<string, string | null> = {}
+    for (const w of workspaces) out[w.id] = w.logoUrl ?? null
+    return out
+  }, [workspaces])
 
   const handleWorkspaceClick = async (workspace: typeof workspaces[0]) => {
     await setCurrentWorkspace(workspace)

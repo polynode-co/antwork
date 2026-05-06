@@ -507,86 +507,6 @@ const topics = [
   },
 ];
 
-// ---------- agent_conversations ----------
-const agentConversation = {
-  id: newId(),
-  workspaceId: WS_ID,
-  userId: UID,
-  title: 'LinkedIn post about per-platform tone optimization',
-  agentSessionId: `sess_${crypto.randomBytes(10).toString('hex')}`,
-  createdAt: days(-1),
-  updatedAt: days(-1),
-  messages: [
-    {
-      role: 'user',
-      content:
-        "Draft a LinkedIn post announcing per-platform tone optimization. Keep it founder-direct.",
-    },
-    {
-      role: 'assistant',
-      content:
-        "Here's a draft — leading with the why, then the what, then a soft CTA.",
-      draftPost: {
-        text:
-          "I just shipped per-platform tone optimization in Antwork.\n\nWrite the post once — the AI rewrites it for each platform. LinkedIn gets the long-form context. X gets the punchline. Same source, zero copy-paste tax.\n\nIf you've ever pasted the same caption into 4 different boxes... you'll feel this one.",
-        platforms: ['linkedin'],
-        hashtags: ['buildinpublic', 'aiautomation'],
-        goal: 'Promote',
-        status: 'saved',
-        action: 'draft',
-        savedPostId: allPosts[0]?.id,
-        savedAction: 'draft',
-      },
-    },
-    {
-      role: 'user',
-      content: "Tighten it. Cut the last line.",
-    },
-    {
-      role: 'assistant',
-      content: 'Tightened — removed the closing rhetorical and saved as a draft.',
-      draftPost: {
-        text:
-          "I just shipped per-platform tone optimization in Antwork.\n\nWrite the post once — the AI rewrites it for each platform. LinkedIn gets the long-form context. X gets the punchline. Same source, zero copy-paste tax.",
-        platforms: ['linkedin'],
-        hashtags: ['buildinpublic'],
-        goal: 'Promote',
-        status: 'saved',
-        action: 'draft',
-        savedPostId: allPosts[0]?.id,
-        savedAction: 'draft',
-      },
-    },
-  ],
-};
-
-// ---------- ai_chat_history (1:1 with a published post) ----------
-const seedChatPostId = allPosts.find((p) => p.status === 'published')?.id;
-const aiChat = seedChatPostId
-  ? {
-      id: newId(),
-      workspaceId: WS_ID,
-      postId: seedChatPostId,
-      userId: UID,
-      createdAt: days(-9),
-      updatedAt: days(-9),
-      messages: [
-        {
-          role: 'user',
-          content: 'Make this more contrarian. The opener is too soft.',
-        },
-        {
-          role: 'assistant',
-          content: 'Sharpened the opener — leading with the unpopular-opinion frame.',
-          reasoning:
-            'Replaced the descriptive opener with a contrarian statement to match the requested edge.',
-          status: 'accepted',
-          mode: 'text',
-        },
-      ],
-    }
-  : null;
-
 // ---------- writer ----------
 async function run() {
   console.log(`Project: ${PROJECT_ID}`);
@@ -603,8 +523,6 @@ async function run() {
     'posts/ (published)': published.length,
     'posts/ (failed)': failed.length,
     'workspace_topics/': topics.length,
-    'agent_conversations/': 1,
-    'ai_chat_history/': aiChat ? 1 : 0,
   };
   console.log('Will write:');
   for (const [k, v] of Object.entries(summary)) console.log(`  ${k.padEnd(34)} ${v}`);
@@ -632,10 +550,6 @@ async function run() {
   for (const t of topics) {
     batch.set(db.collection('workspace_topics').doc(t.id), t);
   }
-
-  batch.set(db.collection('agent_conversations').doc(agentConversation.id), agentConversation);
-
-  if (aiChat) batch.set(db.collection('ai_chat_history').doc(aiChat.id), aiChat);
 
   await batch.commit();
   console.log('Done.');

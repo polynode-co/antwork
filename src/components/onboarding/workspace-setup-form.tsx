@@ -13,7 +13,6 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
-  Sparkles,
 } from 'lucide-react'
 import { validateWebsiteFormat, extractDomain, isValidDomainFormat, normalizeWebsiteUrl } from '@/lib/website-validation'
 import { localeConfig, locales } from '@/i18n/config'
@@ -251,12 +250,6 @@ export function WorkspaceSetupForm({
             <AlertCircle className="w-3.5 h-3.5 text-red-400 flex-shrink-0 mt-0.5" />
             <p className="font-sans text-[11px] text-red-300">{websiteError}</p>
           </div>
-        )}
-        {!websiteError && website.trim() && (
-          <p className="font-sans text-[11px] text-[#777777] flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-palette-orange" />
-            {t('brandExtractHint')}
-          </p>
         )}
       </div>
 

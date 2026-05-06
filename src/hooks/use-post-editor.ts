@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect, Dispatch, SetStateAction } from 'react'
-import { ScheduledPost, SocialAccount, BrandDNA } from '@/types/database'
-import { DatabaseService } from '@/services/database-service'
+import { ScheduledPost, SocialAccount } from '@/types/database'
 
 // Platform-specific config types (matching compose-canvas props)
 export type TiktokConfig = { privacyLevel?: string; allowComments?: boolean }
@@ -58,9 +57,6 @@ export interface UsePostEditorReturn {
   handleYoutubeConfigChange: (accountId: string, config: YoutubeConfig) => void
   xCommunityConfigs: Record<string, XCommunityConfig>
   handleXCommunityConfigChange: (accountId: string, config: XCommunityConfig) => void
-
-  // AI / Brand
-  brandDna: BrandDNA | null
 
   // Utilities
   buildPlatformMetadata: (selectedPlatforms: string[]) => Record<string, Record<string, unknown>>
@@ -162,24 +158,6 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const handleXCommunityConfigChange = useCallback((accountId: string, config: XCommunityConfig) => {
     setXCommunityConfigs(prev => ({ ...prev, [accountId]: { ...prev[accountId], ...config } }))
   }, [])
-
-  // ── Brand DNA ────────────────────────────────────────────────────────
-  const [brandDna, setBrandDna] = useState<BrandDNA | null>(null)
-
-  useEffect(() => {
-    const fetchBrandDna = async () => {
-      if (!workspaceId) return
-      try {
-        const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
-        if (brandDnaDoc.exists()) {
-          setBrandDna(brandDnaDoc.data() as BrandDNA)
-        }
-      } catch (error) {
-        console.error('Error fetching brand DNA:', error)
-      }
-    }
-    fetchBrandDna()
-  }, [workspaceId])
 
   // ── buildPlatformMetadata ────────────────────────────────────────────
   const buildPlatformMetadata = useCallback((selectedPlatforms: string[]): Record<string, Record<string, unknown>> => {
@@ -322,9 +300,6 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handleYoutubeConfigChange,
     xCommunityConfigs,
     handleXCommunityConfigChange,
-
-    // Brand
-    brandDna,
 
     // Utilities
     buildPlatformMetadata,
