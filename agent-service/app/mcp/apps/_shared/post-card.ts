@@ -486,6 +486,9 @@ export function mountPostCard(
       return;
     }
     if (canEdit()) {
+      const mediaBtn = el("button", { class: "btn", type: "button" }, "Media") as HTMLButtonElement;
+      mediaBtn.addEventListener("click", () => { void openMediaPicker(); });
+      actionsEl.appendChild(mediaBtn);
       const editBtn = el("button", { class: "btn", type: "button" }, "Edit") as HTMLButtonElement;
       editBtn.addEventListener("click", startEdit);
       actionsEl.appendChild(editBtn);
@@ -494,6 +497,140 @@ export function mountPostCard(
       const closeBtn = el("button", { class: "btn", type: "button" }, "Close") as HTMLButtonElement;
       closeBtn.addEventListener("click", () => opts.onClose!());
       actionsEl.appendChild(closeBtn);
+    }
+  }
+
+  // ── Media picker ────────────────────────────────────────────────────
+  // Overlay shown when the user clicks the "Media" action. Lists their
+  // workspace media library, lets them attach unattached items and detach
+  // attached ones. Each click hits `attach_media` with the next desired
+  // list (the tool replaces the post's media URLs), then re-fetches the
+  // post via `get_post` so the card updates without flicker.
+
+  interface MediaPickerItem {
+    id?: string;
+    mediaId?: string;
+    url: string;
+    previewDataUrl?: string;
+    name?: string;
+    type?: string;
+  }
+
+  let pickerEl: HTMLElement | null = null;
+  let pickerBusy = false;
+
+  function closeMediaPicker() {
+    if (pickerEl) {
+      pickerEl.remove();
+      pickerEl = null;
+    }
+    pickerBusy = false;
+  }
+
+  async function openMediaPicker() {
+    if (pickerEl || !canEdit()) return;
+    const id = postId();
+    if (!id) return;
+
+    pickerEl = el("div", { class: "media-picker" });
+    const head = el("div", { class: "media-picker-head" });
+    head.appendChild(el("div", { class: "media-picker-title" }, "Attach media"));
+    const closeBtn = el("button", { class: "btn", type: "button" }, "Done") as HTMLButtonElement;
+    closeBtn.addEventListener("click", closeMediaPicker);
+    head.appendChild(closeBtn);
+    pickerEl.appendChild(head);
+
+    const body = el("div", { class: "media-picker-body" });
+    body.appendChild(el("div", { class: "media-picker-status" }, "Loading…"));
+    pickerEl.appendChild(body);
+    root.appendChild(pickerEl);
+
+    try {
+      const result = await callServerTool<{
+        structuredContent?: { media?: MediaPickerItem[] };
+        content?: Array<{ type: string; text?: string }>;
+      }>("list_media", { media_type: "image" });
+      const items = extractMediaItems(result);
+      renderPickerGrid(body, items);
+    } catch (err) {
+      console.error("[antwork post-card] list_media failed:", err);
+      body.innerHTML = "";
+      body.appendChild(el("div", { class: "media-picker-status error" }, "Couldn't load media library."));
+    }
+  }
+
+  function extractMediaItems(raw: unknown): MediaPickerItem[] {
+    const params = (raw ?? {}) as ToolResultParams;
+    const sc = params.structuredContent as { media?: MediaPickerItem[] } | undefined;
+    if (sc && Array.isArray(sc.media)) return sc.media;
+    const tc = params.content?.find((c) => c.type === "text");
+    if (tc && typeof tc.text === "string") {
+      try {
+        const parsed = JSON.parse(tc.text) as { media?: MediaPickerItem[] };
+        if (Array.isArray(parsed.media)) return parsed.media;
+      } catch { /* not JSON */ }
+    }
+    return [];
+  }
+
+  function renderPickerGrid(body: HTMLElement, items: MediaPickerItem[]) {
+    body.innerHTML = "";
+    if (items.length === 0) {
+      body.appendChild(el("div", { class: "media-picker-status" }, "No images in your library yet."));
+      return;
+    }
+    const attached = new Set(attachedMedia());
+    const grid = el("div", { class: "media-picker-grid" });
+    for (const item of items) {
+      const tile = el("button", {
+        class: "media-picker-tile" + (attached.has(item.url) ? " attached" : ""),
+        type: "button",
+      }) as HTMLButtonElement;
+      const src = item.previewDataUrl || item.url;
+      const img = el("img", { src, alt: item.name || "" });
+      tile.appendChild(img);
+      if (attached.has(item.url)) {
+        tile.appendChild(el("div", { class: "media-picker-check" }, "✓"));
+      }
+      tile.addEventListener("click", () => { void togglePickerItem(item, body, items); });
+      grid.appendChild(tile);
+    }
+    body.appendChild(grid);
+  }
+
+  async function togglePickerItem(item: MediaPickerItem, body: HTMLElement, items: MediaPickerItem[]) {
+    if (pickerBusy) return;
+    const id = postId();
+    if (!id) return;
+    const current = attachedMedia();
+    const isAttached = current.includes(item.url);
+    const next = isAttached
+      ? current.filter((u) => u !== item.url)
+      : [...current, item.url];
+
+    pickerBusy = true;
+    body.classList.add("busy");
+    try {
+      await callServerTool("attach_media", { post_id: id, media_urls: next });
+      const refreshed = await callServerTool<unknown>("get_post", { post_id: id });
+      const fresh = extractPost(refreshed);
+      if (fresh) {
+        applyData(fresh);
+        opts.onSaved?.(fresh);
+      } else {
+        // Fallback: optimistically update the card so the UI reflects the change.
+        applyData({ ...post, mediaUrls: next });
+      }
+      // Re-render the grid to flip the checkmarks.
+      renderPickerGrid(body, items);
+    } catch (err) {
+      console.error("[antwork post-card] attach_media failed:", err);
+      const banner = el("div", { class: "media-picker-status error" }, "Couldn't update attachments.");
+      body.prepend(banner);
+      setTimeout(() => banner.remove(), 3000);
+    } finally {
+      body.classList.remove("busy");
+      pickerBusy = false;
     }
   }
 
