@@ -11,11 +11,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { CorporateButton } from '@/components/ui/corporate-button'
-import { db } from '@/lib/firebase'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
-import type { BrandDNA, BrandIdentity } from '@/types/database'
 import { cn } from '@/lib/utils'
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024
@@ -57,31 +54,19 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Hydrate form whenever the modal opens (or workspace changes while open).
+  // Source of truth is the workspace doc itself (website + logoUrl live there
+  // since brand_dna was removed).
   useEffect(() => {
     if (!open || !currentWorkspace) return
-    let cancelled = false
-    ;(async () => {
-      let website = ''
-      let logo: string | undefined
-      try {
-        const snap = await getDoc(doc(db, 'brand_dna', currentWorkspace.id))
-        if (snap.exists()) {
-          const data = snap.data() as BrandDNA
-          website = data.brandIdentity?.website?.trim() || ''
-          logo = data.brandIdentity?.branding?.logo
-        }
-      } catch (error) {
-        console.error('[WorkspaceIdentityModal] Error loading brand DNA:', error)
-      }
-      if (cancelled) return
-      setForm({ name: currentWorkspace.name || '', website })
-      setLogoUrl(logo)
-      setLogoPreview(logo || null)
-      setPendingFile(null)
-      setShouldDelete(false)
-      setWebsiteError(null)
-    })()
-    return () => { cancelled = true }
+    setForm({
+      name: currentWorkspace.name || '',
+      website: currentWorkspace.website?.trim() || '',
+    })
+    setLogoUrl(currentWorkspace.logoUrl)
+    setLogoPreview(currentWorkspace.logoUrl || null)
+    setPendingFile(null)
+    setShouldDelete(false)
+    setWebsiteError(null)
   }, [open, currentWorkspace])
 
   const handleFileSelected = (file: File) => {
@@ -141,22 +126,14 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
         nextLogoUrl = await StorageService.uploadWorkspaceLogo(wid, pendingFile)
       }
 
-      if (trimmedName !== currentWorkspace.name) {
-        await DatabaseService.updateWorkspace(wid, { name: trimmedName })
-      }
-
+      // Single Firestore write — name + website + logoUrl all live on the
+      // workspace doc now (no more brand_dna document to sync).
       const normalizedWebsite = stripProtocol(form.website)
-      const brandRef = doc(db, 'brand_dna', wid)
-      const existingSnap = await getDoc(brandRef)
-      const existing = existingSnap.exists() ? (existingSnap.data() as BrandDNA) : null
-      const existingIdentity: BrandIdentity = existing?.brandIdentity || {}
-      const nextIdentity: BrandIdentity = {
-        ...existingIdentity,
-        brandName: trimmedName,
+      await DatabaseService.updateWorkspace(wid, {
+        name: trimmedName,
         website: normalizedWebsite,
-        branding: { ...(existingIdentity.branding || {}), logo: nextLogoUrl },
-      }
-      await setDoc(brandRef, { workspaceId: wid, brandIdentity: nextIdentity }, { merge: true })
+        logoUrl: nextLogoUrl,
+      })
 
       setLogoUrl(nextLogoUrl)
       setLogoPreview(nextLogoUrl || null)

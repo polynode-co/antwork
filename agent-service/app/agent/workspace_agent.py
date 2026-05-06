@@ -33,7 +33,6 @@ from .tools import (
     create_draft_post_tool,
     delete_post_tool,
     execute_content_plan_tool,
-    get_brand_dna,
     get_post_stats,
     get_posts,
     get_social_accounts,
@@ -138,7 +137,6 @@ def build_agent(
         ),
         model=FLASH_MODEL,
         tools=[
-            get_brand_dna,
             get_workspace_settings_tool,
             get_social_accounts,
             get_posts,
@@ -171,7 +169,6 @@ def build_agent(
 
     # Main agent tools — always available (data + write tools)
     tools: list = [
-        get_brand_dna,
         get_posts,
         get_social_accounts,
         get_post_stats,

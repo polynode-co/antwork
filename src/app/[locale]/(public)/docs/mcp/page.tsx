@@ -125,7 +125,7 @@ export default async function McpDocsPage({
             <Code>_meta.ui.resourceUri</Code> field.
           </P>
           <SubSection title="Workspace discovery">
-            <ToolList items={['whoami', 'get_workspace_context', 'get_workspace_settings', 'get_brand_dna', 'get_voice_profiles', 'get_platform_limits']} />
+            <ToolList items={['whoami', 'list_workspaces', 'get_workspace_context', 'get_workspace_settings', 'get_voice_profiles', 'get_platform_limits']} />
           </SubSection>
           <SubSection title="Posts (read)">
             <ToolList items={['list_posts', 'search_posts', 'get_post', 'get_post_history', 'get_post_stats', 'get_calendar', 'fetch_platform_posts']} />

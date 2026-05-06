@@ -1,5 +1,4 @@
 rules_version = '2';
-// Updated: agent_conversations collection added
 service cloud.firestore {
   match /databases/{database}/documents {
     // Helper functions
@@ -182,56 +181,6 @@ service cloud.firestore {
       // Only server (via Admin SDK) can create, update, or delete plans
       // This ensures proper validation and prevents users from manipulating plans directly
       allow write: if false;
-    }
-
-    // AI Chat History collection
-    // Chat history has a 1:1 relationship with posts (or drafts)
-    match /ai_chat_history/{chatId} {
-      // Helper function to check if user is workspace member
-      // Uses request.resource for creates/updates, resource for reads/deletes
-      function isWorkspaceMember() {
-        return (request.resource != null && request.resource.data.workspaceId != null && 
-                request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members) ||
-               (resource != null && resource.data.workspaceId != null && 
-                request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members);
-      }
-      
-      // Allow read if user is workspace member (or if document doesn't exist, allow read to return null)
-      // Don't require post to exist (drafts may not have posts yet)
-      allow read: if isAuthenticated() && 
-        (resource == null || isWorkspaceMember());
-      
-      // Allow create/update if user is workspace member and postId is provided
-      // Don't require post to exist (drafts may not have posts yet)
-      allow create, update: if isAuthenticated() && 
-        request.resource.data.postId != null &&
-        request.resource.data.workspaceId != null &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
-      
-      // Allow delete if user is workspace member
-      allow delete: if isAuthenticated() && isWorkspaceMember();
-    }
-
-    // Agent Conversations collection
-    // Multi-conversation chat persistence for the chat page
-    match /agent_conversations/{conversationId} {
-      // Allow read if user is workspace member
-      allow read: if isAuthenticated() &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
-
-      // Allow create if user is workspace member
-      allow create: if isAuthenticated() &&
-        request.resource.data.workspaceId != null &&
-        request.auth.uid == request.resource.data.userId &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
-
-      // Allow update if user is workspace member
-      allow update: if isAuthenticated() &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
-
-      // Allow delete if user is workspace member
-      allow delete: if isAuthenticated() &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
     }
 
     // Default deny all other documents

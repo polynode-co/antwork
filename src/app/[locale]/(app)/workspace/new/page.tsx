@@ -4,11 +4,8 @@ import { useEffect, useRef } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSubscription } from '@/hooks/use-subscription'
-import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { DatabaseService } from '@/services/database-service'
-import { doc, setDoc, Timestamp } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 
 /**
@@ -21,8 +18,6 @@ export default function NewWorkspacePage() {
   const { user, loading: authLoading } = useAuth()
   const { workspaces, loading: workspaceLoading } = useWorkspace()
   const { subscription, loading: subscriptionLoading } = useSubscription()
-  const params = useParams()
-  const locale = (params.locale as string) || 'en'
   const creatingRef = useRef(false)
   const navigatedRef = useRef(false)
 
@@ -51,16 +46,6 @@ export default function NewWorkspacePage() {
           description: '',
         })
 
-        await setDoc(
-          doc(db, 'brand_dna', workspaceId),
-          {
-            workspaceId,
-            updatedAt: Timestamp.now(),
-            contentGuidelines: { language: locale },
-          },
-          { merge: true }
-        )
-
         if (needsFreeTrial) {
           try {
             const token = await user.getIdToken()
@@ -83,7 +68,7 @@ export default function NewWorkspacePage() {
     }
 
     provisionWorkspace()
-  }, [authLoading, workspaceLoading, subscriptionLoading, user, workspaces, subscription, locale])
+  }, [authLoading, workspaceLoading, subscriptionLoading, user, workspaces, subscription])
 
   return <BrandedLoading message="Setting up your workspace" />
 }

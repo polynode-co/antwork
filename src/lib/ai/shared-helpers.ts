@@ -1,5 +1,4 @@
 import { VertexAI, HarmCategory, HarmBlockThreshold, GenerativeModel } from '@google-cloud/vertexai';
-import { BrandDNA } from '@/types/database';
 
 /**
  * Retry configuration for API calls
@@ -166,19 +165,6 @@ export function getVertexAIModel(
     ],
     ...(systemInstruction && { systemInstruction }),
   });
-}
-
-/**
- * Build brand context from Brand DNA
- */
-export function buildBrandContext(brandDna: BrandDNA, brandNameOverride?: string): {
-  brandName: string;
-  keyMessages: string;
-} {
-  return {
-    brandName: brandDna.brandIdentity?.brandName || brandNameOverride || '',
-    keyMessages: brandDna.contentGuidelines?.keyMessages || '',
-  };
 }
 
 /**

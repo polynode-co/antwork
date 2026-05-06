@@ -26,7 +26,7 @@ export function stripLocalePrefix(pathname: string | null): string | null {
 
 /**
  * Check if a route requires auth but not payment.
- * Includes auth-only routes and onboarding flow routes (brand-setup, social select).
+ * Includes auth-only routes and onboarding flow routes (social select, connect-ai).
  */
 export function isExemptFromPaymentGuard(pathname: string | null): boolean {
   if (!pathname) return false;
@@ -40,8 +40,7 @@ export function isExemptFromPaymentGuard(pathname: string | null): boolean {
   );
   if (isAuthOnly) return true;
 
-  // Onboarding flow routes (brand-setup, social account select, connect-ai)
-  if (p.includes('/brand-setup')) return true;
+  // Onboarding flow routes
   if (p.includes('/connect-ai')) return true;
   if (p.includes('/socials/') && p.includes('/select')) return true;
 

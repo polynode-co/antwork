@@ -49,34 +49,6 @@ export interface User {
   stripeCustomerId?: string;
 }
 
-export interface BrandingColors {
-  primary?: string;
-  secondary?: string;
-  accent?: string;
-  background?: string;
-  textPrimary?: string;
-  textSecondary?: string;
-}
-
-export interface BrandingFont {
-  family: string;
-}
-
-export interface BrandingTypography {
-  fontFamilies?: {
-    primary?: string;
-    heading?: string;
-    code?: string;
-  };
-}
-
-export interface BrandingInfo {
-  logo?: string;
-  colors?: BrandingColors;
-  fonts?: BrandingFont[];
-  typography?: BrandingTypography;
-}
-
 // Bilingual content types for AI-extracted fields
 // Supports both legacy (string/string[]) and new bilingual format
 export interface BilingualStringArray {
@@ -115,49 +87,6 @@ export function resolveBilingualString(value: string | BilingualString | undefin
   return value[lang] || value.en || '';
 }
 
-// Content Guidelines structure
-export interface ContentGuidelines {
-  // Content strategy
-  keyMessages?: string;
-  contentThemes?: string;
-  additionalGuidance?: string | BilingualString; // Catch-all field for additional brand guidance - supports bilingual
-  doNotMention?: string; // @deprecated - Use additionalGuidance instead. Kept for backward compatibility with existing data.
-  mainGoals?: string[] | BilingualStringArray; // Main goals for social media content - supports bilingual
-  toneOfVoice?: string[] | BilingualStringArray; // Brand tone of voice - supports bilingual
-  targetAudience?: string[] | BilingualStringArray; // Target audience segments - supports bilingual
-
-  // Content format preferences
-  formats?: string[]; // e.g., ['Image', 'Video', 'Carousel', 'Story', 'Reel']
-  length?: string; // e.g., 'Short', 'Medium', 'Long'
-  postingFrequency?: string; // e.g., 'Daily', 'Weekly', 'Bi-weekly'
-  includeHashtags?: string; // e.g., 'always', 'sometimes', 'never'
-  includeEmojis?: string; // e.g., 'always', 'sometimes', 'never'
-  contentPurpose?: string[]; // e.g., ['Educate', 'Entertain', 'Inspire', 'Promote']
-  postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
-
-  // Default content generation preferences
-  optimizeByPlatform?: boolean; // If true, AI will generate platform-specific content
-
-  // Default language for AI-generated content
-  language?: string; // Language code from SUPPORTED_LANGUAGES (e.g., 'en', 'es', 'fr')
-}
-
-// Brand Identity block - simplified to only extracted fields
-export interface BrandIdentity {
-  website?: string;
-  brandName?: string;
-  branding?: BrandingInfo; // Logo, colors, fonts, typography
-}
-
-// Brand DNA - simplified structure
-export interface BrandDNA {
-  workspaceId: string;
-  brandIdentity?: BrandIdentity;
-  contentGuidelines?: ContentGuidelines;
-  updatedAt?: Date;
-  createdAt?: Date;
-}
-
 export type WorkspaceRole = 'owner' | 'admin' | 'member';
 
 export interface WorkspaceMember {
@@ -171,6 +100,10 @@ export interface Workspace {
   id: string;
   name: string;
   description?: string;
+  /** Brand website URL (formerly stored on brand_dna.brandIdentity.website). */
+  website?: string;
+  /** Workspace logo (formerly stored on brand_dna.brandIdentity.branding.logo). */
+  logoUrl?: string;
   ownerId: string; // User ID who owns this workspace
   members: string[]; // Array of user IDs who are members (kept for backward compatibility and Firestore queries)
   memberDetails?: WorkspaceMember[]; // Detailed member information with roles
@@ -444,106 +377,3 @@ export interface UserHierarchy {
   workspaces: Workspace[];
 }
 
-export interface BrandExtractionJob {
-  id: string
-  workspaceId: string
-  website: string
-  status: 'pending' | 'processing' | 'completed' | 'failed'
-  extractedData?: {
-    branding?: unknown
-    brandData?: unknown
-    targetAudience?: unknown
-  }
-  errors?: {
-    branding?: string
-    brandData?: string
-    targetAudience?: string
-  }
-  createdAt: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
-  updatedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
-  completedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
-}
-
-// Chat message citation interface
-export interface ChatCitation {
-  index: number
-  uri: string
-  title?: string
-}
-
-// Chat message interface for AI chat history
-export interface ChatMessage {
-  role: 'user' | 'assistant'
-  content: string
-  reasoning?: string // AI reasoning/explanation for the suggested change (displayed in chat, not applied to post)
-  imageUrl?: string // For image generation results
-  mode?: 'text' | 'image' // Track what mode was used
-  mentionedPages?: string[] // URLs of pages mentioned for context
-  citations?: ChatCitation[] // Grounding citations from Gemini
-  status?: 'accepted' | 'discarded' | null // Track if the suggestion was accepted or discarded
-}
-
-// Agent Conversation types - multi-conversation chat persistence
-export interface AgentConversationMessage {
-  role: 'user' | 'assistant'
-  content: string
-  toolCalls?: string[]
-  draftPost?: {
-    text: string
-    platforms: string[]
-    hashtags: string[]
-    goal: string | null
-    status: 'preview' | 'saving' | 'saved' | 'applied'
-    action?: 'draft' | 'schedule' | 'publish_now'
-    scheduledFor?: string
-    savedPostId?: string
-    savedAction?: 'draft' | 'schedule' | 'publish_now'
-  }
-  imagePreview?: {
-    url?: string
-    mimeType: string
-    status: 'preview' | 'saving' | 'saved'
-    savedUrl?: string
-  }
-  contentPlan?: {
-    days: number
-    startDate: string
-    theme?: string
-    platforms: string[]
-    plan: Array<{
-      date: string
-      time: string
-      topic: string
-      postFocus: string
-      goal: string
-      voice: string
-      platforms: string[]
-      enabled: boolean
-    }>
-    status: 'preview' | 'executing' | 'executed' | 'rejected'
-    createdCount?: number
-  }
-  attachments?: Array<{ url: string; name: string; mimeType: string }>
-}
-
-export interface AgentConversation {
-  id: string
-  workspaceId: string
-  userId: string
-  title: string
-  messages: AgentConversationMessage[]
-  agentSessionId?: string // Backend ADK session ID for multi-turn persistence
-  createdAt: Date
-  updatedAt: Date
-}
-
-// AI Chat History interface - 1:1 relationship with posts
-export interface AIChatHistory {
-  id: string
-  workspaceId: string
-  postId: string // Always required - chat is 1:1 with posts
-  userId: string // Creator of the chat
-  messages: ChatMessage[] // Array of messages
-  createdAt: Date
-  updatedAt: Date
-}

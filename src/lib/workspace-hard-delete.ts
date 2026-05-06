@@ -27,24 +27,18 @@ export async function cancelWorkspaceScheduledTasks(workspaceId: string): Promis
 
 /**
  * Permanently delete a workspace and all associated data across all collections.
- * This performs the full cascade: storage, Vertex AI, social accounts, invitations,
- * brand extractions, knowledge base, posts, brand DNA,
- * and the workspace document itself.
+ * This performs the full cascade: storage, social accounts, invitations,
+ * knowledge base, posts, and the workspace document itself.
  */
 export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
   // Get workspace data for cleanup references
   const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
   const workspaceDoc = await workspaceRef.get();
-  // Delete workspace logo from storage if it exists in brand DNA
+  // Delete workspace logo from storage if one is set on the workspace doc
   try {
-    const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
-    const brandDnaDoc = await brandDnaRef.get();
-    if (brandDnaDoc.exists) {
-      const brandDna = brandDnaDoc.data();
-      const logoUrl = brandDna?.brandIdentity?.branding?.logo;
-      if (logoUrl) {
-        await StorageAdminService.deleteWorkspaceLogo(logoUrl);
-      }
+    const logoUrl = workspaceDoc.exists ? (workspaceDoc.data()?.logoUrl as string | undefined) : undefined;
+    if (logoUrl) {
+      await StorageAdminService.deleteWorkspaceLogo(logoUrl);
     }
   } catch (error) {
     console.warn('[Hard Delete] Error deleting workspace logo:', error);
@@ -115,30 +109,6 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
     }
   } catch (error) {
     console.warn('[Hard Delete] Error deleting posts:', error);
-  }
-
-  // Delete brand DNA document
-  try {
-    const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
-    const brandDnaDoc = await brandDnaRef.get();
-    if (brandDnaDoc.exists) {
-      await brandDnaRef.delete();
-    }
-  } catch (error) {
-    console.warn('[Hard Delete] Error deleting brand DNA:', error);
-  }
-
-  // Delete AI chat histories for this workspace
-  try {
-    const chatHistoryQuery = await adminDb.collection('ai_chat_history')
-      .where('workspaceId', '==', workspaceId)
-      .get();
-
-    for (const chatDoc of chatHistoryQuery.docs) {
-      await chatDoc.ref.delete();
-    }
-  } catch (error) {
-    console.warn('[Hard Delete] Error deleting AI chat histories:', error);
   }
 
   // Finally, delete the workspace document itself

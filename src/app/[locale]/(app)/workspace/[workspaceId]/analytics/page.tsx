@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react'
 import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
-import { BrandDNA, PostMetrics } from '@/types/database'
+import { PostMetrics } from '@/types/database'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import {
@@ -18,10 +18,8 @@ import {
   Share2,
   Users,
 } from 'lucide-react'
-import { DatabaseService } from '@/services/database-service'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useTranslations } from 'next-intl'
-import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
 import { toast } from 'sonner'
 import { formatMetricNumber, getPlatformLogo, getPlatformDisplayName } from '@/components/posts/shared/table-utils'
 import { EngagementTrendChart } from '@/components/workspace/engagement-trend-chart'
@@ -41,25 +39,6 @@ export default function WorkspaceAnalytics() {
   const router = useRouter()
   const workspaceId = params.workspaceId as string
 
-  const [showBrandModal, setShowBrandModal] = useState(false)
-  const [brandData, setBrandData] = useState<{
-    logo?: string;
-    colors?: {
-      primary?: string;
-      secondary?: string;
-      accent?: string;
-      background?: string;
-      textPrimary?: string;
-      textSecondary?: string;
-    };
-    typography?: {
-      primaryFont?: string;
-      headingFont?: string;
-    };
-    brandName?: string;
-  } | null>(null)
-  const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
-  const hasFetchedBrandData = useRef(false)
 
   // Handle from=onboarding query param (complete onboarding after payment redirect)
   const hasCompletedOnboardingRef = useRef(false)
@@ -82,54 +61,6 @@ export default function WorkspaceAnalytics() {
 
     completeOnboarding()
   }, [searchParams, router, workspaceId, user])
-
-  // Check for showBrand query param and load brand data
-  useEffect(() => {
-    if (!currentWorkspace || hasFetchedBrandData.current) return
-
-    const shouldShowBrand = searchParams.get('showBrand') === 'true'
-
-    if (shouldShowBrand) {
-      hasFetchedBrandData.current = true
-
-      const loadBrandData = async () => {
-        try {
-          const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
-
-          if (brandDnaDoc.exists()) {
-            const brandDna = brandDnaDoc.data() as BrandDNA
-
-            setBrandWebsite(brandDna.brandIdentity?.website)
-
-            if (brandDna.brandIdentity?.branding) {
-              const branding = brandDna.brandIdentity.branding
-
-              const quickBranding = {
-                logo: branding.logo,
-                colors: branding.colors,
-                typography: branding.fonts && branding.fonts.length > 0 ? {
-                  primaryFont: branding.fonts[0]?.family,
-                  headingFont: branding.fonts[1]?.family,
-                } : undefined,
-                brandName: brandDna.brandIdentity.brandName,
-              }
-
-              setBrandData(quickBranding)
-              setShowBrandModal(true)
-            }
-          }
-
-          const newParams = new URLSearchParams(searchParams)
-          newParams.delete('showBrand')
-          router.replace(`/workspace/${workspaceId}/analytics?${newParams.toString()}`, { scroll: false })
-        } catch (error) {
-          console.error('Error loading brand data:', error)
-        }
-      }
-
-      loadBrandData()
-    }
-  }, [currentWorkspace, searchParams, workspaceId, router])
 
   const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
   const tQuickStats = useTranslations('analytics.quickStats')
@@ -261,19 +192,6 @@ export default function WorkspaceAnalytics() {
 
   return (
     <>
-      {/* Simplified Brand Modal */}
-      {brandData && (
-        <SimplifiedBrandModal
-          open={showBrandModal}
-          onOpenChange={setShowBrandModal}
-          brandingData={brandData}
-          workspaceId={workspaceId}
-          website={brandWebsite}
-          onSave={() => {
-            setShowBrandModal(false)
-          }}
-        />
-      )}
       <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
             <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
               {/* Header */}
