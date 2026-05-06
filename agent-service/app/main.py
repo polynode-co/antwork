@@ -18,7 +18,6 @@ from app.oauth.storage import update_client_last_active, log_tool_call, get_clie
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
 from app.streaming.sse_handler import stream_agent_chat
-from app.tasks.router import router as tasks_router
 
 _log_level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
 logging.basicConfig(level=_log_level, format="%(levelname)s %(name)s: %(message)s")
@@ -255,7 +254,6 @@ app.add_middleware(
     allow_credentials=True,
 )
 
-app.include_router(tasks_router)
 app.include_router(oauth_router)
 
 # Add MCP middleware (runs before FastAPI routing)

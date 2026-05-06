@@ -4,7 +4,9 @@
 // `get_post` over the bridge and shows it in a detail modal — no need for a
 // separate `_meta["ui/resourceUri"]` round-trip through the host.
 
+import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
+import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
 
 interface ToolResultParams {
   content?: Array<{ type: string; text?: string }>;
@@ -22,16 +24,9 @@ interface PostRow {
   createdAt?: string;
 }
 
-interface PostDetail extends PostRow {
-  hashtags?: string[];
-  mediaUrls?: string[];
-  platformTexts?: Record<string, string>;
-  optimizePerPlatform?: boolean;
-}
-
 let posts: PostRow[] = [];
 let activeFilter: "all" | "draft" | "scheduled" | "published" | "failed" = "all";
-const detailCache = new Map<string, PostDetail>();
+const detailCache = new Map<string, PostPayload>();
 
 // ── Platform SVG icons (simple-icons-style monochrome, fill=currentColor) ────
 
@@ -92,10 +87,6 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: (Node 
     else e.appendChild(c);
   }
   return e;
-}
-
-function isVideo(url: string): boolean {
-  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
 }
 
 function fmtWhen(p: PostRow): string {
@@ -187,59 +178,20 @@ function renderHeader(label: string) {
   $("count").textContent = posts.length === 1 ? "1 post" : `${posts.length} posts`;
 }
 
-// ── Detail modal ─────────────────────────────────────────────────────
+// ── Detail modal — same editable post-card UI as post-preview ────────
 
-function platformTextFor(detail: PostDetail, platform: string): string {
-  if (detail.platformTexts && detail.platformTexts[platform]) return detail.platformTexts[platform];
-  return detail.text || "";
-}
+let detailController: PostCardController | null = null;
 
-function renderDetail(detail: PostDetail) {
-  const head = $("detail-head");
-  head.innerHTML = "";
-  head.appendChild(statusPill(statusOf(detail)));
-  for (const platform of detail.platforms || []) {
-    head.appendChild(platformIcon(platform.toLowerCase()));
-  }
-  const when = fmtWhen(detail);
-  if (when !== "—") head.appendChild(el("span", { class: "detail-when" }, when));
-
-  const body = $("detail-body");
-  body.innerHTML = "";
-
-  // Show the text for the first platform; if optimizePerPlatform, the
-  // platform-specific text is preferred. Keep this minimal — the dedicated
-  // post-preview app does the per-platform card view.
-  const firstPlatform = (detail.platforms && detail.platforms[0]) || "";
-  const text = (firstPlatform ? platformTextFor(detail, firstPlatform) : detail.text) || "";
-  const txt = el("div", { class: "detail-text" + (text.trim() ? "" : " empty") });
-  txt.textContent = text.trim() || "(no caption)";
-  body.appendChild(txt);
-
-  if (detail.hashtags && detail.hashtags.length > 0 && !text.includes("#")) {
-    const tags = detail.hashtags.map((h) => (h.startsWith("#") ? h : "#" + h)).join(" ");
-    body.appendChild(el("div", { class: "detail-hashtags" }, tags));
-  }
-
-  const media = detail.mediaUrls || [];
-  if (media.length > 0) {
-    const cols = Math.min(media.length, 4);
-    const grid = el("div", { class: `detail-media cols-${cols}` });
-    for (const url of media.slice(0, 4)) {
-      const cell = el("div", { class: "detail-media-cell" });
-      if (isVideo(url)) {
-        const v = el("video", { src: url }) as HTMLVideoElement;
-        v.muted = true;
-        v.playsInline = true;
-        v.preload = "metadata";
-        cell.appendChild(v);
-      } else {
-        cell.appendChild(el("img", { src: url, alt: "" }));
-      }
-      grid.appendChild(cell);
-    }
-    body.appendChild(grid);
-  }
+function rowToPayload(p: PostRow): PostPayload {
+  return {
+    id: p.id,
+    postId: p.postId,
+    text: p.text,
+    platforms: p.platforms,
+    status: p.status,
+    scheduledFor: p.scheduledFor,
+    publishedAt: p.publishedAt,
+  };
 }
 
 function openDetail(p: PostRow) {
@@ -248,50 +200,56 @@ function openDetail(p: PostRow) {
 
   $("detail").classList.add("visible");
 
-  // Optimistic render from the row data we already have, then upgrade with
-  // the full post once `get_post` returns (gives us hashtags + mediaUrls +
-  // platformTexts). Cache to avoid re-fetching on revisit.
-  renderDetail(p);
-  $("detail-body").appendChild(el("div", { class: "detail-loader" }, "Loading details…"));
+  const detailBody = $("detail-body");
+  detailBody.innerHTML = "";
+  const cardHost = el("div", { class: "detail-card-host" });
+  detailBody.appendChild(cardHost);
 
-  const cached = detailCache.get(id);
-  if (cached) {
-    renderDetail(cached);
-    return;
-  }
-
-  callServerTool<{ content?: Array<{ type: string; text?: string }>; structuredContent?: PostDetail }>(
-    "get_post",
-    { post_id: id },
-  ).then((result) => {
-    let full: PostDetail | null = null;
-    if (result?.structuredContent) {
-      full = result.structuredContent;
-    } else {
-      const tc = result?.content?.find((c) => c.type === "text");
-      if (tc && typeof tc.text === "string") {
-        try {
-          full = JSON.parse(tc.text) as PostDetail;
-        } catch { /* ignore */ }
+  // Optimistic mount from the row data we already have. Any state we miss
+  // (hashtags, mediaUrls, platformTexts) gets filled in once `get_post`
+  // returns. The shared module's `update()` re-renders without flicker.
+  const initial = detailCache.get(id) ?? rowToPayload(p);
+  detailController = mountPostCard(cardHost, initial, {
+    editable: true,
+    onClose: closeDetail,
+    onSaved: (fresh) => {
+      detailCache.set(id, fresh);
+      // Refresh the row in the table (status/text/scheduledFor may have changed).
+      const row = posts.find((x) => (x.id || x.postId) === id);
+      if (row) {
+        Object.assign(row, fresh);
+        renderRows();
       }
-    }
-    if (full && (full.id || full.postId)) {
-      detailCache.set(id, full);
-      // Only re-render if user hasn't closed the modal in the meantime.
-      if ($("detail").classList.contains("visible")) {
-        renderDetail(full);
-      }
-    }
-  }).catch((err) => {
-    console.error("[antwork posts] get_post failed:", err);
+    },
   });
+
+  if (detailCache.has(id)) return;
+
+  callServerTool<unknown>("get_post", { post_id: id })
+    .then((result) => {
+      const full = extractPost(result);
+      if (full && (full.id || full.postId)) {
+        detailCache.set(id, full);
+        if ($("detail").classList.contains("visible") && detailController) {
+          detailController.update(full);
+        }
+      }
+    })
+    .catch((err) => {
+      console.error("[antwork posts] get_post failed:", err);
+    });
 }
 
 function closeDetail() {
   $("detail").classList.remove("visible");
+  if (detailController) {
+    detailController.destroy();
+    detailController = null;
+  }
 }
 
-$("btn-close").addEventListener("click", closeDetail);
+// Close button is rendered by the post-card actions row (see `onClose` opt
+// passed to mountPostCard). Backdrop click + Escape still close the modal.
 $("detail").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) closeDetail();
 });

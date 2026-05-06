@@ -6,18 +6,8 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'none'" />
     <title>Antwork Posts</title>
     <style>
-      :root {
-        --bg: #0a0a0a;
-        --bg-2: #141414;
-        --bg-3: #1a1a1a;
-        --bg-4: #262626;
-        --border: #262626;
-        --border-2: #333;
-        --text: #e5e5e5;
-        --text-dim: #a3a3a3;
-        --text-mute: #737373;
-        --accent: #FF6D1F;
-      }
+      /* Surface + brand tokens come from _shared/design-tokens.css
+         (imported in mcp-app.ts; honors prefers-color-scheme). */
       * { margin: 0; padding: 0; box-sizing: border-box; }
       body {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -57,9 +47,9 @@
         .pill:hover { color: var(--text); border-color: var(--border-2); }
       }
       .pill.active {
-        background: rgba(255, 109, 31, 0.12);
+        background: var(--accent-tint);
         color: var(--accent);
-        border-color: rgba(255, 109, 31, 0.45);
+        border-color: var(--accent-border);
       }
 
       .table {
@@ -109,16 +99,20 @@
         white-space: nowrap;
       }
       .status .dot { width: 5px; height: 5px; border-radius: 50%; }
-      .status-draft { color: #a3a3a3; }
-      .status-draft .dot { background: #737373; }
-      .status-scheduled { color: #93c5fd; border-color: #1e3a5f; background: rgba(59,130,246,0.06); }
-      .status-scheduled .dot { background: #60a5fa; }
-      .status-published { color: #86efac; border-color: #14532d; background: rgba(34,197,94,0.06); }
-      .status-published .dot { background: #4ade80; }
-      .status-failed { color: #fca5a5; border-color: #7f1d1d; background: rgba(239,68,68,0.06); }
-      .status-failed .dot { background: #f87171; }
+      /* Status pills use the same palette as the web app workspace UI —
+         orange for scheduled, green for published, red for failed, neutral
+         gray for draft. Tokens flip to dark-mode-safe rgba via design-tokens.css. */
+      .status-draft { color: var(--text-mute); background: var(--bg-3); border-color: var(--border); }
+      .status-draft .dot { background: var(--text-mute); }
+      .status-scheduled { color: var(--accent); background: var(--accent-tint); border-color: var(--accent-border); }
+      .status-scheduled .dot { background: var(--accent); }
+      .status-published { color: var(--green); background: var(--green-tint); border-color: var(--green-border); }
+      .status-published .dot { background: var(--green); }
+      .status-failed { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
+      .status-failed .dot { background: var(--red); }
 
-      /* Platform icons — compact square chips, not text labels */
+      /* Platform icons — solid brand colors, white glyph. Same chip shape
+         across platforms; readable in both cream and dark hosts. */
       .platforms {
         display: flex;
         gap: 4px;
@@ -131,18 +125,18 @@
         width: 22px;
         height: 22px;
         border-radius: 5px;
-        background: var(--bg-3);
-        color: var(--text-dim);
+        background: #1A1A1A;
+        color: #FFFFFF;
       }
       .platform-icon svg { width: 13px; height: 13px; display: block; }
-      .platform-icon[data-p="linkedin"]  { background: rgba(10,102,194,0.16);   color: #60a5fa; }
-      .platform-icon[data-p="x"]         { background: rgba(255,255,255,0.10);  color: #e5e5e5; }
-      .platform-icon[data-p="instagram"] { background: rgba(220,39,67,0.16);    color: #fda4af; }
-      .platform-icon[data-p="facebook"]  { background: rgba(24,119,242,0.16);   color: #93c5fd; }
-      .platform-icon[data-p="threads"]   { background: rgba(212,212,216,0.10);  color: #e5e5e5; }
-      .platform-icon[data-p="tiktok"]    { background: rgba(255,0,80,0.16);     color: #fda4af; }
-      .platform-icon[data-p="youtube"]   { background: rgba(255,0,51,0.16);     color: #fca5a5; }
-      .platform-icon[data-p="pinterest"] { background: rgba(230,0,35,0.16);     color: #fda4af; }
+      .platform-icon[data-p="linkedin"]  { background: #0A66C2; }
+      .platform-icon[data-p="x"]         { background: #1A1A1A; }
+      .platform-icon[data-p="instagram"] { background: linear-gradient(45deg, #F09433, #E6683C, #DC2743, #CC2366, #BC1888); }
+      .platform-icon[data-p="facebook"]  { background: #1877F2; }
+      .platform-icon[data-p="threads"]   { background: #1A1A1A; }
+      .platform-icon[data-p="tiktok"]    { background: #1A1A1A; }
+      .platform-icon[data-p="youtube"]   { background: #FF0000; }
+      .platform-icon[data-p="pinterest"] { background: #E60023; }
 
       .text-cell {
         white-space: nowrap;
@@ -182,70 +176,13 @@
         background: var(--bg-2);
         border: 1px solid var(--border);
         border-radius: 12px;
-        max-width: 560px;
+        max-width: 640px;
         width: 100%;
         max-height: calc(100vh - 32px);
         overflow: auto;
       }
-      .detail-head {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-        padding: 14px 14px 10px;
-        border-bottom: 1px solid var(--border);
-      }
-      .detail-when {
-        margin-left: auto;
-        font-size: 11.5px;
-        color: var(--text-mute);
-        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      }
       .detail-body {
         padding: 14px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-      .detail-text {
-        font-size: 14px;
-        line-height: 1.55;
-        white-space: pre-wrap;
-        word-wrap: break-word;
-      }
-      .detail-text.empty {
-        font-style: italic;
-        color: var(--text-mute);
-      }
-      .detail-hashtags {
-        font-size: 13px;
-        color: #60a5fa;
-      }
-      .detail-media {
-        display: grid;
-        gap: 4px;
-        background: #000;
-        border-radius: 6px;
-        overflow: hidden;
-        margin-top: 4px;
-      }
-      .detail-media.cols-1 { grid-template-columns: 1fr; }
-      .detail-media.cols-2 { grid-template-columns: 1fr 1fr; }
-      .detail-media.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
-      .detail-media.cols-4 { grid-template-columns: 1fr 1fr; }
-      .detail-media-cell {
-        position: relative;
-        aspect-ratio: 16 / 9;
-        background: #1a1a1a;
-        overflow: hidden;
-      }
-      .detail-media.cols-1 .detail-media-cell { aspect-ratio: 4 / 3; }
-      .detail-media-cell img,
-      .detail-media-cell video {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
       }
       .detail-foot {
         padding: 10px 14px;
@@ -372,11 +309,7 @@
     </div>
     <div id="detail">
       <div class="detail-card">
-        <div id="detail-head" class="detail-head"></div>
         <div id="detail-body" class="detail-body"></div>
-        <div class="detail-foot">
-          <button id="btn-close" class="btn">Close</button>
-        </div>
       </div>
     </div>
     <script type="module" src="./src/mcp-app.ts"></script>

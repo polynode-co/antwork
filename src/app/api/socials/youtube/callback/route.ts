@@ -219,28 +219,6 @@ export async function GET(request: NextRequest) {
         // Clean up session data
         await adminDb.collection('oauth_sessions').doc(sessionId).delete();
 
-        // Schedule voice profile generation (non-blocking) — skip if recently analyzed
-        try {
-          const { hasRecentVoiceProfile } = await import('@/lib/voice-profile-helpers');
-          const { CloudTasksService } = await import('@/services/cloud-tasks-service');
-          const ytAccounts = await adminDb.collection('social_accounts')
-            .where('workspaceId', '==', workspaceId)
-            .where('platform', '==', 'youtube')
-            .where('isActive', '==', true)
-            .limit(1)
-            .get();
-          if (!ytAccounts.empty && !hasRecentVoiceProfile(ytAccounts.docs[0].data().lastVoiceSyncAt)) {
-            await CloudTasksService.scheduleVoiceProfileGeneration({
-              workspaceId,
-              socialAccountId: ytAccounts.docs[0].id,
-              platform: 'youtube',
-              userId,
-            });
-          }
-        } catch (voiceErr) {
-          console.error('[YouTube Callback] Voice profile scheduling failed (non-blocking):', voiceErr);
-        }
-
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=youtube_connected`);
       } catch (autoConnectError) {

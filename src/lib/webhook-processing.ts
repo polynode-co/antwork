@@ -6,7 +6,6 @@
 
 import Stripe from 'stripe';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
-import { initializeWorkspaceSetup } from '@/lib/workspace-setup';
 import { SUBSCRIPTION_LIMITS } from './stripe-config';
 import { getPlanFromProductId } from '@/lib/stripe-price-ids';
 
@@ -540,27 +539,6 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
 
     } else {
       console.log('[Webhook] ⚠️ No subscription in checkout session');
-    }
-
-    // Check if this is from onboarding - if so, trigger workspace setup tasks
-    const isFromOnboarding = checkoutSession.metadata?.onboarding === 'true';
-    const workspaceId = checkoutSession.metadata?.workspaceId;
-
-    if (isFromOnboarding && workspaceId) {
-      console.log(`[Webhook] 🏗️ Onboarding checkout detected for workspace: ${workspaceId}`);
-
-      try {
-        // Use the unified setup function (same logic as workspace creation)
-        const result = await initializeWorkspaceSetup({
-          workspaceId,
-          userId,
-        });
-
-        console.log(`[Webhook] ✅ Workspace setup initialized:`, result);
-      } catch (setupError) {
-        console.error('[Webhook] ❌ Error during onboarding setup:', setupError);
-        // Don't fail the webhook - setup tasks can be triggered manually
-      }
     }
   } catch (error) {
     console.error('❌ Error handling checkout completed:', error);

@@ -10,7 +10,6 @@ import { SocialAccountDetail } from '@/components/socials/social-account-detail'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
-import { toast } from 'sonner'
 import type { SocialAccount, ScheduledPost } from '@/types/database'
 
 interface AccountStats {
@@ -39,7 +38,6 @@ export default function SocialAccountDetailPage() {
   const [data, setData] = useState<AccountData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [isResyncing, setIsResyncing] = useState(false)
 
   const fetchAccount = useCallback(async () => {
     if (!user) return
@@ -75,31 +73,6 @@ export default function SocialAccountDetailPage() {
     }
   }, [workspaceId, accountId, user, fetchAccount])
 
-  const handleResyncVoice = async () => {
-    if (!user) return
-    try {
-      setIsResyncing(true)
-      const token = await user.getIdToken()
-      const res = await fetch(`/api/workspace/${workspaceId}/voice-profile/${accountId}`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` },
-      })
-
-      if (!res.ok) {
-        throw new Error('Failed to resync')
-      }
-
-      toast.success(t('resyncSuccess'))
-
-      // Refetch after a short delay to show updated status
-      setTimeout(() => fetchAccount(), 2000)
-    } catch {
-      toast.error(t('resyncError'))
-    } finally {
-      setIsResyncing(false)
-    }
-  }
-
   if (workspaceLoading || loading) {
     return (
       <div className="flex items-center justify-center h-full w-full">
@@ -133,8 +106,6 @@ export default function SocialAccountDetailPage() {
           stats={data.stats}
           workspaceId={workspaceId}
           locale={locale}
-          onResyncVoice={handleResyncVoice}
-          isResyncing={isResyncing}
         />
       </div>
     </div>

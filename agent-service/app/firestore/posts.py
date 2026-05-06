@@ -23,6 +23,24 @@ def _timestamp_to_iso(value: Any) -> str | None:
     return str(value)
 
 
+def _parallel_inline(urls: list[str]) -> list[str | None]:
+    """Inline a list of Firebase URLs as data: URLs concurrently.
+
+    Index-aligned with the input. None entries indicate the URL wasn't
+    inlined (non-Firebase, non-image, oversized, or fetch failure). Fans
+    out across a small thread pool so a 4-image carousel doesn't pay
+    4× the per-image network round-trip latency.
+    """
+    if not urls:
+        return []
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.storage.firebase_storage import to_inline_data_url
+
+    with ThreadPoolExecutor(max_workers=min(8, len(urls))) as pool:
+        return list(pool.map(lambda u: to_inline_data_url(u), urls))
+
+
 def get_workspace_posts(
     workspace_id: str,
     *,
@@ -85,6 +103,8 @@ def get_workspace_posts(
 
 def get_post_by_id(post_id: str) -> dict[str, Any] | None:
     """Retrieve a single post by ID."""
+    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+
     doc = get_db().collection("posts").document(post_id).get()
     if not doc.exists:
         return None
@@ -141,7 +161,12 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "goal": data.get("goal", ""),
         "topicTitle": data.get("topicTitle", ""),
         "hashtags": content.get("hashtags", []),
-        "mediaUrls": content.get("mediaUrls") or [],
+        "mediaUrls": [ensure_firebase_token(u) for u in (content.get("mediaUrls") or [])],
+        # Index-aligned with mediaUrls. Inline image bytes for sandbox iframes
+        # (None entries for non-images / oversized / fetch failures). Fanned
+        # out in parallel — carousels of 4–10 images would otherwise add
+        # multi-second latency to get_post.
+        "mediaPreviews": _parallel_inline(content.get("mediaUrls") or []),
         "platformTexts": data.get("platformTexts") or {},
         "optimizePerPlatform": bool(data.get("optimizePerPlatform")),
         "metrics": metrics,
@@ -328,6 +353,10 @@ def get_workspace_media(
     limit: int = 50,
 ) -> list[dict[str, Any]]:
     """Retrieve media from the workspace media library."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+
     db = get_db()
     query = db.collection("media").where(filter=FieldFilter("workspaceId", "==", workspace_id))
 
@@ -337,18 +366,34 @@ def get_workspace_media(
     query = query.order_by("uploadedAt", direction="DESCENDING").limit(limit)
     docs = query.stream()
 
-    items = []
+    raw_items: list[tuple[dict[str, Any], str | None]] = []
     for doc in docs:
         data = doc.to_dict() or {}
-        items.append({
+        raw_url = data.get("url", "")
+        item: dict[str, Any] = {
             "id": doc.id,
-            "url": data.get("url", ""),
+            "url": ensure_firebase_token(raw_url),
             "name": data.get("name", ""),
             "type": data.get("type", ""),
             "size": data.get("size", 0),
             "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
-        })
-    return items
+        }
+        # Only image items need inlining; videos/PDFs aren't rendered as <img>.
+        needs_inline = (item["type"] or "").lower() == "image"
+        raw_items.append((item, raw_url if needs_inline else None))
+
+    # Fan out inlining in parallel. The helper's TTL cache makes repeats free.
+    inline_targets = [u for _, u in raw_items if u]
+    if inline_targets:
+        with ThreadPoolExecutor(max_workers=min(8, len(inline_targets))) as pool:
+            inlined = dict(zip(inline_targets, pool.map(lambda u: to_inline_data_url(u), inline_targets)))
+        for item, src in raw_items:
+            if src:
+                preview = inlined.get(src)
+                if preview:
+                    item["previewDataUrl"] = preview
+
+    return [item for item, _ in raw_items]
 
 
 def attach_media_to_post(post_id: str, media_urls: list[str], updated_by: str) -> None:
@@ -427,13 +472,16 @@ def get_post_metrics_history(
 
 def get_media_by_id(media_id: str) -> dict[str, Any] | None:
     """Retrieve a single media item by ID."""
+    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+
     doc = get_db().collection("media").document(media_id).get()
     if not doc.exists:
         return None
     data = doc.to_dict() or {}
-    return {
+    raw_url = data.get("url", "")
+    item: dict[str, Any] = {
         "id": doc.id,
-        "url": data.get("url", ""),
+        "url": ensure_firebase_token(raw_url),
         "name": data.get("name", ""),
         "type": data.get("type", ""),
         "size": data.get("size", 0),
@@ -441,6 +489,11 @@ def get_media_by_id(media_id: str) -> dict[str, Any] | None:
         "source": data.get("source", ""),
         "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
     }
+    if (item["type"] or "").lower() == "image":
+        inline = to_inline_data_url(raw_url)
+        if inline:
+            item["previewDataUrl"] = inline
+    return item
 
 
 def delete_media_item(media_id: str) -> None:

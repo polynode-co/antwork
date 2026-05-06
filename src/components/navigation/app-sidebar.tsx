@@ -1,10 +1,15 @@
 "use client"
 
 import * as React from "react"
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import { useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { useTranslations } from "next-intl"
+import { db } from "@/lib/firebase"
+import { doc, getDoc } from "firebase/firestore"
+import { getImageUrl } from "@/lib/image-utils"
+import type { BrandDNA } from "@/types/database"
 import {
   Settings,
   BarChart3,
@@ -15,9 +20,6 @@ import {
   Crown,
   PenSquare,
   Share2,
-  LogOut,
-  CreditCard,
-  ChevronsUpDown,
 } from "lucide-react"
 
 import {
@@ -26,28 +28,9 @@ import {
   SidebarFooter,
   SidebarHeader,
 } from "@/components/ui/sidebar"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { cn } from "@/lib/utils"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { useSubscription } from "@/hooks/use-subscription"
-import { useAuth } from "@/components/auth/auth-context"
-
-const getInitials = (name: string) =>
-  name
-    .split(" ")
-    .map((word) => word.charAt(0))
-    .join("")
-    .toUpperCase()
-    .slice(0, 2)
+import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
 
 type NavItem = {
   key: string
@@ -90,114 +73,6 @@ function NavLink({
   )
 }
 
-function ProfileMenu() {
-  const router = useRouter()
-  const tNav = useTranslations("navigation")
-  const { user, userProfile, logout } = useAuth()
-
-  if (!user) return null
-
-  const displayName = userProfile?.displayName || user.displayName || "User"
-  const userEmail = user.email || ""
-  const avatarUrl = userProfile?.photoURL || user.photoURL || ""
-
-  const handleLogout = async () => {
-    try {
-      await logout()
-      router.push("/")
-    } catch (error) {
-      console.error("Logout error:", error)
-      router.push("/")
-    }
-  }
-
-  const dropdownItemClasses =
-    "cursor-pointer font-sans text-[13px] rounded-none text-[#1A1A1A] dark:text-[#1A1A1A] focus:bg-[#FAF7F1] focus:text-[#1A1A1A] hover:bg-[#FAF7F1] dark:focus:bg-[#FAF7F1] dark:focus:text-[#1A1A1A] dark:hover:bg-[#FAF7F1] py-2.5 px-3.5 gap-2.5 [&_svg]:size-3.5 [&_svg]:text-[#6B6B6B] dark:[&_svg]:text-[#6B6B6B]"
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          aria-label={displayName}
-          className="w-full flex items-center gap-2.5 px-2 py-2 hover:bg-[#1A1A1A]/[0.04] transition-colors text-left"
-        >
-          <Avatar className="h-7 w-7 border border-[#E5E2DC] shrink-0">
-            {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-            <AvatarFallback className="bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[10px] font-semibold">
-              {getInitials(displayName)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex-1 min-w-0 leading-tight">
-            <div className="truncate font-sans text-[12.5px] font-semibold text-[#1A1A1A]">
-              {displayName}
-            </div>
-            {userEmail && (
-              <div className="truncate font-sans text-[11px] text-[#777777]">
-                {userEmail}
-              </div>
-            )}
-          </div>
-          <ChevronsUpDown className="w-3.5 h-3.5 text-[#777777] shrink-0" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side="top"
-        align="end"
-        sideOffset={8}
-        className="w-64 rounded-none border border-[#E5E2DC] dark:border-[#E5E2DC] bg-[#FDFCF9] dark:bg-[#FDFCF9] text-[#1A1A1A] dark:text-[#1A1A1A] p-0 shadow-[0_18px_50px_-12px_rgba(26,26,26,0.18)]"
-      >
-        <DropdownMenuLabel className="p-0 font-normal">
-          <div className="flex items-center gap-2.5 px-3 py-3 border-b border-[#E5E2DC]">
-            <Avatar className="h-8 w-8 border border-[#E5E2DC]">
-              {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-              <AvatarFallback className="bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[10px] font-semibold">
-                {getInitials(displayName)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0 leading-tight">
-              <div className="truncate font-sans text-[13px] font-semibold text-[#1A1A1A]">
-                {displayName}
-              </div>
-              {userEmail && (
-                <div className="truncate font-sans text-[11px] text-[#777777]">
-                  {userEmail}
-                </div>
-              )}
-            </div>
-          </div>
-        </DropdownMenuLabel>
-        <DropdownMenuGroup className="py-1.5">
-          <DropdownMenuItem
-            onClick={() => router.push("/settings")}
-            className={dropdownItemClasses}
-          >
-            <Settings />
-            {tNav("settings")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => router.push("/billing")}
-            className={dropdownItemClasses}
-          >
-            <CreditCard />
-            {tNav("billing")}
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator className="bg-[#E5E2DC] dark:bg-[#E5E2DC] my-0" />
-        <DropdownMenuItem
-          onClick={handleLogout}
-          className={cn(
-            dropdownItemClasses,
-            "my-1.5 hover:!text-[#B91C1C] focus:!text-[#B91C1C] dark:hover:!text-[#B91C1C] dark:focus:!text-[#B91C1C] [&_svg]:hover:!text-[#B91C1C] [&_svg]:focus:!text-[#B91C1C]"
-          )}
-        >
-          <LogOut />
-          {tNav("signOut")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 function UpgradeBanner() {
   const { getCurrentPlan } = useSubscription()
   const router = useRouter()
@@ -231,13 +106,39 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = useSafePathname()
   const t = useTranslations("navigation")
   const { currentWorkspace } = useWorkspace()
+  const [workspaceLogo, setWorkspaceLogo] = useState<string | null>(null)
+  const [workspaceModalOpen, setWorkspaceModalOpen] = useState(false)
+
+  // Load the current workspace's brand logo so the sidebar header reflects
+  // the active workspace identity (logo + name) instead of the Antwork brand.
+  useEffect(() => {
+    if (!currentWorkspace) {
+      setWorkspaceLogo(null)
+      return
+    }
+    let cancelled = false
+    ;(async () => {
+      try {
+        const snap = await getDoc(doc(db, "brand_dna", currentWorkspace.id))
+        if (cancelled) return
+        if (snap.exists()) {
+          const dna = snap.data() as BrandDNA
+          setWorkspaceLogo(dna.brandIdentity?.branding?.logo || null)
+        } else {
+          setWorkspaceLogo(null)
+        }
+      } catch {
+        if (!cancelled) setWorkspaceLogo(null)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [currentWorkspace])
 
   if (!currentWorkspace) return null
 
   const wsId = currentWorkspace.id
-  // Brand DNA was removed from the sidebar — it's a one-time setup, not a daily
-  // destination. It's still reachable from the dashboard Quickstart card and
-  // from inside Settings.
+  const workspaceInitial = currentWorkspace.name.charAt(0).toUpperCase()
+  const proxiedLogo = getImageUrl(workspaceLogo || undefined)
   const inspectorItems: NavItem[] = [
     { key: "today", labelKey: "dashboard", href: `/workspace/${wsId}/dashboard`, match: "/dashboard", icon: LayoutGrid },
     { key: "compose", labelKey: "compose", href: `/workspace/${wsId}/compose`, match: "/compose", icon: PenSquare },
@@ -246,7 +147,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
     { key: "socials", labelKey: "socials", href: `/workspace/${wsId}/socials`, match: "/socials", icon: Share2 },
     { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: BarChart3 },
-    { key: "settings", labelKey: "settings", href: `/workspace/${wsId}/settings`, match: "/settings", icon: Settings },
   ]
 
   return (
@@ -256,19 +156,33 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       {...props}
     >
       <SidebarHeader className="relative flex flex-row items-center gap-2 px-4 py-4 h-14 border-b border-[#E5E2DC] bg-[#FAF7F1] shrink-0">
-        <div className="flex items-center gap-2.5">
-          <Image
-            src="/logo.svg"
-            alt="Antwork"
-            width={36}
-            height={36}
-            className="w-9 h-9"
-            priority
-          />
-          <span className="font-playfair text-[22px] font-bold text-[#1A1A1A] tracking-tight">
-            Antwork
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          {proxiedLogo ? (
+            <Image
+              src={proxiedLogo}
+              alt={currentWorkspace.name}
+              width={36}
+              height={36}
+              className="w-9 h-9 object-contain rounded"
+              unoptimized
+            />
+          ) : (
+            <div className="flex items-center justify-center w-9 h-9 rounded bg-[#FF6D1F] font-playfair text-[16px] font-bold text-[#1A1A1A]">
+              {workspaceInitial}
+            </div>
+          )}
+          <span className="font-playfair text-[22px] font-bold text-[#1A1A1A] tracking-tight truncate">
+            {currentWorkspace.name}
           </span>
         </div>
+        <button
+          type="button"
+          onClick={() => setWorkspaceModalOpen(true)}
+          aria-label={t("workspaceSettings")}
+          className="shrink-0 flex items-center justify-center w-7 h-7 hover:bg-[#1A1A1A]/[0.04] transition-colors"
+        >
+          <Settings className="h-4 w-4 text-[#777777]" strokeWidth={1.75} />
+        </button>
       </SidebarHeader>
 
       <SidebarContent className="px-2 pt-4 pb-4 bg-[#FAF7F1] scrollbar-hide flex-1">
@@ -287,8 +201,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
       <SidebarFooter className="p-2 bg-[#FAF7F1] border-t border-[#E5E2DC] shrink-0 flex flex-col gap-1.5">
         <UpgradeBanner />
-        <ProfileMenu />
       </SidebarFooter>
+      <WorkspaceIdentityModal open={workspaceModalOpen} onOpenChange={setWorkspaceModalOpen} />
     </Sidebar>
   )
 }

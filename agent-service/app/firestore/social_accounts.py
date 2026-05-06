@@ -12,6 +12,10 @@ from .posts import _timestamp_to_iso
 
 def get_workspace_social_accounts(workspace_id: str) -> list[dict[str, Any]]:
     """Retrieve active social accounts for a workspace."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+
     db = get_db()
     docs = (
         db.collection("social_accounts")
@@ -20,20 +24,36 @@ def get_workspace_social_accounts(workspace_id: str) -> list[dict[str, Any]]:
         .stream()
     )
 
-    accounts = []
+    # Build the base entries first (no network calls), then fan out the
+    # avatar inlining in parallel — `to_inline_data_url` does two GCS HTTP
+    # round-trips per blob (reload + download); doing them serially for
+    # 4-8 connected accounts adds 1.5–3 s to every list_social_accounts
+    # call. The helper has its own TTL cache, so subsequent calls hit it
+    # without reaching the thread pool at all.
+    raw_entries: list[tuple[dict[str, Any], str]] = []
     for doc in docs:
         data = doc.to_dict() or {}
-        accounts.append({
+        raw_avatar = data.get("profileImageUrl", "")
+        entry: dict[str, Any] = {
             "id": doc.id,
             "platform": data.get("platform", ""),
             "accountName": data.get("accountName", ""),
             "accountHandle": data.get("accountHandle", ""),
             "accountType": data.get("accountType", "personal"),
+            "profileImageUrl": ensure_firebase_token(raw_avatar),
             "tokenHealthStatus": data.get("tokenHealthStatus", "healthy"),
             "connectedAt": _timestamp_to_iso(data.get("connectedAt")),
-        })
+        }
+        raw_entries.append((entry, raw_avatar))
 
-    return accounts
+    if raw_entries:
+        with ThreadPoolExecutor(max_workers=min(8, len(raw_entries))) as pool:
+            inline_results = list(pool.map(lambda u: to_inline_data_url(u), [u for _, u in raw_entries]))
+        for (entry, _), inline in zip(raw_entries, inline_results):
+            if inline:
+                entry["profileImageDataUrl"] = inline
+
+    return [entry for entry, _ in raw_entries]
 
 
 def get_social_accounts_by_ids(account_ids: list[str]) -> dict[str, dict[str, Any]]:

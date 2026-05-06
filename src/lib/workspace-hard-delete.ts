@@ -83,19 +83,6 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
     console.warn('[Hard Delete] Error deleting workspace invitations:', error);
   }
 
-  // Delete brand extraction jobs
-  try {
-    const brandExtractionsQuery = await adminDb.collection('brand_extractions')
-      .where('workspaceId', '==', workspaceId)
-      .get();
-
-    for (const extractionDoc of brandExtractionsQuery.docs) {
-      await extractionDoc.ref.delete();
-    }
-  } catch (error) {
-    console.warn('[Hard Delete] Error deleting brand extractions:', error);
-  }
-
   // Delete knowledge base document
   try {
     const knowledgeBaseRef = adminDb.collection('knowledge_base').doc(workspaceId);

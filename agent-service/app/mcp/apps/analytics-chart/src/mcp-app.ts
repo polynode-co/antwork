@@ -8,6 +8,7 @@
 // per-post totals, which is a different visualization (leaderboard / bar
 // chart) and would only confuse a single-chart UI.
 
+import "../../_shared/design-tokens.css";
 import { connect, onToolResult } from "../../_shared/ui-bridge";
 
 interface ToolResultParams {

@@ -187,23 +187,6 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.Timestamp.now(),
     })
 
-    // Schedule voice profile generation (non-blocking) — skip if recently analyzed
-    try {
-      const { hasRecentVoiceProfile } = await import('@/lib/voice-profile-helpers');
-      const existingLastSync = existingQuery.empty ? null : existingQuery.docs[0].data().lastVoiceSyncAt;
-      if (!hasRecentVoiceProfile(existingLastSync)) {
-        const { CloudTasksService } = await import('@/services/cloud-tasks-service');
-        await CloudTasksService.scheduleVoiceProfileGeneration({
-          workspaceId,
-          socialAccountId: accountId,
-          platform: 'x',
-          userId,
-        });
-      }
-    } catch (voiceErr) {
-      console.error('[X Callback] Voice profile scheduling failed (non-blocking):', voiceErr);
-    }
-
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding
       ? `/workspace/${workspaceId}/dashboard?success=x_connected`

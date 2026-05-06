@@ -1,0 +1,286 @@
+/* Antwork shared post-card UI: per-platform preview + inline edit.
+ *
+ * Used by post-preview/mcp-app.html (full iframe) and posts-table/mcp-app.html
+ * (detail modal). Surface tokens come from design-tokens.css. */
+
+.post-card-root { display: flex; flex-direction: column; }
+
+.post-card-root .meta-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.post-card-root .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+.post-card-root .status .dot { width: 6px; height: 6px; border-radius: 50%; }
+/* Solid-color status pills matching the workspace UI palette. The bg/border
+   tokens flip to dark-mode-safe variants via design-tokens.css. */
+.post-card-root .status-draft { color: var(--text-mute); background: var(--bg-3); border-color: var(--border); }
+.post-card-root .status-draft .dot { background: var(--text-mute); }
+.post-card-root .status-scheduled { color: var(--accent); background: var(--accent-tint); border-color: var(--accent-border); }
+.post-card-root .status-scheduled .dot { background: var(--accent); }
+.post-card-root .status-published { color: var(--green); background: var(--green-tint); border-color: var(--green-border); }
+.post-card-root .status-published .dot { background: var(--green); }
+.post-card-root .status-failed { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
+.post-card-root .status-failed .dot { background: var(--red); }
+.post-card-root .meta-id {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  color: var(--text-mute);
+}
+.post-card-root .meta-when { color: var(--text-mute); }
+
+.post-card-root .tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.post-card-root .tabs::-webkit-scrollbar { display: none; }
+.post-card-root .tab {
+  background: transparent;
+  border: none;
+  color: var(--text-mute);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  text-transform: capitalize;
+  font-family: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .tab:hover { color: var(--text-dim); }
+}
+.post-card-root .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+.post-card-root .card {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.post-card-root .card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.post-card-root .avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, #4a4a4a, #2a2a2a);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.post-card-root .avatar img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.post-card-root .author { font-size: 13px; font-weight: 600; color: var(--text); }
+.post-card-root .author-sub { font-size: 11.5px; color: var(--text-mute); }
+.post-card-root .platform-badge {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--bg-3);
+  color: var(--text-dim);
+}
+
+.post-card-root .card-body { padding: 14px; }
+.post-card-root .body-text {
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  color: var(--text);
+}
+.post-card-root .body-text.empty { font-style: italic; color: var(--text-mute); }
+.post-card-root .hashtags { margin-top: 8px; font-size: 13px; color: #60a5fa; }
+
+.post-card-root .media-row { display: grid; gap: 4px; background: #000; margin-top: 12px; }
+.post-card-root .media-row.cols-1 { grid-template-columns: 1fr; }
+.post-card-root .media-row.cols-2 { grid-template-columns: 1fr 1fr; }
+.post-card-root .media-row.cols-3 { grid-template-columns: 2fr 1fr; }
+.post-card-root .media-row.cols-3 .media-cell:first-child { grid-row: span 2; }
+.post-card-root .media-row.cols-4 { grid-template-columns: 1fr 1fr; }
+.post-card-root .media-cell { position: relative; aspect-ratio: 16/9; background: #1a1a1a; overflow: hidden; }
+.post-card-root .media-row.cols-1 .media-cell { aspect-ratio: 4/3; }
+.post-card-root .media-cell img,
+.post-card-root .media-cell video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.post-card-root .media-cell.video::after {
+  content: "▶";
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  background: rgba(0,0,0,0.65); color: #fff; font-size: 16px;
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  padding-left: 3px;
+}
+.post-card-root .media-more {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.6); color: #fff;
+  font-size: 18px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.post-card-root .card-foot {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-mute);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.post-card-root .footer-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.post-card-root .btn {
+  background: var(--bg-3);
+  border: 1px solid var(--border-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .btn:hover { background: var(--bg-4); border-color: var(--border-2); }
+}
+.post-card-root .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.post-card-root .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .btn-primary:hover { background: #ff8033; border-color: #ff8033; }
+}
+
+/* Inline edit — fields stay on the card; no card→form swap. */
+.post-card-root .card.editing { box-shadow: 0 0 0 2px var(--accent-tint); }
+.post-card-root .body-text-edit,
+.post-card-root .hashtags-edit {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 1px dashed transparent;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: 4px;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+}
+.post-card-root .body-text-edit { min-height: 1.5em; white-space: pre-wrap; word-wrap: break-word; }
+.post-card-root .hashtags-edit { color: var(--blue); font-size: 13px; margin-top: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .body-text-edit:hover,
+  .post-card-root .hashtags-edit:hover { border-color: var(--border); }
+}
+.post-card-root .body-text-edit:focus,
+.post-card-root .hashtags-edit:focus {
+  border-color: var(--accent);
+  border-style: solid;
+  background: var(--accent-tint);
+}
+
+.post-card-root .foot-spacer { flex: 1; }
+.post-card-root .sched-label {
+  font-size: 11.5px;
+  color: var(--text-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+.post-card-root .sched-input {
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-family: inherit;
+}
+.post-card-root .sched-input:focus { outline: none; border-color: var(--accent); border-style: solid; }
+.post-card-root .sched-clear {
+  background: transparent;
+  border: none;
+  color: var(--text-mute);
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+  font-family: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .sched-clear:hover { color: var(--text); }
+}
+
+.post-card-root .editor-error {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--red);
+  background: var(--red-tint);
+  border: 1px solid var(--red-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+
+/* Cards render uniformly across platforms — same surface, text, and chrome
+   as the rest of the workspace components (var(--bg-2) / var(--text)). The
+   platform identity comes from the tab row above + the badge brand color
+   below, not from per-platform card themes. */
+.post-card-root .platform-badge[data-platform="linkedin"]  { background: #0A66C2; color: #fff; }
+.post-card-root .platform-badge[data-platform="x"]         { background: #1A1A1A; color: #fff; }
+.post-card-root .platform-badge[data-platform="instagram"] {
+  background: linear-gradient(45deg, #F09433, #E6683C, #DC2743, #CC2366, #BC1888);
+  color: #fff;
+}
+.post-card-root .platform-badge[data-platform="facebook"]  { background: #1877F2; color: #fff; }
+.post-card-root .platform-badge[data-platform="threads"]   { background: #1A1A1A; color: #fff; }
+.post-card-root .platform-badge[data-platform="tiktok"]    { background: #1A1A1A; color: #fff; }
+.post-card-root .platform-badge[data-platform="youtube"]   { background: #FF0000; color: #fff; }
+.post-card-root .platform-badge[data-platform="pinterest"] { background: #E60023; color: #fff; }
+
+@media (max-width: 560px) {
+  .post-card-root .meta-bar { gap: 6px; margin-bottom: 10px; font-size: 12px; }
+  .post-card-root .tabs { margin-bottom: 10px; }
+  .post-card-root .tab { min-height: 44px; padding: 12px 14px; font-size: 13px; display: inline-flex; align-items: center; }
+  .post-card-root .card-head { padding: 10px 12px; gap: 8px; }
+  .post-card-root .author { font-size: 14px; }
+  .post-card-root .author-sub { font-size: 12px; }
+  .post-card-root .platform-badge { font-size: 11px; padding: 4px 7px; }
+  .post-card-root .card-body { padding: 12px; }
+  .post-card-root .body-text { font-size: 15px; }
+  .post-card-root .hashtags { font-size: 14px; }
+  .post-card-root .card-foot { padding: 10px 12px; font-size: 12px; gap: 10px; }
+}

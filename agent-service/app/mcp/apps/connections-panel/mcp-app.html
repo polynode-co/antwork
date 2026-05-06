@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'none'" />
+    <title>Antwork Social Connections</title>
+    <style>
+      /* Surface + brand tokens come from _shared/design-tokens.css
+         (imported in mcp-app.ts; honors prefers-color-scheme). */
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 16px;
+      }
+
+      #wrapper { display: none; max-width: 560px; margin: 0 auto; }
+
+      .header {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .header h2 { font-size: 14px; font-weight: 600; }
+      .header .count { font-size: 12px; color: var(--text-mute); }
+
+      .section { margin-bottom: 18px; }
+      .section:last-of-type { margin-bottom: 0; }
+      .section-title {
+        font-size: 10.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-mute);
+        margin-bottom: 6px;
+        padding-left: 2px;
+      }
+
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        background: var(--bg-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+
+      /* Brand-colored icon tile. Logos are inlined as SVG and inherit
+         currentColor (white) inside the colored tile. */
+      .icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: #fff;
+      }
+      .icon svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+        display: block;
+      }
+      .icon-linkedin  { background: #0A66C2; }
+      .icon-x         { background: #000000; }
+      .icon-facebook  { background: #1877F2; }
+      .icon-instagram { background: radial-gradient(circle at 30% 110%, #FED373 0%, #F15245 25%, #D92E7F 50%, #9B36B7 75%, #515ECF 100%); }
+      .icon-threads   { background: #000000; }
+      .icon-youtube   { background: #FF0000; }
+      .icon-tiktok    { background: #000000; }
+      .icon-pinterest { background: #E60023; }
+
+      .info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .info .name {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .info .sub {
+        font-size: 11px;
+        color: var(--text-mute);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .badge {
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 3px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .badge.connected {
+        background: var(--green-tint);
+        color: var(--green);
+        border: 1px solid var(--green-border);
+      }
+      .badge.warn {
+        background: var(--accent-tint);
+        color: var(--accent);
+        border: 1px solid var(--accent-border);
+      }
+
+      .btn {
+        background: var(--bg-3);
+        border: 1px solid var(--border-2);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 6px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .btn:hover { background: var(--bg-4); }
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #1a1a1a;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .btn.primary:hover { filter: brightness(1.05); }
+      }
+      .btn[disabled],
+      button.btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+
+      .empty-state {
+        padding: 14px 12px;
+        background: var(--bg-2);
+        border: 1px dashed var(--border);
+        border-radius: 8px;
+        font-size: 12px;
+        color: var(--text-mute);
+        text-align: center;
+      }
+
+      .footer {
+        margin-top: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--text-mute);
+      }
+      .footer .hint { line-height: 1.5; }
+
+      #loading {
+        text-align: center;
+        padding: 40px 16px;
+        color: var(--text-mute);
+        font-size: 13px;
+      }
+
+      @media (max-width: 560px) {
+        body { padding: 12px; }
+        .row { padding: 12px; gap: 10px; }
+        .btn {
+          min-height: 40px;
+          padding: 10px 14px;
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading">Loading connections…</div>
+    <div id="wrapper">
+      <div class="header">
+        <h2>Social connections</h2>
+        <span id="count" class="count"></span>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Connected</div>
+        <div id="connected-list" class="list"></div>
+        <div id="connected-empty" class="empty-state" style="display:none;">No accounts connected yet.</div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Add account</div>
+        <div id="add-list" class="list"></div>
+      </div>
+
+      <div class="footer">
+        <span class="hint">Connect opens your browser to authenticate. Status updates here when you return.</span>
+        <button id="btn-refresh" class="btn">Refresh</button>
+      </div>
+    </div>
+    <script type="module" src="./src/mcp-app.ts"></script>
+  </body>
+</html>

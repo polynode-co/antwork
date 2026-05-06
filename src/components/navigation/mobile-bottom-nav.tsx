@@ -29,6 +29,7 @@ import {
   Settings,
   CreditCard,
 } from 'lucide-react'
+import { UserSettingsModal } from '@/components/settings/user-settings-modal'
 
 export function MobileBottomNav() {
   const router = useRouter()
@@ -38,6 +39,7 @@ export function MobileBottomNav() {
   const { user: authUser, userProfile, logout } = useAuth()
   const [mounted, setMounted] = useState(false)
   const [logoutLoading, setLogoutLoading] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -221,7 +223,7 @@ export function MobileBottomNav() {
                 <CreditCard className="w-4 h-4 mr-2" />
                 Billing
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/workspace/${currentWorkspace?.id}/settings`)} className="cursor-pointer">
+              <DropdownMenuItem onClick={() => setSettingsOpen(true)} className="cursor-pointer">
                 <Settings className="w-4 h-4 mr-2" />
                 Settings
               </DropdownMenuItem>
@@ -234,6 +236,7 @@ export function MobileBottomNav() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <UserSettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
     </div>
   )
 }
