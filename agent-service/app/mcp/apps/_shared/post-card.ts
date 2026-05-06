@@ -354,7 +354,7 @@ export function mountPostCard(
     meta.appendChild(el("div", { class: "author" }, authorName));
     meta.appendChild(el("div", { class: "author-sub" }, authorSub));
     head.appendChild(meta);
-    head.appendChild(el("div", { class: "platform-badge" }, PLATFORM_LABEL[platform] || platform));
+    head.appendChild(el("div", { class: "platform-badge", "data-platform": platform }, PLATFORM_LABEL[platform] || platform));
     card.appendChild(head);
 
     // Body

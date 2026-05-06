@@ -21,22 +21,16 @@ interface CalendarData {
   totalPosts: number;
 }
 
-// ── Platform colors ──────────────────────────────────────────────────
+// Event chips are uniform across platforms (matches the rest of the
+// workspace UI). Status differentiation comes from the colored dot
+// (.dot-draft / .dot-scheduled / .dot-published); platform identity
+// shows in the detail popup. Using CSS vars so the chip flips with
+// prefers-color-scheme via design-tokens.css.
+const EVENT_CHIP_BG = "var(--bg-3)";
+const EVENT_CHIP_TEXT = "var(--text)";
 
-const PLATFORM_COLORS: Record<string, { bg: string; text: string }> = {
-  x: { bg: "#0c4a6e", text: "#7dd3fc" },
-  linkedin: { bg: "#1e3a5f", text: "#93c5fd" },
-  facebook: { bg: "#312e81", text: "#a5b4fc" },
-  instagram: { bg: "#4c1d95", text: "#c4b5fd" },
-  youtube: { bg: "#7f1d1d", text: "#fca5a5" },
-  threads: { bg: "#1a1a2e", text: "#d4d4d8" },
-  tiktok: { bg: "#164e63", text: "#67e8f9" },
-  pinterest: { bg: "#6b1c23", text: "#fda4af" },
-};
-const DEFAULT_COLOR = { bg: "#1a1a1a", text: "#a3a3a3" };
-
-function getColor(platform: string) {
-  return PLATFORM_COLORS[platform] || DEFAULT_COLOR;
+function getColor(_platform: string) {
+  return { bg: EVENT_CHIP_BG, text: EVENT_CHIP_TEXT };
 }
 
 // ── Calendar rendering ───────────────────────────────────────────────

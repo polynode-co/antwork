@@ -27,6 +27,18 @@
       .header h2 { font-size: 14px; font-weight: 600; }
       .header .count { font-size: 12px; color: var(--text-mute); }
 
+      .section { margin-bottom: 18px; }
+      .section:last-of-type { margin-bottom: 0; }
+      .section-title {
+        font-size: 10.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-mute);
+        margin-bottom: 6px;
+        padding-left: 2px;
+      }
+
       .list {
         display: flex;
         flex-direction: column;
@@ -43,19 +55,32 @@
         border-radius: 8px;
       }
 
+      /* Brand-colored icon tile. Logos are inlined as SVG and inherit
+         currentColor (white) inside the colored tile. */
       .icon {
         width: 28px;
         height: 28px;
         border-radius: 6px;
-        background: var(--bg-3);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 13px;
-        font-weight: 700;
-        color: var(--text-dim);
         flex-shrink: 0;
+        color: #fff;
       }
+      .icon svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+        display: block;
+      }
+      .icon-linkedin  { background: #0A66C2; }
+      .icon-x         { background: #000000; }
+      .icon-facebook  { background: #1877F2; }
+      .icon-instagram { background: radial-gradient(circle at 30% 110%, #FED373 0%, #F15245 25%, #D92E7F 50%, #9B36B7 75%, #515ECF 100%); }
+      .icon-threads   { background: #000000; }
+      .icon-youtube   { background: #FF0000; }
+      .icon-tiktok    { background: #000000; }
+      .icon-pinterest { background: #E60023; }
 
       .info {
         flex: 1;
@@ -67,7 +92,6 @@
       .info .name {
         font-size: 13px;
         font-weight: 500;
-        text-transform: capitalize;
       }
       .info .sub {
         font-size: 11px;
@@ -90,11 +114,6 @@
         background: var(--green-tint);
         color: var(--green);
         border: 1px solid var(--green-border);
-      }
-      .badge.disconnected {
-        background: var(--bg-3);
-        color: var(--text-mute);
-        border: 1px solid var(--border);
       }
       .badge.warn {
         background: var(--accent-tint);
@@ -128,14 +147,22 @@
       @media (hover: hover) and (pointer: fine) {
         .btn.primary:hover { filter: brightness(1.05); }
       }
-      .btn.danger {
-        color: var(--red);
-        border-color: rgba(220, 38, 38, 0.3);
+      .btn[disabled],
+      button.btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        pointer-events: none;
       }
-      @media (hover: hover) and (pointer: fine) {
-        .btn.danger:hover { background: rgba(220, 38, 38, 0.08); }
+
+      .empty-state {
+        padding: 14px 12px;
+        background: var(--bg-2);
+        border: 1px dashed var(--border);
+        border-radius: 8px;
+        font-size: 12px;
+        color: var(--text-mute);
+        text-align: center;
       }
-      .btn[disabled] { opacity: 0.5; cursor: default; }
 
       .footer {
         margin-top: 12px;
@@ -173,7 +200,18 @@
         <h2>Social connections</h2>
         <span id="count" class="count"></span>
       </div>
-      <div id="list" class="list"></div>
+
+      <div class="section">
+        <div class="section-title">Connected</div>
+        <div id="connected-list" class="list"></div>
+        <div id="connected-empty" class="empty-state" style="display:none;">No accounts connected yet.</div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Add account</div>
+        <div id="add-list" class="list"></div>
+      </div>
+
       <div class="footer">
         <span class="hint">Connect opens your browser to authenticate. Status updates here when you return.</span>
         <button id="btn-refresh" class="btn">Refresh</button>

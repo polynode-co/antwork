@@ -47,9 +47,9 @@
         .pill:hover { color: var(--text); border-color: var(--border-2); }
       }
       .pill.active {
-        background: rgba(255, 109, 31, 0.12);
+        background: var(--accent-tint);
         color: var(--accent);
-        border-color: rgba(255, 109, 31, 0.45);
+        border-color: var(--accent-border);
       }
 
       .table {
@@ -99,16 +99,20 @@
         white-space: nowrap;
       }
       .status .dot { width: 5px; height: 5px; border-radius: 50%; }
-      .status-draft { color: #a3a3a3; }
-      .status-draft .dot { background: #737373; }
-      .status-scheduled { color: #93c5fd; border-color: #1e3a5f; background: rgba(59,130,246,0.06); }
-      .status-scheduled .dot { background: #60a5fa; }
-      .status-published { color: #86efac; border-color: #14532d; background: rgba(34,197,94,0.06); }
-      .status-published .dot { background: #4ade80; }
-      .status-failed { color: #fca5a5; border-color: #7f1d1d; background: rgba(239,68,68,0.06); }
-      .status-failed .dot { background: #f87171; }
+      /* Status pills use the same palette as the web app workspace UI —
+         orange for scheduled, green for published, red for failed, neutral
+         gray for draft. Tokens flip to dark-mode-safe rgba via design-tokens.css. */
+      .status-draft { color: var(--text-mute); background: var(--bg-3); border-color: var(--border); }
+      .status-draft .dot { background: var(--text-mute); }
+      .status-scheduled { color: var(--accent); background: var(--accent-tint); border-color: var(--accent-border); }
+      .status-scheduled .dot { background: var(--accent); }
+      .status-published { color: var(--green); background: var(--green-tint); border-color: var(--green-border); }
+      .status-published .dot { background: var(--green); }
+      .status-failed { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
+      .status-failed .dot { background: var(--red); }
 
-      /* Platform icons — compact square chips, not text labels */
+      /* Platform icons — solid brand colors, white glyph. Same chip shape
+         across platforms; readable in both cream and dark hosts. */
       .platforms {
         display: flex;
         gap: 4px;
@@ -121,18 +125,18 @@
         width: 22px;
         height: 22px;
         border-radius: 5px;
-        background: var(--bg-3);
-        color: var(--text-dim);
+        background: #1A1A1A;
+        color: #FFFFFF;
       }
       .platform-icon svg { width: 13px; height: 13px; display: block; }
-      .platform-icon[data-p="linkedin"]  { background: rgba(10,102,194,0.16);   color: #60a5fa; }
-      .platform-icon[data-p="x"]         { background: rgba(255,255,255,0.10);  color: #e5e5e5; }
-      .platform-icon[data-p="instagram"] { background: rgba(220,39,67,0.16);    color: #fda4af; }
-      .platform-icon[data-p="facebook"]  { background: rgba(24,119,242,0.16);   color: #93c5fd; }
-      .platform-icon[data-p="threads"]   { background: rgba(212,212,216,0.10);  color: #e5e5e5; }
-      .platform-icon[data-p="tiktok"]    { background: rgba(255,0,80,0.16);     color: #fda4af; }
-      .platform-icon[data-p="youtube"]   { background: rgba(255,0,51,0.16);     color: #fca5a5; }
-      .platform-icon[data-p="pinterest"] { background: rgba(230,0,35,0.16);     color: #fda4af; }
+      .platform-icon[data-p="linkedin"]  { background: #0A66C2; }
+      .platform-icon[data-p="x"]         { background: #1A1A1A; }
+      .platform-icon[data-p="instagram"] { background: linear-gradient(45deg, #F09433, #E6683C, #DC2743, #CC2366, #BC1888); }
+      .platform-icon[data-p="facebook"]  { background: #1877F2; }
+      .platform-icon[data-p="threads"]   { background: #1A1A1A; }
+      .platform-icon[data-p="tiktok"]    { background: #1A1A1A; }
+      .platform-icon[data-p="youtube"]   { background: #FF0000; }
+      .platform-icon[data-p="pinterest"] { background: #E60023; }
 
       .text-cell {
         white-space: nowrap;

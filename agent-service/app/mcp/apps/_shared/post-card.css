@@ -27,14 +27,16 @@
   border: 1px solid var(--border);
 }
 .post-card-root .status .dot { width: 6px; height: 6px; border-radius: 50%; }
-.post-card-root .status-draft { color: #a3a3a3; }
-.post-card-root .status-draft .dot { background: #737373; }
-.post-card-root .status-scheduled { color: #93c5fd; border-color: #1e3a5f; background: rgba(59,130,246,0.06); }
-.post-card-root .status-scheduled .dot { background: #60a5fa; }
-.post-card-root .status-published { color: #86efac; border-color: #14532d; background: rgba(34,197,94,0.06); }
-.post-card-root .status-published .dot { background: #4ade80; }
-.post-card-root .status-failed { color: #fca5a5; border-color: #7f1d1d; background: rgba(239,68,68,0.06); }
-.post-card-root .status-failed .dot { background: #f87171; }
+/* Solid-color status pills matching the workspace UI palette. The bg/border
+   tokens flip to dark-mode-safe variants via design-tokens.css. */
+.post-card-root .status-draft { color: var(--text-mute); background: var(--bg-3); border-color: var(--border); }
+.post-card-root .status-draft .dot { background: var(--text-mute); }
+.post-card-root .status-scheduled { color: var(--accent); background: var(--accent-tint); border-color: var(--accent-border); }
+.post-card-root .status-scheduled .dot { background: var(--accent); }
+.post-card-root .status-published { color: var(--green); background: var(--green-tint); border-color: var(--green-border); }
+.post-card-root .status-published .dot { background: var(--green); }
+.post-card-root .status-failed { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
+.post-card-root .status-failed .dot { background: var(--red); }
 .post-card-root .meta-id {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: 10.5px;
@@ -207,7 +209,7 @@
 .post-card-root .hashtags-edit:focus {
   border-color: var(--accent);
   border-style: solid;
-  background: rgba(255,109,31,0.04);
+  background: var(--accent-tint);
 }
 
 .post-card-root .foot-spacer { flex: 1; }
@@ -246,64 +248,28 @@
 .post-card-root .editor-error {
   margin-top: 12px;
   font-size: 12px;
-  color: #fca5a5;
-  background: rgba(239,68,68,0.08);
-  border: 1px solid #7f1d1d;
+  color: var(--red);
+  background: var(--red-tint);
+  border: 1px solid var(--red-border);
   border-radius: 6px;
   padding: 8px 12px;
 }
 
-/* Per-platform color accents */
-.post-card-root .card[data-platform="x"]            { background: #15202b; border-color: #38444d; }
-.post-card-root .card[data-platform="x"] .card-head { border-color: #38444d; }
-.post-card-root .card[data-platform="x"] .card-foot { border-color: #38444d; }
-.post-card-root .card[data-platform="x"] .platform-badge { background: #1e2732; color: #1d9bf0; }
-
-.post-card-root .card[data-platform="linkedin"]            { background: #fff; color: #1a1a1a; border-color: #d0d7de; }
-.post-card-root .card[data-platform="linkedin"] .author    { color: #1a1a1a; }
-.post-card-root .card[data-platform="linkedin"] .author-sub{ color: #57606a; }
-.post-card-root .card[data-platform="linkedin"] .body-text { color: #1a1a1a; }
-.post-card-root .card[data-platform="linkedin"] .card-head { border-color: #d0d7de; }
-.post-card-root .card[data-platform="linkedin"] .card-foot { border-color: #d0d7de; color: #57606a; }
-.post-card-root .card[data-platform="linkedin"] .platform-badge { background: #eef3f8; color: #0a66c2; }
-
-.post-card-root .card[data-platform="instagram"]            { background: #fff; color: #1a1a1a; border-color: #dbdbdb; }
-.post-card-root .card[data-platform="instagram"] .author    { color: #262626; }
-.post-card-root .card[data-platform="instagram"] .author-sub{ color: #8e8e8e; }
-.post-card-root .card[data-platform="instagram"] .body-text { color: #262626; }
-.post-card-root .card[data-platform="instagram"] .card-head { border-color: #dbdbdb; }
-.post-card-root .card[data-platform="instagram"] .card-foot { border-color: #efefef; color: #8e8e8e; }
-.post-card-root .card[data-platform="instagram"] .platform-badge {
-  background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+/* Cards render uniformly across platforms — same surface, text, and chrome
+   as the rest of the workspace components (var(--bg-2) / var(--text)). The
+   platform identity comes from the tab row above + the badge brand color
+   below, not from per-platform card themes. */
+.post-card-root .platform-badge[data-platform="linkedin"]  { background: #0A66C2; color: #fff; }
+.post-card-root .platform-badge[data-platform="x"]         { background: #1A1A1A; color: #fff; }
+.post-card-root .platform-badge[data-platform="instagram"] {
+  background: linear-gradient(45deg, #F09433, #E6683C, #DC2743, #CC2366, #BC1888);
   color: #fff;
 }
-
-.post-card-root .card[data-platform="threads"]            { background: #000; color: #fff; border-color: #1f1f1f; }
-.post-card-root .card[data-platform="threads"] .card-head { border-color: #1f1f1f; }
-.post-card-root .card[data-platform="threads"] .card-foot { border-color: #1f1f1f; }
-.post-card-root .card[data-platform="threads"] .platform-badge { background: #1f1f1f; color: #fff; }
-
-.post-card-root .card[data-platform="facebook"]            { background: #fff; color: #050505; border-color: #dadde1; }
-.post-card-root .card[data-platform="facebook"] .author    { color: #050505; }
-.post-card-root .card[data-platform="facebook"] .author-sub{ color: #65676b; }
-.post-card-root .card[data-platform="facebook"] .body-text { color: #050505; }
-.post-card-root .card[data-platform="facebook"] .card-head { border-color: #dadde1; }
-.post-card-root .card[data-platform="facebook"] .card-foot { border-color: #dadde1; color: #65676b; }
-.post-card-root .card[data-platform="facebook"] .platform-badge { background: #e7f3ff; color: #1877f2; }
-
-.post-card-root .card[data-platform="tiktok"]            { background: #0a0a0a; border-color: #1f1f1f; }
-.post-card-root .card[data-platform="tiktok"] .platform-badge { background: #1a1a1a; color: #ff0050; }
-
-.post-card-root .card[data-platform="youtube"]            { background: #0f0f0f; border-color: #272727; }
-.post-card-root .card[data-platform="youtube"] .platform-badge { background: #272727; color: #ff0033; }
-
-.post-card-root .card[data-platform="pinterest"]            { background: #fff; color: #1a1a1a; border-color: #efefef; }
-.post-card-root .card[data-platform="pinterest"] .author    { color: #1a1a1a; }
-.post-card-root .card[data-platform="pinterest"] .author-sub{ color: #767676; }
-.post-card-root .card[data-platform="pinterest"] .body-text { color: #1a1a1a; }
-.post-card-root .card[data-platform="pinterest"] .card-head { border-color: #efefef; }
-.post-card-root .card[data-platform="pinterest"] .card-foot { border-color: #efefef; color: #767676; }
-.post-card-root .card[data-platform="pinterest"] .platform-badge { background: #fef0f0; color: #e60023; }
+.post-card-root .platform-badge[data-platform="facebook"]  { background: #1877F2; color: #fff; }
+.post-card-root .platform-badge[data-platform="threads"]   { background: #1A1A1A; color: #fff; }
+.post-card-root .platform-badge[data-platform="tiktok"]    { background: #1A1A1A; color: #fff; }
+.post-card-root .platform-badge[data-platform="youtube"]   { background: #FF0000; color: #fff; }
+.post-card-root .platform-badge[data-platform="pinterest"] { background: #E60023; color: #fff; }
 
 @media (max-width: 560px) {
   .post-card-root .meta-bar { gap: 6px; margin-bottom: 10px; font-size: 12px; }

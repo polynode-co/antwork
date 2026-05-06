@@ -114,9 +114,11 @@
         margin-right: 3px;
         vertical-align: middle;
       }
-      .dot-draft { background: #f59e0b; }
-      .dot-scheduled { background: #3b82f6; }
-      .dot-published { background: #22c55e; }
+      /* Status dots use the same palette as the rest of the workspace UI:
+         orange for scheduled, green for published, gray for draft. */
+      .dot-draft { background: var(--text-mute); }
+      .dot-scheduled { background: var(--accent); }
+      .dot-published { background: var(--green); }
 
       .more-link { font-size: 0.65em; color: var(--text-mute); padding: 1px 4px; }
 
@@ -174,11 +176,13 @@
         text-transform: uppercase;
         letter-spacing: 0.03em;
       }
-      .badge-platform { background: #1e293b; color: #94a3b8; }
-      .badge-status { background: var(--bg-3); border: 1px solid var(--border-2); }
-      .badge-draft { color: #f59e0b; }
-      .badge-scheduled { color: #3b82f6; }
-      .badge-published { color: #22c55e; }
+      /* Detail-panel badges — solid status colors matching the workspace UI. */
+      .badge-platform { background: var(--bg-3); color: var(--text-dim); border: 1px solid var(--border); }
+      .badge-status { background: var(--bg-3); border: 1px solid var(--border); }
+      .badge-draft { color: var(--text-mute); background: var(--bg-3); border-color: var(--border); }
+      .badge-scheduled { color: var(--accent); background: var(--accent-tint); border-color: var(--accent-border); }
+      .badge-published { color: var(--green); background: var(--green-tint); border-color: var(--green-border); }
+      .badge-failed { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
 
       /* Loading */
       #loading {

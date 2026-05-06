@@ -23,6 +23,7 @@ let _reqId = 0;
 const _pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: unknown) => void }>();
 let _initialized = false;
 let _toolResultHandler: ((params: unknown) => void) | null = null;
+let _hostCapabilities: Record<string, unknown> = {};
 
 function send(msg: Record<string, unknown>) {
   window.parent.postMessage(msg, "*");
@@ -121,11 +122,17 @@ export interface ConnectOptions {
 export async function connect(opts: ConnectOptions): Promise<void> {
   if (_initialized) return;
   try {
-    await sendRequest("ui/initialize", {
-      protocolVersion: PROTOCOL_VERSION,
-      appInfo: opts.appInfo,
-      appCapabilities: opts.appCapabilities ?? {},
-    });
+    const result = await sendRequest<{ hostCapabilities?: Record<string, unknown> }>(
+      "ui/initialize",
+      {
+        protocolVersion: PROTOCOL_VERSION,
+        appInfo: opts.appInfo,
+        appCapabilities: opts.appCapabilities ?? {},
+      },
+    );
+    if (result && typeof result === "object" && result.hostCapabilities) {
+      _hostCapabilities = result.hostCapabilities;
+    }
     _initialized = true;
     sendNotification("ui/notifications/initialized");
     startSizeReporter();
@@ -133,6 +140,34 @@ export async function connect(opts: ConnectOptions): Promise<void> {
     console.error("[mcp-app] ui/initialize failed:", err);
     throw err;
   }
+}
+
+/**
+ * Returns the host capabilities advertised in the `ui/initialize` response.
+ * Apps should consult this before calling host-mediated APIs like
+ * `openLink`, since hosts opt in via marker objects on this map.
+ */
+export function getHostCapabilities(): Record<string, unknown> {
+  return _hostCapabilities;
+}
+
+/**
+ * Ask the host to open a URL in a new browser tab. Required for any external
+ * navigation because MCP-app iframes are sandboxed without `allow-popups`,
+ * which blocks `window.open` and `<a target="_blank">`.
+ *
+ * Per ext-apps spec (2026-01-26), the host advertises support via
+ * `hostCapabilities.openLinks`. If the host hasn't opted in, this throws so
+ * callers can fall back (e.g., render the URL as copyable text).
+ */
+export async function openLink(url: string): Promise<void> {
+  if (!_initialized) {
+    console.warn(`[mcp-app] openLink('${url}') invoked before init`);
+  }
+  if (!("openLinks" in _hostCapabilities)) {
+    throw new Error("Host does not support ui/open-link");
+  }
+  await sendRequest("ui/open-link", { url });
 }
 
 /**
