@@ -211,6 +211,7 @@ function openDetail(p: PostRow) {
   const initial = detailCache.get(id) ?? rowToPayload(p);
   detailController = mountPostCard(cardHost, initial, {
     editable: true,
+    onClose: closeDetail,
     onSaved: (fresh) => {
       detailCache.set(id, fresh);
       // Refresh the row in the table (status/text/scheduledFor may have changed).
@@ -247,7 +248,8 @@ function closeDetail() {
   }
 }
 
-$("btn-close").addEventListener("click", closeDetail);
+// Close button is rendered by the post-card actions row (see `onClose` opt
+// passed to mountPostCard). Backdrop click + Escape still close the modal.
 $("detail").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) closeDetail();
 });

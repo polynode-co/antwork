@@ -23,6 +23,24 @@ def _timestamp_to_iso(value: Any) -> str | None:
     return str(value)
 
 
+def _parallel_inline(urls: list[str]) -> list[str | None]:
+    """Inline a list of Firebase URLs as data: URLs concurrently.
+
+    Index-aligned with the input. None entries indicate the URL wasn't
+    inlined (non-Firebase, non-image, oversized, or fetch failure). Fans
+    out across a small thread pool so a 4-image carousel doesn't pay
+    4× the per-image network round-trip latency.
+    """
+    if not urls:
+        return []
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.storage.firebase_storage import to_inline_data_url
+
+    with ThreadPoolExecutor(max_workers=min(8, len(urls))) as pool:
+        return list(pool.map(lambda u: to_inline_data_url(u), urls))
+
+
 def get_workspace_posts(
     workspace_id: str,
     *,
@@ -145,8 +163,10 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "hashtags": content.get("hashtags", []),
         "mediaUrls": [ensure_firebase_token(u) for u in (content.get("mediaUrls") or [])],
         # Index-aligned with mediaUrls. Inline image bytes for sandbox iframes
-        # (None entries for non-images / oversized / fetch failures).
-        "mediaPreviews": [to_inline_data_url(u) for u in (content.get("mediaUrls") or [])],
+        # (None entries for non-images / oversized / fetch failures). Fanned
+        # out in parallel — carousels of 4–10 images would otherwise add
+        # multi-second latency to get_post.
+        "mediaPreviews": _parallel_inline(content.get("mediaUrls") or []),
         "platformTexts": data.get("platformTexts") or {},
         "optimizePerPlatform": bool(data.get("optimizePerPlatform")),
         "metrics": metrics,
@@ -333,6 +353,8 @@ def get_workspace_media(
     limit: int = 50,
 ) -> list[dict[str, Any]]:
     """Retrieve media from the workspace media library."""
+    from concurrent.futures import ThreadPoolExecutor
+
     from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
 
     db = get_db()
@@ -344,7 +366,7 @@ def get_workspace_media(
     query = query.order_by("uploadedAt", direction="DESCENDING").limit(limit)
     docs = query.stream()
 
-    items = []
+    raw_items: list[tuple[dict[str, Any], str | None]] = []
     for doc in docs:
         data = doc.to_dict() or {}
         raw_url = data.get("url", "")
@@ -356,15 +378,22 @@ def get_workspace_media(
             "size": data.get("size", 0),
             "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
         }
-        # Inline image bytes for sandbox iframes (MCP-app preview). Hosts
-        # block external HTTPS image loads regardless of our CSP; data:
-        # URLs render without going through the network.
-        if (item["type"] or "").lower() == "image":
-            inline = to_inline_data_url(raw_url)
-            if inline:
-                item["previewDataUrl"] = inline
-        items.append(item)
-    return items
+        # Only image items need inlining; videos/PDFs aren't rendered as <img>.
+        needs_inline = (item["type"] or "").lower() == "image"
+        raw_items.append((item, raw_url if needs_inline else None))
+
+    # Fan out inlining in parallel. The helper's TTL cache makes repeats free.
+    inline_targets = [u for _, u in raw_items if u]
+    if inline_targets:
+        with ThreadPoolExecutor(max_workers=min(8, len(inline_targets))) as pool:
+            inlined = dict(zip(inline_targets, pool.map(lambda u: to_inline_data_url(u), inline_targets)))
+        for item, src in raw_items:
+            if src:
+                preview = inlined.get(src)
+                if preview:
+                    item["previewDataUrl"] = preview
+
+    return [item for item, _ in raw_items]
 
 
 def attach_media_to_post(post_id: str, media_urls: list[str], updated_by: str) -> None:

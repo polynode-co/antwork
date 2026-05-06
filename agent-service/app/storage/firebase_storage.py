@@ -5,16 +5,27 @@ from __future__ import annotations
 import base64
 import logging
 import re
+import threading
 import time
 import uuid
 from urllib.parse import quote, unquote, urlparse
 
 import httpx
+from cachetools import TTLCache
 from firebase_admin import storage
 
 from app.config import FIREBASE_STORAGE_BUCKET
 
 logger = logging.getLogger(__name__)
+
+# In-memory cache for inlined data: URLs. The MCP host re-calls
+# list_social_accounts / list_media / get_post on every render, so without
+# caching we re-download + re-encode every avatar and thumbnail repeatedly.
+# Each entry is the full `data:image/...;base64,...` string keyed by
+# (bucket, storage_path). 10-minute TTL is short enough to pick up new
+# uploads, long enough to amortize a session's repeated tool calls.
+_inline_cache: TTLCache = TTLCache(maxsize=512, ttl=600)
+_inline_cache_lock = threading.Lock()
 
 
 def _strip_data_uri(data: str) -> tuple[str, str | None]:
@@ -84,6 +95,12 @@ def to_inline_data_url(url: str) -> str | None:
     bucket_match = re.search(r"/b/([^/]+)/o/", url)
     bucket_name = bucket_match.group(1) if bucket_match else FIREBASE_STORAGE_BUCKET
 
+    cache_key = (bucket_name, storage_path)
+    with _inline_cache_lock:
+        cached = _inline_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     try:
         bucket = storage.bucket(bucket_name)
         blob = bucket.blob(storage_path)
@@ -134,11 +151,14 @@ def to_inline_data_url(url: str) -> str | None:
         return None
 
     b64 = base64.b64encode(thumb_bytes).decode("ascii")
+    data_url = f"data:{mime};base64,{b64}"
+    with _inline_cache_lock:
+        _inline_cache[cache_key] = data_url
     logger.info(
         "to_inline_data_url: inlined %s (raw=%d → thumb=%d, %s)",
         storage_path, len(raw), len(thumb_bytes), mime,
     )
-    return f"data:{mime};base64,{b64}"
+    return data_url
 
 
 def ensure_firebase_token(url: str) -> str:

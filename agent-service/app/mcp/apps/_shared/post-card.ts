@@ -45,6 +45,12 @@ export interface MountPostCardOptions {
   editable?: boolean;
   /** Called with the fresh payload after a successful save. */
   onSaved?: (post: PostPayload) => void;
+  /**
+   * When provided, the actions row gets a "Close" button that calls this.
+   * Lets host modals (e.g. posts-table detail) render Edit + Close on the
+   * same line instead of stacking the post-card footer above their own.
+   */
+  onClose?: () => void;
 }
 
 export interface PostCardController {
@@ -483,6 +489,11 @@ export function mountPostCard(
       const editBtn = el("button", { class: "btn", type: "button" }, "Edit") as HTMLButtonElement;
       editBtn.addEventListener("click", startEdit);
       actionsEl.appendChild(editBtn);
+    }
+    if (opts.onClose) {
+      const closeBtn = el("button", { class: "btn", type: "button" }, "Close") as HTMLButtonElement;
+      closeBtn.addEventListener("click", () => opts.onClose!());
+      actionsEl.appendChild(closeBtn);
     }
   }
 
