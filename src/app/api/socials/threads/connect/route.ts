@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyIdToken, getAdminDb } from '@/lib/firebase-admin';
+import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,25 +12,36 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const token = searchParams.get('token');
-    const workspaceId = searchParams.get('workspaceId');
-    const userId = searchParams.get('userId');
+    const mcpClaims = verifyMcpConnectToken(searchParams.get('mcpToken'));
+
+    // MCP-initiated flow: trust the verified HMAC claims and skip the
+    // Firebase ID-token check (the MCP server is the auth authority here).
+    // Web flow: keep the existing Firebase ID-token requirement intact.
+    const workspaceId = mcpClaims ? mcpClaims.wid : searchParams.get('workspaceId');
+    const userId = mcpClaims ? mcpClaims.uid : searchParams.get('userId');
     const onboarding = searchParams.get('onboarding') === 'true';
-    
-    if (!token || !workspaceId || !userId) {
+
+    if (!workspaceId || !userId) {
       return NextResponse.json(
-        { error: 'Missing required parameters: token, workspaceId, and userId are required' },
+        { error: 'Missing required parameters: workspaceId and userId are required' },
         { status: 400 }
       );
     }
 
-    const decodedToken = await verifyIdToken(token);
-    
-    // Verify the userId from token matches the one in params
-    if (decodedToken.uid !== userId) {
-      return NextResponse.json(
-        { error: 'User ID mismatch' },
-        { status: 401 }
-      );
+    if (!mcpClaims) {
+      if (!token) {
+        return NextResponse.json(
+          { error: 'Missing required parameter: token' },
+          { status: 400 }
+        );
+      }
+      const decodedToken = await verifyIdToken(token);
+      if (decodedToken.uid !== userId) {
+        return NextResponse.json(
+          { error: 'User ID mismatch' },
+          { status: 401 }
+        );
+      }
     }
 
     // Check account limit during onboarding (5 accounts max)

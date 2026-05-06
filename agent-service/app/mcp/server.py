@@ -415,6 +415,8 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     from app.config import NEXTJS_PUBLIC_URL
+    from app.mcp.connect_token import mint_connect_token
+    from urllib.parse import urlencode
 
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -423,12 +425,19 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict:
     user_id = get_user_id()
     base = NEXTJS_PUBLIC_URL.rstrip("/")
 
-    platforms = ["linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"]
-    urls = {}
-    for platform in platforms:
-        urls[platform] = f"{base}/api/socials/{platform}/connect?workspaceId={wid}&userId={user_id}"
+    # Sign the (user, workspace) pair so Next.js can trust the values without
+    # a Firebase session. Single token reused for every platform — the connect
+    # routes verify it inside the same 5-minute window.
+    try:
+        mcp_token = mint_connect_token(user_id, wid)
+    except RuntimeError as e:
+        logger.error("[MCP get_connection_urls] %s", e)
+        return {"error": str(e)}
 
-    # Check which are already connected
+    platforms = ["linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"]
+    qs = urlencode({"workspaceId": wid, "userId": user_id, "mcpToken": mcp_token})
+    urls = {p: f"{base}/api/socials/{p}/connect?{qs}" for p in platforms}
+
     accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
     connected = {a["platform"] for a in accounts}
 
@@ -1102,10 +1111,105 @@ async def delete_post_tool(
         return {"error": f"Failed to delete post {post_id}: {type(e).__name__}: {e}"}
 
 
+async def _wait_for_publish_completion(
+    post_id: str,
+    target_platforms: list[str],
+    *,
+    timeout_seconds: float = 60.0,
+    poll_interval: float = 1.5,
+) -> dict[str, Any]:
+    """Poll Firestore until every target platform's `platformStatus` entry
+    reaches a terminal `status` (`success` or `failed`). Returns the raw
+    per-platform status dicts so the caller can extract `publishedUrl` (or
+    per-account URLs from `accountResults`).
+
+    Times out gracefully so the agent gets at least a partial answer when a
+    publish is genuinely slow — the caller surfaces a `pending` flag.
+    """
+    from app.firestore.client import get_db
+    from time import monotonic
+
+    deadline = monotonic() + timeout_seconds
+    db = get_db()
+
+    def _read_status() -> dict[str, Any]:
+        doc = db.collection("posts").document(post_id).get()
+        if not doc.exists:
+            return {}
+        return (doc.to_dict() or {}).get("platformStatus") or {}
+
+    last_status: dict[str, Any] = {}
+    while True:
+        last_status = await asyncio.to_thread(_read_status)
+        terminal = sum(
+            1
+            for p in target_platforms
+            if isinstance(last_status.get(p), dict)
+            and last_status[p].get("status") in ("success", "failed")
+        )
+        if terminal >= len(target_platforms):
+            return {"complete": True, "platformStatus": last_status}
+        if monotonic() >= deadline:
+            return {"complete": False, "platformStatus": last_status}
+        await asyncio.sleep(poll_interval)
+
+
+def _format_publish_results(
+    platform_status: dict[str, Any],
+    target_platforms: list[str],
+) -> tuple[dict[str, Any], list[str]]:
+    """Flatten the raw `platformStatus` map into a tool-response shape and
+    collect every live URL surfaced by the publish flow (top-level
+    `publishedUrl` plus any per-account URLs in `accountResults`).
+    """
+    formatted: dict[str, Any] = {}
+    all_urls: list[str] = []
+
+    for p in target_platforms:
+        entry = platform_status.get(p)
+        if not isinstance(entry, dict):
+            formatted[p] = {"status": "pending"}
+            continue
+
+        status = entry.get("status", "pending")
+        out: dict[str, Any] = {"status": status}
+
+        if status == "success":
+            urls: list[str] = []
+            top_url = entry.get("publishedUrl")
+            if top_url:
+                urls.append(top_url)
+            for acc_id, ar in (entry.get("accountResults") or {}).items():
+                if not isinstance(ar, dict):
+                    continue
+                u = ar.get("publishedUrl")
+                if u and u not in urls:
+                    urls.append(u)
+            if urls:
+                out["url"] = urls[0]
+                if len(urls) > 1:
+                    out["urls"] = urls
+                for u in urls:
+                    if u not in all_urls:
+                        all_urls.append(u)
+        elif status == "failed":
+            if entry.get("errorMessage"):
+                out["error"] = entry["errorMessage"]
+            if entry.get("actionableAdvice"):
+                out["advice"] = entry["actionableAdvice"]
+
+        formatted[p] = out
+
+    return formatted, all_urls
+
+
 @mcp.tool(annotations=_annot("Publish post now", destructive=True, open_world=True))
 @requires("publish")
 async def publish_post(post_id: str, workspace_id: str | None = None) -> dict:
     """Publish a draft post immediately to all its configured platforms. Call this after create_post to publish right away instead of scheduling for later.
+
+    Waits for the publish to complete on every target platform (up to ~60s)
+    and returns the live post URLs in `url` / `urls` / per-platform entries.
 
     Args:
         post_id: The post ID returned by create_post.
@@ -1118,11 +1222,39 @@ async def publish_post(post_id: str, workspace_id: str | None = None) -> dict:
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
     wid = user_wid
+
+    target_platforms = [p for p in (post.get("platforms") or []) if isinstance(p, str)]
+
     try:
-        return await asyncio.to_thread(nextjs_client.publish_post, wid, post_id)
+        queue_result = await asyncio.to_thread(nextjs_client.publish_post, wid, post_id)
     except Exception as e:
         logger.error("[MCP publish_post] Error: %s", e)
         return {"error": f"Failed to publish post {post_id}: {type(e).__name__}: {e}"}
+
+    if not target_platforms:
+        return {"postId": post_id, **queue_result}
+
+    completion = await _wait_for_publish_completion(post_id, target_platforms)
+    per_platform, all_urls = _format_publish_results(
+        completion["platformStatus"], target_platforms
+    )
+
+    response: dict[str, Any] = {
+        "postId": post_id,
+        "platforms": per_platform,
+    }
+    if all_urls:
+        response["url"] = all_urls[0]
+        if len(all_urls) > 1:
+            response["urls"] = all_urls
+    if not completion["complete"]:
+        response["pending"] = True
+        response["message"] = (
+            "Publish is still in progress on at least one platform. "
+            "Call get_post in a few seconds to retrieve the final URL."
+        )
+
+    return response
 
 
 @mcp.tool(annotations=_annot("Schedule post", destructive=True, open_world=True))

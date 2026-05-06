@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
-  const workspaceId = searchParams.get('workspaceId');
-  const userId = searchParams.get('userId');
+  const mcpClaims = verifyMcpConnectToken(searchParams.get('mcpToken'));
+  const workspaceId = mcpClaims ? mcpClaims.wid : searchParams.get('workspaceId');
+  const userId = mcpClaims ? mcpClaims.uid : searchParams.get('userId');
   const onboarding = searchParams.get('onboarding') === 'true';
 
   if (!workspaceId || !userId) {
