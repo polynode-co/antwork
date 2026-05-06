@@ -13,13 +13,11 @@ import {
   MicOff,
   FileText,
   ArrowRight,
-  RefreshCw,
   Settings,
   Heart,
   MessageCircle,
   Repeat2,
   Eye,
-  Loader2,
 } from 'lucide-react'
 import type { SocialAccount, ScheduledPost, PlatformMetrics } from '@/types/database'
 import { resolveBilingualString, resolveBilingualArray } from '@/types/database'
@@ -40,8 +38,6 @@ interface SocialAccountDetailProps {
   stats: AccountStats
   workspaceId: string
   locale: string
-  onResyncVoice: () => void
-  isResyncing?: boolean
 }
 
 const getPlatformIcon = (platform: string) => {
@@ -152,8 +148,6 @@ export function SocialAccountDetail({
   stats,
   workspaceId,
   locale,
-  onResyncVoice,
-  isResyncing = false,
 }: SocialAccountDetailProps) {
   const t = useTranslations('socials.accountDetail')
   const tVoice = useTranslations('socials.accountDetail.voiceProfile')
@@ -294,21 +288,6 @@ export function SocialAccountDetail({
               {t('manage')}
             </Button>
           </Link>
-          {!isLinkedInPersonal && (
-            <Button
-              size="sm"
-              onClick={onResyncVoice}
-              disabled={isResyncing}
-              className="gap-1.5 bg-orange-500 hover:bg-orange-600 text-white"
-            >
-              {isResyncing ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <RefreshCw className="w-4 h-4" />
-              )}
-              {isResyncing ? t('resyncingVoice') : t('resyncVoice')}
-            </Button>
-          )}
         </div>
       </div>
 
@@ -364,10 +343,6 @@ export function SocialAccountDetail({
               <div className="flex flex-col items-center gap-3 py-8 text-center">
                 <MicOff className="w-8 h-8 text-gray-400 dark:text-palette-cream/30" />
                 <p className="text-sm text-gray-500 dark:text-palette-cream/50">{tVoice('empty')}</p>
-                <Button size="sm" variant="outline" onClick={onResyncVoice} disabled={isResyncing} className="mt-2 gap-1.5">
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  {t('resyncVoice')}
-                </Button>
               </div>
             ) : (
               <VoiceProfileContent analysis={account.voiceAnalysis!} locale={locale} tVoice={tVoice} />

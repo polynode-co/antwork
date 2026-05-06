@@ -154,41 +154,8 @@ export interface BrandDNA {
   workspaceId: string;
   brandIdentity?: BrandIdentity;
   contentGuidelines?: ContentGuidelines;
-
-  // Extraction status tracking (for Cloud Tasks-based extraction)
-  extractionStatus?: 'queued' | 'extracting' | 'extracting_guidelines' | 'retrying' | 'completed' | 'failed';
-  extractionAttempt?: number;
-  extractionStartedAt?: Date;
-  extractionCompletedAt?: Date;
-  extractionError?: string;
-  extractionTaskName?: string;
-
   updatedAt?: Date;
   createdAt?: Date;
-}
-
-
-// Brand Extraction Status
-export interface BrandExtraction {
-  workspaceId: string;
-  website: string;
-  status: 'pending' | 'in_progress' | 'completed' | 'failed';
-  createdAt: Date;
-  updatedAt: Date;
-  startedAt?: Date;
-  completedAt?: Date;
-  userId: string;
-  error?: string;
-  progress?: number;
-  message?: string;
-  data?: {
-    branding?: BrandingInfo;
-    brandData?: {
-      brandName?: string;
-      tagline?: string;
-      website?: string;
-    };
-  };
 }
 
 export type WorkspaceRole = 'owner' | 'admin' | 'member';

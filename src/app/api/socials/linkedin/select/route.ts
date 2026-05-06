@@ -255,35 +255,6 @@ export async function POST(request: NextRequest) {
       updatedAt: admin.firestore.Timestamp.now(),
     });
 
-    // Schedule voice profile generation for organization accounts only.
-    // Personal accounts skipped — r_member_social scope is closed by LinkedIn.
-    try {
-      const { hasRecentVoiceProfile } = await import('@/lib/voice-profile-helpers');
-      const { CloudTasksService } = await import('@/services/cloud-tasks-service');
-      for (const account of selectedAccounts) {
-        if (account.type !== 'organization') continue;
-        const accountId = String(account.id);
-        const accSnap = await adminDb.collection('social_accounts')
-          .where('workspaceId', '==', workspaceId)
-          .where('platform', '==', 'linkedin')
-          .where('accountId', '==', accountId)
-          .where('isActive', '==', true)
-          .limit(1)
-          .get();
-        if (!accSnap.empty && !hasRecentVoiceProfile(accSnap.docs[0].data().lastVoiceSyncAt)) {
-          await CloudTasksService.scheduleVoiceProfileGeneration({
-            workspaceId,
-            socialAccountId: accSnap.docs[0].id,
-            platform: 'linkedin',
-            userId,
-          });
-          console.log(`[LinkedIn Select] Scheduled voice profile for org account: ${accountId}`);
-        }
-      }
-    } catch (voiceErr) {
-      console.error('[LinkedIn Select] Voice profile scheduling failed (non-blocking):', voiceErr);
-    }
-
     // Clean up session data
     await adminDb.collection('oauth_sessions').doc(sessionId).delete();
 

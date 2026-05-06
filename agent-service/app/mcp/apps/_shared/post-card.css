@@ -1,0 +1,320 @@
+/* Antwork shared post-card UI: per-platform preview + inline edit.
+ *
+ * Used by post-preview/mcp-app.html (full iframe) and posts-table/mcp-app.html
+ * (detail modal). Surface tokens come from design-tokens.css. */
+
+.post-card-root { display: flex; flex-direction: column; }
+
+.post-card-root .meta-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.post-card-root .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+.post-card-root .status .dot { width: 6px; height: 6px; border-radius: 50%; }
+.post-card-root .status-draft { color: #a3a3a3; }
+.post-card-root .status-draft .dot { background: #737373; }
+.post-card-root .status-scheduled { color: #93c5fd; border-color: #1e3a5f; background: rgba(59,130,246,0.06); }
+.post-card-root .status-scheduled .dot { background: #60a5fa; }
+.post-card-root .status-published { color: #86efac; border-color: #14532d; background: rgba(34,197,94,0.06); }
+.post-card-root .status-published .dot { background: #4ade80; }
+.post-card-root .status-failed { color: #fca5a5; border-color: #7f1d1d; background: rgba(239,68,68,0.06); }
+.post-card-root .status-failed .dot { background: #f87171; }
+.post-card-root .meta-id {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  color: var(--text-mute);
+}
+.post-card-root .meta-when { color: var(--text-mute); }
+
+.post-card-root .tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.post-card-root .tabs::-webkit-scrollbar { display: none; }
+.post-card-root .tab {
+  background: transparent;
+  border: none;
+  color: var(--text-mute);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  text-transform: capitalize;
+  font-family: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .tab:hover { color: var(--text-dim); }
+}
+.post-card-root .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+.post-card-root .card {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.post-card-root .card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.post-card-root .avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, #4a4a4a, #2a2a2a);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.post-card-root .avatar img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.post-card-root .author { font-size: 13px; font-weight: 600; color: var(--text); }
+.post-card-root .author-sub { font-size: 11.5px; color: var(--text-mute); }
+.post-card-root .platform-badge {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--bg-3);
+  color: var(--text-dim);
+}
+
+.post-card-root .card-body { padding: 14px; }
+.post-card-root .body-text {
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  color: var(--text);
+}
+.post-card-root .body-text.empty { font-style: italic; color: var(--text-mute); }
+.post-card-root .hashtags { margin-top: 8px; font-size: 13px; color: #60a5fa; }
+
+.post-card-root .media-row { display: grid; gap: 4px; background: #000; margin-top: 12px; }
+.post-card-root .media-row.cols-1 { grid-template-columns: 1fr; }
+.post-card-root .media-row.cols-2 { grid-template-columns: 1fr 1fr; }
+.post-card-root .media-row.cols-3 { grid-template-columns: 2fr 1fr; }
+.post-card-root .media-row.cols-3 .media-cell:first-child { grid-row: span 2; }
+.post-card-root .media-row.cols-4 { grid-template-columns: 1fr 1fr; }
+.post-card-root .media-cell { position: relative; aspect-ratio: 16/9; background: #1a1a1a; overflow: hidden; }
+.post-card-root .media-row.cols-1 .media-cell { aspect-ratio: 4/3; }
+.post-card-root .media-cell img,
+.post-card-root .media-cell video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.post-card-root .media-cell.video::after {
+  content: "▶";
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  background: rgba(0,0,0,0.65); color: #fff; font-size: 16px;
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  padding-left: 3px;
+}
+.post-card-root .media-more {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.6); color: #fff;
+  font-size: 18px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.post-card-root .card-foot {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-mute);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.post-card-root .footer-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.post-card-root .btn {
+  background: var(--bg-3);
+  border: 1px solid var(--border-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .btn:hover { background: var(--bg-4); border-color: var(--border-2); }
+}
+.post-card-root .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.post-card-root .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .btn-primary:hover { background: #ff8033; border-color: #ff8033; }
+}
+
+/* Inline edit — fields stay on the card; no card→form swap. */
+.post-card-root .card.editing { box-shadow: 0 0 0 2px var(--accent-tint); }
+.post-card-root .body-text-edit,
+.post-card-root .hashtags-edit {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 1px dashed transparent;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: 4px;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+}
+.post-card-root .body-text-edit { min-height: 1.5em; white-space: pre-wrap; word-wrap: break-word; }
+.post-card-root .hashtags-edit { color: var(--blue); font-size: 13px; margin-top: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .body-text-edit:hover,
+  .post-card-root .hashtags-edit:hover { border-color: var(--border); }
+}
+.post-card-root .body-text-edit:focus,
+.post-card-root .hashtags-edit:focus {
+  border-color: var(--accent);
+  border-style: solid;
+  background: rgba(255,109,31,0.04);
+}
+
+.post-card-root .foot-spacer { flex: 1; }
+.post-card-root .sched-label {
+  font-size: 11.5px;
+  color: var(--text-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+.post-card-root .sched-input {
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-family: inherit;
+}
+.post-card-root .sched-input:focus { outline: none; border-color: var(--accent); border-style: solid; }
+.post-card-root .sched-clear {
+  background: transparent;
+  border: none;
+  color: var(--text-mute);
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+  font-family: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .sched-clear:hover { color: var(--text); }
+}
+
+.post-card-root .editor-error {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #fca5a5;
+  background: rgba(239,68,68,0.08);
+  border: 1px solid #7f1d1d;
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+
+/* Per-platform color accents */
+.post-card-root .card[data-platform="x"]            { background: #15202b; border-color: #38444d; }
+.post-card-root .card[data-platform="x"] .card-head { border-color: #38444d; }
+.post-card-root .card[data-platform="x"] .card-foot { border-color: #38444d; }
+.post-card-root .card[data-platform="x"] .platform-badge { background: #1e2732; color: #1d9bf0; }
+
+.post-card-root .card[data-platform="linkedin"]            { background: #fff; color: #1a1a1a; border-color: #d0d7de; }
+.post-card-root .card[data-platform="linkedin"] .author    { color: #1a1a1a; }
+.post-card-root .card[data-platform="linkedin"] .author-sub{ color: #57606a; }
+.post-card-root .card[data-platform="linkedin"] .body-text { color: #1a1a1a; }
+.post-card-root .card[data-platform="linkedin"] .card-head { border-color: #d0d7de; }
+.post-card-root .card[data-platform="linkedin"] .card-foot { border-color: #d0d7de; color: #57606a; }
+.post-card-root .card[data-platform="linkedin"] .platform-badge { background: #eef3f8; color: #0a66c2; }
+
+.post-card-root .card[data-platform="instagram"]            { background: #fff; color: #1a1a1a; border-color: #dbdbdb; }
+.post-card-root .card[data-platform="instagram"] .author    { color: #262626; }
+.post-card-root .card[data-platform="instagram"] .author-sub{ color: #8e8e8e; }
+.post-card-root .card[data-platform="instagram"] .body-text { color: #262626; }
+.post-card-root .card[data-platform="instagram"] .card-head { border-color: #dbdbdb; }
+.post-card-root .card[data-platform="instagram"] .card-foot { border-color: #efefef; color: #8e8e8e; }
+.post-card-root .card[data-platform="instagram"] .platform-badge {
+  background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+  color: #fff;
+}
+
+.post-card-root .card[data-platform="threads"]            { background: #000; color: #fff; border-color: #1f1f1f; }
+.post-card-root .card[data-platform="threads"] .card-head { border-color: #1f1f1f; }
+.post-card-root .card[data-platform="threads"] .card-foot { border-color: #1f1f1f; }
+.post-card-root .card[data-platform="threads"] .platform-badge { background: #1f1f1f; color: #fff; }
+
+.post-card-root .card[data-platform="facebook"]            { background: #fff; color: #050505; border-color: #dadde1; }
+.post-card-root .card[data-platform="facebook"] .author    { color: #050505; }
+.post-card-root .card[data-platform="facebook"] .author-sub{ color: #65676b; }
+.post-card-root .card[data-platform="facebook"] .body-text { color: #050505; }
+.post-card-root .card[data-platform="facebook"] .card-head { border-color: #dadde1; }
+.post-card-root .card[data-platform="facebook"] .card-foot { border-color: #dadde1; color: #65676b; }
+.post-card-root .card[data-platform="facebook"] .platform-badge { background: #e7f3ff; color: #1877f2; }
+
+.post-card-root .card[data-platform="tiktok"]            { background: #0a0a0a; border-color: #1f1f1f; }
+.post-card-root .card[data-platform="tiktok"] .platform-badge { background: #1a1a1a; color: #ff0050; }
+
+.post-card-root .card[data-platform="youtube"]            { background: #0f0f0f; border-color: #272727; }
+.post-card-root .card[data-platform="youtube"] .platform-badge { background: #272727; color: #ff0033; }
+
+.post-card-root .card[data-platform="pinterest"]            { background: #fff; color: #1a1a1a; border-color: #efefef; }
+.post-card-root .card[data-platform="pinterest"] .author    { color: #1a1a1a; }
+.post-card-root .card[data-platform="pinterest"] .author-sub{ color: #767676; }
+.post-card-root .card[data-platform="pinterest"] .body-text { color: #1a1a1a; }
+.post-card-root .card[data-platform="pinterest"] .card-head { border-color: #efefef; }
+.post-card-root .card[data-platform="pinterest"] .card-foot { border-color: #efefef; color: #767676; }
+.post-card-root .card[data-platform="pinterest"] .platform-badge { background: #fef0f0; color: #e60023; }
+
+@media (max-width: 560px) {
+  .post-card-root .meta-bar { gap: 6px; margin-bottom: 10px; font-size: 12px; }
+  .post-card-root .tabs { margin-bottom: 10px; }
+  .post-card-root .tab { min-height: 44px; padding: 12px 14px; font-size: 13px; display: inline-flex; align-items: center; }
+  .post-card-root .card-head { padding: 10px 12px; gap: 8px; }
+  .post-card-root .author { font-size: 14px; }
+  .post-card-root .author-sub { font-size: 12px; }
+  .post-card-root .platform-badge { font-size: 11px; padding: 4px 7px; }
+  .post-card-root .card-body { padding: 12px; }
+  .post-card-root .body-text { font-size: 15px; }
+  .post-card-root .hashtags { font-size: 14px; }
+  .post-card-root .card-foot { padding: 10px 12px; font-size: 12px; gap: 10px; }
+}

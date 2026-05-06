@@ -12,6 +12,8 @@ from .posts import _timestamp_to_iso
 
 def get_workspace_social_accounts(workspace_id: str) -> list[dict[str, Any]]:
     """Retrieve active social accounts for a workspace."""
+    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+
     db = get_db()
     docs = (
         db.collection("social_accounts")
@@ -23,15 +25,25 @@ def get_workspace_social_accounts(workspace_id: str) -> list[dict[str, Any]]:
     accounts = []
     for doc in docs:
         data = doc.to_dict() or {}
-        accounts.append({
+        raw_avatar = data.get("profileImageUrl", "")
+        entry: dict[str, Any] = {
             "id": doc.id,
             "platform": data.get("platform", ""),
             "accountName": data.get("accountName", ""),
             "accountHandle": data.get("accountHandle", ""),
             "accountType": data.get("accountType", "personal"),
+            "profileImageUrl": ensure_firebase_token(raw_avatar),
             "tokenHealthStatus": data.get("tokenHealthStatus", "healthy"),
             "connectedAt": _timestamp_to_iso(data.get("connectedAt")),
-        })
+        }
+        # Inline avatar bytes for MCP-app sandbox iframes (only for Firebase-
+        # hosted avatars; external CDN URLs from LinkedIn/X are returned as-is
+        # — those are typically blocked too, but inlining each one would
+        # require extra bandwidth and a network fetch on every list call).
+        inline = to_inline_data_url(raw_avatar)
+        if inline:
+            entry["profileImageDataUrl"] = inline
+        accounts.append(entry)
 
     return accounts
 

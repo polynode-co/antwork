@@ -2,6 +2,7 @@
 // MCP Apps via _shared/ui-bridge — only calendar-specific rendering lives
 // here.
 
+import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 
 // ── Types ────────────────────────────────────────────────────────────

@@ -3,6 +3,7 @@
 //   - list_media → multi-item gallery
 //   - get_media  → single-item detail
 
+import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 
 interface ToolResultParams {
@@ -14,6 +15,12 @@ interface MediaItem {
   id?: string;
   mediaId?: string;
   url: string;
+  /**
+   * Optional inlined `data:image/...;base64,...` URL. The MCP server
+   * fills this for image items because MCP-app sandbox iframes block
+   * external HTTPS image loads. Renderers should prefer this when set.
+   */
+  previewDataUrl?: string;
   name?: string;
   type?: string;          // "image" | "video" | "document"
   size?: number;
@@ -79,7 +86,7 @@ function renderTile(item: MediaItem): HTMLElement {
   const tile = el("div", { class: "tile" + (t === "document" ? " doc" : "") });
 
   if (t === "image") {
-    tile.appendChild(el("img", { src: item.url, alt: item.name || "" }));
+    tile.appendChild(el("img", { src: item.previewDataUrl || item.url, alt: item.name || "" }));
   } else if (t === "video") {
     const v = el("video", { src: item.url }) as HTMLVideoElement;
     v.muted = true;
@@ -160,7 +167,7 @@ function openDetail(item: MediaItem) {
   preview.innerHTML = "";
 
   if (t === "image") {
-    preview.appendChild(el("img", { src: item.url, alt: item.name || "" }));
+    preview.appendChild(el("img", { src: item.previewDataUrl || item.url, alt: item.name || "" }));
   } else if (t === "video") {
     const v = el("video", { src: item.url, controls: "" }) as HTMLVideoElement;
     v.playsInline = true;

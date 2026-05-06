@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import Image from 'next/image'
 import { Link, useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { Menu, X, ArrowRight, LogOut, Settings, CreditCard } from 'lucide-react'
+import { Menu, X, ArrowRight, LogOut, CreditCard } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -156,13 +156,6 @@ export function LandingHeader() {
                   </DropdownMenuLabel>
                   <DropdownMenuGroup className="py-1.5">
                     <DropdownMenuItem
-                      onClick={() => router.push('/settings')}
-                      className={dropdownItemClasses}
-                    >
-                      <Settings />
-                      {tNav('settings')}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
                       onClick={() => router.push('/billing')}
                       className={dropdownItemClasses}
                     >
@@ -265,14 +258,6 @@ export function LandingHeader() {
               >
                 {t('goToApp')}
                 <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                href="/settings"
-                onClick={() => setOpen(false)}
-                className="mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 border border-[#E5E2DC] text-[#1A1A1A] text-[14px] font-medium"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                {tNav('settings')}
               </Link>
               <Link
                 href="/billing"

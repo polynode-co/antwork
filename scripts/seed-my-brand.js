@@ -111,10 +111,6 @@ const brandDna = {
     optimizeByPlatform: true,
     language: 'en',
   },
-  extractionStatus: 'completed',
-  extractionAttempt: 1,
-  extractionStartedAt: days(-30),
-  extractionCompletedAt: days(-30),
   createdAt: days(-30),
   updatedAt: days(-1),
 };

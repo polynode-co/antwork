@@ -350,29 +350,6 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.Timestamp.now(),
     });
 
-    // Schedule voice profile generation for all connected Facebook accounts (non-blocking) — skip if recently analyzed
-    try {
-      const { hasRecentVoiceProfile } = await import('@/lib/voice-profile-helpers');
-      const { CloudTasksService } = await import('@/services/cloud-tasks-service');
-      const fbAccounts = await adminDb.collection('social_accounts')
-        .where('workspaceId', '==', workspaceId)
-        .where('platform', '==', 'facebook')
-        .where('isActive', '==', true)
-        .get();
-      for (const doc of fbAccounts.docs) {
-        if (!hasRecentVoiceProfile(doc.data().lastVoiceSyncAt)) {
-          await CloudTasksService.scheduleVoiceProfileGeneration({
-            workspaceId,
-            socialAccountId: doc.id,
-            platform: 'facebook',
-            userId,
-          });
-        }
-      }
-    } catch (voiceErr) {
-      console.error('[Facebook Callback] Voice profile scheduling failed (non-blocking):', voiceErr);
-    }
-
     // Redirect directly to success page (no selection page needed)
     const redirectUrl = isOnboarding
       ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=facebook_connected`

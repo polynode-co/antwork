@@ -85,6 +85,8 @@ def get_workspace_posts(
 
 def get_post_by_id(post_id: str) -> dict[str, Any] | None:
     """Retrieve a single post by ID."""
+    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+
     doc = get_db().collection("posts").document(post_id).get()
     if not doc.exists:
         return None
@@ -141,7 +143,10 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "goal": data.get("goal", ""),
         "topicTitle": data.get("topicTitle", ""),
         "hashtags": content.get("hashtags", []),
-        "mediaUrls": content.get("mediaUrls") or [],
+        "mediaUrls": [ensure_firebase_token(u) for u in (content.get("mediaUrls") or [])],
+        # Index-aligned with mediaUrls. Inline image bytes for sandbox iframes
+        # (None entries for non-images / oversized / fetch failures).
+        "mediaPreviews": [to_inline_data_url(u) for u in (content.get("mediaUrls") or [])],
         "platformTexts": data.get("platformTexts") or {},
         "optimizePerPlatform": bool(data.get("optimizePerPlatform")),
         "metrics": metrics,
@@ -328,6 +333,8 @@ def get_workspace_media(
     limit: int = 50,
 ) -> list[dict[str, Any]]:
     """Retrieve media from the workspace media library."""
+    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+
     db = get_db()
     query = db.collection("media").where(filter=FieldFilter("workspaceId", "==", workspace_id))
 
@@ -340,14 +347,23 @@ def get_workspace_media(
     items = []
     for doc in docs:
         data = doc.to_dict() or {}
-        items.append({
+        raw_url = data.get("url", "")
+        item: dict[str, Any] = {
             "id": doc.id,
-            "url": data.get("url", ""),
+            "url": ensure_firebase_token(raw_url),
             "name": data.get("name", ""),
             "type": data.get("type", ""),
             "size": data.get("size", 0),
             "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
-        })
+        }
+        # Inline image bytes for sandbox iframes (MCP-app preview). Hosts
+        # block external HTTPS image loads regardless of our CSP; data:
+        # URLs render without going through the network.
+        if (item["type"] or "").lower() == "image":
+            inline = to_inline_data_url(raw_url)
+            if inline:
+                item["previewDataUrl"] = inline
+        items.append(item)
     return items
 
 
@@ -427,13 +443,16 @@ def get_post_metrics_history(
 
 def get_media_by_id(media_id: str) -> dict[str, Any] | None:
     """Retrieve a single media item by ID."""
+    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+
     doc = get_db().collection("media").document(media_id).get()
     if not doc.exists:
         return None
     data = doc.to_dict() or {}
-    return {
+    raw_url = data.get("url", "")
+    item: dict[str, Any] = {
         "id": doc.id,
-        "url": data.get("url", ""),
+        "url": ensure_firebase_token(raw_url),
         "name": data.get("name", ""),
         "type": data.get("type", ""),
         "size": data.get("size", 0),
@@ -441,6 +460,11 @@ def get_media_by_id(media_id: str) -> dict[str, Any] | None:
         "source": data.get("source", ""),
         "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
     }
+    if (item["type"] or "").lower() == "image":
+        inline = to_inline_data_url(raw_url)
+        if inline:
+            item["previewDataUrl"] = inline
+    return item
 
 
 def delete_media_item(media_id: str) -> None:

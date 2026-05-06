@@ -274,23 +274,6 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.Timestamp.now(),
     });
 
-    // Schedule voice profile generation (non-blocking) — skip if recently analyzed
-    try {
-      const { hasRecentVoiceProfile } = await import('@/lib/voice-profile-helpers');
-      const existingLastSync = existingAccounts.empty ? null : existingAccounts.docs[0].data().lastVoiceSyncAt;
-      if (!hasRecentVoiceProfile(existingLastSync)) {
-        const { CloudTasksService } = await import('@/services/cloud-tasks-service');
-        await CloudTasksService.scheduleVoiceProfileGeneration({
-          workspaceId,
-          socialAccountId: accountDocId,
-          platform: 'pinterest',
-          userId,
-        });
-      }
-    } catch (voiceErr) {
-      console.error('[Pinterest Callback] Voice profile scheduling failed (non-blocking):', voiceErr);
-    }
-
     // Redirect based on onboarding flag
     const redirectPath = onboarding
       ? `/workspace/${workspaceId}/dashboard?success=pinterest_connected`

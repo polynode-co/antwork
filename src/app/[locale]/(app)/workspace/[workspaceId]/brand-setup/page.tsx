@@ -8,7 +8,7 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import type { BrandDNA, ContentGuidelines } from '@/types/database';
 import { resolveBilingualArray, resolveBilingualString, isBilingualStringArray, isBilingualString } from '@/types/database';
 import { Button } from '@/components/ui/button';
-import { Sparkles, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { ChevronRight, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { DatabaseService } from '@/services/database-service';
 import { useWorkspace } from '@/contexts/workspace-context';
@@ -26,12 +26,8 @@ import {
   type ContentGuidelinesStepData
 } from '@/components/forms/brand-dna/content-guidelines-steps';
 import { useTranslations } from 'next-intl';
-// Note: Brand extraction is triggered server-side
-// in the Stripe webhook (checkout.session.completed) for onboarding flows
 
-// No longer need ExtractedBrandData - using BrandDNA interface from database types
-
-type SetupStep = 'loading' | 'brand-review' | 'content-goals' | 'content-tone' | 'content-audience' | 'content-guidelines' | 'content-language' | 'complete';
+type SetupStep = 'brand-review' | 'content-goals' | 'content-tone' | 'content-audience' | 'content-guidelines' | 'content-language' | 'complete';
 
 /**
  * Extract brand name from domain without TLD
@@ -54,34 +50,6 @@ function getBrandNameFromDomain(websiteUrl: string): string {
   }
 }
 
-/**
- * Get favicon URL from website using Google's favicon service
- * This provides a reliable way to get favicons during loading
- */
-function getFaviconUrl(websiteUrl: string): string | null {
-  try {
-    const url = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`);
-    const domain = url.hostname;
-    // Use Google's favicon service for reliable favicon fetching
-    return `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Get clean domain name from website URL (without protocol and www)
- * e.g., "https://www.example.com/page" -> "example.com"
- */
-function getDomainFromUrl(websiteUrl: string): string {
-  try {
-    const url = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`);
-    return url.hostname.replace(/^www\./, '');
-  } catch {
-    return websiteUrl;
-  }
-}
-
 export default function BrandSetupPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -101,9 +69,7 @@ export default function BrandSetupPage() {
     authLoading
   });
 
-  const [currentStep, setCurrentStep] = useState<SetupStep>('loading');
-  const [progress, setProgress] = useState(0);
-  const [, setMessage] = useState('Starting...');
+  const [currentStep, setCurrentStep] = useState<SetupStep>('brand-review');
   const [brandDna, setBrandDna] = useState<BrandDNA | null>(null);
   const [website, setWebsite] = useState<string>('');
   const [contentGuidelinesSuggestions, setContentGuidelinesSuggestions] = useState<Partial<ContentGuidelinesStepData> | null>(null);
@@ -118,15 +84,10 @@ export default function BrandSetupPage() {
   });
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [faviconError, setFaviconError] = useState(false);
 
-  // Cloud Tasks extraction status tracking
-  const [extractionStatus, setExtractionStatus] = useState<BrandDNA['extractionStatus']>(undefined);
-  const [showSkipOption, setShowSkipOption] = useState(false);
-  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const extractionStartTimeRef = useRef<number | null>(null);
-  const pollCountRef = useRef(0); // Track number of polls before fallback
-  const isFirstPollRef = useRef(true); // Track if this is the first poll (for detecting already-completed extraction on page load)
+  // Key for sessionStorage to track navigation state (survives component remounts)
+  const navigationKey = `brand-setup-navigating-${workspaceId}`;
+  const navigationTimestampKey = `brand-setup-nav-time-${workspaceId}`;
 
   // Ref to track if content guidelines have been initialized (prevent overwriting user input)
   const contentGuidelinesInitialized = useRef(false);
@@ -135,10 +96,6 @@ export default function BrandSetupPage() {
 
   // Get locale from params
   const locale = params.locale as string;
-  
-  // Key for sessionStorage to track navigation state (survives component remounts)
-  const navigationKey = `brand-setup-navigating-${workspaceId}`;
-  const navigationTimestampKey = `brand-setup-nav-time-${workspaceId}`;
 
   // Handle from=onboarding query param (complete onboarding after payment redirect)
   const hasCompletedOnboardingRef = useRef(false);
@@ -217,41 +174,20 @@ export default function BrandSetupPage() {
     checkAndRedirect();
   }, [user, authLoading, searchParams, workspaceId, isMounted, router]);
 
-  // Poll for brand extraction status (Cloud Tasks approach)
-  // This replaces the old direct HTTP call with polling for task completion
+  // Load existing brand DNA once. The user's connected LLM populates branding
+  // and content guidelines via MCP tools — this page reads whatever is there
+  // and lets the user review/edit it (or fill it in manually if empty).
   useEffect(() => {
-    // Check if we're navigating (persisted across component remounts)
-    let isNavigating = false;
-    if (typeof window !== 'undefined') {
-      isNavigating = sessionStorage.getItem(navigationKey) === 'true';
-
-      // Check if navigation flag is stale (older than 2 seconds)
-      if (isNavigating) {
-        const navTimestamp = sessionStorage.getItem(navigationTimestampKey);
-        if (navTimestamp) {
-          const elapsedMs = Date.now() - parseInt(navTimestamp, 10);
-          if (elapsedMs > 2000) {
-            // Clear stale flag
-            sessionStorage.removeItem(navigationKey);
-            sessionStorage.removeItem(navigationTimestampKey);
-            isNavigating = false;
-          }
-        }
-      }
-    }
-
     if (!user || !workspaceId) return;
 
-    // Skip entire useEffect logic if we're navigating (don't clear flag here!)
-    if (isNavigating) {
-      return;
-    }
+    let cancelled = false;
 
-    // Poll for extraction status
-    const pollExtractionStatus = async () => {
+    (async () => {
       try {
         const brandDnaRef = doc(db, 'brand_dna', workspaceId);
         const brandDnaSnap = await getDoc(brandDnaRef);
+
+        if (cancelled) return;
 
         if (!brandDnaSnap.exists()) {
           toast.error(tToasts('workspaceNotFound'));
@@ -261,287 +197,59 @@ export default function BrandSetupPage() {
 
         const brandData = brandDnaSnap.data();
         const websiteFromDb = brandData?.brandIdentity?.website?.trim() || '';
-        const status = brandData?.extractionStatus as BrandDNA['extractionStatus'];
         const existingBranding = brandData?.brandIdentity?.branding;
         const existingBrandName = brandData?.brandIdentity?.brandName;
 
-        // Set website if not already set
         if (websiteFromDb && !website) {
           setWebsite(websiteFromDb);
         }
 
-        // Validate website exists
         if (!websiteFromDb) {
           toast.error(tToasts('noWebsiteConfigured'));
           router.push(`/workspace/${workspaceId}/compose`);
           return;
         }
 
-        // Update extraction status
-        setExtractionStatus(status);
+        const loadedBrandDna: BrandDNA = {
+          workspaceId,
+          brandIdentity: {
+            brandName: existingBrandName || getBrandNameFromDomain(websiteFromDb),
+            website: websiteFromDb,
+            ...(existingBranding ? { branding: existingBranding } : {}),
+          },
+          contentGuidelines: brandData?.contentGuidelines || {},
+        };
 
-        // Track when extraction started for timeout logic
-        if ((status === 'extracting' || status === 'queued' || status === 'extracting_guidelines') && !extractionStartTimeRef.current) {
-          extractionStartTimeRef.current = Date.now();
+        setBrandDna(loadedBrandDna);
+        if (existingBranding?.logo) {
+          setLogoPreview(existingBranding.logo);
         }
 
-        // Show skip option after 45 seconds
-        if (extractionStartTimeRef.current) {
-          const elapsed = Date.now() - extractionStartTimeRef.current;
-          if (elapsed > 90000 && (status === 'extracting' || status === 'retrying' || status === 'queued' || status === 'extracting_guidelines')) {
-            setShowSkipOption(true);
-          }
-        }
-
-        // Update progress based on status
-        if (status === 'queued') {
-          setProgress(25);
-          setMessage(t('loading.loadingWorkspace') + '...');
-        } else if (status === 'extracting') {
-          setProgress(40);
-          setMessage(t('loading.extractingBrandIdentity') + '...');
-        } else if (status === 'retrying') {
-          setProgress(50);
-          setMessage(t('loading.extractingBrandIdentity') + '...');
-        } else if (status === 'extracting_guidelines') {
-          setProgress(60);
-          setMessage(t('loading.extractingContentGuidelines') + '...');
-        }
-
-        // Check if extraction completed with data
-        if (status === 'completed' && (existingBranding || existingBrandName)) {
-          // Stop polling
-          if (pollIntervalRef.current) {
-            clearInterval(pollIntervalRef.current);
-            pollIntervalRef.current = null;
-          }
-
-          console.log('[Brand Setup] Cloud Tasks branding extraction completed');
-
-          // Check if this is the first poll - if so, extraction was already complete before page load
-          // In this case, skip the loading animation entirely
-          const wasAlreadyCompleted = isFirstPollRef.current;
-          isFirstPollRef.current = false;
-
-          if (wasAlreadyCompleted) {
-            console.log('[Brand Setup] Extraction was already complete on page load, skipping loading animation');
-
-            // Load the extracted branding data immediately
-            const loadedBrandDna: BrandDNA = {
-              workspaceId,
-              brandIdentity: {
-                brandName: existingBrandName,
-                website: websiteFromDb,
-                branding: existingBranding,
-              },
-              contentGuidelines: brandData?.contentGuidelines || {},
-            };
-
-            setBrandDna(loadedBrandDna);
-            if (existingBranding?.logo) {
-              setLogoPreview(existingBranding.logo);
-            }
-
-            // Load existing content guidelines suggestions if available
-            if (brandData?.contentGuidelines) {
-              const suggestions = brandData.contentGuidelines;
-              setRawBilingualSuggestions(suggestions);
-              setContentGuidelinesSuggestions({
-                mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
-                toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
-                targetAudience: resolveBilingualArray(suggestions.targetAudience, locale),
-                additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) ||
-                                   suggestions.doNotMention || '',
-                language: suggestions.language || 'en',
-              });
-            }
-
-            setProgress(100);
-            if (currentStep === 'loading') {
-              setCurrentStep('brand-review');
-            }
-            return;
-          }
-
-          // Extraction just completed while we were polling
-          // Content guidelines are now generated server-side and stored in Firestore
-
-          // Load content guidelines suggestions from Firestore if available
-          if (brandData?.contentGuidelines) {
-            const suggestions = brandData.contentGuidelines;
-            setRawBilingualSuggestions(suggestions);
-            setContentGuidelinesSuggestions({
-              mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
-              toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
-              targetAudience: resolveBilingualArray(suggestions.targetAudience, locale),
-              additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) ||
-                                 suggestions.doNotMention || '',
-              language: suggestions.language || 'en',
-            });
-            console.log('[Brand Setup] Content guidelines loaded from Firestore');
-          }
-
-          // Load the extracted branding data
-          const loadedBrandDna: BrandDNA = {
-            workspaceId,
-            brandIdentity: {
-              brandName: existingBrandName,
-              website: websiteFromDb,
-              branding: existingBranding,
-            },
-            contentGuidelines: brandData?.contentGuidelines || {},
-          };
-
-          setBrandDna(loadedBrandDna);
-          if (existingBranding?.logo) {
-            setLogoPreview(existingBranding.logo);
-          }
-
-          setProgress(100);
-          if (currentStep === 'loading') {
-            setCurrentStep('brand-review');
-          }
-          return;
-        }
-
-        // Check if data already exists (no Cloud Tasks status)
-        if (!status && (existingBranding || existingBrandName)) {
-          // Stop polling
-          if (pollIntervalRef.current) {
-            clearInterval(pollIntervalRef.current);
-            pollIntervalRef.current = null;
-          }
-
-          console.log('[Brand Setup] Existing brand data found (no Cloud Tasks status)');
-
-          const loadedBrandDna: BrandDNA = {
-            workspaceId,
-            brandIdentity: {
-              brandName: existingBrandName,
-              website: websiteFromDb,
-              branding: existingBranding,
-            },
-            contentGuidelines: brandData?.contentGuidelines || {},
-          };
-
-          // Load content guidelines suggestions if available
-          if (brandData?.contentGuidelines) {
-            const suggestions = brandData.contentGuidelines;
-            setRawBilingualSuggestions(suggestions);
-            setContentGuidelinesSuggestions({
-              mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
-              toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
-              targetAudience: resolveBilingualArray(suggestions.targetAudience, locale),
-              additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) ||
-                                 suggestions.doNotMention || '',
-              language: suggestions.language || 'en',
-            });
-          }
-
-          setBrandDna(loadedBrandDna);
-          if (existingBranding?.logo) {
-            setLogoPreview(existingBranding.logo);
-          }
-
-          setProgress(100);
-          if (currentStep === 'loading') {
-            setCurrentStep('brand-review');
-          }
-          return;
-        }
-
-        // Handle failure
-        if (status === 'failed') {
-          // Stop polling
-          if (pollIntervalRef.current) {
-            clearInterval(pollIntervalRef.current);
-            pollIntervalRef.current = null;
-          }
-
-          console.log('[Brand Setup] Cloud Tasks extraction failed:', brandData?.extractionError);
-
-          // Show manual entry with prepopulated brand name
-          const fallbackBrandDna: BrandDNA = {
-            workspaceId,
-            brandIdentity: {
-              brandName: getBrandNameFromDomain(websiteFromDb),
-              website: websiteFromDb,
-            },
-            contentGuidelines: {},
-          };
-
-          setBrandDna(fallbackBrandDna);
-          if (currentStep === 'loading') {
-            setCurrentStep('brand-review');
-          }
-          toast.error(brandData?.extractionError || tToasts('failedExtractBrand'));
-          return;
-        }
-
-        // Mark first poll as complete (used to detect already-completed extraction on page load)
-        isFirstPollRef.current = false;
-
-        // Increment poll counter
-        pollCountRef.current += 1;
-
-        // If no status and no data after 10 polls (20 seconds), go to manual entry
-        // Brand extraction is triggered server-side by the Stripe webhook for onboarding flows
-        // and by setupWorkspace() for workspace creation flows
-        // We wait longer because the webhook can take 5+ seconds to complete
-        if (!status && !existingBranding && !existingBrandName && pollCountRef.current >= 10) {
-          console.log('[Brand Setup] No extraction status or data after', pollCountRef.current, 'polls, proceeding to manual entry');
-
-          // Stop polling
-          if (pollIntervalRef.current) {
-            clearInterval(pollIntervalRef.current);
-            pollIntervalRef.current = null;
-          }
-
-          // Create default brand DNA for manual entry
-          const fallbackBrandDna: BrandDNA = {
-            workspaceId,
-            brandIdentity: {
-              brandName: getBrandNameFromDomain(websiteFromDb),
-              website: websiteFromDb,
-            },
-            contentGuidelines: {},
-          };
-
-          setBrandDna(fallbackBrandDna);
-          setProgress(100);
-          if (currentStep === 'loading') {
-            setCurrentStep('brand-review');
-          }
+        if (brandData?.contentGuidelines) {
+          const suggestions = brandData.contentGuidelines;
+          setRawBilingualSuggestions(suggestions);
+          setContentGuidelinesSuggestions({
+            mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
+            toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
+            targetAudience: resolveBilingualArray(suggestions.targetAudience, locale),
+            additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) ||
+                               suggestions.doNotMention || '',
+            language: suggestions.language || 'en',
+          });
         }
       } catch (error) {
-        console.error('[Brand Setup] Polling error:', error);
+        console.error('[Brand Setup] Load error:', error);
       }
-    };
-
-    // Initial check
-    pollExtractionStatus();
-
-    // Start polling every 2 seconds
-    pollIntervalRef.current = setInterval(pollExtractionStatus, 2000);
+    })();
 
     return () => {
-      // Cleanup polling on unmount
-      if (pollIntervalRef.current) {
-        clearInterval(pollIntervalRef.current);
-        pollIntervalRef.current = null;
-      }
-      pollCountRef.current = 0;
-      // Clear navigation flags when component unmounts (successful navigation)
+      cancelled = true;
       if (typeof window !== 'undefined') {
-        const navKey = `brand-setup-navigating-${workspaceId}`;
-        const navTimeKey = `brand-setup-nav-time-${workspaceId}`;
-        sessionStorage.removeItem(navKey);
-        sessionStorage.removeItem(navTimeKey);
+        sessionStorage.removeItem(`brand-setup-navigating-${workspaceId}`);
+        sessionStorage.removeItem(`brand-setup-nav-time-${workspaceId}`);
       }
     };
-  }, [user, workspaceId, router, website, locale, t, tToasts, currentStep, navigationKey, navigationTimestampKey]);
-
-  // Removed: mapWebsite function (no longer needed - AI handles page selection in background)
+  }, [user, workspaceId, router, website, locale, tToasts]);
 
   const handleBrandReviewSave = () => {
     // Just validate - don't save anything yet
@@ -815,32 +523,6 @@ export default function BrandSetupPage() {
     }
   };
 
-  // Handle skip extraction - allows user to proceed with manual entry
-  // Extraction continues in background via Cloud Tasks
-  const handleSkipExtraction = () => {
-    console.log('[Brand Setup] User skipped extraction, proceeding to manual entry');
-
-    // Stop polling
-    if (pollIntervalRef.current) {
-      clearInterval(pollIntervalRef.current);
-      pollIntervalRef.current = null;
-    }
-
-    // Create fallback brand DNA with just the website
-    const fallbackBrandDna: BrandDNA = {
-      workspaceId,
-      brandIdentity: {
-        brandName: getBrandNameFromDomain(website),
-        website,
-      },
-      contentGuidelines: {},
-    };
-
-    setBrandDna(fallbackBrandDna);
-    setCurrentStep('brand-review');
-    toast.info(t('loading.skippedExtraction'));
-  };
-
   // Define steps for sidebar - all brand identity merged into one step
   const setupSteps = [
     { number: 1, title: t('review.subSteps.basicInfo'), step: 'brand-review' as SetupStep },
@@ -893,123 +575,6 @@ export default function BrandSetupPage() {
 
   return (
     <div className="fixed inset-0 z-50 bg-palette-dark overflow-y-auto">
-      {/* Loading Step */}
-      {currentStep === 'loading' && (
-        <div className="min-h-screen flex items-center justify-center bg-palette-dark">
-          <div className="flex flex-col items-center max-w-md w-full px-6">
-            {/* Brand Logo/Favicon or Antwork Logo */}
-            <div className="mb-6 relative">
-              {logoPreview ? (
-                <Image
-                  src={logoPreview}
-                  alt="Brand Logo"
-                  width={80}
-                  height={80}
-                  className="rounded-full object-contain bg-white/10 p-2"
-                />
-              ) : website && getFaviconUrl(website) && !faviconError ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={getFaviconUrl(website)!}
-                  alt="Brand Favicon"
-                  width={64}
-                  height={64}
-                  className="rounded-lg object-contain bg-white p-3"
-                  onError={() => setFaviconError(true)}
-                />
-              ) : (
-                <Image
-                  src="/logo.svg"
-                  alt="Antwork Logo"
-                  width={64}
-                  height={64}
-                  className="rounded-lg object-contain bg-white/10 p-3"
-                />
-              )}
-            </div>
-
-            {/* Domain Name */}
-            {website && (
-              <p className="text-palette-orange font-semibold text-lg mb-2 text-center">
-                {getDomainFromUrl(website)}
-              </p>
-            )}
-
-            {/* Heading */}
-            <h2 className="text-2xl font-bold text-white mb-6 text-center">
-              {t('loading.title')}
-            </h2>
-
-            {/* Progress Bar */}
-            <div className="w-full mb-6">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-white/60">{t('loading.progress')}</span>
-                <span className="text-sm font-semibold text-white">{Math.round(progress)}%</span>
-              </div>
-              <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-palette-orange to-palette-orange/80 rounded-full transition-all duration-500 ease-out"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Tasks */}
-            <div className="w-full space-y-2">
-              {/* Step 1: Loading workspace */}
-              <div className={`flex items-center gap-3 p-3 rounded-lg ${progress >= 20 ? 'bg-green-500/10 border border-green-500/30' : 'bg-palette-orange/10 border border-palette-orange/30'}`}>
-                <div className={`flex items-center justify-center w-6 h-6 rounded-full ${progress >= 20 ? 'bg-green-500/20 text-green-500' : 'bg-palette-orange/20 text-palette-orange'}`}>
-                  {progress >= 20 ? (<CheckCircle2 className="w-4 h-4" />) : (<div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />)}
-                </div>
-                <span className="text-sm text-white/90">{t('loading.loadingWorkspace')}</span>
-              </div>
-              {/* Step 2: Extracting brand identity */}
-              <div className={`flex items-center gap-3 p-3 rounded-lg ${progress >= 60 ? 'bg-green-500/10 border border-green-500/30' : progress >= 20 ? 'bg-palette-orange/10 border border-palette-orange/30' : 'bg-white/5 border border-white/10'}`}>
-                <div className={`flex items-center justify-center w-6 h-6 rounded-full ${progress >= 60 ? 'bg-green-500/20 text-green-500' : progress >= 20 ? 'bg-palette-orange/20 text-palette-orange' : 'bg-white/10 text-white/40'}`}>
-                  {progress >= 60 ? (<CheckCircle2 className="w-4 h-4" />) : progress >= 20 ? (<div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />) : (<Sparkles className="w-4 h-4" />)}
-                </div>
-                <div className="flex-1">
-                  <span className="text-sm text-white/90">{t('loading.extractingBrandIdentity')}</span>
-                  {extractionStatus === 'retrying' && (
-                    <p className="text-xs text-palette-orange/80 mt-0.5">{t('loading.retrying')}</p>
-                  )}
-                </div>
-              </div>
-              {/* Step 3: Extracting content guidelines */}
-              <div className={`flex items-center gap-3 p-3 rounded-lg ${progress >= 100 ? 'bg-green-500/10 border border-green-500/30' : progress >= 60 ? 'bg-palette-orange/10 border border-palette-orange/30' : 'bg-white/5 border border-white/10'}`}>
-                <div className={`flex items-center justify-center w-6 h-6 rounded-full ${progress >= 100 ? 'bg-green-500/20 text-green-500' : progress >= 60 ? 'bg-palette-orange/20 text-palette-orange' : 'bg-white/10 text-white/40'}`}>
-                  {progress >= 100 ? (<CheckCircle2 className="w-4 h-4" />) : progress >= 60 ? (<div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />) : (<Sparkles className="w-4 h-4" />)}
-                </div>
-                <span className="text-sm text-white/90">{t('loading.extractingContentGuidelines')}</span>
-              </div>
-            </div>
-
-            {/* Skip option - shown after 45 seconds */}
-            {showSkipOption && (
-              <div className="mt-6 text-center">
-                <p className="text-white/60 text-sm mb-3">
-                  {t('loading.takingLonger')}
-                </p>
-                <Button
-                  variant="ghost"
-                  onClick={handleSkipExtraction}
-                  className="text-palette-orange hover:text-palette-orange/80 hover:bg-palette-orange/10"
-                >
-                  {t('loading.skipAndEnterManually')}
-                </Button>
-              </div>
-            )}
-
-            {/* Hint - only show if skip option is not visible */}
-            {!showSkipOption && (
-              <p className="text-white/40 text-xs text-center mt-6">
-                {t('loading.hint')}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Brand Review Step */}
       {currentStep === 'brand-review' && brandDna && (
         <div className="min-h-screen flex flex-col md:flex-row bg-palette-dark">

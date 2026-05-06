@@ -2,34 +2,10 @@ import { CloudTasksClient } from '@google-cloud/tasks';
 
 const client = new CloudTasksClient();
 
-/**
- * Payload for scheduling brand extraction
- */
-export interface BrandExtractionTaskPayload {
-  workspaceId: string;
-  userId: string;
-  website: string;
-  locale?: string; // For content guidelines language
-  brandingOnly?: boolean; // Skip content guidelines generation, extract only logo/colors/typography
-}
-
-/**
- * Payload for scheduling voice profile generation
- */
-export interface VoiceProfileTaskPayload {
-  workspaceId: string;
-  socialAccountId: string;
-  platform: string;
-  userId: string;
-  maxPosts?: number;
-}
-
 export class CloudTasksService {
   private static projectId = process.env.NEXT_PUBLIC_PROJECT_ID;
   private static location = process.env.NEXT_PUBLIC_LOCATION;
   private static queue = process.env.CLOUD_TASKS_POSTS_SCHEDULER_QUEUE;
-  private static brandExtractorQueue = process.env.CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE;
-  private static voiceProfileQueue = process.env.CLOUD_TASKS_VOICE_PROFILE_QUEUE;
 
   private static validateConfig() {
     if (!this.projectId) {
@@ -332,131 +308,5 @@ export class CloudTasksService {
     return serviceUrl;
   }
 
-  /**
-   * Get the agent service URL for AI-heavy Cloud Tasks (brand extraction, voice profile).
-   * Falls back to the app service URL if AGENT_SERVICE_URL is not set.
-   */
-  private static getAgentServiceUrl(): string {
-    let agentUrl = process.env.AGENT_SERVICE_URL || '';
-
-    if (!agentUrl) {
-      // Fallback to app service URL (pre-migration)
-      return this.getServiceUrl();
-    }
-
-    // Cloud Tasks cannot reach localhost — use deployed agent service
-    if (agentUrl.includes('localhost') || agentUrl.includes('127.0.0.1')) {
-      // Use the deployed dev agent service for local Cloud Tasks
-      agentUrl = 'https://antwork-agent-run-dev-01-000000000000.europe-west1.run.app';
-      console.log('Local development detected: Using deployed agent service for Cloud Tasks:', agentUrl);
-    }
-
-    return agentUrl;
-  }
-
-  /**
-   * Schedule brand extraction via Cloud Tasks
-   * Routed to the Python agent service for AI-heavy processing.
-   * @param payload - Brand extraction task payload
-   * @returns Task name
-   */
-  static async scheduleBrandExtraction(
-    payload: BrandExtractionTaskPayload
-  ): Promise<string> {
-    if (!this.projectId) {
-      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
-    }
-    if (!this.location) {
-      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
-    }
-    if (!this.brandExtractorQueue) {
-      throw new Error('CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE environment variable is required');
-    }
-
-    const projectId = this.projectId;
-    const location = this.location;
-    const queue = this.brandExtractorQueue;
-
-    const parent = client.queuePath(projectId, location, queue);
-    const agentServiceUrl = this.getAgentServiceUrl();
-    const url = `${agentServiceUrl}/tasks/workspace/${payload.workspaceId}/extract-brand`;
-
-    const task = {
-      httpRequest: {
-        httpMethod: 'POST' as const,
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
-        oidcToken: {
-          serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: agentServiceUrl,
-        },
-      },
-    };
-
-    try {
-      const [response] = await client.createTask({ parent, task });
-      const taskName = response.name!;
-      console.log(`Brand extraction task created: ${taskName} for workspace ${payload.workspaceId}`);
-      return taskName;
-    } catch (error) {
-      console.error('Error creating brand extraction task:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Schedule voice profile generation via Cloud Tasks
-   * Routed to the Python agent service for AI-heavy processing.
-   */
-  static async scheduleVoiceProfileGeneration(
-    payload: VoiceProfileTaskPayload
-  ): Promise<string> {
-    if (!this.projectId) {
-      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
-    }
-    if (!this.location) {
-      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
-    }
-    // Reuse brand extractor queue if voice profile queue not configured
-    const queue = this.voiceProfileQueue || this.brandExtractorQueue;
-    if (!queue) {
-      throw new Error('CLOUD_TASKS_VOICE_PROFILE_QUEUE or CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE environment variable is required');
-    }
-
-    const projectId = this.projectId;
-    const location = this.location;
-
-    const parent = client.queuePath(projectId, location, queue);
-    const agentServiceUrl = this.getAgentServiceUrl();
-    const url = `${agentServiceUrl}/tasks/workspace/${payload.workspaceId}/voice-profile`;
-
-    const task = {
-      httpRequest: {
-        httpMethod: 'POST' as const,
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
-        oidcToken: {
-          serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: agentServiceUrl,
-        },
-      },
-    };
-
-    try {
-      const [response] = await client.createTask({ parent, task });
-      const taskName = response.name!;
-      console.log(`Voice profile task created: ${taskName} for account ${payload.socialAccountId} (${payload.platform})`);
-      return taskName;
-    } catch (error) {
-      console.error('Error creating voice profile task:', error);
-      throw error;
-    }
-  }
 }
 

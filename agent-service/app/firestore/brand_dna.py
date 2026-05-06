@@ -73,14 +73,6 @@ def get_workspace_brand_dna(workspace_id: str) -> dict[str, Any] | None:
     return result
 
 
-def get_brand_dna_raw(workspace_id: str) -> dict[str, Any] | None:
-    """Return the raw brand_dna document (no normalization, no cache)."""
-    doc = get_db().collection("brand_dna").document(workspace_id).get()
-    if not doc.exists:
-        return None
-    return doc.to_dict() or {}
-
-
 def update_brand_dna(workspace_id: str, data: dict[str, Any]) -> None:
     """Partial update on a brand_dna document.
 
@@ -100,26 +92,3 @@ def update_brand_dna(workspace_id: str, data: dict[str, Any]) -> None:
     # Invalidate cache
     cache_key = f"brand_dna:{workspace_id}"
     _cache.pop(cache_key, None)
-
-
-def set_extraction_status(
-    workspace_id: str,
-    status: str,
-    *,
-    error: str | None = None,
-    extra: dict[str, Any] | None = None,
-) -> None:
-    """Update extractionStatus (and optionally extractionError) on brand_dna."""
-    from google.cloud.firestore import SERVER_TIMESTAMP
-
-    data: dict[str, Any] = {
-        "extractionStatus": status,
-        "updatedAt": SERVER_TIMESTAMP,
-    }
-    if error is not None:
-        data["extractionError"] = error
-    if status == "completed":
-        data["extractionCompletedAt"] = SERVER_TIMESTAMP
-    if extra:
-        data.update(extra)
-    update_brand_dna(workspace_id, data)
