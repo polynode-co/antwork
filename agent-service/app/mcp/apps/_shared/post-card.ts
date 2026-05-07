@@ -16,6 +16,7 @@ import { callServerTool } from "./ui-bridge";
 export interface PostPayload {
   id?: string;
   postId?: string;
+  workspaceId?: string;
   text?: string;
   platforms?: string[];
   status?: string;
@@ -104,6 +105,10 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: (Node 
 
 function isVideo(url: string): boolean {
   return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
+}
+
+function isPdf(url: string): boolean {
+  return /\.pdf(\?|$)/i.test(url);
 }
 
 function formatWhen(iso: string | undefined, prefix: string): string {
@@ -256,6 +261,26 @@ export function mountPostCard(
     return post.id || post.postId || null;
   }
 
+  function postWorkspaceId(): string | undefined {
+    return post.workspaceId || undefined;
+  }
+
+  /** Pull a human-readable error string out of a tools/call response. */
+  function describeToolError(result: unknown): string | null {
+    const params = (result ?? {}) as ToolResultParams & { isError?: boolean };
+    const sc = params.structuredContent as { error?: string } | undefined;
+    if (sc && typeof sc.error === "string" && sc.error) return sc.error;
+    const tc = params.content?.find((c) => c.type === "text");
+    if (tc && typeof tc.text === "string") {
+      try {
+        const parsed = JSON.parse(tc.text) as { error?: string };
+        if (parsed?.error) return parsed.error;
+      } catch { /* not JSON */ }
+      if (params.isError) return tc.text;
+    }
+    return null;
+  }
+
   function canEdit(): boolean {
     if (!editable) return false;
     if (!postId()) return false;
@@ -305,19 +330,20 @@ export function mountPostCard(
     const row = el("div", { class: `media-row cols-${cols}` });
     const visible = urls.slice(0, 4);
     visible.forEach((url, i) => {
-      const cell = el("div", { class: "media-cell" + (isVideo(url) ? " video" : "") });
-      if (isVideo(url)) {
-        const v = el("video") as HTMLVideoElement;
-        v.src = url;
-        v.muted = true;
-        v.playsInline = true;
-        cell.appendChild(v);
+      const isVid = isVideo(url);
+      const cell = el("div", { class: "media-cell" + (isVid ? " video" : "") });
+      // Sandbox iframes (e.g. Claude.ai) enforce a strict CSP:
+      // `img-src 'self' data: blob: https://assets.claude.ai`. We can never
+      // load the original Firebase URL inside the iframe — only the inlined
+      // data: URL works. If the server didn't inline a preview (videos,
+      // oversized images, fetch failures), fall back to a labeled placeholder
+      // instead of triggering a CSP error.
+      const preview = previews[i];
+      if (!isVid && preview) {
+        cell.appendChild(el("img", { src: preview, alt: "" }));
       } else {
-        // Prefer the inlined data: URL when available — sandbox iframes
-        // block external HTTPS image loads.
-        const src = previews[i] || url;
-        const img = el("img", { src, alt: "" });
-        cell.appendChild(img);
+        const label = isVid ? "VIDEO" : isPdf(url) ? "PDF" : "FILE";
+        cell.appendChild(el("div", { class: "media-cell-placeholder" }, label));
       }
       if (i === 3 && urls.length > 4) {
         cell.appendChild(el("div", { class: "media-more" }, `+${urls.length - 4}`));
@@ -527,6 +553,10 @@ export function mountPostCard(
     pickerBusy = false;
   }
 
+  // 10 MB ceiling — base64 over MCP chokes on big payloads. Matches the
+  // size the upload_media tool advertises for image inputs.
+  const MAX_LOCAL_UPLOAD_BYTES = 10 * 1024 * 1024;
+
   async function openMediaPicker() {
     if (pickerEl || !canEdit()) return;
     const id = postId();
@@ -535,6 +565,26 @@ export function mountPostCard(
     pickerEl = el("div", { class: "media-picker" });
     const head = el("div", { class: "media-picker-head" });
     head.appendChild(el("div", { class: "media-picker-title" }, "Attach media"));
+
+    // Hidden file input + visible "Upload" button — MCP-app iframes can't
+    // open OS file dialogs from anywhere except a real <input type="file">
+    // click, so we keep the input in the DOM and forward the button click.
+    const fileInput = el("input", {
+      type: "file",
+      accept: "image/*,video/*,application/pdf",
+      style: "display:none",
+    }) as HTMLInputElement;
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = "";
+      if (file) void uploadFromLocal(file);
+    });
+    head.appendChild(fileInput);
+
+    const uploadBtn = el("button", { class: "btn", type: "button" }, "Upload from computer") as HTMLButtonElement;
+    uploadBtn.addEventListener("click", () => fileInput.click());
+    head.appendChild(uploadBtn);
+
     const closeBtn = el("button", { class: "btn", type: "button" }, "Done") as HTMLButtonElement;
     closeBtn.addEventListener("click", closeMediaPicker);
     head.appendChild(closeBtn);
@@ -545,17 +595,39 @@ export function mountPostCard(
     pickerEl.appendChild(body);
     root.appendChild(pickerEl);
 
+    await refreshPickerLibrary(body);
+  }
+
+  // Fetch the workspace media library and re-render the grid into `body`.
+  // Used both on initial open and after a local upload completes.
+  async function refreshPickerLibrary(body: HTMLElement) {
     try {
+      // No media_type filter on purpose: stricter filtering at the Firestore
+      // layer hides any item whose `type` field doesn't exactly match the
+      // current MCP schema (older docs, mime-typed values, etc.). The host
+      // can still attach any kind of file, so we trust the library's own
+      // contents and let users see everything they uploaded.
+      const args: Record<string, unknown> = { limit: 50 };
+      const wid = postWorkspaceId();
+      if (wid) args.workspace_id = wid;
       const result = await callServerTool<{
-        structuredContent?: { media?: MediaPickerItem[] };
+        structuredContent?: { media?: MediaPickerItem[]; error?: string };
         content?: Array<{ type: string; text?: string }>;
-      }>("list_media", { media_type: "image" });
+        isError?: boolean;
+      }>("list_media", args);
+      const errMsg = describeToolError(result);
+      if (errMsg) {
+        body.innerHTML = "";
+        body.appendChild(el("div", { class: "media-picker-status error" }, errMsg));
+        return;
+      }
       const items = extractMediaItems(result);
       renderPickerGrid(body, items);
     } catch (err) {
       console.error("[antwork post-card] list_media failed:", err);
       body.innerHTML = "";
-      body.appendChild(el("div", { class: "media-picker-status error" }, "Couldn't load media library."));
+      const msg = err instanceof Error ? err.message : "Couldn't load media library.";
+      body.appendChild(el("div", { class: "media-picker-status error" }, msg));
     }
   }
 
@@ -573,10 +645,107 @@ export function mountPostCard(
     return [];
   }
 
+  // Read a File as a base64 string (no `data:` prefix — upload_media wants
+  // the raw payload).
+  function readFileAsBase64(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(reader.error ?? new Error("read failed"));
+      reader.onload = () => {
+        const result = reader.result;
+        if (typeof result !== "string") {
+          reject(new Error("unexpected reader result"));
+          return;
+        }
+        const comma = result.indexOf(",");
+        resolve(comma === -1 ? result : result.slice(comma + 1));
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadFromLocal(file: File) {
+    if (pickerBusy || !pickerEl) return;
+    const id = postId();
+    if (!id) return;
+
+    const body = pickerEl.querySelector(".media-picker-body") as HTMLElement | null;
+    if (!body) return;
+
+    if (file.size > MAX_LOCAL_UPLOAD_BYTES) {
+      const banner = el(
+        "div",
+        { class: "media-picker-status error" },
+        `File is too large (${Math.round(file.size / 1024 / 1024)} MB). Max 10 MB.`,
+      );
+      body.prepend(banner);
+      setTimeout(() => banner.remove(), 4000);
+      return;
+    }
+
+    pickerBusy = true;
+    body.classList.add("busy");
+    body.innerHTML = "";
+    body.appendChild(el("div", { class: "media-picker-status" }, `Uploading ${file.name}…`));
+
+    const wid = postWorkspaceId();
+    try {
+      const base64 = await readFileAsBase64(file);
+      const mime = file.type || "application/octet-stream";
+      const uploadArgs: Record<string, unknown> = { image_base64: base64, mime_type: mime };
+      if (wid) uploadArgs.workspace_id = wid;
+      const result = await callServerTool<{
+        structuredContent?: { url?: string; error?: string };
+        content?: Array<{ type: string; text?: string }>;
+        isError?: boolean;
+      }>("upload_media", uploadArgs);
+
+      const errMsg = describeToolError(result);
+      if (errMsg) throw new Error(errMsg);
+      const sc = (result?.structuredContent ?? {}) as { url?: string };
+      const uploadedUrl = sc.url;
+      if (!uploadedUrl) throw new Error("Upload returned no URL.");
+
+      // Auto-attach the uploaded file to the post so the user doesn't have
+      // to click a second time after upload.
+      const next = [...attachedMedia(), uploadedUrl];
+      const attachArgs: Record<string, unknown> = { post_id: id, media_urls: next };
+      if (wid) attachArgs.workspace_id = wid;
+      const attachResult = await callServerTool<unknown>("attach_media", attachArgs);
+      const attachErr = describeToolError(attachResult);
+      if (attachErr) throw new Error(attachErr);
+
+      const refreshed = await callServerTool<unknown>("get_post", { post_id: id });
+      const fresh = extractPost(refreshed);
+      if (fresh) {
+        applyData(fresh);
+        opts.onSaved?.(fresh);
+      } else {
+        applyData({ ...post, mediaUrls: next });
+      }
+
+      pickerBusy = false;
+      body.classList.remove("busy");
+      await refreshPickerLibrary(body);
+    } catch (err) {
+      console.error("[antwork post-card] upload_media failed:", err);
+      pickerBusy = false;
+      body.classList.remove("busy");
+      // Re-render the library first so the picker still works, then prepend
+      // the error so it doesn't get clobbered by the refresh.
+      await refreshPickerLibrary(body);
+      const msg = err instanceof Error && err.message ? err.message : "Upload failed.";
+      const banner = el("div", { class: "media-picker-status error" }, msg);
+      body.prepend(banner);
+    }
+  }
+
   function renderPickerGrid(body: HTMLElement, items: MediaPickerItem[]) {
     body.innerHTML = "";
     if (items.length === 0) {
-      body.appendChild(el("div", { class: "media-picker-status" }, "No images in your library yet."));
+      body.appendChild(
+        el("div", { class: "media-picker-status" }, "Your media library is empty. Upload a file to get started."),
+      );
       return;
     }
     const attached = new Set(attachedMedia());
@@ -586,9 +755,20 @@ export function mountPostCard(
         class: "media-picker-tile" + (attached.has(item.url) ? " attached" : ""),
         type: "button",
       }) as HTMLButtonElement;
-      const src = item.previewDataUrl || item.url;
-      const img = el("img", { src, alt: item.name || "" });
-      tile.appendChild(img);
+      const itemType = (item.type || "").toLowerCase();
+      // Sandbox iframes block cross-origin <img src> (host CSP usually only
+      // allows `data:` and `blob:`). Use the inlined preview when it exists;
+      // otherwise show a labeled placeholder. Never fall back to the Firebase
+      // URL — it'll just trigger a CSP error in the host.
+      if (item.previewDataUrl) {
+        tile.appendChild(el("img", { src: item.previewDataUrl, alt: item.name || "" }));
+      } else {
+        const label =
+          itemType === "video" ? "VIDEO" :
+          itemType === "document" ? "PDF" :
+          itemType === "image" ? "IMG" : "FILE";
+        tile.appendChild(el("div", { class: "media-picker-placeholder" }, label));
+      }
       if (attached.has(item.url)) {
         tile.appendChild(el("div", { class: "media-picker-check" }, "✓"));
       }
@@ -611,7 +791,12 @@ export function mountPostCard(
     pickerBusy = true;
     body.classList.add("busy");
     try {
-      await callServerTool("attach_media", { post_id: id, media_urls: next });
+      const wid = postWorkspaceId();
+      const attachArgs: Record<string, unknown> = { post_id: id, media_urls: next };
+      if (wid) attachArgs.workspace_id = wid;
+      const attachResult = await callServerTool<unknown>("attach_media", attachArgs);
+      const attachErr = describeToolError(attachResult);
+      if (attachErr) throw new Error(attachErr);
       const refreshed = await callServerTool<unknown>("get_post", { post_id: id });
       const fresh = extractPost(refreshed);
       if (fresh) {
@@ -625,9 +810,10 @@ export function mountPostCard(
       renderPickerGrid(body, items);
     } catch (err) {
       console.error("[antwork post-card] attach_media failed:", err);
-      const banner = el("div", { class: "media-picker-status error" }, "Couldn't update attachments.");
+      const msg = err instanceof Error && err.message ? err.message : "Couldn't update attachments.";
+      const banner = el("div", { class: "media-picker-status error" }, msg);
       body.prepend(banner);
-      setTimeout(() => banner.remove(), 3000);
+      setTimeout(() => banner.remove(), 5000);
     } finally {
       body.classList.remove("busy");
       pickerBusy = false;

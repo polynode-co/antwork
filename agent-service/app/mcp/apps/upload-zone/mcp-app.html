@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'" />
+    <title>Upload to your workspace</title>
+    <style>
+      /* Surface + brand tokens come from _shared/design-tokens.css
+         (imported in mcp-app.ts; honors prefers-color-scheme). */
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 12px;
+      }
+
+      #wrapper { max-width: 540px; margin: 0 auto; display: none; }
+      #wrapper.ready { display: block; }
+
+      .header {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 10px;
+      }
+      .sub {
+        font-size: 12px;
+        color: var(--text-mute);
+        margin-bottom: 14px;
+      }
+
+      .dropzone {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 160px;
+        padding: 20px;
+        border: 2px dashed var(--border-2);
+        border-radius: 10px;
+        background: var(--bg-2);
+        cursor: pointer;
+        transition: border-color .15s, background .15s;
+        text-align: center;
+      }
+      .dropzone:hover,
+      .dropzone.dragging {
+        border-color: var(--accent);
+        background: var(--accent-tint);
+      }
+      .dropzone.busy { pointer-events: none; opacity: 0.7; }
+      .dropzone input { display: none; }
+      .dropzone .title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .dropzone .hint {
+        font-size: 12px;
+        color: var(--text-mute);
+      }
+      .dropzone .limits {
+        font-size: 11px;
+        color: var(--text-mute);
+      }
+
+      .status {
+        margin-top: 10px;
+        font-size: 12px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        line-height: 1.4;
+      }
+      .status.error {
+        color: var(--red);
+        background: var(--red-tint);
+        border: 1px solid var(--red-border);
+      }
+      .status.success {
+        color: var(--green, #16a34a);
+        background: var(--green-tint, rgba(22,163,74,0.08));
+        border: 1px solid var(--green-border, rgba(22,163,74,0.25));
+      }
+      .status.muted {
+        color: var(--text-mute);
+        background: var(--bg-3);
+        border: 1px solid var(--border);
+      }
+
+      .progress-row {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--text-mute);
+      }
+
+      .progress-bar {
+        margin-top: 6px;
+        height: 6px;
+        border-radius: 4px;
+        background: var(--bg-3);
+        overflow: hidden;
+      }
+      .progress-bar > span {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+        transition: width .15s linear;
+        width: 0%;
+      }
+
+      .fallback-link {
+        margin-top: 14px;
+        font-size: 11px;
+        color: var(--text-mute);
+        word-break: break-all;
+      }
+      .fallback-link a { color: var(--accent); text-decoration: none; }
+      .fallback-link a:hover { text-decoration: underline; }
+
+      .ws-picker {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .ws-picker .label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-mute);
+        margin-bottom: 2px;
+      }
+      .ws-pill {
+        text-align: left;
+        font: inherit;
+        font-size: 13px;
+        color: var(--text);
+        background: var(--bg-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px 12px;
+        cursor: pointer;
+        transition: border-color .15s, background .15s;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .ws-pill:hover {
+          border-color: var(--accent);
+          background: var(--accent-tint);
+        }
+      }
+      .ws-pill.selected {
+        border-color: var(--accent);
+        background: var(--accent-tint);
+        color: var(--text);
+      }
+      .ws-pill[disabled] { cursor: progress; opacity: 0.7; }
+
+      .loading {
+        font-size: 12px;
+        color: var(--text-mute);
+        text-align: center;
+        padding: 32px 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wrapper">
+      <div class="header">Upload a file to your workspace</div>
+      <div class="sub" id="sub">Drag a file in, or click to browse. The file lands in your media library and the assistant can attach it to a post.</div>
+
+      <div class="loading" id="loading">Preparing the upload panel…</div>
+
+      <div class="ws-picker" id="ws-picker" style="display:none">
+        <div class="label">Pick a workspace</div>
+        <div id="ws-options"></div>
+      </div>
+
+      <label class="dropzone" id="dropzone" style="display:none">
+        <input type="file" id="file" accept="image/*,video/*,application/pdf" />
+        <div class="title" id="dropzone-title">Drop a file here</div>
+        <div class="hint" id="dropzone-hint">or click to browse</div>
+        <div class="limits">Image / PDF up to 25 MB · Video up to 100 MB</div>
+      </label>
+
+      <div class="progress-row" id="progress-row" style="display:none">
+        <div id="progress-label">Uploading…</div>
+        <div class="progress-bar"><span id="progress-bar"></span></div>
+      </div>
+
+      <div class="status" id="status" style="display:none"></div>
+
+      <div class="fallback-link" id="fallback-link" style="display:none">
+        Prefer to upload from another device?
+        <a id="fallback-anchor" href="#" target="_blank" rel="noopener noreferrer">Open in browser</a>
+      </div>
+    </div>
+    <script type="module" src="/src/mcp-app.ts"></script>
+  </body>
+</html>

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 type Variant = 'primary' | 'neutral'
 
 const base =
-  'inline-flex items-center border-[1.5px] border-[#1A1A1A] shadow-[0_3px_0_0_#1A1A1A] transition-[transform,box-shadow] duration-100 hover:-translate-y-[1px] hover:shadow-[0_4px_0_0_#1A1A1A] active:translate-y-[3px] active:shadow-[0_0_0_0_#1A1A1A] disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_#1A1A1A] disabled:active:translate-y-0 disabled:active:shadow-[0_3px_0_0_#1A1A1A]'
+  'inline-flex items-center border-[1.5px] border-[#1A1A1A] shadow-[0_3px_0_0_#525252] transition-[transform,box-shadow] duration-100 hover:-translate-y-[1px] hover:shadow-[0_4px_0_0_#525252] active:translate-y-[3px] active:shadow-[0_0_0_0_#525252] disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_#525252] disabled:active:translate-y-0 disabled:active:shadow-[0_3px_0_0_#525252]'
 
 const variants: Record<Variant, string> = {
   primary: 'bg-[#FF6D1F] text-white',

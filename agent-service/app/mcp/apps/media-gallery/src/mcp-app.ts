@@ -5,6 +5,9 @@
 
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
+import { mountWorkspaceHeader } from "../../_shared/workspace-header";
+
+mountWorkspaceHeader();
 
 interface ToolResultParams {
   content?: Array<{ type: "text"; text?: string } | { type: string; [k: string]: unknown }>;
@@ -85,16 +88,14 @@ function renderTile(item: MediaItem): HTMLElement {
   const t = inferType(item);
   const tile = el("div", { class: "tile" + (t === "document" ? " doc" : "") });
 
-  if (t === "image") {
-    tile.appendChild(el("img", { src: item.previewDataUrl || item.url, alt: item.name || "" }));
-  } else if (t === "video") {
-    const v = el("video", { src: item.url }) as HTMLVideoElement;
-    v.muted = true;
-    v.playsInline = true;
-    v.preload = "metadata";
-    tile.appendChild(v);
+  // Sandbox iframes (e.g. Claude.ai) enforce strict CSPs that block external
+  // HTTPS image/video sources. Only inlined `data:` previews can render here
+  // — never fall back to the Firebase URL or the host throws a CSP error.
+  if (t === "image" && item.previewDataUrl) {
+    tile.appendChild(el("img", { src: item.previewDataUrl, alt: item.name || "" }));
   } else {
-    tile.textContent = "📄";
+    const label = t === "video" ? "VIDEO" : t === "document" ? "PDF" : "IMG";
+    tile.appendChild(el("div", { class: "tile-placeholder" }, label));
   }
 
   // Type badge — orange for AI-generated, slate otherwise.
@@ -166,14 +167,17 @@ function openDetail(item: MediaItem) {
   const preview = $("detail-preview");
   preview.innerHTML = "";
 
-  if (t === "image") {
-    preview.appendChild(el("img", { src: item.previewDataUrl || item.url, alt: item.name || "" }));
-  } else if (t === "video") {
-    const v = el("video", { src: item.url, controls: "" }) as HTMLVideoElement;
-    v.playsInline = true;
-    preview.appendChild(v);
+  // Same CSP constraint as renderTile — only inlined `data:` previews work
+  // inside the sandbox iframe. For videos / PDFs / un-inlined images, show a
+  // labeled placeholder and rely on the URL row + Copy URL action.
+  if (t === "image" && item.previewDataUrl) {
+    preview.appendChild(el("img", { src: item.previewDataUrl, alt: item.name || "" }));
   } else {
-    preview.appendChild(el("div", { style: "color:#a3a3a3;padding:40px;font-size:13px;" }, "📄  No inline preview for documents — open the URL below."));
+    const msg =
+      t === "video" ? "Video preview not available inline — open the URL below."
+      : t === "document" ? "📄  No inline preview for documents — open the URL below."
+      : "Image preview not available inline — open the URL below.";
+    preview.appendChild(el("div", { style: "color:#a3a3a3;padding:40px;font-size:13px;text-align:center;" }, msg));
   }
 
   $("detail-title").textContent = item.name || "(untitled)";

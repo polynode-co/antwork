@@ -10,6 +10,9 @@
 
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult } from "../../_shared/ui-bridge";
+import { mountWorkspaceHeader } from "../../_shared/workspace-header";
+
+mountWorkspaceHeader();
 
 interface ToolResultParams {
   content?: Array<{ type: string; text?: string }>;

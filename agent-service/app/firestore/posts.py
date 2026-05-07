@@ -86,6 +86,7 @@ def get_workspace_posts(
 
         posts.append({
             "id": doc.id,
+            "workspaceId": data.get("workspaceId", ""),
             "text": content.get("text", ""),
             "platforms": data.get("platforms", []),
             "status": data.get("status", ""),
@@ -379,8 +380,17 @@ def get_workspace_media(
             "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
         }
         # Only image items need inlining; videos/PDFs aren't rendered as <img>.
-        needs_inline = (item["type"] or "").lower() == "image"
-        raw_items.append((item, raw_url if needs_inline else None))
+        # Match on multiple shapes so older docs (mime-typed `image/jpeg`,
+        # missing `type`, etc.) still get a preview the picker can render
+        # under sandbox CSPs that block cross-origin image loads.
+        type_str = (item["type"] or "").lower()
+        url_lower = raw_url.lower().split("?")[0]
+        is_image = (
+            type_str == "image"
+            or type_str.startswith("image/")
+            or url_lower.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".bmp"))
+        )
+        raw_items.append((item, raw_url if is_image else None))
 
     # Fan out inlining in parallel. The helper's TTL cache makes repeats free.
     inline_targets = [u for _, u in raw_items if u]

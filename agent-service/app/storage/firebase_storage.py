@@ -237,6 +237,34 @@ def ensure_firebase_token(url: str) -> str:
         return url
 
 
+def upload_bytes_to_storage(
+    workspace_id: str,
+    data: bytes,
+    *,
+    file_name: str,
+    content_type: str,
+    prefix: str = "upload",
+) -> str:
+    """Upload raw bytes to Firebase Storage and return the public download URL.
+
+    Used by the multipart upload endpoint that backs the in-chat drop-zone
+    iframe — the iframe streams a file straight here without the base64
+    detour `upload_image_to_storage` requires.
+    """
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", file_name)[:120] or "upload"
+    storage_path = f"workspaces/{workspace_id}/media/{prefix}-{int(time.time() * 1000)}-{safe_name}"
+
+    bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
+    blob = bucket.blob(storage_path)
+    logger.info("Uploading %d bytes to %s", len(data), storage_path)
+    blob.upload_from_string(data, content_type=content_type or "application/octet-stream")
+    token = _attach_download_token(blob)
+
+    encoded_path = quote(storage_path, safe="")
+    base_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media"
+    return f"{base_url}&token={token}" if token else base_url
+
+
 def upload_image_to_storage(
     workspace_id: str,
     image_base64: str,

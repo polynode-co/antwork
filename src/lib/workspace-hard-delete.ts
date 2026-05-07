@@ -4,28 +4,6 @@ import { StorageAdminService } from '@/services/storage-admin-service';
 const adminDb = getAdminDb();
 
 /**
- * Cancel all Cloud Tasks for scheduled posts in a workspace.
- * Used during soft-delete to prevent posts from firing during the grace period.
- */
-export async function cancelWorkspaceScheduledTasks(workspaceId: string): Promise<void> {
-  const postsQuery = await adminDb.collection('posts')
-    .where('workspaceId', '==', workspaceId)
-    .get();
-
-  for (const postDoc of postsQuery.docs) {
-    const postData = postDoc.data();
-    const cloudTaskNames = postData?.cloudTaskNames;
-    const legacyCloudTaskName = postData?.cloudTaskName;
-
-    if (cloudTaskNames) {
-      await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
-    } else if (legacyCloudTaskName) {
-      await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
-    }
-  }
-}
-
-/**
  * Permanently delete a workspace and all associated data across all collections.
  * This performs the full cascade: storage, social accounts, invitations,
  * knowledge base, posts, and the workspace document itself.

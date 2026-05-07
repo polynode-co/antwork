@@ -1,20 +1,26 @@
 // Verifies short-lived HMAC tokens minted by the MCP server's
-// app/mcp/connect_token.py. Used by the social-connect routes so MCP-
-// initiated flows can authenticate without a Firebase session.
+// app/mcp/connect_token.py. Used by MCP-initiated browser flows
+// (social-connect, media-upload) so they can authenticate without a
+// Firebase session.
 //
 // Token format: `<payload-b64url>.<sig-b64url>`
-//   payload: compact JSON `{"uid": str, "wid": str, "exp": unix_seconds}`
+//   payload: compact JSON `{"uid": str, "wid": str, "intent": str, "exp": unix_seconds}`
 //   sig:     HMAC-SHA256(payload-b64url) using MCP_CONNECT_SECRET
 //
 // Returns the verified claims or null. Never throws — callers should treat a
 // null result as "not authenticated via MCP" and fall back to their existing
-// auth path.
+// auth path. Pass `expectedIntent` to require a specific intent; it defaults
+// to "social-connect" so the existing connect routes keep working with
+// tokens minted before the `intent` claim was introduced.
 
 import crypto from 'crypto';
+
+export type McpConnectIntent = 'social-connect' | 'media-upload';
 
 export interface McpConnectClaims {
   uid: string;
   wid: string;
+  intent: McpConnectIntent;
   exp: number;
 }
 
@@ -24,7 +30,10 @@ function b64urlToBuffer(s: string): Buffer {
   return Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(pad), 'base64');
 }
 
-export function verifyMcpConnectToken(token: string | null | undefined): McpConnectClaims | null {
+export function verifyMcpConnectToken(
+  token: string | null | undefined,
+  expectedIntent: McpConnectIntent = 'social-connect',
+): McpConnectClaims | null {
   if (!token) return null;
 
   const secret = process.env.MCP_CONNECT_SECRET;
@@ -59,5 +68,11 @@ export function verifyMcpConnectToken(token: string | null | undefined): McpConn
   }
   if (c.exp < Math.floor(Date.now() / 1000)) return null;
 
-  return { uid: c.uid, wid: c.wid, exp: c.exp };
+  // Tokens minted before the `intent` claim existed are treated as
+  // social-connect; that's the only flow they were ever issued for.
+  const intent: McpConnectIntent =
+    c.intent === 'media-upload' ? 'media-upload' : 'social-connect';
+  if (intent !== expectedIntent) return null;
+
+  return { uid: c.uid, wid: c.wid, intent, exp: c.exp };
 }

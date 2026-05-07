@@ -11,6 +11,9 @@
 
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, openLink, getHostCapabilities } from "../../_shared/ui-bridge";
+import { mountWorkspaceHeader } from "../../_shared/workspace-header";
+
+mountWorkspaceHeader();
 
 interface ToolResultParams {
   content?: Array<{ type: "text"; text?: string } | { type: string; [k: string]: unknown }>;

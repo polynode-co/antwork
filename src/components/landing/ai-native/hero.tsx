@@ -28,7 +28,12 @@ export function Hero() {
         {headlineLines.map((line, i) => (
           <React.Fragment key={i}>
             {line}
-            {i < headlineLines.length - 1 && <br className="hidden sm:block" />}
+            {i < headlineLines.length - 1 && (
+              <>
+                {' '}
+                <br className="hidden sm:block" />
+              </>
+            )}
           </React.Fragment>
         ))}
       </h1>

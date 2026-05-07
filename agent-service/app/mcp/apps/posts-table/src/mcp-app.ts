@@ -7,6 +7,9 @@
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
+import { mountWorkspaceHeader } from "../../_shared/workspace-header";
+
+const wsHeader = mountWorkspaceHeader();
 
 interface ToolResultParams {
   content?: Array<{ type: string; text?: string }>;
@@ -16,6 +19,7 @@ interface ToolResultParams {
 interface PostRow {
   id?: string;
   postId?: string;
+  workspaceId?: string;
   text?: string;
   platforms?: string[];
   status?: string;
@@ -186,6 +190,7 @@ function rowToPayload(p: PostRow): PostPayload {
   return {
     id: p.id,
     postId: p.postId,
+    workspaceId: p.workspaceId,
     text: p.text,
     platforms: p.platforms,
     status: p.status,
@@ -285,6 +290,10 @@ onToolResult((raw) => {
     return;
   }
   posts = found;
+  // Every row in a list_posts result belongs to the same workspace, so the
+  // first row's workspaceId is the right header context.
+  const wid = posts.find((p) => p.workspaceId)?.workspaceId;
+  if (wid) wsHeader.setWorkspaceId(wid);
   $("loading").style.display = "none";
   $("wrapper").style.display = "block";
   renderHeader(label);

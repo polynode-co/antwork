@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -42,11 +43,15 @@ from app.firestore.workspace import (
     create_workspace as _create_workspace,
     get_workspace,
     get_workspace_daily_metrics,
-    get_workspace_post_stats,
     get_workspace_settings,
     update_workspace as _update_workspace,
 )
-from app.mcp.context import get_user_id, get_user_workspaces, resolve_workspace_id
+from app.mcp.context import (
+    get_user_default_workspace_id,
+    get_user_id,
+    get_user_workspaces,
+    resolve_workspace_id,
+)
 from app.mcp import nextjs_client
 from app.storage.firebase_storage import (
     upload_from_url,
@@ -59,8 +64,10 @@ VALID_PLATFORMS = {"linkedin", "x", "facebook", "instagram", "threads", "youtube
 VALID_STATUSES = {"draft", "scheduled"}
 
 NO_WORKSPACE_MSG = (
-    "You have multiple workspaces. Call list_workspaces to see them, "
-    "then pass the workspace name or ID to this tool."
+    "Multiple workspaces — pass `workspace_id` (the user's preferred one, "
+    "or pick from the `workspaces` list in this response). After this one "
+    "retry the workspace will be auto-set as default and follow-up tool "
+    "calls won't need workspace_id again."
 )
 
 NO_ACCOUNT_MSG = (
@@ -77,7 +84,12 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
             return {"error": NO_ACCOUNT_MSG}
         if workspace_id:
             return {"error": "Workspace not found or access denied."}
-        return {"error": NO_WORKSPACE_MSG}
+        # Embed the workspace list directly in the error so the model can
+        # retry without an extra list_workspaces round trip.
+        return {
+            "error": NO_WORKSPACE_MSG,
+            "workspaces": [{"id": w["id"], "name": w["name"]} for w in workspaces],
+        }
     return wid
 
 
@@ -109,13 +121,28 @@ mcp = FastMCP(
     instructions=(
         "Antwork is a social media management platform. Use these tools to manage "
         "posts, view connected social accounts, and access analytics for a workspace.\n\n"
-        "Workspace selection:\n"
-        "- If the user has one workspace, it is auto-selected.\n"
-        "- If they have multiple, call list_workspaces and ask which one to use.\n"
-        "- Once the user picks a workspace, remember it for the rest of the conversation "
-        "and pass it to all subsequent tool calls. Don't ask again unless they say "
-        "'switch workspace' or mention a different workspace by name.\n"
-        "- The workspace_id parameter accepts both workspace IDs and names.\n\n"
+        "Workspace selection (READ THIS):\n"
+        "- The server auto-selects when the user has one workspace OR when "
+        "they've set a default via `set_default_workspace`. In both cases "
+        "you can omit `workspace_id` and tools will still work.\n"
+        "- If the user has multiple workspaces and no default, the FIRST "
+        "thing to do when they name a workspace is call "
+        "`set_default_workspace(workspace_id=\"<name or id>\")`. After that, "
+        "every workspace-scoped tool resolves to it automatically — you do "
+        "NOT need to thread `workspace_id` through follow-up calls.\n"
+        "- If the user wants a one-off call against a different workspace "
+        "without changing their default, pass `workspace_id` explicitly on "
+        "that call. Explicit `workspace_id` always overrides the default.\n"
+        "- If a tool returns 'you have multiple workspaces', call "
+        "`list_workspaces` (it shows which is `isDefault`) and either pass "
+        "`workspace_id` or call `set_default_workspace`. DON'T just ask the "
+        "user the same question every turn — set the default once.\n"
+        "- `start_media_upload` is special: when the user has multiple "
+        "workspaces and no default, the drop-zone iframe renders a picker. "
+        "Don't ask in chat — just call the tool.\n"
+        "- `workspace_id` accepts IDs and names, but IDs are exact; prefer "
+        "the IDs returned by `list_workspaces` over names that might match "
+        "multiple workspaces.\n\n"
         "Post workflow (IMPORTANT):\n"
         "- create_post only creates a DRAFT. It does NOT publish or schedule.\n"
         "- To schedule: call create_post first, then call schedule_post with the returned postId.\n"
@@ -130,7 +157,12 @@ mcp = FastMCP(
         "(e.g., to avoid repetition or to understand recent themes). Not every generation needs it.\n\n"
         "Media:\n"
         "- Use list_media to find existing images, videos, or PDFs in the workspace library.\n"
-        "- Use upload_media to add new files (image_url is preferred over base64 to avoid timeouts).\n"
+        "- Use start_media_upload to give the user a one-time URL they can drop a file on. "
+        "ALWAYS prefer this over upload_media when the user attached a file to chat — "
+        "base64-encoding their file inside a tool call burns conversation tokens and will "
+        "blow the context window even on small phone photos.\n"
+        "- Use upload_media only for tiny (<200 KB) images you have a public URL for, "
+        "or for AI-generated bytes.\n"
         "- Use attach_media to add media to a post."
     ),
     stateless_http=True,
@@ -196,6 +228,7 @@ _MEDIA_GALLERY_HTML = Path(__file__).parent / "apps" / "media-gallery" / "dist" 
 _ANALYTICS_CHART_HTML = Path(__file__).parent / "apps" / "analytics-chart" / "dist" / "mcp-app.html"
 _POSTS_TABLE_HTML = Path(__file__).parent / "apps" / "posts-table" / "dist" / "mcp-app.html"
 _CONNECTIONS_PANEL_HTML = Path(__file__).parent / "apps" / "connections-panel" / "dist" / "mcp-app.html"
+_UPLOAD_ZONE_HTML = Path(__file__).parent / "apps" / "upload-zone" / "dist" / "mcp-app.html"
 
 
 @mcp.resource("ui://antwork/calendar.html", mime_type="text/html;profile=mcp-app")
@@ -228,6 +261,12 @@ async def posts_table_app_ui() -> str:
     return _POSTS_TABLE_HTML.read_text()
 
 
+@mcp.resource("ui://antwork/upload-zone.html", mime_type="text/html;profile=mcp-app")
+async def upload_zone_app_ui() -> str:
+    """In-chat drop-zone iframe for media uploads (start_media_upload)."""
+    return _UPLOAD_ZONE_HTML.read_text()
+
+
 @mcp.resource("ui://antwork/connections-panel.html", mime_type="text/html;profile=mcp-app")
 async def connections_panel_app_ui() -> str:
     """Per-platform social connection panel with Connect buttons."""
@@ -250,6 +289,9 @@ _POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
 # get_connection_urls / list_social_accounts share one connections panel.
 _CONNECTIONS_UI_META = {"ui": {"resourceUri": "ui://antwork/connections-panel.html"}}
 
+# start_media_upload renders an in-chat drop-zone iframe.
+_UPLOAD_ZONE_UI_META = {"ui": {"resourceUri": "ui://antwork/upload-zone.html"}}
+
 
 # ---------------------------------------------------------------------------
 # Workspace discovery
@@ -261,7 +303,8 @@ _CONNECTIONS_UI_META = {"ui": {"resourceUri": "ui://antwork/connections-panel.ht
 async def whoami() -> dict:
     """Get the current authenticated user's profile.
 
-    Returns user ID, email, display name, and subscription status.
+    Returns user ID, email, display name, subscription status, and the
+    persisted default workspace (if set).
     """
     user_id = get_user_id()
     from app.firestore.client import get_db
@@ -275,6 +318,7 @@ async def whoami() -> dict:
         "displayName": data.get("displayName", ""),
         "plan": data.get("plan", ""),
         "subscriptionStatus": data.get("subscriptionStatus", ""),
+        "defaultWorkspaceId": data.get("defaultWorkspaceId") or None,
     }
 
 
@@ -285,9 +329,125 @@ async def list_workspaces() -> dict:
 
     Call this first if you need to know which workspaces are available.
     If the user has only one workspace, other tools auto-select it.
+    Each entry is flagged with `isDefault: true` when it matches the
+    user's persisted default workspace — that's the one any tool will
+    auto-select when `workspace_id` is omitted.
+
+    Each entry also includes a `logoData` field — a small inlined data:
+    URL of the workspace logo, used by the MCP App iframes' workspace
+    header. Sandbox CSPs block cross-origin image loads, so MCP-App
+    consumers should render `logoData`, not `logoUrl`, to display the
+    logo.
     """
-    workspaces = await get_user_workspaces()
-    return {"workspaces": workspaces, "totalCount": len(workspaces)}
+    workspaces, default_wid = await asyncio.gather(
+        get_user_workspaces(),
+        get_user_default_workspace_id(),
+    )
+
+    # Inline logos so iframe consumers can render them without violating
+    # CSPs that block cross-origin image loads. Cached server-side, so
+    # repeated calls don't re-download.
+    logo_targets = [w["logoUrl"] for w in workspaces if w.get("logoUrl")]
+    logo_data_by_url: dict[str, str] = {}
+    if logo_targets:
+        from app.storage.firebase_storage import to_inline_data_url
+        from concurrent.futures import ThreadPoolExecutor
+
+        def _inline(url: str) -> tuple[str, str | None]:
+            return url, to_inline_data_url(url)
+
+        with ThreadPoolExecutor(max_workers=min(8, len(logo_targets))) as pool:
+            for src, data in pool.map(_inline, logo_targets):
+                if data:
+                    logo_data_by_url[src] = data
+
+    out = []
+    for w in workspaces:
+        entry = {
+            **w,
+            "isDefault": (default_wid is not None and w["id"] == default_wid),
+        }
+        logo_url = w.get("logoUrl") or ""
+        if logo_url and logo_url in logo_data_by_url:
+            entry["logoData"] = logo_data_by_url[logo_url]
+        out.append(entry)
+
+    return {
+        "workspaces": out,
+        "totalCount": len(out),
+        "defaultWorkspaceId": default_wid,
+    }
+
+
+@mcp.tool(annotations=_annot("Set or clear default workspace"))
+@requires("write")
+async def set_default_workspace(workspace_id: str | None = None) -> dict:
+    """Pin (or clear) the user's default workspace for subsequent tool calls.
+
+    Pass a workspace ID or name to PIN: every workspace-scoped tool
+    called without an explicit `workspace_id` thereafter resolves to
+    this workspace — instead of erroring out with "multiple workspaces".
+    Use this the moment the user names which workspace they want to
+    work in for the conversation; you won't need to thread
+    `workspace_id` through every follow-up call.
+
+    Pass `null` (or an empty string) to CLEAR the default. The next
+    ambiguous tool call will again return "multiple workspaces" until a
+    new default is set. Use this when the user says "stop defaulting to
+    X" or wants to be prompted each time.
+
+    The default persists across conversations and clients (it lives on
+    the user's account). Calling this with a different ID overwrites
+    the previous one — no clearing required first. An explicit
+    `workspace_id` on any individual tool call always overrides the
+    default for that one call without changing what's persisted.
+
+    Args:
+        workspace_id: Workspace ID or name to make the default. Pass
+            null or an empty string to clear the persisted default.
+    """
+    user_id = get_user_id()
+    from app.firestore.client import get_db
+    from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP
+
+    # Clear path
+    if workspace_id is None or (isinstance(workspace_id, str) and not workspace_id.strip()):
+        try:
+            await asyncio.to_thread(
+                lambda: get_db().collection("users").document(user_id).set(
+                    {
+                        "defaultWorkspaceId": DELETE_FIELD,
+                        "updatedAt": SERVER_TIMESTAMP,
+                    },
+                    merge=True,
+                )
+            )
+        except Exception as e:
+            logger.error("[MCP set_default_workspace clear] write failed: %s", e)
+            return {"error": "Couldn't clear default workspace. Please try again."}
+        return {"success": True, "cleared": True}
+
+    # Set path
+    wid = await resolve_workspace_id(workspace_id)
+    if not wid:
+        return {"error": "Workspace not found or access denied."}
+
+    try:
+        await asyncio.to_thread(
+            lambda: get_db().collection("users").document(user_id).set(
+                {
+                    "defaultWorkspaceId": wid,
+                    "updatedAt": SERVER_TIMESTAMP,
+                },
+                merge=True,
+            )
+        )
+    except Exception as e:
+        logger.error("[MCP set_default_workspace] write failed: %s", e)
+        return {"error": "Couldn't save default workspace. Please try again."}
+
+    name = next((w["name"] for w in await get_user_workspaces() if w["id"] == wid), "")
+    return {"success": True, "workspaceId": wid, "name": name}
 
 
 @mcp.tool(annotations=_annot("Create workspace"))
@@ -338,50 +498,6 @@ async def create_workspace(
 # ---------------------------------------------------------------------------
 # Read-only tools
 # ---------------------------------------------------------------------------
-
-
-@mcp.tool(annotations=_annot("Get workspace context", read_only=True))
-@requires("read")
-async def get_workspace_context(workspace_id: str | None = None) -> dict:
-    """Get an overview of a workspace.
-
-    Returns workspace name, website, logo, connected platforms, voice profiles
-    summary, and post stats. Call this to understand the workspace before acting.
-
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    workspace, settings, accounts, stats, profiles = await asyncio.gather(
-        asyncio.to_thread(get_workspace, wid),
-        asyncio.to_thread(get_workspace_settings, wid),
-        asyncio.to_thread(get_workspace_social_accounts, wid),
-        asyncio.to_thread(get_workspace_post_stats, wid),
-        asyncio.to_thread(get_workspace_voice_profiles, wid),
-    )
-
-    workspace = workspace or {}
-    return {
-        "workspaceId": wid,
-        "workspace": {
-            "name": workspace.get("name", ""),
-            "website": workspace.get("website", ""),
-            "logoUrl": workspace.get("logoUrl", ""),
-            "postingSchedule": settings.get("defaultPostingSchedule"),
-        },
-        "connectedAccounts": [
-            {"platform": a["platform"], "name": a["accountName"], "handle": a["accountHandle"]}
-            for a in accounts
-        ],
-        "voiceProfiles": [
-            {"platform": p["platform"], "accountName": p["accountName"]}
-            for p in profiles
-        ],
-        "postStats": stats,
-    }
 
 
 @mcp.tool(annotations=_annot("List posts", read_only=True), meta=_POSTS_TABLE_UI_META)
@@ -529,24 +645,6 @@ async def fetch_platform_posts(
         total += len(posts)
 
     return {"platforms": platforms_result, "totalPosts": total}
-
-
-@mcp.tool(annotations=_annot("Get post counts by status", read_only=True))
-@requires("read")
-async def get_post_stats(workspace_id: str | None = None) -> dict:
-    """Get aggregated post counts grouped by status (draft, scheduled, published, failed).
-
-    Useful as a quick health check for the workspace's content pipeline —
-    shows how many drafts are awaiting scheduling, how many posts are
-    queued, and whether any recent publishes have failed and need retry.
-
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    return await asyncio.to_thread(get_workspace_post_stats, wid)
 
 
 @mcp.tool(name="get_workspace_settings", annotations=_annot("Get workspace settings", read_only=True))
@@ -1462,6 +1560,106 @@ async def attach_media(
         return {"error": f"Failed to attach media to post {post_id}: {type(e).__name__}: {e}"}
 
 
+@mcp.tool(annotations=_annot("Start a media upload"), meta=_UPLOAD_ZONE_UI_META)
+@requires("media")
+async def start_media_upload(workspace_id: str | None = None) -> dict:
+    """Open a drop-zone in chat so the user can upload a file directly.
+
+    USE THIS — not upload_media — whenever the user attached a file to the
+    chat and asked you to put it in their workspace. base64-encoding their
+    file into upload_media's arguments burns conversation tokens at ~4
+    bytes per input byte and blows the context window on typical phone
+    photos.
+
+    Multi-workspace handling: you do NOT need to ask which workspace the
+    user wants. If you don't know yet, call this tool without
+    `workspace_id` — when the user has multiple workspaces the drop-zone
+    renders an inline picker the user clicks before uploading. Asking in
+    chat just adds a turn the iframe already handles for you.
+
+    What happens after you call this tool:
+      - In MCP-App-aware clients (Claude.ai), an in-chat drop-zone iframe
+        appears next to your reply. The user drops/picks a file and the
+        iframe uploads it directly — no separate browser tab needed.
+      - In other clients, the user opens the returned `uploadUrl` in their
+        browser instead. Either way the result is the same.
+
+    What to tell the user:
+      "Drop your file in the panel below to upload it." (Don't paraphrase
+      to "click this link" unless `uploadUrl` is the only option in their
+      client. Don't ask which workspace — the panel asks for you.)
+
+    What to do next:
+      - Wait for the user to confirm the upload finished, then call
+        list_media to find it — files uploaded this way are tagged
+        `mcp-upload` and surface at the top of the list.
+
+    Limits: images / PDFs ≤ 25 MB, videos ≤ 100 MB.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional — pass it when you
+            already know which workspace, otherwise the iframe renders a
+            picker.
+    """
+    from app.config import NEXTJS_PUBLIC_URL
+    from app.mcp.connect_token import mint_media_upload_token, MEDIA_UPLOAD_TTL
+
+    workspaces = await get_user_workspaces()
+    if not workspaces:
+        return {"error": NO_ACCOUNT_MSG}
+
+    # Try to resolve, but never bail out: a multi-workspace user gets a
+    # picker rendered inline, not a chat-level "which workspace?" detour.
+    resolved_wid: str | None = None
+    if workspace_id is not None:
+        resolved_wid = await resolve_workspace_id(workspace_id)
+        if resolved_wid is None:
+            return {"error": "Workspace not found or access denied."}
+    elif len(workspaces) == 1:
+        resolved_wid = workspaces[0]["id"]
+
+    user_id = get_user_id()
+    base = (NEXTJS_PUBLIC_URL or "https://antwork.io").rstrip("/")
+    expires_at = int(time.time()) + MEDIA_UPLOAD_TTL
+
+    payload: dict[str, Any] = {
+        "expiresAt": expires_at,
+        "expiresIn": MEDIA_UPLOAD_TTL,
+    }
+
+    if resolved_wid is not None:
+        try:
+            token = mint_media_upload_token(user_id, resolved_wid)
+        except RuntimeError as e:
+            logger.error("[MCP start_media_upload] mint failed: %s", e)
+            return {"error": "Server not configured to mint upload tokens. Contact support."}
+        payload["workspaceId"] = resolved_wid
+        payload["uploadUrl"] = f"{base}/upload-media/{token}"
+        payload["instruction"] = (
+            "An upload drop-zone is rendered next to this reply. Tell the user "
+            "to drop their file in the panel. Once they confirm, call "
+            "list_media to find the new file (look for the 'mcp-upload' tag). "
+            "If their client doesn't render the panel, share the uploadUrl as "
+            "a clickable link instead."
+        )
+    else:
+        # Multi-workspace user, no preselection. The iframe shows a picker
+        # and re-calls start_media_upload with the chosen workspace_id to
+        # mint a token bound to it.
+        payload["workspaces"] = [{"id": w["id"], "name": w["name"]} for w in workspaces]
+        payload["instruction"] = (
+            "An upload drop-zone is rendered next to this reply. The user has "
+            "multiple workspaces, so the panel will ask them to pick one before "
+            "uploading. Don't ask in chat — just tell them: 'Pick the workspace "
+            "and drop the file in the panel.' Once the upload finishes, call "
+            "list_media (with the same workspace_id the user picked, which "
+            "you'll see in their next message or in list_workspaces output) "
+            "to find the new file."
+        )
+
+    return payload
+
+
 @mcp.tool(annotations=_annot("Upload media file"))
 @requires("media")
 async def upload_media(
@@ -1472,9 +1670,10 @@ async def upload_media(
 ) -> dict:
     """Upload a media file (image, video, or PDF) to the workspace media library.
 
-    IMPORTANT: Prefer image_url over image_base64 whenever possible.
-    Base64 uploads with large payloads may time out. If you have a URL,
-    use image_url instead.
+    IMPORTANT — for user-attached chat files, call `start_media_upload`
+    instead. This tool's `image_base64` parameter is intended for small
+    AI-generated bytes only; base64-encoding a user's photo here will eat
+    the conversation context window and likely fail.
 
     Supported types:
       - Images: image/png, image/jpeg, image/gif
@@ -1483,7 +1682,7 @@ async def upload_media(
 
     Args:
         image_url: Public URL of the file to upload. Antwork will download and store it. PREFERRED method. Despite the name, accepts images, videos, and PDFs.
-        image_base64: Base64-encoded file data. Only use for small files when no URL is available.
+        image_base64: Base64-encoded file data. Use only for small (<200 KB) AI-generated content. For user-attached files, call start_media_upload instead.
         mime_type: MIME type (e.g. "image/png", "application/pdf", "video/mp4"). Used to determine media type and file extension for base64 uploads.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
@@ -2161,22 +2360,5 @@ async def update_workspace_settings(
         return {"error": f"Failed to update workspace settings: {type(e).__name__}: {e}"}
 
 
-@mcp.tool(annotations=_annot("Get platform character limits", read_only=True))
-async def get_platform_limits() -> dict:
-    """Get character limits, supported media types, and content specs for all platforms.
-
-    Use this to understand platform constraints before creating or generating posts.
-    """
-    specs = {
-        "linkedin": {"maxChars": 3000, "postTypes": ["text", "image", "video", "document"], "maxImages": 20, "videoFormats": ["MP4"], "maxVideoSize": "5 GB"},
-        "x": {"maxChars": 280, "postTypes": ["text", "image", "video"], "maxImages": 4, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "512 MB"},
-        "facebook": {"maxChars": 63206, "postTypes": ["text", "image", "video"], "maxImages": 10, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "10 GB"},
-        "instagram": {"maxChars": 2200, "postTypes": ["image", "video", "carousel"], "maxImages": 10, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "4 GB", "requiresMedia": True},
-        "threads": {"maxChars": 500, "postTypes": ["text", "image", "video"], "maxImages": 10, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "1 GB"},
-        "youtube": {"maxChars": 5000, "postTypes": ["text", "image", "video"], "maxImages": 1, "videoFormats": ["MP4", "MOV", "AVI", "WMV", "WebM"], "maxVideoSize": "256 GB", "requirements": "500+ subscribers for community posts"},
-        "tiktok": {"maxChars": 4000, "postTypes": ["video"], "videoFormats": ["MP4", "MOV", "WebM"], "maxVideoSize": "4 GB", "requiresMedia": True},
-        "pinterest": {"maxChars": 500, "postTypes": ["image", "video"], "maxImages": 1, "videoFormats": ["MP4", "MOV"], "maxVideoSize": "2 GB", "requiresMedia": True},
-    }
-    return {"platforms": specs}
 
 
