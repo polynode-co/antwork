@@ -4,6 +4,7 @@ import React from 'react'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { ArrowRight } from 'lucide-react'
+import { raisedClass } from '@/components/ui/raised-button'
 
 export function FinalCta() {
   const t = useTranslations('aiNative.finalCta')
@@ -39,7 +40,10 @@ export function FinalCta() {
       <div className="flex flex-col sm:flex-row items-center gap-3.5 mt-3">
         <Link
           href="/connect"
-          className="inline-flex items-center gap-2.5 px-8 py-[18px] bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[15px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors"
+          className={raisedClass(
+            'primary',
+            'gap-2.5 px-8 py-[18px] font-sans text-[15px] font-semibold'
+          )}
         >
           {t('ctaConnect')}
           <ArrowRight className="w-4 h-4" />

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { RaisedButton } from '@/components/ui/raised-button';
 import { Calculator } from 'lucide-react';
 import { trackToolView, trackToolUsage } from '@/lib/tool-analytics';
 
@@ -177,14 +178,15 @@ export default function EngagementCalculator() {
 
             {/* Calculate Button */}
             <div className="flex gap-3 mb-8">
-              <Button
+              <RaisedButton
+                variant="primary"
                 onClick={calculateRate}
                 disabled={!engagements || !denominator}
-                className="flex-1 bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 text-[#FDFCF9] font-semibold py-6 text-base"
+                className="flex-1 justify-center py-4 text-base font-semibold"
               >
                 <Calculator className="w-5 h-5 mr-2" />
                 {t('calculate')}
-              </Button>
+              </RaisedButton>
               {result !== null && (
                 <Button
                   onClick={resetCalculator}

@@ -18,7 +18,6 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
-from app.firestore.brand_dna import get_workspace_brand_dna, update_brand_dna
 from mcp.types import TextContent, ToolAnnotations
 
 from app.mcp.auth import require_scope
@@ -41,6 +40,7 @@ from app.firestore.social_accounts import get_workspace_social_accounts
 from app.firestore.voice_profiles import get_workspace_voice_profiles
 from app.firestore.workspace import (
     create_workspace as _create_workspace,
+    get_workspace,
     get_workspace_daily_metrics,
     get_workspace_post_stats,
     get_workspace_settings,
@@ -108,8 +108,7 @@ mcp = FastMCP(
     "Antwork",
     instructions=(
         "Antwork is a social media management platform. Use these tools to manage "
-        "posts, read brand strategy, view connected social accounts, and access "
-        "analytics for a workspace.\n\n"
+        "posts, view connected social accounts, and access analytics for a workspace.\n\n"
         "Workspace selection:\n"
         "- If the user has one workspace, it is auto-selected.\n"
         "- If they have multiple, call list_workspaces and ask which one to use.\n"
@@ -123,7 +122,7 @@ mcp = FastMCP(
         "- To publish now: call create_post first, then call publish_post with the returned postId.\n"
         "- Always complete both steps when the user asks to schedule or publish a post.\n\n"
         "AI content generation:\n"
-        "- Use generate_post to create on-brand content from a topic. It uses Brand DNA and voice profiles.\n"
+        "- Use generate_post to create on-brand content from a topic. It uses the workspace identity and per-platform voice profiles.\n"
         "- Use create_campaign to generate a multi-post content plan around a theme.\n"
         "- Both tools auto-create drafts by default — follow up with schedule_post or publish_post.\n"
         "- Use fetch_platform_posts to get recent posts from connected social accounts. "
@@ -300,9 +299,9 @@ async def create_workspace(
     """Create a new workspace owned by the authenticated user.
 
     Use this when the user wants a separate brand / client / project space —
-    each workspace has its own connected social accounts, brand DNA, posts,
-    and media library. Subsequent tool calls can target the new workspace
-    by passing `workspace_id` (its returned ID or its name).
+    each workspace has its own connected social accounts, voice profiles,
+    posts, and media library. Subsequent tool calls can target the new
+    workspace by passing `workspace_id` (its returned ID or its name).
 
     Args:
         name: Workspace name (required, 1–50 characters).
@@ -346,7 +345,7 @@ async def create_workspace(
 async def get_workspace_context(workspace_id: str | None = None) -> dict:
     """Get an overview of a workspace.
 
-    Returns workspace name, brand identity, connected platforms, voice profiles
+    Returns workspace name, website, logo, connected platforms, voice profiles
     summary, and post stats. Call this to understand the workspace before acting.
 
     Args:
@@ -356,24 +355,22 @@ async def get_workspace_context(workspace_id: str | None = None) -> dict:
     if isinstance(wid, dict):
         return wid
 
-    settings, brand, accounts, stats, profiles = await asyncio.gather(
+    workspace, settings, accounts, stats, profiles = await asyncio.gather(
+        asyncio.to_thread(get_workspace, wid),
         asyncio.to_thread(get_workspace_settings, wid),
-        asyncio.to_thread(get_workspace_brand_dna, wid),
         asyncio.to_thread(get_workspace_social_accounts, wid),
         asyncio.to_thread(get_workspace_post_stats, wid),
         asyncio.to_thread(get_workspace_voice_profiles, wid),
     )
 
-    identity = (brand or {}).get("brandIdentity", {})
+    workspace = workspace or {}
     return {
         "workspaceId": wid,
         "workspace": {
-            "name": settings.get("name", ""),
+            "name": workspace.get("name", ""),
+            "website": workspace.get("website", ""),
+            "logoUrl": workspace.get("logoUrl", ""),
             "postingSchedule": settings.get("defaultPostingSchedule"),
-        },
-        "brand": {
-            "name": identity.get("brandName", ""),
-            "website": identity.get("website", ""),
         },
         "connectedAccounts": [
             {"platform": a["platform"], "name": a["accountName"], "handle": a["accountHandle"]}
@@ -385,26 +382,6 @@ async def get_workspace_context(workspace_id: str | None = None) -> dict:
         ],
         "postStats": stats,
     }
-
-
-@mcp.tool(annotations=_annot("Get brand DNA", read_only=True))
-@requires("read")
-async def get_brand_dna(workspace_id: str | None = None) -> dict:
-    """Retrieve the brand strategy for a workspace.
-
-    Returns brand identity (name, website, colors, logo) and content guidelines
-    (target audience, goals, tone of voice, key messages).
-
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    result = await asyncio.to_thread(get_workspace_brand_dna, wid)
-    if not result:
-        return {"error": "No brand DNA found for this workspace."}
-    return result
 
 
 @mcp.tool(annotations=_annot("List posts", read_only=True), meta=_POSTS_TABLE_UI_META)
@@ -1745,16 +1722,17 @@ async def generate_post(
     auto_create_draft: bool = True,
     workspace_id: str | None = None,
 ) -> dict:
-    """Generate on-brand post content using AI, based on the workspace's Brand DNA and voice profiles.
+    """Generate on-brand post content using AI, based on the workspace and voice profiles.
 
-    This tool uses AI to create post text that matches the brand's tone,
-    audience, and guidelines. Optionally creates a draft post automatically.
+    This tool uses AI to create post text that matches the brand's voice,
+    derived from the workspace identity and per-platform voice profiles.
+    Optionally creates a draft post automatically.
 
     Args:
         topic: What the post should be about (e.g., "product launch", "industry tips").
         platforms: Target platforms. If omitted, uses all connected platforms.
         goal: Post goal: "Educate", "Engage", "Promote", or "Entertain".
-        language: Language for the content (e.g., "English", "Spanish"). Defaults to brand language.
+        language: Language for the content (e.g., "English", "Spanish"). Defaults to "English".
         num_variants: Number of text variants to generate (1-3, default 1).
         auto_create_draft: If true, automatically creates a draft post with the first variant (default true).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
@@ -1767,14 +1745,13 @@ async def generate_post(
         return {"error": platform_err}
     num_variants = min(max(1, num_variants), 3)
 
-    # Load brand context
-    brand, voice_profiles, accounts = await asyncio.gather(
-        asyncio.to_thread(get_workspace_brand_dna, wid),
+    workspace, voice_profiles, accounts = await asyncio.gather(
+        asyncio.to_thread(get_workspace, wid),
         asyncio.to_thread(get_workspace_voice_profiles, wid),
         asyncio.to_thread(get_workspace_social_accounts, wid),
     )
-    if not brand:
-        return {"error": "No Brand DNA found. Set up your brand first at antwork.io."}
+    if not workspace:
+        return {"error": "Workspace not found."}
 
     # Default to connected platforms if none specified
     if not platforms:
@@ -1787,20 +1764,14 @@ async def generate_post(
     if refreshed:
         voice_profiles = await asyncio.to_thread(get_workspace_voice_profiles, wid)
 
-    # Determine language from brand settings
-    lang = language
-    if not lang:
-        guidelines = (brand or {}).get("contentGuidelines", {})
-        lang = guidelines.get("language") or "English"
-
     variants = await asyncio.to_thread(
         generate_post_content,
         topic=topic,
         platforms=platforms,
-        brand=brand,
+        workspace=workspace,
         voice_profiles=voice_profiles,
         goal=goal,
-        language=lang,
+        language=language or "English",
         num_variants=num_variants,
     )
     if not variants:
@@ -1880,13 +1851,13 @@ async def create_campaign(
         return {"error": platform_err}
     num_posts = min(max(2, num_posts), 10)
 
-    brand, voice_profiles, accounts = await asyncio.gather(
-        asyncio.to_thread(get_workspace_brand_dna, wid),
+    workspace, voice_profiles, accounts = await asyncio.gather(
+        asyncio.to_thread(get_workspace, wid),
         asyncio.to_thread(get_workspace_voice_profiles, wid),
         asyncio.to_thread(get_workspace_social_accounts, wid),
     )
-    if not brand:
-        return {"error": "No Brand DNA found. Set up your brand first at antwork.io."}
+    if not workspace:
+        return {"error": "Workspace not found."}
 
     if not platforms:
         platforms = list({a["platform"] for a in accounts if a.get("platform")})
@@ -1897,20 +1868,15 @@ async def create_campaign(
     if refreshed:
         voice_profiles = await asyncio.to_thread(get_workspace_voice_profiles, wid)
 
-    lang = language
-    if not lang:
-        guidelines = (brand or {}).get("contentGuidelines", {})
-        lang = guidelines.get("language") or "English"
-
     posts = await asyncio.to_thread(
         generate_campaign_posts,
         topic=topic,
         num_posts=num_posts,
         platforms=platforms,
-        brand=brand,
+        workspace=workspace,
         voice_profiles=voice_profiles,
         goal=goal,
-        language=lang,
+        language=language or "English",
     )
     if not posts:
         return {"error": f"Campaign generation returned no posts for theme '{theme}'. Try refining the theme or reducing post_count."}
@@ -2092,130 +2058,26 @@ async def get_calendar(
 
 
 # ---------------------------------------------------------------------------
-# Brand management tools
+# Workspace identity tools
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool(annotations=_annot("Update brand guidelines", destructive=True))
+@mcp.tool(annotations=_annot("Update workspace identity", destructive=True))
 @requires("write")
-async def update_brand_guidelines(
-    tone_of_voice: list[str] | None = None,
-    target_audience: list[str] | None = None,
-    main_goals: list[str] | None = None,
-    additional_guidance: str | None = None,
-    language: str | None = None,
-    include_hashtags: str | None = None,
-    include_emojis: str | None = None,
-    workspace_id: str | None = None,
-) -> dict:
-    """Update the workspace's brand content guidelines.
-
-    Only the provided fields are updated; others remain unchanged.
-
-    Args:
-        tone_of_voice: Brand tone descriptors, e.g. ["professional", "friendly"].
-        target_audience: Target audience segments, e.g. ["startup founders", "developers"].
-        main_goals: Content goals, e.g. ["build authority", "drive signups"].
-        additional_guidance: Free-text guidance for content generation.
-        language: Preferred content language (e.g., "English", "Spanish").
-        include_hashtags: Hashtag preference: "yes", "no", or "sometimes".
-        include_emojis: Emoji preference: "yes", "no", or "sometimes".
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    # Resolve the current locale from existing brand DNA so we only overwrite
-    # the user's preferred language. The other locale's existing value is
-    # preserved (so a Spanish edit doesn't clobber the English AI-generated
-    # content, and vice versa). This mirrors brand-setup/page.tsx.
-    existing = await asyncio.to_thread(get_workspace_brand_dna, wid) or {}
-    existing_guidelines = existing.get("contentGuidelines") or {}
-    current_lang = "es" if existing_guidelines.get("language") == "es" else "en"
-    other_lang = "en" if current_lang == "es" else "es"
-
-    def _bilingual_array(field: str, values: list[str]) -> dict:
-        existing_field = existing_guidelines.get(field)
-        if isinstance(existing_field, dict):
-            other_values = existing_field.get(other_lang) or values
-        else:
-            other_values = values
-        return {current_lang: values, other_lang: other_values}
-
-    def _bilingual_string(field: str, value: str) -> dict:
-        existing_field = existing_guidelines.get(field)
-        if isinstance(existing_field, dict):
-            other_value = existing_field.get(other_lang) or value
-        else:
-            other_value = value
-        return {current_lang: value, other_lang: other_value}
-
-    updates: dict[str, Any] = {}
-    updated_fields = []
-
-    if tone_of_voice is not None:
-        updates["contentGuidelines.toneOfVoice"] = _bilingual_array("toneOfVoice", tone_of_voice)
-        updated_fields.append("toneOfVoice")
-    if target_audience is not None:
-        updates["contentGuidelines.targetAudience"] = _bilingual_array("targetAudience", target_audience)
-        updated_fields.append("targetAudience")
-    if main_goals is not None:
-        updates["contentGuidelines.mainGoals"] = _bilingual_array("mainGoals", main_goals)
-        updated_fields.append("mainGoals")
-    if additional_guidance is not None:
-        updates["contentGuidelines.additionalGuidance"] = _bilingual_string("additionalGuidance", additional_guidance)
-        updated_fields.append("additionalGuidance")
-    if language is not None:
-        updates["contentGuidelines.language"] = language
-        updated_fields.append("language")
-    if include_hashtags is not None:
-        updates["contentGuidelines.includeHashtags"] = include_hashtags
-        updated_fields.append("includeHashtags")
-    if include_emojis is not None:
-        updates["contentGuidelines.includeEmojis"] = include_emojis
-        updated_fields.append("includeEmojis")
-
-    if not updates:
-        return {"error": "No fields to update. Provide at least one parameter."}
-
-    try:
-        await asyncio.to_thread(update_brand_dna, wid, updates)
-        return {"success": True, "updatedFields": updated_fields}
-    except Exception as e:
-        logger.error("[MCP update_brand_guidelines] Error: %s", e)
-        return {"error": f"Failed to update brand guidelines: {type(e).__name__}: {e}"}
-
-
-@mcp.tool(annotations=_annot("Update brand identity", destructive=True))
-@requires("write")
-async def update_brand_identity(
-    brand_name: str | None = None,
+async def update_workspace_identity(
+    name: str | None = None,
     website: str | None = None,
     logo_url: str | None = None,
-    color_primary: str | None = None,
-    color_secondary: str | None = None,
-    color_accent: str | None = None,
-    color_background: str | None = None,
-    font_primary: str | None = None,
-    font_heading: str | None = None,
     workspace_id: str | None = None,
 ) -> dict:
-    """Update the workspace's brand identity (name, website, logo, colors, fonts).
+    """Update the workspace's identity (name, website, logo).
 
     Only the provided fields are updated; others remain unchanged.
-    Use update_brand_guidelines for content guidelines (tone, audience, goals).
 
     Args:
-        brand_name: The brand or company name.
+        name: The workspace / brand name.
         website: Brand website URL.
         logo_url: URL to the brand logo image.
-        color_primary: Primary brand color (hex, e.g. "#FF5733").
-        color_secondary: Secondary brand color (hex).
-        color_accent: Accent brand color (hex).
-        color_background: Background brand color (hex).
-        font_primary: Primary body font family (e.g. "Inter").
-        font_heading: Heading font family (e.g. "Söhne").
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
@@ -2225,47 +2087,30 @@ async def update_brand_identity(
     updates: dict[str, Any] = {}
     updated_fields: list[str] = []
 
-    if brand_name is not None:
-        updates["brandIdentity.brandName"] = brand_name
-        updated_fields.append("brandName")
+    if name is not None:
+        trimmed = name.strip()
+        if not trimmed:
+            return {"error": "Workspace name cannot be empty."}
+        if len(trimmed) > 50:
+            return {"error": "Workspace name must be 50 characters or fewer."}
+        updates["name"] = trimmed
+        updated_fields.append("name")
     if website is not None:
-        updates["brandIdentity.website"] = website
+        updates["website"] = website
         updated_fields.append("website")
     if logo_url is not None:
-        updates["brandIdentity.branding.logo"] = logo_url
-        updated_fields.append("logo")
-
-    color_updates: dict[str, str] = {}
-    if color_primary is not None:
-        color_updates["primary"] = color_primary
-    if color_secondary is not None:
-        color_updates["secondary"] = color_secondary
-    if color_accent is not None:
-        color_updates["accent"] = color_accent
-    if color_background is not None:
-        color_updates["background"] = color_background
-
-    if color_updates:
-        for key, value in color_updates.items():
-            updates[f"brandIdentity.branding.colors.{key}"] = value
-        updated_fields.append("colors")
-
-    if font_primary is not None:
-        updates["brandIdentity.branding.typography.fontFamilies.primary"] = font_primary
-        updated_fields.append("fontPrimary")
-    if font_heading is not None:
-        updates["brandIdentity.branding.typography.fontFamilies.heading"] = font_heading
-        updated_fields.append("fontHeading")
+        updates["logoUrl"] = logo_url
+        updated_fields.append("logoUrl")
 
     if not updates:
         return {"error": "No fields to update. Provide at least one parameter."}
 
     try:
-        await asyncio.to_thread(update_brand_dna, wid, updates)
+        await asyncio.to_thread(_update_workspace, wid, updates)
         return {"success": True, "updatedFields": updated_fields}
     except Exception as e:
-        logger.error("[MCP update_brand_identity] Error: %s", e)
-        return {"error": f"Failed to update brand identity: {type(e).__name__}: {e}"}
+        logger.error("[MCP update_workspace_identity] Error: %s", e)
+        return {"error": f"Failed to update workspace identity: {type(e).__name__}: {e}"}
 
 
 @mcp.tool(annotations=_annot("Update workspace settings", destructive=True))

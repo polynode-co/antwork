@@ -8,6 +8,7 @@ import { BlogCard } from '@/components/blog/blog-card';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { BlogPost } from '@/lib/blog';
+import { raisedClass } from '@/components/ui/raised-button';
 
 interface BlogListingProps {
   featured: BlogPost | null;
@@ -215,7 +216,10 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages }: B
                 <div className="flex flex-col sm:flex-row items-center gap-3.5 pt-2">
                   <Link
                     href="/#install"
-                    className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[15px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors"
+                    className={raisedClass(
+                      'primary',
+                      'gap-2.5 px-7 py-3.5 font-sans text-[15px] font-semibold'
+                    )}
                   >
                     {tCta('button')}
                     <ArrowRight className="w-4 h-4" />

@@ -1,6 +1,8 @@
 import React from 'react'
 import Image from 'next/image'
+import { ChevronRight } from 'lucide-react'
 import { Link } from '@/i18n/routing'
+import { raisedClass } from '@/components/ui/raised-button'
 
 const platforms = [
   { name: 'LinkedIn', logo: '/linkedin-logo.svg', slug: 'linkedin' },
@@ -25,7 +27,7 @@ export function PostsToGrid() {
         <Link
           key={p.name}
           href={`/socials/${p.slug}` as never}
-          className="group flex items-center gap-3 px-5 py-4 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
+          className={raisedClass('neutral', 'group gap-3 px-5 py-4')}
         >
           <span className="relative w-7 h-7 flex items-center justify-center shrink-0">
             <Image
@@ -37,9 +39,10 @@ export function PostsToGrid() {
               unoptimized
             />
           </span>
-          <span className="font-sans text-[14px] font-semibold text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
+          <span className="font-sans text-[14px] font-semibold text-[#1A1A1A] flex-1 min-w-0 group-hover:text-[#FF6D1F] transition-colors">
             {p.name}
           </span>
+          <ChevronRight className="w-4 h-4 shrink-0 text-[#1A1A1A] group-hover:text-[#FF6D1F] group-hover:translate-x-0.5 transition-all" />
         </Link>
       ))}
     </div>

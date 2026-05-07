@@ -6,7 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { TeamTab } from '@/components/brand-hub/team-tab'
+import { TeamTab } from '@/components/workspace/team-tab'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useTranslations } from 'next-intl'
 

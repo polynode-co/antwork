@@ -73,6 +73,8 @@ def get_workspace(workspace_id: str) -> dict[str, Any] | None:
     result = {
         "id": doc.id,
         "name": data.get("name", ""),
+        "website": data.get("website", ""),
+        "logoUrl": data.get("logoUrl", ""),
         "settings": data.get("settings"),
     }
     _cache[cache_key] = result

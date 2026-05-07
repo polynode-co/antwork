@@ -190,10 +190,6 @@ export default async function PrivacyPolicyPage({
           <Sub>{tSections('aiConnectors.revoke.title')}</Sub>
           <P>{tSections('aiConnectors.revoke.intro')}</P>
           <List items={(tSections.raw('aiConnectors.revoke.items') as string[])} />
-          <P>
-            {tSections('aiConnectors.moreInfo.content')}{' '}
-            <Link href="/docs/mcp" className="text-palette-orange hover:underline">{tSections('aiConnectors.moreInfo.linkLabel')}</Link>.
-          </P>
         </>
       ),
     },

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { RaisedButton } from '@/components/ui/raised-button';
 import { Copy, Scissors } from 'lucide-react';
 import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
 
@@ -206,13 +207,14 @@ export default function CharacterCounter() {
               </Button>
 
               {platform === 'x' && text.length > limit && (
-                <Button
+                <RaisedButton
+                  variant="primary"
                   onClick={splitIntoThread}
-                  className="flex-1 bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 text-[#FDFCF9]"
+                  className="flex-1 justify-center py-2 font-semibold"
                 >
                   <Scissors className="w-4 h-4 mr-2" />
                   {t('splitIntoThread')}
-                </Button>
+                </RaisedButton>
               )}
             </div>
 
