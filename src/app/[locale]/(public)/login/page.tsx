@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useRouter } from '@/i18n/routing';
+import { useRouter, Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -398,7 +398,9 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
       <div className="w-full max-w-md space-y-8">
         {/* Header */}
         <div className="flex flex-col items-center gap-5">
-          <AntworkLogo size="lg" />
+          <Link href="/" aria-label="Antwork home" className="hover:opacity-80 transition-opacity">
+            <AntworkLogo size="lg" />
+          </Link>
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="flex items-center justify-center gap-2.5">
               <span className="w-6 h-px bg-[#FF6D1F]" />

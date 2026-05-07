@@ -118,8 +118,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 3px 8px;
@@ -138,11 +139,15 @@
 .post-card-root .status-failed { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
 .post-card-root .status-failed .dot { background: var(--red); }
 .post-card-root .meta-id {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--text-mute);
 }
-.post-card-root .meta-when { color: var(--text-mute); }
+.post-card-root .meta-when {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-mute);
+}
 
 .post-card-root .tabs {
   display: flex;
@@ -175,7 +180,6 @@
 .post-card-root .card {
   background: var(--bg-2);
   border: 1px solid var(--border);
-  border-radius: 12px;
   overflow: hidden;
 }
 .post-card-root .card-head {
@@ -198,12 +202,13 @@
 .post-card-root .author-sub { font-size: 11.5px; color: var(--text-mute); }
 .post-card-root .platform-badge {
   margin-left: auto;
-  font-size: 10.5px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   padding: 3px 7px;
-  border-radius: 4px;
+  border-radius: 3px;
   background: var(--bg-3);
   color: var(--text-dim);
 }
@@ -278,7 +283,7 @@
   font-size: 12px;
   font-weight: 500;
   padding: 7px 14px;
-  border-radius: 6px;
+  border-radius: 3px;
   cursor: pointer;
   font-family: inherit;
 }
@@ -286,7 +291,15 @@
   .post-card-root .btn:hover { background: var(--bg-4); border-color: var(--border-2); }
 }
 .post-card-root .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.post-card-root .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.post-card-root .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
 @media (hover: hover) and (pointer: fine) {
   .post-card-root .btn-primary:hover { background: #ff8033; border-color: #ff8033; }
 }
@@ -325,21 +338,21 @@
 
 .post-card-root .foot-spacer { flex: 1; }
 .post-card-root .sched-label {
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
   color: var(--text-mute);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-weight: 600;
+  letter-spacing: 0.1em;
+  font-weight: 700;
 }
 .post-card-root .sched-input {
   background: transparent;
   border: 1px dashed var(--border);
   color: inherit;
-  font: inherit;
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   padding: 2px 4px;
-  border-radius: 4px;
-  font-family: inherit;
+  border-radius: 3px;
 }
 .post-card-root .sched-input:focus { outline: none; border-color: var(--accent); border-style: solid; }
 .post-card-root .sched-clear {

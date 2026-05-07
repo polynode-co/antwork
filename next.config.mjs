@@ -274,6 +274,28 @@ const nextConfig = {
         destination: '/blog/best-ai-social-media-content-management-tools-2026',
         permanent: true,
       },
+      // Marketing pivot (2026-04-23): /signup → /connect, /features/ai-agent → /features/connect-your-ai.
+      // Old blog posts and external backlinks still point at the pre-pivot URLs.
+      {
+        source: '/signup',
+        destination: '/connect',
+        permanent: true,
+      },
+      {
+        source: '/:locale/signup',
+        destination: '/:locale/connect',
+        permanent: true,
+      },
+      {
+        source: '/features/ai-agent',
+        destination: '/features/connect-your-ai',
+        permanent: true,
+      },
+      {
+        source: '/:locale/features/ai-agent',
+        destination: '/:locale/features/connect-your-ai',
+        permanent: true,
+      },
     ];
   },
 

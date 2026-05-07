@@ -71,50 +71,144 @@
   font-weight: 500;
 }
 
-/* Picker state — when no workspace is committed yet, the header turns
-   into a single-row chooser. The text becomes a prompt and the row of
-   pills sits inline for quick selection without leaving the iframe. */
-.antwork-ws-header.picker { flex-wrap: wrap; }
-.antwork-ws-header-pills {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-left: auto;
-}
-.antwork-ws-pill {
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text);
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 4px 10px;
-  cursor: pointer;
-  transition: border-color .15s, background .15s;
-}
-@media (hover: hover) and (pointer: fine) {
-  .antwork-ws-pill:hover {
-    border-color: var(--accent);
-    background: var(--accent-tint);
-  }
-}
-.antwork-ws-pill[disabled] { cursor: progress; opacity: 0.7; }
-.antwork-ws-pill.selected {
-  border-color: var(--accent);
-  background: var(--accent-tint);
-}
-
-/* When a workspace is committed, expose a tiny "switch" affordance so
-   the user can override without going back to chat. */
-.antwork-ws-header-switch {
+/* "Switch" affordance — opens the dropdown picker. Same look whether
+   the header is in resolved or picker state. */
+.antwork-ws-header-switch,
+.antwork-ws-header-pickbtn {
   margin-left: auto;
   font: inherit;
   font-size: 11px;
+  font-weight: 500;
   color: var(--text-mute);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.antwork-ws-header-switch:hover,
+.antwork-ws-header-pickbtn:hover {
+  color: var(--text);
+  border-color: var(--text-mute);
+  background: var(--bg-3);
+}
+.antwork-ws-header.menu-open .antwork-ws-header-switch,
+.antwork-ws-header.menu-open .antwork-ws-header-pickbtn {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.antwork-ws-header-caret {
+  font-size: 9px;
+  line-height: 1;
+  opacity: 0.7;
+}
+
+/* Picker state — when no workspace is committed yet, just show the
+   "Choose" button on the right. The dropdown does the heavy lifting. */
+.antwork-ws-header.picker { flex-wrap: wrap; }
+
+/* Dropdown panel — anchored to the header, positioned at the right
+   edge so it lines up with the trigger button. */
+.antwork-ws-menu {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 0;
+  min-width: 220px;
+  max-width: 320px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  padding: 4px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.antwork-ws-menu[hidden] { display: none; }
+
+.antwork-ws-menu-item {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
   background: none;
   border: 0;
+  border-radius: 5px;
   cursor: pointer;
-  padding: 4px 6px;
+  text-align: left;
+  color: var(--text);
+  transition: background .12s;
 }
-.antwork-ws-header-switch:hover { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .antwork-ws-menu-item:hover { background: var(--bg-3); }
+}
+.antwork-ws-menu-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.antwork-ws-menu-item.current { background: var(--accent-tint); }
+.antwork-ws-menu-item[disabled] { cursor: progress; opacity: 0.7; }
+.antwork-ws-menu-item.loading { background: var(--bg-3); }
+
+.antwork-ws-menu-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--bg-3);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-mute);
+  text-transform: uppercase;
+}
+.antwork-ws-menu-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.antwork-ws-menu-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.antwork-ws-menu-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 5px;
+  flex-shrink: 0;
+}
+
+.antwork-ws-menu-empty {
+  padding: 12px;
+  font-size: 12px;
+  color: var(--text-mute);
+  text-align: center;
+}

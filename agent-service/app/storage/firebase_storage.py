@@ -65,29 +65,143 @@ _THUMBNAIL_QUALITY = 75    # JPEG quality (good balance for web previews).
 _RAW_DOWNLOAD_CAP = 12 * 1024 * 1024  # Refuse to download absurd files.
 
 
+def _encode_image_bytes(raw: bytes, source_label: str) -> str | None:
+    """Pillow-downscale arbitrary image bytes and return a `data:` URL.
+
+    Returns None on decode/encode failure. Caller logs the source.
+    """
+    try:
+        from io import BytesIO
+        from PIL import Image
+
+        img = Image.open(BytesIO(raw))
+        img.load()
+        has_alpha = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
+        out_format = "PNG" if has_alpha else "JPEG"
+        if out_format == "JPEG" and img.mode != "RGB":
+            img = img.convert("RGB")
+
+        img.thumbnail((_THUMBNAIL_MAX_DIM, _THUMBNAIL_MAX_DIM), Image.Resampling.LANCZOS)
+
+        buf = BytesIO()
+        if out_format == "JPEG":
+            img.save(buf, format="JPEG", quality=_THUMBNAIL_QUALITY, optimize=True)
+            mime = "image/jpeg"
+        else:
+            img.save(buf, format="PNG", optimize=True)
+            mime = "image/png"
+        thumb_bytes = buf.getvalue()
+    except Exception:
+        logger.exception("to_inline_data_url: thumbnail encode failed for %s", source_label)
+        return None
+
+    b64 = base64.b64encode(thumb_bytes).decode("ascii")
+    logger.info(
+        "to_inline_data_url: inlined %s (raw=%d → thumb=%d, %s)",
+        source_label, len(raw), len(thumb_bytes), mime,
+    )
+    return f"data:{mime};base64,{b64}"
+
+
+def _inline_external_url(url: str) -> str | None:
+    """Fetch an arbitrary HTTPS image and return an inlined `data:` URL.
+
+    Used for workspace logos, social-account profile pictures, and any
+    other off-Firebase image that has to render inside an MCP-app sandbox
+    iframe. SVG bytes are passed through unchanged (Pillow can't decode
+    them); everything else goes through the same downscale path as the
+    Firebase code.
+    """
+    cache_key = ("ext", url)
+    with _inline_cache_lock:
+        cached = _inline_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    try:
+        with httpx.Client(timeout=8.0, follow_redirects=True) as client:
+            resp = client.get(url)
+            if resp.status_code != 200:
+                logger.info("to_inline_data_url: external fetch %s -> %d", url, resp.status_code)
+                return None
+            raw = resp.content
+            content_type = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
+    except Exception:
+        logger.exception("to_inline_data_url: external fetch failed for %s", url)
+        return None
+
+    if len(raw) > _RAW_DOWNLOAD_CAP:
+        logger.info("to_inline_data_url: skipping %s (size %d > cap)", url, len(raw))
+        return None
+
+    if not content_type.startswith("image/"):
+        # Some endpoints (e.g. dicebear) omit content-type headers — sniff
+        # the first few bytes for known image magic numbers before giving up.
+        if raw[:5] == b"<?xml" or raw[:4] == b"<svg" or b"<svg" in raw[:200]:
+            content_type = "image/svg+xml"
+        elif raw[:8] == b"\x89PNG\r\n\x1a\n":
+            content_type = "image/png"
+        elif raw[:3] == b"\xff\xd8\xff":
+            content_type = "image/jpeg"
+        elif raw[:6] in (b"GIF87a", b"GIF89a"):
+            content_type = "image/gif"
+        elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+            content_type = "image/webp"
+        else:
+            return None
+
+    if content_type == "image/svg+xml":
+        # Pillow can't render SVG without cairosvg; pass the raw markup
+        # through. SVGs are typically tiny so this stays well under host
+        # payload caps. We still cap at the raw-download size.
+        b64 = base64.b64encode(raw).decode("ascii")
+        data_url = f"data:image/svg+xml;base64,{b64}"
+        with _inline_cache_lock:
+            _inline_cache[cache_key] = data_url
+        logger.info("to_inline_data_url: inlined %s (svg, raw=%d)", url, len(raw))
+        return data_url
+
+    data_url = _encode_image_bytes(raw, url)
+    if data_url is not None:
+        with _inline_cache_lock:
+            _inline_cache[cache_key] = data_url
+    return data_url
+
+
 def to_inline_data_url(url: str) -> str | None:
-    """Fetch a Firebase Storage image and return a downsized `data:` URL.
+    """Fetch an image and return a downsized `data:` URL.
 
     MCP-app sandbox iframes are origin-isolated by the host: external HTTPS
     image loads are blocked even when the meta-tag CSP permits them, because
     the host injects a stricter cross-origin policy on top. `data:` URLs
-    sidestep that — they don't go through the network at all. We use the
-    Admin SDK's authenticated download so this works regardless of the
-    bucket's public-read configuration (UBLA, ACLs, Firebase rules).
+    sidestep that — they don't go through the network at all.
 
-    Pillow downscales the image to <=512px on the longest edge and re-encodes
-    as JPEG (or PNG when alpha is present), keeping each preview ~30–80 KB.
-    That's ~50× smaller than the original and well under MCP host payload
-    caps, so the tool response stays small enough to be passed through
-    intact (large data URLs were getting truncated/dropped by the host,
-    leaving the gallery with no items).
+    Two backing paths:
+      - Firebase Storage URLs use the Admin SDK's authenticated download, so
+        this works regardless of bucket public-read config (UBLA, ACLs,
+        Firebase rules).
+      - Any other HTTPS URL is fetched directly via httpx — used for
+        workspace logos hosted off-Firebase (dicebear, Google
+        userprofile, etc.).
 
-    Returns None for non-Firebase URLs, non-image content, oversized originals
+    Pillow downscales raster images to <=512px on the longest edge and
+    re-encodes as JPEG (or PNG when alpha is present), keeping each
+    preview ~30–80 KB. SVGs are passed through unchanged.
+
+    Returns None for empty input, non-image content, oversized originals
     (>12 MB), or any fetch/decode failure. Callers should fall back to the
     original URL when None is returned.
     """
-    if not url or "firebasestorage.googleapis.com" not in url:
+    if not url:
         return None
+    if url.startswith("data:"):
+        return url
+
+    if "firebasestorage.googleapis.com" not in url:
+        if not url.startswith(("http://", "https://")):
+            return None
+        return _inline_external_url(url)
+
     m = re.search(r"/o/([^?]+)", url)
     if not m:
         return None
@@ -123,41 +237,10 @@ def to_inline_data_url(url: str) -> str | None:
         logger.exception("to_inline_data_url: download failed for %s", url)
         return None
 
-    try:
-        from io import BytesIO
-        from PIL import Image
-
-        img = Image.open(BytesIO(raw))
-        img.load()
-        # Preserve transparency: PNG/WebP with alpha stay PNG; everything else
-        # becomes JPEG (much smaller). Convert palette/RGBA→appropriate mode.
-        has_alpha = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
-        out_format = "PNG" if has_alpha else "JPEG"
-        if out_format == "JPEG" and img.mode != "RGB":
-            img = img.convert("RGB")
-
-        img.thumbnail((_THUMBNAIL_MAX_DIM, _THUMBNAIL_MAX_DIM), Image.Resampling.LANCZOS)
-
-        buf = BytesIO()
-        if out_format == "JPEG":
-            img.save(buf, format="JPEG", quality=_THUMBNAIL_QUALITY, optimize=True)
-            mime = "image/jpeg"
-        else:
-            img.save(buf, format="PNG", optimize=True)
-            mime = "image/png"
-        thumb_bytes = buf.getvalue()
-    except Exception:
-        logger.exception("to_inline_data_url: thumbnail encode failed for %s", url)
-        return None
-
-    b64 = base64.b64encode(thumb_bytes).decode("ascii")
-    data_url = f"data:{mime};base64,{b64}"
-    with _inline_cache_lock:
-        _inline_cache[cache_key] = data_url
-    logger.info(
-        "to_inline_data_url: inlined %s (raw=%d → thumb=%d, %s)",
-        storage_path, len(raw), len(thumb_bytes), mime,
-    )
+    data_url = _encode_image_bytes(raw, storage_path)
+    if data_url is not None:
+        with _inline_cache_lock:
+            _inline_cache[cache_key] = data_url
     return data_url
 
 

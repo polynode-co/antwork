@@ -92,7 +92,6 @@ def get_workspace_posts(
             "status": data.get("status", ""),
             "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
             "goal": data.get("goal", ""),
-            "topicTitle": data.get("topicTitle", ""),
             "hashtags": content.get("hashtags", []),
             "platformTexts": data.get("platformTexts") or {},
             "optimizePerPlatform": bool(data.get("optimizePerPlatform")),
@@ -160,7 +159,6 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "status": data.get("status", ""),
         "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
         "goal": data.get("goal", ""),
-        "topicTitle": data.get("topicTitle", ""),
         "hashtags": content.get("hashtags", []),
         "mediaUrls": [ensure_firebase_token(u) for u in (content.get("mediaUrls") or [])],
         # Index-aligned with mediaUrls. Inline image bytes for sandbox iframes
@@ -255,7 +253,6 @@ def create_draft_post(
     goal: str | None = None,
     voice: str | None = None,
     post_focus: str | None = None,
-    topic_title: str | None = None,
     scheduled_for: datetime | None = None,
     media_urls: list[str] | None = None,
     platform_texts: dict[str, str] | None = None,
@@ -289,8 +286,6 @@ def create_draft_post(
         doc_data["voice"] = voice
     if post_focus:
         doc_data["postFocus"] = post_focus
-    if topic_title:
-        doc_data["topicTitle"] = topic_title
     if platform_texts:
         doc_data["platformTexts"] = platform_texts
         doc_data["optimizePerPlatform"] = True

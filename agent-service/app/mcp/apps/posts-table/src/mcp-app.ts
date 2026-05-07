@@ -9,7 +9,31 @@ import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 
-const wsHeader = mountWorkspaceHeader();
+const wsHeader = mountWorkspaceHeader({
+  // When the user switches workspace from the header, refetch posts against
+  // the newly chosen workspace. We always use `list_posts` here regardless
+  // of which tool produced the original view — search queries don't carry
+  // sensibly across workspaces, and the user's intent is "show this other
+  // workspace's posts".
+  onWorkspaceChange: async (id) => {
+    closeDetail();
+    detailCache.clear();
+    posts = [];
+    activeFilter = "all";
+    $("wrapper").style.display = "none";
+    $("loading").style.display = "block";
+    $("loading").textContent = "Loading…";
+    try {
+      const result = await callServerTool<unknown>("list_posts", {
+        workspace_id: id,
+      });
+      applyResult(result);
+    } catch (err) {
+      console.error("[antwork posts] list_posts refetch failed:", err);
+      $("loading").textContent = "Couldn't load posts for this workspace.";
+    }
+  },
+});
 
 interface ToolResultParams {
   content?: Array<{ type: string; text?: string }>;
@@ -93,8 +117,7 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: (Node 
   return e;
 }
 
-function fmtWhen(p: PostRow): string {
-  const iso = p.publishedAt || p.scheduledFor || p.createdAt;
+function fmtAbs(iso: string | undefined): string {
   if (!iso) return "—";
   try {
     const d = new Date(iso);
@@ -108,6 +131,40 @@ function fmtWhen(p: PostRow): string {
   } catch {
     return "—";
   }
+}
+
+function fmtRel(p: PostRow): string {
+  const status = statusOf(p);
+  if (status === "draft") return "saved";
+  if (status === "failed") return "retry";
+  const iso = p.publishedAt || p.scheduledFor;
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "—";
+  const now = Date.now();
+  const diffMs = d.getTime() - now;
+  const absMs = Math.abs(diffMs);
+  const mins = Math.round(absMs / 60_000);
+  const hours = Math.round(absMs / 3_600_000);
+  const days  = Math.round(absMs / 86_400_000);
+  const future = diffMs > 0;
+  if (mins < 1) return future ? "now" : "just now";
+  if (mins < 60) return future ? `in ${mins}m`  : `${mins}m ago`;
+  if (hours < 24) return future ? `in ${hours}h` : `${hours}h ago`;
+  if (days  < 30) return future ? `in ${days}d`  : `${days}d ago`;
+  return future ? d.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+                : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function captionMeta(p: PostRow): string {
+  const parts: string[] = [];
+  // mediaUrls is on the post detail; for the row, we approximate from text length
+  const status = statusOf(p);
+  const txt = (p.text || "").trim();
+  const wordCount = txt ? txt.split(/\s+/).length : 0;
+  if (status === "draft") parts.push(`draft · ${wordCount} word${wordCount === 1 ? "" : "s"}`);
+  else if (wordCount > 0) parts.push(`${wordCount} word${wordCount === 1 ? "" : "s"}`);
+  return parts.join(" · ");
 }
 
 function statusOf(p: PostRow): string {
@@ -159,8 +216,10 @@ function renderRows() {
   $("empty").style.display = "none";
 
   for (const p of visible) {
-    const row = el("div", { class: "row body" });
-    row.appendChild(statusPill(statusOf(p)));
+    const status = statusOf(p);
+    const row = el("div", { class: "row s-" + status });
+    row.appendChild(el("div", { class: "accent" }));
+    row.appendChild(statusPill(status));
 
     const plats = el("div", { class: "platforms" });
     for (const platform of p.platforms || []) {
@@ -168,9 +227,18 @@ function renderRows() {
     }
     row.appendChild(plats);
 
-    row.appendChild(el("div", { class: "text-cell" }, (p.text || "(no caption)").trim() || "(no caption)"));
+    const text = el("div", { class: "text-cell" });
+    text.appendChild(el("div", { class: "caption" }, (p.text || "(no caption)").trim() || "(no caption)"));
+    const meta = captionMeta(p);
+    if (meta) text.appendChild(el("div", { class: "meta" }, meta));
+    row.appendChild(text);
 
-    row.appendChild(el("div", { class: "when" }, fmtWhen(p)));
+    const when = el("div", { class: "when" });
+    when.appendChild(el("div", { class: "rel" }, fmtRel(p)));
+    when.appendChild(el("div", { class: "abs" }, fmtAbs(p.publishedAt || p.scheduledFor || p.createdAt)));
+    row.appendChild(when);
+
+    row.appendChild(el("div", { class: "chevron" }, "›"));
 
     row.addEventListener("click", () => openDetail(p));
     host.appendChild(row);
@@ -283,9 +351,12 @@ function extractPosts(raw: unknown): { posts: PostRow[]; label: string } {
   return { posts: [], label: "Posts" };
 }
 
-onToolResult((raw) => {
+function applyResult(raw: unknown) {
   const { posts: found, label } = extractPosts(raw);
   if (found.length === 0) {
+    posts = [];
+    $("wrapper").style.display = "none";
+    $("loading").style.display = "block";
     $("loading").textContent = "No posts in this view yet.";
     return;
   }
@@ -299,6 +370,8 @@ onToolResult((raw) => {
   renderHeader(label);
   renderFilters();
   renderRows();
-});
+}
+
+onToolResult(applyResult);
 
 connect({ appInfo: { name: "Antwork Posts", version: "1.0.0" } });

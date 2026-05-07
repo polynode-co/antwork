@@ -133,23 +133,7 @@ export default function ComposePage() {
   // Initialize state from localStorage or defaults
   const persistedState = loadPersistedState()
   const [composeMode, setComposeMode] = useState<'reels-shorts' | 'posts'>(persistedState?.composeMode || 'posts')
-  // If generating from topic, start with empty content (not persisted) so editor syncs correctly
-  const [content, _setContent] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search)
-      if (params.get('generated') === '1' && params.get('topicId')) {
-        return ''
-      }
-    }
-    return persistedState?.content || ''
-  })
-  const [isGeneratingFromTopic, setIsGeneratingFromTopic] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search)
-      return params.get('generated') === '1' && !!params.get('topicId')
-    }
-    return false
-  })
+  const [content, _setContent] = useState(persistedState?.content || '')
 
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>(() => {
     if (!persistedState?.mediaFiles) return []
@@ -217,76 +201,6 @@ export default function ComposePage() {
 
   // Derive isPlatformOptimized from platformTexts
   const isPlatformOptimized = Object.keys(platformTexts).length > 0
-
-  // Initialize from topicId URL parameter if present
-  const loadedTopicIdRef = React.useRef<string | null>(null)
-  const topicGenerationStartedRef = React.useRef(false)
-
-  // Topic AI generation effect — runs once on mount, reads URL directly
-  useEffect(() => {
-    if (topicGenerationStartedRef.current) return
-
-    // Read from window.location.search directly (avoids Next.js searchParams timing issues)
-    const params = new URLSearchParams(window.location.search)
-    const topicId = params.get('topicId')
-    const isGenerated = params.get('generated') === '1'
-
-    console.log('[TopicGen] mount check:', { topicId, isGenerated })
-
-    if (!topicId || !isGenerated) return
-
-    // Mark as started to prevent double-execution (React Strict Mode)
-    topicGenerationStartedRef.current = true
-    loadedTopicIdRef.current = topicId
-
-    // Show skeleton overlay immediately
-    setIsGeneratingFromTopic(true)
-    // Clear any persisted content so the editor accepts the generated text
-    setContent('')
-    clearPersistedState()
-
-    // Call API to generate content
-    const generate = async () => {
-      console.log('[TopicGen] starting API call for topic:', topicId)
-      try {
-        const token = await user?.getIdToken()
-        const response = await fetch(`/api/topics/${topicId}/generate-post`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify({ workspaceId }),
-        })
-
-        if (!response.ok) {
-          const errData = await response.json().catch(() => ({}))
-          throw new Error(errData.error || 'Failed to generate post')
-        }
-
-        const data = await response.json()
-        console.log('[TopicGen] API success, content length:', data.content?.length)
-        setContent(data.content || '')
-      } catch (error) {
-        console.error('[TopicGen] API error:', error)
-        const message = error instanceof Error ? error.message : ''
-        if (message.toLowerCase().includes('insufficient') || message.toLowerCase().includes('credit')) {
-          toast.error(tToasts('insufficientCredits'))
-        } else {
-          toast.error(tToasts('generateError'))
-        }
-      } finally {
-        setIsGeneratingFromTopic(false)
-        // Strip URL params only after generation completes (or fails)
-        const cleanUrl = new URL(window.location.href)
-        cleanUrl.searchParams.delete('topicId')
-        cleanUrl.searchParams.delete('generated')
-        window.history.replaceState({}, '', cleanUrl.toString())
-      }
-    }
-    generate()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   // Track if we've already loaded a post from URL to prevent reloading
   const loadedPostIdRef = React.useRef<string | null>(null)
@@ -1751,8 +1665,6 @@ export default function ComposePage() {
               draftPost={draftPostForCanvas}
               onDraftUpdate={handleDraftUpdate}
               // Compose page specific props
-              isGeneratingFromTopic={isGeneratingFromTopic}
-              generatingFromTopicText={tToasts('generatingFromTopic')}
               mode="compose"
               availableDrafts={availableDrafts}
               isLoadingDrafts={isLoadingDrafts}

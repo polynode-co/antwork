@@ -44,6 +44,13 @@ export interface WorkspaceHeaderOptions {
    * render reloads against the newly-committed workspace.
    */
   onWorkspaceChange?: (id: string) => void;
+  /**
+   * Render the header as a static label only — no Switch/Choose button,
+   * no dropdown. Used by surfaces that show a single specific record
+   * (e.g. a post the user just created), where switching workspace
+   * mid-view doesn't make sense.
+   */
+  locked?: boolean;
 }
 
 export interface WorkspaceHeaderController {
@@ -163,13 +170,130 @@ export function mountWorkspaceHeader(
   let listCache: WorkspaceListEntry[] = [];
   let defaultIdCache: string | null = null;
   let pickBusy = false;
+  let menuOpen = false;
+
+  // Position the dropdown relative to the header. We anchor it to the
+  // header root so it works regardless of where the iframe places it.
+  root.style.position = "relative";
+
+  const menu = document.createElement("div");
+  menu.className = "antwork-ws-menu";
+  menu.setAttribute("role", "listbox");
+  menu.hidden = true;
+  root.appendChild(menu);
 
   function clearAuxNodes() {
-    // Drop any picker pills / "Switch" button left over from a prior paint
-    // so we don't accumulate duplicates across re-renders.
-    Array.from(root.querySelectorAll(".antwork-ws-header-pills, .antwork-ws-header-switch")).forEach(
-      (n) => n.remove(),
-    );
+    // Drop any "Switch" / chevron / picker button left over from a prior
+    // paint so we don't accumulate duplicates across re-renders. The
+    // dropdown panel itself is reused.
+    Array.from(
+      root.querySelectorAll(
+        ".antwork-ws-header-switch, .antwork-ws-header-pickbtn",
+      ),
+    ).forEach((n) => n.remove());
+  }
+
+  function setLogo(ws: WorkspaceListEntry | null) {
+    logoBox.innerHTML = "";
+    if (ws?.logoData) {
+      const img = document.createElement("img");
+      img.src = ws.logoData;
+      img.alt = "";
+      logoBox.appendChild(img);
+    } else if (ws?.name) {
+      logoBox.textContent = initials(ws.name);
+    } else {
+      logoBox.textContent = "·";
+    }
+  }
+
+  function renderMenu() {
+    menu.innerHTML = "";
+    if (listCache.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "antwork-ws-menu-empty";
+      empty.textContent = "No workspaces available.";
+      menu.appendChild(empty);
+      return;
+    }
+    for (const ws of listCache) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "antwork-ws-menu-item";
+      item.setAttribute("role", "option");
+      const isCurrent = resolved?.id === ws.id;
+      if (isCurrent) {
+        item.classList.add("current");
+        item.setAttribute("aria-selected", "true");
+      }
+
+      const itemLogo = document.createElement("span");
+      itemLogo.className = "antwork-ws-menu-logo";
+      if (ws.logoData) {
+        const img = document.createElement("img");
+        img.src = ws.logoData;
+        img.alt = "";
+        itemLogo.appendChild(img);
+      } else {
+        itemLogo.textContent = initials(ws.name);
+      }
+      item.appendChild(itemLogo);
+
+      const itemName = document.createElement("span");
+      itemName.className = "antwork-ws-menu-name";
+      itemName.textContent = ws.name || "(unnamed)";
+      item.appendChild(itemName);
+
+      if (defaultIdCache === ws.id) {
+        const badge = document.createElement("span");
+        badge.className = "antwork-ws-menu-badge";
+        badge.textContent = "default";
+        item.appendChild(badge);
+      }
+
+      item.addEventListener("click", () => void chooseWorkspace(ws.id));
+      menu.appendChild(item);
+    }
+  }
+
+  function openMenu() {
+    if (menuOpen) return;
+    if (listCache.length <= 1) return;
+    renderMenu();
+    menuOpen = true;
+    menu.hidden = false;
+    root.classList.add("menu-open");
+    requestAnimationFrame(() => {
+      document.addEventListener("mousedown", onDocClick, true);
+      document.addEventListener("keydown", onDocKey, true);
+    });
+  }
+
+  function closeMenu() {
+    if (!menuOpen) return;
+    menuOpen = false;
+    menu.hidden = true;
+    root.classList.remove("menu-open");
+    document.removeEventListener("mousedown", onDocClick, true);
+    document.removeEventListener("keydown", onDocKey, true);
+  }
+
+  function toggleMenu() {
+    if (menuOpen) closeMenu();
+    else openMenu();
+  }
+
+  function onDocClick(e: MouseEvent) {
+    if (!(e.target instanceof Node)) return;
+    if (root.contains(e.target)) return;
+    closeMenu();
+  }
+
+  function onDocKey(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      closeMenu();
+    }
   }
 
   function paintResolved(ws: WorkspaceListEntry) {
@@ -178,30 +302,23 @@ export function mountWorkspaceHeader(
     nameEl.classList.remove("muted");
     eyebrow.textContent = "Workspace";
     nameEl.textContent = ws.name || "(unnamed workspace)";
-    logoBox.innerHTML = "";
-    if (ws.logoData) {
-      const img = document.createElement("img");
-      img.src = ws.logoData;
-      img.alt = "";
-      logoBox.appendChild(img);
-    } else {
-      logoBox.textContent = initials(ws.name);
-    }
+    setLogo(ws);
     clearAuxNodes();
 
-    // Switch affordance — clicking it returns the header to picker mode
-    // so the user can pick a different workspace without going to chat.
-    if (listCache.length > 1) {
+    // Switch affordance — clicking it opens the dropdown so the user can
+    // pick a different workspace without going to chat.
+    if (!opts.locked && listCache.length > 1) {
       const switchBtn = document.createElement("button");
       switchBtn.type = "button";
       switchBtn.className = "antwork-ws-header-switch";
-      switchBtn.textContent = "Switch";
-      switchBtn.addEventListener("click", () => {
-        // Drop the local override so the picker re-shows; persisted
-        // default is left alone — only `chooseWorkspace` mutates it.
-        preferredId = null;
-        resolved = null;
-        paint();
+      switchBtn.setAttribute("aria-haspopup", "listbox");
+      switchBtn.setAttribute("aria-expanded", String(menuOpen));
+      switchBtn.innerHTML =
+        'Switch <span aria-hidden="true" class="antwork-ws-header-caret">▾</span>';
+      switchBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleMenu();
+        switchBtn.setAttribute("aria-expanded", String(menuOpen));
       });
       root.appendChild(switchBtn);
     }
@@ -211,8 +328,7 @@ export function mountWorkspaceHeader(
     root.classList.remove("loading");
     root.classList.add("picker");
     nameEl.classList.add("muted");
-    logoBox.innerHTML = "";
-    logoBox.textContent = "·";
+    setLogo(null);
     clearAuxNodes();
 
     if (listCache.length === 0) {
@@ -222,27 +338,34 @@ export function mountWorkspaceHeader(
     }
 
     eyebrow.textContent = "Pick workspace";
-    nameEl.textContent = listCache.length === 1 ? "" : "to scope this view";
+    nameEl.textContent =
+      listCache.length === 1 ? listCache[0].name : "to scope this view";
 
-    const pills = document.createElement("div");
-    pills.className = "antwork-ws-header-pills";
-    for (const ws of listCache) {
-      const pill = document.createElement("button");
-      pill.type = "button";
-      pill.className = "antwork-ws-pill";
-      pill.textContent = ws.name || "(unnamed)";
-      pill.addEventListener("click", () => void chooseWorkspace(ws.id));
-      pills.appendChild(pill);
-    }
-    root.appendChild(pills);
+    if (opts.locked) return;
+
+    const pickBtn = document.createElement("button");
+    pickBtn.type = "button";
+    pickBtn.className = "antwork-ws-header-pickbtn";
+    pickBtn.setAttribute("aria-haspopup", "listbox");
+    pickBtn.setAttribute("aria-expanded", String(menuOpen));
+    pickBtn.innerHTML =
+      'Choose <span aria-hidden="true" class="antwork-ws-header-caret">▾</span>';
+    pickBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMenu();
+      pickBtn.setAttribute("aria-expanded", String(menuOpen));
+    });
+    root.appendChild(pickBtn);
   }
 
   function paint() {
+    closeMenu();
     if (resolved) {
       paintResolved(resolved);
     } else {
       paintPicker();
     }
+    if (menuOpen) renderMenu();
   }
 
   function recompute() {
@@ -253,37 +376,43 @@ export function mountWorkspaceHeader(
   async function chooseWorkspace(id: string) {
     if (pickBusy) return;
     pickBusy = true;
-    const pillButtons = Array.from(
-      root.querySelectorAll<HTMLButtonElement>(".antwork-ws-pill"),
+    const items = Array.from(
+      menu.querySelectorAll<HTMLButtonElement>(".antwork-ws-menu-item"),
     );
-    pillButtons.forEach((b) => {
+    items.forEach((b) => {
       b.disabled = true;
-      b.classList.toggle(
-        "selected",
-        b.textContent === (listCache.find((w) => w.id === id)?.name || ""),
-      );
+      const name = listCache.find((w) => w.id === id)?.name || "";
+      const itemName = b.querySelector(".antwork-ws-menu-name")?.textContent || "";
+      if (itemName === name) b.classList.add("loading");
     });
-    try {
-      // Persist on the user account so every other tool call inherits
-      // this choice. The header would still work without persistence —
-      // we'd flip locally — but the whole point of the recent
-      // `defaultWorkspaceId` plumbing is to make this stick across tools.
-      await callServerTool<unknown>("set_default_workspace", { workspace_id: id });
-      defaultIdCache = id;
-      preferredId = id;
-      // Re-fetch in case the response also brought back fresh names/logos.
-      await load(true);
-      opts.onWorkspaceChange?.(id);
-    } catch (err) {
+
+    // Optimistic local update: flip preferred + default immediately so
+    // the header repaints to the new workspace, the dropdown closes, and
+    // the consumer's data refetch can start in parallel. We trust the
+    // existing `listCache` for name/logo — workspace metadata rarely
+    // changes, and re-fetching `list_workspaces` here was the single
+    // largest contributor to switch latency (one full roundtrip + a
+    // server-side thread pool inlining every workspace logo).
+    preferredId = id;
+    defaultIdCache = id;
+    recompute();
+
+    // Kick off both side effects in parallel — the persisted default
+    // and the consumer refetch are independent. The UI only needs the
+    // refetch to complete to show data; the persist is fire-and-forget
+    // from the user's perspective.
+    const persistP = callServerTool<unknown>("set_default_workspace", {
+      workspace_id: id,
+    }).catch((err) => {
       console.warn("[workspace-header] set_default_workspace failed:", err);
-      // Local-only fallback — the consumer's onWorkspaceChange still
-      // fires so the surface can refetch against this workspace, even if
-      // we couldn't persist the preference.
-      preferredId = id;
-      recompute();
+    });
+
+    try {
       opts.onWorkspaceChange?.(id);
     } finally {
-      pickBusy = false;
+      // Don't await the persist before re-enabling the picker — the user
+      // can keep clicking. We still let it finish in the background.
+      void persistP.finally(() => { pickBusy = false; });
     }
   }
 

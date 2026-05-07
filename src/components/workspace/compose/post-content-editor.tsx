@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { PlatformOptimizationTabs } from './platform-optimization-tabs'
 import { SocialAccount, UserTag } from '@/types/database'
 
@@ -39,8 +38,6 @@ interface PostContentEditorProps {
   hideActionsBar?: boolean
   // Pinterest board validation
   pinterestBoardIds?: Record<string, string>
-  // Topic reference
-  topicTitle?: string | null
   // Mention autocomplete
   onUserTagsChange?: (tags: UserTag[]) => void
   userTags?: UserTag[]
@@ -74,7 +71,6 @@ export function PostContentEditor({
   contentOverride,
   hideActionsBar = false,
   pinterestBoardIds,
-  topicTitle,
   onUserTagsChange,
   userTags,
 }: PostContentEditorProps) {
@@ -87,22 +83,6 @@ export function PostContentEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Topic badge - only shown when a topic is referenced */}
-      {topicTitle && (
-        <div className="flex items-center px-1 flex-shrink-0">
-          <TooltipProvider delayDuration={200}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 truncate max-w-[240px]">
-                  {topicTitle}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">{topicTitle}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-      )}
-
       {/* Platform Optimization Tabs with integrated Validation Bar */}
       <PlatformOptimizationTabs
         baseContent={content}

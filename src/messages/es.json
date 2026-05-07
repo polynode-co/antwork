@@ -2389,7 +2389,17 @@
       "save": "Guardar cambios",
       "saving": "Guardando…",
       "saveSuccess": "Espacio actualizado",
-      "saveError": "No se pudo actualizar el espacio. Inténtalo de nuevo."
+      "saveError": "No se pudo actualizar el espacio. Inténtalo de nuevo.",
+      "dangerZone": "Zona de peligro",
+      "deleteCta": "Eliminar espacio",
+      "deleteHelp": "Elimina este espacio de tu cuenta junto con sus publicaciones, medios, conexiones sociales y temas. Las publicaciones programadas se cancelarán.",
+      "deleteOwnerOnly": "Solo el propietario del espacio puede eliminarlo.",
+      "deleteDialogTitle": "¿Eliminar este espacio?",
+      "deleteDialogDescription": "Se desactivará \"{name}\" y se cancelarán las publicaciones programadas. Dejará de aparecer en la barra lateral.",
+      "deleteConfirmLabel": "Escribe {name} para confirmar",
+      "deleteConfirming": "Eliminando…",
+      "deleteSuccess": "Espacio eliminado",
+      "deleteError": "No se pudo eliminar el espacio. Inténtalo de nuevo."
     },
     "account": {
       "title": "Configuración de Cuenta",

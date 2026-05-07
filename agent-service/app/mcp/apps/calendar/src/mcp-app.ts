@@ -6,7 +6,29 @@ import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 
-mountWorkspaceHeader();
+// Track the date range from the latest tool result so we can re-issue
+// `get_calendar` against the same window when the user switches workspace.
+let lastDateRange: { from?: string; to?: string } = {};
+
+const wsHeader = mountWorkspaceHeader({
+  onWorkspaceChange: async (id) => {
+    document.getElementById("calendar-wrapper")!.style.display = "none";
+    document.getElementById("loading")!.style.display = "block";
+    document.getElementById("loading")!.innerHTML =
+      '<div class="spinner"></div><div>Loading calendar…</div>';
+    try {
+      const args: Record<string, unknown> = { workspace_id: id };
+      if (lastDateRange.from) args.date_from = lastDateRange.from;
+      if (lastDateRange.to) args.date_to = lastDateRange.to;
+      const result = await callServerTool<unknown>("get_calendar", args);
+      applyResult(result);
+    } catch (err) {
+      console.error("[antwork calendar] get_calendar refetch failed:", err);
+      document.getElementById("loading")!.textContent =
+        "Couldn't load calendar for this workspace.";
+    }
+  },
+});
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -22,6 +44,7 @@ interface CalendarData {
   calendar: Record<string, CalendarPost[]>;
   dateRange: { from: string; to: string };
   totalPosts: number;
+  workspaceId?: string;
 }
 
 // Event chips are uniform across platforms (matches the rest of the
@@ -38,8 +61,26 @@ function getColor(_platform: string) {
 
 // ── Calendar rendering ───────────────────────────────────────────────
 
+type ViewMode = "week" | "month";
+
+const VIEW_STORAGE_KEY = "antwork.calendar.view";
+
+function readStoredView(): ViewMode {
+  try {
+    const v = localStorage.getItem(VIEW_STORAGE_KEY);
+    if (v === "week" || v === "month") return v;
+  } catch { /* sandboxed iframe may block storage */ }
+  return "week";
+}
+
+function writeStoredView(v: ViewMode) {
+  try { localStorage.setItem(VIEW_STORAGE_KEY, v); } catch { /* ignore */ }
+}
+
+let viewMode: ViewMode = readStoredView();
 let currentYear = 0;
 let currentMonth = 0;
+let currentWeekStart: Date = new Date();
 let calendarData: CalendarData | null = null;
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -50,6 +91,49 @@ const MONTHS = [
 
 function pad(n: number): string {
   return n < 10 ? `0${n}` : `${n}`;
+}
+
+function isoDate(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function startOfWeek(d: Date): Date {
+  // Monday-first week, matching the DAYS array.
+  const out = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const dow = (out.getDay() + 6) % 7;
+  out.setDate(out.getDate() - dow);
+  return out;
+}
+
+function addDays(d: Date, n: number): Date {
+  const out = new Date(d);
+  out.setDate(out.getDate() + n);
+  return out;
+}
+
+function shortDate(d: Date): string {
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function shortPlatform(p: string): string {
+  if (p === "linkedin") return "in";
+  if (p === "x") return "\ud835\udd4f";
+  if (p === "instagram") return "IG";
+  if (p === "facebook") return "fb";
+  if (p === "threads") return "@";
+  if (p === "tiktok") return "tt";
+  if (p === "youtube") return "yt";
+  if (p === "pinterest") return "pn";
+  return p.slice(0, 2).toUpperCase();
 }
 
 function renderGrid() {
@@ -64,6 +148,11 @@ function renderGrid() {
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
 
   document.getElementById("cal-title")!.textContent = `${MONTHS[currentMonth]} ${currentYear}`;
+  // Range hint: "May 1 \u2014 May 31" in mono
+  const rangeStart = new Date(currentYear, currentMonth, 1).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const rangeEnd = new Date(currentYear, currentMonth, daysInMonth).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const rangeEl = document.getElementById("cal-range");
+  if (rangeEl) rangeEl.textContent = `${rangeStart} \u2014 ${rangeEnd}`;
 
   let html = "";
   for (const d of DAYS) {
@@ -77,25 +166,35 @@ function renderGrid() {
     const dateStr = `${currentYear}-${pad(currentMonth + 1)}-${pad(day)}`;
     const posts = calendarData.calendar[dateStr] || [];
     const isToday = dateStr === todayStr;
+    const dow = (new Date(currentYear, currentMonth, day).getDay() + 6) % 7;
+    const isWeekend = dow >= 5;
 
-    html += `<div class="day-cell${isToday ? " today" : ""}">`;
-    html += `<div class="day-num${isToday ? " today-num" : ""}">${day}</div>`;
+    const cellCls = ["day-cell"];
+    if (isToday) cellCls.push("today");
+    else if (isWeekend) cellCls.push("weekend");
+
+    html += `<div class="${cellCls.join(" ")}">`;
+    html += `<div class="day-row">`;
+    html += `<span class="day-num">${day}</span>`;
+    if (isToday) html += `<span class="today-pill">TODAY</span>`;
+    html += `</div>`;
 
     const maxShow = 3;
     for (let i = 0; i < Math.min(posts.length, maxShow); i++) {
       const p = posts[i];
-      const platform = p.platforms[0] || "unknown";
-      const color = getColor(platform);
+      const status = (p.status || "draft").toLowerCase();
+      const platform = p.platforms[0] || "";
+      const time = p.time ? p.time.slice(0, 5) : "\u2014";
       const label = p.text
-        ? p.text.substring(0, 30) + (p.text.length > 30 ? "\u2026" : "")
+        ? p.text.substring(0, 32) + (p.text.length > 32 ? "\u2026" : "")
         : "(no text)";
-      const dotClass =
-        p.status === "draft" ? "dot-draft" :
-        p.status === "scheduled" ? "dot-scheduled" : "dot-published";
 
-      html += `<div class="event" data-id="${p.id}" data-date="${dateStr}" style="background:${color.bg};color:${color.text}">`;
-      html += `<span class="event-dot ${dotClass}"></span>${label}`;
-      html += `</div>`;
+      html += `<div class="event s-${status}" data-id="${p.id}" data-date="${dateStr}">`;
+      html += `<div class="event-bar"></div>`;
+      html += `<div class="event-body">`;
+      html += `<div class="event-time">${escapeHtml(time)} \u00b7 ${escapeHtml(shortPlatform(platform))}</div>`;
+      html += `<div class="event-text">${escapeHtml(label)}</div>`;
+      html += `</div></div>`;
     }
 
     if (posts.length > maxShow) {
@@ -158,17 +257,19 @@ function renderAgenda() {
 
     const posts = calendarData.calendar[dateStr];
     for (const p of posts) {
+      const status = (p.status || "draft").toLowerCase();
       const text = p.text
         ? p.text.substring(0, 120) + (p.text.length > 120 ? "…" : "")
         : "(no text)";
       const platforms = p.platforms.map(
-        (pl) => `<span class="agenda-platform">${pl}</span>`,
+        (pl) => `<span class="agenda-platform">${escapeHtml(pl)}</span>`,
       ).join("");
 
-      html += `<div class="agenda-event" data-id="${p.id}" data-date="${dateStr}">`;
-      html += `<div class="agenda-event-time">${p.time || "--:--"}</div>`;
+      html += `<div class="agenda-event s-${status}" data-id="${p.id}" data-date="${dateStr}">`;
+      html += `<div class="agenda-event-bar"></div>`;
+      html += `<div class="agenda-event-time">${(p.time || "--:--").slice(0, 5)}</div>`;
       html += `<div class="agenda-event-body">`;
-      html += `<div class="agenda-event-text">${text}</div>`;
+      html += `<div class="agenda-event-text">${escapeHtml(text)}</div>`;
       if (platforms) {
         html += `<div class="agenda-event-meta">${platforms}</div>`;
       }
@@ -190,20 +291,123 @@ function renderAgenda() {
   });
 }
 
+function renderWeek() {
+  if (!calendarData) return;
+  const container = document.getElementById("week-container")!;
+  const todayStr = isoDate(new Date());
+
+  const days: Date[] = [];
+  for (let i = 0; i < 7; i++) days.push(addDays(currentWeekStart, i));
+
+  document.getElementById("cal-title")!.textContent = `Week of ${shortDate(days[0])}`;
+  const rangeEl = document.getElementById("cal-range");
+  if (rangeEl) rangeEl.textContent = `${shortDate(days[0])} — ${shortDate(days[6])}`;
+
+  let html = "";
+  for (const d of days) {
+    const dateStr = isoDate(d);
+    const posts = calendarData.calendar[dateStr] || [];
+    const isToday = dateStr === todayStr;
+    const dayName = DAYS[(d.getDay() + 6) % 7];
+    const dayNum = d.getDate();
+
+    const cls = ["week-day"];
+    if (isToday) cls.push("today");
+    if (posts.length === 0) cls.push("empty");
+
+    html += `<div class="${cls.join(" ")}">`;
+    html += `<div class="week-day-header">`;
+    html += `<span class="week-day-name">${isToday ? "Today" : dayName}</span>`;
+    html += `<span class="week-day-num">${dayNum}</span>`;
+    html += `</div>`;
+    html += `<div class="week-day-events">`;
+    if (posts.length === 0) {
+      html += `<div class="week-day-empty">No posts</div>`;
+    } else {
+      for (const p of posts) {
+        const status = (p.status || "draft").toLowerCase();
+        const platform = p.platforms[0] || "";
+        const time = p.time ? p.time.slice(0, 5) : "—";
+        const label = p.text
+          ? p.text.substring(0, 100) + (p.text.length > 100 ? "…" : "")
+          : "(no text)";
+
+        html += `<div class="event s-${status}" data-id="${p.id}" data-date="${dateStr}">`;
+        html += `<div class="event-bar"></div>`;
+        html += `<div class="event-body">`;
+        html += `<div class="event-time">${escapeHtml(time)} · ${escapeHtml(shortPlatform(platform))}</div>`;
+        html += `<div class="event-text">${escapeHtml(label)}</div>`;
+        html += `</div></div>`;
+      }
+    }
+    html += `</div></div>`;
+  }
+  container.innerHTML = html;
+
+  container.querySelectorAll(".event[data-id]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const id = el.getAttribute("data-id")!;
+      const date = el.getAttribute("data-date")!;
+      const dayPosts = calendarData?.calendar[date] || [];
+      const post = dayPosts.find((p) => p.id === id);
+      if (post) showDetail(post, date);
+    });
+  });
+}
+
+function applyViewVisibility() {
+  const week = document.getElementById("week-container")!;
+  const month = document.getElementById("calendar-container")!;
+  if (viewMode === "week") {
+    week.style.display = "flex";
+    month.style.display = "none";
+  } else {
+    week.style.display = "none";
+    month.style.display = "grid";
+  }
+  document.getElementById("btn-view-week")!.classList.toggle("active", viewMode === "week");
+  document.getElementById("btn-view-month")!.classList.toggle("active", viewMode === "month");
+  document.getElementById("btn-view-week")!.setAttribute("aria-selected", String(viewMode === "week"));
+  document.getElementById("btn-view-month")!.setAttribute("aria-selected", String(viewMode === "month"));
+}
+
 function rerender() {
-  renderGrid();
+  applyViewVisibility();
+  if (viewMode === "week") renderWeek();
+  else renderGrid();
   renderAgenda();
 }
 
-function prevMonth() {
-  currentMonth--;
-  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+function setViewMode(next: ViewMode) {
+  if (viewMode === next) return;
+  viewMode = next;
+  writeStoredView(next);
+  // Each mode keeps its own anchor (initialized to today on load and
+  // moved independently by stepBack / stepForward / goToday). Don't
+  // cross-derive — that was rounding to the start of the month, which
+  // could land before the seeded data range and make events disappear
+  // on view-toggle. If the user navigated far away in one mode, the
+  // other mode still shows whatever they anchored on there.
   rerender();
 }
 
-function nextMonth() {
-  currentMonth++;
-  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+function stepBack() {
+  if (viewMode === "week") {
+    currentWeekStart = addDays(currentWeekStart, -7);
+  } else {
+    currentMonth--;
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  }
+  rerender();
+}
+
+function stepForward() {
+  if (viewMode === "week") {
+    currentWeekStart = addDays(currentWeekStart, 7);
+  } else {
+    currentMonth++;
+    if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  }
   rerender();
 }
 
@@ -211,6 +415,7 @@ function goToday() {
   const now = new Date();
   currentYear = now.getFullYear();
   currentMonth = now.getMonth();
+  currentWeekStart = startOfWeek(now);
   rerender();
 }
 
@@ -256,24 +461,29 @@ document.getElementById("detail-overlay")!.addEventListener("click", (e) => {
   }
 });
 
-document.getElementById("btn-prev")!.addEventListener("click", prevMonth);
-document.getElementById("btn-next")!.addEventListener("click", nextMonth);
+document.getElementById("btn-prev")!.addEventListener("click", stepBack);
+document.getElementById("btn-next")!.addEventListener("click", stepForward);
 document.getElementById("btn-today")!.addEventListener("click", goToday);
+document.getElementById("btn-view-week")!.addEventListener("click", () => setViewMode("week"));
+document.getElementById("btn-view-month")!.addEventListener("click", () => setViewMode("month"));
 
 // ── Init ─────────────────────────────────────────────────────────────
 
 function initFromData(data: CalendarData) {
   calendarData = data;
+  lastDateRange = {
+    from: data.dateRange?.from,
+    to: data.dateRange?.to,
+  };
 
-  if (data.dateRange.from) {
-    const parts = data.dateRange.from.split("-");
-    currentYear = parseInt(parts[0], 10);
-    currentMonth = parseInt(parts[1], 10) - 1;
-  } else {
-    const now = new Date();
-    currentYear = now.getFullYear();
-    currentMonth = now.getMonth();
-  }
+  if (data.workspaceId) wsHeader.setWorkspaceId(data.workspaceId);
+
+  // Anchor on today by default — most users want to see "what's coming
+  // up", not "what's at the start of the data range we got back".
+  const now = new Date();
+  currentYear = now.getFullYear();
+  currentMonth = now.getMonth();
+  currentWeekStart = startOfWeek(now);
 
   document.getElementById("loading")!.style.display = "none";
   document.getElementById("calendar-wrapper")!.style.display = "block";
@@ -285,7 +495,7 @@ interface ToolResultParams {
   structuredContent?: unknown;
 }
 
-onToolResult((raw) => {
+function applyResult(raw: unknown) {
   const params = (raw ?? {}) as ToolResultParams;
   const tc = params.content?.find((c) => c.type === "text");
   if (tc && typeof tc.text === "string") {
@@ -302,6 +512,8 @@ onToolResult((raw) => {
 
   document.getElementById("loading")!.innerHTML =
     "No calendar data received. Ask the assistant to show your calendar.";
-});
+}
+
+onToolResult(applyResult);
 
 connect({ appInfo: { name: "Antwork Calendar", version: "1.0.0" } });

@@ -454,59 +454,6 @@ const allPosts = [
   ...failed.map((p) => buildPost(p, 'failed')),
 ];
 
-// ---------- workspace_topics ----------
-const topics = [
-  {
-    id: newId(),
-    workspaceId: WS_ID,
-    title: 'Why AI agents will replace social media schedulers',
-    description:
-      "A POV piece on why static schedulers can't keep up with reactive, AI-driven posting workflows.",
-    contentType: 'thought-leadership',
-    suggestedPlatforms: ['linkedin', 'x'],
-    suggestedGoal: 'Start a conversation',
-    suggestedVoice: 'Bold / opinionated',
-    tags: ['ai', 'antischedule', 'pov'],
-    status: 'idea',
-    source: 'ai-brainstorm',
-    createdBy: UID,
-    createdAt: days(-3),
-    updatedAt: days(-3),
-  },
-  {
-    id: newId(),
-    workspaceId: WS_ID,
-    title: 'Behind the scenes: the MCP server powering Antwork',
-    description: "How Antwork's MCP server lets Claude/ChatGPT publish on a user's behalf.",
-    contentType: 'build-in-public',
-    suggestedPlatforms: ['linkedin', 'x', 'threads'],
-    suggestedGoal: 'Educate',
-    suggestedVoice: 'Expert',
-    tags: ['mcp', 'engineering', 'bts'],
-    status: 'ready',
-    source: 'manual',
-    createdBy: UID,
-    createdAt: days(-6),
-    updatedAt: days(-1),
-  },
-  {
-    id: newId(),
-    workspaceId: WS_ID,
-    title: 'My 4-hours-to-15-minutes social workflow',
-    description: 'Personal story of compressing the weekly social grind using AI agents.',
-    contentType: 'personal-story',
-    suggestedPlatforms: ['linkedin'],
-    suggestedGoal: 'Inspire',
-    suggestedVoice: 'Casual',
-    tags: ['workflow', 'productivity'],
-    status: 'used',
-    source: 'manual',
-    createdBy: UID,
-    createdAt: days(-14),
-    updatedAt: days(-2),
-  },
-];
-
 // ---------- writer ----------
 async function run() {
   console.log(`Project: ${PROJECT_ID}`);
@@ -522,7 +469,6 @@ async function run() {
     'posts/ (scheduled)': scheduled.length,
     'posts/ (published)': published.length,
     'posts/ (failed)': failed.length,
-    'workspace_topics/': topics.length,
   };
   console.log('Will write:');
   for (const [k, v] of Object.entries(summary)) console.log(`  ${k.padEnd(34)} ${v}`);
@@ -545,10 +491,6 @@ async function run() {
 
   for (const post of allPosts) {
     batch.set(db.collection('posts').doc(post.id), post);
-  }
-
-  for (const t of topics) {
-    batch.set(db.collection('workspace_topics').doc(t.id), t);
   }
 
   await batch.commit();

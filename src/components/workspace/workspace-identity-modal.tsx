@@ -2,11 +2,23 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import { Building2, Upload, X } from 'lucide-react'
+import { Building2, Trash2, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
+import { useRouter } from '@/i18n/routing'
+import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -38,7 +50,9 @@ interface WorkspaceIdentityModalProps {
 }
 
 export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentityModalProps) {
-  const { currentWorkspace, refreshData } = useWorkspace()
+  const { currentWorkspace, workspaces, setCurrentWorkspace, refreshData } = useWorkspace()
+  const { user } = useAuth()
+  const router = useRouter()
   const t = useTranslations('settings.workspace')
 
   const inputClass =
@@ -51,7 +65,12 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
   const [shouldDelete, setShouldDelete] = useState(false)
   const [websiteError, setWebsiteError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteConfirmText, setDeleteConfirmText] = useState('')
+  const [deleting, setDeleting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const isOwner = !!(user?.uid && currentWorkspace?.ownerId === user.uid)
 
   // Hydrate form whenever the modal opens (or workspace changes while open).
   // Source of truth is the workspace doc itself (website + logoUrl live there
@@ -67,6 +86,8 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
     setPendingFile(null)
     setShouldDelete(false)
     setWebsiteError(null)
+    setDeleteOpen(false)
+    setDeleteConfirmText('')
   }, [open, currentWorkspace])
 
   const handleFileSelected = (file: File) => {
@@ -90,6 +111,37 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
     setShouldDelete(true)
     setLogoPreview(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  const handleDelete = async () => {
+    if (!currentWorkspace || deleting) return
+    setDeleting(true)
+    try {
+      const deletedId = currentWorkspace.id
+      await DatabaseService.deleteWorkspace(deletedId)
+
+      // Navigate away from the deleted workspace's URL before swapping the
+      // context — otherwise the current page stays mounted on a workspace it
+      // can no longer resolve and gets stuck on the loading state.
+      const next = workspaces.find(ws => ws.id !== deletedId) ?? null
+      if (next) {
+        await setCurrentWorkspace(next)
+        router.push(`/workspace/${next.id}/dashboard`)
+      } else {
+        await setCurrentWorkspace(null)
+        router.push('/home')
+      }
+      await refreshData()
+
+      setDeleteOpen(false)
+      onOpenChange(false)
+      toast.success(t('deleteSuccess'))
+    } catch (error) {
+      console.error('[WorkspaceIdentityModal] Delete failed:', error)
+      toast.error(t('deleteError'))
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -271,6 +323,28 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
             )}
           </div>
 
+          {isOwner && (
+            <div className="pt-4 border-t border-[#E5E2DC] space-y-2">
+              <Label className="font-jetbrains text-[10px] font-semibold text-red-600 tracking-wider uppercase">
+                {t('dangerZone')}
+              </Label>
+              <div className="flex items-start gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 text-xs h-8 px-3 rounded-sm shrink-0"
+                  onClick={() => setDeleteOpen(true)}
+                  disabled={saving || deleting}
+                >
+                  <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+                  {t('deleteCta')}
+                </Button>
+                <p className="text-xs text-gray-500 leading-snug">{t('deleteHelp')}</p>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5E2DC]">
             <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={saving}>
               Cancel
@@ -284,6 +358,49 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
             </CorporateButton>
           </div>
         </form>
+
+        <AlertDialog open={deleteOpen} onOpenChange={(v) => !deleting && setDeleteOpen(v)}>
+          <AlertDialogContent className="rounded-none">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('deleteDialogTitle')}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t('deleteDialogDescription', { name: currentWorkspace?.name ?? '' })}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ws-delete-confirm" className="font-jetbrains text-[10px] font-semibold text-gray-500 tracking-wider uppercase">
+                {t('deleteConfirmLabel', { name: currentWorkspace?.name ?? '' })}
+              </Label>
+              <Input
+                id="ws-delete-confirm"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                className={inputClass}
+                disabled={deleting}
+                autoComplete="off"
+              />
+            </div>
+
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault()
+                  handleDelete()
+                }}
+                disabled={
+                  deleting ||
+                  !currentWorkspace ||
+                  deleteConfirmText.trim() !== (currentWorkspace?.name ?? '').trim()
+                }
+                className="bg-red-600 text-white hover:bg-red-700"
+              >
+                {deleting ? t('deleteConfirming') : t('deleteCta')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   )

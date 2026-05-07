@@ -7,7 +7,23 @@ import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 
-mountWorkspaceHeader();
+const wsHeader = mountWorkspaceHeader({
+  onWorkspaceChange: async (id) => {
+    closeDetail();
+    items = [];
+    activeFilter = "all";
+    $("wrapper").style.display = "none";
+    $("loading").style.display = "block";
+    $("loading").textContent = "Loading…";
+    try {
+      const result = await callServerTool<unknown>("list_media", { workspace_id: id });
+      applyResult(result);
+    } catch (err) {
+      console.error("[antwork media] list_media refetch failed:", err);
+      $("loading").textContent = "Couldn't load media for this workspace.";
+    }
+  },
+});
 
 interface ToolResultParams {
   content?: Array<{ type: "text"; text?: string } | { type: string; [k: string]: unknown }>;
@@ -86,7 +102,10 @@ function formatDate(iso: string | undefined): string {
 
 function renderTile(item: MediaItem): HTMLElement {
   const t = inferType(item);
-  const tile = el("div", { class: "tile" + (t === "document" ? " doc" : "") });
+  const tileClasses = ["tile"];
+  if (t === "document") tileClasses.push("doc");
+  if (t === "video") tileClasses.push("video");
+  const tile = el("div", { class: tileClasses.join(" ") });
 
   // Sandbox iframes (e.g. Claude.ai) enforce strict CSPs that block external
   // HTTPS image/video sources. Only inlined `data:` previews can render here
@@ -98,10 +117,19 @@ function renderTile(item: MediaItem): HTMLElement {
     tile.appendChild(el("div", { class: "tile-placeholder" }, label));
   }
 
-  // Type badge — orange for AI-generated, slate otherwise.
+  // Type badge — orange for AI-generated, dark surface otherwise. Mono caps.
   const isAi = item.source === "ai" || item.source === "ai-video";
-  tile.appendChild(el("div", { class: "tile-badge" + (isAi ? " ai" : "") }, isAi ? "AI · " + t : t));
+  const badgeLabel = isAi
+    ? `AI·${t.toUpperCase().slice(0, 3)}`
+    : t === "video"
+      ? "VIDEO"
+      : t === "document"
+        ? "PDF"
+        : "IMG";
+  tile.appendChild(el("div", { class: "tile-badge" + (isAi ? " ai" : "") }, badgeLabel));
 
+  // Filename overlay only when we have one — kept tight so it never overlaps
+  // the badge corner on small tiles.
   if (item.name) {
     tile.appendChild(el("div", { class: "tile-meta" }, item.name));
   }
@@ -275,15 +303,17 @@ $("btn-delete").addEventListener("click", async () => {
 
 // ── Wire to bridge ───────────────────────────────────────────────────
 
-function extractItems(raw: unknown): MediaItem[] {
+function extractItems(raw: unknown): { items: MediaItem[]; workspaceId?: string } {
   const params = (raw ?? {}) as ToolResultParams;
   let items: MediaItem[] = [];
+  let workspaceId: string | undefined;
 
   // 1) structured content (FastMCP serializes return values here).
   const sc = params.structuredContent as
-    | { media?: MediaItem[]; url?: string; mediaId?: string; id?: string }
+    | { media?: MediaItem[]; url?: string; mediaId?: string; id?: string; workspaceId?: string }
     | undefined;
   if (sc) {
+    if (sc.workspaceId) workspaceId = sc.workspaceId;
     if (Array.isArray(sc.media)) {
       items = sc.media;
     } else if (sc.url || sc.mediaId || sc.id) {
@@ -298,8 +328,11 @@ function extractItems(raw: unknown): MediaItem[] {
       if (block.type === "text" && typeof (block as { text?: string }).text === "string") {
         try {
           const parsed = JSON.parse((block as { text: string }).text) as
-            | { media?: MediaItem[]; url?: string; mediaId?: string }
+            | { media?: MediaItem[]; url?: string; mediaId?: string; workspaceId?: string }
             | MediaItem;
+          if (!workspaceId && (parsed as { workspaceId?: string }).workspaceId) {
+            workspaceId = (parsed as { workspaceId: string }).workspaceId;
+          }
           if (Array.isArray((parsed as { media?: MediaItem[] }).media)) {
             items = (parsed as { media: MediaItem[] }).media;
           } else if ((parsed as MediaItem).url || (parsed as { mediaId?: string }).mediaId) {
@@ -313,21 +346,27 @@ function extractItems(raw: unknown): MediaItem[] {
     }
   }
 
-  return items;
+  return { items, workspaceId };
 }
 
-onToolResult((raw) => {
+function applyResult(raw: unknown) {
   const found = extractItems(raw);
-  if (found.length === 0) {
-    $("loading").textContent = "No media data received.";
+  if (found.workspaceId) wsHeader.setWorkspaceId(found.workspaceId);
+  if (found.items.length === 0) {
+    items = [];
+    $("wrapper").style.display = "none";
+    $("loading").style.display = "block";
+    $("loading").textContent = "No media in this workspace yet.";
     return;
   }
-  items = found;
+  items = found.items;
   $("loading").style.display = "none";
   $("wrapper").style.display = "block";
   renderHeader();
   renderFilters();
   renderGrid();
-});
+}
+
+onToolResult(applyResult);
 
 connect({ appInfo: { name: "Antwork Media Library", version: "1.0.0" } });

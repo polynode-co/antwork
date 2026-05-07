@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     const body = await request.json();
-    const { userId, workspaceId, content, scheduledFor, platforms, status, platformMetadata, platformTexts, publishNow, topicId, topicTitle } = body;
+    const { userId, workspaceId, content, scheduledFor, platforms, status, platformMetadata, platformTexts, publishNow } = body;
 
     // Validate required fields (content can be empty for drafts)
     // NOTE: Both "Post Now" and "Schedule" buttons use status: 'scheduled' (not 'draft')
@@ -379,12 +379,6 @@ export async function POST(request: NextRequest) {
       updatedBy: userId,
     };
 
-    // Add topic reference if provided
-    if (topicId) {
-      postData.topicId = topicId;
-      if (topicTitle) postData.topicTitle = topicTitle;
-    }
-
     // Add platformMetadata if provided (e.g., Pinterest board IDs)
     if (platformMetadata && typeof platformMetadata === 'object') {
       postData.platformMetadata = platformMetadata;
@@ -398,25 +392,6 @@ export async function POST(request: NextRequest) {
 
     const postRef = await adminDb.collection('posts').add(postData);
     const postId = postRef.id;
-
-    // Update workspace topic status to 'used' if topicId is provided
-    if (topicId && !isDraft) {
-      try {
-        const topicRef = adminDb.collection('workspace_topics').doc(topicId);
-        const topicDoc = await topicRef.get();
-        if (topicDoc.exists) {
-          const existingPostIds = topicDoc.data()?.postIds || [];
-          await topicRef.update({
-            status: 'used',
-            postIds: [...existingPostIds, postId],
-            updatedAt: admin.firestore.Timestamp.now(),
-          });
-        }
-      } catch (topicError) {
-        console.error('Error updating workspace topic:', topicError);
-        // Don't fail the post creation if topic update fails
-      }
-    }
 
     // Only schedule Cloud Tasks for scheduled posts (not drafts)
     if (!isDraft) {
