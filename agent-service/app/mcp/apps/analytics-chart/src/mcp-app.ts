@@ -9,10 +9,29 @@
 // chart) and would only confuse a single-chart UI.
 
 import "../../_shared/design-tokens.css";
-import { connect, onToolResult } from "../../_shared/ui-bridge";
+import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 
-mountWorkspaceHeader();
+const wsHeader = mountWorkspaceHeader({
+  // Per-post charts can't follow a workspace switch (the post id
+  // belongs to the previous workspace), so we always fall back to
+  // workspace-wide engagement history. The server picks the default
+  // window for days_back.
+  onWorkspaceChange: async (id) => {
+    $("wrapper").style.display = "none";
+    $("loading").style.display = "block";
+    $("loading").textContent = "Loading…";
+    try {
+      const result = await callServerTool<unknown>("get_engagement_history", {
+        workspace_id: id,
+      });
+      applyResult(result);
+    } catch (err) {
+      console.error("[antwork analytics] refetch failed:", err);
+      $("loading").textContent = "Couldn't load analytics for this workspace.";
+    }
+  },
+});
 
 interface ToolResultParams {
   content?: Array<{ type: string; text?: string }>;
@@ -150,7 +169,7 @@ function looksLikePostHistory(o: unknown): o is PostHistoryShape {
   return !!o && typeof o === "object" && Array.isArray((o as { history?: unknown }).history);
 }
 
-function extractSeries(raw: unknown): { points: DayPoint[]; mode: "workspace" | "post" } | null {
+function extractSeries(raw: unknown): { points: DayPoint[]; mode: "workspace" | "post"; workspaceId?: string } | null {
   const params = (raw ?? {}) as ToolResultParams;
   const candidates: unknown[] = [];
   if (params.structuredContent) candidates.push(params.structuredContent);
@@ -160,13 +179,14 @@ function extractSeries(raw: unknown): { points: DayPoint[]; mode: "workspace" | 
     }
   }
   for (const c of candidates) {
+    const wid = (c as { workspaceId?: string })?.workspaceId;
     if (looksLikeEngagementHistory(c)) {
       const points = fromEngagementHistory(c);
-      if (points.length > 0) return { points, mode: "workspace" };
+      if (points.length > 0) return { points, mode: "workspace", workspaceId: wid };
     }
     if (looksLikePostHistory(c)) {
       const points = fromPostHistory(c);
-      if (points.length > 0) return { points, mode: "post" };
+      if (points.length > 0) return { points, mode: "post", workspaceId: wid };
     }
   }
   return null;
@@ -196,19 +216,81 @@ function detectPlatforms(): string[] {
 }
 
 function renderStats() {
-  const stats = $("stats");
-  stats.innerHTML = "";
+  // Metric switcher in the header (small mono pills).
+  const metrics = $("metrics");
+  metrics.innerHTML = "";
   for (const m of METRICS) {
-    const total = rangeTotal(m, activeFilter);
-    const stat = el("div", { class: "stat" + (m === activeMetric ? " active" : "") });
-    stat.appendChild(el("div", { class: "stat-label" }, m));
-    stat.appendChild(el("div", { class: "stat-value" }, fmtNum(total)));
-    stat.addEventListener("click", () => {
+    const pill = el(
+      "button",
+      { class: "metric-pill" + (m === activeMetric ? " active" : "") },
+      m,
+    );
+    pill.addEventListener("click", () => {
       activeMetric = m;
       renderStats();
       renderChart();
     });
-    stats.appendChild(stat);
+    metrics.appendChild(pill);
+  }
+
+  // KPI strip — TOTAL, AVG/POST, BEST DAY, TOP PLATFORM.
+  const kpis = $("kpis");
+  kpis.innerHTML = "";
+
+  const total = rangeTotal(activeMetric, activeFilter);
+  const days = series.length || 1;
+  const avg = Math.round(total / days);
+
+  // Best day — pick the day with the highest value for the active metric/filter.
+  let bestIdx = 0;
+  let bestVal = -1;
+  series.forEach((p, i) => {
+    const v = valueAt(p, activeFilter, activeMetric);
+    if (v > bestVal) { bestVal = v; bestIdx = i; }
+  });
+  const bestDate = series[bestIdx]?.date
+    ? new Date(series[bestIdx].date)
+    : null;
+  const bestLabel = bestDate
+    ? bestDate.toLocaleDateString(undefined, { weekday: "short" }).toUpperCase()
+    : "—";
+  const bestSub = bestDate
+    ? `${fmtNum(bestVal)} ${activeMetric}`
+    : "no data";
+
+  // Top platform — biggest share of total impressions across the full range.
+  let topPlat: string | null = null;
+  let topPlatVal = -1;
+  for (const plat of platforms) {
+    const v = rangeTotal(activeMetric, plat);
+    if (v > topPlatVal) { topPlatVal = v; topPlat = plat; }
+  }
+  const topPlatPct = total > 0 && topPlatVal > 0 ? Math.round((topPlatVal / total) * 100) : 0;
+
+  const k1 = el("div", { class: "kpi" });
+  k1.appendChild(el("div", { class: "kpi-label" }, "TOTAL"));
+  k1.appendChild(el("div", { class: "kpi-value" }, fmtNum(total)));
+  k1.appendChild(el("div", { class: "kpi-delta" }, `${days} day${days === 1 ? "" : "s"}`));
+  kpis.appendChild(k1);
+
+  const k2 = el("div", { class: "kpi" });
+  k2.appendChild(el("div", { class: "kpi-label" }, "AVG / DAY"));
+  k2.appendChild(el("div", { class: "kpi-value" }, fmtNum(avg)));
+  k2.appendChild(el("div", { class: "kpi-delta" }, activeMetric));
+  kpis.appendChild(k2);
+
+  const k3 = el("div", { class: "kpi accent" });
+  k3.appendChild(el("div", { class: "kpi-label" }, "BEST DAY"));
+  k3.appendChild(el("div", { class: "kpi-value" }, bestLabel));
+  k3.appendChild(el("div", { class: "kpi-delta" }, bestSub));
+  kpis.appendChild(k3);
+
+  if (platforms.length > 0) {
+    const k4 = el("div", { class: "kpi" });
+    k4.appendChild(el("div", { class: "kpi-label" }, "TOP PLATFORM"));
+    k4.appendChild(el("div", { class: "kpi-value" }, topPlat ? (PLATFORM_LABEL[topPlat] || topPlat) : "—"));
+    k4.appendChild(el("div", { class: "kpi-delta" }, topPlatPct > 0 ? `${topPlatPct}% of reach` : "—"));
+    kpis.appendChild(k4);
   }
 }
 
@@ -375,13 +457,18 @@ function applyData(points: DayPoint[], mode: "workspace" | "post") {
 
 // ── Wire to bridge ───────────────────────────────────────────────────
 
-onToolResult((raw) => {
+function applyResult(raw: unknown) {
   const found = extractSeries(raw);
   if (!found || found.points.length === 0) {
+    $("wrapper").style.display = "none";
+    $("loading").style.display = "block";
     $("loading").textContent = "No engagement data yet. Daily metrics start accumulating once your AI publishes posts and the daily rollup runs.";
     return;
   }
+  if (found.workspaceId) wsHeader.setWorkspaceId(found.workspaceId);
   applyData(found.points, found.mode);
-});
+}
+
+onToolResult(applyResult);
 
 connect({ appInfo: { name: "Antwork Analytics", version: "1.0.0" } });

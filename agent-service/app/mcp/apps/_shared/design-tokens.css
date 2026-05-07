@@ -29,6 +29,7 @@
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: 'Playfair Display', Georgia, serif;
+  --font-mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
   --radius: 0; /* Workspace UI uses sharp edges */
 
   /* Surfaces — cream/paper to match the workspace UI on light hosts. */

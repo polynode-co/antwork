@@ -163,25 +163,6 @@ export interface WorkspaceInvitation {
   declinedAt?: Date;
 }
 
-export interface WorkspaceTopic {
-  id: string;
-  workspaceId: string;
-  title: string;
-  description: string;
-  contentType: string;
-  suggestedPlatforms: string[];
-  suggestedGoal: string;
-  suggestedVoice: string;
-  tags: string[];
-  dataSource?: string;
-  status: 'idea' | 'ready' | 'used' | 'archived';
-  source: 'manual' | 'ai-brainstorm';
-  postIds?: string[];
-  createdBy: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
 /** Structured mention/tag for platform-specific tagging */
 export interface UserTag {
   /** Username or display name (e.g. "johndoe", "Acme Corp") */
@@ -233,8 +214,6 @@ export interface ScheduledPost {
   toneOfVoice?: string; // e.g., "Professional" (legacy, use voice instead)
   postFocus?: string; // Free text (1-2 sentences) describing the post focus
   planPostNumber?: number | null;
-  topicId?: string | null;
-  topicTitle?: string | null;
   // New planning labels
   goal?: string; // e.g., "Educate", "Entertain", "Start a conversation"
   voice?: string; // e.g., "Expert", "Casual", "Bold / opinionated"

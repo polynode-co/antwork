@@ -2389,7 +2389,17 @@
       "save": "Save changes",
       "saving": "Saving…",
       "saveSuccess": "Workspace updated",
-      "saveError": "Failed to update workspace. Please try again."
+      "saveError": "Failed to update workspace. Please try again.",
+      "dangerZone": "Danger zone",
+      "deleteCta": "Delete workspace",
+      "deleteHelp": "Removes this workspace from your account along with its posts, media, social connections, and topics. Scheduled posts will be cancelled.",
+      "deleteOwnerOnly": "Only the workspace owner can delete this workspace.",
+      "deleteDialogTitle": "Delete this workspace?",
+      "deleteDialogDescription": "This will deactivate \"{name}\" and cancel any scheduled posts. You won't see it in the sidebar anymore.",
+      "deleteConfirmLabel": "Type {name} to confirm",
+      "deleteConfirming": "Deleting…",
+      "deleteSuccess": "Workspace deleted",
+      "deleteError": "Failed to delete workspace. Please try again."
     },
     "account": {
       "title": "Account Settings",

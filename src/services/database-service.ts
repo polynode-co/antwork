@@ -12,7 +12,7 @@ import {
   Timestamp,
   setDoc as firestoreSetDoc
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import {
   Workspace,
   ScheduledPost,
@@ -280,8 +280,19 @@ export class DatabaseService {
 
   // Delete operations
   static async deleteWorkspace(workspaceId: string): Promise<void> {
-    const workspaceRef = doc(db, 'workspaces', workspaceId);
-    await deleteDoc(workspaceRef);
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not signed in');
+    const token = await user.getIdToken();
+
+    const res = await fetch(`/api/workspace/${workspaceId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(body.error || `Failed to delete workspace (${res.status})`);
+    }
   }
 
   static async deleteScheduledPost(postId: string): Promise<void> {

@@ -539,7 +539,7 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict:
     if isinstance(wid, dict):
         return wid
     accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
-    return {"accounts": accounts, "totalCount": len(accounts)}
+    return {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid}
 
 
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True), meta=_CONNECTIONS_UI_META)
@@ -584,6 +584,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict:
         "connectionUrls": urls,
         "alreadyConnected": sorted(connected),
         "notConnected": sorted(set(platforms) - connected),
+        "workspaceId": wid,
     }
 
 
@@ -866,13 +867,14 @@ async def get_engagement_history(
     if not series or not data.get("platforms"):
         return {
             **data,
+            "workspaceId": wid,
             "message": (
                 "No daily engagement data available yet for this workspace. "
                 "The daily rollup runs once per day — historical data accumulates from when "
                 "your posts started being tracked. Use get_performance for lifetime totals."
             ),
         }
-    return data
+    return {**data, "workspaceId": wid}
 
 
 @mcp.tool(annotations=_annot("Get post by ID", read_only=True), meta=_POST_UI_META)
@@ -1071,10 +1073,17 @@ async def create_post(
         result: dict[str, Any] = {
             "success": True,
             "postId": post_id,
+            "id": post_id,
+            "workspaceId": wid,
             "text": text,
             "platforms": platforms or [],
             "hashtags": hashtags or [],
+            "status": "draft",
         }
+        if sanitized_platform_texts:
+            result["platformTexts"] = sanitized_platform_texts
+        if user_tags:
+            result["userTags"] = user_tags
         if goal:
             result["goal"] = goal
         if scheduled_for:
@@ -1516,7 +1525,7 @@ async def list_media(
     items = await asyncio.to_thread(
         get_workspace_media, wid, media_type=normalized_type, limit=clamped
     )
-    return {"media": items, "totalCount": len(items)}
+    return {"media": items, "totalCount": len(items), "workspaceId": wid}
 
 
 @mcp.tool(annotations=_annot("Attach media to post"))
@@ -2004,7 +2013,6 @@ async def generate_post(
                 platforms=variant_platforms,
                 hashtags=first.get("hashtags"),
                 goal=goal,
-                topic_title=topic,
                 platform_texts=platform_texts or None,
             )
             result["draftCreated"] = True
@@ -2105,7 +2113,6 @@ async def create_campaign(
                     platforms=post_platforms,
                     hashtags=post_data.get("hashtags"),
                     goal=goal,
-                    topic_title=topic,
                     platform_texts=sanitized_platform_texts or None,
                 )
                 draft_ids.append(post_id)
@@ -2159,8 +2166,7 @@ async def search_posts(
     for post in all_posts:
         # Text search
         text = (post.get("text") or "").lower()
-        topic = (post.get("topicTitle") or "").lower()
-        if query_lower and query_lower not in text and query_lower not in topic:
+        if query_lower and query_lower not in text:
             continue
 
         # Platform filter
@@ -2253,6 +2259,7 @@ async def get_calendar(
         "calendar": calendar,
         "dateRange": {"from": date_from, "to": date_to},
         "totalPosts": sum(len(v) for v in calendar.values()),
+        "workspaceId": wid,
     }
 
 

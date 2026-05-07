@@ -8,7 +8,10 @@ import { mountPostCard, extractPost, type PostCardController } from "../../_shar
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 
 let controller: PostCardController | null = null;
-const wsHeader = mountWorkspaceHeader();
+// Post-preview shows a single specific post the user just created or
+// opened — switching workspace mid-edit makes no sense. Render the
+// header as a static label only.
+const wsHeader = mountWorkspaceHeader({ locked: true });
 
 onToolResult((raw) => {
   const data = extractPost(raw);

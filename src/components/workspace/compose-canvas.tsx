@@ -64,8 +64,6 @@ interface ComposeCanvasProps {
   draftPost?: ScheduledPost | null
   onDraftUpdate?: (updates: Partial<ScheduledPost>) => Promise<void>
   // Compose page specific props
-  isGeneratingFromTopic?: boolean
-  generatingFromTopicText?: string
   mode?: 'compose' | 'review'
   availableDrafts?: ScheduledPost[]
   isLoadingDrafts?: boolean
@@ -154,8 +152,6 @@ export function ComposeCanvas({
   user,
   draftPost,
   onDraftUpdate,
-  isGeneratingFromTopic = false,
-  generatingFromTopicText,
   mode = 'review',
   availableDrafts = [],
   isLoadingDrafts = false,
@@ -1888,7 +1884,6 @@ export function ComposeCanvas({
                         }
                         hideActionsBar
                         pinterestBoardIds={pinterestBoardIds}
-                        topicTitle={editingPost?.topicTitle}
                       />
                     </div>
                   )
@@ -1933,8 +1928,7 @@ export function ComposeCanvas({
                     maxLength={3000}
                     placeholder="Post content..."
                     // Show loading overlay when refining text (NOT when refining images)
-                    isGenerating={(isRefiningText && !isRefiningImage) || isGeneratingFromTopic}
-                    generatingText={isGeneratingFromTopic ? generatingFromTopicText : undefined}
+                    isGenerating={isRefiningText && !isRefiningImage}
                     refinementMode={refinementMode}
                     // Draft actions - only show in compose mode
                     onSaveDraft={mode === 'compose' ? onSaveDraft : undefined}
@@ -1957,7 +1951,6 @@ export function ComposeCanvas({
                     isPlatformOptimized={isPlatformOptimized}
                     optimizedPlatformTexts={platformTexts}
                     pinterestBoardIds={pinterestBoardIds}
-                    topicTitle={editingPost?.topicTitle}
                     userTags={editUserTags}
                     onUserTagsChange={setEditUserTags}
                   />

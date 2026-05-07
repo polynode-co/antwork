@@ -10,25 +10,27 @@
          (imported in mcp-app.ts; honors prefers-color-scheme). */
       * { margin: 0; padding: 0; box-sizing: border-box; }
       body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-family: var(--font-sans);
         background: var(--bg);
         color: var(--text);
-        padding: 12px;
+        padding: 16px;
       }
 
-      #wrapper { max-width: 540px; margin: 0 auto; display: none; }
+      #wrapper { max-width: 760px; margin: 0 auto; display: none; }
       #wrapper.ready { display: block; }
 
-      .header {
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--text);
-        margin-bottom: 10px;
-      }
-      .sub {
-        font-size: 12px;
-        color: var(--text-mute);
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 24px;
         margin-bottom: 14px;
+      }
+      .top h2 { font-size: 13px; font-weight: 600; }
+      .top .hint {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-mute);
       }
 
       .dropzone {
@@ -37,33 +39,39 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        min-height: 160px;
-        padding: 20px;
-        border: 2px dashed var(--border-2);
-        border-radius: 10px;
-        background: var(--bg-2);
+        gap: 10px;
+        min-height: 200px;
+        padding: 24px;
+        border: 1.5px dashed var(--accent);
+        background: var(--accent-tint);
         cursor: pointer;
-        transition: border-color .15s, background .15s;
+        transition: filter .15s, background .15s;
         text-align: center;
       }
       .dropzone:hover,
       .dropzone.dragging {
-        border-color: var(--accent);
-        background: var(--accent-tint);
+        filter: brightness(0.97);
       }
       .dropzone.busy { pointer-events: none; opacity: 0.7; }
       .dropzone input { display: none; }
+      .dropzone .upload-icon {
+        font-size: 36px;
+        color: var(--accent);
+        line-height: 1;
+      }
       .dropzone .title {
-        font-size: 14px;
+        font-family: var(--font-display);
+        font-size: 20px;
         font-weight: 600;
+        letter-spacing: -0.02em;
         color: var(--text);
       }
       .dropzone .hint {
         font-size: 12px;
-        color: var(--text-mute);
+        color: var(--text-dim);
       }
       .dropzone .limits {
+        font-family: var(--font-mono);
         font-size: 11px;
         color: var(--text-mute);
       }
@@ -72,37 +80,44 @@
         margin-top: 10px;
         font-size: 12px;
         padding: 8px 10px;
-        border-radius: 6px;
         line-height: 1.4;
+        border: 1px solid var(--border);
       }
       .status.error {
         color: var(--red);
         background: var(--red-tint);
-        border: 1px solid var(--red-border);
+        border-color: var(--red-border);
       }
       .status.success {
-        color: var(--green, #16a34a);
-        background: var(--green-tint, rgba(22,163,74,0.08));
-        border: 1px solid var(--green-border, rgba(22,163,74,0.25));
+        color: var(--green);
+        background: var(--green-tint);
+        border-color: var(--green-border);
       }
       .status.muted {
         color: var(--text-mute);
         background: var(--bg-3);
-        border: 1px solid var(--border);
+        border-color: var(--border);
       }
 
       .progress-row {
         margin-top: 10px;
-        font-size: 12px;
-        color: var(--text-mute);
+        display: flex;
+        align-items: center;
+        gap: 10px;
       }
-
+      .progress-row .label {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--accent);
+        font-weight: 600;
+        flex: 1;
+      }
       .progress-bar {
-        margin-top: 6px;
-        height: 6px;
-        border-radius: 4px;
+        height: 4px;
+        width: 120px;
         background: var(--bg-3);
         overflow: hidden;
+        border-radius: 2px;
       }
       .progress-bar > span {
         display: block;
@@ -114,9 +129,12 @@
 
       .fallback-link {
         margin-top: 14px;
-        font-size: 11px;
+        font-family: var(--font-mono);
+        font-size: 10px;
         color: var(--text-mute);
         word-break: break-all;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
       }
       .fallback-link a { color: var(--accent); text-decoration: none; }
       .fallback-link a:hover { text-decoration: underline; }
@@ -128,10 +146,11 @@
         margin-bottom: 12px;
       }
       .ws-picker .label {
-        font-size: 11px;
-        font-weight: 600;
+        font-family: var(--font-mono);
+        font-size: 9px;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.1em;
         color: var(--text-mute);
         margin-bottom: 2px;
       }
@@ -142,7 +161,6 @@
         color: var(--text);
         background: var(--bg-2);
         border: 1px solid var(--border);
-        border-radius: 8px;
         padding: 9px 12px;
         cursor: pointer;
         transition: border-color .15s, background .15s;
@@ -170,33 +188,35 @@
   </head>
   <body>
     <div id="wrapper">
-      <div class="header">Upload a file to your workspace</div>
-      <div class="sub" id="sub">Drag a file in, or click to browse. The file lands in your media library and the assistant can attach it to a post.</div>
+      <div class="top">
+        <h2>Add media</h2>
+        <span id="sub" class="hint">drag · drop · ⌘V</span>
+      </div>
 
       <div class="loading" id="loading">Preparing the upload panel…</div>
 
       <div class="ws-picker" id="ws-picker" style="display:none">
-        <div class="label">Pick a workspace</div>
+        <div class="label">PICK A WORKSPACE</div>
         <div id="ws-options"></div>
       </div>
 
       <label class="dropzone" id="dropzone" style="display:none">
         <input type="file" id="file" accept="image/*,video/*,application/pdf" />
-        <div class="title" id="dropzone-title">Drop a file here</div>
+        <div class="upload-icon">↑</div>
+        <div class="title" id="dropzone-title">Drop files to upload</div>
         <div class="hint" id="dropzone-hint">or click to browse</div>
-        <div class="limits">Image / PDF up to 25 MB · Video up to 100 MB</div>
+        <div class="limits">PNG · JPG · MP4 · WEBM · PDF — max 100 MB</div>
       </label>
 
       <div class="progress-row" id="progress-row" style="display:none">
-        <div id="progress-label">Uploading…</div>
+        <div id="progress-label" class="label">Uploading…</div>
         <div class="progress-bar"><span id="progress-bar"></span></div>
       </div>
 
       <div class="status" id="status" style="display:none"></div>
 
       <div class="fallback-link" id="fallback-link" style="display:none">
-        Prefer to upload from another device?
-        <a id="fallback-anchor" href="#" target="_blank" rel="noopener noreferrer">Open in browser</a>
+        ANOTHER DEVICE? <a id="fallback-anchor" href="#" target="_blank" rel="noopener noreferrer">open in browser</a>
       </div>
     </div>
     <script type="module" src="/src/mcp-app.ts"></script>

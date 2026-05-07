@@ -17,7 +17,6 @@ const WS_ID = 'RedactedWorkspace01';
     ['posts scheduled', async () => (await db.collection('posts').where('workspaceId', '==', WS_ID).where('status', '==', 'scheduled').count().get()).data().count],
     ['posts published', async () => (await db.collection('posts').where('workspaceId', '==', WS_ID).where('status', '==', 'published').count().get()).data().count],
     ['posts failed', async () => (await db.collection('posts').where('workspaceId', '==', WS_ID).where('status', '==', 'failed').count().get()).data().count],
-    ['workspace_topics (ws)', async () => (await db.collection('workspace_topics').where('workspaceId', '==', WS_ID).count().get()).data().count],
   ];
   for (const [label, fn] of checks) {
     try { console.log(`${label.padEnd(32)} ${await fn()}`); }

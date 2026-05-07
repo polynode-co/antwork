@@ -1,6 +1,6 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { firestoreCache } from '@/lib/cache/firestore-cache';
-import type { ScheduledPost, SocialAccount, VoiceProfile, Workspace, WorkspaceTopic } from '@/types/database';
+import type { ScheduledPost, SocialAccount, VoiceProfile, Workspace } from '@/types/database';
 
 const adminDb = getAdminDb();
 
@@ -122,7 +122,6 @@ export interface CreateDraftPostInput {
   goal?: string;
   voice?: string;
   postFocus?: string;
-  topicTitle?: string;
   scheduledFor?: Date;
 }
 
@@ -147,86 +146,10 @@ export async function createDraftPost(input: CreateDraftPostInput): Promise<{ po
     ...(input.goal ? { goal: input.goal } : {}),
     ...(input.voice ? { voice: input.voice } : {}),
     ...(input.postFocus ? { postFocus: input.postFocus } : {}),
-    ...(input.topicTitle ? { topicTitle: input.topicTitle } : {}),
   };
 
   const ref = await adminDb.collection('posts').add(postData);
   return { postId: ref.id };
-}
-
-/**
- * Get workspace topics
- */
-export async function getWorkspaceTopics(
-  workspaceId: string,
-  options?: { limit?: number; status?: string }
-): Promise<WorkspaceTopic[]> {
-  const { limit = 50, status } = options || {};
-
-  const snapshot = await adminDb
-    .collection('workspace_topics')
-    .where('workspaceId', '==', workspaceId)
-    .get();
-
-  let topics = snapshot.docs.map((doc) => {
-    const data = doc.data();
-    return {
-      id: doc.id,
-      ...data,
-      createdAt: data.createdAt?.toDate?.() || data.createdAt,
-      updatedAt: data.updatedAt?.toDate?.() || data.updatedAt,
-    } as WorkspaceTopic;
-  });
-
-  if (status) {
-    topics = topics.filter((t) => t.status === status);
-  }
-
-  // Sort by createdAt desc
-  topics.sort((a, b) => {
-    const aTime = a.createdAt instanceof Date ? a.createdAt.getTime() : 0;
-    const bTime = b.createdAt instanceof Date ? b.createdAt.getTime() : 0;
-    return bTime - aTime;
-  });
-
-  return topics.slice(0, limit);
-}
-
-export interface CreateTopicInput {
-  workspaceId: string;
-  createdBy: string;
-  title: string;
-  description?: string;
-  contentType?: string;
-  suggestedPlatforms?: string[];
-  suggestedGoal?: string;
-  suggestedVoice?: string;
-  tags?: string[];
-}
-
-/**
- * Create a topic in Firestore
- */
-export async function createTopicInWorkspace(input: CreateTopicInput): Promise<{ topicId: string }> {
-  const topicData = {
-    workspaceId: input.workspaceId,
-    title: input.title,
-    description: input.description || '',
-    contentType: input.contentType || '',
-    suggestedPlatforms: input.suggestedPlatforms || [],
-    suggestedGoal: input.suggestedGoal || '',
-    suggestedVoice: input.suggestedVoice || '',
-    tags: input.tags || [],
-    status: 'idea',
-    source: 'ai-brainstorm',
-    postIds: [],
-    createdBy: input.createdBy,
-    createdAt: admin.firestore.Timestamp.now(),
-    updatedAt: admin.firestore.Timestamp.now(),
-  };
-
-  const ref = await adminDb.collection('workspace_topics').add(topicData);
-  return { topicId: ref.id };
 }
 
 export interface UpdatePostInput {

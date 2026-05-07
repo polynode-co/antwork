@@ -62,8 +62,8 @@ function getPublishedPlatforms(post: ScheduledPost): SupportedPlatform[] {
 /**
  * Delete (or soft-delete) a post and cascade-clean its associated data.
  *
- * Cleans: pending Cloud Tasks, workspace_topics.postIds[],
- * and (unless preserveAnalytics) the metrics_history subcollection.
+ * Cleans: pending Cloud Tasks, and (unless preserveAnalytics)
+ * the metrics_history subcollection.
  *
  * Optionally queues per-platform Cloud Tasks that remove the post from the
  * native social network (LinkedIn, X, etc.).
@@ -109,27 +109,7 @@ export async function deletePostWithCascade(
     await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
   }
 
-  // 1. Remove postId from workspace_topics.postIds[].
-  try {
-    const topicsQuery = await adminDb
-      .collection('workspace_topics')
-      .where('postIds', 'array-contains', postId)
-      .get();
-    if (!topicsQuery.empty) {
-      const batch = adminDb.batch();
-      topicsQuery.docs.forEach(doc => {
-        batch.update(doc.ref, {
-          postIds: admin.firestore.FieldValue.arrayRemove(postId),
-          updatedAt: admin.firestore.Timestamp.now(),
-        });
-      });
-      await batch.commit();
-    }
-  } catch (err) {
-    console.warn(`Could not clean workspace_topics references for post ${postId}:`, err);
-  }
-
-  // 2. metrics_history subcollection — only when not preserving analytics.
+  // metrics_history subcollection — only when not preserving analytics.
   if (!preserveAnalytics) {
     const deletedMetrics = await deleteSubcollection(postRef, 'metrics_history');
     if (deletedMetrics > 0) {

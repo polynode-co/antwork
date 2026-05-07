@@ -13,7 +13,21 @@ import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, openLink, getHostCapabilities } from "../../_shared/ui-bridge";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 
-mountWorkspaceHeader();
+const wsHeader = mountWorkspaceHeader({
+  onWorkspaceChange: async (id) => {
+    try {
+      const [urls, accts] = await Promise.all([
+        callServerTool<unknown>("get_connection_urls", { workspace_id: id }),
+        callServerTool<unknown>("list_social_accounts", { workspace_id: id }),
+      ]);
+      ingestPayload(urls);
+      ingestPayload(accts);
+      renderAll();
+    } catch (err) {
+      console.error("[antwork connections] workspace-switch refetch failed:", err);
+    }
+  },
+});
 
 interface ToolResultParams {
   content?: Array<{ type: "text"; text?: string } | { type: string; [k: string]: unknown }>;
@@ -105,8 +119,8 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: (Node 
   return e;
 }
 
-function platformIcon(platform: Platform): HTMLElement {
-  const wrap = el("div", { class: `icon icon-${platform}` });
+function platformIcon(platform: Platform, small = false): HTMLElement {
+  const wrap = el("div", { class: `icon icon-${platform}${small ? " icon-sm" : ""}` });
   wrap.innerHTML = PLATFORM_SVG[platform];
   return wrap;
 }
@@ -140,6 +154,10 @@ function ingestPayload(raw: unknown): { hadAccounts: boolean; hadUrls: boolean }
   const sc = readStructured(raw);
   if (!sc) return { hadAccounts: false, hadUrls: false };
 
+  // Pin the workspace header to the workspace whose connections we're showing.
+  const wid = (sc as { workspaceId?: string }).workspaceId;
+  if (wid) wsHeader.setWorkspaceId(wid);
+
   let hadUrls = false;
   if (sc.connectionUrls && typeof sc.connectionUrls === "object") {
     const p = sc as ConnectionUrlsPayload;
@@ -164,10 +182,11 @@ function ingestPayload(raw: unknown): { hadAccounts: boolean; hadUrls: boolean }
 // ── Rendering ────────────────────────────────────────────────────────
 
 function statusBadge(account: SocialAccount): HTMLElement {
-  if (account.tokenHealthStatus && account.tokenHealthStatus !== "healthy") {
-    return el("span", { class: "badge warn" }, "Reconnect");
-  }
-  return el("span", { class: "badge connected" }, "Connected");
+  const isWarn = !!account.tokenHealthStatus && account.tokenHealthStatus !== "healthy";
+  const badge = el("span", { class: "badge " + (isWarn ? "warn" : "connected") });
+  badge.appendChild(el("span", { class: "dot" }));
+  badge.appendChild(document.createTextNode(isWarn ? "WARN" : "LIVE"));
+  return badge;
 }
 
 function connectButton(platform: Platform, label: string): HTMLElement {
@@ -228,15 +247,28 @@ async function copyFallback(btn: HTMLButtonElement, url: string, originalLabel: 
 
 function renderConnectedRow(account: SocialAccount): HTMLElement | null {
   if (!isKnownPlatform(account.platform)) return null;
-  const row = el("div", { class: "row" });
+  const isWarn = !!account.tokenHealthStatus && account.tokenHealthStatus !== "healthy";
+  const row = el("div", { class: "row" + (isWarn ? " warn" : "") });
   row.appendChild(platformIcon(account.platform));
 
   const info = el("div", { class: "info" });
-  info.appendChild(el("div", { class: "name" }, PLATFORM_LABEL[account.platform]));
   const handle = account.accountHandle || account.accountName || "";
-  if (handle) {
-    info.appendChild(el("div", { class: "sub" }, handle));
+  const name = handle
+    ? `${handle} · ${PLATFORM_LABEL[account.platform]}`
+    : PLATFORM_LABEL[account.platform];
+  info.appendChild(el("div", { class: "name" }, name));
+
+  // Sub-line: prefer accountName when handle is shown above; fall back to a
+  // status hint. For warn state, surface why.
+  let sub: string;
+  if (isWarn) {
+    sub = "Token expired · re-auth needed";
+  } else if (account.accountName && account.accountName !== handle) {
+    sub = account.accountName;
+  } else {
+    sub = "Connected";
   }
+  info.appendChild(el("div", { class: "sub" + (isWarn ? " warn" : "") }, sub));
   row.appendChild(info);
 
   row.appendChild(statusBadge(account));
@@ -244,22 +276,39 @@ function renderConnectedRow(account: SocialAccount): HTMLElement | null {
 }
 
 function renderAddRow(platform: Platform): HTMLElement {
-  const row = el("div", { class: "row" });
-  row.appendChild(platformIcon(platform));
-
-  const info = el("div", { class: "info" });
-  info.appendChild(el("div", { class: "name" }, PLATFORM_LABEL[platform]));
-
+  // Compact pill format (the new design): icon + label, full-row click opens
+  // the OAuth flow. Existing connections of this platform get a "+" hint.
+  const url = urls[platform];
   const existing = accounts.filter((a) => a.platform === platform).length;
-  const sub = existing > 0
-    ? `${existing} ${existing === 1 ? "account" : "accounts"} connected`
-    : "Not connected";
-  info.appendChild(el("div", { class: "sub" }, sub));
-  row.appendChild(info);
+  const wrapper = el("div", { class: "add-pill" });
+  wrapper.appendChild(platformIcon(platform, true));
+  wrapper.appendChild(el("span", {}, PLATFORM_LABEL[platform] + (existing > 0 ? `  +${existing}` : "")));
 
-  const label = existing > 0 ? "Add another" : "Connect";
-  row.appendChild(connectButton(platform, label));
-  return row;
+  if (!url) {
+    (wrapper as HTMLDivElement).style.opacity = "0.45";
+    (wrapper as HTMLDivElement).style.cursor = "not-allowed";
+    wrapper.title = "Connection URL unavailable.";
+    return wrapper;
+  }
+
+  wrapper.addEventListener("click", async () => {
+    if ("openLinks" in getHostCapabilities()) {
+      try {
+        await openLink(url);
+        startPolling();
+      } catch (err) {
+        console.error("[antwork connections] ui/open-link failed:", err);
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch { /* ignore */ }
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch { /* ignore */ }
+    }
+  });
+  return wrapper;
 }
 
 function renderAll() {
