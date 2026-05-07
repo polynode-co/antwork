@@ -128,32 +128,6 @@ def get_workspace_settings(workspace_id: str) -> dict[str, Any]:
     }
 
 
-def get_workspace_post_stats(workspace_id: str) -> dict[str, Any]:
-    """Aggregate post statistics for a workspace."""
-    db = get_db()
-    docs = db.collection("posts").where(filter=FieldFilter("workspaceId", "==", workspace_id)).stream()
-
-    total = 0
-    by_status: dict[str, int] = {}
-    by_platform: dict[str, int] = {}
-
-    for doc in docs:
-        data = doc.to_dict() or {}
-        total += 1
-
-        status = data.get("status", "unknown")
-        by_status[status] = by_status.get(status, 0) + 1
-
-        for platform in data.get("platforms", []):
-            by_platform[platform] = by_platform.get(platform, 0) + 1
-
-    return {
-        "totalCount": total,
-        "byStatus": by_status,
-        "byPlatform": by_platform,
-    }
-
-
 def get_workspace_daily_metrics(
     workspace_id: str,
     *,

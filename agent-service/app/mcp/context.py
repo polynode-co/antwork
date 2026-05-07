@@ -56,6 +56,8 @@ def _fetch_user_workspaces(user_id: str) -> list[dict[str, Any]]:
             "id": doc.id,
             "name": data.get("name", ""),
             "ownerId": data.get("ownerId", ""),
+            "logoUrl": data.get("logoUrl", "") or "",
+            "website": data.get("website", "") or "",
         })
     return result
 
@@ -70,30 +72,105 @@ async def get_user_workspaces() -> list[dict[str, Any]]:
     return workspaces
 
 
+async def get_user_default_workspace_id() -> str | None:
+    """Read the persisted `defaultWorkspaceId` from the user doc.
+
+    Returns the stored workspace ID, or None when the user hasn't set
+    one (or their user doc doesn't exist). Read-through; per-request
+    callers that need to short-circuit ambiguity should call this once
+    rather than re-reading on every tool invocation.
+    """
+    def _read() -> str | None:
+        doc = get_db().collection("users").document(get_user_id()).get()
+        if not doc.exists:
+            return None
+        data = doc.to_dict() or {}
+        val = data.get("defaultWorkspaceId")
+        return val if isinstance(val, str) and val else None
+
+    return await asyncio.to_thread(_read)
+
+
+def _persist_default_workspace_sync(user_id: str, workspace_id: str) -> None:
+    """Best-effort write of defaultWorkspaceId. Logs and swallows errors.
+
+    Used by `resolve_workspace_id` for opportunistic auto-promotion.
+    Failure to persist is non-fatal — the per-request tool call still
+    succeeds; we just lose the "stick" effect for the next conversation.
+    """
+    from datetime import datetime, timezone
+    try:
+        get_db().collection("users").document(user_id).set(
+            {
+                "defaultWorkspaceId": workspace_id,
+                "updatedAt": datetime.now(tz=timezone.utc),
+            },
+            merge=True,
+        )
+    except Exception:
+        # User doc might not exist or write may fail — silently ignore.
+        pass
+
+
 async def resolve_workspace_id(workspace_id: str | None = None) -> str | None:
     """Resolve workspace ID — accepts ID or name, auto-selects if single workspace.
 
-    Returns the workspace ID if resolved, or None if the user needs to specify one.
-    Also validates that the user is a member of the workspace.
+    Resolution order when *workspace_id* is None:
+      1. The user's only workspace (auto-select).
+      2. The user's persisted `defaultWorkspaceId`, if it still names a
+         workspace they belong to. Lets the agent stop passing
+         workspace_id on every call once the user has picked one for the
+         account via `set_default_workspace`.
+      3. Otherwise None — the caller must surface ambiguity to the user.
+
+    Returns the workspace ID if resolved, or None if the user needs to
+    specify one. Also validates that the user is a member of the
+    workspace.
     """
     workspaces = await get_user_workspaces()
+
+    resolved: str | None = None
 
     if workspace_id:
         # Try exact ID match first
         if any(w["id"] == workspace_id for w in workspaces):
-            return workspace_id
-        # Try case-insensitive name match
-        for w in workspaces:
-            if w["name"].lower() == workspace_id.lower():
-                return w["id"]
-        # Try partial name match (contains)
-        matches = [w for w in workspaces if workspace_id.lower() in w["name"].lower()]
-        if len(matches) == 1:
-            return matches[0]["id"]
-        return None  # No match or ambiguous
+            resolved = workspace_id
+        else:
+            # Try case-insensitive name match
+            for w in workspaces:
+                if w["name"].lower() == workspace_id.lower():
+                    resolved = w["id"]
+                    break
+            if not resolved:
+                # Try partial name match (contains)
+                matches = [w for w in workspaces if workspace_id.lower() in w["name"].lower()]
+                if len(matches) == 1:
+                    resolved = matches[0]["id"]
 
-    # Auto-select if single workspace
-    if len(workspaces) == 1:
+        if not resolved:
+            return None  # No match or ambiguous
+    elif len(workspaces) == 1:
+        # Single workspace — no need to persist a default; it's auto-selected
+        # everywhere already.
         return workspaces[0]["id"]
+    else:
+        # Multi-workspace user with no explicit choice — fall back to the
+        # persisted default. Verify membership in case they were removed.
+        default_wid = await get_user_default_workspace_id()
+        if default_wid and any(w["id"] == default_wid for w in workspaces):
+            return default_wid
+        return None  # Multiple workspaces, user must specify
 
-    return None  # Multiple workspaces, user must specify
+    # Auto-promotion: when the model passes an explicit workspace_id and
+    # the user has multiple workspaces but no default yet, persist this
+    # one as the default so the NEXT tool call without workspace_id
+    # resolves automatically. The model's first speculative call will
+    # still fail with "you have multiple workspaces", but only once per
+    # user lifetime — every follow-up call (this turn or future
+    # conversations) inherits the choice.
+    if len(workspaces) > 1:
+        existing_default = await get_user_default_workspace_id()
+        if not existing_default:
+            await asyncio.to_thread(_persist_default_workspace_sync, get_user_id(), resolved)
+
+    return resolved

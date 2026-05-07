@@ -249,7 +249,23 @@ scripts/review-test-accounts-credentials.json
 
 assets/*
 
+# AI assistant configs — track shared project config, ignore per-user state.
+# Whitelist the few files we actually want committed; everything else under
+# these folders (settings.local.json, debug logs, plans, transient caches)
+# stays out of the repo.
+.claude/*
+!.claude/settings.json
+!.claude/commands/
+!.claude/agents/
+
 .cursor/*
+!.cursor/mcp.json
+!.cursor/environment.json
+!.cursor/rules/
+!.cursor/commands/
+
+.gemini/*
+!.gemini/settings.json
 
 #ADK
 sessions.db

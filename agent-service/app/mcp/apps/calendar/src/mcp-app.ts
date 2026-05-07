@@ -4,6 +4,9 @@
 
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
+import { mountWorkspaceHeader } from "../../_shared/workspace-header";
+
+mountWorkspaceHeader();
 
 // ── Types ────────────────────────────────────────────────────────────
 

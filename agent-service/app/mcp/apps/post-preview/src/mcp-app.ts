@@ -5,8 +5,10 @@
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult } from "../../_shared/ui-bridge";
 import { mountPostCard, extractPost, type PostCardController } from "../../_shared/post-card";
+import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 
 let controller: PostCardController | null = null;
+const wsHeader = mountWorkspaceHeader();
 
 onToolResult((raw) => {
   const data = extractPost(raw);
@@ -22,6 +24,8 @@ onToolResult((raw) => {
   }
   loading.style.display = "none";
   wrapper.style.display = "block";
+
+  wsHeader.setWorkspaceId(data.workspaceId);
 
   if (controller) {
     controller.update(data);
