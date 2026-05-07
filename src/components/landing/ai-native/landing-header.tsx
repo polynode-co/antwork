@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
+import { raisedClass } from '@/components/ui/raised-button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -98,7 +99,10 @@ export function LandingHeader() {
             <>
               <Link
                 href="/home"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1A1A1A] text-[#FDFCF9] text-[14px] font-semibold hover:bg-[#FF6D1F] transition-colors"
+                className={raisedClass(
+                  'primary',
+                  'gap-2 px-5 py-2.5 text-[14px] font-semibold'
+                )}
               >
                 {t('goToApp')}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -187,7 +191,10 @@ export function LandingHeader() {
               </Link>
               <Link
                 href="/connect"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1A1A1A] text-[#FDFCF9] text-[14px] font-semibold hover:bg-[#FF6D1F] transition-colors"
+                className={raisedClass(
+                  'primary',
+                  'gap-2 px-5 py-2.5 text-[14px] font-semibold'
+                )}
               >
                 {t('connectYourAi')}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -254,7 +261,10 @@ export function LandingHeader() {
               <Link
                 href="/home"
                 onClick={() => setOpen(false)}
-                className="mt-4 inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#1A1A1A] text-[#FDFCF9] text-[14px] font-semibold"
+                className={raisedClass(
+                  'primary',
+                  'mt-4 justify-center gap-2 px-5 py-3 text-[14px] font-semibold'
+                )}
               >
                 {t('goToApp')}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -282,7 +292,10 @@ export function LandingHeader() {
             <Link
               href="/connect"
               onClick={() => setOpen(false)}
-              className="mt-4 inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#1A1A1A] text-[#FDFCF9] text-[14px] font-semibold"
+              className={raisedClass(
+                'primary',
+                'mt-4 justify-center gap-2 px-5 py-3 text-[14px] font-semibold'
+              )}
             >
               {t('connectYourAi')}
               <ArrowRight className="w-3.5 h-3.5" />

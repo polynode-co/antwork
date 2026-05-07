@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { ArrowRight, ArrowDown, ChevronRight, CheckCircle2, Loader2, X } from 'lucide-react'
 import { MCP_CLIENTS, matchMcpClient, McpClientMeta, ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import { InstallInstructions } from './install-instructions'
+import { RaisedButton } from '@/components/ui/raised-button'
 
 interface ConnectedClient {
   clientId: string
@@ -90,11 +91,10 @@ export function InstallPanel({
             (c) => matchMcpClient(c.clientName)?.id === client.id
           )
           return (
-            <button
+            <RaisedButton
               key={client.id}
-              type="button"
               onClick={() => setSelectedId(client.id)}
-              className="group flex items-center gap-3 px-5 py-4 border border-[#E5E2DC] hover:border-[#FF6D1F] bg-[#FDFCF9] text-left transition-all hover:shadow-[0_6px_16px_-10px_rgba(20,15,10,0.18)] hover:-translate-y-0.5"
+              className="group gap-3 px-5 py-4 text-left"
             >
               <span className="relative w-7 h-7 flex items-center justify-center shrink-0">
                 <Image
@@ -117,8 +117,8 @@ export function InstallPanel({
                   </span>
                 )}
               </span>
-              <ChevronRight className="w-4 h-4 shrink-0 text-[#BBBBBB] group-hover:text-[#FF6D1F] group-hover:translate-x-0.5 transition-all" />
-            </button>
+              <ChevronRight className="w-4 h-4 shrink-0 text-[#1A1A1A] group-hover:text-[#FF6D1F] group-hover:translate-x-0.5 transition-all" />
+            </RaisedButton>
           )
         })}
       </div>

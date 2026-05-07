@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
+import { RaisedButton } from '@/components/ui/raised-button';
 import { Wand2, Copy, RefreshCw, Check, Lock } from 'lucide-react';
 import { trackToolView, trackGeneration, trackResultCopy, trackToolSignupInitiated } from '@/lib/tool-analytics';
 import { useAuth } from '@/components/auth/auth-context';
@@ -217,13 +218,14 @@ export default function CaptionGenerator() {
             {/* Auth Gate or Generate Button */}
             {!user && !authLoading ? (
               <div className="mb-6">
-                <Button
+                <RaisedButton
+                  variant="primary"
                   onClick={handleSignInClick}
-                  className="w-full bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 text-[#FDFCF9] font-semibold py-6 text-base"
+                  className="w-full justify-center py-4 text-base font-semibold"
                 >
                   <Lock className="w-5 h-5 mr-2" />
                   {t('signInToGenerate')}
-                </Button>
+                </RaisedButton>
                 <p className="text-sm text-[#555555] text-center mt-3">
                   {t('freeAccountInfo')}
                 </p>
@@ -231,10 +233,11 @@ export default function CaptionGenerator() {
             ) : (
               <>
                 {/* Generate Button */}
-                <Button
+                <RaisedButton
+                  variant="primary"
                   onClick={generateCaption}
                   disabled={loading || !topic.trim() || authLoading}
-                  className="w-full bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 text-[#FDFCF9] font-semibold py-6 text-base mb-6"
+                  className="w-full justify-center py-4 text-base font-semibold mb-6"
                 >
                   {loading ? (
                     <>
@@ -247,7 +250,7 @@ export default function CaptionGenerator() {
                       {t('generateCaption')}
                     </>
                   )}
-                </Button>
+                </RaisedButton>
 
                 {/* Rate Limit Info */}
                 {remaining !== null && (

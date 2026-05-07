@@ -171,7 +171,6 @@ export default function ComposePage() {
 
   // Shared post editor hook (platform configs, brand DNA, AI content, platform tabs)
   const editor = usePostEditor({
-    workspaceId,
     userId: user?.uid,
     socialAccounts,
     initialContent: content,

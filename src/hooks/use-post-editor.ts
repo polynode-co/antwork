@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef, useEffect, Dispatch, SetStateAction } from 'react'
+import { useState, useCallback, useRef, Dispatch, SetStateAction } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 
 // Platform-specific config types (matching compose-canvas props)
@@ -11,7 +11,6 @@ export type YoutubeConfig = { privacyStatus?: string }
 export type XCommunityConfig = { communityId?: string; communityName?: string; shareWithFollowers?: boolean }
 
 export interface UsePostEditorOptions {
-  workspaceId: string
   userId: string | undefined
   socialAccounts: SocialAccount[]
   initialContent?: string
@@ -66,7 +65,6 @@ export interface UsePostEditorReturn {
 
 export function usePostEditor(options: UsePostEditorOptions): UsePostEditorReturn {
   const {
-    workspaceId,
     socialAccounts,
     initialContent = '',
     initialPlatformTexts = {},

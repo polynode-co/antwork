@@ -21,7 +21,6 @@ from app.firestore.social_accounts import (
     safe_update_social_account,
 )
 from app.tasks.utils import parse_json_from_llm
-from app.tasks.voice_synthesis import synthesize_brand_from_voice_profiles
 
 logger = logging.getLogger(__name__)
 
@@ -239,7 +238,5 @@ async def run_voice_profile_for_account(
     })
 
     logger.info("Voice profile completed for %s @%s: %d posts", platform, account.get("accountHandle"), len(posts))
-
-    await asyncio.to_thread(synthesize_brand_from_voice_profiles, workspace_id)
 
     return {"success": True, "postCount": len(posts), "analysis": analysis}

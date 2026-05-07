@@ -1,4 +1,4 @@
-"""FastAPI application: POST /chat (SSE), GET /health, /mcp (MCP Streamable HTTP), OAuth endpoints."""
+"""FastAPI application: GET /health, /mcp (MCP Streamable HTTP), OAuth endpoints."""
 
 from __future__ import annotations
 
@@ -6,26 +6,20 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi import FastAPI
 from starlette.responses import JSONResponse as StarletteJSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.agent.types import ChatRequest
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_user_context
 from app.oauth.storage import update_client_last_active, log_tool_call, get_client_name
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
-from app.streaming.sse_handler import stream_agent_chat
 
 _log_level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
 logging.basicConfig(level=_log_level, format="%(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-# Enable ADK internal logging (agent execution, tool calls, LLM requests)
-# Set LOG_LEVEL=DEBUG locally to see full ADK traces
-logging.getLogger("google.adk").setLevel(_log_level)
 logging.getLogger("google.genai").setLevel(_log_level)
 
 
@@ -268,51 +262,3 @@ app.add_middleware(MCPRoutingMiddleware)
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}
-
-
-def _verify_internal_caller(request: Request) -> None:
-    """Verify the request comes from an authenticated GCP service (OIDC token).
-
-    With authenticated Cloud Run (no allUsers), internal endpoints validate
-    the caller's identity token. In local dev, this check is skipped.
-    """
-    if os.environ.get("NEXTJS_INTERNAL_URL", "").startswith("http://localhost"):
-        return
-    auth_header = request.headers.get("authorization", "")
-    if not auth_header.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Internal endpoint — OIDC token required")
-    token = auth_header.removeprefix("Bearer ").strip()
-    try:
-        from google.oauth2 import id_token as google_id_token
-        from google.auth.transport import requests as google_requests
-        # Verify token with audience = this service's URL to prevent token reuse attacks
-        audience = os.environ.get("AGENT_SERVICE_URL")  # Set by Terraform in Cloud Run env
-        google_id_token.verify_oauth2_token(token, google_requests.Request(), audience=audience)
-    except Exception as e:
-        logger.warning("OIDC verification failed: %s", e)
-        raise HTTPException(status_code=401, detail="Invalid identity token")
-
-
-@app.post("/chat")
-async def chat(request: Request):
-    """SSE streaming chat endpoint. Requires OIDC identity token from app SA."""
-    _verify_internal_caller(request)
-
-    try:
-        body = await request.json()
-        chat_req = ChatRequest(**body)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Invalid request: {e}")
-
-    async def event_generator():
-        async for sse_line in stream_agent_chat(chat_req):
-            yield sse_line
-
-    return StreamingResponse(
-        event_generator(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-        },
-    )

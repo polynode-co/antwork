@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { ArrowRight } from 'lucide-react';
+import { raisedClass } from '@/components/ui/raised-button';
 
 export function BlogCta() {
   const t = useTranslations('blogPost');
@@ -25,7 +26,10 @@ export function BlogCta() {
         </p>
         <Link
           href="/#install"
-          className="inline-flex items-center gap-2.5 mt-3 px-7 py-3.5 bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[15px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors"
+          className={raisedClass(
+            'primary',
+            'gap-2.5 mt-3 px-7 py-3.5 font-sans text-[15px] font-semibold'
+          )}
         >
           {t('ctaButton')}
           <ArrowRight className="w-4 h-4" />

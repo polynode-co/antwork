@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { SocialsTab } from '@/components/brand-hub/socials-tab'
+import { SocialsTab } from '@/components/workspace/socials-tab'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 
 export default function SocialsPage() {

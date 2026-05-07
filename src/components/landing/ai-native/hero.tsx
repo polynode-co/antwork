@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight, ArrowDown } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { PostsToGrid } from './posts-to-grid'
+import { raisedClass } from '@/components/ui/raised-button'
 
 export function Hero() {
   const t = useTranslations('aiNative.hero')
@@ -46,10 +47,13 @@ export function Hero() {
       <div className="flex flex-col sm:flex-row items-center gap-3.5">
         <a
           href="#install"
-          className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[15px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors"
+          className={raisedClass(
+            'primary',
+            'gap-2.5 px-7 py-3.5 font-sans text-[15px] font-semibold'
+          )}
         >
           {t('ctaInstall')}
-          <ArrowRight className="w-4 h-4" />
+          <ArrowDown className="w-4 h-4" />
         </a>
       </div>
 
@@ -79,8 +83,13 @@ export function Hero() {
 
         {/* CENTER — flow connector */}
         <div className="hidden md:flex flex-col items-center justify-center self-stretch px-2 pt-9">
-          <div className="flex items-center justify-center w-9 h-9 rounded-full bg-[#FF6D1F] text-[#FDFCF9] shadow-[0_8px_20px_-8px_rgba(255,109,31,0.5)]">
-            <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
+          <div
+            className={raisedClass(
+              'primary',
+              'justify-center w-10 h-10 rounded-full'
+            )}
+          >
+            <ArrowRight className="w-4 h-4 mx-auto" strokeWidth={2.5} />
           </div>
         </div>
 
