@@ -246,6 +246,219 @@ def to_inline_data_url(url: str) -> str | None:
     return data_url
 
 
+# Videos are stuck behind sandbox iframe CSPs that block `<video src=https:>`
+# loads, so we can't decode frames client-side from a URL. The server pulls
+# the bytes via the Admin SDK (auth is fine here), shells out to ffmpeg to
+# extract one early frame, and re-encodes via Pillow to keep the wire size
+# small. Results are cached the same way image thumbnails are, and the
+# caller (get_workspace_media) persists the result back to the media doc so
+# repeated picker opens skip ffmpeg entirely.
+_VIDEO_DOWNLOAD_CAP = 60 * 1024 * 1024  # Don't pull >60 MB videos for a frame.
+_VIDEO_FRAME_TIMESTAMP = "00:00:01"  # Seek slightly past the start; first frame is often black.
+_VIDEO_FFMPEG_TIMEOUT = 8.0  # Seconds. First-frame extraction is fast for normal files.
+
+
+def extract_video_thumbnail_data_url(url: str) -> str | None:
+    """Pull a Firebase Storage video, grab one frame, return a `data:` URL.
+
+    Returns None if ffmpeg isn't installed, the blob can't be downloaded,
+    the video is over the size cap, the codec is unsupported, or frame
+    extraction fails. Callers should fall back to a labeled placeholder.
+    """
+    if not url or "firebasestorage.googleapis.com" not in url:
+        return None
+
+    m = re.search(r"/o/([^?]+)", url)
+    if not m:
+        return None
+    storage_path = unquote(m.group(1))
+    bucket_match = re.search(r"/b/([^/]+)/o/", url)
+    bucket_name = bucket_match.group(1) if bucket_match else FIREBASE_STORAGE_BUCKET
+
+    cache_key = ("video-frame", bucket_name, storage_path)
+    with _inline_cache_lock:
+        cached = _inline_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    try:
+        bucket = storage.bucket(bucket_name)
+        blob = bucket.blob(storage_path)
+        blob.reload()
+    except Exception:
+        logger.exception("extract_video_thumbnail: blob.reload() failed for %s", url)
+        return None
+
+    if blob.size and blob.size > _VIDEO_DOWNLOAD_CAP:
+        logger.info(
+            "extract_video_thumbnail: skipping %s (size %d > cap)", storage_path, blob.size
+        )
+        return None
+
+    try:
+        raw = blob.download_as_bytes()
+    except Exception:
+        logger.exception("extract_video_thumbnail: download failed for %s", url)
+        return None
+
+    import shutil
+    import subprocess
+
+    if not shutil.which("ffmpeg"):
+        # ffmpeg missing from the image (e.g. local dev without it). Silent
+        # fail — the picker falls back to the "VIDEO" tile placeholder.
+        logger.debug("extract_video_thumbnail: ffmpeg not on PATH; skipping %s", storage_path)
+        return None
+
+    try:
+        # Pipe bytes in, mjpeg single frame out. -ss BEFORE -i seeks input
+        # quickly without decoding leading frames. -vframes 1 stops after
+        # one frame. -an drops audio decoding (faster, no audio output).
+        result = subprocess.run(
+            [
+                "ffmpeg",
+                "-loglevel", "error",
+                "-ss", _VIDEO_FRAME_TIMESTAMP,
+                "-i", "pipe:0",
+                "-frames:v", "1",
+                "-an",
+                "-f", "image2",
+                "-vcodec", "mjpeg",
+                "pipe:1",
+            ],
+            input=raw,
+            capture_output=True,
+            timeout=_VIDEO_FFMPEG_TIMEOUT,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        logger.warning("extract_video_thumbnail: ffmpeg timed out for %s", storage_path)
+        return None
+    except Exception:
+        logger.exception("extract_video_thumbnail: ffmpeg invocation failed for %s", storage_path)
+        return None
+
+    if result.returncode != 0 or not result.stdout:
+        # Some videos have nothing decodable at t=1s (very short clips).
+        # Retry from the absolute start — first frame may be black but it
+        # beats no preview at all.
+        try:
+            result = subprocess.run(
+                [
+                    "ffmpeg",
+                    "-loglevel", "error",
+                    "-i", "pipe:0",
+                    "-frames:v", "1",
+                    "-an",
+                    "-f", "image2",
+                    "-vcodec", "mjpeg",
+                    "pipe:1",
+                ],
+                input=raw,
+                capture_output=True,
+                timeout=_VIDEO_FFMPEG_TIMEOUT,
+                check=False,
+            )
+        except Exception:
+            logger.exception("extract_video_thumbnail: ffmpeg retry failed for %s", storage_path)
+            return None
+        if result.returncode != 0 or not result.stdout:
+            logger.info(
+                "extract_video_thumbnail: ffmpeg returned no frame for %s (rc=%d)",
+                storage_path, result.returncode,
+            )
+            return None
+
+    data_url = _encode_image_bytes(result.stdout, storage_path)
+    if data_url is not None:
+        with _inline_cache_lock:
+            _inline_cache[cache_key] = data_url
+    return data_url
+
+
+# PDFs need first-page rendering for the media-library tile so the user sees
+# the document instead of a "PDF" placeholder. Same shape as the video helper:
+# pull bytes via Admin SDK, render via pypdfium2 (pure-pip, ships its own
+# binary), re-encode through Pillow for size, cache like everything else.
+_PDF_DOWNLOAD_CAP = 30 * 1024 * 1024  # Don't pull >30 MB PDFs for one page.
+_PDF_RENDER_SCALE = 1.5  # ~150 DPI — enough for a sharp 512px tile preview.
+
+
+def extract_pdf_thumbnail_data_url(url: str) -> str | None:
+    """Pull a Firebase Storage PDF, render page 1, return a `data:` URL.
+
+    Returns None if pypdfium2 isn't available, the blob can't be downloaded,
+    the file is over the size cap, or the PDF is encrypted/corrupt. Callers
+    should fall back to a labeled placeholder.
+    """
+    if not url or "firebasestorage.googleapis.com" not in url:
+        return None
+
+    m = re.search(r"/o/([^?]+)", url)
+    if not m:
+        return None
+    storage_path = unquote(m.group(1))
+    bucket_match = re.search(r"/b/([^/]+)/o/", url)
+    bucket_name = bucket_match.group(1) if bucket_match else FIREBASE_STORAGE_BUCKET
+
+    cache_key = ("pdf-page1", bucket_name, storage_path)
+    with _inline_cache_lock:
+        cached = _inline_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    try:
+        bucket = storage.bucket(bucket_name)
+        blob = bucket.blob(storage_path)
+        blob.reload()
+    except Exception:
+        logger.exception("extract_pdf_thumbnail: blob.reload() failed for %s", url)
+        return None
+
+    if blob.size and blob.size > _PDF_DOWNLOAD_CAP:
+        logger.info(
+            "extract_pdf_thumbnail: skipping %s (size %d > cap)", storage_path, blob.size
+        )
+        return None
+
+    try:
+        raw = blob.download_as_bytes()
+    except Exception:
+        logger.exception("extract_pdf_thumbnail: download failed for %s", url)
+        return None
+
+    try:
+        import pypdfium2  # type: ignore
+    except ImportError:
+        logger.debug("extract_pdf_thumbnail: pypdfium2 not installed; skipping %s", storage_path)
+        return None
+
+    try:
+        doc = pypdfium2.PdfDocument(raw)
+        if len(doc) == 0:
+            return None
+        page = doc[0]
+        pil_image = page.render(scale=_PDF_RENDER_SCALE).to_pil()
+        page.close()
+        doc.close()
+    except Exception:
+        logger.exception("extract_pdf_thumbnail: render failed for %s", storage_path)
+        return None
+
+    from io import BytesIO
+    buf = BytesIO()
+    pil_image.save(buf, format="PNG", optimize=True)
+    raw_png = buf.getvalue()
+
+    # Reuse the standard image downscale path so the PDF preview comes out
+    # the same size class as image thumbs (~30–80 KB) instead of multi-MB.
+    data_url = _encode_image_bytes(raw_png, storage_path)
+    if data_url is not None:
+        with _inline_cache_lock:
+            _inline_cache[cache_key] = data_url
+    return data_url
+
+
 def ensure_firebase_token(url: str) -> str:
     """Return a fetch-ready URL for a Firebase Storage object.
 

@@ -76,12 +76,65 @@ window.addEventListener("message", (e) => {
 
 let _lastReportedHeight = -1;
 let _lastReportedWidth = -1;
+let _modalObserver: ResizeObserver | null = null;
+const _observedModals = new WeakSet<Element>();
+
+// Out-of-flow elements (position: fixed/absolute) don't contribute to
+// document.body.scrollHeight, so a tall modal opened on top of a short page
+// gets clipped by the iframe viewport. Anything tagged `data-mcp-modal`
+// gets its rendered height folded into the reported size so the host iframe
+// grows to fit. Pages that build their own dialogs should add the marker.
+//
+// Hard ceiling on the modal contribution. Modals shouldn't push the iframe
+// past ~1100px, and any vh-relative max-height inside a modal would create
+// a feedback loop (bigger iframe → bigger vh → bigger modal → repeat) that
+// the cap stops cold even if a contributor forgets and ships vh CSS.
+const MAX_MODAL_HEIGHT = 1100;
+
+function measureModal(m: HTMLElement): number {
+  const style = getComputedStyle(m);
+  if (style.display === "none" || style.visibility === "hidden") return 0;
+  // Detect a viewport-filling wrapper (e.g. `position: fixed; inset: 0` on a
+  // backdrop). Its scrollHeight equals clientHeight equals iframe viewport,
+  // so measuring it would feed straight back into iframe growth — bigger
+  // iframe → bigger wrapper → bigger reported height. Instead, measure the
+  // bounding box of its visible children, which is the actual modal panel.
+  const isWrapper =
+    (style.position === "fixed" || style.position === "absolute") &&
+    Math.abs(m.scrollHeight - m.clientHeight) < 1 &&
+    m.children.length > 0;
+  if (isWrapper) {
+    let minTop = Infinity;
+    let maxBottom = -Infinity;
+    for (const child of Array.from(m.children) as HTMLElement[]) {
+      const cs = getComputedStyle(child);
+      if (cs.display === "none" || cs.visibility === "hidden") continue;
+      const r = child.getBoundingClientRect();
+      if (r.height === 0) continue;
+      if (r.top < minTop) minTop = r.top;
+      if (r.bottom > maxBottom) maxBottom = r.bottom;
+    }
+    return maxBottom > minTop ? maxBottom - minTop : 0;
+  }
+  return m.scrollHeight || m.getBoundingClientRect().height;
+}
+
+function modalContentHeight(): number {
+  let max = 0;
+  for (const m of document.querySelectorAll<HTMLElement>("[data-mcp-modal]")) {
+    const h = measureModal(m);
+    if (h > max) max = h;
+  }
+  if (!max) return 0;
+  return Math.min(MAX_MODAL_HEIGHT, Math.ceil(max + 32));
+}
 
 function reportSize() {
-  const height = Math.max(
+  const docHeight = Math.max(
     document.documentElement.scrollHeight,
     document.body.scrollHeight,
   );
+  const height = Math.max(docHeight, modalContentHeight());
   const width = document.documentElement.clientWidth;
   if (height === _lastReportedHeight && width === _lastReportedWidth) return;
   _lastReportedHeight = height;
@@ -89,10 +142,39 @@ function reportSize() {
   sendNotification("ui/notifications/size-changed", { height, width });
 }
 
+function watchModals() {
+  if (_modalObserver) return;
+  _modalObserver = new ResizeObserver(() => reportSize());
+  const attachExisting = () => {
+    document.querySelectorAll<HTMLElement>("[data-mcp-modal]").forEach((m) => {
+      if (_observedModals.has(m)) return;
+      _observedModals.add(m);
+      _modalObserver!.observe(m);
+    });
+  };
+  attachExisting();
+  // Modals are typically appended at runtime (e.g. lightboxes, dropdowns) —
+  // a MutationObserver on the document subtree picks those up so we don't
+  // need callers to manually announce each one. We re-query the whole tree
+  // on any change rather than walking added/removed nodes ourselves; the
+  // attribute can also live on a descendant of an added subtree.
+  const mo = new MutationObserver(() => {
+    attachExisting();
+    reportSize();
+  });
+  mo.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-mcp-modal", "style", "class", "hidden"],
+  });
+}
+
 function startSizeReporter() {
   reportSize();
   const ro = new ResizeObserver(() => reportSize());
   ro.observe(document.body);
+  watchModals();
   // ResizeObserver doesn't always fire on absolutely-positioned descendants
   // and async-loaded fonts can shift layout after observation starts. Re-poll
   // for the first second to catch the initial render cascade.

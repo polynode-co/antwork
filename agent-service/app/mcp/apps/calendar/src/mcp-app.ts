@@ -5,6 +5,7 @@
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
+import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
 
 // Track the date range from the latest tool result so we can re-issue
 // `get_calendar` against the same window when the user switches workspace.
@@ -421,44 +422,70 @@ function goToday() {
 
 // ── Detail panel ─────────────────────────────────────────────────────
 
-async function showDetail(post: CalendarPost, date: string) {
-  const overlay = document.getElementById("detail-overlay")!;
-  const textEl = document.getElementById("detail-text")!;
-  const timeEl = document.getElementById("detail-time")!;
-  const metaEl = document.getElementById("detail-meta")!;
+// The calendar used to render its own bespoke "POST DETAIL" panel that
+// drifted from the posts-table modal in styling and capabilities (no
+// media, no per-platform tabs, no edit). To keep the post preview a
+// single shared surface, mount the same `post-card` component the
+// posts-table modal uses. Optimistic mount from the calendar row, then
+// `get_post` for the canonical payload, then `controller.update()`
+// re-renders without flicker.
 
-  overlay.classList.add("visible");
-  timeEl.textContent = post.time ? `${date} at ${post.time}` : date;
-  textEl.textContent = post.text || "Loading\u2026";
+let detailController: PostCardController | null = null;
 
-  metaEl.innerHTML = [
-    ...post.platforms.map((p) => `<span class="badge badge-platform">${p}</span>`),
-    `<span class="badge badge-status badge-${post.status}">${post.status}</span>`,
-  ].join("");
+function calendarPostToPayload(post: CalendarPost, date: string): PostPayload {
+  // Calendar dates are YYYY-MM-DD; combine with `time` (HH:MM) into an
+  // ISO-ish string the post-card can parse for its meta bar.
+  let scheduledFor: string | undefined;
+  if (date) {
+    scheduledFor = post.time ? `${date}T${post.time}:00` : `${date}T00:00:00`;
+  }
+  return {
+    id: post.id,
+    text: post.text,
+    platforms: post.platforms,
+    status: post.status,
+    scheduledFor,
+  };
+}
 
-  try {
-    const result = await callServerTool<ToolResultParams>("get_post", { post_id: post.id });
-    const tc = result.content?.find((c) => c.type === "text");
-    if (tc && typeof tc.text === "string") {
-      try {
-        const full = JSON.parse(tc.text) as { text?: string; content?: { text?: string } };
-        textEl.textContent = full.text || full.content?.text || post.text;
-      } catch {
-        textEl.textContent = tc.text;
-      }
-    }
-  } catch (err) {
-    console.error("Failed to fetch post details:", err);
+function closeDetail() {
+  document.getElementById("detail-overlay")!.classList.remove("visible");
+  if (detailController) {
+    detailController.destroy();
+    detailController = null;
   }
 }
 
-document.getElementById("close-detail")!.addEventListener("click", () => {
-  document.getElementById("detail-overlay")!.classList.remove("visible");
-});
-document.getElementById("detail-overlay")!.addEventListener("click", (e) => {
-  if (e.target === e.currentTarget) {
-    document.getElementById("detail-overlay")!.classList.remove("visible");
+async function showDetail(post: CalendarPost, date: string) {
+  const overlay = document.getElementById("detail-overlay")!;
+  const cardHost = document.getElementById("detail-card-host")!;
+
+  overlay.classList.add("visible");
+  cardHost.innerHTML = "";
+
+  detailController = mountPostCard(cardHost, calendarPostToPayload(post, date), {
+    editable: true,
+    onClose: closeDetail,
+  });
+
+  try {
+    const result = await callServerTool<unknown>("get_post", { post_id: post.id });
+    const full = extractPost(result);
+    if (full && (full.id || full.postId) && detailController) {
+      detailController.update(full);
+    }
+  } catch (err) {
+    console.error("[antwork calendar] get_post failed:", err);
   }
+}
+
+// Backdrop click + Escape close. The post-card supplies its own Close
+// button via the `onClose` option above.
+document.getElementById("detail-overlay")!.addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closeDetail();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeDetail();
 });
 
 document.getElementById("btn-prev")!.addEventListener("click", stepBack);

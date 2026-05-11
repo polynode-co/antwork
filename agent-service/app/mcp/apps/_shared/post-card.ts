@@ -11,7 +11,7 @@
 // _shared/post-card.css for layout/styling.
 
 import "./post-card.css";
-import { callServerTool } from "./ui-bridge";
+import { callServerTool, getHostCapabilities, openLink } from "./ui-bridge";
 
 export interface PostPayload {
   id?: string;
@@ -165,6 +165,286 @@ function autosize(ta: HTMLTextAreaElement) {
   ta.style.height = ta.scrollHeight + "px";
 }
 
+// External-link glyph used on the corner button on video media cells.
+// Same shape as the lightbox "open" button — keeps the affordance recognizable
+// across surfaces. Stroke-based so it inherits color from currentColor.
+const ICON_OPEN_EXTERNAL =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+
+// Hand the raw media URL to the host so its browser plays the video natively
+// — the iframe sandbox blocks <video src=https:> on most surfaces, so opening
+// in the host is the right place. Falls back to clipboard-copy when the host
+// hasn't advertised `openLinks`.
+async function openVideoUrl(url: string) {
+  if ("openLinks" in getHostCapabilities()) {
+    try { await openLink(url); return; }
+    catch { /* fall through to clipboard */ }
+  }
+  try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
+}
+
+// ── Lightbox ─────────────────────────────────────────────────────────
+// Single-instance fullscreen modal that renders the focused media at
+// full bleed. Images load directly inside the iframe (CSP allows
+// img-src https: + data:). Videos and PDFs fall back to a larger
+// thumbnail plus an "Open ↗" affordance that asks the host to open the
+// raw URL in the user's browser — the iframe sandbox blocks video/PDF
+// playback on most surfaces, so the host viewer is the right place.
+
+interface LightboxItem {
+  url: string;
+  preview: string | null;
+}
+
+let lightboxState: {
+  items: LightboxItem[];
+  index: number;
+  root: HTMLElement;
+  keyHandler: (e: KeyboardEvent) => void;
+} | null = null;
+
+function ensureLightboxRoot(): HTMLElement {
+  let root = document.getElementById("post-card-lightbox-root");
+  if (!root) {
+    root = document.createElement("div");
+    root.id = "post-card-lightbox-root";
+    document.body.appendChild(root);
+  }
+  return root;
+}
+
+function closeLightbox() {
+  if (!lightboxState) return;
+  document.removeEventListener("keydown", lightboxState.keyHandler);
+  lightboxState.root.innerHTML = "";
+  lightboxState = null;
+  document.body.style.overflow = "";
+}
+
+function renderLightbox() {
+  if (!lightboxState) return;
+  const { items, index, root } = lightboxState;
+  const item = items[index];
+  if (!item) {
+    closeLightbox();
+    return;
+  }
+  const vid = isVideo(item.url);
+  const pdf = isPdf(item.url);
+
+  root.innerHTML = "";
+  // `data-mcp-modal` lets the host iframe grow to fit the lightbox content —
+  // see ui-bridge's modalContentHeight().
+  const backdrop = el("div", { class: "lightbox-backdrop", "data-mcp-modal": "" });
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) closeLightbox();
+  });
+
+  const stage = el("div", { class: "lightbox-stage" });
+
+  if (!vid && !pdf && (item.preview || item.url)) {
+    // Images: full-size. Prefer the raw HTTPS URL (sharp), fall back to
+    // the inlined preview if the iframe can't reach the original.
+    const img = el("img", { class: "lightbox-img", alt: "" }) as HTMLImageElement;
+    img.src = item.url;
+    img.onerror = () => {
+      if (item.preview && img.src !== item.preview) img.src = item.preview;
+    };
+    stage.appendChild(img);
+  } else {
+    // Video / PDF: bigger thumbnail in-frame, host-mediated open for
+    // actual playback / viewer.
+    const placeholder = el("div", { class: "lightbox-placeholder" });
+    if (item.preview) {
+      placeholder.appendChild(el("img", { src: item.preview, alt: "" }));
+    }
+    const label = el(
+      "div",
+      { class: "lightbox-placeholder-label" },
+      vid ? "Video" : "PDF",
+    );
+    placeholder.appendChild(label);
+    stage.appendChild(placeholder);
+
+    const open = el(
+      "button",
+      { class: "lightbox-open", type: "button" },
+      vid ? "Play in browser" : "Open PDF",
+    ) as HTMLButtonElement;
+    open.innerHTML +=
+      ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-2px;margin-left:4px;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+    open.addEventListener("click", async () => {
+      if ("openLinks" in getHostCapabilities()) {
+        try {
+          await openLink(item.url);
+        } catch {
+          try { await navigator.clipboard.writeText(item.url); } catch { /* ignore */ }
+        }
+      } else {
+        try { await navigator.clipboard.writeText(item.url); } catch { /* ignore */ }
+      }
+    });
+    stage.appendChild(open);
+  }
+
+  backdrop.appendChild(stage);
+
+  if (items.length > 1) {
+    const counter = el(
+      "div",
+      { class: "lightbox-counter" },
+      `${index + 1} / ${items.length}`,
+    );
+    backdrop.appendChild(counter);
+
+    const prev = el(
+      "button",
+      { class: "lightbox-nav prev", type: "button", "aria-label": "Previous" },
+    ) as HTMLButtonElement;
+    prev.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
+    prev.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!lightboxState) return;
+      lightboxState.index = (lightboxState.index - 1 + lightboxState.items.length) % lightboxState.items.length;
+      renderLightbox();
+    });
+    backdrop.appendChild(prev);
+
+    const next = el(
+      "button",
+      { class: "lightbox-nav next", type: "button", "aria-label": "Next" },
+    ) as HTMLButtonElement;
+    next.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
+    next.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!lightboxState) return;
+      lightboxState.index = (lightboxState.index + 1) % lightboxState.items.length;
+      renderLightbox();
+    });
+    backdrop.appendChild(next);
+  }
+
+  const close = el(
+    "button",
+    { class: "lightbox-close", type: "button", "aria-label": "Close" },
+    "×",
+  ) as HTMLButtonElement;
+  close.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeLightbox();
+  });
+  backdrop.appendChild(close);
+
+  root.appendChild(backdrop);
+}
+
+function openLightbox(items: LightboxItem[], startIndex: number) {
+  if (items.length === 0) return;
+  closeLightbox();
+  const root = ensureLightboxRoot();
+  const keyHandler = (e: KeyboardEvent) => {
+    if (!lightboxState) return;
+    if (e.key === "Escape") closeLightbox();
+    else if (e.key === "ArrowRight") {
+      lightboxState.index = (lightboxState.index + 1) % lightboxState.items.length;
+      renderLightbox();
+    } else if (e.key === "ArrowLeft") {
+      lightboxState.index = (lightboxState.index - 1 + lightboxState.items.length) % lightboxState.items.length;
+      renderLightbox();
+    }
+  };
+  lightboxState = { items, index: Math.max(0, Math.min(startIndex, items.length - 1)), root, keyHandler };
+  document.addEventListener("keydown", keyHandler);
+  document.body.style.overflow = "hidden";
+  renderLightbox();
+}
+
+// Hosts deliver tool results as either `structuredContent` (preferred,
+// preserves types) or as a JSON string in `content[0].text`. Cover both —
+// upload_media's `url` field was previously read only from structuredContent,
+// which made every upload look like it failed on hosts that wrap responses.
+function readResultPayload(raw: unknown): Record<string, unknown> {
+  const params = (raw ?? {}) as ToolResultParams;
+  if (params.structuredContent && typeof params.structuredContent === "object") {
+    return params.structuredContent as Record<string, unknown>;
+  }
+  const tc = params.content?.find((c) => c.type === "text");
+  if (tc && typeof tc.text === "string") {
+    try {
+      const parsed = JSON.parse(tc.text);
+      if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
+    } catch { /* not JSON */ }
+  }
+  return {};
+}
+
+// Capture a still frame from a video file. Used to give videos a thumbnail
+// in both the upload-in-progress overlay and the picker grid (the server's
+// list_media only inlines previews for images, so without this videos are
+// stuck showing a "VIDEO" placeholder forever).
+function videoThumbnail(file: File, timeoutMs = 6000): Promise<string | null> {
+  return new Promise((resolve) => {
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.muted = true;
+    video.playsInline = true;
+    const objectUrl = URL.createObjectURL(file);
+    video.src = objectUrl;
+    let done = false;
+    const finish = (val: string | null) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      URL.revokeObjectURL(objectUrl);
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    video.addEventListener("loadeddata", () => {
+      // Skip the first frame — it's often black on encoded videos.
+      const target = Math.min(1, (video.duration || 0) * 0.1);
+      try { video.currentTime = target; }
+      catch { finish(null); }
+    }, { once: true });
+    video.addEventListener("seeked", () => {
+      const w = video.videoWidth, h = video.videoHeight;
+      if (!w || !h) return finish(null);
+      const max = 320;
+      const scale = Math.min(1, max / Math.max(w, h));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return finish(null);
+      try {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        finish(canvas.toDataURL("image/jpeg", 0.7));
+      } catch {
+        // Cross-origin / tainted canvas — give up on the thumbnail rather
+        // than blocking the upload.
+        finish(null);
+      }
+    }, { once: true });
+    video.addEventListener("error", () => finish(null), { once: true });
+  });
+}
+
+function imageThumbnail(file: File): Promise<string | null> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve(null);
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+    reader.readAsDataURL(file);
+  });
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function readToolError(raw: unknown): string | null {
   const r = (raw ?? {}) as ToolResultParams & { error?: unknown };
   if (r.structuredContent && typeof r.structuredContent === "object") {
@@ -241,9 +521,14 @@ export function mountPostCard(
   statusEl.appendChild(document.createTextNode("draft"));
   const whenEl = el("span", { class: "meta-when" });
   const idEl = el("span", { class: "meta-id" });
+  // Shell-level utility actions (edit, close) live in this top-right zone
+  // as icon-only buttons. The footer is reserved for commitment actions
+  // (Save/Cancel), so the user never has to hunt for them while editing.
+  const headerActions = el("div", { class: "header-actions" });
   metaBar.appendChild(statusEl);
   metaBar.appendChild(whenEl);
   metaBar.appendChild(idEl);
+  metaBar.appendChild(headerActions);
   const tabsEl = el("div", { class: "tabs" });
   const cardHost = el("div", { class: "card-host" });
   const errorHost = el("div", { class: "error-host" });
@@ -358,17 +643,21 @@ export function mountPostCard(
     const cols = Math.min(urls.length, 4);
     const row = el("div", { class: `media-row cols-${cols}` });
     const visible = urls.slice(0, 4);
+    const allItems: LightboxItem[] = urls.map((u, idx) => ({
+      url: u,
+      preview: previews[idx] ?? mediaPreviewByUrl.get(u) ?? null,
+    }));
     visible.forEach((url, i) => {
       const isVid = isVideo(url);
-      const cell = el("div", { class: "media-cell" + (isVid ? " video" : "") });
+      const cell = el("div", { class: "media-cell clickable" + (isVid ? " video" : "") });
       // Sandbox iframes (e.g. Claude.ai) enforce a strict CSP:
       // `img-src 'self' data: blob: https://assets.claude.ai`. We can never
       // load the original Firebase URL inside the iframe — only the inlined
-      // data: URL works. If the server didn't inline a preview (videos,
-      // oversized images, fetch failures), fall back to a labeled placeholder
-      // instead of triggering a CSP error.
-      const preview = previews[i];
-      if (!isVid && preview) {
+      // data: URL works. If we don't have a preview (videos with no cached
+      // thumb, oversized images, fetch failures), fall back to a labeled
+      // placeholder instead of triggering a CSP error.
+      const preview = previews[i] ?? mediaPreviewByUrl.get(url);
+      if (preview) {
         cell.appendChild(el("img", { src: preview, alt: "" }));
       } else {
         const label = isVid ? "VIDEO" : isPdf(url) ? "PDF" : "FILE";
@@ -376,6 +665,24 @@ export function mountPostCard(
       }
       if (i === 3 && urls.length > 4) {
         cell.appendChild(el("div", { class: "media-more" }, `+${urls.length - 4}`));
+      }
+      if (isVid) {
+        // Video cells: skip the lightbox — playback can't happen inside the
+        // iframe. Cell click + corner icon both ask the host to open the URL
+        // in the user's browser, where the native player handles it.
+        const openBtn = el(
+          "button",
+          { class: "media-open-external", type: "button", title: "Open video" },
+        ) as HTMLButtonElement;
+        openBtn.innerHTML = ICON_OPEN_EXTERNAL;
+        openBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          void openVideoUrl(url);
+        });
+        cell.appendChild(openBtn);
+        cell.addEventListener("click", () => { void openVideoUrl(url); });
+      } else {
+        cell.addEventListener("click", () => openLightbox(allItems, i));
       }
       row.appendChild(cell);
     });
@@ -385,15 +692,42 @@ export function mountPostCard(
   function renderMediaStrip(host: HTMLElement, urls: string[]) {
     const previews = post.mediaPreviews || [];
     const strip = el("div", { class: "media-strip" });
+    const allItems: LightboxItem[] = urls.map((u, idx) => ({
+      url: u,
+      preview: previews[idx] ?? mediaPreviewByUrl.get(u) ?? null,
+    }));
     urls.forEach((url, i) => {
       const isVid = isVideo(url);
-      const cell = el("div", { class: "media-strip-cell" + (isVid ? " video" : "") });
-      const preview = previews[i];
-      if (!isVid && preview) {
+      const cell = el("div", { class: "media-strip-cell clickable" + (isVid ? " video" : "") });
+      const preview = previews[i] ?? mediaPreviewByUrl.get(url);
+      if (preview) {
         cell.appendChild(el("img", { src: preview, alt: "" }));
       } else {
         const label = isVid ? "VIDEO" : isPdf(url) ? "PDF" : "FILE";
         cell.appendChild(el("div", { class: "media-strip-placeholder" }, label));
+      }
+      cell.addEventListener("click", (e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest(".media-strip-remove") || target.closest(".media-open-external")) return;
+        if (isVid) {
+          void openVideoUrl(url);
+          return;
+        }
+        openLightbox(allItems, i);
+      });
+      if (isVid) {
+        // Video cells in the editable strip: open-link sits top-LEFT so it
+        // doesn't collide with the existing remove (×) button on the right.
+        const openBtn = el(
+          "button",
+          { class: "media-open-external strip", type: "button", title: "Open video" },
+        ) as HTMLButtonElement;
+        openBtn.innerHTML = ICON_OPEN_EXTERNAL;
+        openBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          void openVideoUrl(url);
+        });
+        cell.appendChild(openBtn);
       }
       const remove = el(
         "button",
@@ -575,29 +909,81 @@ export function mountPostCard(
     }
   }
 
-  function renderActions() {
-    actionsEl.innerHTML = "";
-    if (isEditing) {
-      const cancel = el("button", { class: "btn", type: "button" }, "Cancel") as HTMLButtonElement;
-      cancel.disabled = isSaving;
-      cancel.addEventListener("click", cancelEdit);
-      actionsEl.appendChild(cancel);
-      const save = el("button", { class: "btn btn-primary", type: "button" }, isSaving ? "Saving…" : "Save") as HTMLButtonElement;
-      save.disabled = isSaving;
-      save.addEventListener("click", () => { void saveEdits(); });
-      actionsEl.appendChild(save);
-      return;
-    }
+  // SVG icon factory. Inline SVG keeps the iframe self-contained (no
+  // icon-font dependency) and inherits currentColor so the same path
+  // works in light + dark mode.
+  function svgIcon(d: string, viewBox = "0 0 24 24"): SVGElement {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", viewBox);
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function iconButton(
+    label: string,
+    icon: SVGElement,
+    onClick: () => void,
+    variant: "" | "danger" = "",
+  ): HTMLButtonElement {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "icon-btn" + (variant ? " icon-btn-" + variant : "");
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    btn.appendChild(icon);
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  const ICON_PENCIL_D = "M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z";
+  const ICON_CLOSE_D = "M18 6L6 18M6 6l12 12";
+  const ICON_UPLOAD_D = "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12";
+
+  function renderHeaderActions() {
+    headerActions.innerHTML = "";
+    // While editing, hide shell-level actions — the only relevant
+    // controls are Save/Cancel in the footer. Prevents accidental
+    // "close modal" clicks from discarding in-progress edits.
+    if (isEditing) return;
     if (canEdit()) {
-      const editBtn = el("button", { class: "btn", type: "button" }, "Edit") as HTMLButtonElement;
-      editBtn.addEventListener("click", startEdit);
-      actionsEl.appendChild(editBtn);
+      headerActions.appendChild(
+        iconButton("Edit", svgIcon(ICON_PENCIL_D), startEdit),
+      );
     }
     if (opts.onClose) {
-      const closeBtn = el("button", { class: "btn", type: "button" }, "Close") as HTMLButtonElement;
-      closeBtn.addEventListener("click", () => opts.onClose!());
-      actionsEl.appendChild(closeBtn);
+      headerActions.appendChild(
+        iconButton("Close", svgIcon(ICON_CLOSE_D), () => opts.onClose!()),
+      );
     }
+  }
+
+  function renderActions() {
+    actionsEl.innerHTML = "";
+    if (!isEditing) {
+      // Hide the footer entirely when idle — utility actions moved to the
+      // header zone. Keeping an empty row would still consume vertical
+      // space via `margin-top`, so toggle display instead.
+      actionsEl.style.display = "none";
+      return;
+    }
+    actionsEl.style.display = "";
+    const cancel = el("button", { class: "btn", type: "button" }, "Cancel") as HTMLButtonElement;
+    cancel.disabled = isSaving;
+    cancel.addEventListener("click", cancelEdit);
+    actionsEl.appendChild(cancel);
+    const save = el("button", { class: "btn btn-primary", type: "button" }, isSaving ? "Saving…" : "Save") as HTMLButtonElement;
+    save.disabled = isSaving;
+    save.addEventListener("click", () => { void saveEdits(); });
+    actionsEl.appendChild(save);
   }
 
   // ── Media picker ────────────────────────────────────────────────────
@@ -619,12 +1005,17 @@ export function mountPostCard(
 
   let pickerEl: HTMLElement | null = null;
   let pickerBusy = false;
+  // Reference to the hidden <input type="file"> so the in-grid upload tile
+  // can forward its click — iframe sandboxes only let us open the OS file
+  // dialog directly from a click handler on the real input element.
+  let pickerFileInput: HTMLInputElement | null = null;
 
   function closeMediaPicker() {
     if (pickerEl) {
       pickerEl.remove();
       pickerEl = null;
     }
+    pickerFileInput = null;
     pickerBusy = false;
   }
 
@@ -637,13 +1028,13 @@ export function mountPostCard(
     const id = postId();
     if (!id) return;
 
-    pickerEl = el("div", { class: "media-picker" });
+    pickerEl = el("div", { class: "media-picker", "data-mcp-modal": "" });
     const head = el("div", { class: "media-picker-head" });
     head.appendChild(el("div", { class: "media-picker-title" }, "Attach media"));
 
-    // Hidden file input + visible "Upload" button — MCP-app iframes can't
-    // open OS file dialogs from anywhere except a real <input type="file">
-    // click, so we keep the input in the DOM and forward the button click.
+    // Hidden file input lives inside the picker so the upload tile in the
+    // grid can forward clicks to it. MCP-app iframes can't open OS file
+    // dialogs except from a real <input type="file"> click event.
     const fileInput = el("input", {
       type: "file",
       accept: "image/*,video/*,application/pdf",
@@ -655,13 +1046,11 @@ export function mountPostCard(
       if (file) void uploadFromLocal(file);
     });
     head.appendChild(fileInput);
+    pickerFileInput = fileInput;
 
-    const uploadBtn = el("button", { class: "btn", type: "button" }, "Upload from computer") as HTMLButtonElement;
-    uploadBtn.addEventListener("click", () => fileInput.click());
-    head.appendChild(uploadBtn);
-
-    const closeBtn = el("button", { class: "btn", type: "button" }, "Done") as HTMLButtonElement;
-    closeBtn.addEventListener("click", closeMediaPicker);
+    // Close affordance is the same icon-button vocabulary as the post-card
+    // header — utility actions stay subtle and uniform across surfaces.
+    const closeBtn = iconButton("Close", svgIcon(ICON_CLOSE_D), closeMediaPicker);
     head.appendChild(closeBtn);
     pickerEl.appendChild(head);
 
@@ -761,25 +1150,64 @@ export function mountPostCard(
     pickerBusy = true;
     body.classList.add("busy");
     body.innerHTML = "";
-    body.appendChild(el("div", { class: "media-picker-status" }, `Uploading ${file.name}…`));
+
+    const mime = file.type || "application/octet-stream";
+    const isVideoFile = mime.startsWith("video/");
+    const isImageFile = mime.startsWith("image/");
+    const isPdfFile = mime === "application/pdf";
+
+    // Generate a local preview before kicking off the upload so the
+    // uploading state shows the actual file the user picked, and so we have
+    // a thumbnail to stash for the picker tile once the upload lands.
+    let localPreview: string | null = null;
+    if (isVideoFile) localPreview = await videoThumbnail(file);
+    else if (isImageFile) localPreview = await imageThumbnail(file);
+
+    const overlay = el("div", { class: "media-upload-overlay" });
+    const previewWrap = el("div", { class: "media-upload-preview" });
+    if (localPreview) {
+      previewWrap.appendChild(el("img", { src: localPreview, alt: file.name }));
+    } else {
+      const placeholderLabel = isVideoFile ? "VIDEO" : isPdfFile ? "PDF" : "FILE";
+      previewWrap.appendChild(el("div", { class: "media-upload-placeholder" }, placeholderLabel));
+    }
+    const spinner = el("div", { class: "media-upload-spinner" });
+    spinner.setAttribute("aria-hidden", "true");
+    previewWrap.appendChild(spinner);
+    overlay.appendChild(previewWrap);
+    overlay.appendChild(el("div", { class: "media-upload-name" }, file.name));
+    overlay.appendChild(el("div", { class: "media-upload-meta" }, `${formatBytes(file.size)} · Uploading…`));
+    body.appendChild(overlay);
 
     const wid = postWorkspaceId();
     try {
       const base64 = await readFileAsBase64(file);
-      const mime = file.type || "application/octet-stream";
       const uploadArgs: Record<string, unknown> = { image_base64: base64, mime_type: mime };
       if (wid) uploadArgs.workspace_id = wid;
-      const result = await callServerTool<{
-        structuredContent?: { url?: string; error?: string };
-        content?: Array<{ type: string; text?: string }>;
-        isError?: boolean;
-      }>("upload_media", uploadArgs);
+      // For videos, hand the locally-captured first-frame thumbnail to the
+      // server so list_media can return a real preview going forward —
+      // no server-side ffmpeg decode required on the next picker open.
+      if (isVideoFile && localPreview) {
+        const comma = localPreview.indexOf(",");
+        const stripped = comma === -1 ? localPreview : localPreview.slice(comma + 1);
+        uploadArgs.thumbnail_base64 = stripped;
+      }
+      const result = await callServerTool<unknown>("upload_media", uploadArgs);
 
       const errMsg = describeToolError(result);
       if (errMsg) throw new Error(errMsg);
-      const sc = (result?.structuredContent ?? {}) as { url?: string };
-      const uploadedUrl = sc.url;
+      // Some hosts pass `url` through structuredContent, others wrap the
+      // tool's JSON inside `content[0].text`. Cover both — checking only one
+      // was the source of the spurious "Upload returned no URL" message.
+      const payload = readResultPayload(result);
+      const uploadedUrl = typeof payload.url === "string" ? payload.url : "";
       if (!uploadedUrl) throw new Error("Upload returned no URL.");
+
+      // Stash the locally-derived thumbnail so the picker tile and inline
+      // strip render it immediately — the server's list_media doesn't inline
+      // previews for videos, so without this they'd revert to the "VIDEO"
+      // placeholder after refresh.
+      if (localPreview) mediaPreviewByUrl.set(uploadedUrl, localPreview);
 
       // Auto-attach the uploaded file to the post so the user doesn't have
       // to click a second time after upload. commitMediaUrls is optimistic
@@ -802,16 +1230,38 @@ export function mountPostCard(
     }
   }
 
+  // Build the dashed "From computer" tile that lives as the first cell in
+  // the picker grid. Clicking it forwards to the hidden file input so the
+  // OS file dialog opens — keeps upload contextually near the library and
+  // removes the chunky header button.
+  function buildUploadTile(): HTMLButtonElement {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "media-picker-tile media-picker-tile-upload";
+    tile.title = "Upload from your computer";
+    tile.setAttribute("aria-label", "Upload from your computer");
+    tile.appendChild(svgIcon(ICON_UPLOAD_D));
+    tile.appendChild(el("span", { class: "media-picker-tile-upload-label" }, "From computer"));
+    tile.addEventListener("click", () => { pickerFileInput?.click(); });
+    return tile;
+  }
+
   function renderPickerGrid(body: HTMLElement, items: MediaPickerItem[]) {
     body.innerHTML = "";
+    const grid = el("div", { class: "media-picker-grid" });
+    grid.appendChild(buildUploadTile());
     if (items.length === 0) {
+      body.appendChild(grid);
       body.appendChild(
-        el("div", { class: "media-picker-status" }, "Your media library is empty. Upload a file to get started."),
+        el(
+          "div",
+          { class: "media-picker-status media-picker-status-hint" },
+          "Your library is empty — upload a file to get started.",
+        ),
       );
       return;
     }
     const attached = new Set(attachedMedia());
-    const grid = el("div", { class: "media-picker-grid" });
     for (const item of items) {
       // Cache the tile's preview by URL so attaching it later can paint the
       // strip thumbnail without another server fetch.
@@ -827,9 +1277,15 @@ export function mountPostCard(
       // Sandbox iframes block cross-origin <img src> (host CSP usually only
       // allows `data:` and `blob:`). Use the inlined preview when it exists;
       // otherwise show a labeled placeholder. Never fall back to the Firebase
-      // URL — it'll just trigger a CSP error in the host.
-      if (item.previewDataUrl) {
-        tile.appendChild(el("img", { src: item.previewDataUrl, alt: item.name || "" }));
+      // URL — it'll just trigger a CSP error in the host. The cache also
+      // surfaces thumbnails captured client-side at upload time, which is the
+      // only way videos get a preview at all (server list_media skips them).
+      const tilePreview = item.previewDataUrl || mediaPreviewByUrl.get(item.url);
+      if (tilePreview) {
+        tile.appendChild(el("img", { src: tilePreview, alt: item.name || "" }));
+        if (itemType === "video") {
+          tile.appendChild(el("div", { class: "media-picker-play" }, "▶"));
+        }
       } else {
         const label =
           itemType === "video" ? "VIDEO" :
@@ -862,6 +1318,7 @@ export function mountPostCard(
 
   function render() {
     renderMetaBar();
+    renderHeaderActions();
     renderTabs();
     renderCard();
     renderError();
@@ -922,8 +1379,9 @@ export function mountPostCard(
       const errMsg = readToolError(result);
       if (errMsg) throw new Error(errMsg);
 
-      const refreshed = await callServerTool<unknown>("get_post", { post_id: id });
-      const fresh = extractPost(refreshed);
+      // update_post now returns the freshly persisted post inline, so we
+      // skip the extra get_post round-trip that used to follow every save.
+      const fresh = extractPost(result);
       if (fresh) {
         isEditing = false;
         editDraft = null;
