@@ -62,6 +62,12 @@ async def oauth_discovery():
         "authorization_endpoint": f"{base}/oauth/authorize",
         "token_endpoint": f"{base}/oauth/token",
         "registration_endpoint": f"{base}/oauth/register",
+        # RFC 7009 — clients call this on logout / disconnect to invalidate
+        # a refresh token. Access tokens are stateless JWTs (5 min TTL) so
+        # revocation is a no-op for those; the endpoint still accepts them
+        # gracefully per spec.
+        "revocation_endpoint": f"{base}/oauth/revoke",
+        "revocation_endpoint_auth_methods_supported": ["none"],
         "scopes_supported": ["read", "write", "publish", "media"],
         "response_types_supported": ["code"],
         "grant_types_supported": ["authorization_code", "refresh_token"],
@@ -305,3 +311,61 @@ def _handle_refresh_token(body: TokenRequest) -> dict:
         "refresh_token": new_refresh_token,
         "scope": scope,
     }
+
+
+# ---------------------------------------------------------------------------
+# Token Revocation: POST /oauth/revoke  (RFC 7009)
+# ---------------------------------------------------------------------------
+
+@router.post("/oauth/revoke")
+async def oauth_revoke(request: Request):
+    """RFC 7009 token revocation endpoint.
+
+    Clients call this on logout / disconnect to invalidate a refresh token.
+    Spec requires:
+      - Accept `token` (required) and `token_type_hint` (optional).
+      - Return HTTP 200 with empty body on success.
+      - Return HTTP 200 with empty body even when the token is unknown,
+        expired, or already revoked — clients aren't supposed to be able
+        to probe token validity through this endpoint.
+      - Accept both `refresh_token` and `access_token` hints; access tokens
+        are stateless JWTs (5 min TTL) in our impl, so revoke is a no-op
+        for those — still respond 200 per spec.
+
+    Accepts both form-urlencoded (OAuth standard) and JSON bodies, matching
+    the token endpoint's behavior.
+    """
+    content_type = request.headers.get("content-type", "")
+
+    if "application/x-www-form-urlencoded" in content_type:
+        form = await request.form()
+        token = form.get("token")
+        token_type_hint = form.get("token_type_hint")
+    else:
+        try:
+            data = await request.json()
+        except Exception:
+            data = {}
+        token = data.get("token")
+        token_type_hint = data.get("token_type_hint")
+
+    # Missing-token is the only client error RFC 7009 carves out.
+    if not token or not isinstance(token, str):
+        raise HTTPException(400, "token is required")
+
+    # Access tokens are JWTs we don't track server-side — accept the call
+    # and return 200 per RFC 7009 §2.2. The 5-minute TTL bounds exposure.
+    if token_type_hint == "access_token":
+        logger.info("[OAuth] /revoke called with access_token hint; no-op (stateless JWT)")
+        return JSONResponse(content={}, status_code=200)
+
+    # For refresh_token (or unspecified hint), soft-revoke if it exists.
+    # revoke_refresh_token is idempotent and returns False for unknown
+    # tokens — we deliberately don't surface that (RFC 7009 §2.2).
+    revoked = revoke_refresh_token(token)
+    if revoked:
+        logger.info("[OAuth] Refresh token revoked via /revoke (token=%s...)", token[:12])
+    else:
+        # Unknown/already-revoked — still return 200 per spec.
+        logger.debug("[OAuth] /revoke called for unknown or already-revoked token")
+    return JSONResponse(content={}, status_code=200)
