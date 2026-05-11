@@ -419,6 +419,22 @@ export default function MediaPage() {
     }
   }
 
+  // Older media docs (and some MCP/server paths) saved `type` as 'other' or
+  // omitted it entirely. Trust the filename/URL signals instead so PNG/JPG
+  // files still render as image thumbnails. Mirrors the detection logic the
+  // page already uses for media discovered via post mediaUrls.
+  const resolveMediaKind = (file: MediaFile): 'image' | 'video' | 'document' | 'other' => {
+    if (file.type === 'image' || file.type === 'video' || file.type === 'document') {
+      return file.type
+    }
+    const name = (file.name || '').toLowerCase()
+    const url = (file.url || '').toLowerCase()
+    if (/\.pdf(\?|$)/.test(name) || /\.pdf(\?|$)/.test(url)) return 'document'
+    if (/\.(mp4|mov|avi|webm|m4v)(\?|$)/.test(name) || /\.(mp4|mov|avi|webm|m4v)(\?|$)/.test(url)) return 'video'
+    if (/\.(jpe?g|png|gif|webp|avif|apng)(\?|$)/.test(name) || /\.(jpe?g|png|gif|webp|avif|apng)(\?|$)/.test(url)) return 'image'
+    return 'other'
+  }
+
   const handleDownload = async (mediaFile: MediaFile) => {
     try {
       toast.info(tToasts('downloadPreparing'))
@@ -493,11 +509,12 @@ export default function MediaPage() {
           <>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
               {paginatedMedia.map((file) => {
-              const Icon = getFileIcon(file.type)
-              
+              const kind = resolveMediaKind(file)
+              const Icon = getFileIcon(kind)
+
               return (
-                <Card 
-                  key={file.id} 
+                <Card
+                  key={file.id}
                   className="border-gray-300 dark:border-[#222222] bg-white dark:bg-[#141414] overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow"
                   onClick={() => {
                     // Open preview dialog directly, like in posts table
@@ -506,7 +523,7 @@ export default function MediaPage() {
                   }}
                 >
                   <div className="relative aspect-square bg-gray-100 dark:bg-[#1a1a1a] flex items-center justify-center overflow-hidden">
-                    {file.type === 'image' ? (
+                    {kind === 'image' ? (
                       (() => {
                         // Check if it's already a proxy URL (old records)
                         const isProxyUrl = file.url.includes('/api/image/proxy-external') || file.url.includes('/api/image/proxy');
@@ -540,7 +557,7 @@ export default function MediaPage() {
                           />
                         );
                       })()
-                    ) : file.type === 'video' ? (
+                    ) : kind === 'video' ? (
                       (() => {
                         // Check if it's already a proxy URL (old records)
                         const isProxyUrl = file.url.includes('/api/image/proxy-external') || file.url.includes('/api/image/proxy');
@@ -578,7 +595,7 @@ export default function MediaPage() {
                           </video>
                         );
                       })()
-                    ) : file.type === 'document' && /\.pdf$/i.test(file.name) ? (
+                    ) : kind === 'document' && /\.pdf$/i.test(file.name) ? (
                       (() => {
                         const isProxyUrl = file.url.includes('/api/image/proxy-external') || file.url.includes('/api/image/proxy');
                         const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
@@ -643,7 +660,7 @@ export default function MediaPage() {
                       {file.name}
                     </p>
                     <div className="flex items-center justify-between text-xs text-gray-500 dark:text-muted-foreground mb-2">
-                      <span className="capitalize">{file.type === 'image' ? tFilters('image') : file.type === 'video' ? tFilters('video') : file.type === 'document' ? 'PDF' : tFilters('other')}</span>
+                      <span className="capitalize">{kind === 'image' ? tFilters('image') : kind === 'video' ? tFilters('video') : kind === 'document' ? 'PDF' : tFilters('other')}</span>
                       {file.usedInPosts > 0 && (
                         <Badge variant="secondary" className="text-xs">
                           {tBadge('usedIn', { count: file.usedInPosts })}

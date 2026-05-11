@@ -5,8 +5,8 @@
 
 .post-card-root { display: flex; flex-direction: column; position: relative; }
 
-/* Media picker overlay — shown when the user clicks the "Media" action
-   in the card footer. Lists items from list_media; clicking a tile
+/* Media picker overlay — shown when the user clicks the "Add media" tile
+   in the inline media strip. Lists items from list_media; clicking a tile
    attaches/detaches it via attach_media + get_post refresh. */
 .post-card-root .media-picker {
   position: absolute;
@@ -223,6 +223,113 @@
 }
 .post-card-root .body-text.empty { font-style: italic; color: var(--text-mute); }
 .post-card-root .hashtags { margin-top: 8px; font-size: 13px; color: #60a5fa; }
+
+/* Editable media strip — mirrors the compose page's MediaCarousel: a
+   horizontal row of 80×80 tiles with inline remove, plus a trailing
+   dashed "Add media" tile that opens the picker overlay. */
+.post-card-root .media-strip {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 12px 2px;
+  margin-top: 8px;
+  scrollbar-width: thin;
+}
+.post-card-root .media-strip-cell {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  flex: 0 0 80px;
+  border-radius: 8px;
+  background: var(--bg-3);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.post-card-root .media-strip-cell img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.post-card-root .media-strip-placeholder {
+  width: 100%; height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-mute);
+}
+.post-card-root .media-strip-cell.video::after {
+  content: "▶";
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  background: rgba(0,0,0,0.65); color: #fff; font-size: 12px;
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  padding-left: 2px;
+  pointer-events: none;
+}
+.post-card-root .media-strip-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.65);
+  color: #fff;
+  border: none;
+  font-size: 14px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .media-strip-remove:hover { background: rgba(0,0,0,0.85); }
+}
+.post-card-root .media-strip-add {
+  flex: 0 0 80px;
+  width: 80px;
+  height: 80px;
+  border-radius: 8px;
+  border: 1px dashed var(--border-2);
+  background: transparent;
+  color: var(--text-mute);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+.post-card-root .media-strip-add svg {
+  width: 20px;
+  height: 20px;
+  color: inherit;
+}
+.post-card-root .media-strip-add-label {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .media-strip-add:hover {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+    color: var(--accent);
+  }
+}
+.post-card-root .media-strip-add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .post-card-root .media-row { display: grid; gap: 4px; background: #000; margin-top: 12px; }
 .post-card-root .media-row.cols-1 { grid-template-columns: 1fr; }

@@ -144,7 +144,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               {workspaceInitial}
             </div>
           )}
-          <span className="font-playfair text-[22px] font-bold text-[#1A1A1A] tracking-tight truncate">
+          <span className="font-playfair text-[18px] font-bold text-[#1A1A1A] tracking-tight truncate">
             {currentWorkspace.name}
           </span>
         </div>

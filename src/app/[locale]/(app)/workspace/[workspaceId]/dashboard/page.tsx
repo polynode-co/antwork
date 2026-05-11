@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Link } from '@/i18n/routing'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import type { SocialAccount } from '@/types/database'
+import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { cn } from '@/lib/utils'
 
 const PLATFORM_COLORS: Record<string, string> = {
@@ -257,6 +257,9 @@ export default function DashboardPage() {
             accounts={socialAccounts}
           />
         )}
+
+        {/* Publishing activity */}
+        <ContributionGraph posts={workspacePosts} />
 
         {/* Two-column: activity feed + scheduled queue */}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">
@@ -679,6 +682,245 @@ function getPlatformIcon(platform: string): { src: string; invert?: boolean; uno
     default:
       return { src: '' }
   }
+}
+
+const CONTRIB_LEVEL_COLORS = ['#F1ECE2', '#FAD7B6', '#F7B380', '#F58E50', '#FF6D1F'] as const
+const CONTRIB_WEEKS = 53
+
+function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
+  const [platform, setPlatform] = useState<string>('all')
+
+  const availablePlatforms = useMemo(() => {
+    const set = new Set<string>()
+    for (const post of posts) {
+      if (post.status !== 'published') continue
+      post.platforms?.forEach((p) => set.add(p))
+    }
+    return Array.from(set).sort()
+  }, [posts])
+
+  const { weeks, total, streak, monthLabels } = useMemo(() => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
+    const dayOfWeek = today.getDay()
+    const endDate = new Date(today)
+    endDate.setDate(today.getDate() + (6 - dayOfWeek))
+    const startDate = new Date(endDate)
+    startDate.setDate(endDate.getDate() - (CONTRIB_WEEKS * 7 - 1))
+
+    const counts: Record<string, number> = {}
+    for (const post of posts) {
+      if (post.status !== 'published') continue
+      if (platform !== 'all' && !post.platforms?.includes(platform as ScheduledPost['platforms'][number])) continue
+      const stamp = post.publishedAt ?? post.createdAt
+      if (!stamp) continue
+      const d = new Date(stamp as unknown as string)
+      if (Number.isNaN(d.getTime())) continue
+      const key = d.toISOString().slice(0, 10)
+      counts[key] = (counts[key] || 0) + 1
+    }
+
+    type Cell = { count: number; date: Date; level: 0 | 1 | 2 | 3 | 4; isFuture: boolean }
+    const weeks: Cell[][] = []
+    let total = 0
+    for (let w = 0; w < CONTRIB_WEEKS; w++) {
+      const week: Cell[] = []
+      for (let d = 0; d < 7; d++) {
+        const date = new Date(startDate)
+        date.setDate(startDate.getDate() + w * 7 + d)
+        const key = date.toISOString().slice(0, 10)
+        const count = counts[key] || 0
+        const isFuture = date.getTime() > today.getTime()
+        if (!isFuture) total += count
+        let level: Cell['level'] = 0
+        if (count >= 5) level = 4
+        else if (count >= 3) level = 3
+        else if (count >= 2) level = 2
+        else if (count >= 1) level = 1
+        week.push({ count, date, level, isFuture })
+      }
+      weeks.push(week)
+    }
+
+    let streak = 0
+    const cursor = new Date(today)
+    while (counts[cursor.toISOString().slice(0, 10)] > 0) {
+      streak++
+      cursor.setDate(cursor.getDate() - 1)
+    }
+
+    const monthLabels: { weekIndex: number; label: string }[] = []
+    let lastMonth = -1
+    for (let w = 0; w < weeks.length; w++) {
+      const firstDay = weeks[w][0].date
+      if (firstDay.getMonth() !== lastMonth && firstDay.getDate() <= 7) {
+        monthLabels.push({
+          weekIndex: w,
+          label: firstDay.toLocaleString(undefined, { month: 'short' }),
+        })
+        lastMonth = firstDay.getMonth()
+      }
+    }
+
+    return { weeks, total, streak, monthLabels }
+  }, [posts, platform])
+
+  const gridTemplateColumns = `28px repeat(${CONTRIB_WEEKS}, minmax(0, 1fr))`
+
+  const gridRef = useRef<HTMLDivElement>(null)
+  const [tooltip, setTooltip] = useState<
+    | { x: number; y: number; count: number; date: Date; level: 0 | 1 | 2 | 3 | 4 }
+    | null
+  >(null)
+
+  const handleCellEnter = (
+    e: React.MouseEvent<HTMLDivElement>,
+    day: { count: number; date: Date; level: 0 | 1 | 2 | 3 | 4; isFuture: boolean }
+  ) => {
+    if (day.isFuture || !gridRef.current) return
+    const cellRect = e.currentTarget.getBoundingClientRect()
+    const gridRect = gridRef.current.getBoundingClientRect()
+    setTooltip({
+      x: cellRect.left - gridRect.left + cellRect.width / 2,
+      y: cellRect.top - gridRect.top,
+      count: day.count,
+      date: day.date,
+      level: day.level,
+    })
+  }
+
+  return (
+    <div className="flex flex-col gap-3 min-w-0">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
+          Publishing activity
+          <span className="ml-2 font-normal text-[12px] text-[#777777]">
+            {total.toLocaleString()} {total === 1 ? 'post' : 'posts'} published · last 365 days
+          </span>
+        </h2>
+        <div className="flex items-center gap-3">
+          {streak > 0 && (
+            <span className="font-sans text-[12px] font-medium text-[#FF6D1F]">
+              {streak}-day streak
+            </span>
+          )}
+          {availablePlatforms.length > 1 && (
+            <select
+              value={platform}
+              onChange={(e) => setPlatform(e.target.value)}
+              className="font-sans text-[12px] text-[#1A1A1A] bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] focus:border-[#FF6D1F] focus:outline-none px-2 py-1 cursor-pointer transition-colors"
+            >
+              <option value="all">All platforms</option>
+              {availablePlatforms.map((p) => (
+                <option key={p} value={p}>
+                  {platformLabel(p)}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      </div>
+
+      <div className="bg-[#FDFCF9] border border-[#E5E2DC] px-4 md:px-5 py-4">
+        <div
+          ref={gridRef}
+          className="relative grid gap-[3px]"
+          style={{ gridTemplateColumns }}
+          onMouseLeave={() => setTooltip(null)}
+        >
+          <div />
+          {weeks.map((_, w) => {
+            const m = monthLabels.find((ml) => ml.weekIndex === w)
+            return (
+              <div
+                key={`m-${w}`}
+                className="h-3 font-sans text-[10px] text-[#999999] leading-none overflow-visible whitespace-nowrap"
+              >
+                {m?.label || ''}
+              </div>
+            )
+          })}
+
+          {[0, 1, 2, 3, 4, 5, 6].map((row) => (
+            <Fragment key={`r-${row}`}>
+              <div className="flex items-center justify-end pr-1">
+                {['', 'Mon', '', 'Wed', '', 'Fri', ''][row] && (
+                  <span className="font-sans text-[10px] text-[#999999] leading-none">
+                    {['', 'Mon', '', 'Wed', '', 'Fri', ''][row]}
+                  </span>
+                )}
+              </div>
+              {weeks.map((week, w) => {
+                const day = week[row]
+                return (
+                  <div
+                    key={`c-${row}-${w}`}
+                    className="aspect-square rounded-[2px] transition-transform duration-100 hover:scale-[1.35]"
+                    style={{
+                      background: day.isFuture
+                        ? 'transparent'
+                        : CONTRIB_LEVEL_COLORS[day.level],
+                    }}
+                    onMouseEnter={(e) => handleCellEnter(e, day)}
+                  />
+                )
+              })}
+            </Fragment>
+          ))}
+
+          {tooltip && (
+            <div
+              className="absolute pointer-events-none z-20 -translate-x-1/2 -translate-y-full"
+              style={{ left: tooltip.x, top: tooltip.y - 10 }}
+            >
+              <div className="bg-[#1A1A1A] text-[#FDFCF9] px-3 py-2 shadow-[0_8px_20px_-4px_rgba(0,0,0,0.18)] whitespace-nowrap">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="w-2 h-2 rounded-[1px] shrink-0"
+                    style={{ background: CONTRIB_LEVEL_COLORS[tooltip.level] }}
+                  />
+                  <span className="font-sans font-semibold text-[12px] tracking-[-0.005em]">
+                    {tooltip.count === 0
+                      ? 'No posts'
+                      : `${tooltip.count} ${tooltip.count === 1 ? 'post' : 'posts'}`}
+                  </span>
+                </div>
+                <div className="font-sans text-[11px] text-[#999999] mt-1">
+                  {tooltip.date.toLocaleDateString(undefined, {
+                    weekday: 'long',
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                </div>
+              </div>
+              <div className="absolute left-1/2 -translate-x-1/2 -bottom-[3px] w-1.5 h-1.5 bg-[#1A1A1A] rotate-45" />
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-4 mt-4 pt-3 border-t border-[#E5E2DC]">
+          <span className="font-sans text-[11px] text-[#777777] italic">
+            Published posts across {platform === 'all' ? 'every connected channel' : platformLabel(platform)}.
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="font-sans text-[11px] text-[#999999]">Less</span>
+            <div className="flex gap-[3px] items-center">
+              {CONTRIB_LEVEL_COLORS.map((c) => (
+                <div
+                  key={c}
+                  className="w-[11px] h-[11px] rounded-[2px]"
+                  style={{ background: c }}
+                />
+              ))}
+            </div>
+            <span className="font-sans text-[11px] text-[#999999]">More</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function QuickstartStep({
