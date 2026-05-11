@@ -39,6 +39,9 @@ export interface SocialAccount {
   profileImageUrl?: string;
   /** Inlined data: URL — used by MCP-app sandbox iframes that block external HTTPS. */
   profileImageDataUrl?: string;
+  /** "healthy" | "needs_reconnection" | "expired" | …. Used by the platform picker
+   *  to gate which platforms are pickable as publish targets. */
+  tokenHealthStatus?: string;
 }
 
 export interface MountPostCardOptions {
@@ -71,6 +74,12 @@ interface EditDraft {
   platformTexts: Record<string, string>;
   hashtags: string;
   scheduledFor: string;
+  /** Mix of platform names and/or account IDs. Normalized to mostly
+   *  account IDs once `accounts` is loaded — see normalizeEditDraftPlatforms. */
+  platforms: string[];
+  /** Internal: tracks the size of `accounts` the platforms array was last
+   *  normalized against, so we don't re-normalize on every render. */
+  __normalizedFor?: number;
 }
 
 const PLATFORMS = [
@@ -88,6 +97,29 @@ const PLATFORM_LABEL: Record<string, string> = {
   tiktok: "TikTok",
   youtube: "YouTube",
   pinterest: "Pinterest",
+};
+
+// Brand glyphs (Simple Icons paths, CC0). Same set used by the
+// connections-panel iframe — kept inline here so both apps stay
+// self-contained without a shared icon bundle. The 24×24 viewBox plus
+// fill via currentColor lets us recolor per badge background in CSS.
+const PLATFORM_SVG: Record<string, string> = {
+  linkedin:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>',
+  x:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
+  facebook:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>',
+  instagram:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>',
+  threads:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.781 3.631 2.695 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.749-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.27 8.073c.98-1.452 2.568-2.25 4.487-2.25h.044c3.21.02 5.122 1.985 5.319 5.392.043.018.082.04.123.057 1.605.704 2.781 1.766 3.4 3.073 1.075 2.272.879 5.945-1.713 8.43-1.83 1.755-3.964 2.526-7.07 2.527z"/></svg>',
+  tiktok:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>',
+  youtube:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>',
+  pinterest:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.748-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12.017 24c6.624 0 11.99-5.367 11.99-11.987C24.007 5.367 18.641.001 12.017.001z"/></svg>',
 };
 
 function el(tag: string, attrs: Record<string, string> = {}, ...children: (Node | string)[]): HTMLElement {
@@ -493,6 +525,7 @@ export function mountPostCard(
   let activePlatform = "";
   let isEditing = false;
   let isSaving = false;
+  let isPublishing = false;
   let saveError: string | null = null;
   let editDraft: EditDraft | null = null;
   let accounts: SocialAccount[] = [];
@@ -529,12 +562,19 @@ export function mountPostCard(
   metaBar.appendChild(whenEl);
   metaBar.appendChild(idEl);
   metaBar.appendChild(headerActions);
+  // Platform picker — only visible in edit mode. Sits between the meta
+  // bar and the platform tabs so users can scope where this post will
+  // publish (add/remove platforms) before drafting the per-platform copy
+  // in the tabs below.
+  const platformPickerEl = el("div", { class: "platform-picker" });
+  platformPickerEl.style.display = "none";
   const tabsEl = el("div", { class: "tabs" });
   const cardHost = el("div", { class: "card-host" });
   const errorHost = el("div", { class: "error-host" });
   errorHost.style.display = "none";
   const actionsEl = el("div", { class: "actions footer-actions" });
   root.appendChild(metaBar);
+  root.appendChild(platformPickerEl);
   root.appendChild(tabsEl);
   root.appendChild(cardHost);
   root.appendChild(errorHost);
@@ -542,10 +582,44 @@ export function mountPostCard(
   container.appendChild(root);
 
   function targetPlatforms(): Platform[] {
-    if (post.platforms && post.platforms.length > 0) {
-      return post.platforms.filter((p): p is Platform => PLATFORMS.includes(p as Platform));
+    // Editor mutates editDraft.platforms (mix of platform names + account
+    // IDs); outside of edit mode, read from the persisted post. Tabs are
+    // per-platform — collapse multiple accounts on the same platform into
+    // one tab so the user doesn't see two "LinkedIn" tabs side-by-side.
+    const src = isEditing && editDraft ? editDraft.platforms : (post.platforms || []);
+    const seen = new Set<Platform>();
+    const ordered: Platform[] = [];
+    for (const entry of src) {
+      // Direct match on a platform name.
+      if (PLATFORMS.includes(entry as Platform)) {
+        const p = entry as Platform;
+        if (!seen.has(p)) { ordered.push(p); seen.add(p); }
+        continue;
+      }
+      // Account-ID match — resolve through the loaded accounts list.
+      const acct = accounts.find((a) => a.id === entry);
+      if (acct && PLATFORMS.includes(acct.platform as Platform)) {
+        const p = acct.platform as Platform;
+        if (!seen.has(p)) { ordered.push(p); seen.add(p); }
+      }
     }
+    if (ordered.length > 0) return ordered;
     return ["linkedin"];
+  }
+
+  // Pick the account to surface in the card head for a given platform.
+  // In edit mode, editDraft.platforms may contain specific account IDs —
+  // prefer the first one matching this platform. Outside of edit mode, or
+  // when no specific account is selected, fall back to the first connected
+  // account for the platform.
+  function _resolveCardHeadAccount(platform: string): SocialAccount | undefined {
+    if (isEditing && editDraft) {
+      for (const entry of editDraft.platforms) {
+        const acct = accounts.find((a) => a.id === entry);
+        if (acct && acct.platform === platform) return acct;
+      }
+    }
+    return accounts.find((a) => a.platform === platform);
   }
 
   function platformText(p: string): string {
@@ -771,17 +845,44 @@ export function mountPostCard(
     // Head — populated from the connected social account when available;
     // falls back to "Your account / @you" placeholders before list_social_accounts
     // resolves (or when no account is connected for this platform yet).
+    // Visual mirrors the target-chip pattern in the platform picker: a
+    // round profile pic with a small platform badge overlapping the
+    // bottom-right corner. The standalone "THREADS" / "LINKEDIN" text pill
+    // on the right is gone — the icon badge carries the same signal more
+    // compactly.
     const head = el("div", { class: "card-head" });
-    const account = accounts.find((a) => a.platform === platform);
+    // If a specific account is selected for this platform via the picker
+    // (editDraft.platforms contains its id), prefer that account so the
+    // card head reflects what the user actually chose to publish from.
+    // Otherwise fall back to the first connected account for the platform.
+    const account = _resolveCardHeadAccount(platform);
     const avatar = el("div", { class: "avatar" });
+    const avatarPic = el("div", { class: "avatar-pic" });
     const avatarSrc = account?.profileImageDataUrl || account?.profileImageUrl;
     if (avatarSrc) {
       const img = el("img", {
         src: avatarSrc,
         alt: account?.accountName || account?.accountHandle || platform,
       }) as HTMLImageElement;
-      img.onerror = () => { img.remove(); };
-      avatar.appendChild(img);
+      img.onerror = () => {
+        img.remove();
+        avatarPic.appendChild(
+          el("span", { class: "avatar-initials" },
+            _initialsFor(account?.accountName || account?.accountHandle || platform)),
+        );
+      };
+      avatarPic.appendChild(img);
+    } else if (account) {
+      avatarPic.appendChild(
+        el("span", { class: "avatar-initials" },
+          _initialsFor(account.accountName || account.accountHandle || platform)),
+      );
+    }
+    avatar.appendChild(avatarPic);
+    if (PLATFORM_SVG[platform]) {
+      const badge = el("div", { class: "avatar-platform-badge", "data-platform": platform });
+      badge.innerHTML = PLATFORM_SVG[platform];
+      avatar.appendChild(badge);
     }
     head.appendChild(avatar);
     const meta = el("div", {});
@@ -793,7 +894,6 @@ export function mountPostCard(
     meta.appendChild(el("div", { class: "author" }, authorName));
     meta.appendChild(el("div", { class: "author-sub" }, authorSub));
     head.appendChild(meta);
-    head.appendChild(el("div", { class: "platform-badge", "data-platform": platform }, PLATFORM_LABEL[platform] || platform));
     card.appendChild(head);
 
     // Body
@@ -977,13 +1077,55 @@ export function mountPostCard(
     }
     actionsEl.style.display = "";
     const cancel = el("button", { class: "btn", type: "button" }, "Cancel") as HTMLButtonElement;
-    cancel.disabled = isSaving;
+    cancel.disabled = isSaving || isPublishing;
     cancel.addEventListener("click", cancelEdit);
     actionsEl.appendChild(cancel);
-    const save = el("button", { class: "btn btn-primary", type: "button" }, isSaving ? "Saving…" : "Save") as HTMLButtonElement;
-    save.disabled = isSaving;
-    save.addEventListener("click", () => { void saveEdits(); });
-    actionsEl.appendChild(save);
+
+    // Schedule button — secondary action, label adapts to whether a
+    // datetime is picked. Without one, "Save draft" persists edits but
+    // doesn't commit to publishing. With one, the formatted date+time is
+    // baked into the label so the user sees exactly what they're about to
+    // schedule.
+    const hasSchedule = !!(editDraft && editDraft.scheduledFor);
+    const scheduleLabel = isSaving
+      ? "Saving…"
+      : hasSchedule
+        ? `Schedule · ${_formatScheduleLabel(editDraft!.scheduledFor)}`
+        : "Save draft";
+    const scheduleBtn = el(
+      "button",
+      { class: "btn btn-secondary", type: "button" },
+      scheduleLabel,
+    ) as HTMLButtonElement;
+    scheduleBtn.disabled = isSaving || isPublishing;
+    scheduleBtn.addEventListener("click", () => { void saveEdits(); });
+    actionsEl.appendChild(scheduleBtn);
+
+    // Post now — primary action, fires update_post + publish_post in
+    // sequence. Always available (assuming valid platforms); ignores any
+    // datetime currently in the schedule field.
+    const publishBtn = el(
+      "button",
+      { class: "btn btn-primary", type: "button" },
+      isPublishing ? "Publishing…" : "Post now",
+    ) as HTMLButtonElement;
+    publishBtn.disabled = isSaving || isPublishing;
+    publishBtn.addEventListener("click", () => { void publishNow(); });
+    actionsEl.appendChild(publishBtn);
+  }
+
+  function _formatScheduleLabel(localDt: string): string {
+    // localDt is HTML datetime-local format (YYYY-MM-DDTHH:MM). Render in
+    // a compact, locale-aware form: "16 May, 07:00".
+    try {
+      const d = new Date(localDt);
+      if (isNaN(d.getTime())) return localDt;
+      const date = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+      return `${date}, ${time}`;
+    } catch {
+      return localDt;
+    }
   }
 
   // ── Media picker ────────────────────────────────────────────────────
@@ -1319,10 +1461,221 @@ export function mountPostCard(
   function render() {
     renderMetaBar();
     renderHeaderActions();
+    renderPlatformPicker();
     renderTabs();
     renderCard();
     renderError();
     renderActions();
+  }
+
+  // Normalize editDraft.platforms from a mix of platform names and account
+  // IDs to a pure list of account IDs (where possible). Platform-name entries
+  // get expanded to all healthy accounts on that platform — matching the
+  // legacy server-side behavior where the publish dispatch resolves
+  // platform names via the workspace's selectedAccounts map. After this
+  // pass, the picker can toggle by account ID without ambiguity.
+  // Anything that doesn't map to a healthy account (unknown platform,
+  // platform with no live connection) is preserved as-is so the user can
+  // still see + remove it from the stale-chip row.
+  function normalizeEditDraftPlatforms() {
+    if (!editDraft) return;
+    if (accounts.length === 0) return; // wait for the accounts fetch
+    if (editDraft.__normalizedFor === accounts.length) return;
+    const healthyByPlatform = new Map<string, string[]>();
+    for (const a of accounts) {
+      if ((a.tokenHealthStatus || "healthy") !== "healthy") continue;
+      const list = healthyByPlatform.get(a.platform) || [];
+      list.push(a.id);
+      healthyByPlatform.set(a.platform, list);
+    }
+    const accountIds = new Set(accounts.map((a) => a.id));
+    const next: string[] = [];
+    const seen = new Set<string>();
+    for (const entry of editDraft.platforms) {
+      if (accountIds.has(entry)) {
+        if (!seen.has(entry)) { next.push(entry); seen.add(entry); }
+      } else if (healthyByPlatform.has(entry)) {
+        for (const accountId of healthyByPlatform.get(entry)!) {
+          if (!seen.has(accountId)) { next.push(accountId); seen.add(accountId); }
+        }
+      } else {
+        // Stale platform name or unknown — keep so user can act on it.
+        if (!seen.has(entry)) { next.push(entry); seen.add(entry); }
+      }
+    }
+    editDraft.platforms = next;
+    editDraft.__normalizedFor = accounts.length;
+  }
+
+  function renderPlatformPicker() {
+    if (!isEditing || !editDraft) {
+      platformPickerEl.style.display = "none";
+      platformPickerEl.innerHTML = "";
+      return;
+    }
+    normalizeEditDraftPlatforms();
+    platformPickerEl.style.display = "";
+    platformPickerEl.innerHTML = "";
+    platformPickerEl.appendChild(
+      el("div", { class: "platform-picker-label" }, "PUBLISH TO"),
+    );
+
+    const healthyAccounts = accounts.filter(
+      (a) => (a.tokenHealthStatus || "healthy") === "healthy",
+    );
+
+    if (accounts.length === 0) {
+      platformPickerEl.appendChild(
+        el("div", { class: "platform-picker-empty" }, "Loading connected accounts…"),
+      );
+      return;
+    }
+    if (healthyAccounts.length === 0) {
+      platformPickerEl.appendChild(
+        el(
+          "div",
+          { class: "platform-picker-empty" },
+          "No healthy connected accounts. Reconnect a platform in the connections panel.",
+        ),
+      );
+      return;
+    }
+
+    const selectedSet = new Set(editDraft.platforms);
+    const accountIdSet = new Set(accounts.map((a) => a.id));
+
+    // Stable order: group by canonical platform order, then by accountName
+    // within a platform so multiple LinkedIn accounts always show in the
+    // same order across re-renders.
+    const platformOrder = new Map<string, number>(
+      PLATFORMS.map((p, i) => [p, i] as [string, number]),
+    );
+    const sortedAccounts = [...healthyAccounts].sort((a, b) => {
+      const pa = platformOrder.get(a.platform) ?? 99;
+      const pb = platformOrder.get(b.platform) ?? 99;
+      if (pa !== pb) return pa - pb;
+      return (a.accountName || a.accountHandle || a.id).localeCompare(
+        b.accountName || b.accountHandle || b.id,
+      );
+    });
+
+    const chipRow = el("div", { class: "platform-picker-chips" });
+    for (const acct of sortedAccounts) {
+      const isOn = selectedSet.has(acct.id);
+      const chip = renderAccountChip(acct, isOn);
+      chip.addEventListener("click", () => {
+        if (!editDraft) return;
+        const draft = editDraft;  // local ref so TS narrowing survives closure boundaries
+        if (selectedSet.has(acct.id)) {
+          draft.platforms = draft.platforms.filter((x) => x !== acct.id);
+        } else {
+          draft.platforms = [...draft.platforms, acct.id];
+        }
+        // Keep `activePlatform` (used by the tabs + per-platform textarea
+        // wrapping) tracking a still-selected account's platform.
+        const stillActive = draft.platforms.some((id) => {
+          const a = accounts.find((acc) => acc.id === id);
+          return a && a.platform === activePlatform;
+        });
+        if (!stillActive && draft.platforms.length > 0) {
+          const firstAcct = accounts.find((a) => a.id === draft.platforms[0]);
+          if (firstAcct) activePlatform = firstAcct.platform as Platform;
+        }
+        render();
+      });
+      chipRow.appendChild(chip);
+    }
+
+    // Stale entries — selected but no healthy account matches. Render as
+    // small text chips with the warn styling so the user can still remove
+    // them (or knows to reconnect the platform).
+    const staleEntries = editDraft.platforms.filter((entry) => !accountIdSet.has(entry));
+    for (const entry of staleEntries) {
+      const label = PLATFORM_LABEL[entry] || entry;
+      const chip = el(
+        "button",
+        {
+          class: "platform-chip stale selected",
+          type: "button",
+          title: `${label} has no healthy connection — click to remove`,
+        },
+        label,
+      ) as HTMLButtonElement;
+      chip.addEventListener("click", () => {
+        if (!editDraft) return;
+        editDraft.platforms = editDraft.platforms.filter((x) => x !== entry);
+        render();
+      });
+      chipRow.appendChild(chip);
+    }
+
+    platformPickerEl.appendChild(chipRow);
+  }
+
+  function renderAccountChip(acct: SocialAccount, selected: boolean): HTMLButtonElement {
+    // 40 px round avatar with a 18 px platform badge overlapping the
+    // bottom-right corner. Matches the connections-panel visual; selected
+    // state adds a 2 px accent-color ring around the avatar.
+    const label = acct.accountName || acct.accountHandle || acct.platform;
+    const handle = acct.accountHandle || acct.platform;
+    const title = (selected ? "Remove " : "Add ") +
+      `${label} · ${PLATFORM_LABEL[acct.platform] || acct.platform}`;
+    const chip = el(
+      "button",
+      {
+        class: "target-chip" + (selected ? " selected" : ""),
+        type: "button",
+        title,
+        "aria-pressed": selected ? "true" : "false",
+      },
+    ) as HTMLButtonElement;
+
+    const avatar = el("div", { class: "target-chip-avatar" });
+    const src = acct.profileImageDataUrl || acct.profileImageUrl;
+    if (src) {
+      const img = el("img", {
+        src,
+        alt: label,
+        referrerpolicy: "no-referrer",
+      }) as HTMLImageElement;
+      img.onerror = () => {
+        avatar.innerHTML = "";
+        avatar.appendChild(
+          el("span", { class: "target-chip-initials" }, _initialsFor(label)),
+        );
+      };
+      avatar.appendChild(img);
+    } else {
+      avatar.appendChild(
+        el("span", { class: "target-chip-initials" }, _initialsFor(label)),
+      );
+    }
+    chip.appendChild(avatar);
+
+    if (PLATFORM_SVG[acct.platform]) {
+      const badge = el("div", {
+        class: "target-chip-badge",
+        "data-platform": acct.platform,
+      });
+      badge.innerHTML = PLATFORM_SVG[acct.platform];
+      chip.appendChild(badge);
+    }
+
+    // Hidden accessible label for screen readers — the visible chip is
+    // image-only so the title attribute + this label do the work.
+    chip.appendChild(el("span", { class: "target-chip-sr" }, `${label} (${handle})`));
+
+    return chip;
+  }
+
+  function _initialsFor(name: string): string {
+    return name
+      .split(/\s+/)
+      .map((p) => p[0])
+      .filter(Boolean)
+      .slice(0, 2)
+      .join("")
+      .toUpperCase();
   }
 
   function startEdit() {
@@ -1334,22 +1687,112 @@ export function mountPostCard(
       platformTexts: { ...(post.platformTexts || {}) },
       hashtags: (post.hashtags || []).map((h) => (h.startsWith("#") ? h.slice(1) : h)).join(" "),
       scheduledFor: post.scheduledFor ? toLocalDatetime(post.scheduledFor) : "",
+      platforms: [...(post.platforms || ["linkedin"])],
     };
     render();
   }
 
   function cancelEdit() {
-    if (isSaving) return;
+    if (isSaving || isPublishing) return;
     isEditing = false;
     editDraft = null;
     saveError = null;
     render();
   }
 
+  // ── Post now ────────────────────────────────────────────────────────
+  // Commits in-flight edits (same field set as saveEdits — text, platforms,
+  // hashtags, platform_texts) and then fires publish_post to send the post
+  // to every connected target. Skips `scheduled_for` even if the user has
+  // a datetime picked, so "Post now" wins over a stale schedule.
+  async function publishNow() {
+    if (!editDraft || isSaving || isPublishing) return;
+    const id = postId();
+    if (!id) return;
+    if (!editDraft.platforms || editDraft.platforms.length === 0) {
+      saveError = "Pick at least one platform to publish to.";
+      render();
+      return;
+    }
+    isPublishing = true;
+    saveError = null;
+    render();
+
+    try {
+      // Step 1 — persist the user's edits. Pass platforms / text / hashtags /
+      // platform_texts but NOT scheduled_for (publishing is the explicit ask).
+      const args: Record<string, unknown> = { post_id: id };
+      args.text = editDraft.text;
+      args.platforms = editDraft.platforms;
+
+      const trimmedPt: Record<string, string> = {};
+      for (const [k, v] of Object.entries(editDraft.platformTexts)) {
+        if (v && v.trim() && editDraft.platforms.includes(k)) trimmedPt[k] = v;
+      }
+      if (Object.keys(trimmedPt).length > 0) args.platform_texts = trimmedPt;
+
+      const tags = editDraft.hashtags
+        .split(/[\s,]+/)
+        .map((t) => t.replace(/^#+/, "").trim())
+        .filter(Boolean);
+      args.hashtags = tags;
+
+      const updateResult = await callServerTool<unknown>("update_post", args);
+      const updateErr = readToolError(updateResult);
+      if (updateErr) throw new Error(updateErr);
+
+      // Step 2 — actually publish. publish_post returns the post with the
+      // new status (published or, on partial failure, the per-platform
+      // error breakdown).
+      const publishResult = await callServerTool<unknown>("publish_post", { post_id: id });
+      const publishErr = readToolError(publishResult);
+      if (publishErr) throw new Error(publishErr);
+
+      // Prefer publish_post's fresh payload (carries the new status +
+      // publishedAt). Fall back to update_post's payload, then to a
+      // local optimistic post if neither came through.
+      const fresh =
+        extractPost(publishResult) ||
+        extractPost(updateResult) ||
+        null;
+      isEditing = false;
+      editDraft = null;
+      if (fresh) {
+        applyData(fresh);
+        opts.onSaved?.(fresh);
+      } else {
+        const optimistic: PostPayload = {
+          ...post,
+          text: args.text as string,
+          platforms: args.platforms as string[],
+          hashtags: tags,
+          platformTexts: Object.keys(trimmedPt).length > 0 ? trimmedPt : post.platformTexts,
+          status: "published",
+          publishedAt: new Date().toISOString(),
+        };
+        applyData(optimistic);
+        opts.onSaved?.(optimistic);
+      }
+    } catch (e) {
+      saveError = e instanceof Error ? e.message : String(e);
+    } finally {
+      isPublishing = false;
+      render();
+    }
+  }
+
   async function saveEdits() {
     if (!editDraft || isSaving) return;
     const id = postId();
     if (!id) return;
+    // A post with zero platforms can't publish anywhere — block save and
+    // surface the constraint inline rather than letting update_post reject
+    // it after a round-trip.
+    if (!editDraft.platforms || editDraft.platforms.length === 0) {
+      saveError = "Pick at least one platform to publish to.";
+      render();
+      return;
+    }
     isSaving = true;
     saveError = null;
     render();
@@ -1357,10 +1800,14 @@ export function mountPostCard(
     try {
       const args: Record<string, unknown> = { post_id: id };
       args.text = editDraft.text;
+      args.platforms = editDraft.platforms;
 
       const trimmedPt: Record<string, string> = {};
       for (const [k, v] of Object.entries(editDraft.platformTexts)) {
-        if (v && v.trim()) trimmedPt[k] = v;
+        // Drop variants for platforms the user just removed — keeping them
+        // would silently re-publish to those platforms if the user re-adds
+        // the chip later, which is surprising.
+        if (v && v.trim() && editDraft.platforms.includes(k)) trimmedPt[k] = v;
       }
       if (Object.keys(trimmedPt).length > 0) args.platform_texts = trimmedPt;
 
@@ -1394,6 +1841,7 @@ export function mountPostCard(
       const optimistic: PostPayload = {
         ...post,
         text: editDraft.text,
+        platforms: editDraft.platforms,
         hashtags: tags,
         platformTexts: Object.keys(trimmedPt).length > 0 ? trimmedPt : post.platformTexts,
         scheduledFor: editDraft.scheduledFor ? fromLocalDatetime(editDraft.scheduledFor) || post.scheduledFor : post.scheduledFor,
@@ -1526,8 +1974,10 @@ export function mountPostCard(
       }
       if (list.length === 0) return;
       accounts = list;
-      // Re-render only the card head + tabs; meta/actions don't depend on accounts.
-      renderCard();
+      // Re-render everything — the platform picker (visible in edit mode)
+      // depends on `accounts` to gate which chips are selectable, so a
+      // narrow renderCard() would leave it stale. render() is cheap.
+      render();
     } catch {
       /* keep placeholder */
     }
