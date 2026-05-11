@@ -253,6 +253,12 @@ function renderHeader(label: string) {
 // ── Detail modal — same editable post-card UI as post-preview ────────
 
 let detailController: PostCardController | null = null;
+// Monotonic token so late-arriving get_post responses for a previously-opened
+// post don't overwrite the card the user is now looking at. Without this,
+// rapid-clicking row A then row B causes a visible flicker (B mounts, then
+// A's stale get_post lands and calls update(A) on B's controller, then B's
+// get_post lands and re-renders B).
+let detailRequestToken = 0;
 
 function rowToPayload(p: PostRow): PostPayload {
   return {
@@ -271,6 +277,10 @@ function openDetail(p: PostRow) {
   const id = p.id || p.postId;
   if (!id) return;
 
+  // Bump the token before mounting — any in-flight get_post from a prior
+  // openDetail will now skip its update() call on resolution.
+  const requestToken = ++detailRequestToken;
+
   $("detail").classList.add("visible");
 
   const detailBody = $("detail-body");
@@ -282,7 +292,7 @@ function openDetail(p: PostRow) {
   // (hashtags, mediaUrls, platformTexts) gets filled in once `get_post`
   // returns. The shared module's `update()` re-renders without flicker.
   const initial = detailCache.get(id) ?? rowToPayload(p);
-  detailController = mountPostCard(cardHost, initial, {
+  const mountedController = mountPostCard(cardHost, initial, {
     editable: true,
     onClose: closeDetail,
     onSaved: (fresh) => {
@@ -295,18 +305,21 @@ function openDetail(p: PostRow) {
       }
     },
   });
+  detailController = mountedController;
 
   if (detailCache.has(id)) return;
 
   callServerTool<unknown>("get_post", { post_id: id })
     .then((result) => {
       const full = extractPost(result);
-      if (full && (full.id || full.postId)) {
-        detailCache.set(id, full);
-        if ($("detail").classList.contains("visible") && detailController) {
-          detailController.update(full);
-        }
-      }
+      if (!full || !(full.id || full.postId)) return;
+      detailCache.set(id, full);
+      // Guard against stale responses: only apply if this is still the
+      // newest detail request AND the controller we mounted is still live.
+      if (requestToken !== detailRequestToken) return;
+      if (detailController !== mountedController) return;
+      if (!$("detail").classList.contains("visible")) return;
+      detailController.update(full);
     })
     .catch((err) => {
       console.error("[antwork posts] get_post failed:", err);
@@ -314,6 +327,9 @@ function openDetail(p: PostRow) {
 }
 
 function closeDetail() {
+  // Bump the token so any in-flight get_post for the just-closed detail
+  // doesn't reopen / re-render after close.
+  detailRequestToken++;
   $("detail").classList.remove("visible");
   if (detailController) {
     detailController.destroy();
@@ -322,7 +338,8 @@ function closeDetail() {
 }
 
 // Close button is rendered by the post-card actions row (see `onClose` opt
-// passed to mountPostCard). Backdrop click + Escape still close the modal.
+// passed to mountPostCard). Backdrop click + Escape are the keyboard/mouse
+// equivalents.
 $("detail").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) closeDetail();
 });

@@ -137,18 +137,32 @@
         border-color: var(--accent);
       }
 
-      /* Play overlay for video tiles. */
-      .tile.video::after {
-        content: "▶";
+      /* Top-right "open in browser" affordance on video tiles. Clicking
+         the tile (or this button) hands the raw URL to the host so its
+         browser plays the video — playback can't happen inside the
+         sandboxed iframe. Replaces the older ▶ overlay, which suggested
+         inline playback that never worked. */
+      .tile-open-external {
         position: absolute;
-        top: 50%; left: 50%; transform: translate(-50%, -50%);
-        background: rgba(0,0,0,0.55);
+        top: 6px;
+        right: 6px;
+        width: 26px;
+        height: 26px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.55);
         color: #fff;
-        font-size: 14px;
-        width: 36px; height: 36px;
-        border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
-        padding-left: 3px;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+        opacity: 0.9;
+        transition: background 0.12s ease, opacity 0.12s ease;
+        z-index: 2;
+      }
+      .tile-open-external svg { width: 14px; height: 14px; }
+      @media (hover: hover) and (pointer: fine) {
+        .tile-open-external:hover { background: rgba(0,0,0,0.85); opacity: 1; }
       }
 
       /* Caption below the badge — only used for filename truncation. */
@@ -181,29 +195,108 @@
       }
       #detail.visible { display: flex; }
       .detail-card {
+        position: relative;
         background: var(--bg-2);
         border: 1px solid var(--border);
         border-radius: 12px;
         max-width: 720px;
         width: 100%;
-        max-height: calc(100vh - 32px);
+        /* Fixed pixel cap (was 100vh-based). The iframe grows to fit modals
+           via ui-bridge's modalContentHeight, and a vh-relative cap creates
+           a feedback loop: bigger iframe → bigger vh → bigger modal → bigger
+           iframe. Keep max-height stable so growth converges. */
+        max-height: 800px;
         overflow: auto;
         padding: 0;
       }
+      /* Top-right floating actions over the preview — same icon-only
+         vocabulary as the post-card and picker. Dark backdrop so they read
+         against any image. */
+      .detail-actions {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: inline-flex;
+        gap: 4px;
+        z-index: 2;
+      }
+      .detail-icon-btn {
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(4px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 8px;
+        color: #fff;
+        cursor: pointer;
+        padding: 0;
+        font-family: inherit;
+        transition: background 120ms ease, color 120ms ease, border-color 120ms ease, transform 120ms ease;
+      }
+      .detail-icon-btn svg { width: 16px; height: 16px; }
+      @media (hover: hover) and (pointer: fine) {
+        .detail-icon-btn:hover {
+          background: rgba(0, 0, 0, 0.78);
+          border-color: rgba(255, 255, 255, 0.18);
+        }
+        .detail-icon-btn-danger:hover {
+          color: var(--red);
+        }
+      }
+      .detail-icon-btn:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .detail-icon-btn.armed {
+        background: var(--red);
+        border-color: var(--red);
+        color: #fff;
+        animation: detail-pulse 0.9s ease-in-out infinite;
+      }
+      @keyframes detail-pulse {
+        0%, 100% { transform: scale(1); }
+        50%      { transform: scale(1.08); }
+      }
       .detail-preview {
         background: #000;
-        max-height: 60vh;
+        max-height: 480px;
         display: flex;
         align-items: center;
         justify-content: center;
         overflow: hidden;
+        position: relative;
       }
       .detail-preview img,
       .detail-preview video {
         max-width: 100%;
-        max-height: 60vh;
+        max-height: 480px;
         display: block;
         object-fit: contain;
+      }
+      .detail-preview-placeholder {
+        color: var(--text-mute);
+        padding: 48px 16px;
+        font-size: 13px;
+        text-align: center;
+      }
+      .detail-play-overlay {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.6);
+        color: #fff;
+        font-size: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding-left: 4px;
+        pointer-events: none;
       }
       .detail-body {
         padding: 14px;
@@ -230,51 +323,6 @@
         letter-spacing: 0.08em;
         min-width: 60px;
       }
-      .url-box {
-        background: var(--bg);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 8px 10px;
-        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-        font-size: 11px;
-        color: var(--text-dim);
-        word-break: break-all;
-        line-height: 1.4;
-      }
-      .actions {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
-      }
-      .btn {
-        background: var(--bg-3);
-        border: 1px solid var(--border-2);
-        color: var(--text);
-        font-size: 12px;
-        font-weight: 500;
-        padding: 6px 12px;
-        border-radius: 6px;
-        cursor: pointer;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .btn:hover { background: var(--bg-4); }
-      }
-      .btn.primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: #1a1a1a;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .btn.primary:hover { filter: brightness(1.05); }
-      }
-      .btn.danger {
-        color: var(--red);
-        border-color: rgba(248, 113, 113, 0.45);
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .btn.danger:hover { background: rgba(248, 113, 113, 0.08); }
-      }
-      .btn.copied { color: var(--green); border-color: rgba(74, 222, 128, 0.45); }
 
       .empty-state {
         text-align: center;
@@ -320,22 +368,16 @@
           border: none;
           max-width: 100%;
           width: 100%;
-          max-height: 100vh;
+          max-height: 720px;
         }
-        .detail-preview { max-height: 50vh; }
+        .detail-preview { max-height: 380px; }
         .detail-preview img,
-        .detail-preview video { max-height: 50vh; }
+        .detail-preview video { max-height: 380px; }
         .detail-body { padding: 14px; gap: 12px; }
         .detail-row .key { min-width: 50px; }
-        .actions { gap: 8px; }
-        .btn {
-          min-height: 44px;
-          padding: 12px 16px;
-          font-size: 14px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-        }
+        /* Larger touch targets on mobile. */
+        .detail-icon-btn { width: 40px; height: 40px; }
+        .detail-icon-btn svg { width: 18px; height: 18px; }
       }
     </style>
   </head>
@@ -351,18 +393,28 @@
       <div id="grid" class="grid"></div>
       <div id="empty" class="empty-state" style="display:none;">No media here yet.</div>
     </div>
-    <div id="detail">
+    <div id="detail" data-mcp-modal>
       <div class="detail-card">
+        <div class="detail-actions">
+          <button id="btn-delete" class="detail-icon-btn detail-icon-btn-danger" type="button" title="Delete" aria-label="Delete">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+            </svg>
+          </button>
+          <button id="btn-close" class="detail-icon-btn" type="button" title="Close" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
         <div id="detail-preview" class="detail-preview"></div>
         <div class="detail-body">
           <div id="detail-title" class="detail-title"></div>
           <div id="detail-meta"></div>
-          <div id="detail-url" class="url-box"></div>
-          <div class="actions">
-            <button id="btn-copy" class="btn">Copy URL</button>
-            <button id="btn-delete" class="btn danger">Delete</button>
-            <button id="btn-close" class="btn" style="margin-left:auto;">Close</button>
-          </div>
         </div>
       </div>
     </div>

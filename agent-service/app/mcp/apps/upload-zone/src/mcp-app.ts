@@ -87,15 +87,59 @@ function hideStatus() {
   status.style.display = "none";
 }
 
-function setProgress(loaded: number, total: number, label: string) {
-  $("progress-row").style.display = "";
-  ($("progress-label") as HTMLElement).textContent = label;
-  const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
-  ($("progress-bar") as HTMLElement).style.width = `${pct}%`;
+// Per-file row handle returned by `buildUploadRow`. The driver mutates
+// `bar.style.width`, `status.textContent`, and `row.className` as the
+// file moves through queued → reading → uploading → done / failed. Direct
+// DOM refs (rather than re-querying by id) since rows are batch-created.
+interface UploadRow {
+  row: HTMLElement;
+  bar: HTMLElement;
+  status: HTMLElement;
 }
 
-function hideProgress() {
-  $("progress-row").style.display = "none";
+function buildUploadRow(file: File): UploadRow {
+  const row = document.createElement("div");
+  row.className = "upload-row queued";
+
+  const name = document.createElement("div");
+  name.className = "upload-row-name";
+  name.textContent = file.name;
+  row.appendChild(name);
+
+  const size = document.createElement("div");
+  size.className = "upload-row-size";
+  size.textContent = formatSize(file.size);
+  row.appendChild(size);
+
+  const bar = document.createElement("div");
+  bar.className = "upload-row-progress";
+  const fill = document.createElement("span");
+  bar.appendChild(fill);
+  row.appendChild(bar);
+
+  const status = document.createElement("div");
+  status.className = "upload-row-status";
+  status.textContent = "Queued";
+  row.appendChild(status);
+
+  return { row, bar: fill, status };
+}
+
+type RowPhase = "queued" | "reading" | "uploading" | "done" | "failed";
+
+function setRowPhase(handle: UploadRow, phase: RowPhase, label: string) {
+  handle.row.className = `upload-row ${phase}`;
+  handle.status.textContent = label;
+}
+
+function setRowProgress(handle: UploadRow, pct: number) {
+  handle.bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+}
+
+function clearUploadList() {
+  const list = $("upload-list");
+  list.innerHTML = "";
+  list.style.display = "none";
 }
 
 function setBusy(on: boolean) {
@@ -118,88 +162,126 @@ function describeToolError(raw: unknown): string | null {
   return null;
 }
 
-async function upload(file: File) {
-  if (busy) return;
-  if (!ctx.workspaceId) {
-    // Should be unreachable — the drop-zone is gated behind workspace
-    // resolution by syncWorkspaceUi — but stay defensive.
-    showStatus("error", "Workspace context not ready. Please try again in a moment.");
-    return;
-  }
-  hideStatus();
-
-  if (!file.size) {
-    showStatus("error", "File is empty.");
-    return;
-  }
+// Upload one file end-to-end, mutating its row's progress bar + status
+// as it moves through phases. Throws on failure so the batch driver can
+// collect errors across files. On failure, the row stays visible with
+// red styling and the error message in the status slot, so the user can
+// see exactly which file went wrong without scanning a separate banner.
+async function uploadOne(file: File, handle: UploadRow): Promise<void> {
+  if (!file.size) throw new Error("File is empty.");
   if (file.size > MAX_INLINE_BYTES) {
-    const fallback = ctx.uploadUrl;
-    showStatus(
-      "error",
-      `File is ${formatSize(file.size)} — too large to upload in chat (limit 25 MB). ` +
-        (fallback ? "Use the browser link below to upload from a separate tab." : ""),
+    throw new Error(
+      `${formatSize(file.size)} — too large (limit 25 MB).` +
+        (ctx.uploadUrl ? " Use the browser link below for large files." : ""),
     );
-    if (fallback) {
-      ($("fallback-link") as HTMLElement).style.display = "";
-      ($("fallback-anchor") as HTMLAnchorElement).href = fallback;
-    }
-    return;
   }
 
-  setBusy(true);
-  showStatus("muted", `Reading ${file.name} (${formatSize(file.size)})…`);
-  setProgress(0, file.size, "Reading file…");
+  setRowPhase(handle, "reading", "Reading…");
+  setRowProgress(handle, 0);
 
   let base64: string;
   try {
-    base64 = await readAsBase64(file, (loaded, total) => setProgress(loaded, total, "Reading file…"));
+    base64 = await readAsBase64(file, (loaded, total) => {
+      // Reading is roughly half the perceived work; cap the bar at 50%
+      // during read so the upload phase has visible room to fill the rest.
+      const pct = total > 0 ? (loaded / total) * 50 : 0;
+      setRowProgress(handle, pct);
+    });
   } catch (err) {
-    setBusy(false);
-    hideProgress();
     console.error("[upload-zone] FileReader failed:", err);
-    showStatus("error", "Couldn't read the file. Try a different one.");
-    return;
+    throw new Error("Couldn't read the file.");
   }
 
-  setProgress(file.size, file.size, "Uploading to Antwork…");
-  showStatus("muted", `Uploading ${file.name}…`);
+  setRowPhase(handle, "uploading", "Uploading…");
+  setRowProgress(handle, 60);
 
-  try {
-    const args: Record<string, unknown> = {
-      image_base64: base64,
-      mime_type: file.type || "application/octet-stream",
-    };
-    if (ctx.workspaceId) args.workspace_id = ctx.workspaceId;
+  const args: Record<string, unknown> = {
+    image_base64: base64,
+    mime_type: file.type || "application/octet-stream",
+  };
+  if (ctx.workspaceId) args.workspace_id = ctx.workspaceId;
 
-    const result = await callServerTool<{
-      structuredContent?: { url?: string; mediaId?: string; type?: string; error?: string };
-      content?: Array<{ type: string; text?: string }>;
-      isError?: boolean;
-    }>("upload_media", args);
+  const result = await callServerTool<{
+    structuredContent?: { url?: string; mediaId?: string; type?: string; error?: string };
+    content?: Array<{ type: string; text?: string }>;
+    isError?: boolean;
+  }>("upload_media", args);
 
-    const errMsg = describeToolError(result);
-    if (errMsg) throw new Error(errMsg);
+  const errMsg = describeToolError(result);
+  if (errMsg) throw new Error(errMsg);
 
-    // The server returns `{success, url, mediaId, type}`. Some hosts pass
-    // it through as `structuredContent`, others wrap it inside
-    // `content[0].text` as a JSON string. Cover both with the same helper
-    // applyContext uses.
-    const obj = readResultPayload(result);
-    const uploadedUrl = typeof obj.url === "string" ? obj.url : "";
-    if (!uploadedUrl) throw new Error("Upload returned no URL.");
+  const obj = readResultPayload(result);
+  const uploadedUrl = typeof obj.url === "string" ? obj.url : "";
+  if (!uploadedUrl) throw new Error("Upload returned no URL.");
 
-    setBusy(false);
-    hideProgress();
+  setRowProgress(handle, 100);
+  setRowPhase(handle, "done", "Uploaded");
+
+  // The upload is the user's clearest signal of which workspace they're
+  // working in. Pin it as their default so the next message ("list media",
+  // "what did I upload", …) doesn't get blocked on workspace ambiguity.
+  persistDefaultWorkspace(ctx.workspaceId);
+}
+
+// Batch driver — builds one row per file up front so the user sees the
+// full queue immediately, then uploads sequentially (parallel would race
+// on Firebase auth refresh + interleave progress events). Per-file state
+// lives on the row itself; the summary banner only renders when there's
+// something worth saying at the batch level.
+async function upload(files: FileList | File[]) {
+  if (busy) return;
+  if (!ctx.workspaceId) {
+    showStatus("error", "Workspace context not ready. Please try again in a moment.");
+    return;
+  }
+  const list = Array.from(files);
+  if (list.length === 0) return;
+  hideStatus();
+  clearUploadList();
+  ($("fallback-link") as HTMLElement).style.display = ctx.uploadUrl ? "" : "none";
+
+  // Build all rows up front so the user sees the full queue immediately,
+  // not rows trickling in one at a time as each previous file finishes.
+  const listEl = $("upload-list");
+  listEl.style.display = "";
+  const handles: UploadRow[] = list.map((file) => {
+    const handle = buildUploadRow(file);
+    listEl.appendChild(handle.row);
+    return handle;
+  });
+
+  setBusy(true);
+  let successCount = 0;
+  let failCount = 0;
+
+  for (let i = 0; i < list.length; i++) {
+    try {
+      await uploadOne(list[i], handles[i]);
+      successCount++;
+    } catch (err) {
+      console.error(`[upload-zone] upload failed for ${list[i].name}:`, err);
+      const reason = err instanceof Error && err.message ? err.message : "Upload failed.";
+      setRowProgress(handles[i], 100);
+      setRowPhase(handles[i], "failed", reason);
+      failCount++;
+    }
+  }
+
+  setBusy(false);
+
+  // Per-row state already tells the user which file did what. The summary
+  // banner only adds value on multi-file batches or when something failed —
+  // a single-file success is obvious from the green row alone.
+  if (successCount > 0 && failCount === 0 && list.length > 1) {
+    const noun = successCount === 1 ? "file" : "files";
+    showStatus("success", `Uploaded ${successCount} ${noun}. The assistant can now find them via list_media.`);
+  } else if (failCount > 0 && successCount === 0) {
     showStatus(
-      "success",
-      `Uploaded ${file.name}. The assistant can now find it via list_media.`,
+      "error",
+      list.length === 1 ? "Upload failed — see the row above." : `All ${failCount} uploads failed — see rows above.`,
     );
-  } catch (err) {
-    setBusy(false);
-    hideProgress();
-    console.error("[upload-zone] upload failed:", err);
-    const msg = err instanceof Error && err.message ? err.message : "Upload failed.";
-    showStatus("error", msg);
+  } else if (failCount > 0 && successCount > 0) {
+    showStatus("error", `Uploaded ${successCount} of ${list.length}. ${failCount} failed — see rows above.`);
   }
 }
 
@@ -347,7 +429,25 @@ function chooseWorkspace(ws: WorkspaceOption, btn: HTMLButtonElement) {
   // workspace_id explicitly set.
   ctx.uploadUrl = undefined;
   ($("fallback-link") as HTMLElement).style.display = "none";
+  // Pin the chosen workspace as the user's default so the next message
+  // ("list media", "what did I upload", …) doesn't have to re-prompt for
+  // workspace selection. Fire-and-forget — the iframe state is already
+  // updated locally; the persist just teaches subsequent tool calls.
+  persistDefaultWorkspace(ws.id);
   syncWorkspaceUi();
+}
+
+// Workspace IDs we've already persisted as the user's default this session.
+// Avoids spamming set_default_workspace on every upload when nothing changed.
+const _persistedDefaults = new Set<string>();
+
+function persistDefaultWorkspace(id: string | undefined) {
+  if (!id || _persistedDefaults.has(id)) return;
+  _persistedDefaults.add(id);
+  callServerTool<unknown>("set_default_workspace", { workspace_id: id }).catch((err) => {
+    console.warn("[upload-zone] set_default_workspace failed:", err);
+    _persistedDefaults.delete(id);
+  });
 }
 
 $("wrapper").classList.add("ready");
@@ -365,9 +465,13 @@ const fileInput = $("file") as HTMLInputElement;
 const dropzone = $("dropzone") as HTMLLabelElement;
 
 fileInput.addEventListener("change", () => {
-  const file = fileInput.files?.[0];
+  const files = fileInput.files;
+  // Capture before clearing — `files` is live and resets when we reset
+  // the input. Without the array snapshot, multi-select would lose all
+  // entries on the next line.
+  const snapshot = files ? Array.from(files) : [];
   fileInput.value = "";
-  if (file) void upload(file);
+  if (snapshot.length > 0) void upload(snapshot);
 });
 
 dropzone.addEventListener("dragover", (e) => {
@@ -380,8 +484,8 @@ dropzone.addEventListener("dragleave", () => {
 dropzone.addEventListener("drop", (e) => {
   e.preventDefault();
   dropzone.classList.remove("dragging");
-  const file = e.dataTransfer?.files?.[0];
-  if (file) void upload(file);
+  const files = e.dataTransfer?.files;
+  if (files && files.length > 0) void upload(Array.from(files));
 });
 
 connect({ appInfo: { name: "Antwork Upload Zone", version: "1.0.0" } });

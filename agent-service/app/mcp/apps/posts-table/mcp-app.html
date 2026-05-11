@@ -195,7 +195,11 @@
         font-size: 13px;
       }
 
-      /* Detail modal — same modal chrome, inline preview after a row click */
+      /* Detail overlay — renders on top of the table when a row is clicked.
+         The data-mcp-modal marker on #detail tells ui-bridge to grow the
+         iframe to fit the inner card, so even a one-row table grows tall
+         enough that the modal isn't clipped. Fixed-pixel max-height on the
+         card (not vh) keeps that growth from feeding back on itself. */
       #detail {
         display: none;
         position: fixed;
@@ -213,7 +217,7 @@
         border: 1px solid var(--border);
         max-width: 640px;
         width: 100%;
-        max-height: calc(100vh - 32px);
+        max-height: 800px;
         overflow: auto;
       }
       .detail-body { padding: 14px; }
@@ -266,7 +270,7 @@
         .platform-icon svg { width: 14px; height: 14px; }
 
         #detail { padding: 0; align-items: stretch; justify-content: stretch; }
-        .detail-card { border-radius: 0; border-left: none; border-right: none; max-width: 100%; max-height: 100vh; }
+        .detail-card { border-radius: 0; border-left: none; border-right: none; max-width: 100%; max-height: 720px; }
       }
     </style>
   </head>
@@ -284,7 +288,7 @@
       </div>
       <div id="empty" class="empty-state" style="display:none;">No posts match.</div>
     </div>
-    <div id="detail">
+    <div id="detail" data-mcp-modal>
       <div class="detail-card">
         <div id="detail-body" class="detail-body"></div>
       </div>

@@ -222,65 +222,18 @@
         align-items: center;
       }
       #detail-overlay.visible { display: flex; }
+      /* Panel chrome is intentionally minimal — the shared post-card brings
+         its own meta bar, tabs, body styling, and Close button. We just
+         provide a centered, scroll-capped container for it. */
       #detail-panel {
         background: var(--bg-2);
         border: 1px solid var(--border);
-        padding: 18px 20px;
-        max-width: 460px;
-        width: 90%;
-        max-height: 80vh;
-        overflow-y: auto;
+        max-width: 640px;
+        width: 100%;
+        max-height: 800px;
+        overflow: auto;
+        padding: 14px;
       }
-      #detail-panel h3 {
-        font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: var(--text-mute);
-        margin-bottom: 12px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-      .close-btn {
-        background: none;
-        border: none;
-        color: var(--text-mute);
-        font-size: 16px;
-        cursor: pointer;
-        line-height: 1;
-      }
-      .close-btn:hover { color: var(--text); }
-      .detail-time {
-        font-family: var(--font-mono);
-        color: var(--text-mute);
-        font-size: 11px;
-        margin-bottom: 12px;
-      }
-      .post-text {
-        color: var(--text);
-        font-size: 13px;
-        line-height: 1.5;
-        white-space: pre-wrap;
-        margin-bottom: 14px;
-      }
-      .meta-row { display: flex; gap: 6px; flex-wrap: wrap; }
-      .badge {
-        font-family: var(--font-mono);
-        font-size: 9px;
-        padding: 3px 8px;
-        border-radius: 3px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        border: 1px solid var(--border);
-      }
-      .badge-platform { background: var(--bg-3); color: var(--text-dim); }
-      .badge-draft { color: var(--text-mute); background: var(--bg-3); border-color: var(--border); }
-      .badge-scheduled { color: var(--accent); background: var(--accent-tint); border-color: var(--accent-border); }
-      .badge-published { color: var(--green); background: var(--green-tint); border-color: var(--green-border); }
-      .badge-failed { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
 
       /* Loading */
       #loading {
@@ -456,10 +409,10 @@
         #detail-panel {
           width: 100%;
           max-width: 100%;
-          max-height: 100vh;
+          max-height: 800px;
           border-radius: 0;
           border: none;
-          padding: 18px;
+          padding: 0;
         }
       }
     </style>
@@ -490,15 +443,13 @@
       <div id="agenda-container"></div>
     </div>
 
-    <div id="detail-overlay">
+    <div id="detail-overlay" data-mcp-modal>
       <div id="detail-panel">
-        <h3>
-          <span>POST · DETAIL</span>
-          <button class="close-btn" id="close-detail">×</button>
-        </h3>
-        <div class="detail-time" id="detail-time"></div>
-        <div class="post-text" id="detail-text"></div>
-        <div class="meta-row" id="detail-meta"></div>
+        <!-- Post preview is rendered by the shared post-card component (the
+             same one the posts-table modal uses) so every surface shows the
+             same card. The card supplies its own meta bar, tabs, and Close
+             button — see _shared/post-card.ts. -->
+        <div id="detail-card-host"></div>
       </div>
     </div>
 

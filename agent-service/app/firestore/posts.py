@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Any
 
@@ -9,6 +10,8 @@ from google.cloud.firestore_v1 import SERVER_TIMESTAMP
 from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
+
+logger = logging.getLogger(__name__)
 
 
 def _timestamp_to_iso(value: Any) -> str | None:
@@ -27,18 +30,37 @@ def _parallel_inline(urls: list[str]) -> list[str | None]:
     """Inline a list of Firebase URLs as data: URLs concurrently.
 
     Index-aligned with the input. None entries indicate the URL wasn't
-    inlined (non-Firebase, non-image, oversized, or fetch failure). Fans
-    out across a small thread pool so a 4-image carousel doesn't pay
-    4× the per-image network round-trip latency.
+    inlined (non-Firebase, oversized, or fetch failure). Fans out across
+    a small thread pool so a 4-item carousel doesn't pay 4× the per-item
+    round-trip latency.
+
+    Dispatches per-URL by extension: image helpers downscale + re-encode
+    via Pillow, video helpers extract a first frame via ffmpeg. Both
+    cache their results in-process, so repeated post loads of the same
+    media reuse the work. Without the video branch, posts with attached
+    videos would land in the iframe with `mediaPreviews[i] = null` and
+    render the "VIDEO" placeholder forever on fresh loads.
     """
     if not urls:
         return []
     from concurrent.futures import ThreadPoolExecutor
 
-    from app.storage.firebase_storage import to_inline_data_url
+    from app.storage.firebase_storage import (
+        extract_pdf_thumbnail_data_url,
+        extract_video_thumbnail_data_url,
+        to_inline_data_url,
+    )
+
+    def _inline_one(u: str) -> str | None:
+        lowered = (u or "").lower().split("?")[0]
+        if lowered.endswith((".mp4", ".mov", ".webm", ".avi", ".m4v")):
+            return extract_video_thumbnail_data_url(u)
+        if lowered.endswith(".pdf"):
+            return extract_pdf_thumbnail_data_url(u)
+        return to_inline_data_url(u)
 
     with ThreadPoolExecutor(max_workers=min(8, len(urls))) as pool:
-        return list(pool.map(lambda u: to_inline_data_url(u), urls))
+        return list(pool.map(_inline_one, urls))
 
 
 def get_workspace_posts(
@@ -351,7 +373,12 @@ def get_workspace_media(
     """Retrieve media from the workspace media library."""
     from concurrent.futures import ThreadPoolExecutor
 
-    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+    from app.storage.firebase_storage import (
+        ensure_firebase_token,
+        extract_pdf_thumbnail_data_url,
+        extract_video_thumbnail_data_url,
+        to_inline_data_url,
+    )
 
     db = get_db()
     query = db.collection("media").where(filter=FieldFilter("workspaceId", "==", workspace_id))
@@ -362,7 +389,11 @@ def get_workspace_media(
     query = query.order_by("uploadedAt", direction="DESCENDING").limit(limit)
     docs = query.stream()
 
-    raw_items: list[tuple[dict[str, Any], str | None]] = []
+    # Per-item job descriptor: ("image" | "video" | None, raw_url, doc_id).
+    # The kind tells the parallel pool which extractor to call; doc_id lets
+    # us persist a freshly-decoded video frame back so subsequent picker
+    # opens skip ffmpeg entirely.
+    raw_items: list[tuple[dict[str, Any], str | None, str, str]] = []
     for doc in docs:
         data = doc.to_dict() or {}
         raw_url = data.get("url", "")
@@ -374,7 +405,17 @@ def get_workspace_media(
             "size": data.get("size", 0),
             "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
         }
-        # Only image items need inlining; videos/PDFs aren't rendered as <img>.
+
+        # If the doc already has a stored preview (set on upload, or
+        # backfilled from a previous get_workspace_media call), use that and
+        # skip all decoding work. Big cold-cache win for repeated picker
+        # opens.
+        stored_preview = data.get("previewDataUrl")
+        if isinstance(stored_preview, str) and stored_preview:
+            item["previewDataUrl"] = stored_preview
+            raw_items.append((item, None, "", doc.id))
+            continue
+
         # Match on multiple shapes so older docs (mime-typed `image/jpeg`,
         # missing `type`, etc.) still get a preview the picker can render
         # under sandbox CSPs that block cross-origin image loads.
@@ -385,20 +426,76 @@ def get_workspace_media(
             or type_str.startswith("image/")
             or url_lower.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".bmp"))
         )
-        raw_items.append((item, raw_url if is_image else None))
+        is_video = (
+            type_str == "video"
+            or type_str.startswith("video/")
+            or url_lower.endswith((".mp4", ".mov", ".webm", ".avi", ".m4v"))
+        )
+        # PDFs render their first page via pypdfium2 — same backfill story as
+        # videos so subsequent picker opens skip the heavy decode entirely.
+        is_pdf = (
+            type_str == "document"
+            or type_str == "pdf"
+            or type_str == "application/pdf"
+            or url_lower.endswith(".pdf")
+        )
+        kind = (
+            "image" if is_image
+            else "video" if is_video
+            else "pdf" if is_pdf
+            else ""
+        )
+        raw_items.append((item, raw_url if kind else None, kind, doc.id))
+
+    def _extract(job: tuple[str, str]) -> str | None:
+        kind, url = job
+        if kind == "image":
+            return to_inline_data_url(url)
+        if kind == "video":
+            return extract_video_thumbnail_data_url(url)
+        if kind == "pdf":
+            return extract_pdf_thumbnail_data_url(url)
+        return None
 
     # Fan out inlining in parallel. The helper's TTL cache makes repeats free.
-    inline_targets = [u for _, u in raw_items if u]
-    if inline_targets:
-        with ThreadPoolExecutor(max_workers=min(8, len(inline_targets))) as pool:
-            inlined = dict(zip(inline_targets, pool.map(lambda u: to_inline_data_url(u), inline_targets)))
-        for item, src in raw_items:
-            if src:
-                preview = inlined.get(src)
-                if preview:
-                    item["previewDataUrl"] = preview
+    jobs = [(kind, url) for _, url, kind, _ in raw_items if url and kind]
+    inlined: dict[tuple[str, str], str | None] = {}
+    if jobs:
+        with ThreadPoolExecutor(max_workers=min(8, len(jobs))) as pool:
+            inlined = dict(zip(jobs, pool.map(_extract, jobs)))
 
-    return [item for item, _ in raw_items]
+    # Apply previews + backfill freshly-decoded video frames so the next
+    # list_media call hits the stored-preview short-circuit above.
+    backfill_writes: list[tuple[str, str]] = []
+    for item, src, kind, doc_id in raw_items:
+        if not src or not kind:
+            continue
+        preview = inlined.get((kind, src))
+        if not preview:
+            continue
+        item["previewDataUrl"] = preview
+        # Persist freshly-decoded video frames AND PDF first-pages so the next
+        # list_media call hits the stored-preview short-circuit and skips
+        # ffmpeg/pdfium entirely.
+        if kind in ("video", "pdf"):
+            backfill_writes.append((doc_id, preview))
+
+    if backfill_writes:
+        # Fire-and-forget writes — these are independent docs, so we don't
+        # block the response on them. If a write fails, the next request
+        # just re-runs ffmpeg. Use a single thread pool to avoid holding the
+        # caller's thread for N sequential writes.
+        def _write(job: tuple[str, str]) -> None:
+            doc_id, preview = job
+            try:
+                db.collection("media").document(doc_id).update({"previewDataUrl": preview})
+            except Exception:
+                logger.warning("get_workspace_media: failed to persist thumbnail for %s", doc_id)
+
+        with ThreadPoolExecutor(max_workers=min(4, len(backfill_writes))) as pool:
+            list(pool.map(_write, backfill_writes))
+
+    return [item for item, _, _, _ in raw_items]
 
 
 def attach_media_to_post(post_id: str, media_urls: list[str], updated_by: str) -> None:
