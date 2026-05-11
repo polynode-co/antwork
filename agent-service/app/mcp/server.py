@@ -495,7 +495,7 @@ async def create_workspace(
             _create_workspace, user_id, trimmed, description
         )
     except Exception as e:
-        logger.error("[MCP create_workspace] Error: %s", e)
+        logger.error("[MCP create_workspace] Error: %s", e, exc_info=True)
         return {"error": "Failed to create workspace. Please try again."}
 
     # Invalidate the per-request workspace cache so subsequent tool calls
@@ -596,11 +596,19 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict:
 )
 @requires("write")
 async def disconnect_social_account(account_id: str, workspace_id: str | None = None) -> dict:
-    """Disconnect a connected social media account.
+    """Disconnect a connected social media account (SOFT DELETE).
 
-    Soft-deletes the connection by setting `isActive: false`. Scheduled posts
-    targeting this account remain in place but will not publish until the
-    user reconnects.
+    This is a soft-delete — the social_accounts doc stays in Firestore with
+    `isActive: false`. Nothing on the user's social platform is touched: no
+    OAuth revocation, no app uninstall, no post deletion. The user's posts
+    and analytics history remain attached to the account, so if they
+    reconnect later (via get_connection_urls) the same account stitches
+    back into the workspace without losing history.
+
+    Tell the user this clearly when they ask to disconnect — don't say
+    "deleted" or "removed permanently," say "disconnected from Antwork."
+    Scheduled posts targeting this account stay in place but won't publish
+    until the user reconnects.
 
     Args:
         account_id: The social account document ID (from `list_social_accounts`).
@@ -632,7 +640,7 @@ async def disconnect_social_account(account_id: str, workspace_id: str | None = 
         )
     except Exception as e:
         logger.error("[MCP disconnect_social_account] %s", e)
-        return {"error": f"Failed to disconnect: {type(e).__name__}: {e}"}
+        return {"error": f"Failed to disconnect."}
 
     return {
         "success": True,
@@ -969,8 +977,8 @@ async def get_engagement_history(
     try:
         data = await asyncio.to_thread(get_workspace_daily_metrics, wid, days=days)
     except Exception as e:
-        logger.error("[MCP get_engagement_history] Error: %s", e)
-        return {"error": f"Failed to fetch engagement history (days={days}): {type(e).__name__}: {e}"}
+        logger.error("[MCP get_engagement_history] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to fetch engagement history (days={days})."}
 
     series = data.get("series", [])
     if not series or not data.get("platforms"):
@@ -1057,8 +1065,8 @@ async def get_post_history(
     try:
         history = await asyncio.to_thread(get_post_metrics_history, post_id, days=days)
     except Exception as e:
-        logger.error("[MCP get_post_history] Error: %s", e)
-        return {"error": f"Failed to load history for post {post_id}: {type(e).__name__}: {e}"}
+        logger.error("[MCP get_post_history] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to load history for post {post_id}."}
 
     if history is None:
         return {"error": "Post not found."}
@@ -1201,8 +1209,8 @@ async def create_post(
             result["warning"] = warning
         return result
     except Exception as e:
-        logger.error("[MCP create_post] Error: %s", e)
-        return {"error": f"Failed to create post: {type(e).__name__}: {e}"}
+        logger.error("[MCP create_post] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to create post."}
 
 
 @mcp.tool(name="update_post", annotations=_annot("Update post"), meta=_POST_UI_META)
@@ -1338,8 +1346,8 @@ async def update_post_tool(
             **(fresh or {}),
         }
     except Exception as e:
-        logger.error("[MCP update_post] Error: %s", e)
-        return {"error": f"Failed to update post: {type(e).__name__}: {e}"}
+        logger.error("[MCP update_post] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to update post."}
 
 
 @mcp.tool(name="delete_post", annotations=_annot("Delete post", destructive=True, open_world=True))
@@ -1387,8 +1395,8 @@ async def delete_post_tool(
         )
         return {"success": True, "postId": post_id, **result}
     except Exception as e:
-        logger.error("[MCP delete_post] Error: %s", e)
-        return {"error": f"Failed to delete post {post_id}: {type(e).__name__}: {e}"}
+        logger.error("[MCP delete_post] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to delete post {post_id}."}
 
 
 async def _wait_for_publish_completion(
@@ -1508,8 +1516,8 @@ async def publish_post(post_id: str, workspace_id: str | None = None) -> dict:
     try:
         queue_result = await asyncio.to_thread(nextjs_client.publish_post, wid, post_id)
     except Exception as e:
-        logger.error("[MCP publish_post] Error: %s", e)
-        return {"error": f"Failed to publish post {post_id}: {type(e).__name__}: {e}"}
+        logger.error("[MCP publish_post] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to publish post {post_id}."}
 
     if not target_platforms:
         return {"postId": post_id, **queue_result}
@@ -1561,8 +1569,8 @@ async def schedule_post(
     try:
         return await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for)
     except Exception as e:
-        logger.error("[MCP schedule_post] Error: %s", e)
-        return {"error": f"Failed to schedule post {post_id} for {scheduled_for}: {type(e).__name__}: {e}"}
+        logger.error("[MCP schedule_post] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to schedule post {post_id} for {scheduled_for}."}
 
 
 @mcp.tool(annotations=_annot("Retry failed publish", destructive=True, open_world=True))
@@ -1584,8 +1592,8 @@ async def retry_failed_post(post_id: str, workspace_id: str | None = None) -> di
     try:
         return await asyncio.to_thread(nextjs_client.retry_post, wid, post_id)
     except Exception as e:
-        logger.error("[MCP retry_failed_post] Error: %s", e)
-        return {"error": f"Failed to retry post {post_id}: {type(e).__name__}: {e}"}
+        logger.error("[MCP retry_failed_post] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to retry post {post_id}."}
 
 
 @mcp.tool(annotations=_annot("Duplicate post"), meta=_POST_UI_META)
@@ -1638,8 +1646,8 @@ async def duplicate_post(
         )
         return {"success": True, "postId": new_id, "duplicatedFrom": post_id}
     except Exception as e:
-        logger.error("[MCP duplicate_post] Error: %s", e)
-        return {"error": f"Failed to duplicate post {post_id}: {type(e).__name__}: {e}"}
+        logger.error("[MCP duplicate_post] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to duplicate post {post_id}."}
 
 
 # ---------------------------------------------------------------------------
@@ -1715,8 +1723,8 @@ async def attach_media(
         )
         return {"success": True, "postId": post_id, "mediaCount": len(media_urls)}
     except Exception as e:
-        logger.error("[MCP attach_media] Error: %s", e)
-        return {"error": f"Failed to attach media to post {post_id}: {type(e).__name__}: {e}"}
+        logger.error("[MCP attach_media] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to attach media to post {post_id}."}
 
 
 @mcp.tool(annotations=_annot("Start a media upload"), meta=_UPLOAD_ZONE_UI_META)
@@ -1961,7 +1969,7 @@ async def upload_media(
         return {"success": True, "url": url, "mediaId": doc_ref.id, "type": media_type}
     except Exception as e:
         logger.error("[MCP upload_media] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to upload media: {type(e).__name__}: {e}"}
+        return {"error": f"Failed to upload media."}
 
 
 @mcp.tool(annotations=_annot("Get media item", read_only=True), meta=_MEDIA_UI_META)
@@ -2008,8 +2016,8 @@ async def delete_media(media_id: str, workspace_id: str | None = None) -> dict:
         await asyncio.to_thread(delete_media_item, media_id)
         return {"success": True, "deletedMediaId": media_id}
     except Exception as e:
-        logger.error("[MCP delete_media] Error: %s", e)
-        return {"error": f"Failed to delete media {media_id}: {type(e).__name__}: {e}"}
+        logger.error("[MCP delete_media] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to delete media {media_id}."}
 
 
 async def _fetch_recent_posts_for_platforms(
@@ -2255,8 +2263,8 @@ async def update_workspace_identity(
         await asyncio.to_thread(_update_workspace, wid, updates)
         return {"success": True, "updatedFields": updated_fields}
     except Exception as e:
-        logger.error("[MCP update_workspace_identity] Error: %s", e)
-        return {"error": f"Failed to update workspace identity: {type(e).__name__}: {e}"}
+        logger.error("[MCP update_workspace_identity] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to update workspace identity."}
 
 
 @mcp.tool(annotations=_annot("Update workspace settings", destructive=True))
@@ -2303,8 +2311,8 @@ async def update_workspace_settings(
         await asyncio.to_thread(_update_workspace, wid, updates)
         return {"success": True, "workspaceId": wid, "updatedFields": updated_fields}
     except Exception as e:
-        logger.error("[MCP update_workspace_settings] Error: %s", e)
-        return {"error": f"Failed to update workspace settings: {type(e).__name__}: {e}"}
+        logger.error("[MCP update_workspace_settings] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to update workspace settings."}
 
 
 
