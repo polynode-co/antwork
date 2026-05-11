@@ -41,6 +41,9 @@ interface SocialAccount {
   accountHandle?: string;
   accountType?: string;
   tokenHealthStatus?: string; // "healthy" | "needs_reauth" | …
+  profileImageUrl?: string;
+  profileImageDataUrl?: string;
+  reauthUrl?: string;
 }
 
 interface ConnectionUrlsPayload {
@@ -189,59 +192,148 @@ function statusBadge(account: SocialAccount): HTMLElement {
   return badge;
 }
 
-function connectButton(platform: Platform, label: string): HTMLElement {
-  const url = urls[platform];
-  if (!url) {
-    const btn = el("button", { class: "btn primary" }, label) as HTMLButtonElement;
-    btn.disabled = true;
-    btn.title = "Connection URL unavailable.";
-    return btn;
-  }
+function initialsFor(account: SocialAccount): string {
+  const source = account.accountName || account.accountHandle || account.platform || "?";
+  return source
+    .split(/\s+/)
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
 
-  const btn = el("button", { class: "btn primary" }, label) as HTMLButtonElement;
-  btn.addEventListener("click", async () => {
-    if ("openLinks" in getHostCapabilities()) {
-      // Spec-compliant path. The host opens the OAuth tab on the iframe's
-      // behalf because the iframe sandbox blocks window.open / target=_blank.
-      btn.disabled = true;
-      const original = btn.textContent;
-      btn.textContent = "Opening…";
-      try {
-        await openLink(url);
-        startPolling();
-        btn.textContent = "Awaiting auth…";
-      } catch (err) {
-        console.error("[antwork connections] ui/open-link failed:", err);
-        copyFallback(btn, url, original ?? label);
-      } finally {
-        // Restore the label after a short delay so the user sees feedback,
-        // but the row will re-render shortly when polling fires anyway.
-        setTimeout(() => {
-          btn.disabled = false;
-          if (btn.textContent === "Awaiting auth…") {
-            btn.textContent = original ?? label;
-          }
-        }, 4000);
-      }
-    } else {
-      // Host doesn't support ui/open-link — fall back to copying the URL so
-      // the user can paste it into a browser tab manually.
-      copyFallback(btn, url, label);
-    }
+function avatarTile(account: SocialAccount): HTMLElement {
+  const wrap = el("div", { class: "avatar" });
+  const pic = el("div", { class: "avatar-pic" });
+  const src = account.profileImageDataUrl || account.profileImageUrl;
+  if (src) {
+    const img = el("img", { src, alt: account.accountName || account.platform, referrerpolicy: "no-referrer" }) as HTMLImageElement;
+    img.onerror = () => {
+      pic.innerHTML = "";
+      pic.appendChild(document.createTextNode(initialsFor(account)));
+    };
+    pic.appendChild(img);
+  } else {
+    pic.appendChild(document.createTextNode(initialsFor(account)));
+  }
+  wrap.appendChild(pic);
+
+  if (isKnownPlatform(account.platform)) {
+    const badge = el("div", { class: `avatar-badge icon icon-${account.platform}` });
+    badge.innerHTML = PLATFORM_SVG[account.platform];
+    wrap.appendChild(badge);
+  }
+  return wrap;
+}
+
+// Lucide-style outline glyphs (stroke = currentColor); keeps the action
+// affordances visually consistent across both buttons.
+const ICON_REFRESH =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>';
+const ICON_TRASH =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+
+function iconButton(opts: {
+  variant?: "default" | "warn" | "danger";
+  title: string;
+  svg: string;
+  onClick: (btn: HTMLButtonElement) => void | Promise<void>;
+  disabled?: boolean;
+}): HTMLButtonElement {
+  const cls = "icon-btn" + (opts.variant === "warn" ? " warn" : opts.variant === "danger" ? " danger" : "");
+  const btn = el("button", { class: cls, title: opts.title, "aria-label": opts.title }) as HTMLButtonElement;
+  btn.innerHTML = opts.svg;
+  if (opts.disabled) btn.disabled = true;
+  btn.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    await opts.onClick(btn);
   });
   return btn;
 }
 
-async function copyFallback(btn: HTMLButtonElement, url: string, originalLabel: string) {
-  try {
-    await navigator.clipboard.writeText(url);
-    btn.textContent = "Link copied — paste in browser";
-    setTimeout(() => {
-      btn.textContent = originalLabel;
-    }, 4000);
-  } catch {
-    btn.textContent = "Cannot open in this client";
+async function openAuthUrl(url: string, btn: HTMLButtonElement, busyLabel: string) {
+  const restore = () => {
+    btn.disabled = false;
+    btn.innerHTML = ICON_REFRESH;
+    btn.title = busyLabel;
+  };
+  if ("openLinks" in getHostCapabilities()) {
     btn.disabled = true;
+    btn.title = "Opening…";
+    try {
+      await openLink(url);
+      startPolling();
+      btn.title = "Awaiting auth…";
+    } catch (err) {
+      console.error("[antwork connections] ui/open-link failed:", err);
+      try {
+        await navigator.clipboard.writeText(url);
+        btn.title = "Link copied — paste in browser";
+      } catch { /* ignore */ }
+    } finally {
+      setTimeout(restore, 4000);
+    }
+  } else {
+    try {
+      await navigator.clipboard.writeText(url);
+      btn.title = "Link copied — paste in browser";
+      setTimeout(restore, 4000);
+    } catch {
+      btn.disabled = true;
+      btn.title = "Cannot open in this client";
+    }
+  }
+}
+
+// Track the in-flight "armed" disconnect button so a fresh re-render doesn't
+// leave orphaned timers, and so only one disconnect can be armed at a time.
+let armedDisconnect: { btn: HTMLButtonElement; timer: number; accountId: string } | null = null;
+
+function disarmDisconnect() {
+  if (!armedDisconnect) return;
+  const { btn, timer } = armedDisconnect;
+  window.clearTimeout(timer);
+  btn.classList.remove("armed");
+  btn.innerHTML = ICON_TRASH;
+  btn.title = "Disconnect";
+  armedDisconnect = null;
+}
+
+async function disconnectAccount(account: SocialAccount, btn: HTMLButtonElement) {
+  if (!account.id) return;
+
+  // First click arms; second click within ~4 s confirms. window.confirm() is
+  // blocked by the MCP iframe sandbox so the affordance has to be inline.
+  if (!armedDisconnect || armedDisconnect.btn !== btn) {
+    if (armedDisconnect) disarmDisconnect();
+    btn.classList.add("armed");
+    btn.innerHTML = "Sure?";
+    btn.title = "Click again to disconnect";
+    const timer = window.setTimeout(() => {
+      if (armedDisconnect?.btn === btn) disarmDisconnect();
+    }, 4000);
+    armedDisconnect = { btn, timer, accountId: account.id };
+    return;
+  }
+
+  // Confirmed.
+  window.clearTimeout(armedDisconnect.timer);
+  armedDisconnect = null;
+  btn.disabled = true;
+  btn.classList.remove("armed");
+  btn.innerHTML = ICON_TRASH;
+  btn.title = "Disconnecting…";
+  try {
+    await callServerTool<unknown>("disconnect_social_account", { account_id: account.id });
+    // Optimistically drop the row; the next refresh will reconcile.
+    accounts = accounts.filter((a) => a.id !== account.id);
+    renderAll();
+    void refreshAccounts();
+  } catch (err) {
+    console.error("[antwork connections] disconnect failed:", err);
+    btn.disabled = false;
+    btn.title = "Disconnect";
   }
 }
 
@@ -249,7 +341,7 @@ function renderConnectedRow(account: SocialAccount): HTMLElement | null {
   if (!isKnownPlatform(account.platform)) return null;
   const isWarn = !!account.tokenHealthStatus && account.tokenHealthStatus !== "healthy";
   const row = el("div", { class: "row" + (isWarn ? " warn" : "") });
-  row.appendChild(platformIcon(account.platform));
+  row.appendChild(avatarTile(account));
 
   const info = el("div", { class: "info" });
   const handle = account.accountHandle || account.accountName || "";
@@ -258,8 +350,6 @@ function renderConnectedRow(account: SocialAccount): HTMLElement | null {
     : PLATFORM_LABEL[account.platform];
   info.appendChild(el("div", { class: "name" }, name));
 
-  // Sub-line: prefer accountName when handle is shown above; fall back to a
-  // status hint. For warn state, surface why.
   let sub: string;
   if (isWarn) {
     sub = "Token expired · re-auth needed";
@@ -272,26 +362,56 @@ function renderConnectedRow(account: SocialAccount): HTMLElement | null {
   row.appendChild(info);
 
   row.appendChild(statusBadge(account));
+
+  const actions = el("div", { class: "row-actions" });
+
+  // Re-auth: account-specific URL when available; falls back to the generic
+  // platform connect URL (which produces a fresh account but at least gets
+  // the user moving).
+  const reauthUrl = account.reauthUrl || urls[account.platform];
+  if (reauthUrl) {
+    actions.appendChild(
+      iconButton({
+        variant: isWarn ? "warn" : "default",
+        title: isWarn ? "Re-authenticate" : "Refresh token",
+        svg: ICON_REFRESH,
+        onClick: (btn) => openAuthUrl(reauthUrl, btn, "Re-authenticate"),
+      })
+    );
+  }
+
+  if (account.id) {
+    actions.appendChild(
+      iconButton({
+        variant: "danger",
+        title: "Disconnect",
+        svg: ICON_TRASH,
+        onClick: (btn) => disconnectAccount(account, btn),
+      })
+    );
+  }
+
+  row.appendChild(actions);
   return row;
 }
 
-function renderAddRow(platform: Platform): HTMLElement {
-  // Compact pill format (the new design): icon + label, full-row click opens
-  // the OAuth flow. Existing connections of this platform get a "+" hint.
+function renderConnectTile(platform: Platform): HTMLElement {
+  // All platforms are rendered as same-sized tiles regardless of whether an
+  // account is already connected — the user can always add another. No
+  // count badges; the connected count lives in the section above.
   const url = urls[platform];
-  const existing = accounts.filter((a) => a.platform === platform).length;
-  const wrapper = el("div", { class: "add-pill" });
-  wrapper.appendChild(platformIcon(platform, true));
-  wrapper.appendChild(el("span", {}, PLATFORM_LABEL[platform] + (existing > 0 ? `  +${existing}` : "")));
+  const tile = el("div", { class: "connect-tile" });
+  tile.appendChild(platformIcon(platform));
+  tile.appendChild(el("span", {}, PLATFORM_LABEL[platform]));
 
   if (!url) {
-    (wrapper as HTMLDivElement).style.opacity = "0.45";
-    (wrapper as HTMLDivElement).style.cursor = "not-allowed";
-    wrapper.title = "Connection URL unavailable.";
-    return wrapper;
+    (tile as HTMLDivElement).style.opacity = "0.45";
+    (tile as HTMLDivElement).style.cursor = "not-allowed";
+    tile.title = "Connection URL unavailable.";
+    return tile;
   }
 
-  wrapper.addEventListener("click", async () => {
+  tile.addEventListener("click", async () => {
     if ("openLinks" in getHostCapabilities()) {
       try {
         await openLink(url);
@@ -308,13 +428,17 @@ function renderAddRow(platform: Platform): HTMLElement {
       } catch { /* ignore */ }
     }
   });
-  return wrapper;
+  return tile;
 }
 
 function renderAll() {
   const connectedList = $("connected-list");
   const connectedEmpty = $("connected-empty");
   const addList = $("add-list");
+
+  // Any armed disconnect button will be wiped out by the innerHTML reset; clear
+  // the tracking handle so future clicks re-arm cleanly.
+  if (armedDisconnect) disarmDisconnect();
 
   connectedList.innerHTML = "";
   addList.innerHTML = "";
@@ -331,10 +455,10 @@ function renderAll() {
   connectedList.style.display = connectedShown > 0 ? "" : "none";
   connectedEmpty.style.display = connectedShown > 0 ? "none" : "block";
 
-  // Add account section — every supported platform always offers Connect /
-  // Add another so users aren't capped at one account per platform.
+  // Connect section — every supported platform is a same-sized tile so the
+  // user can pick any one to connect (or add another account on).
   for (const p of PLATFORMS) {
-    addList.appendChild(renderAddRow(p));
+    addList.appendChild(renderConnectTile(p));
   }
 
   $("count").textContent = connectedShown === 0

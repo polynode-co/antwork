@@ -217,6 +217,21 @@ export function mountPostCard(
   let editDraft: EditDraft | null = null;
   let accounts: SocialAccount[] = [];
 
+  // Cache of `previewDataUrl` strings keyed by media URL. Populated from
+  // incoming `post.mediaPreviews` (via applyData) and from `list_media`
+  // results (via renderPickerGrid). When the user toggles a tile we look up
+  // its preview here so the optimistic strip render shows the thumbnail
+  // immediately — no need to refetch get_post just to get the bytes back.
+  const mediaPreviewByUrl = new Map<string, string>();
+
+  // Serialized attach_media commit. Each click updates `pendingMediaUrls`
+  // to the latest desired list; one in-flight call drains the queue so
+  // rapid toggles collapse into a single final write (last-write-wins
+  // without out-of-order races). The UI updates optimistically before the
+  // network call so the user sees instant feedback.
+  let pendingMediaUrls: string[] | null = null;
+  let attachInFlight = false;
+
   // Build scaffolding
   container.innerHTML = "";
   const root = el("div", { class: "post-card-root" });
@@ -303,12 +318,17 @@ export function mountPostCard(
 
   function renderTabs() {
     tabsEl.innerHTML = "";
-    if (isEditing) {
+    const targets = targetPlatforms();
+    // Hide tabs only when there's nothing to switch between. During editing with
+    // multiple platforms, keep them visible so the user can pick which platform's
+    // copy they're editing — otherwise a single textarea silently rewrites every
+    // platform's text via the base field.
+    if (targets.length <= 1) {
       tabsEl.style.display = "none";
       return;
     }
     tabsEl.style.display = "";
-    for (const p of targetPlatforms()) {
+    for (const p of targets) {
       const btn = el("button", {
         class: "tab" + (p === activePlatform ? " active" : ""),
         type: "button",
@@ -324,6 +344,15 @@ export function mountPostCard(
 
   function renderMedia(host: HTMLElement) {
     const urls = attachedMedia();
+    const editable = canEdit();
+
+    // Editable posts (draft/scheduled) render a compose-style horizontal
+    // strip of media tiles + a trailing "Add media" tile. Non-editable
+    // posts keep the static collage that mimics the published-post look.
+    if (editable) {
+      renderMediaStrip(host, urls);
+      return;
+    }
     if (urls.length === 0) return;
     const previews = post.mediaPreviews || [];
     const cols = Math.min(urls.length, 4);
@@ -351,6 +380,50 @@ export function mountPostCard(
       row.appendChild(cell);
     });
     host.appendChild(row);
+  }
+
+  function renderMediaStrip(host: HTMLElement, urls: string[]) {
+    const previews = post.mediaPreviews || [];
+    const strip = el("div", { class: "media-strip" });
+    urls.forEach((url, i) => {
+      const isVid = isVideo(url);
+      const cell = el("div", { class: "media-strip-cell" + (isVid ? " video" : "") });
+      const preview = previews[i];
+      if (!isVid && preview) {
+        cell.appendChild(el("img", { src: preview, alt: "" }));
+      } else {
+        const label = isVid ? "VIDEO" : isPdf(url) ? "PDF" : "FILE";
+        cell.appendChild(el("div", { class: "media-strip-placeholder" }, label));
+      }
+      const remove = el(
+        "button",
+        { class: "media-strip-remove", type: "button", title: "Remove" },
+        "×",
+      ) as HTMLButtonElement;
+      remove.addEventListener("click", (e) => {
+        e.stopPropagation();
+        void detachMedia(url);
+      });
+      cell.appendChild(remove);
+      strip.appendChild(cell);
+    });
+
+    const addBtn = el(
+      "button",
+      { class: "media-strip-add", type: "button", title: "Add media" },
+    ) as HTMLButtonElement;
+    addBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>';
+    addBtn.appendChild(el("span", { class: "media-strip-add-label" }, "Add media"));
+    addBtn.addEventListener("click", () => { void openMediaPicker(); });
+    strip.appendChild(addBtn);
+
+    host.appendChild(strip);
+  }
+
+  async function detachMedia(url: string) {
+    const next = attachedMedia().filter((u) => u !== url);
+    await commitMediaUrls(next);
   }
 
   function renderCard() {
@@ -396,11 +469,15 @@ export function mountPostCard(
     const hasPerPlatform = editing
       ? Object.values(draft!.platformTexts).some((v) => v && v.trim())
       : Boolean(post.platformTexts && Object.values(post.platformTexts).some((v) => v && v.trim()));
+    // When the post targets multiple platforms, every edit must be scoped to the
+    // active tab — otherwise typing on one platform rewrites the base text and
+    // silently changes the copy on every other platform too.
+    const editPerPlatform = editing && (hasPerPlatform || targetPlatforms().length > 1);
 
     let charSpan: HTMLElement | null = null;
 
     if (editing) {
-      const initialText = hasPerPlatform
+      const initialText = editPerPlatform
         ? (draft!.platformTexts[platform] ?? draft!.text ?? "")
         : draft!.text;
       const ta = el("textarea", {
@@ -410,7 +487,7 @@ export function mountPostCard(
       }) as HTMLTextAreaElement;
       ta.value = initialText;
       ta.addEventListener("input", () => {
-        if (hasPerPlatform) draft!.platformTexts[platform] = ta.value;
+        if (editPerPlatform) draft!.platformTexts[platform] = ta.value;
         else draft!.text = ta.value;
         autosize(ta);
         if (charSpan) charSpan.textContent = `${ta.value.length} chars`;
@@ -512,9 +589,6 @@ export function mountPostCard(
       return;
     }
     if (canEdit()) {
-      const mediaBtn = el("button", { class: "btn", type: "button" }, "Media") as HTMLButtonElement;
-      mediaBtn.addEventListener("click", () => { void openMediaPicker(); });
-      actionsEl.appendChild(mediaBtn);
       const editBtn = el("button", { class: "btn", type: "button" }, "Edit") as HTMLButtonElement;
       editBtn.addEventListener("click", startEdit);
       actionsEl.appendChild(editBtn);
@@ -527,11 +601,12 @@ export function mountPostCard(
   }
 
   // ── Media picker ────────────────────────────────────────────────────
-  // Overlay shown when the user clicks the "Media" action. Lists their
-  // workspace media library, lets them attach unattached items and detach
-  // attached ones. Each click hits `attach_media` with the next desired
-  // list (the tool replaces the post's media URLs), then re-fetches the
-  // post via `get_post` so the card updates without flicker.
+  // Overlay shown when the user clicks the "Add media" tile in the
+  // inline media strip. Lists their workspace media library, lets them
+  // attach unattached items and detach attached ones. Each click drives
+  // through `commitMediaUrls`, which updates the strip + checkmarks
+  // optimistically and persists via attach_media in the background —
+  // rapid toggles collapse into a single final write.
 
   interface MediaPickerItem {
     id?: string;
@@ -707,25 +782,12 @@ export function mountPostCard(
       if (!uploadedUrl) throw new Error("Upload returned no URL.");
 
       // Auto-attach the uploaded file to the post so the user doesn't have
-      // to click a second time after upload.
+      // to click a second time after upload. commitMediaUrls is optimistic
+      // and serialized; we don't need to await get_post.
       const next = [...attachedMedia(), uploadedUrl];
-      const attachArgs: Record<string, unknown> = { post_id: id, media_urls: next };
-      if (wid) attachArgs.workspace_id = wid;
-      const attachResult = await callServerTool<unknown>("attach_media", attachArgs);
-      const attachErr = describeToolError(attachResult);
-      if (attachErr) throw new Error(attachErr);
-
-      const refreshed = await callServerTool<unknown>("get_post", { post_id: id });
-      const fresh = extractPost(refreshed);
-      if (fresh) {
-        applyData(fresh);
-        opts.onSaved?.(fresh);
-      } else {
-        applyData({ ...post, mediaUrls: next });
-      }
-
       pickerBusy = false;
       body.classList.remove("busy");
+      void commitMediaUrls(next);
       await refreshPickerLibrary(body);
     } catch (err) {
       console.error("[antwork post-card] upload_media failed:", err);
@@ -751,10 +813,16 @@ export function mountPostCard(
     const attached = new Set(attachedMedia());
     const grid = el("div", { class: "media-picker-grid" });
     for (const item of items) {
+      // Cache the tile's preview by URL so attaching it later can paint the
+      // strip thumbnail without another server fetch.
+      if (item.previewDataUrl) {
+        mediaPreviewByUrl.set(item.url, item.previewDataUrl);
+      }
       const tile = el("button", {
         class: "media-picker-tile" + (attached.has(item.url) ? " attached" : ""),
         type: "button",
       }) as HTMLButtonElement;
+      tile.dataset.url = item.url;
       const itemType = (item.type || "").toLowerCase();
       // Sandbox iframes block cross-origin <img src> (host CSP usually only
       // allows `data:` and `blob:`). Use the inlined preview when it exists;
@@ -772,52 +840,24 @@ export function mountPostCard(
       if (attached.has(item.url)) {
         tile.appendChild(el("div", { class: "media-picker-check" }, "✓"));
       }
-      tile.addEventListener("click", () => { void togglePickerItem(item, body, items); });
+      tile.addEventListener("click", () => { void togglePickerItem(item); });
       grid.appendChild(tile);
     }
     body.appendChild(grid);
   }
 
-  async function togglePickerItem(item: MediaPickerItem, body: HTMLElement, items: MediaPickerItem[]) {
-    if (pickerBusy) return;
-    const id = postId();
-    if (!id) return;
+  async function togglePickerItem(item: MediaPickerItem) {
     const current = attachedMedia();
     const isAttached = current.includes(item.url);
     const next = isAttached
       ? current.filter((u) => u !== item.url)
       : [...current, item.url];
-
-    pickerBusy = true;
-    body.classList.add("busy");
-    try {
-      const wid = postWorkspaceId();
-      const attachArgs: Record<string, unknown> = { post_id: id, media_urls: next };
-      if (wid) attachArgs.workspace_id = wid;
-      const attachResult = await callServerTool<unknown>("attach_media", attachArgs);
-      const attachErr = describeToolError(attachResult);
-      if (attachErr) throw new Error(attachErr);
-      const refreshed = await callServerTool<unknown>("get_post", { post_id: id });
-      const fresh = extractPost(refreshed);
-      if (fresh) {
-        applyData(fresh);
-        opts.onSaved?.(fresh);
-      } else {
-        // Fallback: optimistically update the card so the UI reflects the change.
-        applyData({ ...post, mediaUrls: next });
-      }
-      // Re-render the grid to flip the checkmarks.
-      renderPickerGrid(body, items);
-    } catch (err) {
-      console.error("[antwork post-card] attach_media failed:", err);
-      const msg = err instanceof Error && err.message ? err.message : "Couldn't update attachments.";
-      const banner = el("div", { class: "media-picker-status error" }, msg);
-      body.prepend(banner);
-      setTimeout(() => banner.remove(), 5000);
-    } finally {
-      body.classList.remove("busy");
-      pickerBusy = false;
+    // Stash the picker tile's preview so the strip can render it instantly
+    // when attaching — no get_post round-trip required.
+    if (item.previewDataUrl) {
+      mediaPreviewByUrl.set(item.url, item.previewDataUrl);
     }
+    await commitMediaUrls(next);
   }
 
   function render() {
@@ -915,9 +955,90 @@ export function mountPostCard(
 
   function applyData(p: PostPayload) {
     post = p;
+    // Stash any inlined previews from this payload so later commits can
+    // restore the thumbnail without a get_post round-trip.
+    const urls = p.mediaUrls || p.media || [];
+    const previews = p.mediaPreviews || [];
+    urls.forEach((u, i) => {
+      const pv = previews[i];
+      if (u && pv) mediaPreviewByUrl.set(u, pv);
+    });
     const targets = targetPlatforms();
     activePlatform = targets[0] || "linkedin";
     render();
+  }
+
+  // Refresh the picker tiles' attached/checkmark state in place — used after
+  // an optimistic commit so checkmarks flip instantly without rebuilding the
+  // grid (which would lose scroll position).
+  function refreshPickerChecks() {
+    if (!pickerEl) return;
+    const attached = new Set(attachedMedia());
+    const tiles = pickerEl.querySelectorAll<HTMLButtonElement>(".media-picker-tile");
+    tiles.forEach((tile) => {
+      const url = tile.dataset.url || "";
+      const isAttached = attached.has(url);
+      tile.classList.toggle("attached", isAttached);
+      const existing = tile.querySelector(".media-picker-check");
+      if (isAttached && !existing) {
+        tile.appendChild(el("div", { class: "media-picker-check" }, "✓"));
+      } else if (!isAttached && existing) {
+        existing.remove();
+      }
+    });
+  }
+
+  // Optimistic + serialized media commit. Replaces the post's attached
+  // media with `next`, updates the local card + picker checkmarks
+  // immediately, then drains pending writes via attach_media so the latest
+  // user-chosen list always wins on the server.
+  async function commitMediaUrls(next: string[]) {
+    const id = postId();
+    if (!id) return;
+
+    // Optimistic local update: rebuild mediaPreviews from the cache so any
+    // URL we've seen before (current post + picker library) keeps its
+    // thumbnail in the strip.
+    const previews = next.map((u) => mediaPreviewByUrl.get(u) ?? null);
+    applyData({ ...post, mediaUrls: next, mediaPreviews: previews });
+    refreshPickerChecks();
+
+    pendingMediaUrls = next;
+    if (attachInFlight) return;
+    attachInFlight = true;
+    let allWritesSucceeded = true;
+    try {
+      while (pendingMediaUrls !== null) {
+        const desired = pendingMediaUrls;
+        pendingMediaUrls = null;
+        try {
+          const wid = postWorkspaceId();
+          const args: Record<string, unknown> = { post_id: id, media_urls: desired };
+          if (wid) args.workspace_id = wid;
+          const result = await callServerTool<unknown>("attach_media", args);
+          const errMsg = describeToolError(result);
+          if (errMsg) throw new Error(errMsg);
+        } catch (err) {
+          allWritesSucceeded = false;
+          console.error("[antwork post-card] attach_media failed:", err);
+          if (pickerEl) {
+            const body = pickerEl.querySelector(".media-picker-body") as HTMLElement | null;
+            if (body) {
+              const msg = err instanceof Error && err.message ? err.message : "Couldn't update attachments.";
+              const banner = el("div", { class: "media-picker-status error" }, msg);
+              body.prepend(banner);
+              setTimeout(() => banner.remove(), 5000);
+            }
+          }
+          // Stop draining on failure — keep optimistic state visible so the
+          // user can retry without losing their work.
+          break;
+        }
+      }
+      if (allWritesSucceeded) opts.onSaved?.(post);
+    } finally {
+      attachInFlight = false;
+    }
   }
 
   applyData(initial);

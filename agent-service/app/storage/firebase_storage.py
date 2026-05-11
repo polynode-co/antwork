@@ -22,9 +22,11 @@ logger = logging.getLogger(__name__)
 # list_social_accounts / list_media / get_post on every render, so without
 # caching we re-download + re-encode every avatar and thumbnail repeatedly.
 # Each entry is the full `data:image/...;base64,...` string keyed by
-# (bucket, storage_path). 10-minute TTL is short enough to pick up new
-# uploads, long enough to amortize a session's repeated tool calls.
-_inline_cache: TTLCache = TTLCache(maxsize=512, ttl=600)
+# (bucket, storage_path). Source bytes are immutable after upload (objects
+# get a fresh storage path on overwrite via upload_image_to_storage), so we
+# can hold previews for a full day to amortize cold-cache `list_media`
+# slowness on the picker open.
+_inline_cache: TTLCache = TTLCache(maxsize=1024, ttl=24 * 60 * 60)
 _inline_cache_lock = threading.Lock()
 
 

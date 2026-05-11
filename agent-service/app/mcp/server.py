@@ -23,7 +23,6 @@ from mcp.types import TextContent, ToolAnnotations
 
 from app.mcp.auth import require_scope
 
-from app.mcp.generate import generate_post_content, generate_campaign_posts, PLATFORM_LIMITS
 from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
@@ -148,13 +147,15 @@ mcp = FastMCP(
         "- To schedule: call create_post first, then call schedule_post with the returned postId.\n"
         "- To publish now: call create_post first, then call publish_post with the returned postId.\n"
         "- Always complete both steps when the user asks to schedule or publish a post.\n\n"
-        "AI content generation:\n"
-        "- Use generate_post to create on-brand content from a topic. It uses the workspace identity and per-platform voice profiles.\n"
-        "- Use create_campaign to generate a multi-post content plan around a theme.\n"
-        "- Both tools auto-create drafts by default — follow up with schedule_post or publish_post.\n"
-        "- Use fetch_platform_posts to get recent posts from connected social accounts. "
-        "Call it before generate_post or create_campaign when you need context about what was recently posted "
-        "(e.g., to avoid repetition or to understand recent themes). Not every generation needs it.\n\n"
+        "Writing on-brand posts:\n"
+        "- You write the copy yourself. Antwork does not generate content server-side. "
+        "Before drafting, pull context with get_voice_profiles (per-platform tone, recurring "
+        "phrases, hashtag usage) and get_workspace_settings (workspace identity — product "
+        "name, URL, brand facts). Use those to ground the copy so you don't hallucinate "
+        "product names, URLs, or stats.\n"
+        "- Then call create_post with the text you wrote. Follow up with schedule_post or publish_post.\n"
+        "- Use fetch_platform_posts when you need recent-post context — e.g., to avoid repetition "
+        "or to understand recent themes. Not every post needs it.\n\n"
         "Media:\n"
         "- Use list_media to find existing images, videos, or PDFs in the workspace library.\n"
         "- Use start_media_upload to give the user a one-time URL they can drop a file on. "
@@ -528,18 +529,103 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict:
     """List the social media accounts currently connected to the workspace.
 
     Returns one entry per active connection with platform, account name,
-    handle, account ID, and token health. Use before publishing or scheduling
+    handle, account ID, token health, and a per-account `reauthUrl` the user
+    can open to refresh the OAuth token. Use before publishing or scheduling
     to confirm the target platforms are connected — call get_connection_urls
     if any expected platform is missing.
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    from app.config import NEXTJS_PUBLIC_URL
+    from app.mcp.connect_token import mint_connect_token
+    from urllib.parse import urlencode
+
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+
     accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+
+    # Attach a per-account reauth URL so the connections panel can offer a
+    # one-click "Re-auth" affordance when a token goes stale. Threads tokens
+    # cannot be refreshed via OAuth — surface that explicitly so the UI can
+    # nudge the user to disconnect + reconnect instead.
+    user_id = get_user_id()
+    base = NEXTJS_PUBLIC_URL.rstrip("/")
+    try:
+        mcp_token = mint_connect_token(user_id, wid)
+    except RuntimeError:
+        mcp_token = None
+
+    for acct in accounts:
+        platform = acct.get("platform", "")
+        acct_id = acct.get("id", "")
+        if not platform or not acct_id or mcp_token is None or platform == "threads":
+            continue
+        qs = urlencode({
+            "workspaceId": wid,
+            "userId": user_id,
+            "mcpToken": mcp_token,
+            "reauthenticate": "true",
+            "accountId": acct_id,
+        })
+        acct["reauthUrl"] = f"{base}/api/socials/{platform}/connect?{qs}"
+
     return {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid}
+
+
+@mcp.tool(
+    annotations=_annot("Disconnect social account", destructive=True),
+    meta=_CONNECTIONS_UI_META,
+)
+@requires("write")
+async def disconnect_social_account(account_id: str, workspace_id: str | None = None) -> dict:
+    """Disconnect a connected social media account.
+
+    Soft-deletes the connection by setting `isActive: false`. Scheduled posts
+    targeting this account remain in place but will not publish until the
+    user reconnects.
+
+    Args:
+        account_id: The social account document ID (from `list_social_accounts`).
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    from app.firestore.social_accounts import get_social_account, update_social_account
+    from datetime import datetime, timezone as _tz
+
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    account = await asyncio.to_thread(get_social_account, account_id)
+    if not account:
+        return {"error": "Social account not found."}
+
+    user_id = get_user_id()
+    if account.get("workspaceId") != wid or account.get("ownerId") != user_id:
+        return {"error": "You do not have permission to disconnect this account."}
+
+    if account.get("isActive") is False:
+        return {"success": True, "alreadyDisconnected": True, "accountId": account_id}
+
+    try:
+        await asyncio.to_thread(
+            update_social_account,
+            account_id,
+            {"isActive": False, "updatedAt": datetime.now(_tz.utc)},
+        )
+    except Exception as e:
+        logger.error("[MCP disconnect_social_account] %s", e)
+        return {"error": f"Failed to disconnect: {type(e).__name__}: {e}"}
+
+    return {
+        "success": True,
+        "accountId": account_id,
+        "platform": account.get("platform", ""),
+        "accountName": account.get("accountName", ""),
+        "workspaceId": wid,
+    }
 
 
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True), meta=_CONNECTIONS_UI_META)
@@ -672,11 +758,10 @@ async def get_voice_profiles(workspace_id: str | None = None) -> dict:
     """Get the per-platform voice profiles extracted from the user's historical posts.
 
     Each profile captures tone, recurring phrases, post structure, and
-    typical hashtag/emoji usage for one platform. Use these to ground
-    AI generation so new posts sound like the user — generate_post and
-    generate_campaign already pull voice profiles automatically; call
-    this tool directly to inspect what was extracted or to surface
-    voice characteristics in conversation.
+    typical hashtag/emoji usage for one platform. Call this before writing
+    a post so the copy you draft sounds like the user — pair it with
+    get_workspace_settings for brand facts (product name, URL) so you
+    don't hallucinate those.
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
@@ -1803,70 +1888,6 @@ async def delete_media(media_id: str, workspace_id: str | None = None) -> dict:
         return {"error": f"Failed to delete media {media_id}: {type(e).__name__}: {e}"}
 
 
-# ---------------------------------------------------------------------------
-# AI generation tools
-# ---------------------------------------------------------------------------
-
-
-async def _ensure_voice_profiles_fresh(
-    workspace_id: str,
-    accounts: list[dict],
-    target_platforms: list[str],
-    max_age_days: int = 30,
-) -> int:
-    """For each target platform, refresh the voice profile if stale or missing.
-
-    Picks the most recently connected active account per platform, queries its
-    freshness directly from Firestore, and runs all needed refreshes in parallel.
-    Returns the number of refreshes attempted; failures are logged and skipped
-    so generation proceeds with whatever profile exists.
-    """
-    from datetime import datetime, timedelta, timezone
-
-    from app.firestore.client import get_db
-    from app.tasks.voice_profile import run_voice_profile_for_account
-
-    threshold = datetime.now(timezone.utc) - timedelta(days=max_age_days)
-
-    by_platform: dict[str, dict] = {}
-    for acc in accounts:
-        plat = acc.get("platform")
-        if plat not in target_platforms:
-            continue
-        if acc.get("tokenHealthStatus") not in ("healthy", None):
-            continue
-        existing = by_platform.get(plat)
-        if existing is None or (acc.get("connectedAt") or "") > (existing.get("connectedAt") or ""):
-            by_platform[plat] = acc
-
-    if not by_platform:
-        return 0
-
-    def _read_freshness(account_id: str) -> tuple[str | None, datetime | None]:
-        doc = get_db().collection("social_accounts").document(account_id).get()
-        if not doc.exists:
-            return None, None
-        data = doc.to_dict() or {}
-        last_sync = data.get("lastVoiceSyncAt")
-        sync_dt = last_sync if hasattr(last_sync, "timestamp") else None
-        return data.get("voiceProfileStatus"), sync_dt
-
-    async def _maybe_refresh(plat: str, acc: dict) -> int:
-        try:
-            status, sync_dt = await asyncio.to_thread(_read_freshness, acc["id"])
-            is_stale = status != "completed" or sync_dt is None or sync_dt < threshold
-            if not is_stale:
-                return 0
-            await run_voice_profile_for_account(workspace_id, acc["id"], plat)
-            return 1
-        except Exception as e:
-            logger.warning("[MCP] Voice profile refresh failed for %s: %s", plat, e)
-            return 0
-
-    results = await asyncio.gather(*[_maybe_refresh(p, a) for p, a in by_platform.items()])
-    return sum(results)
-
-
 async def _fetch_recent_posts_for_platforms(
     workspace_id: str,
     accounts: list[dict],
@@ -1916,211 +1937,6 @@ async def _fetch_recent_posts_for_platforms(
             )
 
     await asyncio.gather(*[_fetch_one(a) for a in matching])
-    return result
-
-
-@mcp.tool(annotations=_annot("Generate AI post draft", open_world=True), meta=_POST_UI_META)
-@requires("write")
-async def generate_post(
-    topic: str,
-    platforms: list[str] | None = None,
-    goal: str | None = None,
-    language: str | None = None,
-    num_variants: int = 1,
-    auto_create_draft: bool = True,
-    workspace_id: str | None = None,
-) -> dict:
-    """Generate on-brand post content using AI, based on the workspace and voice profiles.
-
-    This tool uses AI to create post text that matches the brand's voice,
-    derived from the workspace identity and per-platform voice profiles.
-    Optionally creates a draft post automatically.
-
-    Args:
-        topic: What the post should be about (e.g., "product launch", "industry tips").
-        platforms: Target platforms. If omitted, uses all connected platforms.
-        goal: Post goal: "Educate", "Engage", "Promote", or "Entertain".
-        language: Language for the content (e.g., "English", "Spanish"). Defaults to "English".
-        num_variants: Number of text variants to generate (1-3, default 1).
-        auto_create_draft: If true, automatically creates a draft post with the first variant (default true).
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    platform_err = _validate_platforms(platforms)
-    if platform_err:
-        return {"error": platform_err}
-    num_variants = min(max(1, num_variants), 3)
-
-    workspace, voice_profiles, accounts = await asyncio.gather(
-        asyncio.to_thread(get_workspace, wid),
-        asyncio.to_thread(get_workspace_voice_profiles, wid),
-        asyncio.to_thread(get_workspace_social_accounts, wid),
-    )
-    if not workspace:
-        return {"error": "Workspace not found."}
-
-    # Default to connected platforms if none specified
-    if not platforms:
-        platforms = list({a["platform"] for a in accounts if a.get("platform")})
-    if not platforms:
-        return {"error": "No platforms specified and no social accounts connected."}
-
-    # Lazy-refresh voice profiles for target platforms if stale or missing
-    refreshed = await _ensure_voice_profiles_fresh(wid, accounts, platforms)
-    if refreshed:
-        voice_profiles = await asyncio.to_thread(get_workspace_voice_profiles, wid)
-
-    variants = await asyncio.to_thread(
-        generate_post_content,
-        topic=topic,
-        platforms=platforms,
-        workspace=workspace,
-        voice_profiles=voice_profiles,
-        goal=goal,
-        language=language or "English",
-        num_variants=num_variants,
-    )
-    if not variants:
-        return {"error": f"Content generation returned no variants for topic '{topic}'. Try a more specific topic, fewer platforms, or check that the workspace has voice profiles."}
-
-    result: dict[str, Any] = {"variants": variants}
-
-    # Auto-create draft from first variant — single post with per-platform texts
-    if auto_create_draft and variants:
-        first = variants[0]
-        variant_platforms = first.get("platforms", platforms)
-        platform_texts_raw = first.get("platformTexts") or {}
-        # Normalize and only keep entries for the targeted platforms
-        platform_texts = {
-            p: t for p, t in platform_texts_raw.items()
-            if p in variant_platforms and isinstance(t, str) and t.strip()
-        } if isinstance(platform_texts_raw, dict) else {}
-
-        # Pick a canonical base text — prefer the model's "text" field, fall back to
-        # the longest platform-specific text so the post always has a base.
-        base_text = first.get("text") or ""
-        if not base_text and platform_texts:
-            base_text = max(platform_texts.values(), key=len)
-
-        try:
-            post_id = await asyncio.to_thread(
-                create_draft_post,
-                workspace_id=wid,
-                owner_id=get_user_id(),
-                text=base_text,
-                platforms=variant_platforms,
-                hashtags=first.get("hashtags"),
-                goal=goal,
-                platform_texts=platform_texts or None,
-            )
-            result["draftCreated"] = True
-            result["postId"] = post_id
-        except Exception as e:
-            logger.error("[MCP generate_post] Draft creation failed: %s", e)
-            result["draftCreated"] = False
-
-    return result
-
-
-@mcp.tool(annotations=_annot("Create AI content campaign", open_world=True))
-@requires("write")
-async def create_campaign(
-    topic: str,
-    num_posts: int = 5,
-    platforms: list[str] | None = None,
-    goal: str | None = None,
-    language: str | None = None,
-    auto_create_drafts: bool = True,
-    workspace_id: str | None = None,
-) -> dict:
-    """Generate a multi-post content campaign using AI.
-
-    Creates a series of posts around a theme, each with a different angle
-    (announcement, how-to, behind-the-scenes, testimonial, CTA, etc.).
-    Optionally creates all posts as drafts ready for scheduling.
-
-    Args:
-        topic: Campaign theme (e.g., "product launch week", "holiday promotion").
-        num_posts: Number of posts to generate (2-10, default 5).
-        platforms: Target platforms. If omitted, uses all connected platforms.
-        goal: Campaign goal: "Educate", "Engage", "Promote", or "Entertain".
-        language: Language for content. Defaults to brand language.
-        auto_create_drafts: If true, creates draft posts for all generated content (default true).
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    platform_err = _validate_platforms(platforms)
-    if platform_err:
-        return {"error": platform_err}
-    num_posts = min(max(2, num_posts), 10)
-
-    workspace, voice_profiles, accounts = await asyncio.gather(
-        asyncio.to_thread(get_workspace, wid),
-        asyncio.to_thread(get_workspace_voice_profiles, wid),
-        asyncio.to_thread(get_workspace_social_accounts, wid),
-    )
-    if not workspace:
-        return {"error": "Workspace not found."}
-
-    if not platforms:
-        platforms = list({a["platform"] for a in accounts if a.get("platform")})
-    if not platforms:
-        return {"error": "No platforms specified and no social accounts connected."}
-
-    refreshed = await _ensure_voice_profiles_fresh(wid, accounts, platforms)
-    if refreshed:
-        voice_profiles = await asyncio.to_thread(get_workspace_voice_profiles, wid)
-
-    posts = await asyncio.to_thread(
-        generate_campaign_posts,
-        topic=topic,
-        num_posts=num_posts,
-        platforms=platforms,
-        workspace=workspace,
-        voice_profiles=voice_profiles,
-        goal=goal,
-        language=language or "English",
-    )
-    if not posts:
-        return {"error": f"Campaign generation returned no posts for theme '{theme}'. Try refining the theme or reducing post_count."}
-
-    result: dict[str, Any] = {"campaign": posts, "postCount": len(posts)}
-
-    if auto_create_drafts:
-        draft_ids = []
-        for post_data in posts:
-            post_platforms = post_data.get("platforms", platforms)
-            raw_platform_texts = post_data.get("platformTexts") or {}
-            sanitized_platform_texts = {
-                p: t for p, t in raw_platform_texts.items()
-                if p in set(post_platforms) and isinstance(t, str) and t.strip()
-            } if isinstance(raw_platform_texts, dict) else {}
-
-            base_text = post_data.get("text") or ""
-            if not base_text and sanitized_platform_texts:
-                base_text = max(sanitized_platform_texts.values(), key=len)
-
-            try:
-                post_id = await asyncio.to_thread(
-                    create_draft_post,
-                    workspace_id=wid,
-                    owner_id=get_user_id(),
-                    text=base_text,
-                    platforms=post_platforms,
-                    hashtags=post_data.get("hashtags"),
-                    goal=goal,
-                    platform_texts=sanitized_platform_texts or None,
-                )
-                draft_ids.append(post_id)
-            except Exception as e:
-                logger.error("[MCP create_campaign] Draft failed: %s", e)
-        result["draftsCreated"] = len(draft_ids)
-        result["postIds"] = draft_ids
-
     return result
 
 
