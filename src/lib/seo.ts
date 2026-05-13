@@ -168,7 +168,7 @@ export const organizationStructuredData = (locale: string = 'en') => {
     "contactPoint": {
       "@type": "ContactPoint",
       "contactType": "Customer Support",
-      "email": "support@antwork.io",
+      "email": "iker.gonzalez@antwork.io",
     }
   }
 }

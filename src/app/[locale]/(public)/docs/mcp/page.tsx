@@ -470,7 +470,7 @@ export default async function McpDocsPage({
       lastUpdatedLabel={locale === 'es' ? 'Última actualización' : 'Last updated'}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
       sections={sections}
-      contactEmail="hello@antwork.io"
+      contactEmail="iker.gonzalez@antwork.io"
       contactTitle={t('contact.title')}
       contactSubtitle={t('contact.subtitle')}
       contactLocation={t('contact.location')}
