@@ -31,6 +31,91 @@ cleanup() {
 }
 trap cleanup INT TERM
 
+# ---------------------------------------------------------------------------
+# Preflight cleanup
+# ---------------------------------------------------------------------------
+# Ctrl+Z (TSTP) suspends ./dev.sh without firing the cleanup trap, so its
+# children keep holding ports 3000 (next-server) and 8081 (uvicorn). The next
+# `./dev.sh` then dies with EADDRINUSE that looks like a fresh bug. Clean up
+# leftovers from prior runs, narrowed to processes we can confidently identify
+# as ours so we never touch unrelated `next dev` / `uvicorn` instances in
+# other repos on the same machine.
+preflight_cleanup() {
+  local repo_root
+  repo_root="$(cd "$(dirname "$0")" && pwd)"
+  local self_pid="$$"
+  local killed=0
+
+  # Pattern-kill our own dev tooling. Patterns are repo-anchored where
+  # possible (next, stripe-listener) and tool-specific (our ngrok config
+  # path) so this can't take down a colleague's project on the same host.
+  local patterns=(
+    "uvicorn app.main:app"
+    "ngrok start --all --config /tmp/antwork-ngrok.yml"
+    "${repo_root}/node_modules/.bin/next"
+    "${repo_root}/scripts/stripe-listener.js"
+  )
+  local p
+  for p in "${patterns[@]}"; do
+    if pgrep -f "$p" >/dev/null 2>&1; then
+      pkill -9 -f "$p" 2>/dev/null || true
+      killed=1
+    fi
+  done
+
+  # Suspended dev.sh shells from previous runs (excluding the one we're in).
+  local stale
+  stale=$(pgrep -f "dev.sh" 2>/dev/null | grep -v "^${self_pid}$" || true)
+  if [ -n "$stale" ]; then
+    echo "$stale" | xargs kill -9 2>/dev/null || true
+    killed=1
+  fi
+
+  # next-server processes spawned by `next dev` strip the binary path from
+  # their command line (they appear as `next-server (vX.Y.Z)`). If port 3000
+  # is still held after killing our `next dev` parents above, the orphan
+  # next-server is the culprit — kill it specifically.
+  local pid_3000
+  pid_3000=$(lsof -nP -iTCP:3000 -sTCP:LISTEN -t 2>/dev/null | head -1)
+  if [ -n "$pid_3000" ]; then
+    local cmd_3000
+    cmd_3000=$(ps -p "$pid_3000" -o command= 2>/dev/null)
+    if [[ "$cmd_3000" == next-server* ]]; then
+      kill -9 "$pid_3000" 2>/dev/null || true
+      killed=1
+    fi
+  fi
+
+  if [ "$killed" = "1" ]; then
+    echo "Preflight: cleaned up stale dev processes from a previous run."
+    # Sockets in TIME_WAIT take a beat to free; wait so the new uvicorn /
+    # next dev don't race the kernel's port-release.
+    sleep 1
+  fi
+
+  # Final guard: if a non-dev.sh process still holds either port, bail loud
+  # with the offending PID + command — better than letting uvicorn / next dev
+  # crash with cryptic EADDRINUSE buried in their startup logs.
+  local blocked=()
+  local port
+  for port in 3000 8081; do
+    if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+      blocked+=("$port")
+    fi
+  done
+  if [ "${#blocked[@]}" -gt 0 ]; then
+    echo "Error: required port(s) still in use after preflight cleanup."
+    for port in "${blocked[@]}"; do
+      lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null \
+        | awk -v p="$port" 'NR>1 {print "  port " p ": PID=" $2 " cmd=" $1}'
+    done
+    echo "Kill manually, then re-run ./dev.sh."
+    exit 1
+  fi
+}
+
+preflight_cleanup
+
 # Resolve public URLs up front so the agent service inherits them via env vars.
 # The agent service uses OAUTH_ISSUER and NEXTJS_PUBLIC_URL to advertise correct
 # OAuth discovery metadata to MCP clients. If these point at production while

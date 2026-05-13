@@ -63,6 +63,56 @@ def _parallel_inline(urls: list[str]) -> list[str | None]:
         return list(pool.map(_inline_one, urls))
 
 
+def _normalize_platform_status(raw: dict[str, Any] | None) -> dict[str, Any]:
+    """Flatten Firestore's `platformStatus` into a JSON-safe dict that the
+    UI can render directly.
+
+    The legacy format stored just a status string per platform; the current
+    schema stores `PlatformSuccess`/`PlatformError` objects whose
+    `publishedUrl` and `accountResults[accountId].publishedUrl` fields the
+    post-card UI needs in order to:
+      - render "View on X" links for each account that successfully posted,
+      - pick the right avatar/handle for the publishing account when a
+        platform has multiple connected accounts (otherwise the card
+        defaults to the first account, which can show the wrong handle).
+
+    Mixed-shape entries are normalized into `{status, publishedUrl?,
+    postId?, accountResults?}` and unknown fields are dropped.
+    """
+    if not raw:
+        return {}
+    out: dict[str, Any] = {}
+    for platform, entry in raw.items():
+        if isinstance(entry, dict):
+            normalized: dict[str, Any] = {}
+            status = entry.get("status")
+            if status:
+                normalized["status"] = status
+            for k in ("postId", "publishedUrl", "errorMessage", "actionableAdvice"):
+                v = entry.get(k)
+                if v:
+                    normalized[k] = v
+            account_results = entry.get("accountResults")
+            if isinstance(account_results, dict) and account_results:
+                norm_ar: dict[str, dict[str, Any]] = {}
+                for acc_id, res in account_results.items():
+                    if not isinstance(res, dict):
+                        continue
+                    res_out: dict[str, Any] = {}
+                    for k in ("postId", "publishedUrl"):
+                        v = res.get(k)
+                        if v:
+                            res_out[k] = v
+                    if res_out:
+                        norm_ar[acc_id] = res_out
+                if norm_ar:
+                    normalized["accountResults"] = norm_ar
+            out[platform] = normalized
+        else:
+            out[platform] = {"status": str(entry)}
+    return out
+
+
 def get_workspace_posts(
     workspace_id: str,
     *,
@@ -194,10 +244,7 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "platformMetrics": per_platform_metrics,
         "metricsUpdatedAt": _timestamp_to_iso(data.get("metricsUpdatedAt")),
         "publishedAt": _timestamp_to_iso(data.get("publishedAt")),
-        "platformStatus": {
-            k: (v.get("status") if isinstance(v, dict) else str(v))
-            for k, v in platform_status.items()
-        } if platform_status else {},
+        "platformStatus": _normalize_platform_status(platform_status),
         "createdAt": _timestamp_to_iso(data.get("createdAt")),
         "updatedAt": _timestamp_to_iso(data.get("updatedAt")),
     }

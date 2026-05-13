@@ -191,11 +191,12 @@ export async function POST(
         const accountSnap = await adminDb.collection('social_accounts').doc(platformOrId).get();
         if (accountSnap.exists) {
           const accountData = accountSnap.data();
-          if (accountData && accountData.workspaceId === workspaceId && accountData.isActive && accountData.platform === platform) {
+          const accountHealth = (accountData?.tokenHealthStatus || 'healthy') as string;
+          if (accountData && accountData.workspaceId === workspaceId && accountData.isActive && accountData.platform === platform && accountHealth === 'healthy') {
             accountIdsFromPlatforms.push(platformOrId);
             console.log(`Found matching account ID ${platformOrId} for platform ${platform}`);
           } else {
-            console.log(`Account ID ${platformOrId} exists but doesn't match (workspaceId: ${accountData?.workspaceId}, isActive: ${accountData?.isActive}, platform: ${accountData?.platform})`);
+            console.log(`Account ID ${platformOrId} exists but doesn't match (workspaceId: ${accountData?.workspaceId}, isActive: ${accountData?.isActive}, platform: ${accountData?.platform}, tokenHealthStatus: ${accountHealth})`);
           }
         } else {
           console.log(`Account ID ${platformOrId} not found in social_accounts`);
@@ -205,18 +206,30 @@ export async function POST(
         // Continue to next item
       }
     }
-    
+
     console.log(`Found ${accountIdsFromPlatforms.length} account IDs from post.platforms:`, accountIdsFromPlatforms);
-    
+
+    // Helper: keep only docs whose tokenHealthStatus is "healthy" (treat
+    // a missing field as healthy for backward compat with legacy accounts
+    // that pre-date the health-tracking field). Skipping non-healthy
+    // accounts at dispatch keeps us from silently publishing to half the
+    // targets while leaving the post.platformStatus marked "success".
+    const filterHealthy = (
+      docs: FirebaseFirestore.QueryDocumentSnapshot[],
+    ): string[] =>
+      docs
+        .filter((d) => ((d.data()?.tokenHealthStatus || 'healthy') as string) === 'healthy')
+        .map((d) => d.id);
+
     if (accountIdsFromPlatforms.length > 0) {
       // Use the specific account IDs from the post
       validAccountIds = accountIdsFromPlatforms;
     } else {
       // Check if post.platforms contains this platform name (indicating all accounts should be used)
       const postHasPlatformName = (post.platforms as string[]).includes(platform);
-      
+
       if (postHasPlatformName) {
-        // Post specifies platform name - find ALL active accounts for this platform
+        // Post specifies platform name - find ALL active *and healthy* accounts for this platform
         console.log(`Post specifies platform name ${platform}, finding all active accounts`);
         const accountsRef = adminDb.collection('social_accounts');
         const accountsQuery = await accountsRef
@@ -225,22 +238,42 @@ export async function POST(
           .where('isActive', '==', true)
           .limit(10)
           .get();
-        
+
         if (!accountsQuery.empty) {
-          validAccountIds = accountsQuery.docs.map(doc => doc.id);
-          console.log(`Found ${validAccountIds.length} active accounts for platform ${platform} via query:`, validAccountIds);
+          validAccountIds = filterHealthy(accountsQuery.docs);
+          console.log(`Found ${validAccountIds.length} healthy active accounts for platform ${platform} via query (of ${accountsQuery.size} active):`, validAccountIds);
         }
       }
-      
-      // If still no accounts, try workspace settings as fallback
+
+      // If still no accounts, try workspace settings as fallback. Re-check
+      // health since the cached selectedSocialAccounts list isn't pruned
+      // when a token expires.
       if (validAccountIds.length === 0) {
         const accountIds = (selectedAccounts as Record<string, string[]>)[platform] || [];
-        validAccountIds = accountIds.filter(id => id && typeof id === 'string' && id.trim().length > 0);
-        console.log(`Using workspace settings, found ${validAccountIds.length} accounts:`, validAccountIds);
+        const candidateIds = accountIds.filter((id) => id && typeof id === 'string' && id.trim().length > 0);
+        if (candidateIds.length > 0) {
+          const checked = await Promise.all(
+            candidateIds.map(async (id) => {
+              try {
+                const snap = await adminDb.collection('social_accounts').doc(id).get();
+                if (!snap.exists) return null;
+                const data = snap.data();
+                if (!data?.isActive) return null;
+                if (((data?.tokenHealthStatus || 'healthy') as string) !== 'healthy') return null;
+                return id;
+              } catch {
+                return null;
+              }
+            }),
+          );
+          validAccountIds = checked.filter((x): x is string => x !== null);
+        }
+        console.log(`Using workspace settings, found ${validAccountIds.length} healthy accounts (of ${candidateIds.length} listed):`, validAccountIds);
       }
     }
-    
-    // Final fallback: if still no accounts, find any active account for this platform
+
+    // Final fallback: if still no accounts, find any active *and healthy*
+    // account for this platform.
     if (validAccountIds.length === 0) {
       const accountsRef = adminDb.collection('social_accounts');
       const accountsQuery = await accountsRef
@@ -249,11 +282,12 @@ export async function POST(
         .where('isActive', '==', true)
         .limit(10)
         .get();
-      
+
       if (!accountsQuery.empty) {
-        validAccountIds = accountsQuery.docs.map(doc => doc.id);
-        console.log(`Final fallback: Found ${validAccountIds.length} active accounts for platform ${platform} via query:`, validAccountIds);
-      } else {
+        validAccountIds = filterHealthy(accountsQuery.docs);
+        console.log(`Final fallback: Found ${validAccountIds.length} healthy active accounts for platform ${platform} via query (of ${accountsQuery.size} active):`, validAccountIds);
+      }
+      if (validAccountIds.length === 0) {
         // No active accounts found - set platform status to failed and return
         const errorMessage = `No active ${platform} accounts found for workspace. Please connect a ${platform} account first.`;
         const platformError: PlatformError = {

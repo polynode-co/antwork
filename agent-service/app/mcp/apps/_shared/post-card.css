@@ -418,6 +418,36 @@
 .post-card-root .body-text.empty { font-style: italic; color: var(--text-mute); }
 .post-card-root .hashtags { margin-top: 8px; font-size: 13px; color: #60a5fa; }
 
+/* "View on <platform>" link row — one entry per account that successfully
+   published. Buttons because iframe sandboxes block real anchor targets;
+   the JS routes the URL through the host's ui/open-link capability. */
+.post-card-root .publish-links {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.post-card-root .publish-link {
+  appearance: none;
+  background: rgba(96, 165, 250, 0.08);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  color: #60a5fa;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.post-card-root .publish-link::after { content: " \2197"; opacity: 0.8; }
+.post-card-root .publish-link:hover { background: rgba(96, 165, 250, 0.16); }
+.post-card-root .publish-link-text {
+  cursor: default;
+  background: transparent;
+}
+.post-card-root .publish-link-text::after { content: ""; }
+
 /* Editable media strip — mirrors the compose page's MediaCarousel: a
    horizontal row of 80×80 tiles with inline remove, plus a trailing
    dashed "Add media" tile that opens the picker overlay. */
@@ -909,55 +939,10 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.post-card-root .platform-chip {
-  background: transparent;
-  border: 1px solid var(--border, rgba(0,0,0,0.12));
-  color: var(--text-mute, #777);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 500;
-  padding: 5px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
-}
-@media (hover: hover) and (pointer: fine) {
-  .post-card-root .platform-chip:hover {
-    border-color: var(--accent, #FF6D1F);
-    color: var(--text, #1A1A1A);
-  }
-}
-.post-card-root .platform-chip.selected {
-  background: var(--accent, #FF6D1F);
-  border-color: var(--accent, #FF6D1F);
-  color: #fff;
-}
-@media (hover: hover) and (pointer: fine) {
-  .post-card-root .platform-chip.selected:hover {
-    filter: brightness(0.93);
-  }
-}
-
-@media (max-width: 560px) {
-  .post-card-root .platform-chip {
-    font-size: 12px;
-    padding: 7px 12px;
-    min-height: 32px;
-  }
-}
-
-/* Picker variants — stale (selected but no healthy connection) and the
-   muted empty state shown when no platforms are connected at all. */
-.post-card-root .platform-chip.stale {
-  background: rgba(220, 38, 38, 0.08);
-  border-color: rgba(220, 38, 38, 0.4);
-  color: #c0392b;
-}
-.post-card-root .platform-chip.stale.selected {
-  background: #c0392b;
-  border-color: #c0392b;
-  color: #fff;
-}
+/* Picker empty-state — muted message shown when no platforms are
+   connected at all. The picker chips themselves are .target-chip
+   (defined below); the .platform-chip pill variant has been retired
+   in favor of consistent account-style avatars. */
 .post-card-root .platform-picker-empty {
   font-size: 12px;
   color: var(--text-mute, #888);
@@ -999,6 +984,22 @@
 }
 .post-card-root .target-chip:not(.selected):hover {
   filter: saturate(1) opacity(1);
+}
+
+/* Unhealthy variant — used for selected accounts whose token has gone
+   stale and for stale platform-name placeholders. Swaps the orange
+   accent ring for a red one so the warning is obvious without breaking
+   the connected-account visual (profile pic + platform badge). The
+   chip stays full-color (no dim) because it's always rendered as
+   `selected` and we want it to read as an active target. */
+.post-card-root .target-chip.unhealthy {
+  border-color: #DC2626;
+  filter: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .target-chip.unhealthy:hover {
+    border-color: #B91C1C;
+  }
 }
 
 .post-card-root .target-chip-avatar {
