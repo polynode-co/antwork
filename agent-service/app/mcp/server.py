@@ -1403,7 +1403,7 @@ async def _wait_for_publish_completion(
     post_id: str,
     target_platforms: list[str],
     *,
-    timeout_seconds: float = 60.0,
+    timeout_seconds: float = 25.0,
     poll_interval: float = 1.5,
 ) -> dict[str, Any]:
     """Poll Firestore until every target platform's `platformStatus` entry

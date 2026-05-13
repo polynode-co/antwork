@@ -1744,6 +1744,231 @@
       }
     }
   },
+  "docsMcp": {
+    "meta": {
+      "title": "Antwork MCP Server — Developer Documentation",
+      "description": "Reference docs for the Antwork MCP server: setup, OAuth scopes, tool catalog, MCP Apps, and troubleshooting. Works with claude.ai, Claude Code, Cursor, ChatGPT, and any MCP-aware client."
+    },
+    "header": {
+      "eyebrow": "Developer Docs",
+      "title": "Antwork MCP Server",
+      "subtitle": "Reference documentation for the Antwork Model Context Protocol server — setup, OAuth scopes, the full tool catalog, interactive MCP Apps, and troubleshooting.",
+      "lastUpdated": "May 13, 2026"
+    },
+    "crossLinks": {
+      "marketing": "Connect your AI (marketing)",
+      "privacy": "Privacy policy",
+      "terms": "Terms of service"
+    },
+    "callouts": {
+      "signupFirst": "The OAuth consent step requires an Antwork account. If you haven't signed up, do that at antwork.io/signup (free plan available) before adding the connector.",
+      "signupFirstStrong": "Sign up first.",
+      "toolSchemas": "Tool argument schemas are introspected from the server live — connect a client and call tools/list to see the canonical JSON Schemas with required fields and types.",
+      "rawOutput": "Clients that don't support MCP Apps still get the raw tool output — the UI is purely a presentation layer."
+    },
+    "overview": {
+      "title": "Overview",
+      "intro": "The Antwork MCP server lets your AI assistant draft, schedule, publish, and analyze social media posts on your behalf. It speaks the open Model Context Protocol standard, so any MCP-aware client (claude.ai, Claude Code, Cursor, ChatGPT, Windsurf, custom agents) can connect with the same single URL.",
+      "introLinkLabel": "Model Context Protocol",
+      "whatYouCanDoTitle": "What you can do once connected",
+      "capabilities": [
+        "Draft posts on-brand using your stored voice profile per platform.",
+        "Schedule or publish to LinkedIn, X, Threads, Facebook, Instagram, YouTube, TikTok, and Pinterest.",
+        "Read engagement metrics, post history, and per-day timeseries for any post.",
+        "Manage drafts, scheduled posts, and the media library.",
+        "Connect / disconnect social accounts and inspect their health."
+      ],
+      "serverUrlTitle": "Server URL",
+      "serverUrlNote1": "One URL serves every user — there are no per-tenant subdomains. Authentication happens via OAuth on first tool call (see ",
+      "serverUrlNoteLink": "Authentication",
+      "serverUrlNote2": ")."
+    },
+    "quickStart": {
+      "title": "Quick start",
+      "intro": "Every supported MCP client follows the same shape: register the server URL, then approve OAuth in your browser when prompted. The exact install affordance differs per client — pick yours below.",
+      "prerequisiteLabel": "Prerequisite",
+      "learnMore": "Learn more",
+      "deeplinkNote": "One click — your client will open and ask you to confirm the install."
+    },
+    "authentication": {
+      "title": "Authentication",
+      "intro": "The Antwork MCP server implements OAuth 2.1 with PKCE and dynamic client registration (RFC 7591), so MCP clients can connect without you pre-registering each one. Tokens are scoped, revocable, and issued per-client.",
+      "scopesTitle": "OAuth scopes",
+      "scopesIntro": "Each tool requires one of four scopes. The consent screen lists the scopes a client is requesting so you can approve or deny them granularly.",
+      "scopes": [
+        { "name": "read", "kind": "read", "desc": "Read posts, social accounts, voice profiles, workspace settings, analytics. No mutations." },
+        { "name": "write", "kind": "write", "desc": "Create / edit / delete drafts and scheduled posts. Mutate media library and workspace settings. Does not publish." },
+        { "name": "publish", "kind": "destructive", "desc": "Publish posts to connected social platforms and schedule them for future publishing. Granted only when the user explicitly approves." },
+        { "name": "media", "kind": "write", "desc": "Upload and attach images / video / PDFs to posts. Separate from `write` so granular consent is possible." }
+      ],
+      "lifecycleTitle": "Token lifecycle",
+      "lifecycle": [
+        "Access tokens are short-lived JWTs (5 minute TTL).",
+        "Refresh tokens are long-lived and stored server-side. Standard `refresh_token` grant.",
+        "Revoke via the standard `/oauth/revoke` endpoint (RFC 7009) or from Settings → Connected AIs in your Antwork dashboard. Revocation invalidates the refresh token immediately.",
+        "Each MCP client (Claude desktop, Claude Code, Cursor, …) gets its own token. Revoking one client does not affect others."
+      ],
+      "discoveryTitle": "Discovery endpoints",
+      "discovery": [
+        "`GET /.well-known/oauth-protected-resource` — RFC 9728 resource metadata.",
+        "`GET /.well-known/oauth-authorization-server` — RFC 8414 authorization server metadata.",
+        "`POST /oauth/register` — RFC 7591 dynamic client registration.",
+        "`POST /oauth/token` — authorization-code and refresh-token grants. PKCE S256 required.",
+        "`POST /oauth/revoke` — RFC 7009 token revocation."
+      ]
+    },
+    "tools": {
+      "title": "Tool reference",
+      "intro": "Antwork exposes 35 MCP tools across six categories. Read-only tools never mutate state; destructive tools (publish, delete, disconnect) trigger explicit confirmation in clients that honor `destructiveHint` annotations.",
+      "categories": {
+        "identity": {
+          "title": "Identity & workspaces",
+          "rows": [
+            { "name": "whoami", "kind": "read", "desc": "Profile of the authenticated user." },
+            { "name": "list_workspaces", "kind": "read", "desc": "List all workspaces the user belongs to. Shows `isDefault` flag." },
+            { "name": "set_default_workspace", "kind": "write", "desc": "Set or clear the default workspace so subsequent tools omit `workspace_id`." },
+            { "name": "create_workspace", "kind": "write", "desc": "Create a new workspace owned by the authenticated user." },
+            { "name": "get_workspace_settings", "kind": "read", "desc": "Brand identity, content guidelines, target audience, and per-platform preferences." },
+            { "name": "update_workspace_identity", "kind": "destructive", "desc": "Rename a workspace or update its description." },
+            { "name": "update_workspace_settings", "kind": "destructive", "desc": "Mutate workspace-level content guidelines and brand settings." }
+          ]
+        },
+        "social": {
+          "title": "Social accounts & voice profiles",
+          "rows": [
+            { "name": "list_social_accounts", "kind": "read", "desc": "All connected social accounts with health, expiry, and platform." },
+            { "name": "get_connection_urls", "kind": "read", "desc": "OAuth URLs for connecting new social accounts." },
+            { "name": "disconnect_social_account", "kind": "destructive", "desc": "Revoke a connected social account; tokens are deleted server-side." },
+            { "name": "get_voice_profiles", "kind": "read", "desc": "Per-platform tone, vocabulary, and recurring phrases learned from existing content." },
+            { "name": "get_voice_profile", "kind": "write", "desc": "Get one voice profile and refresh it from the live account if stale." },
+            { "name": "fetch_platform_posts", "kind": "read", "desc": "Pull recent posts from a connected platform (used to refresh voice profiles)." }
+          ]
+        },
+        "postsRead": {
+          "title": "Posts — read",
+          "rows": [
+            { "name": "list_posts", "kind": "read", "desc": "List drafts, scheduled, published, and failed posts. Filterable by status and platform." },
+            { "name": "search_posts", "kind": "read", "desc": "Full-text search across post bodies, hashtags, and per-platform copy." },
+            { "name": "get_post", "kind": "read", "desc": "Single post with full payload (text, media, status, per-platform URLs)." },
+            { "name": "get_post_history", "kind": "read", "desc": "Per-day metric history for a published post — likes / comments / shares / impressions." }
+          ]
+        },
+        "postsWrite": {
+          "title": "Posts — write",
+          "rows": [
+            { "name": "create_post", "kind": "write", "desc": "Create a DRAFT post. Does not publish or schedule on its own — follow up with `schedule_post` or `publish_post`." },
+            { "name": "update_post", "kind": "write", "desc": "Mutate any field on a post — text, platforms, hashtags, media, schedule time, per-platform copy." },
+            { "name": "duplicate_post", "kind": "write", "desc": "Clone an existing post into a fresh draft." },
+            { "name": "delete_post", "kind": "destructive", "desc": "Soft-delete a post. For published posts also enqueues platform-side deletion when the connector supports it." }
+          ]
+        },
+        "publishing": {
+          "title": "Posts — publishing",
+          "rows": [
+            { "name": "publish_post", "kind": "destructive", "desc": "Publish a draft immediately to every configured platform. Waits up to ~25 seconds for terminal status and returns per-platform URLs." },
+            { "name": "schedule_post", "kind": "destructive", "desc": "Schedule a draft for a future timestamp. Server enforces that the time is in the future." },
+            { "name": "retry_failed_post", "kind": "destructive", "desc": "Retry a previously-failed publish — useful when a token was refreshed or rate limits cleared." }
+          ]
+        },
+        "analytics": {
+          "title": "Analytics & planning",
+          "rows": [
+            { "name": "get_performance", "kind": "read", "desc": "Aggregate engagement totals across the workspace for a given window." },
+            { "name": "get_engagement_history", "kind": "read", "desc": "Per-day engagement timeseries across the workspace." },
+            { "name": "get_optimal_posting_times", "kind": "read", "desc": "Suggested posting windows per platform inferred from historical engagement." },
+            { "name": "get_calendar", "kind": "read", "desc": "Scheduled and published posts grouped by date. Renders as an interactive calendar in MCP App clients." }
+          ]
+        },
+        "media": {
+          "title": "Media",
+          "rows": [
+            { "name": "list_media", "kind": "read", "desc": "Workspace media library — images, video, PDFs." },
+            { "name": "get_media", "kind": "read", "desc": "Single media item with download URL and per-mime metadata." },
+            { "name": "start_media_upload", "kind": "write", "desc": "Initiate an upload — in browser-based clients renders a drag-and-drop iframe." },
+            { "name": "upload_media", "kind": "write", "desc": "Upload a file directly (base64 or URL source)." },
+            { "name": "attach_media", "kind": "write", "desc": "Attach media items to a draft post." },
+            { "name": "delete_media", "kind": "destructive", "desc": "Soft-delete a media item; does not affect posts that already reference it." }
+          ]
+        }
+      }
+    },
+    "mcpApps": {
+      "title": "MCP Apps (interactive UI)",
+      "intro1": "Several tools render interactive iframes when invoked from a host that supports the ",
+      "introLinkLabel": "MCP Apps spec",
+      "intro2": " (claude.ai, Claude Code ≥ 0.5). The iframe calls back to the same MCP server over the host bridge — no extra auth needed.",
+      "apps": [
+        { "tools": "`list_posts`, `search_posts`", "name": "posts-table", "desc": "filterable list with inline detail modal that edits + publishes without leaving chat." },
+        { "tools": "`get_post`", "name": "post-preview", "desc": "full post card with per-platform tabs, inline editor, schedule/publish actions, and per-account \"View on X\" links once published." },
+        { "tools": "`get_calendar`", "name": "calendar", "desc": "month / week views of scheduled + published posts." },
+        { "tools": "`start_media_upload`", "name": "upload-zone", "desc": "drag-and-drop file picker that writes back to the media library." },
+        { "tools": "`get_engagement_history`", "name": "analytics-chart", "desc": "timeseries with metric toggles." },
+        { "tools": "`list_social_accounts`", "name": "connections-panel", "desc": "per-account health, reconnect, disconnect." }
+      ]
+    },
+    "troubleshooting": {
+      "title": "Troubleshooting",
+      "items": [
+        {
+          "title": "\"Bearer token required\" / 401 on every call",
+          "body": "The MCP client hasn't completed OAuth or its refresh token has been revoked. In claude.ai: Settings → Connectors → Antwork → Disconnect, then reconnect. In Claude Code: `/mcp` → pick `antwork` → Re-authenticate."
+        },
+        {
+          "title": "Publish failed on one platform but succeeded on others",
+          "body": "`publish_post` returns per-platform status. The most common cause is a social account whose token expired or was revoked from the platform side. Run `list_social_accounts` to find unhealthy accounts and reconnect them via the consent URL returned by `get_connection_urls`, then call `retry_failed_post`."
+        },
+        {
+          "title": "\"Post stays as DRAFT after I asked to schedule it\"",
+          "body": "`create_post` only creates a draft. Your assistant must follow up with `schedule_post(post_id, scheduled_for)` or `publish_post(post_id)`. The companion Antwork Poster Skill (github.com/iker-gonzalez/antwork-skills) codifies this two-step so Claude doesn't skip it."
+        },
+        {
+          "title": "The wrong account got the post (multiple accounts per platform)",
+          "body": "When a workspace has more than one connected account on a platform (e.g. two LinkedIn pages), Antwork picks the first healthy account by default. To target a specific account, pass its `accountId` in the post's `platforms` array rather than the platform name. The Antwork Poster Skill also prompts the assistant to confirm before publishing."
+        },
+        {
+          "title": "Media upload silently drops the file",
+          "body": "`attach_media` requires a Firebase Storage URL — pass external URLs through `upload_media` first so they get staged into your workspace storage. The publisher refuses non-storage URLs."
+        },
+        {
+          "title": "Rate limits",
+          "body": "Antwork applies a soft rate limit of 60 tool calls / minute / workspace. Hitting the limit returns HTTP 429 with a `Retry-After` header. Publish operations are not rate-limited at the MCP layer but downstream platforms have their own limits (LinkedIn ~150 posts/day, X ~300 posts/3h)."
+        },
+        {
+          "title": "Origin blocked / CORS error in browser-based clients",
+          "body": "The server validates the `Origin` header on Streamable HTTP per the MCP spec. Allowed origins are first-party Antwork hosts, claude.ai, claude.com, console.anthropic.com, and localhost. If you're hosting a custom client on a different origin, contact us to whitelist it."
+        }
+      ]
+    },
+    "limits": {
+      "title": "Limits & quotas",
+      "items": [
+        "Tool calls: 60 / minute / workspace (soft limit; HTTP 429 with `Retry-After`).",
+        "Media upload: 25 MB per file. Images, video (mp4/mov/webm), PDFs accepted.",
+        "Posts: no Antwork-side cap; downstream platforms enforce their own (LinkedIn ~150/day, X ~300/3h, others vary).",
+        "Scheduled posts: 1 year max horizon.",
+        "OAuth tokens: access token 5 min TTL, refresh token revocable any time."
+      ],
+      "footer1": "Hard quotas (image generation, voice-profile refresh, brand extraction) are tied to plan tier. Pro and Business plans get higher monthly allowances; see ",
+      "footerLinkLabel": "pricing",
+      "footer2": " for current values."
+    },
+    "changelog": {
+      "title": "Changelog",
+      "v1Title": "v1.0 — May 2026",
+      "v1Intro": "Initial public release alongside Anthropic connector directory submission.",
+      "v1Items": [
+        "35 MCP tools across identity, social accounts, voice profiles, posts, publishing, analytics, and media.",
+        "Six MCP Apps: posts-table, post-preview, calendar, upload-zone, analytics-chart, connections-panel.",
+        "OAuth 2.1 with PKCE, dynamic client registration (RFC 7591), token revocation (RFC 7009).",
+        "Per-platform `accountResults` returned from `publish_post` and `get_post` so multi-account workspaces show the correct publishing account in UI."
+      ]
+    },
+    "contact": {
+      "title": "Contact",
+      "subtitle": "Questions, integration help, or bugs? Reach out.",
+      "location": "Antwork · Spain · EU"
+    }
+  },
   "login": {
     "backToHome": "Back to Home",
     "createAccount": "Create your account to get started",

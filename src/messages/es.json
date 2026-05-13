@@ -1744,6 +1744,231 @@
       }
     }
   },
+  "docsMcp": {
+    "meta": {
+      "title": "Servidor MCP de Antwork — Documentación para desarrolladores",
+      "description": "Documentación de referencia del servidor MCP de Antwork: instalación, scopes OAuth, catálogo de tools, MCP Apps y solución de problemas. Compatible con claude.ai, Claude Code, Cursor, ChatGPT y cualquier cliente MCP."
+    },
+    "header": {
+      "eyebrow": "Docs para desarrolladores",
+      "title": "Servidor MCP de Antwork",
+      "subtitle": "Documentación de referencia del servidor Model Context Protocol de Antwork — instalación, scopes OAuth, catálogo completo de tools, MCP Apps interactivas y solución de problemas.",
+      "lastUpdated": "13 de mayo de 2026"
+    },
+    "crossLinks": {
+      "marketing": "Conecta tu IA (marketing)",
+      "privacy": "Política de privacidad",
+      "terms": "Términos de servicio"
+    },
+    "callouts": {
+      "signupFirst": "El paso de consentimiento OAuth requiere una cuenta de Antwork. Si aún no te has registrado, hazlo en antwork.io/signup (plan gratuito disponible) antes de añadir el conector.",
+      "signupFirstStrong": "Regístrate primero.",
+      "toolSchemas": "El esquema de argumentos de cada tool se introspecciona en vivo desde el servidor — conecta un cliente y llama a tools/list para ver los JSON Schemas canónicos con campos requeridos y tipos.",
+      "rawOutput": "Los clientes que no soportan MCP Apps siguen recibiendo el output crudo de las tools — la UI es solo una capa de presentación."
+    },
+    "overview": {
+      "title": "Resumen",
+      "intro": "El servidor MCP de Antwork permite que tu asistente de IA cree borradores, programe, publique y analice posts en redes sociales en tu nombre. Habla el estándar abierto Model Context Protocol, así que cualquier cliente compatible con MCP (claude.ai, Claude Code, Cursor, ChatGPT, Windsurf, agentes propios) puede conectarse con la misma URL única.",
+      "introLinkLabel": "Model Context Protocol",
+      "whatYouCanDoTitle": "Qué puedes hacer una vez conectado",
+      "capabilities": [
+        "Crear borradores on-brand usando el voice profile guardado para cada plataforma.",
+        "Programar o publicar en LinkedIn, X, Threads, Facebook, Instagram, YouTube, TikTok y Pinterest.",
+        "Leer métricas de engagement, historial de posts y series temporales diarias de cualquier post.",
+        "Gestionar borradores, posts programados y la biblioteca de medios.",
+        "Conectar / desconectar cuentas sociales e inspeccionar su salud."
+      ],
+      "serverUrlTitle": "URL del servidor",
+      "serverUrlNote1": "Una sola URL sirve a todos los usuarios — no hay subdominios por tenant. La autenticación se hace vía OAuth en la primera llamada a una tool (ver ",
+      "serverUrlNoteLink": "Autenticación",
+      "serverUrlNote2": ")."
+    },
+    "quickStart": {
+      "title": "Inicio rápido",
+      "intro": "Cada cliente MCP soportado sigue el mismo patrón: registra la URL del servidor y aprueba OAuth en tu navegador cuando se te pida. La forma exacta de instalar varía por cliente — elige el tuyo abajo.",
+      "prerequisiteLabel": "Requisito previo",
+      "learnMore": "Más información",
+      "deeplinkNote": "Un solo clic — tu cliente se abrirá y te pedirá confirmar la instalación."
+    },
+    "authentication": {
+      "title": "Autenticación",
+      "intro": "El servidor MCP de Antwork implementa OAuth 2.1 con PKCE y registro dinámico de clientes (RFC 7591), de forma que los clientes MCP pueden conectarse sin que tengas que pre-registrarlos uno a uno. Los tokens son scoped, revocables y emitidos por cliente.",
+      "scopesTitle": "Scopes OAuth",
+      "scopesIntro": "Cada tool requiere uno de cuatro scopes. La pantalla de consentimiento lista los scopes que un cliente solicita para que puedas aprobarlos o denegarlos de forma granular.",
+      "scopes": [
+        { "name": "read", "kind": "read", "desc": "Lee posts, cuentas sociales, voice profiles, configuración del workspace y analítica. Sin mutaciones." },
+        { "name": "write", "kind": "write", "desc": "Crear / editar / borrar borradores y posts programados. Mutar la biblioteca de medios y la configuración del workspace. No publica." },
+        { "name": "publish", "kind": "destructive", "desc": "Publicar posts en las plataformas sociales conectadas y programarlos para publicación futura. Solo se concede cuando el usuario aprueba explícitamente." },
+        { "name": "media", "kind": "write", "desc": "Subir y adjuntar imágenes / vídeo / PDFs a posts. Separado de `write` para permitir consentimiento granular." }
+      ],
+      "lifecycleTitle": "Ciclo de vida del token",
+      "lifecycle": [
+        "Los access tokens son JWTs de corta duración (TTL de 5 minutos).",
+        "Los refresh tokens son de larga duración y se guardan en el servidor. Grant `refresh_token` estándar.",
+        "Revoca vía el endpoint estándar `/oauth/revoke` (RFC 7009) o desde Settings → Connected AIs en tu dashboard de Antwork. La revocación invalida el refresh token al instante.",
+        "Cada cliente MCP (Claude desktop, Claude Code, Cursor, …) recibe su propio token. Revocar uno no afecta a los demás."
+      ],
+      "discoveryTitle": "Endpoints de discovery",
+      "discovery": [
+        "`GET /.well-known/oauth-protected-resource` — metadatos de recurso RFC 9728.",
+        "`GET /.well-known/oauth-authorization-server` — metadatos del authorization server RFC 8414.",
+        "`POST /oauth/register` — registro dinámico de clientes RFC 7591.",
+        "`POST /oauth/token` — grants authorization-code y refresh-token. PKCE S256 requerido.",
+        "`POST /oauth/revoke` — revocación de tokens RFC 7009."
+      ]
+    },
+    "tools": {
+      "title": "Referencia de tools",
+      "intro": "Antwork expone 35 tools MCP en seis categorías. Las tools read-only nunca mutan estado; las destructivas (publish, delete, disconnect) lanzan confirmación explícita en clientes que respetan la anotación `destructiveHint`.",
+      "categories": {
+        "identity": {
+          "title": "Identidad y workspaces",
+          "rows": [
+            { "name": "whoami", "kind": "read", "desc": "Perfil del usuario autenticado." },
+            { "name": "list_workspaces", "kind": "read", "desc": "Lista todos los workspaces a los que pertenece el usuario. Muestra el flag `isDefault`." },
+            { "name": "set_default_workspace", "kind": "write", "desc": "Define o limpia el workspace por defecto para que las siguientes llamadas omitan `workspace_id`." },
+            { "name": "create_workspace", "kind": "write", "desc": "Crea un nuevo workspace propiedad del usuario autenticado." },
+            { "name": "get_workspace_settings", "kind": "read", "desc": "Identidad de marca, content guidelines, audiencia objetivo y preferencias por plataforma." },
+            { "name": "update_workspace_identity", "kind": "destructive", "desc": "Renombra un workspace o actualiza su descripción." },
+            { "name": "update_workspace_settings", "kind": "destructive", "desc": "Muta las content guidelines y settings de marca a nivel de workspace." }
+          ]
+        },
+        "social": {
+          "title": "Cuentas sociales y voice profiles",
+          "rows": [
+            { "name": "list_social_accounts", "kind": "read", "desc": "Todas las cuentas sociales conectadas con salud, expiración y plataforma." },
+            { "name": "get_connection_urls", "kind": "read", "desc": "URLs OAuth para conectar nuevas cuentas sociales." },
+            { "name": "disconnect_social_account", "kind": "destructive", "desc": "Revoca una cuenta social conectada; los tokens se borran del servidor." },
+            { "name": "get_voice_profiles", "kind": "read", "desc": "Tono, vocabulario y frases recurrentes por plataforma, aprendidos del contenido existente." },
+            { "name": "get_voice_profile", "kind": "write", "desc": "Obtiene un voice profile y lo refresca desde la cuenta en vivo si está obsoleto." },
+            { "name": "fetch_platform_posts", "kind": "read", "desc": "Trae posts recientes de una plataforma conectada (usado para refrescar voice profiles)." }
+          ]
+        },
+        "postsRead": {
+          "title": "Posts — lectura",
+          "rows": [
+            { "name": "list_posts", "kind": "read", "desc": "Lista borradores, programados, publicados y fallidos. Filtrable por estado y plataforma." },
+            { "name": "search_posts", "kind": "read", "desc": "Búsqueda full-text en el cuerpo del post, hashtags y copy por plataforma." },
+            { "name": "get_post", "kind": "read", "desc": "Un post con payload completo (texto, media, estado, URLs por plataforma)." },
+            { "name": "get_post_history", "kind": "read", "desc": "Histórico diario de métricas de un post publicado — likes / comentarios / shares / impressions." }
+          ]
+        },
+        "postsWrite": {
+          "title": "Posts — escritura",
+          "rows": [
+            { "name": "create_post", "kind": "write", "desc": "Crea un borrador. No publica ni programa por sí mismo — encadena con `schedule_post` o `publish_post`." },
+            { "name": "update_post", "kind": "write", "desc": "Muta cualquier campo de un post — texto, plataformas, hashtags, media, hora programada, copy por plataforma." },
+            { "name": "duplicate_post", "kind": "write", "desc": "Clona un post existente en un borrador nuevo." },
+            { "name": "delete_post", "kind": "destructive", "desc": "Soft-delete de un post. Para publicados, encola también el borrado en la plataforma cuando el conector lo soporta." }
+          ]
+        },
+        "publishing": {
+          "title": "Posts — publicación",
+          "rows": [
+            { "name": "publish_post", "kind": "destructive", "desc": "Publica un borrador al instante en cada plataforma configurada. Espera hasta ~25 segundos para estado terminal y devuelve URLs por plataforma." },
+            { "name": "schedule_post", "kind": "destructive", "desc": "Programa un borrador para un timestamp futuro. El servidor exige que la hora esté en el futuro." },
+            { "name": "retry_failed_post", "kind": "destructive", "desc": "Reintenta una publicación que falló — útil cuando un token se ha refrescado o se han limpiado rate limits." }
+          ]
+        },
+        "analytics": {
+          "title": "Analítica y planificación",
+          "rows": [
+            { "name": "get_performance", "kind": "read", "desc": "Totales agregados de engagement del workspace en una ventana dada." },
+            { "name": "get_engagement_history", "kind": "read", "desc": "Series temporales diarias de engagement del workspace." },
+            { "name": "get_optimal_posting_times", "kind": "read", "desc": "Ventanas de publicación sugeridas por plataforma inferidas del engagement histórico." },
+            { "name": "get_calendar", "kind": "read", "desc": "Posts programados y publicados agrupados por fecha. Renderiza como calendario interactivo en clientes con MCP Apps." }
+          ]
+        },
+        "media": {
+          "title": "Media",
+          "rows": [
+            { "name": "list_media", "kind": "read", "desc": "Biblioteca de medios del workspace — imágenes, vídeo, PDFs." },
+            { "name": "get_media", "kind": "read", "desc": "Un item de media con URL de descarga y metadatos por mime-type." },
+            { "name": "start_media_upload", "kind": "write", "desc": "Inicia una subida — en clientes con navegador renderiza un iframe de drag-and-drop." },
+            { "name": "upload_media", "kind": "write", "desc": "Sube un fichero directamente (origen base64 o URL)." },
+            { "name": "attach_media", "kind": "write", "desc": "Adjunta items de media a un borrador." },
+            { "name": "delete_media", "kind": "destructive", "desc": "Soft-delete de un item de media; no afecta a posts que ya lo referencian." }
+          ]
+        }
+      }
+    },
+    "mcpApps": {
+      "title": "MCP Apps (UI interactiva)",
+      "intro1": "Varias tools renderizan iframes interactivos cuando se llaman desde un host que soporta la ",
+      "introLinkLabel": "spec MCP Apps",
+      "intro2": " (claude.ai, Claude Code ≥ 0.5). El iframe llama de vuelta al mismo servidor MCP por el host bridge — sin auth adicional.",
+      "apps": [
+        { "tools": "`list_posts`, `search_posts`", "name": "posts-table", "desc": "lista filtrable con modal de detalle inline que edita + publica sin salir del chat." },
+        { "tools": "`get_post`", "name": "post-preview", "desc": "tarjeta completa del post con tabs por plataforma, editor inline, acciones de schedule/publish y enlaces \"View on X\" por cuenta una vez publicado." },
+        { "tools": "`get_calendar`", "name": "calendar", "desc": "vistas mensual / semanal de posts programados + publicados." },
+        { "tools": "`start_media_upload`", "name": "upload-zone", "desc": "selector drag-and-drop que escribe en la biblioteca de medios." },
+        { "tools": "`get_engagement_history`", "name": "analytics-chart", "desc": "serie temporal con toggles por métrica." },
+        { "tools": "`list_social_accounts`", "name": "connections-panel", "desc": "salud por cuenta, reconectar, desconectar." }
+      ]
+    },
+    "troubleshooting": {
+      "title": "Solución de problemas",
+      "items": [
+        {
+          "title": "\"Bearer token required\" / 401 en cada llamada",
+          "body": "El cliente MCP no ha completado OAuth o su refresh token ha sido revocado. En claude.ai: Settings → Connectors → Antwork → Disconnect, y vuelve a conectar. En Claude Code: `/mcp` → elige `antwork` → Re-authenticate."
+        },
+        {
+          "title": "La publicación falla en una plataforma pero funciona en las demás",
+          "body": "`publish_post` devuelve el estado por plataforma. La causa más común es una cuenta social cuyo token expiró o se revocó desde la plataforma. Ejecuta `list_social_accounts` para encontrar cuentas con problemas y reconéctalas vía la URL de consentimiento que devuelve `get_connection_urls`, luego llama a `retry_failed_post`."
+        },
+        {
+          "title": "\"El post se queda como DRAFT después de pedir programarlo\"",
+          "body": "`create_post` solo crea un borrador. Tu asistente debe encadenar con `schedule_post(post_id, scheduled_for)` o `publish_post(post_id)`. El Antwork Poster Skill (github.com/iker-gonzalez/antwork-skills) codifica este two-step para que Claude no lo salte."
+        },
+        {
+          "title": "El post fue a la cuenta equivocada (múltiples cuentas por plataforma)",
+          "body": "Cuando un workspace tiene más de una cuenta conectada en una plataforma (p. ej. dos páginas de LinkedIn), Antwork elige la primera cuenta sana por defecto. Para apuntar a una cuenta concreta, pasa su `accountId` en el array `platforms` del post en lugar del nombre de la plataforma. El Antwork Poster Skill también pide al asistente que confirme antes de publicar."
+        },
+        {
+          "title": "La subida de media se descarta silenciosamente",
+          "body": "`attach_media` requiere una URL de Firebase Storage — pasa primero las URLs externas por `upload_media` para que se almacenen en el storage del workspace. El publisher rechaza URLs que no sean de storage."
+        },
+        {
+          "title": "Rate limits",
+          "body": "Antwork aplica un soft rate limit de 60 llamadas a tools / minuto / workspace. Si lo alcanzas, devuelve HTTP 429 con cabecera `Retry-After`. Las operaciones de publicación no tienen rate limit en la capa MCP, pero las plataformas downstream tienen los suyos (LinkedIn ~150 posts/día, X ~300 posts/3h)."
+        },
+        {
+          "title": "Origin bloqueado / error CORS en clientes basados en navegador",
+          "body": "El servidor valida la cabecera `Origin` en Streamable HTTP según la spec MCP. Los orígenes permitidos son los hosts first-party de Antwork, claude.ai, claude.com, console.anthropic.com y localhost. Si alojas un cliente propio en otro origen, contáctanos para añadirlo a la lista."
+        }
+      ]
+    },
+    "limits": {
+      "title": "Límites y cuotas",
+      "items": [
+        "Llamadas a tools: 60 / minuto / workspace (soft limit; HTTP 429 con `Retry-After`).",
+        "Subida de media: 25 MB por fichero. Se aceptan imágenes, vídeo (mp4/mov/webm) y PDFs.",
+        "Posts: sin tope en Antwork; las plataformas downstream aplican los suyos (LinkedIn ~150/día, X ~300/3h, otras varían).",
+        "Posts programados: horizonte máximo de 1 año.",
+        "Tokens OAuth: access token con TTL de 5 min, refresh token revocable en cualquier momento."
+      ],
+      "footer1": "Las cuotas duras (generación de imágenes, refresco de voice profiles, brand extraction) están ligadas al plan. Los planes Pro y Business tienen asignaciones mensuales superiores; consulta ",
+      "footerLinkLabel": "precios",
+      "footer2": " para los valores actuales."
+    },
+    "changelog": {
+      "title": "Changelog",
+      "v1Title": "v1.0 — Mayo 2026",
+      "v1Intro": "Primera versión pública, junto a la presentación al directorio de conectores de Anthropic.",
+      "v1Items": [
+        "35 tools MCP repartidas en identidad, cuentas sociales, voice profiles, posts, publicación, analítica y media.",
+        "Seis MCP Apps: posts-table, post-preview, calendar, upload-zone, analytics-chart, connections-panel.",
+        "OAuth 2.1 con PKCE, registro dinámico de clientes (RFC 7591), revocación de tokens (RFC 7009).",
+        "`accountResults` por plataforma devueltos por `publish_post` y `get_post`, de forma que los workspaces multi-cuenta muestran la cuenta publicadora correcta en la UI."
+      ]
+    },
+    "contact": {
+      "title": "Contacto",
+      "subtitle": "¿Preguntas, ayuda con la integración o bugs? Escríbenos.",
+      "location": "Antwork · España · UE"
+    }
+  },
   "login": {
     "backToHome": "Volver al Inicio",
     "createAccount": "Crea tu cuenta para comenzar",

@@ -72,6 +72,12 @@ export interface FeaturePageProps {
   relatedFeatures: RelatedFeature[];
   faqTitle?: string;
   faqItems?: { question: string; answer: string }[];
+  /** Optional slot rendered as its own section between the hero and "How it works".
+   *  Used by the Connect-your-AI page to embed the live install panel. */
+  installSlot?: React.ReactNode;
+  installEyebrow?: string;
+  installTitle?: string;
+  installSubtitle?: string;
   ctaTitle: string;
   ctaDescription: string;
   ctaButton: string;
@@ -106,6 +112,10 @@ export function FeaturePageTemplate({
   relatedFeatures,
   faqTitle,
   faqItems,
+  installSlot,
+  installEyebrow,
+  installTitle,
+  installSubtitle,
   ctaTitle,
   ctaDescription,
   ctaButton,
@@ -155,6 +165,30 @@ export function FeaturePageTemplate({
             </div>
           </div>
         </section>
+
+        {/* Install slot — live MCP client picker (Connect-your-AI page) */}
+        {installSlot && (
+          <section className="px-6 md:px-12 lg:px-[72px] pb-16 md:pb-20">
+            <div className="max-w-5xl mx-auto flex flex-col gap-8">
+              {(installEyebrow || installTitle || installSubtitle) && (
+                <div className="flex flex-col gap-4 max-w-2xl">
+                  {installEyebrow && <Eyebrow>{installEyebrow}</Eyebrow>}
+                  {installTitle && (
+                    <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                      {installTitle}
+                    </h2>
+                  )}
+                  {installSubtitle && (
+                    <p className="font-sans text-[15px] text-[#555555] leading-[1.65]">
+                      {installSubtitle}
+                    </p>
+                  )}
+                </div>
+              )}
+              {installSlot}
+            </div>
+          </section>
+        )}
 
         {/* How it works */}
         {howItWorksSteps.length > 0 && (

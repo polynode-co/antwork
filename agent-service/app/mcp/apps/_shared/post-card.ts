@@ -29,6 +29,19 @@ export interface PostPayload {
   media?: string[];
   platformTexts?: Record<string, string>;
   optimizePerPlatform?: boolean;
+  /** Server-normalized per-platform publish result. `accountResults` is the
+   *  source of truth for which connected account actually posted — used to
+   *  pick the avatar/handle and render "View on X" links. */
+  platformStatus?: Record<string, PlatformStatusEntry>;
+}
+
+export interface PlatformStatusEntry {
+  status?: string;
+  postId?: string;
+  publishedUrl?: string;
+  errorMessage?: string;
+  actionableAdvice?: string;
+  accountResults?: Record<string, { postId?: string; publishedUrl?: string }>;
 }
 
 export interface SocialAccount {
@@ -544,6 +557,11 @@ export function mountPostCard(
   // network call so the user sees instant feedback.
   let pendingMediaUrls: string[] | null = null;
   let attachInFlight = false;
+  // Promise that resolves when the current commitMediaUrls drain finishes.
+  // Save / publish flows await it so they don't snapshot a half-written
+  // media list (which caused publish_post to fire with only the first image
+  // when the user picked several in quick succession).
+  let mediaCommitPromise: Promise<void> | null = null;
 
   // Build scaffolding
   container.innerHTML = "";
@@ -618,6 +636,25 @@ export function mountPostCard(
         const acct = accounts.find((a) => a.id === entry);
         if (acct && acct.platform === platform) return acct;
       }
+    }
+    // For published / failed posts, the source of truth for "which account
+    // actually posted" is platformStatus[platform].accountResults. A post
+    // that targeted "threads" generically may have published from any
+    // healthy connected account, so picking accounts[0] shows the wrong
+    // handle whenever the workspace has more than one account on that
+    // platform.
+    const ps = post.platformStatus?.[platform];
+    if (ps?.accountResults) {
+      for (const accId of Object.keys(ps.accountResults)) {
+        const acct = accounts.find((a) => a.id === accId);
+        if (acct && acct.platform === platform) return acct;
+      }
+    }
+    // Pre-publish: an account explicitly named in post.platforms wins over
+    // a generic platform-name fallback.
+    for (const entry of post.platforms || []) {
+      const acct = accounts.find((a) => a.id === entry);
+      if (acct && acct.platform === platform) return acct;
     }
     return accounts.find((a) => a.platform === platform);
   }
@@ -760,6 +797,50 @@ export function mountPostCard(
       }
       row.appendChild(cell);
     });
+    host.appendChild(row);
+  }
+
+  // For a published post, surface every "View on <platform>" link the
+  // server recorded — one per account in accountResults so a multi-account
+  // publish doesn't collapse to a single link. Falls back to the
+  // platform-level publishedUrl when accountResults isn't present (older
+  // posts) and renders nothing for drafts/scheduled/failed-with-no-URL.
+  function renderPublishLinks(host: HTMLElement, platform: string) {
+    const ps = post.platformStatus?.[platform];
+    if (!ps) return;
+    const links: Array<{ url: string; label: string }> = [];
+    const platformLabel = PLATFORM_LABEL[platform] || platform;
+    if (ps.accountResults) {
+      for (const [accId, res] of Object.entries(ps.accountResults)) {
+        if (!res.publishedUrl) continue;
+        const acct = accounts.find((a) => a.id === accId);
+        const handle = acct?.accountHandle || acct?.accountName;
+        const label = handle
+          ? `View on ${platformLabel} · ${handle.startsWith("@") ? handle : "@" + handle}`
+          : `View on ${platformLabel}`;
+        links.push({ url: res.publishedUrl, label });
+      }
+    }
+    if (links.length === 0 && ps.publishedUrl) {
+      links.push({ url: ps.publishedUrl, label: `View on ${platformLabel}` });
+    }
+    if (links.length === 0) return;
+
+    const row = el("div", { class: "publish-links" });
+    for (const { url, label } of links) {
+      // Iframe sandbox blocks <a target="_blank"> and window.open — route
+      // through the host bridge instead. If the host hasn't advertised
+      // openLinks, render the URL as plain text so the user can still
+      // copy it manually.
+      if ("openLinks" in getHostCapabilities()) {
+        const btn = el("button", { class: "publish-link", type: "button" }, label) as HTMLButtonElement;
+        btn.addEventListener("click", () => { void openLink(url).catch(() => {}); });
+        row.appendChild(btn);
+      } else {
+        const span = el("span", { class: "publish-link publish-link-text", title: url }, label);
+        row.appendChild(span);
+      }
+    }
     host.appendChild(row);
   }
 
@@ -958,6 +1039,7 @@ export function mountPostCard(
     }
 
     renderMedia(body);
+    if (!editing) renderPublishLinks(body, platform);
     card.appendChild(body);
 
     // Foot
@@ -1550,19 +1632,31 @@ export function mountPostCard(
     const platformOrder = new Map<string, number>(
       PLATFORMS.map((p, i) => [p, i] as [string, number]),
     );
-    const sortedAccounts = [...healthyAccounts].sort((a, b) => {
+    const sortByPlatform = (a: SocialAccount, b: SocialAccount) => {
       const pa = platformOrder.get(a.platform) ?? 99;
       const pb = platformOrder.get(b.platform) ?? 99;
       if (pa !== pb) return pa - pb;
       return (a.accountName || a.accountHandle || a.id).localeCompare(
         b.accountName || b.accountHandle || b.id,
       );
-    });
+    };
+    const sortedHealthy = [...healthyAccounts].sort(sortByPlatform);
+    // Unhealthy accounts only appear when already selected — the user
+    // either opted in before the connection regressed, or the post was
+    // created when the account was healthy. Showing them as toggleable
+    // would invite selections we can't fulfill.
+    const sortedUnhealthySelected = accounts
+      .filter(
+        (a) =>
+          (a.tokenHealthStatus || "healthy") !== "healthy" &&
+          selectedSet.has(a.id),
+      )
+      .sort(sortByPlatform);
 
     const chipRow = el("div", { class: "platform-picker-chips" });
-    for (const acct of sortedAccounts) {
+    for (const acct of sortedHealthy) {
       const isOn = selectedSet.has(acct.id);
-      const chip = renderAccountChip(acct, isOn);
+      const chip = renderAccountChip(acct, isOn, false);
       chip.addEventListener("click", () => {
         if (!editDraft) return;
         const draft = editDraft;  // local ref so TS narrowing survives closure boundaries
@@ -1586,21 +1680,26 @@ export function mountPostCard(
       chipRow.appendChild(chip);
     }
 
-    // Stale entries — selected but no healthy account matches. Render as
-    // small text chips with the warn styling so the user can still remove
-    // them (or knows to reconnect the platform).
+    // Unhealthy selected accounts — render with profile pic + badge + red
+    // border so they read like the rest of the row. Click removes them
+    // from the publish list (you can't toggle back on; reconnect first).
+    for (const acct of sortedUnhealthySelected) {
+      const chip = renderAccountChip(acct, true, true);
+      chip.addEventListener("click", () => {
+        if (!editDraft) return;
+        editDraft.platforms = editDraft.platforms.filter((x) => x !== acct.id);
+        render();
+      });
+      chipRow.appendChild(chip);
+    }
+
+    // Stale entries — selected platform names with no matching account.
+    // Render as account-chip placeholders (avatar fallback + platform
+    // badge + red border) so they match the connected-account visual
+    // language instead of standing out as red text pills.
     const staleEntries = editDraft.platforms.filter((entry) => !accountIdSet.has(entry));
     for (const entry of staleEntries) {
-      const label = PLATFORM_LABEL[entry] || entry;
-      const chip = el(
-        "button",
-        {
-          class: "platform-chip stale selected",
-          type: "button",
-          title: `${label} has no healthy connection — click to remove`,
-        },
-        label,
-      ) as HTMLButtonElement;
+      const chip = renderStalePlatformChip(entry);
       chip.addEventListener("click", () => {
         if (!editDraft) return;
         editDraft.platforms = editDraft.platforms.filter((x) => x !== entry);
@@ -1612,18 +1711,29 @@ export function mountPostCard(
     platformPickerEl.appendChild(chipRow);
   }
 
-  function renderAccountChip(acct: SocialAccount, selected: boolean): HTMLButtonElement {
+  function renderAccountChip(
+    acct: SocialAccount,
+    selected: boolean,
+    unhealthy = false,
+  ): HTMLButtonElement {
     // 40 px round avatar with a 18 px platform badge overlapping the
     // bottom-right corner. Matches the connections-panel visual; selected
-    // state adds a 2 px accent-color ring around the avatar.
+    // state adds a 2 px accent-color ring around the avatar. Unhealthy
+    // chips swap the accent ring for a red one so the warning is obvious
+    // without losing the connected-account visual.
     const label = acct.accountName || acct.accountHandle || acct.platform;
     const handle = acct.accountHandle || acct.platform;
-    const title = (selected ? "Remove " : "Add ") +
-      `${label} · ${PLATFORM_LABEL[acct.platform] || acct.platform}`;
+    const platformLabel = PLATFORM_LABEL[acct.platform] || acct.platform;
+    const title = unhealthy
+      ? `${label} · ${platformLabel} needs reconnect — click to remove`
+      : (selected ? "Remove " : "Add ") + `${label} · ${platformLabel}`;
     const chip = el(
       "button",
       {
-        class: "target-chip" + (selected ? " selected" : ""),
+        class:
+          "target-chip" +
+          (selected ? " selected" : "") +
+          (unhealthy ? " unhealthy" : ""),
         type: "button",
         title,
         "aria-pressed": selected ? "true" : "false",
@@ -1668,6 +1778,42 @@ export function mountPostCard(
     return chip;
   }
 
+  function renderStalePlatformChip(platform: string): HTMLButtonElement {
+    // Stale platform entry (e.g. "x", "linkedin") — no account profile
+    // pic available. Render the same chip shape as a real account chip:
+    // avatar with the platform initial as fallback, brand-colored
+    // platform badge, red border to flag the missing connection.
+    const label = PLATFORM_LABEL[platform] || platform;
+    const title = `${label} has no healthy connection — click to remove`;
+    const chip = el(
+      "button",
+      {
+        class: "target-chip selected unhealthy",
+        type: "button",
+        title,
+        "aria-pressed": "true",
+      },
+    ) as HTMLButtonElement;
+
+    const avatar = el("div", { class: "target-chip-avatar" });
+    avatar.appendChild(
+      el("span", { class: "target-chip-initials" }, _initialsFor(label)),
+    );
+    chip.appendChild(avatar);
+
+    if (PLATFORM_SVG[platform]) {
+      const badge = el("div", {
+        class: "target-chip-badge",
+        "data-platform": platform,
+      });
+      badge.innerHTML = PLATFORM_SVG[platform];
+      chip.appendChild(badge);
+    }
+
+    chip.appendChild(el("span", { class: "target-chip-sr" }, label));
+    return chip;
+  }
+
   function _initialsFor(name: string): string {
     return name
       .split(/\s+/)
@@ -1700,6 +1846,32 @@ export function mountPostCard(
     render();
   }
 
+  // Resolve editDraft.platforms (mix of platform names + account IDs) to
+  // a unique list of canonical platform names. The server's update_post /
+  // create_post only accept platform names from VALID_PLATFORMS; account
+  // IDs are a UI-only artifact of the per-account picker.
+  function selectedPlatformNames(): string[] {
+    if (!editDraft) return [];
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const entry of editDraft.platforms) {
+      let name: string | null = null;
+      if (PLATFORMS.includes(entry as Platform)) {
+        name = entry;
+      } else {
+        const acct = accounts.find((a) => a.id === entry);
+        if (acct && PLATFORMS.includes(acct.platform as Platform)) {
+          name = acct.platform;
+        }
+      }
+      if (name && !seen.has(name)) {
+        out.push(name);
+        seen.add(name);
+      }
+    }
+    return out;
+  }
+
   // ── Post now ────────────────────────────────────────────────────────
   // Commits in-flight edits (same field set as saveEdits — text, platforms,
   // hashtags, platform_texts) and then fires publish_post to send the post
@@ -1709,7 +1881,8 @@ export function mountPostCard(
     if (!editDraft || isSaving || isPublishing) return;
     const id = postId();
     if (!id) return;
-    if (!editDraft.platforms || editDraft.platforms.length === 0) {
+    const platformNames = selectedPlatformNames();
+    if (platformNames.length === 0) {
       saveError = "Pick at least one platform to publish to.";
       render();
       return;
@@ -1718,16 +1891,25 @@ export function mountPostCard(
     saveError = null;
     render();
 
+    let publishSucceeded = false;
     try {
+      // Drain any in-flight attach_media calls before snapshotting the post
+      // server-side. Without this, a fast picker run + immediate "Post now"
+      // would publish with only the images already committed.
+      if (mediaCommitPromise) {
+        try { await mediaCommitPromise; } catch { /* error already surfaced */ }
+      }
+
       // Step 1 — persist the user's edits. Pass platforms / text / hashtags /
       // platform_texts but NOT scheduled_for (publishing is the explicit ask).
       const args: Record<string, unknown> = { post_id: id };
       args.text = editDraft.text;
-      args.platforms = editDraft.platforms;
+      args.platforms = platformNames;
 
+      const platformNameSet = new Set(platformNames);
       const trimmedPt: Record<string, string> = {};
       for (const [k, v] of Object.entries(editDraft.platformTexts)) {
-        if (v && v.trim() && editDraft.platforms.includes(k)) trimmedPt[k] = v;
+        if (v && v.trim() && platformNameSet.has(k)) trimmedPt[k] = v;
       }
       if (Object.keys(trimmedPt).length > 0) args.platform_texts = trimmedPt;
 
@@ -1741,43 +1923,110 @@ export function mountPostCard(
       const updateErr = readToolError(updateResult);
       if (updateErr) throw new Error(updateErr);
 
-      // Step 2 — actually publish. publish_post returns the post with the
-      // new status (published or, on partial failure, the per-platform
-      // error breakdown).
+      // Step 2 — actually publish. publish_post returns a per-platform
+      // status report (postId + a `platforms` dict keyed by platform name),
+      // not a full post — see the comment below for why this matters.
       const publishResult = await callServerTool<unknown>("publish_post", { post_id: id });
       const publishErr = readToolError(publishResult);
       if (publishErr) throw new Error(publishErr);
 
-      // Prefer publish_post's fresh payload (carries the new status +
-      // publishedAt). Fall back to update_post's payload, then to a
-      // local optimistic post if neither came through.
-      const fresh =
-        extractPost(publishResult) ||
-        extractPost(updateResult) ||
-        null;
-      isEditing = false;
-      editDraft = null;
-      if (fresh) {
-        applyData(fresh);
-        opts.onSaved?.(fresh);
-      } else {
-        const optimistic: PostPayload = {
+      // publish_post returns a per-platform status report
+      // (`{postId, platforms: {threads: {status: "success", url}}, ...}`),
+      // NOT a full post payload — its `platforms` is a dict, not the
+      // string[] the card expects. Feeding it through applyData breaks the
+      // `for (const entry of post.platforms)` loop in targetPlatforms()
+      // and leaves the UI stuck at "Publishing…". It also flattens
+      // accountResults into url/urls, dropping the account IDs the card
+      // needs to render per-account "View on X" links + pick the right
+      // avatar. So refetch the canonical post via get_post; that returns
+      // the normalized platformStatus (with accountResults) we want.
+      const failures = readPublishFailures(publishResult);
+      let fresh: PostPayload | null = null;
+      try {
+        const refetch = await callServerTool<unknown>("get_post", { post_id: id });
+        fresh = extractPost(refetch);
+      } catch { /* fall through to optimistic */ }
+      if (!fresh) {
+        const base = extractPost(updateResult) || {
           ...post,
           text: args.text as string,
           platforms: args.platforms as string[],
           hashtags: tags,
           platformTexts: Object.keys(trimmedPt).length > 0 ? trimmedPt : post.platformTexts,
-          status: "published",
+        };
+        fresh = {
+          ...base,
+          status: failures.allFailed ? "failed" : "published",
           publishedAt: new Date().toISOString(),
         };
-        applyData(optimistic);
-        opts.onSaved?.(optimistic);
+      }
+      isEditing = false;
+      editDraft = null;
+      applyData(fresh);
+      opts.onSaved?.(fresh);
+      publishSucceeded = !failures.allFailed;
+      // Partial failure: stay open so the user can see which platform
+      // broke. Otherwise close — the row in the parent list will re-render
+      // with the new published badge + URL.
+      if (failures.partial && failures.summary) {
+        saveError = failures.summary;
       }
     } catch (e) {
       saveError = e instanceof Error ? e.message : String(e);
     } finally {
       isPublishing = false;
       render();
+    }
+
+    if (publishSucceeded && !saveError) {
+      opts.onClose?.();
+    }
+
+    function readPublishFailures(raw: unknown): {
+      allFailed: boolean;
+      partial: boolean;
+      summary: string | null;
+    } {
+      const r = (raw ?? {}) as ToolResultParams;
+      let dict: Record<string, unknown> | null = null;
+      if (r.structuredContent && typeof r.structuredContent === "object") {
+        const sc = r.structuredContent as { platforms?: unknown };
+        if (sc.platforms && typeof sc.platforms === "object" && !Array.isArray(sc.platforms)) {
+          dict = sc.platforms as Record<string, unknown>;
+        }
+      }
+      if (!dict) {
+        const tc = r.content?.find((c) => c.type === "text");
+        if (tc && typeof tc.text === "string") {
+          try {
+            const parsed = JSON.parse(tc.text) as { platforms?: unknown };
+            if (parsed.platforms && typeof parsed.platforms === "object" && !Array.isArray(parsed.platforms)) {
+              dict = parsed.platforms as Record<string, unknown>;
+            }
+          } catch { /* not JSON */ }
+        }
+      }
+      if (!dict) return { allFailed: false, partial: false, summary: null };
+      const failed: string[] = [];
+      let total = 0;
+      for (const [name, entry] of Object.entries(dict)) {
+        total++;
+        if (entry && typeof entry === "object") {
+          const status = (entry as { status?: unknown }).status;
+          if (status === "failed") {
+            const err = (entry as { error?: unknown }).error;
+            failed.push(typeof err === "string" && err ? `${name}: ${err}` : name);
+          }
+        }
+      }
+      if (failed.length === 0) {
+        return { allFailed: false, partial: false, summary: null };
+      }
+      return {
+        allFailed: failed.length === total,
+        partial: failed.length < total,
+        summary: `Failed on ${failed.join("; ")}`,
+      };
     }
   }
 
@@ -1788,7 +2037,8 @@ export function mountPostCard(
     // A post with zero platforms can't publish anywhere — block save and
     // surface the constraint inline rather than letting update_post reject
     // it after a round-trip.
-    if (!editDraft.platforms || editDraft.platforms.length === 0) {
+    const platformNames = selectedPlatformNames();
+    if (platformNames.length === 0) {
       saveError = "Pick at least one platform to publish to.";
       render();
       return;
@@ -1798,16 +2048,24 @@ export function mountPostCard(
     render();
 
     try {
+      // Same race as publishNow — wait for the picker's last attach_media
+      // to land so a rescheduled post doesn't drop media chosen seconds
+      // before save.
+      if (mediaCommitPromise) {
+        try { await mediaCommitPromise; } catch { /* error already surfaced */ }
+      }
+
       const args: Record<string, unknown> = { post_id: id };
       args.text = editDraft.text;
-      args.platforms = editDraft.platforms;
+      args.platforms = platformNames;
 
+      const platformNameSet = new Set(platformNames);
       const trimmedPt: Record<string, string> = {};
       for (const [k, v] of Object.entries(editDraft.platformTexts)) {
         // Drop variants for platforms the user just removed — keeping them
         // would silently re-publish to those platforms if the user re-adds
         // the chip later, which is surprising.
-        if (v && v.trim() && editDraft.platforms.includes(k)) trimmedPt[k] = v;
+        if (v && v.trim() && platformNameSet.has(k)) trimmedPt[k] = v;
       }
       if (Object.keys(trimmedPt).length > 0) args.platform_texts = trimmedPt;
 
@@ -1841,7 +2099,7 @@ export function mountPostCard(
       const optimistic: PostPayload = {
         ...post,
         text: editDraft.text,
-        platforms: editDraft.platforms,
+        platforms: platformNames,
         hashtags: tags,
         platformTexts: Object.keys(trimmedPt).length > 0 ? trimmedPt : post.platformTexts,
         scheduledFor: editDraft.scheduledFor ? fromLocalDatetime(editDraft.scheduledFor) || post.scheduledFor : post.scheduledFor,
@@ -1912,39 +2170,44 @@ export function mountPostCard(
     pendingMediaUrls = next;
     if (attachInFlight) return;
     attachInFlight = true;
-    let allWritesSucceeded = true;
-    try {
-      while (pendingMediaUrls !== null) {
-        const desired = pendingMediaUrls;
-        pendingMediaUrls = null;
-        try {
-          const wid = postWorkspaceId();
-          const args: Record<string, unknown> = { post_id: id, media_urls: desired };
-          if (wid) args.workspace_id = wid;
-          const result = await callServerTool<unknown>("attach_media", args);
-          const errMsg = describeToolError(result);
-          if (errMsg) throw new Error(errMsg);
-        } catch (err) {
-          allWritesSucceeded = false;
-          console.error("[antwork post-card] attach_media failed:", err);
-          if (pickerEl) {
-            const body = pickerEl.querySelector(".media-picker-body") as HTMLElement | null;
-            if (body) {
-              const msg = err instanceof Error && err.message ? err.message : "Couldn't update attachments.";
-              const banner = el("div", { class: "media-picker-status error" }, msg);
-              body.prepend(banner);
-              setTimeout(() => banner.remove(), 5000);
+    const drain = (async () => {
+      let allWritesSucceeded = true;
+      try {
+        while (pendingMediaUrls !== null) {
+          const desired = pendingMediaUrls;
+          pendingMediaUrls = null;
+          try {
+            const wid = postWorkspaceId();
+            const args: Record<string, unknown> = { post_id: id, media_urls: desired };
+            if (wid) args.workspace_id = wid;
+            const result = await callServerTool<unknown>("attach_media", args);
+            const errMsg = describeToolError(result);
+            if (errMsg) throw new Error(errMsg);
+          } catch (err) {
+            allWritesSucceeded = false;
+            console.error("[antwork post-card] attach_media failed:", err);
+            if (pickerEl) {
+              const body = pickerEl.querySelector(".media-picker-body") as HTMLElement | null;
+              if (body) {
+                const msg = err instanceof Error && err.message ? err.message : "Couldn't update attachments.";
+                const banner = el("div", { class: "media-picker-status error" }, msg);
+                body.prepend(banner);
+                setTimeout(() => banner.remove(), 5000);
+              }
             }
+            // Stop draining on failure — keep optimistic state visible so the
+            // user can retry without losing their work.
+            break;
           }
-          // Stop draining on failure — keep optimistic state visible so the
-          // user can retry without losing their work.
-          break;
         }
+        if (allWritesSucceeded) opts.onSaved?.(post);
+      } finally {
+        attachInFlight = false;
+        mediaCommitPromise = null;
       }
-      if (allWritesSucceeded) opts.onSaved?.(post);
-    } finally {
-      attachInFlight = false;
-    }
+    })();
+    mediaCommitPromise = drain;
+    await drain;
   }
 
   applyData(initial);

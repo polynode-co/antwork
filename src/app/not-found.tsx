@@ -1,58 +1,84 @@
 import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
+import { raisedClass } from '@/components/ui/raised-button'
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-[#0A0A0A] flex flex-col items-center justify-center px-4">
-      <div className="text-center max-w-lg">
-        {/* Giant 404 watermark */}
-        <div className="font-jetbrains text-[160px] sm:text-[200px] font-extrabold text-[#1a1a1a] leading-none select-none" aria-hidden="true">
+    <div className="min-h-screen bg-[#FDFCF9] text-[#1A1A1A] flex flex-col items-center justify-center px-6 py-12">
+      <div className="flex flex-col items-center text-center max-w-[560px] w-full">
+        {/* Eyebrow */}
+        <div className="flex items-center gap-2.5 mb-7">
+          <span className="w-7 h-px bg-[#FF6D1F]" />
+          <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
+            ERROR 404
+          </span>
+          <span className="w-7 h-px bg-[#FF6D1F]" />
+        </div>
+
+        {/* Giant number */}
+        <div
+          className="font-playfair font-semibold leading-none select-none text-[140px] sm:text-[180px] md:text-[200px] text-[#1A1A1A] tracking-[-0.04em]"
+          aria-hidden="true"
+        >
           404
         </div>
 
         {/* Title */}
-        <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA] -mt-8 sm:-mt-12 mb-3">
-          {'// page not found'}
+        <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[28px] sm:text-[34px] md:text-[40px] leading-[1.1] tracking-[-0.025em] mt-4">
+          Page not found
         </h1>
 
         {/* Description */}
-        <p className="font-jetbrains text-xs text-[#4B5563] leading-relaxed mb-8 max-w-sm mx-auto">
-          the route you requested doesn&apos;t exist.
-          <br />
-          check the url or go back to safety.
+        <p className="font-sans text-[#555555] text-[15px] md:text-[16px] leading-[1.55] mt-4 max-w-[440px]">
+          The route you requested doesn&apos;t exist. Check the URL, or head back to safety.
         </p>
 
         {/* CTAs */}
-        <div className="flex flex-col sm:flex-row gap-3 justify-center mb-10">
+        <div className="flex flex-col sm:flex-row items-center gap-3.5 mt-9">
           <Link
             href="/"
-            className="inline-flex items-center justify-center px-6 py-2.5 bg-[#FF6D1F] text-[#0A0A0A] font-jetbrains text-xs font-semibold hover:bg-[#FF6D1F]/90 transition-colors"
+            className={raisedClass(
+              'primary',
+              'gap-2 px-6 py-3 font-sans text-[14px] font-semibold'
+            )}
           >
-            $ go home
+            Go home
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
           <Link
             href="/blog"
-            className="inline-flex items-center justify-center px-6 py-2.5 border border-[#2a2a2a] text-[#9CA3AF] font-jetbrains text-xs font-medium hover:text-[#FAFAFA] hover:border-[#3a3a3a] transition-colors"
+            className={raisedClass(
+              'neutral',
+              'gap-2 px-6 py-3 font-sans text-[14px] font-semibold'
+            )}
           >
-            {'// read the journal'}
+            Read the journal
           </Link>
         </div>
 
-        {/* Separator + links */}
-        <div className="w-48 h-px bg-[#1a1a1a] mx-auto mb-6" />
-        <div className="flex items-center justify-center gap-4">
+        {/* Separator + footer links */}
+        <div className="w-48 h-px bg-[#E5E2DC] mt-12 mb-5" />
+        <div className="flex items-center gap-4">
           <Link
             href="/pricing"
-            className="font-jetbrains text-[10px] text-[#4B5563] hover:text-[#9CA3AF] transition-colors"
+            className="font-sans text-[12px] text-[#777777] hover:text-[#1A1A1A] transition-colors"
           >
-            pricing
+            Pricing
           </Link>
-          <span className="font-jetbrains text-[10px] text-[#333]">·</span>
-          <a
-            href="mailto:support@antwork.io"
-            className="font-jetbrains text-[10px] text-[#4B5563] hover:text-[#9CA3AF] transition-colors"
+          <span className="text-[#CCCCCC]">·</span>
+          <Link
+            href="/contact"
+            className="font-sans text-[12px] text-[#777777] hover:text-[#1A1A1A] transition-colors"
           >
-            contact
-          </a>
+            Contact
+          </Link>
+          <span className="text-[#CCCCCC]">·</span>
+          <Link
+            href="/features"
+            className="font-sans text-[12px] text-[#777777] hover:text-[#1A1A1A] transition-colors"
+          >
+            Features
+          </Link>
         </div>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata, featureStructuredData, faqStructuredData, siteConfig } from '@/lib/seo';
 import { FeaturePageTemplate } from '@/components/features/feature-page-template';
 import { StructuredData } from '@/components/seo/structured-data';
+import { InstallPanel } from '@/components/onboarding/install-panel';
 
 export const revalidate = 3600;
 
@@ -131,13 +132,13 @@ export default async function ConnectYourAIFeaturePage({
   const faqTitle = isEs ? 'Preguntas habituales.' : 'Common questions.';
   const faqItems = isEs
     ? [
-        { question: '¿Qué es MCP exactamente?', answer: 'Model Context Protocol — un estándar abierto creado por Anthropic para que las IAs hablen con herramientas externas. Antwork es un servidor MCP, lo que significa que cualquier cliente MCP-aware puede usarlo sin integraciones a medida.' },
+        { question: '¿Qué es MCP exactamente?', answer: 'Model Context Protocol — un estándar abierto creado por Anthropic para que las IAs hablen con herramientas externas. Antwork es un servidor MCP, lo que significa que cualquier cliente MCP-aware puede usarlo sin integraciones a medida. Para detalles técnicos —scopes OAuth, catálogo de tools, troubleshooting— consulta la documentación del servidor en /docs/mcp.' },
         { question: '¿Mi IA tiene acceso ilimitado a mis cuentas?', answer: 'Solo a las acciones que tú apruebes durante OAuth: publicar, programar, leer analytics. Puedes revocar el token desde Antwork en cualquier momento. Cada cliente MCP que conectas es un token separado y revocable.' },
         { question: '¿Funciona con asistentes de IA personalizados?', answer: 'Sí, si soportan MCP. La spec es abierta — añadir Antwork a un asistente propio se hace con el mismo paquete cliente que usa Claude Desktop.' },
         { question: '¿Qué pasa si cambio de IA?', answer: 'Conecta la nueva. Tu workspace, voz de marca, cuentas conectadas y posts programados siguen ahí. Antwork no vive en tu IA; vive en Antwork. La IA es el cliente.' },
       ]
     : [
-        { question: 'What is MCP exactly?', answer: 'Model Context Protocol — an open standard created by Anthropic for AIs to talk to external tools. Antwork is an MCP server, which means any MCP-aware client can use it without bespoke integration work.' },
+        { question: 'What is MCP exactly?', answer: 'Model Context Protocol — an open standard created by Anthropic for AIs to talk to external tools. Antwork is an MCP server, which means any MCP-aware client can use it without bespoke integration work. For technical details — OAuth scopes, the full tool catalog, troubleshooting — see the server reference at /docs/mcp.' },
         { question: 'Does my AI have unlimited access to my accounts?', answer: 'Only the scopes you approve during OAuth: publish, schedule, read analytics. You can revoke the token from Antwork at any time. Each MCP client you connect is a separate, revocable token.' },
         { question: 'Does it work with custom AI assistants?', answer: 'Yes, if they support MCP. The spec is open — wiring Antwork into your own assistant uses the same client package Claude Desktop uses.' },
         { question: 'What if I switch AIs?', answer: 'Connect the new one. Your workspace, brand voice, connected accounts and scheduled posts are still there. Antwork doesn\'t live inside your AI; it lives in Antwork. The AI is the client.' },
@@ -170,6 +171,10 @@ export default async function ConnectYourAIFeaturePage({
         heroTitle={heroTitle}
         heroSubtitle={heroSubtitle}
         heroCta={heroCta}
+        installEyebrow={isEs ? 'Instala ahora' : 'Install now'}
+        installTitle={isEs ? 'Elige tu IA y conéctala en un clic.' : 'Pick your AI and connect it in one click.'}
+        installSubtitle={isEs ? 'Cualquier cliente compatible con MCP funciona. Si no ves el tuyo, copia la URL — sirve para todos.' : 'Any MCP-compatible client works. If you don\'t see yours, copy the URL — it works for all of them.'}
+        installSlot={<InstallPanel mode="public" hideHeader />}
         howItWorksTitle={howItWorksTitle}
         howItWorksSteps={howItWorksSteps}
         highlightsTitle={highlightsTitle}
