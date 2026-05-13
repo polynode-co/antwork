@@ -7,7 +7,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { SocialsTab } from '@/components/workspace/socials-tab'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { ArrowRight, Sparkles, CheckCircle2, ExternalLink } from 'lucide-react'
+import { ArrowRight, Sparkles, CheckCircle2, ExternalLink, ChevronDown, Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Link } from '@/i18n/routing'
@@ -687,6 +687,116 @@ function getPlatformIcon(platform: string): { src: string; invert?: boolean; uno
 const CONTRIB_LEVEL_COLORS = ['#F1ECE2', '#FAD7B6', '#F7B380', '#F58E50', '#FF6D1F'] as const
 const CONTRIB_WEEKS = 53
 
+const KNOWN_PLATFORMS = [
+  'linkedin',
+  'x',
+  'instagram',
+  'threads',
+  'facebook',
+  'tiktok',
+  'youtube',
+  'pinterest',
+] as const
+
+function PlatformDropdown({
+  value,
+  onChange,
+  options,
+}: {
+  value: string
+  onChange: (v: string) => void
+  options: string[]
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [open])
+
+  const selectedIcon = value === 'all' ? null : getPlatformIcon(value)
+  const selectedLabel = value === 'all' ? 'All platforms' : platformLabel(value)
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-2 font-sans text-[12px] text-[#1A1A1A] bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] focus:border-[#FF6D1F] focus:outline-none px-2 py-1 cursor-pointer transition-colors"
+      >
+        {selectedIcon?.src && (
+          <Image
+            src={selectedIcon.src}
+            alt={value}
+            width={12}
+            height={12}
+            className={cn('object-contain', selectedIcon.invert && 'brightness-0')}
+            unoptimized={selectedIcon.unoptimized}
+          />
+        )}
+        <span>{selectedLabel}</span>
+        <ChevronDown className="w-3 h-3 text-[#777777]" />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full mt-1 z-30 min-w-[180px] bg-[#1A1A1A] shadow-[0_8px_20px_-4px_rgba(0,0,0,0.3)] py-1">
+          <button
+            type="button"
+            onClick={() => {
+              onChange('all')
+              setOpen(false)
+            }}
+            className="w-full flex items-center gap-2 px-3 py-1.5 font-sans text-[12px] text-[#FDFCF9] hover:bg-[#2A2A2A] transition-colors text-left"
+          >
+            <Check
+              className={cn('w-3 h-3 shrink-0', value === 'all' ? 'opacity-100' : 'opacity-0')}
+            />
+            <span>All platforms</span>
+          </button>
+          {options.map((p) => {
+            const icon = getPlatformIcon(p)
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => {
+                  onChange(p)
+                  setOpen(false)
+                }}
+                className="w-full flex items-center gap-2 px-3 py-1.5 font-sans text-[12px] text-[#FDFCF9] hover:bg-[#2A2A2A] transition-colors text-left"
+              >
+                <Check
+                  className={cn('w-3 h-3 shrink-0', value === p ? 'opacity-100' : 'opacity-0')}
+                />
+                {icon.src ? (
+                  <Image
+                    src={icon.src}
+                    alt={p}
+                    width={12}
+                    height={12}
+                    className={cn(
+                      'object-contain shrink-0',
+                      icon.invert && 'invert'
+                    )}
+                    unoptimized={icon.unoptimized}
+                  />
+                ) : (
+                  <span className="w-3" />
+                )}
+                <span>{platformLabel(p)}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
   const [platform, setPlatform] = useState<string>('all')
 
@@ -694,7 +804,9 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
     const set = new Set<string>()
     for (const post of posts) {
       if (post.status !== 'published') continue
-      post.platforms?.forEach((p) => set.add(p))
+      post.platforms?.forEach((p) => {
+        if ((KNOWN_PLATFORMS as readonly string[]).includes(p)) set.add(p)
+      })
     }
     return Array.from(set).sort()
   }, [posts])
@@ -806,18 +918,11 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
             </span>
           )}
           {availablePlatforms.length > 1 && (
-            <select
+            <PlatformDropdown
               value={platform}
-              onChange={(e) => setPlatform(e.target.value)}
-              className="font-sans text-[12px] text-[#1A1A1A] bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] focus:border-[#FF6D1F] focus:outline-none px-2 py-1 cursor-pointer transition-colors"
-            >
-              <option value="all">All platforms</option>
-              {availablePlatforms.map((p) => (
-                <option key={p} value={p}>
-                  {platformLabel(p)}
-                </option>
-              ))}
-            </select>
+              onChange={setPlatform}
+              options={availablePlatforms}
+            />
           )}
         </div>
       </div>
