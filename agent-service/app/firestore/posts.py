@@ -13,6 +13,13 @@ from .client import get_db
 
 logger = logging.getLogger(__name__)
 
+# Process-local memo: workspaces we've already confirmed have no media docs
+# missing `uploadedAt`. Lets `get_workspace_media` skip the fallback scan
+# after the first hit so a busy workspace doesn't pay for it on every
+# picker open. Cache lives for the process lifetime; a fresh worker pays
+# the scan once.
+_media_uploaded_at_clean: set[str] = set()
+
 
 def _timestamp_to_iso(value: Any) -> str | None:
     """Convert a Firestore Timestamp or datetime to ISO string, or return None."""
@@ -417,14 +424,25 @@ def get_workspace_media(
     media_type: str | None = None,
     limit: int = 50,
     cursor_id: str | None = None,
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], str | None]:
     """Retrieve media from the workspace media library.
+
+    Returns `(items, next_cursor_id)`. `next_cursor_id` is the doc ID of the
+    last ORDERED item when the ordered page is full (i.e. more pages exist),
+    otherwise None.
 
     `cursor_id` is the document ID returned as the previous page's last item
     — the query resumes after that doc in the `uploadedAt DESC` ordering.
     A stale or cross-workspace cursor is silently ignored (no items skipped)
     rather than erroring; callers can keep paginating safely after the
     library mutates.
+
+    Implementation note: Firestore's `order_by("uploadedAt")` silently
+    excludes docs that lack the field. Legacy media docs (or any future
+    write path that forgets the field) would therefore never appear in the
+    picker. On the first page we run an additional un-ordered query and
+    fold in any docs the ordered query missed; we also fire a
+    backfill write so the next call's ordered query picks them up.
     """
     from concurrent.futures import ThreadPoolExecutor
 
@@ -436,12 +454,12 @@ def get_workspace_media(
     )
 
     db = get_db()
-    query = db.collection("media").where(filter=FieldFilter("workspaceId", "==", workspace_id))
+    base_query = db.collection("media").where(filter=FieldFilter("workspaceId", "==", workspace_id))
 
     if media_type:
-        query = query.where(filter=FieldFilter("type", "==", media_type))
+        base_query = base_query.where(filter=FieldFilter("type", "==", media_type))
 
-    query = query.order_by("uploadedAt", direction="DESCENDING")
+    ordered_query = base_query.order_by("uploadedAt", direction="DESCENDING")
 
     if cursor_id:
         # Resume from a known doc id. We fetch the snapshot first because
@@ -453,14 +471,68 @@ def get_workspace_media(
             if cursor_doc.exists:
                 cursor_data = cursor_doc.to_dict() or {}
                 if cursor_data.get("workspaceId") == workspace_id:
-                    query = query.start_after(cursor_doc)
+                    ordered_query = ordered_query.start_after(cursor_doc)
         except Exception:
             # A bad cursor (deleted doc, transient read failure) shouldn't
             # break pagination — fall through and treat as page 1.
             pass
 
-    query = query.limit(limit)
-    docs = query.stream()
+    ordered_query = ordered_query.limit(limit)
+    ordered_docs = list(ordered_query.stream())
+
+    # Compute pagination cursor from the ordered set BEFORE we splice in any
+    # uploadedAt-less docs. The next page resumes in the ordered stream.
+    next_cursor = ordered_docs[-1].id if len(ordered_docs) == limit else None
+
+    docs: list = list(ordered_docs)
+
+    # First-page fallback: pull docs the ordered query couldn't see because
+    # they're missing `uploadedAt`. Cap at 500 so a pathologically large
+    # workspace doesn't pay an unbounded scan; in practice missing-field
+    # docs are leftover data and shouldn't exceed a handful. Skipped once
+    # the process has confirmed this workspace is clean.
+    if not cursor_id and workspace_id not in _media_uploaded_at_clean:
+        seen_ids = {d.id for d in ordered_docs}
+        extras: list = []
+        for doc in base_query.limit(500).stream():
+            if doc.id in seen_ids:
+                continue
+            data = doc.to_dict() or {}
+            if data.get("uploadedAt"):
+                # The ordered query would have included this one; the only
+                # reason to be here is a true missing-field doc.
+                continue
+            extras.append(doc)
+
+        if not extras:
+            # No backfill needed and the scan completed — remember so the
+            # next picker open skips it.
+            _media_uploaded_at_clean.add(workspace_id)
+
+        if extras:
+            # Fire-and-forget backfill so future ordered queries pick these
+            # up without needing the fallback. Use `createdAt` if present,
+            # otherwise the server's current time — better an approximate
+            # timestamp than perpetual invisibility.
+            def _backfill(snapshot) -> None:
+                data = snapshot.to_dict() or {}
+                stamp = data.get("createdAt") or SERVER_TIMESTAMP
+                try:
+                    snapshot.reference.update({"uploadedAt": stamp})
+                except Exception as e:
+                    logger.warning(
+                        "get_workspace_media: failed to backfill uploadedAt on %s: %s",
+                        snapshot.id, e,
+                    )
+
+            with ThreadPoolExecutor(max_workers=min(4, len(extras))) as pool:
+                list(pool.map(_backfill, extras))
+
+            # Surface them in the current response too — appended after the
+            # ordered items, since semantically they have no timestamp to
+            # interleave by. They'll re-sort on the next call once the
+            # fire-and-forget backfill above lands.
+            docs.extend(extras)
 
     # Per-item job descriptor: ("image" | "video" | None, raw_url, doc_id).
     # The kind tells the parallel pool which extractor to call; doc_id lets
@@ -568,7 +640,7 @@ def get_workspace_media(
         with ThreadPoolExecutor(max_workers=min(4, len(backfill_writes))) as pool:
             list(pool.map(_write, backfill_writes))
 
-    return [item for item, _, _, _ in raw_items]
+    return [item for item, _, _, _ in raw_items], next_cursor
 
 
 def attach_media_to_post(post_id: str, media_urls: list[str], updated_by: str) -> None:

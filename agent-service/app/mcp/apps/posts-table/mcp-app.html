@@ -113,7 +113,11 @@
       .status-failed    { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
       .status-failed    .dot { background: var(--red); }
 
-      .platforms { display: flex; gap: 5px; }
+      /* Wrap onto extra rows when more icons exist than fit the 60px
+         column — clamping would clip them silently, "+N more" hides info
+         the user wants. The row grid is `align-items: center`, so a 2-row
+         platforms cell stays vertically centered against the text. */
+      .platforms { display: flex; gap: 5px; flex-wrap: wrap; align-content: center; }
       .platform-icon {
         display: inline-flex;
         align-items: center;
