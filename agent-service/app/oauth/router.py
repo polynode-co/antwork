@@ -83,6 +83,11 @@ async def oauth_discovery():
 class RegisterRequest(BaseModel):
     client_name: str
     redirect_uris: list[str]
+    # RFC 7591 optional metadata field. We render this on the consent screen
+    # so users see the calling app's brand mark next to ours. Silently
+    # dropped if not https — we don't want to error on legitimate clients
+    # that pass an http logo, just refuse to embed it.
+    logo_uri: str | None = None
 
 @router.post("/oauth/register")
 async def oauth_register(body: RegisterRequest):
@@ -96,8 +101,24 @@ async def oauth_register(body: RegisterRequest):
         if not parsed.scheme or not parsed.netloc:
             raise HTTPException(400, f"Invalid redirect_uri: {uri}")
 
-    client = create_client(body.client_name, body.redirect_uris)
+    safe_logo_uri = _sanitize_logo_uri(body.logo_uri)
+    client = create_client(body.client_name, body.redirect_uris, logo_uri=safe_logo_uri)
     return client
+
+
+def _sanitize_logo_uri(logo_uri: str | None) -> str | None:
+    """Allow only https URLs as the consent-screen logo source.
+
+    The consent page embeds this URL in an `<img>` tag — accepting anything
+    other than https would let a malicious DCR client serve mixed-content,
+    silently downgrade to http, or use data:/javascript: schemes.
+    """
+    if not logo_uri:
+        return None
+    parsed = urlparse(logo_uri)
+    if parsed.scheme != "https" or not parsed.netloc:
+        return None
+    return logo_uri
 
 
 # ---------------------------------------------------------------------------
@@ -150,14 +171,19 @@ async def oauth_authorize(
 
     # Redirect to Next.js consent page
     consent_url = f"{_get_nextjs_url()}/oauth/consent"
-    params = urlencode({
+    consent_params: dict[str, str] = {
         "code": code,
         "client_id": client_id,
         "client_name": client.get("client_name", "Unknown App"),
         "scope": scope,
         "state": state,
-    })
-    return RedirectResponse(f"{consent_url}?{params}", status_code=302)
+    }
+    # Re-validate the stored logo_uri at redirect time — protects against a
+    # legacy doc written before _sanitize_logo_uri existed.
+    client_logo = _sanitize_logo_uri(client.get("logo_uri"))
+    if client_logo:
+        consent_params["client_logo"] = client_logo
+    return RedirectResponse(f"{consent_url}?{urlencode(consent_params)}", status_code=302)
 
 
 # ---------------------------------------------------------------------------

@@ -30,9 +30,15 @@ export default function OAuthConsentPage() {
   const clientId = searchParams.get('client_id') || ''
   const clientName = searchParams.get('client_name') || 'Unknown App'
   const scope = searchParams.get('scope') || 'read write'
+  const clientLogoParam = searchParams.get('client_logo') || ''
 
   const scopes = scope.split(' ').filter(Boolean)
   const clientInitial = (clientName || '?')[0].toUpperCase()
+  // Server-side sanitizes logo_uri to https only, but re-validate here so a
+  // tampered URL (e.g. javascript:, data:) can't reach the <img> src.
+  const clientLogoUrl = clientLogoParam.startsWith('https://') ? clientLogoParam : ''
+  const [logoFailed, setLogoFailed] = useState(false)
+  const showClientLogo = Boolean(clientLogoUrl) && !logoFailed
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -192,9 +198,24 @@ export default function OAuthConsentPage() {
               {/* Client avatar */}
               <div className="relative">
                 <span className="absolute -inset-2 rounded-full bg-[#1A1A1A]/5" />
-                <div className="relative w-14 h-14 bg-[#1A1A1A] text-[#FDFCF9] flex items-center justify-center font-playfair text-[22px] font-semibold">
-                  {clientInitial}
-                </div>
+                {showClientLogo ? (
+                  <div className="relative w-14 h-14 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={clientLogoUrl}
+                      alt={clientName}
+                      width={56}
+                      height={56}
+                      referrerPolicy="no-referrer"
+                      onError={() => setLogoFailed(true)}
+                      className="w-9 h-9 object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="relative w-14 h-14 bg-[#1A1A1A] text-[#FDFCF9] flex items-center justify-center font-playfair text-[22px] font-semibold">
+                    {clientInitial}
+                  </div>
+                )}
               </div>
             </div>
 

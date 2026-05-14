@@ -1,10 +1,10 @@
-"""Seed workspace daily engagement metrics so the analytics chart has shape.
+"""Seed workspace daily engagement metrics so analytics tools return shape.
 
-The analytics-chart MCP App reads from get_engagement_history, which reads
-from `workspaces/{id}/daily_metrics`. Empty collection → "No engagement
-data yet" empty state in the iframe. This script writes ~60 days of
-realistic-looking rollups so you can see the chart with axes, trends,
-weekend dips, and per-platform breakdown.
+`get_engagement_history` reads from `workspaces/{id}/daily_metrics`. Empty
+collection → an empty tabular result with the "no daily data yet" message.
+This script writes ~60 days of realistic-looking rollups so the host LLM
+can render charts with axes, trends, weekend dips, and per-platform
+breakdown from the tool's response.
 
 Idempotent: re-running wipes the seeded daily_metrics for the workspace
 and writes fresh ones.
