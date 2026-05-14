@@ -31,6 +31,7 @@ from app.firestore.posts import (
     get_media_by_id,
     get_post_by_id,
     get_post_metrics_history,
+    get_published_posts_for_account,
     get_published_posts_with_metrics,
     get_workspace_media,
     get_workspace_posts,
@@ -1144,6 +1145,22 @@ async def prepare_voice_analysis(
     the analysis using your native capabilities — no Gemini, no separate
     model. Then call `save_voice_analysis` with the JSON matching `schema`.
 
+    Source-of-truth rules (READ BEFORE EXPLAINING RESULTS TO THE USER):
+      - For most accounts, `posts` are pulled live from the platform's API.
+      - For LinkedIn PERSONAL accounts, LinkedIn does not expose an API
+        for an account to read its own posts (`r_member_social` scope is
+        closed). This tool transparently falls back to posts the user has
+        published through Antwork to that account. When that happens, the
+        response carries `unsupportedFetch: true`, a human-readable
+        `unsupportedReason`, and a `sourceNote` explaining the caveat.
+        DO NOT tell the user "no posts came back" — explain the LinkedIn
+        limitation honestly so they don't think their connection is broken.
+      - If BOTH the platform API AND the Antwork DB return nothing (e.g.
+        a LinkedIn personal account that hasn't published anything through
+        Antwork yet), the response has `posts: []`, `unsupportedFetch:
+        true`, and an `instruction` describing what to tell the user. Skip
+        save_voice_analysis in that case.
+
     What this tool returns:
       - `accountId` / `platform` / `accountName` / `accountHandle` — the
         target account context (echo `accountId` back to save_voice_analysis)
@@ -1151,6 +1168,9 @@ async def prepare_voice_analysis(
         engagement metrics) for you to analyze
       - `schema` — required field shape for `save_voice_analysis.analysis`
       - `instruction` — terse playbook of what to do next
+      - `unsupportedFetch`, `unsupportedReason`, `sourceNote` — present only
+        when the platform API can't enumerate own posts and we fell back to
+        Antwork's DB. Surface these honestly to the user.
 
     Drafting protocol when voice is stale:
       1. Call prepare_voice_analysis
@@ -1201,34 +1221,70 @@ async def prepare_voice_analysis(
         },
     )
 
-    # Fetch posts. We bypass `post_cache` here because voice analysis wants
-    # the full text, not the cached snippet shape used by recent-posts
-    # surfaces.
-    try:
-        posts_raw = await asyncio.to_thread(
-            nextjs_client.fetch_posts, wid, sid, platform, max_posts
-        )
-    except Exception as e:
-        logger.error("[MCP prepare_voice_analysis] fetch failed: %s", e, exc_info=True)
-        await asyncio.to_thread(
-            safe_update_social_account, sid, {"voiceProfileStatus": "failed"}
-        )
-        return {"error": "Failed to fetch recent posts from the platform."}
-
     posts: list[dict] = []
-    for p in posts_raw:
-        text = (p.get("text") or "").strip()
-        if not text:
-            continue
-        posts.append({
-            "text": text,
-            "publishedAt": p.get("publishedAt"),
-            "metrics": p.get("engagementMetrics") or {},
-        })
+    source_note: str | None = None
+    unsupported_reason = _fetch_unsupported_reason(account)
+
+    if unsupported_reason:
+        # Platform API can't enumerate this account's own posts (currently:
+        # LinkedIn personal accounts — r_member_social closed). Fall back to
+        # the posts the workspace published THROUGH Antwork to this account.
+        # The signal is partial (only Antwork-authored content), but it's the
+        # only source we have; analyze it and tell the LLM the caveat.
+        try:
+            db_posts = await asyncio.to_thread(
+                get_published_posts_for_account, wid, sid, platform, limit=max_posts
+            )
+        except Exception as e:
+            logger.error(
+                "[MCP prepare_voice_analysis] DB fallback failed: %s", e, exc_info=True
+            )
+            db_posts = []
+        for p in db_posts:
+            text = (p.get("text") or "").strip()
+            if not text:
+                continue
+            posts.append({
+                "text": text,
+                "publishedAt": p.get("publishedAt"),
+                "metrics": p.get("metrics") or {},
+            })
+        source_note = (
+            f"{unsupported_reason} Analyzing posts published through Antwork "
+            "to this account instead — partial signal (only what the user "
+            "wrote here, not their full posting history)."
+        )
+    else:
+        # Normal path — fetch live from the platform. We bypass `post_cache`
+        # because voice analysis wants the full text, not the cached snippet
+        # shape used by recent-posts surfaces.
+        try:
+            posts_raw = await asyncio.to_thread(
+                nextjs_client.fetch_posts, wid, sid, platform, max_posts
+            )
+        except Exception as e:
+            logger.error("[MCP prepare_voice_analysis] fetch failed: %s", e, exc_info=True)
+            await asyncio.to_thread(
+                safe_update_social_account, sid, {"voiceProfileStatus": "failed"}
+            )
+            return {"error": "Failed to fetch recent posts from the platform."}
+        for p in posts_raw:
+            text = (p.get("text") or "").strip()
+            if not text:
+                continue
+            posts.append({
+                "text": text,
+                "publishedAt": p.get("publishedAt"),
+                "metrics": p.get("engagementMetrics") or {},
+            })
 
     if not posts:
         # Nothing to analyze — mark completed with empty so the UI doesn't
-        # spin forever, but tell the LLM there's no signal.
+        # spin forever. Instruction varies by why we couldn't get content:
+        # an unsupported-fetch account with empty DB is the LinkedIn-personal
+        # "no posts published through Antwork yet" case, which has a very
+        # specific explanation the LLM should surface verbatim instead of
+        # the generic "no posts" message.
         await asyncio.to_thread(
             safe_update_social_account,
             sid,
@@ -1239,6 +1295,23 @@ async def prepare_voice_analysis(
                 "lastVoiceSyncAt": datetime.now(timezone.utc),
             },
         )
+        if unsupported_reason:
+            instruction = (
+                f"{unsupported_reason} On top of that, the user hasn't "
+                "published any posts through Antwork to this account yet, so "
+                "there's no fallback content to learn from either. SKIP "
+                "save_voice_analysis. When telling the user, lead with the "
+                "platform limitation (so they don't think their account is "
+                "broken) and then explain that the voice profile will fill in "
+                "automatically once they publish a few posts through Antwork."
+            )
+        else:
+            instruction = (
+                "No recent posts found for this account. Skip "
+                "save_voice_analysis — draft with the brand context alone "
+                "(workspace name + website) and ask the user about their "
+                "preferred tone if needed."
+            )
         return {
             "platform": platform,
             "accountId": sid,
@@ -1246,15 +1319,12 @@ async def prepare_voice_analysis(
             "accountHandle": account.get("accountHandle", ""),
             "posts": [],
             "schema": _VOICE_ANALYSIS_SCHEMA,
-            "instruction": (
-                "No recent posts found for this account. Skip "
-                "save_voice_analysis — draft with the brand context alone "
-                "(workspace name + website) and ask the user about their "
-                "preferred tone if needed."
-            ),
+            "unsupportedFetch": bool(unsupported_reason),
+            "unsupportedReason": unsupported_reason,
+            "instruction": instruction,
         }
 
-    return {
+    response: dict[str, Any] = {
         "platform": platform,
         "accountId": sid,
         "accountName": account.get("accountName", ""),
@@ -1268,8 +1338,19 @@ async def prepare_voice_analysis(
             "language — do not translate them. Aim for 3-5 entries in each "
             "list field. Don't paraphrase quotes; pick lines that actually "
             "appear in the posts."
+            + (
+                " IMPORTANT: when you tell the user about the resulting voice "
+                f"profile, prefix with: \"{source_note}\""
+                if source_note
+                else ""
+            )
         ),
     }
+    if source_note:
+        response["sourceNote"] = source_note
+        response["unsupportedFetch"] = True
+        response["unsupportedReason"] = unsupported_reason
+    return response
 
 
 def _validate_voice_analysis(analysis: Any) -> str | None:
