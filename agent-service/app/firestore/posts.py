@@ -319,6 +319,72 @@ def get_published_posts_with_metrics(
     return posts
 
 
+def get_published_posts_for_account(
+    workspace_id: str,
+    account_id: str,
+    platform: str,
+    *,
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    """Return posts the workspace successfully published THROUGH Antwork to a
+    specific (account, platform) tuple.
+
+    Used as a voice-analysis fallback when the platform API can't enumerate
+    own posts — currently LinkedIn personal accounts (r_member_social
+    closed). Multi-account-per-platform posts are filtered via
+    `platformStatus[<platform>].accountResults[<account_id>]`; legacy
+    single-account posts (no `accountResults`) match by the platformStatus
+    being a successful entry for that platform.
+    """
+    db = get_db()
+    docs = (
+        db.collection("posts")
+        .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+        .where(filter=FieldFilter("status", "==", "published"))
+        .order_by("scheduledFor", direction="DESCENDING")
+        .limit(limit)
+        .stream()
+    )
+
+    posts: list[dict[str, Any]] = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        if data.get("deletedAt"):
+            continue
+        status_entry = (data.get("platformStatus") or {}).get(platform)
+        if not isinstance(status_entry, dict):
+            continue
+        if status_entry.get("status") != "success":
+            continue
+
+        # Match the account. Multi-account posts shard per-account under
+        # accountResults; single-account posts (older shape) just have a
+        # top-level postId. For the single-account case, the workspace
+        # may still have multiple connected accounts on this platform,
+        # so we'd risk over-counting — but voice analysis is a soft signal
+        # and the alternative is no signal at all. Erring on the side of
+        # surfacing more posts when the platform-history API is unavailable.
+        account_results = status_entry.get("accountResults")
+        if isinstance(account_results, dict):
+            if account_id not in account_results:
+                continue
+        elif not status_entry.get("postId"):
+            continue
+
+        content = data.get("content") or {}
+        text = (content.get("text") or "").strip()
+        if not text:
+            continue
+
+        platform_metrics = (data.get("platformMetrics") or {}).get(platform) or {}
+        posts.append({
+            "text": text,
+            "publishedAt": _timestamp_to_iso(data.get("scheduledFor")),
+            "metrics": platform_metrics.get("metrics") or {},
+        })
+    return posts
+
+
 def create_draft_post(
     *,
     workspace_id: str,
