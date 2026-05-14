@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     }
 
     const userData = userDoc.data();
-    const userPlan = (userData?.plan as 'free' | 'solo') || 'free'; // User's chosen plan
+    const userPlan = (userData?.plan as 'free' | 'pro') || 'free'; // User's chosen plan
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
     // Get billing cycle reset date and trial end date from subscription
     let billingCycleResetDate: Date | null = null;
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get effective plan (user's chosen plan, even during trial)
-    let effectivePlan: 'free' | 'solo' = 'free';
+    let effectivePlan: 'free' | 'pro' = 'free';
     try {
       effectivePlan = (await SubscriptionService.getEffectivePlan(userId)) as typeof effectivePlan;
     } catch (error) {

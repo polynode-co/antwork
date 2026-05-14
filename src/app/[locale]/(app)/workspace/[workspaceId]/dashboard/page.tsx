@@ -28,8 +28,8 @@ const PLATFORM_COLORS: Record<string, string> = {
 }
 
 interface UsageData {
-  plan: 'free' | 'solo'
-  effectivePlan?: 'free' | 'solo'
+  plan: 'free' | 'pro'
+  effectivePlan?: 'free' | 'pro'
   subscriptionStatus: string
   usage: {
     socialAccounts: { current: number; limit: number | null }

@@ -25,11 +25,8 @@ describeIf('Webhook Processing E2E Tests', () => {
   let testSubscriptionId: string | null = null;
 
   const STRIPE_PRICE_IDS = {
-    solo: {
+    pro: {
       monthly: process.env.NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID!,
-    },
-    grow: {
-      monthly: process.env.NEXT_PUBLIC_STRIPE_GROWTH_MONTHLY_PRICE_ID!,
     },
   };
 
@@ -119,7 +116,7 @@ describeIf('Webhook Processing E2E Tests', () => {
         customer: customer.id,
         mode: 'subscription',
         line_items: [{
-          price: STRIPE_PRICE_IDS.solo.monthly,
+          price: STRIPE_PRICE_IDS.pro.monthly,
           quantity: 1,
         }],
         success_url: 'http://localhost:3000/success',
@@ -154,7 +151,7 @@ describeIf('Webhook Processing E2E Tests', () => {
 
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.pro.monthly }],
         trial_period_days: 7,
         metadata: { firebase_uid: testUserId },
       });
@@ -190,7 +187,7 @@ describeIf('Webhook Processing E2E Tests', () => {
 
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.pro.monthly }],
         trial_period_days: 7,
         metadata: { firebase_uid: testUserId },
       });
@@ -225,7 +222,7 @@ describeIf('Webhook Processing E2E Tests', () => {
 
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.pro.monthly }],
         trial_period_days: 7,
         metadata: { firebase_uid: testUserId },
       });

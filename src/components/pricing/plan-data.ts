@@ -12,8 +12,8 @@ export const PLANS = {
     ],
     isPopular: false,
   },
-  solo: {
-    id: 'solo' as const,
+  pro: {
+    id: 'pro' as const,
     name: 'Pro',
     description: 'Everything, no limits',
     onboardingDescription: 'Unlimited social accounts and posts',

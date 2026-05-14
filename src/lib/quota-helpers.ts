@@ -12,7 +12,7 @@ import { type PlanType, getPlanLimits } from './plan-limits';
  * Get effective plan for a user
  * Returns the user's actual plan (trial users now get their chosen plan's limits)
  */
-const VALID_PLANS: PlanType[] = ['free', 'solo'];
+const VALID_PLANS: PlanType[] = ['free', 'pro'];
 
 async function getEffectivePlan(userId: string): Promise<PlanType> {
   const adminDb = getAdminDb();
@@ -23,9 +23,9 @@ async function getEffectivePlan(userId: string): Promise<PlanType> {
   if (rawPlan && VALID_PLANS.includes(rawPlan as PlanType)) {
     return rawPlan as PlanType;
   }
-  // Legacy plans (grow / scale) all map to the single paid tier.
-  if (rawPlan === 'grow' || rawPlan === 'scale') {
-    return 'solo';
+  // Legacy plan names (solo / grow / scale) all map to the single paid tier.
+  if (rawPlan === 'solo' || rawPlan === 'grow' || rawPlan === 'scale') {
+    return 'pro';
   }
   return 'free';
 }

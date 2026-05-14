@@ -43,7 +43,7 @@ jest.mock('@/services/stripe-customer-service', () => ({
 jest.mock('@/lib/stripe-price-ids', () => ({
   getPlanFromPriceId: jest.fn((priceId: string) => {
     const priceMap: Record<string, string> = {
-      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'pro',
       'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
     };
     return priceMap[priceId] || null;

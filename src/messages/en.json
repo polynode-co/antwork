@@ -1005,12 +1005,12 @@
         }
       },
       "plans": {
-        "solo": {
-          "name": "Starter",
-          "description": "Creators & founders",
+        "pro": {
+          "name": "Pro",
+          "description": "Everything, no limits",
           "features": {
-            "socialAccounts": "5 social accounts",
-            "scheduledPosts": "100 scheduled posts",
+            "socialAccounts": "Unlimited social accounts",
+            "scheduledPosts": "Unlimited scheduled posts",
             "unlimitedWorkspaces": "Unlimited workspaces",
             "brandDna": "Brand DNA & voice",
             "aiAssistant": "AI assistant",
@@ -1018,40 +1018,6 @@
             "analytics": "Analytics",
             "mediaLibrary": "Media library",
             "contentCalendar": "Content calendar"
-          }
-        },
-        "grow": {
-          "name": "Pro",
-          "description": "Growing teams",
-          "features": {
-            "socialAccounts": "20 social accounts",
-            "scheduledPosts": "Unlimited scheduled posts",
-            "unlimitedWorkspaces": "Unlimited workspaces",
-            "brandDna": "Brand DNA & voice",
-            "aiAssistant": "AI assistant",
-            "aiImages": "AI-generated images",
-            "analytics": "Analytics",
-            "mediaLibrary": "Media library",
-            "contentCalendar": "Content calendar",
-            "teamMembers": "Team members"
-          }
-        },
-        "scale": {
-          "name": "Business",
-          "description": "Multi-brand organizations",
-          "features": {
-            "socialAccounts": "75 social accounts",
-            "scheduledPosts": "Unlimited scheduled posts",
-            "unlimitedWorkspaces": "Unlimited workspaces",
-            "brandDna": "Brand DNA & voice",
-            "aiAssistant": "AI assistant",
-            "aiImages": "AI-generated images",
-            "analytics": "Analytics",
-            "mediaLibrary": "Media library",
-            "contentCalendar": "Content calendar",
-            "teamMembers": "Team members",
-            "teamCollaboration": "Team collaboration",
-            "prioritySupport": "Priority support"
           }
         }
       },
@@ -1147,16 +1113,16 @@
         "stillFree": "still free :)"
       },
       "planDescriptions": {
-        "solo": "everything, no limits."
+        "pro": "everything, no limits."
       },
       "planFeatures": {
-        "solo": {
+        "pro": {
           "socialAccounts": "unlimited social accounts",
           "posts": "unlimited posts"
         }
       },
       "tierLabels": {
-        "solo": "pro"
+        "pro": "pro"
       },
       "cardLabels": {
         "perMonth": "/month",
@@ -2984,9 +2950,7 @@
       "viewPlans": "View Plans"
     },
     "plans": {
-      "solo": "Solo",
-      "grow": "Grow",
-      "scale": "Scale",
+      "pro": "Pro",
       "free": "Free"
     },
     "statuses": {
