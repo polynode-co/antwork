@@ -20,14 +20,17 @@
    in the inline media strip. Lists items from list_media; clicking a tile
    attaches/detaches it via attach_media + get_post refresh. */
 /* The picker sizes to its content (rather than fill the post-card with an
-   internal scroll). The host iframe's modal-aware size reporter watches
-   `[data-mcp-modal]` and grows the iframe to fit, so a full library page
-   gets a tall modal in one piece instead of the cramped scrollbar view. */
+   internal scroll). It flows in `position: relative` rather than absolute
+   so the post-card-root takes the picker's height — `picker-open` already
+   collapses the post-card siblings out of flow, so the picker IS the card
+   while it's open. An absolute picker contributes 0 to flow, which made
+   any height-constrained ancestor (the posts-table detail card with
+   `max-height: 800px`) collapse to a tiny sliver. The host iframe's
+   modal-aware size reporter still watches `[data-mcp-modal]` and grows
+   the iframe to fit. */
 .post-card-root .media-picker {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
+  width: 100%;
   background: var(--bg-2);
   border: 1px solid var(--border);
   border-radius: 12px;

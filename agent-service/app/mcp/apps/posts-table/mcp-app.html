@@ -196,10 +196,11 @@
       }
 
       /* Detail overlay — renders on top of the table when a row is clicked.
-         The data-mcp-modal marker on #detail tells ui-bridge to grow the
-         iframe to fit the inner card, so even a one-row table grows tall
-         enough that the modal isn't clipped. Fixed-pixel max-height on the
-         card (not vh) keeps that growth from feeding back on itself. */
+         The backdrop spans the full iframe (which the size reporter grew to
+         fit the list), but the card is anchored to the clicked row's
+         y-coordinate via `--detail-anchor-y` rather than centered — see
+         openDetail() for why centering produced "modal appears far below
+         the click" in long lists. */
       #detail {
         display: none;
         position: fixed;
@@ -207,18 +208,29 @@
         background: rgba(0, 0, 0, 0.7);
         backdrop-filter: blur(4px);
         z-index: 10;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
       }
-      #detail.visible { display: flex; }
+      #detail.visible { display: block; }
       .detail-card {
+        position: absolute;
+        top: var(--detail-anchor-y, 80px);
+        left: 50%;
+        transform: translateX(-50%);
         background: var(--bg-2);
         border: 1px solid var(--border);
         max-width: 640px;
-        width: 100%;
+        width: calc(100% - 32px);
         max-height: 800px;
         overflow: auto;
+      }
+      /* When the inner post-card opens its media picker, the picker can
+         easily be taller than the detail card's 800px ceiling (a full
+         library page on a tall iframe). Drop the height cap so the picker
+         renders as one piece — the host iframe size reporter already grows
+         to fit, so this doesn't trade away the feedback-loop protection
+         that the fixed-pixel cap exists for in the no-picker case. */
+      .detail-card:has(.post-card-root.picker-open) {
+        max-height: none;
+        overflow: visible;
       }
       .detail-body { padding: 14px; }
 
@@ -269,8 +281,20 @@
         .platform-icon { width: 26px; height: 26px; }
         .platform-icon svg { width: 14px; height: 14px; }
 
-        #detail { padding: 0; align-items: stretch; justify-content: stretch; }
-        .detail-card { border-radius: 0; border-left: none; border-right: none; max-width: 100%; max-height: 720px; }
+        /* On phones edge-to-edge looks better than a centered card, but
+           we still anchor at the row's y so the modal doesn't appear off
+           screen on long lists. */
+        .detail-card {
+          left: 0;
+          right: 0;
+          transform: none;
+          border-radius: 0;
+          border-left: none;
+          border-right: none;
+          width: 100%;
+          max-width: 100%;
+          max-height: 720px;
+        }
       }
     </style>
   </head>
