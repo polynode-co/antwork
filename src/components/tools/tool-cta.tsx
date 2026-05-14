@@ -29,7 +29,6 @@ export default function ToolCTA({
   const getToolName = (): ToolName | null => {
     if (pathname.includes('/engagement-calculator')) return 'engagement-calculator';
     if (pathname.includes('/character-counter')) return 'character-counter';
-    if (pathname.includes('/caption-generator')) return 'caption-generator';
     if (pathname.includes('/font-generator')) return 'font-generator';
     if (pathname.includes('/image-size-guide')) return 'image-size-guide';
     if (pathname.includes('/username-checker')) return 'username-checker';

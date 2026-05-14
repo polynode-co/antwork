@@ -8,6 +8,13 @@ export async function GET(request: NextRequest) {
   const workspaceId = mcpClaims ? mcpClaims.wid : searchParams.get('workspaceId');
   const userId = mcpClaims ? mcpClaims.uid : searchParams.get('userId');
   const onboarding = searchParams.get('onboarding') === 'true';
+  // Reauth context: when the connections panel sends the user here via
+  // `reauthUrl`, the URL includes `reauthenticate=true&accountId=<id>`.
+  // We thread these into the OAuth state so the callback can mark the
+  // session as a reauth, which lets the select-page treat that account as
+  // pickable (otherwise it shows up as "already connected" and disabled).
+  const reauthenticate = searchParams.get('reauthenticate') === 'true';
+  const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
 
   if (!workspaceId || !userId) {
     return NextResponse.json(
@@ -48,10 +55,11 @@ export async function GET(request: NextRequest) {
   }
 
   // Store state in query params for verification in callback
-  const state = Buffer.from(JSON.stringify({ 
-    workspaceId, 
+  const state = Buffer.from(JSON.stringify({
+    workspaceId,
     userId,
-    onboarding
+    onboarding,
+    reauthAccountId,
   })).toString('base64');
   
   // LinkedIn OAuth scopes - only request what we actually use

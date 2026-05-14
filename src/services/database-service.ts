@@ -10,6 +10,7 @@ import {
   where,
   orderBy,
   Timestamp,
+  increment,
   setDoc as firestoreSetDoc
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -77,10 +78,12 @@ export class DatabaseService {
     const now = Timestamp.now();
     const workspaceData = removeUndefined({
       name: data.name,
-      description: data.description,
       ownerId: userId,
       members: [userId],
       isActive: true,
+      // Monotonic counter bumped by updateWorkspace; surfaced in MCP
+      // responses so host-memory caches invalidate on brand edits.
+      brandVersion: 1,
       memberDetails: [
         {
           userId,
@@ -263,9 +266,14 @@ export class DatabaseService {
     const docRef = doc(db, 'workspaces', workspaceId);
     const updateData: Record<string, unknown> = {
       ...data,
-      updatedAt: Timestamp.now()
+      updatedAt: Timestamp.now(),
+      // Bump the brand-version counter so host-memory caches (keyed on
+      // `brandVersion`) invalidate after any meaningful workspace edit.
+      // OAuth-connection writes go through `bump_connections_modified_at`
+      // server-side and skip this bump on purpose.
+      brandVersion: increment(1),
     };
-    
+
     await updateDoc(docRef, updateData);
   }
 

@@ -99,12 +99,20 @@ export async function GET(request: NextRequest) {
         .where('platform', '==', 'youtube')
         .where('isActive', '==', true)
         .get();
-      
+
       connectedAccountIds = connectedAccountsQuery.docs.map(doc => doc.data().accountId);
     } catch (queryError) {
       console.error('Error querying connected accounts:', queryError);
       // Continue with empty array - this is not a fatal error
       // The user can still select accounts even if we can't check existing ones
+    }
+
+    // Reauth flow: keep the reauth target OUT of connectedAccountIds so the
+    // select UI renders it as pickable. See linkedin/accounts for details.
+    const reauthAccountId =
+      typeof sessionData?.reauthAccountId === 'string' ? sessionData.reauthAccountId : null;
+    if (reauthAccountId) {
+      connectedAccountIds = connectedAccountIds.filter((id) => String(id) !== reauthAccountId);
     }
 
     const responseData = {

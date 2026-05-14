@@ -1796,10 +1796,26 @@
       "scopesTitle": "OAuth scopes",
       "scopesIntro": "Each tool requires one of four scopes. The consent screen lists the scopes a client is requesting so you can approve or deny them granularly.",
       "scopes": [
-        { "name": "read", "kind": "read", "desc": "Read posts, social accounts, voice profiles, workspace settings, analytics. No mutations." },
-        { "name": "write", "kind": "write", "desc": "Create / edit / delete drafts and scheduled posts. Mutate media library and workspace settings. Does not publish." },
-        { "name": "publish", "kind": "destructive", "desc": "Publish posts to connected social platforms and schedule them for future publishing. Granted only when the user explicitly approves." },
-        { "name": "media", "kind": "write", "desc": "Upload and attach images / video / PDFs to posts. Separate from `write` so granular consent is possible." }
+        {
+          "name": "read",
+          "kind": "read",
+          "desc": "Read posts, social accounts, voice profiles, workspace settings, analytics. No mutations."
+        },
+        {
+          "name": "write",
+          "kind": "write",
+          "desc": "Create / edit / delete drafts and scheduled posts. Mutate media library and workspace settings. Does not publish."
+        },
+        {
+          "name": "publish",
+          "kind": "destructive",
+          "desc": "Publish posts to connected social platforms and schedule them for future publishing. Granted only when the user explicitly approves."
+        },
+        {
+          "name": "media",
+          "kind": "write",
+          "desc": "Upload and attach images / video / PDFs to posts. Separate from `write` so granular consent is possible."
+        }
       ],
       "lifecycleTitle": "Token lifecycle",
       "lifecycle": [
@@ -1819,75 +1835,216 @@
     },
     "tools": {
       "title": "Tool reference",
-      "intro": "Antwork exposes 35 MCP tools across six categories. Read-only tools never mutate state; destructive tools (publish, delete, disconnect) trigger explicit confirmation in clients that honor `destructiveHint` annotations.",
+      "intro": "Antwork exposes 35 MCP tools across seven categories. Read-only tools never mutate state; destructive tools (publish, delete, disconnect) trigger explicit confirmation in clients that honor `destructiveHint` annotations.",
       "categories": {
         "identity": {
           "title": "Identity & workspaces",
           "rows": [
-            { "name": "whoami", "kind": "read", "desc": "Profile of the authenticated user." },
-            { "name": "list_workspaces", "kind": "read", "desc": "List all workspaces the user belongs to. Shows `isDefault` flag." },
-            { "name": "set_default_workspace", "kind": "write", "desc": "Set or clear the default workspace so subsequent tools omit `workspace_id`." },
-            { "name": "create_workspace", "kind": "write", "desc": "Create a new workspace owned by the authenticated user." },
-            { "name": "get_workspace_settings", "kind": "read", "desc": "Brand identity, content guidelines, target audience, and per-platform preferences." },
-            { "name": "update_workspace_identity", "kind": "destructive", "desc": "Rename a workspace or update its description." },
-            { "name": "update_workspace_settings", "kind": "destructive", "desc": "Mutate workspace-level content guidelines and brand settings." }
+            {
+              "name": "whoami",
+              "kind": "read",
+              "desc": "Profile of the authenticated user."
+            },
+            {
+              "name": "list_workspaces",
+              "kind": "read",
+              "desc": "List all workspaces the user belongs to. Shows `isDefault` flag."
+            },
+            {
+              "name": "set_default_workspace",
+              "kind": "write",
+              "desc": "Set or clear the default workspace so subsequent tools omit `workspace_id`."
+            },
+            {
+              "name": "create_workspace",
+              "kind": "write",
+              "desc": "Create a new workspace owned by the authenticated user."
+            },
+            {
+              "name": "get_workspace_settings",
+              "kind": "read",
+              "desc": "Brand identity, content guidelines, target audience, and per-platform preferences."
+            },
+            {
+              "name": "update_workspace_identity",
+              "kind": "destructive",
+              "desc": "Rename a workspace or update its description."
+            },
+            {
+              "name": "update_workspace_settings",
+              "kind": "destructive",
+              "desc": "Mutate workspace-level content guidelines and brand settings."
+            }
           ]
         },
         "social": {
           "title": "Social accounts & voice profiles",
           "rows": [
-            { "name": "list_social_accounts", "kind": "read", "desc": "All connected social accounts with health, expiry, and platform." },
-            { "name": "get_connection_urls", "kind": "read", "desc": "OAuth URLs for connecting new social accounts." },
-            { "name": "disconnect_social_account", "kind": "destructive", "desc": "Revoke a connected social account; tokens are deleted server-side." },
-            { "name": "get_voice_profiles", "kind": "read", "desc": "Per-platform tone, vocabulary, and recurring phrases learned from existing content." },
-            { "name": "get_voice_profile", "kind": "write", "desc": "Get one voice profile and refresh it from the live account if stale." },
-            { "name": "fetch_platform_posts", "kind": "read", "desc": "Pull recent posts from a connected platform (used to refresh voice profiles)." }
+            {
+              "name": "list_social_accounts",
+              "kind": "read",
+              "desc": "All connected social accounts with health, expiry, and platform."
+            },
+            {
+              "name": "get_connection_urls",
+              "kind": "read",
+              "desc": "OAuth URLs for connecting new social accounts."
+            },
+            {
+              "name": "disconnect_social_account",
+              "kind": "destructive",
+              "desc": "Revoke a connected social account; tokens are deleted server-side."
+            },
+            {
+              "name": "get_voice_profiles",
+              "kind": "read",
+              "desc": "Per-platform tone, vocabulary, and recurring phrases learned from existing content."
+            },
+            {
+              "name": "get_voice_profile",
+              "kind": "write",
+              "desc": "Get one voice profile and refresh it from the live account if stale."
+            },
+            {
+              "name": "fetch_platform_posts",
+              "kind": "read",
+              "desc": "Pull recent posts from a connected platform (used to refresh voice profiles)."
+            }
           ]
         },
         "postsRead": {
           "title": "Posts — read",
           "rows": [
-            { "name": "list_posts", "kind": "read", "desc": "List drafts, scheduled, published, and failed posts. Filterable by status and platform." },
-            { "name": "search_posts", "kind": "read", "desc": "Full-text search across post bodies, hashtags, and per-platform copy." },
-            { "name": "get_post", "kind": "read", "desc": "Single post with full payload (text, media, status, per-platform URLs)." },
-            { "name": "get_post_history", "kind": "read", "desc": "Per-day metric history for a published post — likes / comments / shares / impressions." }
+            {
+              "name": "list_posts",
+              "kind": "read",
+              "desc": "List drafts, scheduled, published, and failed posts. Filterable by status and platform."
+            },
+            {
+              "name": "search_posts",
+              "kind": "read",
+              "desc": "Full-text search across post bodies, hashtags, and per-platform copy."
+            },
+            {
+              "name": "get_post",
+              "kind": "read",
+              "desc": "Single post with full payload (text, media, status, per-platform URLs)."
+            },
+            {
+              "name": "get_post_history",
+              "kind": "read",
+              "desc": "Per-day metric history for a published post — likes / comments / shares / impressions."
+            }
           ]
         },
         "postsWrite": {
           "title": "Posts — write",
           "rows": [
-            { "name": "create_post", "kind": "write", "desc": "Create a DRAFT post. Does not publish or schedule on its own — follow up with `schedule_post` or `publish_post`." },
-            { "name": "update_post", "kind": "write", "desc": "Mutate any field on a post — text, platforms, hashtags, media, schedule time, per-platform copy." },
-            { "name": "duplicate_post", "kind": "write", "desc": "Clone an existing post into a fresh draft." },
-            { "name": "delete_post", "kind": "destructive", "desc": "Soft-delete a post. For published posts also enqueues platform-side deletion when the connector supports it." }
+            {
+              "name": "create_post",
+              "kind": "write",
+              "desc": "Create a DRAFT post. Does not publish or schedule on its own — follow up with `schedule_post` or `publish_post`."
+            },
+            {
+              "name": "update_post",
+              "kind": "write",
+              "desc": "Mutate any field on a post — text, platforms, hashtags, media, schedule time, per-platform copy."
+            },
+            {
+              "name": "duplicate_post",
+              "kind": "write",
+              "desc": "Clone an existing post into a fresh draft."
+            },
+            {
+              "name": "delete_post",
+              "kind": "destructive",
+              "desc": "Soft-delete a post. For published posts also enqueues platform-side deletion when the connector supports it."
+            }
           ]
         },
         "publishing": {
           "title": "Posts — publishing",
           "rows": [
-            { "name": "publish_post", "kind": "destructive", "desc": "Publish a draft immediately to every configured platform. Waits up to ~25 seconds for terminal status and returns per-platform URLs." },
-            { "name": "schedule_post", "kind": "destructive", "desc": "Schedule a draft for a future timestamp. Server enforces that the time is in the future." },
-            { "name": "retry_failed_post", "kind": "destructive", "desc": "Retry a previously-failed publish — useful when a token was refreshed or rate limits cleared." }
+            {
+              "name": "publish_post",
+              "kind": "destructive",
+              "desc": "Publish a draft immediately to every configured platform. Waits up to ~25 seconds for terminal status and returns per-platform URLs."
+            },
+            {
+              "name": "schedule_post",
+              "kind": "destructive",
+              "desc": "Schedule a draft for a future timestamp. Server enforces that the time is in the future."
+            },
+            {
+              "name": "retry_failed_post",
+              "kind": "destructive",
+              "desc": "Retry a previously-failed publish — useful when a token was refreshed or rate limits cleared."
+            }
           ]
         },
         "analytics": {
           "title": "Analytics & planning",
           "rows": [
-            { "name": "get_performance", "kind": "read", "desc": "Aggregate engagement totals across the workspace for a given window." },
-            { "name": "get_engagement_history", "kind": "read", "desc": "Per-day engagement timeseries across the workspace." },
-            { "name": "get_optimal_posting_times", "kind": "read", "desc": "Suggested posting windows per platform inferred from historical engagement." },
-            { "name": "get_calendar", "kind": "read", "desc": "Scheduled and published posts grouped by date. Renders as an interactive calendar in MCP App clients." }
+            {
+              "name": "get_performance",
+              "kind": "read",
+              "desc": "Aggregate engagement totals across the workspace for a given window."
+            },
+            {
+              "name": "get_engagement_history",
+              "kind": "read",
+              "desc": "Per-day engagement timeseries across the workspace."
+            },
+            {
+              "name": "get_optimal_posting_times",
+              "kind": "read",
+              "desc": "Suggested posting windows per platform inferred from historical engagement."
+            },
+            {
+              "name": "refresh_post_metrics",
+              "kind": "write",
+              "desc": "Hit the platform APIs live for specific posts and refresh their cached metrics. Slow but freshest — prefer `get_performance` for broad reads."
+            },
+            {
+              "name": "get_calendar",
+              "kind": "read",
+              "desc": "Scheduled and published posts grouped by date. Renders as an interactive calendar in MCP App clients."
+            }
           ]
         },
         "media": {
           "title": "Media",
           "rows": [
-            { "name": "list_media", "kind": "read", "desc": "Workspace media library — images, video, PDFs." },
-            { "name": "get_media", "kind": "read", "desc": "Single media item with download URL and per-mime metadata." },
-            { "name": "start_media_upload", "kind": "write", "desc": "Initiate an upload — in browser-based clients renders a drag-and-drop iframe." },
-            { "name": "upload_media", "kind": "write", "desc": "Upload a file directly (base64 or URL source)." },
-            { "name": "attach_media", "kind": "write", "desc": "Attach media items to a draft post." },
-            { "name": "delete_media", "kind": "destructive", "desc": "Soft-delete a media item; does not affect posts that already reference it." }
+            {
+              "name": "list_media",
+              "kind": "read",
+              "desc": "Workspace media library — images, video, PDFs."
+            },
+            {
+              "name": "get_media",
+              "kind": "read",
+              "desc": "Single media item with download URL and per-mime metadata."
+            },
+            {
+              "name": "start_media_upload",
+              "kind": "write",
+              "desc": "Open a workspace-level drop-zone iframe so the user can upload files to the library without picking a post first. Same base64-over-RPC mechanism as the post-card's Add media."
+            },
+            {
+              "name": "upload_media",
+              "kind": "write",
+              "desc": "Ingest a file from a public URL (e.g. AI-generated image hosted elsewhere). LLM-facing path; the post-card and upload-zone iframes use this same tool internally with base64."
+            },
+            {
+              "name": "attach_media",
+              "kind": "write",
+              "desc": "Attach media items to a draft post."
+            },
+            {
+              "name": "delete_media",
+              "kind": "destructive",
+              "desc": "Soft-delete a media item; does not affect posts that already reference it."
+            }
           ]
         }
       }
@@ -1898,12 +2055,41 @@
       "introLinkLabel": "MCP Apps spec",
       "intro2": " (claude.ai, Claude Code ≥ 0.5). The iframe calls back to the same MCP server over the host bridge — no extra auth needed.",
       "apps": [
-        { "tools": "`list_posts`, `search_posts`", "name": "posts-table", "desc": "filterable list with inline detail modal that edits + publishes without leaving chat." },
-        { "tools": "`get_post`", "name": "post-preview", "desc": "full post card with per-platform tabs, inline editor, schedule/publish actions, and per-account \"View on X\" links once published." },
-        { "tools": "`get_calendar`", "name": "calendar", "desc": "month / week views of scheduled + published posts." },
-        { "tools": "`start_media_upload`", "name": "upload-zone", "desc": "drag-and-drop file picker that writes back to the media library." },
-        { "tools": "`get_engagement_history`", "name": "analytics-chart", "desc": "timeseries with metric toggles." },
-        { "tools": "`list_social_accounts`", "name": "connections-panel", "desc": "per-account health, reconnect, disconnect." }
+        {
+          "tools": "`list_posts`, `search_posts`",
+          "name": "posts-table",
+          "desc": "filterable list with inline detail modal that edits + publishes without leaving chat."
+        },
+        {
+          "tools": "`get_post`, `create_post`, `update_post`, `duplicate_post`",
+          "name": "post-preview",
+          "desc": "full post card with per-platform tabs, inline editor, schedule/publish actions, an Add media picker (uploads + library reuse), and per-account \"View on X\" links once published."
+        },
+        {
+          "tools": "`get_calendar`",
+          "name": "calendar",
+          "desc": "month / week views of scheduled + published posts."
+        },
+        {
+          "tools": "`start_media_upload`",
+          "name": "upload-zone",
+          "desc": "workspace-level drop-zone for adding files to the media library without picking a post; supports drag-and-drop, paste, multi-file batches."
+        },
+        {
+          "tools": "`get_engagement_history`, `get_post_history`",
+          "name": "analytics-chart",
+          "desc": "timeseries with metric toggles."
+        },
+        {
+          "tools": "`list_social_accounts`, `get_connection_urls`, `disconnect_social_account`",
+          "name": "connections-panel",
+          "desc": "per-account health, reconnect, disconnect; workspace switching via the header propagates to every other iframe."
+        },
+        {
+          "tools": "`list_media`, `get_media`",
+          "name": "media-gallery",
+          "desc": "thumbnail grid of the workspace library — reuse media across posts without re-uploading."
+        }
       ]
     },
     "troubleshooting": {
@@ -7346,149 +7532,6 @@
         }
       }
     },
-    "captionGenerator": {
-      "title": "Instagram Caption Generator",
-      "description": "Generate AI-powered captions with hashtags and emojis. Free account includes 3 generations/day.",
-      "badge": "AI-Powered",
-      "searches": "22.2K/mo",
-      "meta": {
-        "title": "Free Instagram Caption Generator | Antwork",
-        "description": "Generate engaging Instagram captions with AI. Includes hashtags and emojis. Perfect for businesses, creators, and influencers."
-      },
-      "hero": {
-        "title": "Instagram Caption Generator",
-        "description": "Generate engaging Instagram captions with AI. Includes relevant hashtags and emojis. Sign up for 3 free captions per day.",
-        "badge": "AI-Powered"
-      },
-      "cta": {
-        "compact": "Need unlimited captions? Upgrade to Antwork Pro for unlimited AI generations.",
-        "title": "Ready for unlimited AI captions?",
-        "description": "Get unlimited AI-generated captions, schedule posts automatically, and manage all your social media from one place.",
-        "topCompact": {
-          "title": "Generate Unlimited Captions",
-          "description": "Save 10+ hours per week - Let Antwork AI generate all your social media captions automatically",
-          "ctaText": "Start Free"
-        },
-        "bottom": {
-          "title": "Generate Unlimited Captions with Antwork",
-          "description": "Stop spending hours on captions. Antwork's AI learns your brand voice and generates authentic, engaging captions for all your posts automatically.",
-          "ctaText": "Start Free"
-        }
-      },
-      "about": {
-        "howToWrite": {
-          "title": "How to Write Great Instagram Captions",
-          "paragraph1": "A great Instagram caption can be the difference between a scroll-by and a stop-and-engage. The best captions tell a story, evoke emotion, and encourage interaction with your audience.",
-          "paragraph2": "Our AI caption generator creates authentic, engaging captions tailored to your content. It understands different tones, includes relevant hashtags, and adds emojis naturally to make your posts stand out."
-        },
-        "bestPractices": {
-          "title": "Caption Writing Best Practices",
-          "items": [
-            "Start with a Hook: Grab attention in the first line - it's what shows in the feed",
-            "Tell a Story: People engage with narratives, not just product descriptions",
-            "Show Personality: Let your brand voice shine through authentically",
-            "Include a CTA: End with a question or call-to-action to encourage comments",
-            "Use Line Breaks: Break up text for easier reading on mobile",
-            "Add Value: Educate, entertain, or inspire - give people a reason to engage",
-            "Stay Authentic: Don't force trends or tones that don't match your brand"
-          ]
-        },
-        "hashtagStrategy": {
-          "title": "Hashtag Strategy",
-          "intro": "Hashtags help your content get discovered by new audiences. Here's how to use them effectively:",
-          "mixSizes": {
-            "title": "Mix Sizes",
-            "description": "Use a mix of popular (100K-1M posts), medium (10K-100K), and niche (1K-10K) hashtags"
-          },
-          "beSpecific": {
-            "title": "Be Specific",
-            "description": "Niche hashtags often perform better than ultra-popular ones"
-          },
-          "stayRelevant": {
-            "title": "Stay Relevant",
-            "description": "Only use hashtags directly related to your content"
-          },
-          "optimalCount": {
-            "title": "Optimal Count",
-            "description": "Use 5-10 hashtags per post for best engagement"
-          }
-        },
-        "captionTones": {
-          "title": "Caption Tones Explained",
-          "professional": {
-            "title": "Professional",
-            "description": "Polished, authoritative, and informative. Perfect for B2B, corporate accounts, and thought leadership content.",
-            "example": "Example: \"In today's digital landscape, authentic storytelling drives meaningful engagement. Here's how we approach content strategy...\""
-          },
-          "casual": {
-            "title": "Casual",
-            "description": "Friendly, conversational, and relatable. Great for lifestyle brands, personal accounts, and community-focused content.",
-            "example": "Example: \"Can we talk about how game-changing this is? Seriously, this might be my favorite discovery of the year...\""
-          },
-          "funny": {
-            "title": "Funny",
-            "description": "Witty, playful, and entertaining. Works well for memes, light-hearted brands, and entertainment content.",
-            "example": "Example: \"Me: I'll just check Instagram for a minute. Also me: *three hours later* Wait, why am I watching a tutorial on how to fold fitted sheets?\""
-          },
-          "inspirational": {
-            "title": "Inspirational",
-            "description": "Motivating, uplifting, and aspirational. Ideal for fitness, personal development, and wellness brands.",
-            "example": "Example: \"Every great achievement started with the decision to try. Your journey doesn't need to be perfect—it just needs to be yours...\""
-          }
-        },
-        "aiTips": {
-          "title": "Tips for Using AI-Generated Captions",
-          "items": [
-            "Use the generated caption as a starting point and add your personal touch",
-            "Edit to match your exact brand voice and specific situation",
-            "Add context-specific details that only you would know",
-            "Test different tones to see what resonates with your audience",
-            "Combine the best parts from multiple generations",
-            "Keep captions authentic - don't use something that doesn't feel like \"you\""
-          ]
-        }
-      },
-      "component": {
-        "selectPlatform": "Select Platform",
-        "whatsYourPostAbout": "What's your post about?",
-        "placeholder": "Example: Launching a new product, sharing a customer success story, announcing a sale, behind-the-scenes of my business...",
-        "chooseTone": "Choose Tone",
-        "includeHashtags": "Include relevant hashtags",
-        "includeEmojis": "Include emojis",
-        "generateCaption": "Generate Caption",
-        "generating": "Generating...",
-        "signInToGenerate": "Sign In to Generate Captions (3 Free/Day)",
-        "freeAccountInfo": "Free account includes 3 AI caption generations per day",
-        "generationsRemaining": "{remaining} free generations remaining today",
-        "dailyLimitReached": "Daily limit reached. Upgrade to Antwork Pro for unlimited generations",
-        "generatedCaption": "Generated Caption",
-        "copy": "Copy",
-        "copied": "Copied!",
-        "tipIntro": "Tip:",
-        "tipText": "Edit the caption to add your personal touch and make it perfect for your brand!",
-        "quickTips": "Quick Tips",
-        "quickTipsList": [
-          "Be specific with your topic description for better results",
-          "Try different tones to see which resonates with your audience",
-          "Always review and personalize AI-generated captions",
-          "Add context-specific details that only you would know",
-          "Free account: 3 captions/day • Upgrade for unlimited"
-        ],
-        "errorGeneric": "Failed to generate caption. Please try again.",
-        "platforms": {
-          "instagram": "Instagram",
-          "tiktok": "TikTok",
-          "facebook": "Facebook",
-          "linkedin": "LinkedIn"
-        },
-        "tones": {
-          "professional": "Professional",
-          "casual": "Casual",
-          "funny": "Funny",
-          "inspirational": "Inspirational"
-        }
-      }
-    },
     "fontGenerator": {
       "title": "Instagram Font Generator",
       "description": "Convert text to fancy Unicode fonts for Instagram bios and posts. 20+ font styles available.",
@@ -7866,7 +7909,6 @@
         },
         "tools": {
           "all": "All tools",
-          "captionGenerator": "Caption generator",
           "characterCounter": "Character counter",
           "engagementCalculator": "Engagement calculator",
           "fontGenerator": "Font generator",

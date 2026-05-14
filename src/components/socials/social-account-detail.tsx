@@ -20,7 +20,6 @@ import {
   Eye,
 } from 'lucide-react'
 import type { SocialAccount, ScheduledPost, PlatformMetrics } from '@/types/database'
-import { resolveBilingualString, resolveBilingualArray } from '@/types/database'
 import { cn } from '@/lib/utils'
 import { getImageUrl } from '@/lib/image-utils'
 
@@ -345,7 +344,7 @@ export function SocialAccountDetail({
                 <p className="text-sm text-gray-500 dark:text-palette-cream/50">{tVoice('empty')}</p>
               </div>
             ) : (
-              <VoiceProfileContent analysis={account.voiceAnalysis!} locale={locale} tVoice={tVoice} />
+              <VoiceProfileContent analysis={account.voiceAnalysis!} tVoice={tVoice} />
             )}
           </div>
         </div>
@@ -449,22 +448,22 @@ function VoiceSection({ label, children }: { label: string; children: React.Reac
 
 function VoiceProfileContent({
   analysis,
-  locale,
   tVoice,
 }: {
   analysis: NonNullable<SocialAccount['voiceAnalysis']>
-  locale: string
   tVoice: (key: string) => string
 }) {
-  const tones = resolveBilingualArray(analysis.toneDescriptors, locale)
-  const writingStyle = resolveBilingualString(analysis.writingStyle, locale)
-  const vocabularyLevel = resolveBilingualString(analysis.vocabularyLevel, locale)
-  const emojiUsage = resolveBilingualString(analysis.emojiUsage, locale)
-  const hashtagStyle = resolveBilingualString(analysis.hashtagStyle, locale)
-  const contentThemes = resolveBilingualArray(analysis.contentThemes, locale)
-  const examplePhrases = resolveBilingualArray(analysis.examplePhrases, locale)
-  const ctaPatterns = resolveBilingualString(analysis.ctaPatterns, locale)
-  const uniqueMannerisms = resolveBilingualString(analysis.uniqueMannerisms, locale)
+  const {
+    toneDescriptors: tones,
+    writingStyle,
+    vocabularyLevel,
+    emojiUsage,
+    hashtagStyle,
+    contentThemes,
+    examplePhrases,
+    ctaPatterns,
+    uniqueMannerisms,
+  } = analysis
 
   return (
     <div className="flex flex-col gap-5">

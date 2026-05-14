@@ -3,10 +3,9 @@
 
 import { trackEvent } from '@/lib/analytics'
 
-export type ToolName = 
+export type ToolName =
   | 'engagement-calculator'
   | 'character-counter'
-  | 'caption-generator'
   | 'font-generator'
   | 'image-size-guide'
   | 'username-checker'
@@ -18,10 +17,6 @@ export type ToolAction =
   | 'cta_clicked'
   | 'signup_initiated'
   | 'related_tool_clicked'
-  | 'generation_requested'
-  | 'generation_completed'
-  | 'generation_failed'
-  | 'rate_limit_reached'
 
 interface ToolEventParams {
   tool_name: ToolName
@@ -103,28 +98,6 @@ export function trackRelatedToolClick(fromTool: ToolName, toTool: ToolName) {
     tool_name: fromTool,
     action: 'related_tool_clicked',
     to_tool: toTool,
-  })
-}
-
-/**
- * Track AI generation events (for caption generator)
- */
-export function trackGeneration(
-  toolName: ToolName,
-  status: 'requested' | 'completed' | 'failed' | 'rate_limited',
-  details?: Record<string, unknown>
-) {
-  const actionMap = {
-    requested: 'generation_requested',
-    completed: 'generation_completed',
-    failed: 'generation_failed',
-    rate_limited: 'rate_limit_reached',
-  } as const
-
-  trackToolEvent({
-    tool_name: toolName,
-    action: actionMap[status],
-    ...details,
   })
 }
 

@@ -282,7 +282,12 @@ export async function GET(request: NextRequest) {
     const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000));
 
     // Store OAuth data temporarily in Firestore (expires in 10 minutes)
-    const sessionData = {
+    // `reauthAccountId` (when present) marks this session as a re-auth of an
+    // existing account. The accounts route uses it to keep that account
+    // pickable in the select UI even though it's already "connected" —
+    // otherwise the user can't re-pick their own expired account to refresh
+    // its token. See list_social_accounts' reauthUrl for the entry point.
+    const sessionData: Record<string, unknown> = {
       platform: 'linkedin',
       userId,
       workspaceId,
@@ -295,6 +300,9 @@ export async function GET(request: NextRequest) {
       createdAt: admin.firestore.Timestamp.now(),
       expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
     };
+    if (typeof stateData.reauthAccountId === 'string' && stateData.reauthAccountId) {
+      sessionData.reauthAccountId = stateData.reauthAccountId;
+    }
 
     await adminDb.collection('oauth_sessions').doc(sessionId).set(sessionData);
 

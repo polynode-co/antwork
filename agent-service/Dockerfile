@@ -21,6 +21,5 @@ RUN mkdir -p app && touch app/__init__.py && \
 COPY app/ ./app/
 
 ENV PORT=8080
-ENV GOOGLE_GENAI_USE_VERTEXAI=True
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]

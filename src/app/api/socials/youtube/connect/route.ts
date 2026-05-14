@@ -8,6 +8,9 @@ export async function GET(request: NextRequest) {
   const workspaceId = mcpClaims ? mcpClaims.wid : searchParams.get('workspaceId');
   const userId = mcpClaims ? mcpClaims.uid : searchParams.get('userId');
   const onboarding = searchParams.get('onboarding') === 'true';
+  // Reauth context — see linkedin/connect/route.ts for the rationale.
+  const reauthenticate = searchParams.get('reauthenticate') === 'true';
+  const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
 
   if (!workspaceId || !userId) {
     return NextResponse.json(
@@ -53,6 +56,7 @@ export async function GET(request: NextRequest) {
     workspaceId,
     userId,
     onboarding,
+    reauthAccountId,
   })).toString('base64url');
 
   // YouTube Data API v3 scopes

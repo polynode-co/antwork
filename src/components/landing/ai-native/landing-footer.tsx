@@ -74,7 +74,6 @@ export function LandingFooter() {
       title: t('sections.freeTools'),
       links: [
         { label: t('links.tools.all'), href: '/tools' },
-        { label: t('links.tools.captionGenerator'), href: '/tools/caption-generator' },
         { label: t('links.tools.characterCounter'), href: '/tools/character-counter' },
         { label: t('links.tools.engagementCalculator'), href: '/tools/engagement-calculator' },
         { label: t('links.tools.fontGenerator'), href: '/tools/font-generator' },
