@@ -1005,12 +1005,12 @@
         }
       },
       "plans": {
-        "solo": {
-          "name": "Starter",
-          "description": "Creadores y fundadores",
+        "pro": {
+          "name": "Pro",
+          "description": "Todo, sin límites",
           "features": {
-            "socialAccounts": "5 cuentas sociales",
-            "scheduledPosts": "100 posts programados",
+            "socialAccounts": "Cuentas sociales ilimitadas",
+            "scheduledPosts": "Posts programados ilimitados",
             "unlimitedWorkspaces": "Workspaces ilimitados",
             "brandDna": "ADN de Marca y voz",
             "aiAssistant": "Asistente de IA",
@@ -1018,40 +1018,6 @@
             "analytics": "Analíticas",
             "mediaLibrary": "Biblioteca multimedia",
             "contentCalendar": "Calendario de contenido"
-          }
-        },
-        "grow": {
-          "name": "Pro",
-          "description": "Equipos en crecimiento",
-          "features": {
-            "socialAccounts": "20 cuentas sociales",
-            "scheduledPosts": "Posts programados ilimitados",
-            "unlimitedWorkspaces": "Workspaces ilimitados",
-            "brandDna": "ADN de Marca y voz",
-            "aiAssistant": "Asistente de IA",
-            "aiImages": "Imágenes generadas por IA",
-            "analytics": "Analíticas",
-            "mediaLibrary": "Biblioteca multimedia",
-            "contentCalendar": "Calendario de contenido",
-            "teamMembers": "Miembros del equipo"
-          }
-        },
-        "scale": {
-          "name": "Business",
-          "description": "Organizaciones multi-marca",
-          "features": {
-            "socialAccounts": "75 cuentas sociales",
-            "scheduledPosts": "Posts programados ilimitados",
-            "unlimitedWorkspaces": "Workspaces ilimitados",
-            "brandDna": "ADN de Marca y voz",
-            "aiAssistant": "Asistente de IA",
-            "aiImages": "Imágenes generadas por IA",
-            "analytics": "Analíticas",
-            "mediaLibrary": "Biblioteca multimedia",
-            "contentCalendar": "Calendario de contenido",
-            "teamMembers": "Miembros del equipo",
-            "teamCollaboration": "Colaboración de equipo",
-            "prioritySupport": "Soporte prioritario"
           }
         }
       },
@@ -1147,16 +1113,16 @@
         "stillFree": "sigue siendo gratis :)"
       },
       "planDescriptions": {
-        "solo": "todo, sin límites."
+        "pro": "todo, sin límites."
       },
       "planFeatures": {
-        "solo": {
+        "pro": {
           "socialAccounts": "cuentas sociales ilimitadas",
           "posts": "posts ilimitados"
         }
       },
       "tierLabels": {
-        "solo": "pro"
+        "pro": "pro"
       },
       "cardLabels": {
         "perMonth": "/mes",
@@ -2984,9 +2950,7 @@
       "viewPlans": "Ver Planes"
     },
     "plans": {
-      "solo": "Solo",
-      "grow": "Grow",
-      "scale": "Scale",
+      "pro": "Pro",
       "free": "Gratis"
     },
     "statuses": {

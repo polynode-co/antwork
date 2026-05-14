@@ -5,7 +5,7 @@
  * These limits are used for quota enforcement and usage tracking.
  */
 
-export type PlanType = 'free' | 'solo';
+export type PlanType = 'free' | 'pro';
 
 export interface PlanLimits {
   socialAccounts: number | null; // null means unlimited
@@ -17,7 +17,7 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     socialAccounts: 2,
     scheduledPosts: 20,
   },
-  solo: {
+  pro: {
     socialAccounts: null, // unlimited
     scheduledPosts: null, // unlimited
   },
@@ -27,5 +27,5 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
  * Get plan limits for a specific plan
  */
 export function getPlanLimits(plan: PlanType): PlanLimits {
-  return PLAN_LIMITS[plan] || PLAN_LIMITS.solo;
+  return PLAN_LIMITS[plan] || PLAN_LIMITS.pro;
 }

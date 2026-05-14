@@ -43,15 +43,15 @@ jest.mock('@/services/subscription-service', () => ({
     convertStripeSubscription: jest.fn(() => ({
       userId: 'test_user_123',
       subscriptionId: 'sub_test_123',
-      plan: 'solo',
+      plan: 'pro',
       subscriptionStatus: 'active',
     })),
     mapStripePriceToPlan: jest.fn((priceId: string) => {
       const priceMap: Record<string, string> = {
-        'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+        'price_1ScObhAwwjzkYRxRAqvtCZG7': 'pro',
         'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
       };
-      return priceMap[priceId] || 'solo';
+      return priceMap[priceId] || 'pro';
     }),
     saveSubscription: jest.fn(),
     updateSubscriptionStatus: jest.fn(),
@@ -70,7 +70,7 @@ jest.mock('@/services/datastore-limit-service', () => ({
 jest.mock('@/lib/stripe-price-ids', () => ({
   getPlanFromPriceId: jest.fn((priceId: string) => {
     const priceMap: Record<string, string> = {
-      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'pro',
       'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
     };
     return priceMap[priceId] || null;
@@ -123,7 +123,7 @@ describe('Complete Subscription Lifecycle', () => {
       SubscriptionService.convertStripeSubscription.mockReturnValue({
         userId: 'test_user_123',
         subscriptionId: 'sub_test_123',
-        plan: 'solo',
+        plan: 'pro',
         subscriptionStatus: 'trialing',
         trialEnd: new Date(trialSubscription.trial_end! * 1000),
       });
@@ -155,7 +155,7 @@ describe('Complete Subscription Lifecycle', () => {
 
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'solo',
+        plan: 'pro',
         subscriptionStatus: 'trialing',
       });
 
@@ -191,7 +191,7 @@ describe('Complete Subscription Lifecycle', () => {
       // Initial subscription: Starter
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'solo',
+        plan: 'pro',
         subscriptionStatus: 'active',
         currentPeriodStart: new Date(),
       });
@@ -305,7 +305,7 @@ describe('Complete Subscription Lifecycle', () => {
       // Verify workspace limits updated
       expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
         'test_user_123',
-        'solo',
+        'pro',
         false
       );
     });
@@ -547,7 +547,7 @@ describe('Complete Subscription Lifecycle', () => {
 
       SubscriptionService.getUserSubscription.mockResolvedValue({
         userId: 'test_user_123',
-        plan: 'solo',
+        plan: 'pro',
         subscriptionStatus: 'active',
       });
 

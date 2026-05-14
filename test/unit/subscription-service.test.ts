@@ -90,13 +90,13 @@ describe('SubscriptionService', () => {
     it('should map starter monthly price ID to starter plan', () => {
       const priceId = 'price_1ScObhAwwjzkYRxRAqvtCZG7'; // Starter monthly from config
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('solo');
+      expect(plan).toBe('pro');
     });
 
     it('should map starter yearly price ID to starter plan', () => {
       const priceId = 'price_1ScObhAwwjzkYRxRlF1P7QzS'; // Starter yearly from config
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('solo');
+      expect(plan).toBe('pro');
     });
 
     it('should map pro monthly price ID to pro plan', () => {
@@ -121,7 +121,7 @@ describe('SubscriptionService', () => {
     it('should default to starter for unknown price ID', () => {
       const priceId = 'price_unknown';
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('solo');
+      expect(plan).toBe('pro');
     });
   });
 
@@ -132,7 +132,7 @@ describe('SubscriptionService', () => {
     });
 
     it('should return correct limits for paid plan', () => {
-      const limits = SubscriptionService.getSubscriptionLimits('solo');
+      const limits = SubscriptionService.getSubscriptionLimits('pro');
       expect(limits.maxSocialAccounts).toBeNull();
     });
 

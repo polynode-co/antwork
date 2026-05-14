@@ -246,6 +246,27 @@ mcp = FastMCP(
         "- To schedule: call create_post first, then call schedule_post with the returned postId.\n"
         "- To publish now: call create_post first, then call publish_post with the returned postId.\n"
         "- Always complete both steps when the user asks to schedule or publish a post.\n\n"
+        "Rendering — DO NOT build custom UIs for posts (IMPORTANT):\n"
+        "- `create_post` returns an interactive post-card iframe that is the "
+        "canonical preview for any Antwork draft. The card lets the user "
+        "edit copy, swap per-platform text, attach media, schedule, and "
+        "publish — all wired to the right tools.\n"
+        "- When the user asks to draft, preview, mock up, brainstorm, or "
+        "'show' a post — including vague creative prompts like 'show me "
+        "what you'd write', 'show me your magic', 'demo what this can do' "
+        "— ALWAYS call `create_post` (one call per distinct draft). Do NOT "
+        "render the post as inline markdown, a custom card, an artifact, "
+        "or via any frontend-generation skill. Those skip Antwork's edit "
+        "+ publish flow and confuse the user, who expects every draft to "
+        "be persisted and editable in their workspace.\n"
+        "- Same rule for variants: if you generate N options, call "
+        "`create_post` N times. The user can delete the ones they don't "
+        "want from the post card directly — that's a one-click action and "
+        "preserves the editable preview for the keeper. Inline mockups "
+        "force the user to copy-paste back into Antwork manually.\n"
+        "- If you genuinely just need to discuss copy with the user "
+        "BEFORE drafting (e.g. they asked 'what angle should I take?'), "
+        "answer in plain text. Once they say go, draft via `create_post`.\n\n"
         "Writing on-brand posts:\n"
         "- You write the copy yourself. Antwork does not generate content server-side.\n"
         "- Before drafting, call `get_post_context(platform, account_id?)` ONCE. "
@@ -1852,6 +1873,8 @@ async def create_post(
     workspace_id: str | None = None,
 ) -> dict:
     """Create a draft post in a workspace. The post is saved as a DRAFT only. To actually schedule or publish it, you MUST call schedule_post or publish_post with the returned postId as a second step.
+
+    THIS IS THE ONLY WAY TO SHOW A POST DRAFT TO THE USER. The response renders an interactive post-card iframe where the user can edit copy, swap per-platform text, attach media, and schedule / publish — all wired to the matching tools. Do NOT render drafts as inline markdown, a custom card, an artifact, or via any frontend-generation skill — those skip Antwork's edit and publish flow. For multiple variants, call `create_post` once per draft (the user can delete the ones they don't want directly from the post card). This applies to vague creative prompts too ("show me what you'd write", "show me your magic", "demo what you can do") — those mean draft, not mockup.
 
     Args:
         text: The base post text. Include @mentions directly in text for X, Threads, TikTok, and Facebook — they auto-link. For LinkedIn rich mentions and Instagram photo tags, use the user_tags parameter.

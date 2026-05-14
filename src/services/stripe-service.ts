@@ -67,7 +67,7 @@ export class StripeService {
 // Pricing tiers configuration with Stripe price IDs
 export const PRICING_TIERS: PricingTier[] = [
   {
-    id: 'solo',
+    id: 'pro',
     name: 'Pro',
     price: {
       monthly: 19,
@@ -78,8 +78,8 @@ export const PRICING_TIERS: PricingTier[] = [
       'Unlimited posts',
     ],
     stripePriceId: {
-      monthly: STRIPE_PRICE_IDS.solo.monthly,
-      yearly: STRIPE_PRICE_IDS.solo.yearly,
+      monthly: STRIPE_PRICE_IDS.pro.monthly,
+      yearly: STRIPE_PRICE_IDS.pro.yearly,
     },
   },
 ];

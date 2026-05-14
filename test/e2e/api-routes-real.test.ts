@@ -79,7 +79,7 @@ describeE2E('API Routes Real E2E Tests', () => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          priceId: STRIPE_PRICE_IDS.solo.monthly,
+          priceId: STRIPE_PRICE_IDS.pro.monthly,
           customerId: testUserId,
           userEmail: `${testUserId}@example.com`,
           userName: 'Test User',
@@ -121,7 +121,7 @@ describeE2E('API Routes Real E2E Tests', () => {
 
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.pro.monthly }],
         metadata: { firebase_uid: testUserId },
         payment_behavior: 'default_incomplete',
       });
@@ -135,7 +135,7 @@ describeE2E('API Routes Real E2E Tests', () => {
           userId: testUserId,
           customerId: customer.id,
           subscriptionId: subscription.id,
-          plan: 'solo',
+          plan: 'pro',
           status: 'active',
         }),
       });
@@ -145,7 +145,7 @@ describeE2E('API Routes Real E2E Tests', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          priceId: STRIPE_PRICE_IDS.solo.monthly,
+          priceId: STRIPE_PRICE_IDS.pro.monthly,
           customerId: testUserId,
           userEmail: `${testUserId}@example.com`,
         }),
@@ -170,7 +170,7 @@ describeE2E('API Routes Real E2E Tests', () => {
 
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.pro.monthly }],
         metadata: { firebase_uid: testUserId },
         payment_behavior: 'default_incomplete',
       });
@@ -181,7 +181,7 @@ describeE2E('API Routes Real E2E Tests', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          priceId: STRIPE_PRICE_IDS.grow.monthly,
+          priceId: STRIPE_PRICE_IDS.pro.monthly,
           customerId: testUserId,
           userEmail: `${testUserId}@example.com`,
         }),
@@ -207,7 +207,7 @@ describeE2E('API Routes Real E2E Tests', () => {
 
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{ price: STRIPE_PRICE_IDS.solo.monthly }],
+        items: [{ price: STRIPE_PRICE_IDS.pro.monthly }],
         trial_period_days: 7,
         metadata: { firebase_uid: testUserId },
       });
@@ -237,7 +237,7 @@ describeE2E('API Routes Real E2E Tests', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          priceId: STRIPE_PRICE_IDS.solo.monthly,
+          priceId: STRIPE_PRICE_IDS.pro.monthly,
           customerId: customer.id, // Pass existing customer ID
           userEmail: `${testUserId}@example.com`,
         }),

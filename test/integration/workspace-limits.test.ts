@@ -38,15 +38,15 @@ jest.mock('@/services/subscription-service', () => ({
     convertStripeSubscription: jest.fn(() => ({
       userId: 'test_user_123',
       subscriptionId: 'sub_test_123',
-      plan: 'solo',
+      plan: 'pro',
       subscriptionStatus: 'active',
     })),
     mapStripePriceToPlan: jest.fn((priceId: string) => {
       const priceMap: Record<string, string> = {
-        'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+        'price_1ScObhAwwjzkYRxRAqvtCZG7': 'pro',
         'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
       };
-      return priceMap[priceId] || 'solo';
+      return priceMap[priceId] || 'pro';
     }),
     updateSubscriptionStatus: jest.fn(),
     saveSubscription: jest.fn(),
@@ -64,7 +64,7 @@ jest.mock('@/services/datastore-limit-service', () => ({
 jest.mock('@/lib/stripe-price-ids', () => ({
   getPlanFromPriceId: jest.fn((priceId: string) => {
     const priceMap: Record<string, string> = {
-      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'solo',
+      'price_1ScObhAwwjzkYRxRAqvtCZG7': 'pro',
       'price_1ScObhAwwjzkYRxR4DT2Lmgk': 'grow',
     };
     return priceMap[priceId] || null;
@@ -99,7 +99,7 @@ describe('Workspace Limits Updates', () => {
     // Previous subscription: Starter
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
-      plan: 'solo',
+      plan: 'pro',
       subscriptionStatus: 'active',
     });
 
@@ -204,7 +204,7 @@ describe('Workspace Limits Updates', () => {
     // Verify limits updated for Starter plan
     expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
       'test_user_123',
-      'solo',
+      'pro',
       false
     );
   });
@@ -261,7 +261,7 @@ describe('Workspace Limits Updates', () => {
     // Verify limits updated for Starter plan with trial
     expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
       'test_user_123',
-      'solo',
+      'pro',
       true // Trialing
     );
   });
@@ -278,7 +278,7 @@ describe('Workspace Limits Updates', () => {
     // Previous subscription: Starter
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
-      plan: 'solo',
+      plan: 'pro',
       subscriptionStatus: 'active',
     });
 

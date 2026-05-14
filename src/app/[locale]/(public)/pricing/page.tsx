@@ -14,7 +14,7 @@ import { Loader2, CreditCard, ArrowRight, ShieldCheck, Check } from 'lucide-reac
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
-const paidPlanOrder: ('solo')[] = ['solo'];
+const paidPlanOrder: ('pro')[] = ['pro'];
 
 const FEATURE_ROWS = [
   'socialAccounts',
@@ -22,16 +22,16 @@ const FEATURE_ROWS = [
 ] as const;
 
 type FeatureRow = (typeof FEATURE_ROWS)[number];
-type PlanId = 'free' | 'solo';
+type PlanId = 'free' | 'pro';
 
 const FEATURE_I18N_MAP: Record<PlanId, Record<FeatureRow, string | null>> = {
   free: {
     socialAccounts: 'freeTier.features.socialAccounts',
     posts: 'freeTier.features.posts',
   },
-  solo: {
-    socialAccounts: 'planFeatures.solo.socialAccounts',
-    posts: 'planFeatures.solo.posts',
+  pro: {
+    socialAccounts: 'planFeatures.pro.socialAccounts',
+    posts: 'planFeatures.pro.posts',
   },
 };
 
@@ -72,14 +72,14 @@ export default function PricingPage() {
     }
   };
 
-  const getPlanStatus = (planId: 'solo') => {
+  const getPlanStatus = (planId: 'pro') => {
     if (loading) return 'choose';
     if (!currentPlan || currentPlan === 'free') return 'choose';
     if (hasPlan && planId === currentPlan) return 'current';
     return 'choose';
   };
 
-  const renderPlanButton = (planId: 'solo') => {
+  const renderPlanButton = (planId: 'pro') => {
     const status = getPlanStatus(planId);
     const baseClass = 'inline-flex items-center justify-center gap-2 w-full py-3.5 font-sans text-[14px] font-semibold bg-[#FF6D1F] text-[#FDFCF9] hover:bg-[#FF6D1F]/90 transition-colors';
 

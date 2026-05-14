@@ -270,7 +270,7 @@ export async function GET(request: NextRequest) {
       // Get user's plan and subscription status to determine limit
       const userDoc = await adminDb.collection('users').doc(userId).get();
       const userData = userDoc.data();
-      const userPlan = (userData?.plan as PlanType) || 'solo';
+      const userPlan = (userData?.plan as PlanType) || 'pro';
       // Check subscription status (single source of truth for onboarding completion)
       const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
       const hasSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
