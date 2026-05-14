@@ -2042,11 +2042,6 @@
           "desc": "workspace-level drop-zone for adding files to the media library without picking a post; supports drag-and-drop, paste, multi-file batches."
         },
         {
-          "tools": "`get_engagement_history`, `get_post_history`",
-          "name": "analytics-chart",
-          "desc": "timeseries with metric toggles."
-        },
-        {
           "tools": "`list_social_accounts`, `get_connection_urls`, `disconnect_social_account`",
           "name": "connections-panel",
           "desc": "per-account health, reconnect, disconnect; workspace switching via the header propagates to every other iframe."
@@ -2110,7 +2105,7 @@
       "v1Intro": "Initial public release alongside Anthropic connector directory submission.",
       "v1Items": [
         "35 MCP tools across identity, social accounts, voice profiles, posts, publishing, analytics, and media.",
-        "Six MCP Apps: posts-table, post-preview, calendar, upload-zone, analytics-chart, connections-panel.",
+        "Five MCP Apps: posts-table, post-preview, calendar, upload-zone, connections-panel.",
         "OAuth 2.1 with PKCE, dynamic client registration (RFC 7591), token revocation (RFC 7009).",
         "Per-platform `accountResults` returned from `publish_post` and `get_post` so multi-account workspaces show the correct publishing account in UI."
       ]

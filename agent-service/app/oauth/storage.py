@@ -32,15 +32,35 @@ def _hash(value: str) -> str:
 
 # --- Clients ---
 
-def create_client(client_name: str, redirect_uris: list[str]) -> dict[str, Any]:
-    """Register a new OAuth client. Returns client_id + metadata."""
+def create_client(
+    client_name: str,
+    redirect_uris: list[str],
+    *,
+    logo_uri: str | None = None,
+) -> dict[str, Any]:
+    """Register a new OAuth client. Returns client_id + metadata.
+
+    `logo_uri` is the RFC 7591 optional field used to render the client's
+    brand mark on our consent screen. Caller must have already validated
+    it (https only).
+    """
     client_id = f"mcp_{secrets.token_urlsafe(24)}"
-    get_db().collection(CLIENTS_COLLECTION).document(client_id).set({
+    doc: dict[str, Any] = {
         "client_name": client_name,
         "redirect_uris": redirect_uris,
         "created_at": SERVER_TIMESTAMP,
-    })
-    return {"client_id": client_id, "client_name": client_name, "redirect_uris": redirect_uris}
+    }
+    if logo_uri:
+        doc["logo_uri"] = logo_uri
+    get_db().collection(CLIENTS_COLLECTION).document(client_id).set(doc)
+    result: dict[str, Any] = {
+        "client_id": client_id,
+        "client_name": client_name,
+        "redirect_uris": redirect_uris,
+    }
+    if logo_uri:
+        result["logo_uri"] = logo_uri
+    return result
 
 
 def get_client(client_id: str) -> dict[str, Any] | None:

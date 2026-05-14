@@ -318,18 +318,26 @@ mcp = FastMCP(
         "- Use `attach_media` to add existing library URLs (or any "
         "Firebase Storage URL from the workspace) to a post.\n\n"
         "Analytics:\n"
-        "- For vague requests like 'show analytics', 'how am I doing', or "
-        "'show me performance', call get_engagement_history — it renders an "
-        "interactive time-series chart (a UI tool, the user sees the visual). "
-        "Following up with get_performance to also surface top posts / "
-        "totals is a good pairing; call them in parallel.\n"
-        "- get_performance returns lifetime metrics per post (great for 'top "
-        "performers') but has NO chart UI, so don't call it alone when the "
-        "user asked for a visual.\n"
-        "- get_post_history is for a single post's day-by-day engagement and "
-        "also renders the chart.\n"
-        "- Call get_engagement_history at most ONCE per user request. If the "
-        "response includes a `message` field saying no daily data is "
+        "- get_performance, get_engagement_history, and get_post_history "
+        "all return BigQuery-style tabular payloads: "
+        "`{schema: {fields: [{name, type, mode}, ...]}, rows: [{...}, ...], "
+        "rowCount}`. No prebuilt chart iframe — render visualizations "
+        "yourself (bar charts for rankings, line charts for time series, "
+        "tables when granularity matters). Pick the chart that fits the "
+        "user's question.\n"
+        "- get_performance: one row per published post, lifetime totals — "
+        "best for 'top performers' rankings and aggregate breakdowns. "
+        "Includes a `totalEngagement` column (likes+comments+shares) for "
+        "easy sorting.\n"
+        "- get_engagement_history: long-format daily series, one row per "
+        "(date, platform), plus an 'all' aggregate row per date. Use for "
+        "'how am I doing this week', 'compare this week vs last', 'show "
+        "engagement over the last 30 days'.\n"
+        "- get_post_history: long-format per-post daily series, one row per "
+        "(date, platform) with both cumulative and daily-delta columns. "
+        "Use for a single post's growth curve or daily-earning pattern.\n"
+        "- Call get_engagement_history at most ONCE per user request. If "
+        "the response includes a `message` field saying no daily data is "
         "available yet, surface that to the user verbatim — do NOT retry "
         "with a different `days` value, the result will be the same.\n"
         "- refresh_post_metrics hits the platform APIs LIVE and writes "
@@ -399,7 +407,6 @@ def requires(scope: str):
 _CALENDAR_HTML = Path(__file__).parent / "apps" / "calendar" / "dist" / "mcp-app.html"
 _POST_PREVIEW_HTML = Path(__file__).parent / "apps" / "post-preview" / "dist" / "mcp-app.html"
 _MEDIA_GALLERY_HTML = Path(__file__).parent / "apps" / "media-gallery" / "dist" / "mcp-app.html"
-_ANALYTICS_CHART_HTML = Path(__file__).parent / "apps" / "analytics-chart" / "dist" / "mcp-app.html"
 _POSTS_TABLE_HTML = Path(__file__).parent / "apps" / "posts-table" / "dist" / "mcp-app.html"
 _CONNECTIONS_PANEL_HTML = Path(__file__).parent / "apps" / "connections-panel" / "dist" / "mcp-app.html"
 _UPLOAD_ZONE_HTML = Path(__file__).parent / "apps" / "upload-zone" / "dist" / "mcp-app.html"
@@ -463,12 +470,6 @@ async def media_gallery_app_ui() -> str:
     return _serve_app_html(_MEDIA_GALLERY_HTML)
 
 
-@mcp.resource("ui://antwork/analytics-chart.html", mime_type="text/html;profile=mcp-app")
-async def analytics_chart_app_ui() -> str:
-    """SVG line chart for time-series engagement metrics."""
-    return _serve_app_html(_ANALYTICS_CHART_HTML)
-
-
 @mcp.resource("ui://antwork/posts-table.html", mime_type="text/html;profile=mcp-app")
 async def posts_table_app_ui() -> str:
     """Compact post-list table for list_posts and search_posts."""
@@ -499,9 +500,6 @@ _POST_UI_META = {"ui": {"resourceUri": "ui://antwork/post-preview.html"}}
 # list_media / get_media share one gallery.
 _MEDIA_UI_META = {"ui": {"resourceUri": "ui://antwork/media-gallery.html"}}
 
-# Time-series metric tools share one line chart.
-_ANALYTICS_UI_META = {"ui": {"resourceUri": "ui://antwork/analytics-chart.html"}}
-
 # list_posts / search_posts share one compact table.
 _POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
 
@@ -510,6 +508,29 @@ _CONNECTIONS_UI_META = {"ui": {"resourceUri": "ui://antwork/connections-panel.ht
 
 # start_media_upload renders the workspace-level drop-zone iframe.
 _UPLOAD_ZONE_UI_META = {"ui": {"resourceUri": "ui://antwork/upload-zone.html"}}
+
+
+def _to_tabular(
+    fields: list[tuple[str, str]],
+    rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Convert (field-spec, records) into a BigQuery-style schema+rows payload.
+
+    Analytics tools return data this way so the host LLM can render flexible
+    visualizations (bar charts, line charts, tables) directly, rather than
+    being locked into one prebuilt iframe. Types use BigQuery's vocabulary
+    (STRING, INTEGER, FLOAT, TIMESTAMP, DATE, BOOL); mode is always NULLABLE.
+    """
+    return {
+        "schema": {
+            "fields": [
+                {"name": name, "type": type_, "mode": "NULLABLE"}
+                for name, type_ in fields
+            ]
+        },
+        "rows": [{name: row.get(name) for name, _ in fields} for row in rows],
+        "rowCount": len(rows),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1577,24 +1598,36 @@ async def get_post_context(
     }
 
 
+_GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
+    ("postId", "STRING"),
+    ("text", "STRING"),
+    ("platforms", "STRING"),
+    ("goal", "STRING"),
+    ("publishedAt", "TIMESTAMP"),
+    ("likes", "INTEGER"),
+    ("comments", "INTEGER"),
+    ("shares", "INTEGER"),
+    ("impressions", "INTEGER"),
+    ("totalEngagement", "INTEGER"),
+]
+
+
 @mcp.tool(annotations=_annot("Get performance summary", read_only=True))
 @requires("read")
 async def get_performance(limit: int = 30, workspace_id: str | None = None) -> dict:
-    """Get lifetime engagement totals per published post (text data only).
+    """Get lifetime engagement totals per published post, as a tabular result.
 
-    Returns lifetime metrics for each published post — total likes, comments,
-    shares, impressions accumulated since publish. Best for "which posts
-    performed best" / top-N rankings.
+    Returns a BigQuery-style payload:
+      - `schema.fields`: column definitions (name, type, mode)
+      - `rows`: one row per published post with lifetime metrics
+      - `rowCount`: number of rows
+      - `summary`: range totals (likes/comments/shares/impressions/postCount)
 
-    IMPORTANT — this tool has NO chart UI. If the user asked to "show
-    analytics" / "show performance" / "how am I doing" (i.e. they expect a
-    visualization), call get_engagement_history INSTEAD — that one renders
-    an interactive time-series chart. Calling both in parallel works too:
-    get_engagement_history for the chart, get_performance for top-post
-    callouts in your reply.
-
-    For per-day historical engagement (e.g. "what happened in the last 7
-    days"), use get_engagement_history.
+    Columns: postId, text, platforms, goal, publishedAt, likes, comments,
+    shares, impressions, totalEngagement (likes+comments+shares — handy for
+    sorting). Use this for "top performers" / top-N rankings, and to render
+    bar charts or rankings inline. For per-day time series, pair with
+    get_engagement_history.
 
     Args:
         limit: Max posts to return (default 30, max 50).
@@ -1606,16 +1639,40 @@ async def get_performance(limit: int = 30, workspace_id: str | None = None) -> d
     clamped = min(max(1, limit), 50)
     posts = await asyncio.to_thread(get_published_posts_with_metrics, wid, limit=clamped)
     if not posts:
+        empty = _to_tabular(_GET_PERFORMANCE_FIELDS, [])
         return await _stamp_connections(
-            {"posts": [], "summary": None, "message": "No published posts with metrics yet."},
+            {**empty, "summary": None, "message": "No published posts with metrics yet."},
             wid,
         )
+
     summary = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0, "postCount": len(posts)}
+    flat_rows: list[dict[str, Any]] = []
     for p in posts:
-        m = p.get("metrics", {})
-        for k in ("likes", "comments", "shares", "impressions"):
-            summary[k] += m.get(k, 0)
-    return await _stamp_connections({"posts": posts, "summary": summary}, wid)
+        m = p.get("metrics") or {}
+        likes = m.get("likes", 0) or 0
+        comments = m.get("comments", 0) or 0
+        shares = m.get("shares", 0) or 0
+        impressions = m.get("impressions", 0) or 0
+        summary["likes"] += likes
+        summary["comments"] += comments
+        summary["shares"] += shares
+        summary["impressions"] += impressions
+        platforms = p.get("platforms") or []
+        flat_rows.append({
+            "postId": p.get("id"),
+            "text": p.get("text", ""),
+            "platforms": ",".join(platforms) if isinstance(platforms, list) else str(platforms or ""),
+            "goal": p.get("goal", "") or None,
+            "publishedAt": p.get("publishedAt"),
+            "likes": likes,
+            "comments": comments,
+            "shares": shares,
+            "impressions": impressions,
+            "totalEngagement": likes + comments + shares,
+        })
+
+    payload = _to_tabular(_GET_PERFORMANCE_FIELDS, flat_rows)
+    return await _stamp_connections({**payload, "summary": summary}, wid)
 
 
 # Hard cap mirrors the internal route (`MAX_POSTS_PER_CALL`). A 25-post batch
@@ -1681,28 +1738,47 @@ async def refresh_post_metrics(
     return await _stamp_connections(result if isinstance(result, dict) else {"result": result}, wid)
 
 
-@mcp.tool(annotations=_annot("Get engagement history", read_only=True), meta=_ANALYTICS_UI_META)
+_ENGAGEMENT_HISTORY_FIELDS: list[tuple[str, str]] = [
+    ("date", "DATE"),
+    ("platform", "STRING"),
+    ("likes", "INTEGER"),
+    ("comments", "INTEGER"),
+    ("shares", "INTEGER"),
+    ("impressions", "INTEGER"),
+]
+
+
+@mcp.tool(annotations=_annot("Get engagement history", read_only=True))
 @requires("read")
 async def get_engagement_history(
     days: int = 30,
     workspace_id: str | None = None,
 ) -> dict:
-    """Get historical per-day engagement for a workspace over the trailing N days.
+    """Get historical per-day engagement, as a tabular result.
 
-    Returns the *real* day-by-day engagement that occurred during the window —
-    not lifetime totals on posts published in the window. Each day in the
-    returned series shows likes, comments, shares, and impressions that were
-    earned on THAT day across all platforms, computed by diffing daily
-    cumulative snapshots stored in metrics_history.
+    Returns a BigQuery-style payload in *long format* — one row per
+    (date, platform) tuple, plus an "all" platform aggregate row per date.
+    The host LLM can chart this directly (line per platform, stacked bars,
+    pie of platform share, etc.) without a prebuilt visualization.
 
-    Use this to answer questions like:
-      - "How many impressions did I get last week?"
-      - "Compare this week's likes vs last week's."
-      - "Which day of the last 30 days had the highest engagement?"
-      - "Show me the time evolution of my LinkedIn engagement."
+    Schema:
+      - date (DATE), platform (STRING), likes, comments, shares, impressions (INTEGER)
+      - "platform" values: each connected platform (e.g. "linkedin", "x")
+        plus "all" for the daily total across platforms.
 
-    For per-post lifetime metrics (totals since publish), use get_performance
-    instead.
+    Also returned at the top level:
+      - `platforms`: list of platforms that appeared in the window
+      - `platformTotals`: per-platform range totals
+      - `rangeTotals`: workspace-wide range totals
+      - `startDate` / `endDate`: window bounds
+
+    This is the *real* day-by-day engagement earned during the window, not
+    lifetime totals on posts published in the window. Numbers come from
+    diffing cumulative metrics_history snapshots.
+
+    Use this for: "how am I doing this week", "compare last week vs this
+    week", "show me engagement over the last 30 days", "which day peaked".
+    For per-post lifetime totals, use get_performance.
 
     Args:
         days: Trailing window in days (1–365, default 30). Includes today.
@@ -1719,11 +1795,22 @@ async def get_engagement_history(
         return {"error": f"Failed to fetch engagement history (days={days})."}
 
     series = data.get("series", [])
-    if not series or not data.get("platforms"):
+    platforms_list = data.get("platforms") or []
+
+    if not series or not platforms_list:
+        empty = _to_tabular(_ENGAGEMENT_HISTORY_FIELDS, [])
         return await _stamp_connections(
             {
-                **data,
+                **empty,
                 "workspaceId": wid,
+                "days": data.get("days"),
+                "startDate": data.get("startDate"),
+                "endDate": data.get("endDate"),
+                "platforms": platforms_list,
+                "platformTotals": data.get("platformTotals") or {},
+                "rangeTotals": data.get("rangeTotals") or {
+                    "likes": 0, "comments": 0, "shares": 0, "impressions": 0,
+                },
                 "message": (
                     "No daily engagement data available yet for this workspace. "
                     "The daily rollup runs once per day — historical data accumulates from when "
@@ -1732,7 +1819,45 @@ async def get_engagement_history(
             },
             wid,
         )
-    return await _stamp_connections({**data, "workspaceId": wid}, wid)
+
+    rows: list[dict[str, Any]] = []
+    for day in series:
+        date_key = day.get("date")
+        per_platform = day.get("platforms") or {}
+        for platform_name in platforms_list:
+            m = per_platform.get(platform_name) or {}
+            rows.append({
+                "date": date_key,
+                "platform": platform_name,
+                "likes": m.get("likes", 0) or 0,
+                "comments": m.get("comments", 0) or 0,
+                "shares": m.get("shares", 0) or 0,
+                "impressions": m.get("impressions", 0) or 0,
+            })
+        totals = day.get("totals") or {}
+        rows.append({
+            "date": date_key,
+            "platform": "all",
+            "likes": totals.get("likes", 0) or 0,
+            "comments": totals.get("comments", 0) or 0,
+            "shares": totals.get("shares", 0) or 0,
+            "impressions": totals.get("impressions", 0) or 0,
+        })
+
+    payload = _to_tabular(_ENGAGEMENT_HISTORY_FIELDS, rows)
+    return await _stamp_connections(
+        {
+            **payload,
+            "workspaceId": wid,
+            "days": data.get("days"),
+            "startDate": data.get("startDate"),
+            "endDate": data.get("endDate"),
+            "platforms": platforms_list,
+            "platformTotals": data.get("platformTotals") or {},
+            "rangeTotals": data.get("rangeTotals") or {},
+        },
+        wid,
+    )
 
 
 @mcp.tool(annotations=_annot("Get post by ID", read_only=True), meta=_POST_UI_META)
@@ -1766,29 +1891,44 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict:
     return post
 
 
-@mcp.tool(annotations=_annot("Get post metric history", read_only=True), meta=_ANALYTICS_UI_META)
+_POST_HISTORY_FIELDS: list[tuple[str, str]] = [
+    ("date", "DATE"),
+    ("platform", "STRING"),
+    ("cumulativeLikes", "INTEGER"),
+    ("cumulativeComments", "INTEGER"),
+    ("cumulativeShares", "INTEGER"),
+    ("cumulativeImpressions", "INTEGER"),
+    ("dailyLikes", "INTEGER"),
+    ("dailyComments", "INTEGER"),
+    ("dailyShares", "INTEGER"),
+    ("dailyImpressions", "INTEGER"),
+]
+
+
+@mcp.tool(annotations=_annot("Get post metric history", read_only=True))
 @requires("read")
 async def get_post_history(
     post_id: str,
     days: int | None = None,
     workspace_id: str | None = None,
 ) -> dict:
-    """Get the per-day historical metrics for a single post.
+    """Get the per-day historical metrics for a single post, as a tabular result.
 
-    Returns one row per day the post was tracked, each containing:
-      - `cumulative`: lifetime totals as of that day, per platform
-      - `deltas`: engagement EARNED on that specific day, per platform
-        ({linkedin: {likes, comments, shares, impressions, ...}, x: {...}})
+    Returns a BigQuery-style payload in *long format* — one row per
+    (date, platform) tuple. Both cumulative lifetime totals and the
+    daily delta (engagement earned that day) are included as columns so
+    the host LLM can render either a cumulative growth chart or a daily
+    bar chart from the same payload.
 
-    Use this to answer questions like:
-      - "How did this post grow over time?"
-      - "Which day did this post peak?"
-      - "How many likes did this post get yesterday vs today?"
-      - "Did this post stop getting engagement after a few days?"
+    Schema:
+      - date (DATE), platform (STRING)
+      - cumulativeLikes / Comments / Shares / Impressions (INTEGER) — totals as of that day
+      - dailyLikes / Comments / Shares / Impressions (INTEGER) — earned on that day
 
-    Historical data accumulates from when the metrics_history snapshot
-    pipeline started tracking the post — older posts may have a shorter
-    history than the requested window.
+    Use this for: "how did this post grow over time", "which day peaked",
+    "did this post stop earning engagement". Snapshots accumulate from
+    when the metrics_history cron started tracking the post, so older
+    posts may have a shorter history than the requested window.
 
     Args:
         post_id: The post ID to fetch history for.
@@ -1812,20 +1952,52 @@ async def get_post_history(
     if history is None:
         return {"error": "Post not found."}
 
+    if not history:
+        empty = _to_tabular(_POST_HISTORY_FIELDS, [])
+        return await _stamp_connections(
+            {
+                **empty,
+                "postId": post_id,
+                "workspaceId": wid,
+                "days": days,
+                "message": (
+                    "No daily metrics history available yet for this post. "
+                    "Snapshots accumulate from when the cron starts tracking the post — "
+                    "use get_post for the latest lifetime metrics in the meantime."
+                ),
+            },
+            wid,
+        )
+
+    rows: list[dict[str, Any]] = []
+    for day in history:
+        date_key = day.get("date")
+        cumulative = day.get("cumulative") or {}
+        deltas = day.get("deltas") or {}
+        platform_names = set(cumulative.keys()) | set(deltas.keys())
+        for platform_name in sorted(platform_names):
+            c = cumulative.get(platform_name) or {}
+            d = deltas.get(platform_name) or {}
+            rows.append({
+                "date": date_key,
+                "platform": platform_name,
+                "cumulativeLikes": c.get("likes", 0) or 0,
+                "cumulativeComments": c.get("comments", 0) or 0,
+                "cumulativeShares": c.get("shares", 0) or 0,
+                "cumulativeImpressions": c.get("impressions", 0) or 0,
+                "dailyLikes": d.get("likes", 0) or 0,
+                "dailyComments": d.get("comments", 0) or 0,
+                "dailyShares": d.get("shares", 0) or 0,
+                "dailyImpressions": d.get("impressions", 0) or 0,
+            })
+
+    payload = _to_tabular(_POST_HISTORY_FIELDS, rows)
     return await _stamp_connections(
         {
+            **payload,
             "postId": post_id,
             "workspaceId": wid,
             "days": days,
-            "rowCount": len(history),
-            "history": history,
-            "message": (
-                None
-                if history
-                else "No daily metrics history available yet for this post. "
-                     "Snapshots accumulate from when the cron starts tracking the post — "
-                     "use get_post for the latest lifetime metrics in the meantime."
-            ),
         },
         wid,
     )
