@@ -234,6 +234,13 @@
         overflow: auto;
         padding: 14px;
       }
+      /* Same fix as posts-table: drop the 800px cap when the inner picker
+         is open so the library renders as one tall modal instead of
+         scrolling inside a too-short panel. */
+      #detail-panel:has(.post-card-root.picker-open) {
+        max-height: none;
+        overflow: visible;
+      }
 
       /* Loading */
       #loading {

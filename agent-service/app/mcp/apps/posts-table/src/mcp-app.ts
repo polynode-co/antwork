@@ -240,7 +240,7 @@ function renderRows() {
 
     row.appendChild(el("div", { class: "chevron" }, "›"));
 
-    row.addEventListener("click", () => openDetail(p));
+    row.addEventListener("click", () => openDetail(p, row));
     host.appendChild(row);
   }
 }
@@ -273,7 +273,7 @@ function rowToPayload(p: PostRow): PostPayload {
   };
 }
 
-function openDetail(p: PostRow) {
+function openDetail(p: PostRow, rowEl?: HTMLElement) {
   const id = p.id || p.postId;
   if (!id) return;
 
@@ -281,7 +281,35 @@ function openDetail(p: PostRow) {
   // openDetail will now skip its update() call on resolution.
   const requestToken = ++detailRequestToken;
 
-  $("detail").classList.add("visible");
+  const detailEl = $("detail");
+  detailEl.classList.add("visible");
+
+  // Anchor the modal at the clicked row's y-coordinate rather than the
+  // iframe's vertical center. The host iframe is as tall as the full post
+  // list (thanks to the size-reporter growing it), so "centered" lands far
+  // below where the user clicked when the list is long — they have to
+  // scroll to find the modal. Pinning to the row keeps the modal right
+  // next to the click.
+  if (rowEl) {
+    const rowRect = rowEl.getBoundingClientRect();
+    // In a non-scrolling iframe `getBoundingClientRect().top` equals the
+    // row's offsetTop in the document; the fallback covers the case where
+    // the host has imposed an internal scroll on us.
+    const rowTop = rowRect.top + window.scrollY;
+    // Nudge the modal slightly above the row so the row stays peeking out
+    // at the top of the modal — the visual continuity makes the open
+    // animation read as "this row expanded" rather than "a popup appeared
+    // somewhere new."
+    const anchorY = Math.max(12, rowTop - 24);
+    detailEl.style.setProperty("--detail-anchor-y", `${anchorY}px`);
+    // The modal might extend past the document's bottom (e.g., clicking a
+    // post near the end of the list). Bumping body's padding-bottom forces
+    // the size reporter to grow the iframe enough to show the whole card.
+    document.body.style.paddingBottom = "880px";
+  } else {
+    detailEl.style.removeProperty("--detail-anchor-y");
+    document.body.style.paddingBottom = "";
+  }
 
   const detailBody = $("detail-body");
   detailBody.innerHTML = "";
@@ -330,7 +358,12 @@ function closeDetail() {
   // Bump the token so any in-flight get_post for the just-closed detail
   // doesn't reopen / re-render after close.
   detailRequestToken++;
-  $("detail").classList.remove("visible");
+  const detailEl = $("detail");
+  detailEl.classList.remove("visible");
+  detailEl.style.removeProperty("--detail-anchor-y");
+  // Drop the body padding we added to reserve space for the modal so the
+  // iframe collapses back to the natural table height.
+  document.body.style.paddingBottom = "";
   if (detailController) {
     detailController.destroy();
     detailController = null;
