@@ -273,6 +273,7 @@ export async function POST(request: NextRequest) {
     // Update workspace settings to mark Facebook as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.facebook': true,
+      connectionsModifiedAt: admin.firestore.Timestamp.now(),
       updatedAt: admin.firestore.Timestamp.now(),
     });
 

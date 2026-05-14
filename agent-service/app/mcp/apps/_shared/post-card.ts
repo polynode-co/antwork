@@ -1227,6 +1227,55 @@ export function mountPostCard(
     type?: string;
   }
 
+  // Stale-while-revalidate cache for the workspace media library, keyed by
+  // workspaceId. Rendering from sessionStorage on picker open turns the
+  // perceived load from "Loading… for a network round-trip" into "render
+  // immediately, reconcile when the fresh list lands." 5-minute TTL spans a
+  // typical compose session; uploads from elsewhere in the app reconcile on
+  // the next picker open. Reads/writes are best-effort — any sessionStorage
+  // error (quota, opaque-origin restrictions) silently falls back to the
+  // old fetch-on-open behavior.
+  const MEDIA_CACHE_PREFIX = "antwork-media-cache:";
+  const MEDIA_CACHE_TTL_MS = 5 * 60 * 1000;
+
+  interface CachedMediaEntry {
+    items: MediaPickerItem[];
+    cachedAt: number;
+  }
+
+  function readMediaCache(workspaceId: string): MediaPickerItem[] | null {
+    try {
+      const raw = sessionStorage.getItem(MEDIA_CACHE_PREFIX + workspaceId);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<CachedMediaEntry>;
+      if (!Array.isArray(parsed.items) || typeof parsed.cachedAt !== "number") return null;
+      if (Date.now() - parsed.cachedAt > MEDIA_CACHE_TTL_MS) return null;
+      return parsed.items;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeMediaCache(workspaceId: string, items: MediaPickerItem[]) {
+    try {
+      const entry: CachedMediaEntry = { items, cachedAt: Date.now() };
+      sessionStorage.setItem(MEDIA_CACHE_PREFIX + workspaceId, JSON.stringify(entry));
+    } catch {
+      // Quota exceeded or storage unavailable — silently skip; next open
+      // will behave like the no-cache path.
+    }
+  }
+
+  // Equal if the same URLs appear in the same order — covers the common
+  // case where the library hasn't changed and lets us skip a re-render.
+  function sameMediaList(a: MediaPickerItem[], b: MediaPickerItem[]): boolean {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i].url !== b[i].url) return false;
+    }
+    return true;
+  }
+
   let pickerEl: HTMLElement | null = null;
   let pickerBusy = false;
   // Reference to the hidden <input type="file"> so the in-grid upload tile
@@ -1288,7 +1337,27 @@ export function mountPostCard(
 
   // Fetch the workspace media library and re-render the grid into `body`.
   // Used both on initial open and after a local upload completes.
+  //
+  // Stale-while-revalidate: paints from sessionStorage cache instantly when
+  // available, then fires list_media in the background and re-renders only
+  // if the fresh list differs. Errors during the background refresh are
+  // swallowed when the cache already painted — the user can still pick from
+  // it; the error path only surfaces when there's nothing on screen.
   async function refreshPickerLibrary(body: HTMLElement) {
+    const wid = postWorkspaceId();
+
+    // 1. Paint cache (if any) so the picker is interactive within a frame.
+    let painted: MediaPickerItem[] | null = null;
+    if (wid) {
+      const cached = readMediaCache(wid);
+      if (cached) {
+        painted = cached;
+        renderPickerGrid(body, cached);
+      }
+    }
+
+    // 2. Background refresh — overwrites the cache and reconciles the UI
+    //    only when the list actually changed.
     try {
       // No media_type filter on purpose: stricter filtering at the Firestore
       // layer hides any item whose `type` field doesn't exactly match the
@@ -1296,7 +1365,6 @@ export function mountPostCard(
       // can still attach any kind of file, so we trust the library's own
       // contents and let users see everything they uploaded.
       const args: Record<string, unknown> = { limit: 50 };
-      const wid = postWorkspaceId();
       if (wid) args.workspace_id = wid;
       const result = await callServerTool<{
         structuredContent?: { media?: MediaPickerItem[]; error?: string };
@@ -1305,17 +1373,24 @@ export function mountPostCard(
       }>("list_media", args);
       const errMsg = describeToolError(result);
       if (errMsg) {
-        body.innerHTML = "";
-        body.appendChild(el("div", { class: "media-picker-status error" }, errMsg));
+        if (!painted) {
+          body.innerHTML = "";
+          body.appendChild(el("div", { class: "media-picker-status error" }, errMsg));
+        }
         return;
       }
       const items = extractMediaItems(result);
-      renderPickerGrid(body, items);
+      if (wid) writeMediaCache(wid, items);
+      if (!painted || !sameMediaList(painted, items)) {
+        renderPickerGrid(body, items);
+      }
     } catch (err) {
       console.error("[antwork post-card] list_media failed:", err);
-      body.innerHTML = "";
-      const msg = err instanceof Error ? err.message : "Couldn't load media library.";
-      body.appendChild(el("div", { class: "media-picker-status error" }, msg));
+      if (!painted) {
+        body.innerHTML = "";
+        const msg = err instanceof Error ? err.message : "Couldn't load media library.";
+        body.appendChild(el("div", { class: "media-picker-status error" }, msg));
+      }
     }
   }
 
@@ -1334,7 +1409,10 @@ export function mountPostCard(
   }
 
   // Read a File as a base64 string (no `data:` prefix — upload_media wants
-  // the raw payload).
+  // the raw payload). The bytes go to the MCP server over the postMessage
+  // RPC channel — NOT through the LLM's conversation context — so this
+  // doesn't bloat the chat. Direct fetch from MCP iframes is blocked by
+  // the host's `connect-src 'self'` CSP, which is why this path exists.
   function readFileAsBase64(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -1405,24 +1483,26 @@ export function mountPostCard(
 
     const wid = postWorkspaceId();
     try {
+      // Read the file as base64 and ship it via the MCP RPC channel.
+      // This is the post-card's path for user-attached uploads — it works
+      // because the bytes ride postMessage between iframe ⇄ host ⇄ MCP
+      // server, NOT through the LLM's conversation context, so no token
+      // bloat. Direct fetch is blocked by the host's `connect-src 'self'`
+      // CSP on MCP-Apps iframes; postMessage is the only viable channel.
       const base64 = await readFileAsBase64(file);
       const uploadArgs: Record<string, unknown> = { image_base64: base64, mime_type: mime };
       if (wid) uploadArgs.workspace_id = wid;
       // For videos, hand the locally-captured first-frame thumbnail to the
-      // server so list_media can return a real preview going forward —
-      // no server-side ffmpeg decode required on the next picker open.
+      // server so list_media can return a real preview going forward — no
+      // server-side ffmpeg decode required on the next picker open.
       if (isVideoFile && localPreview) {
         const comma = localPreview.indexOf(",");
         const stripped = comma === -1 ? localPreview : localPreview.slice(comma + 1);
         uploadArgs.thumbnail_base64 = stripped;
       }
       const result = await callServerTool<unknown>("upload_media", uploadArgs);
-
       const errMsg = describeToolError(result);
       if (errMsg) throw new Error(errMsg);
-      // Some hosts pass `url` through structuredContent, others wrap the
-      // tool's JSON inside `content[0].text`. Cover both — checking only one
-      // was the source of the spurious "Upload returned no URL" message.
       const payload = readResultPayload(result);
       const uploadedUrl = typeof payload.url === "string" ? payload.url : "";
       if (!uploadedUrl) throw new Error("Upload returned no URL.");
@@ -1442,7 +1522,7 @@ export function mountPostCard(
       void commitMediaUrls(next);
       await refreshPickerLibrary(body);
     } catch (err) {
-      console.error("[antwork post-card] upload_media failed:", err);
+      console.error("[antwork post-card] media upload failed:", err);
       pickerBusy = false;
       body.classList.remove("busy");
       // Re-render the library first so the picker still works, then prepend

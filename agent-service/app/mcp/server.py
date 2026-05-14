@@ -39,13 +39,16 @@ from app.firestore.posts import (
 from app.firestore.social_accounts import get_workspace_social_accounts
 from app.firestore.voice_profiles import get_workspace_voice_profiles
 from app.firestore.workspace import (
+    bump_connections_modified_at,
     create_workspace as _create_workspace,
+    get_connections_modified_at,
     get_workspace,
     get_workspace_daily_metrics,
     get_workspace_settings,
     update_workspace as _update_workspace,
 )
 from app.mcp.context import (
+    get_default_workspace_switched_at,
     get_user_default_workspace_id,
     get_user_id,
     get_user_workspaces,
@@ -92,6 +95,69 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
     return wid
 
 
+async def _stamp_connections(payload: dict, wid: str) -> dict:
+    """Annotate a tool response with workspace-context freshness signals.
+
+    Adds:
+      - `connectionsModifiedAt`: workspace's social-account mutation stamp
+        (bumped on OAuth callback / disconnect).
+      - `activeWorkspace`: `{id, name, switchedAt}` for the resolved
+        workspace. `switchedAt` is bumped whenever the user's default
+        workspace changes (via `set_default_workspace`, the workspace
+        header's Switch button in any iframe, or `resolve_workspace_id`'s
+        auto-promotion).
+      - `recentWorkspaceSwitch` (only when fresh — switched in the last
+        2 minutes): human-readable hint the LLM can quote to the user.
+
+    Both stamps let the LLM detect that state mutated between turns:
+    timestamp deltas signal stale context, the human-readable notice
+    surfaces intent so the assistant can mention the switch upfront.
+    """
+    try:
+        connections_ts, switch_ts = await asyncio.gather(
+            asyncio.to_thread(get_connections_modified_at, wid),
+            get_default_workspace_switched_at(),
+        )
+    except Exception as e:
+        logger.warning("[MCP _stamp_connections] read failed: %s", e)
+        return payload
+
+    if connections_ts is not None:
+        payload["connectionsModifiedAt"] = connections_ts
+
+    # Resolve the workspace name from the cached user-workspaces list so we
+    # don't add an extra Firestore round trip per tool call. get_user_workspaces
+    # is already memoized per-request in app.mcp.context.
+    workspace_name = ""
+    try:
+        for w in await get_user_workspaces():
+            if w.get("id") == wid:
+                workspace_name = w.get("name", "") or ""
+                break
+    except Exception as e:
+        logger.warning("[MCP _stamp_connections] workspace name read failed: %s", e)
+
+    active: dict[str, Any] = {"id": wid}
+    if workspace_name:
+        active["name"] = workspace_name
+    if switch_ts is not None:
+        active["switchedAt"] = switch_ts
+        # Recent switch → also emit a plain-English hint. 120s window covers
+        # the "user switched, then asked something" interleave without
+        # bothering the LLM with stale notices on every subsequent tool call.
+        delta = int(time.time()) - switch_ts
+        if 0 <= delta < 120:
+            label = workspace_name or wid
+            payload["recentWorkspaceSwitch"] = (
+                f"User switched to '{label}' {delta}s ago via a workspace-header "
+                "panel in this chat. Mention the switch to the user in your reply, "
+                "and treat any prior workspace-scoped data you'd cached as stale — "
+                "re-fetch what you need from the new workspace before answering."
+            )
+    payload["activeWorkspace"] = active
+    return payload
+
+
 async def _verify_post_ownership(post_id: str, wid: str) -> dict | None:
     """Verify a post exists and belongs to the workspace. Returns error dict or None."""
     post = await asyncio.to_thread(get_post_by_id, post_id)
@@ -136,12 +202,45 @@ mcp = FastMCP(
         "`list_workspaces` (it shows which is `isDefault`) and either pass "
         "`workspace_id` or call `set_default_workspace`. DON'T just ask the "
         "user the same question every turn — set the default once.\n"
-        "- `start_media_upload` is special: when the user has multiple "
-        "workspaces and no default, the drop-zone iframe renders a picker. "
-        "Don't ask in chat — just call the tool.\n"
         "- `workspace_id` accepts IDs and names, but IDs are exact; prefer "
         "the IDs returned by `list_workspaces` over names that might match "
         "multiple workspaces.\n\n"
+        "Workspace switches (IMPORTANT — read this once and apply it):\n"
+        "- The user can switch their active workspace at any time via the "
+        "header on any rendered Antwork iframe (post-card, calendar, "
+        "connections panel, etc.). When they do, future tool calls without "
+        "an explicit `workspace_id` route to the NEW workspace — your prior "
+        "workspace-scoped data goes stale.\n"
+        "- Every workspace-scoped tool result includes `activeWorkspace: "
+        "{id, name, switchedAt}` (unix seconds). Track the `switchedAt` "
+        "value: if a fresh tool call returns a HIGHER `switchedAt` than the "
+        "value you saw in your previous workspace-scoped result, the user "
+        "switched between turns. Treat prior workspace-scoped data "
+        "(list_posts, list_social_accounts, get_performance, …) as stale "
+        "and re-fetch what you need from the new workspace before answering.\n"
+        "- When a tool response also carries a `recentWorkspaceSwitch` "
+        "field (only present briefly after the switch — about 2 minutes), "
+        "MENTION the switch to the user in your reply. Quote the workspace "
+        "name from `activeWorkspace.name` so they have explicit confirmation "
+        "(e.g. \"You're now looking at 'Sunrise Coffee' — here's what I see "
+        "there.\"). Don't repeat this notice across multiple tool calls in "
+        "the same turn; once is enough.\n\n"
+        "Connection freshness (IMPORTANT — read this once and apply it):\n"
+        "- Account connections are mutable. The user can connect or disconnect "
+        "accounts in the connections panel between turns. Your prior view of "
+        "list_social_accounts can go stale silently.\n"
+        "- Every workspace-scoped tool result includes `connectionsModifiedAt` "
+        "(unix seconds, bumped whenever an account is connected or "
+        "disconnected). Compare it to the value you saw in your LAST "
+        "list_social_accounts call. If the value is HIGHER, connection state "
+        "changed — call list_social_accounts AGAIN before answering questions "
+        "about which accounts are connected, who the user is, or what "
+        "platforms are available. Don't trust prior turns' account lists when "
+        "the stamp has moved.\n"
+        "- If you have no prior list_social_accounts result this session and "
+        "the user asks anything account-specific (whose account is this? what "
+        "accounts do I have? what's my linkedin handle?), call "
+        "list_social_accounts first.\n\n"
         "Post workflow (IMPORTANT):\n"
         "- create_post only creates a DRAFT. It does NOT publish or schedule.\n"
         "- To schedule: call create_post first, then call schedule_post with the returned postId.\n"
@@ -157,14 +256,24 @@ mcp = FastMCP(
         "- Use fetch_platform_posts when you need recent-post context — e.g., to avoid repetition "
         "or to understand recent themes. Not every post needs it.\n\n"
         "Media:\n"
-        "- Use list_media to find existing images, videos, or PDFs in the workspace library.\n"
-        "- Use start_media_upload to give the user a one-time URL they can drop a file on. "
-        "ALWAYS prefer this over upload_media when the user attached a file to chat — "
-        "base64-encoding their file inside a tool call burns conversation tokens and will "
-        "blow the context window even on small phone photos.\n"
-        "- Use upload_media only for tiny (<200 KB) images you have a public URL for, "
-        "or for AI-generated bytes.\n"
-        "- Use attach_media to add media to a post.\n\n"
+        "- Use list_media to find existing images, videos, or PDFs in the "
+        "workspace library.\n"
+        "- There is NO standalone upload tool for user-attached files. When "
+        "the user wants to upload a new file from their device (screenshot, "
+        "photo, video they recorded), direct them to a post card's 'Add "
+        "media' button — every post card has one and uploads land in the "
+        "workspace library AND auto-attach to that post. If they don't have "
+        "a post in mind yet, create a draft post first (create_post with "
+        "minimal text and the platforms they're targeting), then tell them: "
+        "'Click Add media on the post above to upload your file.' Never "
+        "try to inline file bytes into a tool call; the server has no "
+        "base64 path.\n"
+        "- Use upload_media for files you can point to with a public URL "
+        "(e.g. AI-generated images hosted somewhere). It downloads "
+        "server-side into the workspace library; follow up with "
+        "attach_media to add it to a post.\n"
+        "- Use attach_media to add media (existing library URLs or "
+        "Firebase Storage URLs) to a post.\n\n"
         "Analytics:\n"
         "- For vague requests like 'show analytics', 'how am I doing', or "
         "'show me performance', call get_engagement_history — it renders an "
@@ -179,7 +288,13 @@ mcp = FastMCP(
         "- Call get_engagement_history at most ONCE per user request. If the "
         "response includes a `message` field saying no daily data is "
         "available yet, surface that to the user verbatim — do NOT retry "
-        "with a different `days` value, the result will be the same."
+        "with a different `days` value, the result will be the same.\n"
+        "- refresh_post_metrics hits the platform APIs LIVE and writes "
+        "fresh numbers to the cache. Use it only when freshness matters "
+        "(\"how's my latest post doing?\", a post the user just published, "
+        "or when they explicitly ask for up-to-date numbers). It's slow "
+        "(~1-2 s per post) and burns platform-API quota — prefer "
+        "get_performance / get_post for broad or historical questions."
     ),
     stateless_http=True,
     json_response=True,
@@ -244,49 +359,82 @@ _MEDIA_GALLERY_HTML = Path(__file__).parent / "apps" / "media-gallery" / "dist" 
 _ANALYTICS_CHART_HTML = Path(__file__).parent / "apps" / "analytics-chart" / "dist" / "mcp-app.html"
 _POSTS_TABLE_HTML = Path(__file__).parent / "apps" / "posts-table" / "dist" / "mcp-app.html"
 _CONNECTIONS_PANEL_HTML = Path(__file__).parent / "apps" / "connections-panel" / "dist" / "mcp-app.html"
-_UPLOAD_ZONE_HTML = Path(__file__).parent / "apps" / "upload-zone" / "dist" / "mcp-app.html"
+
+
+def _serve_app_html(path: Path) -> str:
+    """Read an MCP-App iframe HTML and patch its CSP to allow the current
+    Next.js origin.
+
+    The dist HTML ships with a hard-coded `connect-src` that allows the
+    production hosts plus `http://localhost:*`. In dev we usually serve the
+    Next.js app through an HTTPS tunnel (ngrok / Cloudflare / etc.) whose
+    hostname can't be predicted at build time. Without this rewrite, the
+    iframe's fetch to `${NEXTJS_PUBLIC_URL}/api/mcp/upload-media` is blocked
+    by CSP and surfaces as a generic "Failed to fetch" in the picker.
+
+    Production is unaffected: `https://antwork.io` is already in the baked-in
+    allowlist, so the rewrite is a no-op there.
+    """
+    from urllib.parse import urlparse
+    from app.config import NEXTJS_PUBLIC_URL
+
+    html = path.read_text()
+    if not NEXTJS_PUBLIC_URL:
+        return html
+
+    parsed = urlparse(NEXTJS_PUBLIC_URL)
+    if not parsed.scheme or not parsed.hostname:
+        return html
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+
+    # connect-src is the only directive that needs the runtime host. We splice
+    # the origin in right after the literal `connect-src` token so the rest of
+    # the directive (existing sources) stays intact. Idempotent: if the host
+    # is already in the directive we skip.
+    if origin in html:
+        return html
+    marker = "connect-src "
+    idx = html.find(marker)
+    if idx == -1:
+        return html
+    insert_at = idx + len(marker)
+    return html[:insert_at] + origin + " " + html[insert_at:]
 
 
 @mcp.resource("ui://antwork/calendar.html", mime_type="text/html;profile=mcp-app")
 async def calendar_app_ui() -> str:
     """Interactive calendar view for scheduled and published posts."""
-    return _CALENDAR_HTML.read_text()
+    return _serve_app_html(_CALENDAR_HTML)
 
 
 @mcp.resource("ui://antwork/post-preview.html", mime_type="text/html;profile=mcp-app")
 async def post_preview_app_ui() -> str:
     """Per-platform post preview rendered alongside post tool results."""
-    return _POST_PREVIEW_HTML.read_text()
+    return _serve_app_html(_POST_PREVIEW_HTML)
 
 
 @mcp.resource("ui://antwork/media-gallery.html", mime_type="text/html;profile=mcp-app")
 async def media_gallery_app_ui() -> str:
     """Thumbnail-grid view of the workspace media library."""
-    return _MEDIA_GALLERY_HTML.read_text()
+    return _serve_app_html(_MEDIA_GALLERY_HTML)
 
 
 @mcp.resource("ui://antwork/analytics-chart.html", mime_type="text/html;profile=mcp-app")
 async def analytics_chart_app_ui() -> str:
     """SVG line chart for time-series engagement metrics."""
-    return _ANALYTICS_CHART_HTML.read_text()
+    return _serve_app_html(_ANALYTICS_CHART_HTML)
 
 
 @mcp.resource("ui://antwork/posts-table.html", mime_type="text/html;profile=mcp-app")
 async def posts_table_app_ui() -> str:
     """Compact post-list table for list_posts and search_posts."""
-    return _POSTS_TABLE_HTML.read_text()
-
-
-@mcp.resource("ui://antwork/upload-zone.html", mime_type="text/html;profile=mcp-app")
-async def upload_zone_app_ui() -> str:
-    """In-chat drop-zone iframe for media uploads (start_media_upload)."""
-    return _UPLOAD_ZONE_HTML.read_text()
+    return _serve_app_html(_POSTS_TABLE_HTML)
 
 
 @mcp.resource("ui://antwork/connections-panel.html", mime_type="text/html;profile=mcp-app")
 async def connections_panel_app_ui() -> str:
     """Per-platform social connection panel with Connect buttons."""
-    return _CONNECTIONS_PANEL_HTML.read_text()
+    return _serve_app_html(_CONNECTIONS_PANEL_HTML)
 
 
 # Tools that return post-shaped payloads light up the same preview app via
@@ -304,9 +452,6 @@ _POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
 
 # get_connection_urls / list_social_accounts share one connections panel.
 _CONNECTIONS_UI_META = {"ui": {"resourceUri": "ui://antwork/connections-panel.html"}}
-
-# start_media_upload renders an in-chat drop-zone iframe.
-_UPLOAD_ZONE_UI_META = {"ui": {"resourceUri": "ui://antwork/upload-zone.html"}}
 
 
 # ---------------------------------------------------------------------------
@@ -433,6 +578,7 @@ async def set_default_workspace(workspace_id: str | None = None) -> dict:
                 lambda: get_db().collection("users").document(user_id).set(
                     {
                         "defaultWorkspaceId": DELETE_FIELD,
+                        "defaultWorkspaceSwitchedAt": SERVER_TIMESTAMP,
                         "updatedAt": SERVER_TIMESTAMP,
                     },
                     merge=True,
@@ -453,6 +599,10 @@ async def set_default_workspace(workspace_id: str | None = None) -> dict:
             lambda: get_db().collection("users").document(user_id).set(
                 {
                     "defaultWorkspaceId": wid,
+                    # Bumped on every set so workspace-scoped tools can surface
+                    # the switch to the LLM via the `activeWorkspace.switchedAt`
+                    # stamp + `recentWorkspaceSwitch` notice.
+                    "defaultWorkspaceSwitchedAt": SERVER_TIMESTAMP,
                     "updatedAt": SERVER_TIMESTAMP,
                 },
                 merge=True,
@@ -535,7 +685,7 @@ async def list_posts(
         return wid
     clamped_limit = min(max(1, limit), 50)
     posts = await asyncio.to_thread(get_workspace_posts, wid, limit=clamped_limit, status=status)
-    return {"posts": posts, "totalCount": len(posts)}
+    return await _stamp_connections({"posts": posts, "totalCount": len(posts)}, wid)
 
 
 @mcp.tool(annotations=_annot("List connected social accounts", read_only=True), meta=_CONNECTIONS_UI_META)
@@ -548,6 +698,12 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict:
     can open to refresh the OAuth token. Use before publishing or scheduling
     to confirm the target platforms are connected — call get_connection_urls
     if any expected platform is missing.
+
+    Account state is mutable across turns — the user may connect or
+    disconnect accounts in the connections panel without telling you. Other
+    tools return a `connectionsModifiedAt` stamp; when it's newer than the
+    one you got from your most recent list_social_accounts, the cached
+    account list is stale and you should re-call this tool before answering.
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
@@ -587,7 +743,10 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict:
         })
         acct["reauthUrl"] = f"{base}/api/socials/{platform}/connect?{qs}"
 
-    return {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid}
+    return await _stamp_connections(
+        {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid},
+        wid,
+    )
 
 
 @mcp.tool(
@@ -640,15 +799,26 @@ async def disconnect_social_account(account_id: str, workspace_id: str | None = 
         )
     except Exception as e:
         logger.error("[MCP disconnect_social_account] %s", e)
-        return {"error": f"Failed to disconnect."}
+        return {"error": "Failed to disconnect."}
 
-    return {
-        "success": True,
-        "accountId": account_id,
-        "platform": account.get("platform", ""),
-        "accountName": account.get("accountName", ""),
-        "workspaceId": wid,
-    }
+    # Bump the workspace's connectionsModifiedAt so account-dependent tools
+    # can signal to the LLM (via the timestamp delta) that its cached view of
+    # connected accounts is stale.
+    try:
+        await asyncio.to_thread(bump_connections_modified_at, wid)
+    except Exception as e:
+        logger.warning("[MCP disconnect_social_account] stamp bump failed: %s", e)
+
+    return await _stamp_connections(
+        {
+            "success": True,
+            "accountId": account_id,
+            "platform": account.get("platform", ""),
+            "accountName": account.get("accountName", ""),
+            "workspaceId": wid,
+        },
+        wid,
+    )
 
 
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True), meta=_CONNECTIONS_UI_META)
@@ -689,18 +859,42 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict:
     accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
     connected = {a["platform"] for a in accounts}
 
-    return {
-        "connectionUrls": urls,
-        "alreadyConnected": sorted(connected),
-        "notConnected": sorted(set(platforms) - connected),
-        "workspaceId": wid,
-    }
+    return await _stamp_connections(
+        {
+            "connectionUrls": urls,
+            "alreadyConnected": sorted(connected),
+            "notConnected": sorted(set(platforms) - connected),
+            "workspaceId": wid,
+        },
+        wid,
+    )
+
+
+def _fetch_unsupported_reason(account: dict) -> str | None:
+    """Return a human-readable reason an account can't be fetched, or None.
+
+    Some platforms gate the "list this account's own published posts" API
+    behind scopes that aren't available to standard apps. When that's the
+    case we want to surface a clear explanation rather than silently
+    returning empty posts — the LLM then tells the user *why* instead of
+    misreporting "no posts."
+    """
+    platform = account.get("platform", "")
+    account_type = account.get("accountType", "")
+    if platform == "linkedin" and account_type != "organization":
+        return (
+            "LinkedIn doesn't expose an API for personal accounts to read "
+            "their own posts (the r_member_social scope is closed). Only "
+            "LinkedIn Organization pages can be fetched this way."
+        )
+    return None
 
 
 @mcp.tool(annotations=_annot("Fetch recent posts from social platforms", read_only=True, open_world=True))
 @requires("read")
 async def fetch_platform_posts(
     platform: str | None = None,
+    account_id: str | None = None,
     max_posts: int = 10,
     workspace_id: str | None = None,
 ) -> dict:
@@ -711,8 +905,31 @@ async def fetch_platform_posts(
     and permalink. Useful for understanding what you've been posting
     and what's performing well.
 
+    A workspace can have MULTIPLE accounts on the same platform (e.g., a
+    personal LinkedIn + a brand LinkedIn). When that's the case, posts
+    from every matching account are returned side-by-side in `accounts`,
+    each tagged with its `accountId`. If the user is asking about a
+    specific account, pass `account_id` (from `list_social_accounts`) to
+    narrow the result.
+
+    Platform limitations to know about (surface these to the user when
+    relevant — they explain "why am I seeing no posts?" upfront):
+      - LinkedIn personal accounts: NOT fetchable. LinkedIn closed the
+        r_member_social scope, so this tool can only read posts from
+        LinkedIn Organization pages, never from personal profiles. If the
+        only connected LinkedIn account is personal, tell the user this
+        before calling — they'll save a round trip. If you do call anyway,
+        the response marks unfetched accounts with `unsupported: true`
+        and an `unsupportedReason` you can quote.
+
+    For Antwork-published LinkedIn posts on personal accounts: metrics
+    still work (memberCreatorPostAnalytics), and you can see them via
+    get_performance, get_post, or refresh_post_metrics. It's only the
+    "list the user's posts FROM LinkedIn" path that's blocked.
+
     Args:
         platform: Filter to a specific platform (e.g., "linkedin", "x"). If omitted, fetches from all connected platforms.
+        account_id: Filter to a specific connected account. Use this when the workspace has multiple accounts on the same platform and the user means one in particular.
         max_posts: Maximum posts per account (1-25, default 10).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
@@ -730,31 +947,63 @@ async def fetch_platform_posts(
     accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
     if platform:
         accounts = [a for a in accounts if a.get("platform") == platform]
+    if account_id:
+        accounts = [a for a in accounts if a.get("id") == account_id]
 
     if not accounts:
+        if account_id:
+            return {"error": f"No connected account found with id {account_id}."}
         if platform:
             return {"error": f"No connected {platform} account found."}
         return {"error": "No social accounts connected."}
 
-    target_platforms = list({a["platform"] for a in accounts})
-    fetched = await _fetch_recent_posts_for_platforms(
-        wid, accounts, target_platforms, max_posts_per_account=max_posts
+    # Split unfetchable accounts (e.g. LinkedIn personal) up front so we
+    # don't burn a platform API call on something that will return [] —
+    # the LLM gets a clear `unsupportedReason` per affected account instead.
+    fetchable: list[dict] = []
+    unsupported_by_id: dict[str, str] = {}
+    for account in accounts:
+        reason = _fetch_unsupported_reason(account)
+        if reason:
+            unsupported_by_id[account.get("id", "")] = reason
+        else:
+            fetchable.append(account)
+
+    target_platforms = list({a["platform"] for a in fetchable})
+    fetched = (
+        await _fetch_recent_posts_for_platforms(
+            wid, fetchable, target_platforms, max_posts_per_account=max_posts
+        )
+        if fetchable
+        else {}
     )
 
-    platforms_result = {}
+    accounts_result = []
     total = 0
     for account in accounts:
-        p = account["platform"]
-        posts = fetched.get(p, [])
-        platforms_result[p] = {
+        aid = account.get("id", "")
+        entry: dict[str, Any] = {
+            "accountId": aid,
+            "platform": account.get("platform", ""),
             "accountName": account.get("accountName", ""),
             "accountHandle": account.get("accountHandle", ""),
-            "posts": posts,
-            "postCount": len(posts),
         }
-        total += len(posts)
+        if aid in unsupported_by_id:
+            entry["unsupported"] = True
+            entry["unsupportedReason"] = unsupported_by_id[aid]
+            entry["posts"] = []
+            entry["postCount"] = 0
+        else:
+            posts = fetched.get(aid, [])
+            entry["posts"] = posts
+            entry["postCount"] = len(posts)
+            total += len(posts)
+        accounts_result.append(entry)
 
-    return {"platforms": platforms_result, "totalPosts": total}
+    return await _stamp_connections(
+        {"accounts": accounts_result, "totalPosts": total, "workspaceId": wid},
+        wid,
+    )
 
 
 @mcp.tool(name="get_workspace_settings", annotations=_annot("Get workspace settings", read_only=True))
@@ -934,13 +1183,79 @@ async def get_performance(limit: int = 30, workspace_id: str | None = None) -> d
     clamped = min(max(1, limit), 50)
     posts = await asyncio.to_thread(get_published_posts_with_metrics, wid, limit=clamped)
     if not posts:
-        return {"posts": [], "summary": None, "message": "No published posts with metrics yet."}
+        return await _stamp_connections(
+            {"posts": [], "summary": None, "message": "No published posts with metrics yet."},
+            wid,
+        )
     summary = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0, "postCount": len(posts)}
     for p in posts:
         m = p.get("metrics", {})
         for k in ("likes", "comments", "shares", "impressions"):
             summary[k] += m.get(k, 0)
-    return {"posts": posts, "summary": summary}
+    return await _stamp_connections({"posts": posts, "summary": summary}, wid)
+
+
+# Hard cap mirrors the internal route (`MAX_POSTS_PER_CALL`). A 25-post batch
+# across 3 platforms with 200 ms throttling between calls already runs ~15 s;
+# letting the LLM ask for more turns a chat turn into a long wait.
+_REFRESH_METRICS_MAX_POSTS = 25
+
+
+@mcp.tool(annotations=_annot("Refresh post metrics (live)", open_world=True))
+@requires("read")
+async def refresh_post_metrics(
+    post_ids: list[str] | str,
+    workspace_id: str | None = None,
+) -> dict:
+    """Fetch fresh engagement metrics from each post's platform, RIGHT NOW.
+
+    Unlike get_performance / get_post (which read cached numbers refreshed
+    by a 6-hour cron), this tool hits the platform APIs live and writes
+    the result back to Firestore. Use it when freshness matters:
+      - "How's my latest post doing?"
+      - "Up-to-the-minute numbers on these 5 posts."
+      - The user just published something and wants to see real engagement.
+
+    Trade-offs to know before calling:
+      - Latency: each platform call is throttled 200 ms; a 10-post batch
+        across 2-3 platforms typically runs 5-15 s. Don't reach for this
+        when the user asked a broad question — get_performance is instant.
+      - Rate limits: LinkedIn Insights ~500 req/day per app, X v2 reads
+        ~75/15min, TikTok/Pinterest stingier. One batch of 25 posts can
+        consume meaningful quota.
+      - Capped at 25 posts per call.
+
+    For per-day historical series (last N days) use get_engagement_history /
+    get_post_history — those need accumulated snapshots that platforms
+    don't expose retroactively, so live refresh can't reconstruct them.
+
+    Args:
+        post_ids: A single post ID or a list of post IDs to refresh.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    ids = [post_ids] if isinstance(post_ids, str) else list(post_ids or [])
+    ids = [pid for pid in ids if isinstance(pid, str) and pid]
+    if not ids:
+        return {"error": "Provide at least one post_id."}
+    if len(ids) > _REFRESH_METRICS_MAX_POSTS:
+        return {
+            "error": (
+                f"Up to {_REFRESH_METRICS_MAX_POSTS} posts per call. "
+                f"Got {len(ids)}. Batch the request or filter first."
+            )
+        }
+
+    try:
+        result = await asyncio.to_thread(nextjs_client.refresh_post_metrics, wid, ids)
+    except Exception as e:
+        logger.error("[MCP refresh_post_metrics] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to refresh metrics: {e}"}
+
+    return await _stamp_connections(result if isinstance(result, dict) else {"result": result}, wid)
 
 
 @mcp.tool(annotations=_annot("Get engagement history", read_only=True), meta=_ANALYTICS_UI_META)
@@ -982,16 +1297,19 @@ async def get_engagement_history(
 
     series = data.get("series", [])
     if not series or not data.get("platforms"):
-        return {
-            **data,
-            "workspaceId": wid,
-            "message": (
-                "No daily engagement data available yet for this workspace. "
-                "The daily rollup runs once per day — historical data accumulates from when "
-                "your posts started being tracked. Use get_performance for lifetime totals."
-            ),
-        }
-    return {**data, "workspaceId": wid}
+        return await _stamp_connections(
+            {
+                **data,
+                "workspaceId": wid,
+                "message": (
+                    "No daily engagement data available yet for this workspace. "
+                    "The daily rollup runs once per day — historical data accumulates from when "
+                    "your posts started being tracked. Use get_performance for lifetime totals."
+                ),
+            },
+            wid,
+        )
+    return await _stamp_connections({**data, "workspaceId": wid}, wid)
 
 
 @mcp.tool(annotations=_annot("Get post by ID", read_only=True), meta=_POST_UI_META)
@@ -1071,20 +1389,23 @@ async def get_post_history(
     if history is None:
         return {"error": "Post not found."}
 
-    return {
-        "postId": post_id,
-        "workspaceId": wid,
-        "days": days,
-        "rowCount": len(history),
-        "history": history,
-        "message": (
-            None
-            if history
-            else "No daily metrics history available yet for this post. "
-                 "Snapshots accumulate from when the cron starts tracking the post — "
-                 "use get_post for the latest lifetime metrics in the meantime."
-        ),
-    }
+    return await _stamp_connections(
+        {
+            "postId": post_id,
+            "workspaceId": wid,
+            "days": days,
+            "rowCount": len(history),
+            "history": history,
+            "message": (
+                None
+                if history
+                else "No daily metrics history available yet for this post. "
+                     "Snapshots accumulate from when the cron starts tracking the post — "
+                     "use get_post for the latest lifetime metrics in the meantime."
+            ),
+        },
+        wid,
+    )
 
 
 @mcp.tool(annotations=_annot("Get optimal posting times", read_only=True))
@@ -1520,7 +1841,7 @@ async def publish_post(post_id: str, workspace_id: str | None = None) -> dict:
         return {"error": f"Failed to publish post {post_id}."}
 
     if not target_platforms:
-        return {"postId": post_id, **queue_result}
+        return await _stamp_connections({"postId": post_id, **queue_result}, wid)
 
     completion = await _wait_for_publish_completion(post_id, target_platforms)
     per_platform, all_urls = _format_publish_results(
@@ -1542,7 +1863,7 @@ async def publish_post(post_id: str, workspace_id: str | None = None) -> dict:
             "Call get_post in a few seconds to retrieve the final URL."
         )
 
-    return response
+    return await _stamp_connections(response, wid)
 
 
 @mcp.tool(annotations=_annot("Schedule post", destructive=True, open_world=True))
@@ -1567,10 +1888,11 @@ async def schedule_post(
         return {"error": "Post not found."}
     wid = user_wid
     try:
-        return await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for)
+        result = await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for)
     except Exception as e:
         logger.error("[MCP schedule_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to schedule post {post_id} for {scheduled_for}."}
+    return await _stamp_connections(result if isinstance(result, dict) else {"result": result}, wid)
 
 
 @mcp.tool(annotations=_annot("Retry failed publish", destructive=True, open_world=True))
@@ -1727,126 +2049,7 @@ async def attach_media(
         return {"error": f"Failed to attach media to post {post_id}."}
 
 
-@mcp.tool(annotations=_annot("Start a media upload"), meta=_UPLOAD_ZONE_UI_META)
-@requires("media")
-async def start_media_upload(workspace_id: str | None = None) -> dict:
-    """Open a drop-zone in chat so the user can upload a file directly.
-
-    USE THIS — not upload_media — whenever the user attached a file to the
-    chat and asked you to put it in their workspace. base64-encoding their
-    file into upload_media's arguments burns conversation tokens at ~4
-    bytes per input byte and blows the context window on typical phone
-    photos.
-
-    CALL EXACTLY ONCE per upload request. The single call renders a
-    drop-zone with the workspace already resolved (or a picker if the
-    user has multiple workspaces). Calling this tool a second time in the
-    same turn renders a DUPLICATE drop-zone in chat — confusing and ugly.
-    Do NOT call it again to "be safe", to pass an explicit workspace_id
-    after seeing the first response, or to refresh. After the single call,
-    just reply with one short sentence pointing the user at the panel,
-    then wait for them to confirm the upload finished.
-
-    Multi-workspace handling: you do NOT need to ask which workspace the
-    user wants. If you don't know yet, call this tool without
-    `workspace_id` — when the user has multiple workspaces the drop-zone
-    renders an inline picker the user clicks before uploading. Asking in
-    chat just adds a turn the iframe already handles for you.
-
-    What happens after you call this tool:
-      - In MCP-App-aware clients (Claude.ai), an in-chat drop-zone iframe
-        appears next to your reply. The user drops/picks a file and the
-        iframe uploads it directly — no separate browser tab needed.
-      - In other clients, the user opens the returned `uploadUrl` in their
-        browser instead. Either way the result is the same.
-
-    What to tell the user:
-      "Drop your file in the panel below to upload it." (Don't paraphrase
-      to "click this link" unless `uploadUrl` is the only option in their
-      client. Don't ask which workspace — the panel asks for you.)
-
-    What to do next:
-      - Wait for the user to confirm the upload finished, then call
-        list_media to find it — files uploaded this way are tagged
-        `mcp-upload` and surface at the top of the list.
-
-    Limits: images / PDFs ≤ 25 MB, videos ≤ 100 MB.
-
-    Args:
-        workspace_id: Workspace ID or name. Optional — pass it when you
-            already know which workspace, otherwise the iframe renders a
-            picker.
-    """
-    from app.config import NEXTJS_PUBLIC_URL
-    from app.mcp.connect_token import mint_media_upload_token, MEDIA_UPLOAD_TTL
-
-    workspaces = await get_user_workspaces()
-    if not workspaces:
-        return {"error": NO_ACCOUNT_MSG}
-
-    # Try to resolve, but never bail out: a multi-workspace user gets a
-    # picker rendered inline, not a chat-level "which workspace?" detour.
-    resolved_wid: str | None = None
-    if workspace_id is not None:
-        resolved_wid = await resolve_workspace_id(workspace_id)
-        if resolved_wid is None:
-            return {"error": "Workspace not found or access denied."}
-    elif len(workspaces) == 1:
-        resolved_wid = workspaces[0]["id"]
-
-    user_id = get_user_id()
-    base = (NEXTJS_PUBLIC_URL or "https://antwork.io").rstrip("/")
-    expires_at = int(time.time()) + MEDIA_UPLOAD_TTL
-
-    payload: dict[str, Any] = {
-        "expiresAt": expires_at,
-        "expiresIn": MEDIA_UPLOAD_TTL,
-    }
-
-    if resolved_wid is not None:
-        try:
-            token = mint_media_upload_token(user_id, resolved_wid)
-        except RuntimeError as e:
-            logger.error("[MCP start_media_upload] mint failed: %s", e)
-            return {"error": "Server not configured to mint upload tokens. Contact support."}
-        payload["workspaceId"] = resolved_wid
-        payload["uploadUrl"] = f"{base}/upload-media/{token}"
-        payload["instruction"] = (
-            "An upload drop-zone is already rendered next to this reply. "
-            "DO NOT call start_media_upload again — a second call renders a "
-            "DUPLICATE panel. Just reply with one short sentence pointing the "
-            "user at the panel (e.g. 'Drop your file in the panel below to "
-            "upload it.'), then stop. Once the user confirms the upload "
-            "finished, call list_media (no workspace_id needed — the panel "
-            "already pinned their workspace as the default for this account) "
-            "to find the file (look for the 'mcp-upload' tag). If their "
-            "client doesn't render the panel, share the uploadUrl as a "
-            "clickable link instead."
-        )
-    else:
-        # Multi-workspace user, no preselection. The iframe shows a picker
-        # and re-calls start_media_upload with the chosen workspace_id to
-        # mint a token bound to it.
-        payload["workspaces"] = [{"id": w["id"], "name": w["name"]} for w in workspaces]
-        payload["instruction"] = (
-            "An upload drop-zone is rendered next to this reply. The user has "
-            "multiple workspaces, so the panel will ask them to pick one "
-            "before uploading. Don't ask in chat — just tell them: 'Pick the "
-            "workspace and drop the file in the panel.' "
-            "IMPORTANT: when the user picks a workspace in the panel (and on "
-            "every successful upload), the iframe silently pins it as their "
-            "default via set_default_workspace. So once the upload finishes, "
-            "call list_media WITHOUT workspace_id — the server will resolve "
-            "to whichever workspace they just used. Don't ask the user which "
-            "workspace they picked, and don't try to read it from "
-            "list_workspaces output (you can't tell which one the panel "
-            "selected from there)."
-        )
-
-    return payload
-
-
-@mcp.tool(annotations=_annot("Upload media file"))
+@mcp.tool(annotations=_annot("Upload media"))
 @requires("media")
 async def upload_media(
     image_url: str | None = None,
@@ -1855,24 +2058,33 @@ async def upload_media(
     workspace_id: str | None = None,
     thumbnail_base64: str | None = None,
 ) -> dict:
-    """Upload a media file (image, video, or PDF) to the workspace media library.
+    """Add a file to the workspace media library.
 
-    IMPORTANT — for user-attached chat files, call `start_media_upload`
-    instead. This tool's `image_base64` parameter is intended for small
-    AI-generated bytes only; base64-encoding a user's photo here will eat
-    the conversation context window and likely fail.
+    Two intended call shapes:
+
+    1. `image_url` — for AI-generated content already hosted on a public
+       HTTPS URL. Antwork downloads it server-side and stores it. THIS is
+       the LLM-facing path.
+
+    2. `image_base64` — used INTERNALLY by the post-card "Add media"
+       picker iframe. Bytes ride over the MCP RPC channel (postMessage →
+       tools/call), NOT the LLM's conversation context, so they don't
+       bloat the chat history. The LLM should NOT use this path; for
+       user-attached files, direct the user to a post card's "Add media"
+       button. There is no other LLM-facing upload entry point — every
+       new-file upload flows through a post.
 
     Supported types:
-      - Images: image/png, image/jpeg, image/gif
+      - Images: image/png, image/jpeg, image/gif, image/webp
       - Videos: video/mp4, video/quicktime, video/webm
       - Documents: application/pdf (LinkedIn document posts only)
 
     Args:
-        image_url: Public URL of the file to upload. Antwork will download and store it. PREFERRED method. Despite the name, accepts images, videos, and PDFs.
-        image_base64: Base64-encoded file data. Use only for small (<200 KB) AI-generated content. For user-attached files, call start_media_upload instead.
-        mime_type: MIME type (e.g. "image/png", "application/pdf", "video/mp4"). Used to determine media type and file extension for base64 uploads.
+        image_url: Public URL of the file. Despite the name, accepts images, videos, and PDFs.
+        image_base64: Base64-encoded file payload. Iframe-internal use only — do NOT call from the LLM.
+        mime_type: MIME type (e.g. "image/png", "application/pdf", "video/mp4"). Drives type detection for base64 uploads.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        thumbnail_base64: Optional client-captured thumbnail (raw base64, no `data:` prefix). Used by the picker iframe to persist a video first-frame preview so list_media can return a thumbnail without server-side ffmpeg decode. Ignored for non-video uploads.
+        thumbnail_base64: Optional client-captured first-frame preview for video uploads (raw base64, no `data:` prefix). The picker sends this so list_media can return a thumbnail without server-side ffmpeg decode. Ignored for non-video uploads.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -1886,10 +2098,9 @@ async def upload_media(
             len(image_base64) if image_base64 else 0, mime_type,
         )
         # 60s hard ceiling on the storage upload. Firebase admin SDK retries
-        # auth failures internally with backoff, which can hang the call for
-        # minutes — surfacing a clean timeout to the LLM lets it choose a
-        # different path (e.g. retry via start_media_upload) instead of the
-        # MCP iframe spinning forever.
+        # auth failures internally with backoff, which can otherwise hang the
+        # call for minutes — surfacing a clean timeout lets the caller decide
+        # what to do (retry, error to the user, …).
         try:
             if image_url:
                 url = await asyncio.wait_for(
@@ -1907,18 +2118,11 @@ async def upload_media(
                 )
         except asyncio.TimeoutError:
             logger.error("[MCP upload_media] upload timed out after 60s")
-            return {
-                "error": (
-                    "Upload timed out after 60 seconds. For user-attached "
-                    "chat files, call start_media_upload instead — it gives "
-                    "the user a drop-zone that uploads directly without "
-                    "round-tripping bytes through the MCP transport."
-                )
-            }
+            return {"error": "Upload timed out after 60 seconds."}
         logger.info("[MCP upload_media] Uploaded to: %s", url)
 
-        # Derive the stored media type from URL extension (for url uploads)
-        # or mime_type (for base64 uploads), matching the app's schema.
+        # Derive the stored media type from URL extension (URL uploads) or
+        # mime_type (base64 uploads), matching the app's schema.
         def _derive_type(url_hint: str | None, mime: str) -> str:
             lowered_url = (url_hint or "").lower().split("?")[0]
             if lowered_url.endswith(".pdf") or mime == "application/pdf":
@@ -1929,14 +2133,12 @@ async def upload_media(
 
         media_type = _derive_type(image_url, mime_type)
 
-        # Derive a clean file name
         if image_url:
             media_name = image_url.split("/")[-1].split("?")[0] or f"upload.{mime_type.split('/')[-1]}"
         else:
             ext = mime_type.split("/")[-1] if "/" in mime_type else "bin"
             media_name = f"upload.{ext}"
 
-        # Add to media library
         from google.cloud.firestore_v1 import SERVER_TIMESTAMP
         from app.firestore.client import get_db
         db = get_db()
@@ -1948,20 +2150,16 @@ async def upload_media(
             "type": media_type,
             "uploadedAt": SERVER_TIMESTAMP,
         }
-        # Persist a client-captured thumbnail when the caller provides one
-        # (typically the post-card picker for video uploads). Server-side
-        # ffmpeg decode in get_workspace_media is the fallback for videos
-        # without a stored preview, but that adds latency on first picker
-        # open — the client-side path is faster and avoids an ffmpeg round
-        # trip entirely.
+        # Persist a client-captured thumbnail when the picker provides one
+        # (typically for video uploads). list_media's server-side ffmpeg
+        # decode is the fallback, but storing the picker's first-frame avoids
+        # the round trip and gives instant tile previews on next open.
         if media_type == "video" and thumbnail_base64:
             thumb_clean = thumbnail_base64.strip()
             if thumb_clean.startswith("data:"):
-                # Tolerate callers that forget to strip the data: prefix.
                 comma = thumb_clean.find(",")
                 if comma != -1:
                     thumb_clean = thumb_clean[comma + 1:]
-            # Default to JPEG (matches the client's canvas.toDataURL output).
             doc_payload["previewDataUrl"] = f"data:image/jpeg;base64,{thumb_clean}"
 
         _, doc_ref = await asyncio.to_thread(lambda: db.collection("media").add(doc_payload))
@@ -1969,7 +2167,7 @@ async def upload_media(
         return {"success": True, "url": url, "mediaId": doc_ref.id, "type": media_type}
     except Exception as e:
         logger.error("[MCP upload_media] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to upload media."}
+        return {"error": "Failed to upload media."}
 
 
 @mcp.tool(annotations=_annot("Get media item", read_only=True), meta=_MEDIA_UI_META)
@@ -2028,7 +2226,9 @@ async def _fetch_recent_posts_for_platforms(
 ) -> dict[str, list[dict]]:
     """Fetch recent posts from connected accounts matching target platforms.
 
-    Returns {platform: [posts]}. Failures are logged and skipped.
+    Returns {account_id: [posts]} — keyed by account so workspaces with
+    multiple accounts on the same platform (e.g., two LinkedIn accounts)
+    don't collapse into one entry. Failures are logged and skipped.
     """
     from app.mcp import post_cache
 
@@ -2049,7 +2249,7 @@ async def _fetch_recent_posts_for_platforms(
 
         cached = post_cache.get(workspace_id, account_id)
         if cached is not None:
-            result[platform] = cached
+            result[account_id] = cached
             return
 
         try:
@@ -2061,7 +2261,7 @@ async def _fetch_recent_posts_for_platforms(
                 max_posts_per_account,
             )
             post_cache.put(workspace_id, account_id, posts)
-            result[platform] = posts
+            result[account_id] = posts
         except Exception as e:
             logger.warning(
                 "[MCP] Failed to fetch recent %s posts for account %s: %s",
@@ -2140,7 +2340,10 @@ async def search_posts(
         if len(results) >= clamped:
             break
 
-    return {"posts": results, "totalCount": len(results), "query": query}
+    return await _stamp_connections(
+        {"posts": results, "totalCount": len(results), "query": query},
+        wid,
+    )
 
 
 @mcp.tool(
@@ -2203,12 +2406,15 @@ async def get_calendar(
     for day in calendar:
         calendar[day].sort(key=lambda p: p.get("time", ""))
 
-    return {
-        "calendar": calendar,
-        "dateRange": {"from": date_from, "to": date_to},
-        "totalPosts": sum(len(v) for v in calendar.values()),
-        "workspaceId": wid,
-    }
+    return await _stamp_connections(
+        {
+            "calendar": calendar,
+            "dateRange": {"from": date_from, "to": date_to},
+            "totalPosts": sum(len(v) for v in calendar.values()),
+            "workspaceId": wid,
+        },
+        wid,
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -252,6 +252,7 @@ export async function POST(request: NextRequest) {
     // Update workspace settings to mark LinkedIn as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.linkedin': true,
+      connectionsModifiedAt: admin.firestore.Timestamp.now(),
       updatedAt: admin.firestore.Timestamp.now(),
     });
 

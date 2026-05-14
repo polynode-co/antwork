@@ -102,6 +102,11 @@ let accounts: SocialAccount[] = [];
 let pollTimer: number | null = null;
 let didFetchAccounts = false;
 let didFetchUrls = false;
+// Flips true the moment we receive a real `accounts` payload from
+// list_social_accounts. The iframe keeps the loading state up until then —
+// rendering with empty-or-stubbed accounts produces a visible flash when the
+// launching tool was get_connection_urls (which only knows platform names).
+let hasAccountsResult = false;
 
 // ── DOM helpers ──────────────────────────────────────────────────────
 
@@ -170,16 +175,23 @@ function ingestPayload(raw: unknown): { hadAccounts: boolean; hadUrls: boolean }
 
   if (Array.isArray((sc as { accounts?: SocialAccount[] }).accounts)) {
     accounts = (sc as { accounts: SocialAccount[] }).accounts;
+    hasAccountsResult = true;
     return { hadAccounts: true, hadUrls };
   }
 
-  // get_connection_urls only gives platform names — synthesize stub rows so we
-  // still render a "connected" state when accounts haven't been fetched.
-  if (Array.isArray((sc as { alreadyConnected?: string[] }).alreadyConnected) && accounts.length === 0) {
-    const connected = (sc as { alreadyConnected: string[] }).alreadyConnected;
-    accounts = connected.map((p) => ({ platform: p }));
-  }
+  // get_connection_urls' `alreadyConnected` is platform names only — not real
+  // account rows. We don't stub from it (the stubs flashed an avatar-less row
+  // for a beat before the real fetch landed, which read as "no accounts").
   return { hadAccounts: false, hadUrls };
+}
+
+// Reveal the wrapper iff we have a real account list. Until then keep the
+// loading state up so the user never sees an empty/stub "0 connected" panel.
+function revealIfReady() {
+  if (!hasAccountsResult) return;
+  $("loading").style.display = "none";
+  $("wrapper").style.display = "block";
+  renderAll();
 }
 
 // ── Rendering ────────────────────────────────────────────────────────
@@ -474,9 +486,13 @@ async function refreshAccounts() {
   try {
     const result = await callServerTool<unknown>("list_social_accounts", {});
     ingestPayload(result);
-    renderAll();
+    revealIfReady();
   } catch (err) {
     console.error("[antwork connections] refresh failed:", err);
+    // Don't leave the user staring at a perma-spinner if the fetch fails:
+    // reveal the wrapper so the Connect section is at least reachable.
+    hasAccountsResult = true;
+    revealIfReady();
   }
 }
 
@@ -484,7 +500,7 @@ async function fetchUrls() {
   try {
     const result = await callServerTool<unknown>("get_connection_urls", {});
     ingestPayload(result);
-    renderAll();
+    revealIfReady();
   } catch (err) {
     console.error("[antwork connections] url fetch failed:", err);
   }
@@ -518,9 +534,7 @@ $("btn-refresh").addEventListener("click", () => {
 
 onToolResult((raw) => {
   const { hadAccounts, hadUrls } = ingestPayload(raw);
-  $("loading").style.display = "none";
-  $("wrapper").style.display = "block";
-  renderAll();
+  revealIfReady();
 
   // Whichever side of the payload is missing, fetch it once so the UI is
   // complete regardless of which tool launched the panel.
@@ -534,4 +548,24 @@ onToolResult((raw) => {
   }
 });
 
-connect({ appInfo: { name: "Antwork Social Connections", version: "1.1.0" } });
+// Kick off both fetches as soon as the bridge is ready instead of waiting for
+// the host to push the launching tool's result. The host's onToolResult is
+// usually fast but can arrive a beat after mount — and the launching tool
+// often only carries platform names (get_connection_urls) or nothing useful
+// (disconnect_social_account result). Eager-fetching list_social_accounts
+// means the iframe stays on the loading state for a fraction of a second
+// instead of flashing "no accounts connected" before the real data lands.
+void connect({ appInfo: { name: "Antwork Social Connections", version: "1.1.0" } })
+  .then(() => {
+    if (!didFetchAccounts) {
+      didFetchAccounts = true;
+      void refreshAccounts();
+    }
+    if (!didFetchUrls) {
+      didFetchUrls = true;
+      void fetchUrls();
+    }
+  })
+  .catch((err) => {
+    console.error("[antwork connections] connect failed:", err);
+  });

@@ -108,3 +108,26 @@ def fetch_posts(
         "maxPosts": max_posts,
     })
     return data.get("posts", [])
+
+
+def refresh_post_metrics(workspace_id: str, post_ids: list[str]) -> dict[str, Any]:
+    """Force a live metrics refresh on a specific set of posts.
+
+    Hits each connected platform's analytics API for the given posts and
+    writes the aggregated numbers back to Firestore. The platform calls
+    happen sequentially with throttling — runtime grows ~linearly with the
+    number of (post × account × platform) tuples, so the caller should cap
+    the input list (server enforces 25/call as a backstop).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/refresh-post-metrics"
+    # Bumped from the default 30s — a 25-post batch hitting 3 platforms each
+    # with 200ms throttling is comfortably over 30s in the worst case.
+    resp = httpx.post(url, json={"postIds": post_ids}, headers=_get_headers(), timeout=180)
+    try:
+        data = resp.json()
+    except Exception:
+        logger.error("[nextjs_client] refresh_post_metrics non-JSON response (%s): %s", resp.status_code, resp.text[:200])
+        raise RuntimeError(f"Internal service returned status {resp.status_code}")
+    if resp.status_code >= 400:
+        raise RuntimeError(data.get("error", f"Status {resp.status_code}"))
+    return data

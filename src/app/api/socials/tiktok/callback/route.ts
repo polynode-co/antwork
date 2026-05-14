@@ -217,6 +217,7 @@ export async function GET(request: NextRequest) {
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.tiktok': true,
       'settings.selectedSocialAccounts.tiktok': [accountDocId],
+      connectionsModifiedAt: admin.firestore.Timestamp.now(),
       updatedAt: admin.firestore.Timestamp.now(),
     });
 

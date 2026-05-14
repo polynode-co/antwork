@@ -340,5 +340,6 @@ async function saveThreadsAccount(
   // Update workspace settings to mark Threads as connected
   await db.collection('workspaces').doc(workspaceId).update({
     'settings.socialMediaConnections.threads': true,
+    connectionsModifiedAt: admin.firestore.Timestamp.now(),
   });
 }
