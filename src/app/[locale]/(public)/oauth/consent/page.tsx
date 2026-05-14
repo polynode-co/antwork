@@ -1,17 +1,23 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/auth/auth-context-lite'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { Shield, Check, X } from 'lucide-react'
-import { AntworkLogo } from '@/components/ui/antwork-logo'
+import { Check, X, Eye, Pencil, Send, ImageIcon, Lock, Shield } from 'lucide-react'
 
-const SCOPE_LABELS: Record<string, { label: string; description: string }> = {
-  read: { label: 'Read', description: 'View your posts, accounts, and analytics' },
-  write: { label: 'Write', description: 'Create and edit posts and drafts' },
-  publish: { label: 'Publish', description: 'Publish and schedule posts' },
-  media: { label: 'Media', description: 'Upload and manage media files' },
+interface ScopeInfo {
+  label: string
+  description: string
+  icon: React.ComponentType<{ className?: string }>
+}
+
+const SCOPE_LABELS: Record<string, ScopeInfo> = {
+  read: { label: 'Read', description: 'View your posts, accounts, and analytics', icon: Eye },
+  write: { label: 'Write', description: 'Create and edit posts and drafts', icon: Pencil },
+  publish: { label: 'Publish', description: 'Publish and schedule posts', icon: Send },
+  media: { label: 'Media', description: 'Upload and manage media files', icon: ImageIcon },
 }
 
 export default function OAuthConsentPage() {
@@ -26,6 +32,7 @@ export default function OAuthConsentPage() {
   const scope = searchParams.get('scope') || 'read write'
 
   const scopes = scope.split(' ').filter(Boolean)
+  const clientInitial = (clientName || '?')[0].toUpperCase()
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -45,10 +52,15 @@ export default function OAuthConsentPage() {
 
   if (!code || !clientId) {
     return (
-      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <p className="text-red-500 text-sm">Invalid authorization request.</p>
-          <p className="text-[#777777] text-xs">Missing required parameters.</p>
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center px-4">
+        <div className="w-full max-w-md text-center space-y-3 border border-[#E5E2DC] bg-[#FAF7F1] px-8 py-12">
+          <p className="font-sans text-[10px] font-bold tracking-[0.25em] uppercase text-[#FF6D1F]">
+            Invalid request
+          </p>
+          <p className="text-sm text-[#1A1A1A]">Missing required parameters.</p>
+          <p className="text-xs text-[#777777]">
+            This authorization link is malformed. Return to the application that sent you here and try again.
+          </p>
         </div>
       </div>
     )
@@ -117,18 +129,32 @@ export default function OAuthConsentPage() {
 
   if (authorized) {
     return (
-      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center px-4">
         <div className="w-full max-w-md">
-          <div className="bg-[#FAF7F1] border border-[#E5E2DC] rounded-2xl overflow-hidden p-8 text-center space-y-4">
-            <div className="flex justify-center mb-2">
-              <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center">
-                <Check className="w-6 h-6 text-green-500" />
+          <div className="relative bg-[#FAF7F1] border border-[#E5E2DC] overflow-hidden">
+            <span className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#22C55E] to-transparent" />
+            <div className="px-10 py-14 text-center space-y-5">
+              <div className="flex justify-center">
+                <div className="relative">
+                  <span className="absolute inset-0 rounded-full bg-[#22C55E]/15 animate-ping" />
+                  <div className="relative w-14 h-14 rounded-full bg-[#22C55E]/10 flex items-center justify-center">
+                    <Check className="w-7 h-7 text-[#16A34A]" strokeWidth={2.5} />
+                  </div>
+                </div>
               </div>
+              <div className="space-y-1.5">
+                <p className="font-sans text-[10px] font-bold tracking-[0.28em] uppercase text-[#22C55E]">
+                  Authorized
+                </p>
+                <h1 className="font-playfair text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+                  Connection live.
+                </h1>
+              </div>
+              <p className="text-sm text-[#555555] max-w-sm mx-auto leading-relaxed">
+                <span className="font-medium text-[#1A1A1A]">{clientName}</span> can now talk to your
+                Antwork workspace. You can close this tab and head back to the app.
+              </p>
             </div>
-            <h1 className="text-xl font-bold text-[#1A1A1A]">Connected!</h1>
-            <p className="text-sm text-[#777777]">
-              {clientName} has been authorized. You can close this tab and return to the app.
-            </p>
           </div>
         </div>
       </div>
@@ -136,91 +162,161 @@ export default function OAuthConsentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-[460px]">
         {/* Card */}
-        <div className="bg-[#FAF7F1] border border-[#E5E2DC] rounded-2xl overflow-hidden">
-          {/* Header */}
-          <div className="p-8 text-center space-y-4">
-            <div className="flex justify-center mb-2">
-              <AntworkLogo size="lg" />
+        <div className="relative bg-[#FAF7F1] border border-[#E5E2DC] overflow-hidden">
+          {/* Accent strip */}
+          <span className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF6D1F] to-transparent" />
+
+          {/* Header: handshake illustration */}
+          <div className="px-8 pt-10 pb-7 text-center">
+            <div className="flex items-center justify-center gap-5 mb-7">
+              {/* Antwork mark */}
+              <div className="relative">
+                <span className="absolute -inset-2 rounded-full bg-[#FF6D1F]/8" />
+                <div className="relative w-14 h-14 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
+                  <Image src="/logo.svg" alt="Antwork" width={28} height={28} priority />
+                </div>
+              </div>
+
+              {/* Dotted connection */}
+              <div className="flex items-center gap-1.5" aria-hidden>
+                <span className="w-1 h-1 rounded-full bg-[#FF6D1F]/40" />
+                <span className="w-1 h-1 rounded-full bg-[#FF6D1F]/70" />
+                <span className="w-1 h-1 rounded-full bg-[#FF6D1F]" />
+                <span className="w-1 h-1 rounded-full bg-[#FF6D1F]/70" />
+                <span className="w-1 h-1 rounded-full bg-[#FF6D1F]/40" />
+              </div>
+
+              {/* Client avatar */}
+              <div className="relative">
+                <span className="absolute -inset-2 rounded-full bg-[#1A1A1A]/5" />
+                <div className="relative w-14 h-14 bg-[#1A1A1A] text-[#FDFCF9] flex items-center justify-center font-playfair text-[22px] font-semibold">
+                  {clientInitial}
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <h1 className="text-xl font-bold text-[#1A1A1A]">Authorize {clientName}</h1>
-              <p className="text-sm text-[#777777]">
-                This application wants to access your Antwork workspace on your behalf.
-              </p>
-            </div>
+            <p className="font-sans text-[10px] font-bold tracking-[0.28em] uppercase text-[#FF6D1F] mb-2">
+              Authorization request
+            </p>
+            <h1 className="font-playfair text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-tight">
+              Authorize <span className="italic">{clientName}</span>
+            </h1>
+            <p className="font-sans text-[13.5px] text-[#555555] mt-3 leading-relaxed max-w-[360px] mx-auto">
+              This application is asking to act on behalf of your Antwork workspace.
+            </p>
           </div>
 
           {/* Scopes */}
-          <div className="px-8 pb-6">
-            <div className="space-y-3">
-              <p className="font-sans text-[10px] font-semibold text-[#777777] tracking-[2px] uppercase">
-                Permissions requested
+          <div className="px-8 pb-2">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-5 h-px bg-[#E5E2DC]" />
+              <p className="font-sans text-[10px] font-bold tracking-[0.25em] uppercase text-[#777777]">
+                Permissions
               </p>
+              <span className="flex-1 h-px bg-[#E5E2DC]" />
+              <span className="font-sans text-[10px] font-bold tracking-[0.15em] text-[#999999]">
+                {scopes.length}
+              </span>
+            </div>
+
+            <ul className="divide-y divide-[#E5E2DC]/60">
               {scopes.map((s) => {
                 const info = SCOPE_LABELS[s]
+                const Icon = info?.icon ?? Shield
                 return (
-                  <div key={s} className="flex items-start gap-3 py-2">
-                    <Shield className="w-4 h-4 text-palette-orange mt-0.5 flex-shrink-0" />
-                    <div>
-                      <p className="text-sm font-medium text-[#1A1A1A]">{info?.label || s}</p>
-                      <p className="text-xs text-[#777777]">{info?.description || ''}</p>
+                  <li key={s} className="flex items-start gap-3.5 py-3">
+                    <span className="flex-shrink-0 w-8 h-8 mt-0.5 flex items-center justify-center bg-[#FFF7F2] border border-[#F7D6C1]">
+                      <Icon className="w-[15px] h-[15px] text-[#FF6D1F]" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline gap-2">
+                        <p className="text-[13.5px] font-semibold text-[#1A1A1A]">{info?.label || s}</p>
+                        <span className="font-mono text-[10px] text-[#999999]">scope:{s}</span>
+                      </div>
+                      <p className="text-[12px] text-[#777777] mt-0.5 leading-snug">
+                        {info?.description || 'Custom scope requested by the application.'}
+                      </p>
                     </div>
-                  </div>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
           </div>
 
-          {/* User info */}
-          <div className="px-8 pb-6">
-            <div className="flex items-center gap-3 p-3 rounded-lg bg-[#FDFCF9] border border-[#E5E2DC]">
-              <div className="w-8 h-8 rounded-full bg-palette-orange/20 flex items-center justify-center">
-                <span className="text-xs font-bold text-palette-orange">
+          {/* User identity */}
+          <div className="px-8 pt-5 pb-7">
+            <p className="font-sans text-[10px] font-bold tracking-[0.25em] uppercase text-[#777777] mb-2">
+              Authorizing as
+            </p>
+            <div className="flex items-center gap-3 p-3 bg-[#FDFCF9] border border-[#E5E2DC]">
+              <div className="w-9 h-9 flex-shrink-0 bg-[#FF6D1F]/15 border border-[#FF6D1F]/30 flex items-center justify-center">
+                <span className="font-playfair text-[15px] font-semibold text-[#FF6D1F]">
                   {(user.displayName || user.email || '?')[0].toUpperCase()}
                 </span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-[#1A1A1A] truncate">{user.displayName || 'User'}</p>
-                <p className="text-xs text-[#777777] truncate">{user.email}</p>
+                <p className="text-[13px] font-semibold text-[#1A1A1A] truncate">
+                  {user.displayName || 'User'}
+                </p>
+                <p className="font-mono text-[11px] text-[#777777] truncate">{user.email}</p>
               </div>
+              <Lock className="w-3.5 h-3.5 text-[#999999] flex-shrink-0" aria-hidden />
             </div>
           </div>
 
           {/* Error */}
           {error && (
             <div className="px-8 pb-4">
-              <p className="text-sm text-red-500">{error}</p>
+              <div className="px-3 py-2 border border-[#F5C2C2] bg-[#FDF2F2] text-[12px] text-[#B91C1C]">
+                {error}
+              </div>
             </div>
           )}
 
           {/* Actions */}
-          <div className="flex gap-3 p-6 border-t border-[#E5E2DC]">
+          <div className="grid grid-cols-[1fr_1.4fr] gap-3 p-6 border-t border-[#E5E2DC] bg-[#FDFCF9]">
             <button
               onClick={() => handleAction('deny')}
               disabled={submitting}
-              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg border border-[#E5E2DC] text-[#777777] text-sm font-medium hover:text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors disabled:opacity-50"
+              className="flex items-center justify-center gap-2 h-11 border border-[#E5E2DC] text-[#777777] font-sans text-[12.5px] font-semibold tracking-[0.12em] uppercase hover:text-[#1A1A1A] hover:border-[#1A1A1A] hover:bg-[#FAF7F1] transition-colors disabled:opacity-50"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" strokeWidth={2.5} />
               Deny
             </button>
             <button
               onClick={() => handleAction('approve')}
               disabled={submitting}
-              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg bg-palette-orange text-[#1A1A1A] text-sm font-semibold hover:bg-palette-orange/90 transition-colors disabled:opacity-50"
+              className="group flex items-center justify-center gap-2 h-11 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[12.5px] font-bold tracking-[0.12em] uppercase hover:bg-[#FF6D1F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Check className="w-4 h-4" />
-              {submitting ? 'Authorizing...' : 'Authorize'}
+              {submitting ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                  Authorizing
+                </>
+              ) : (
+                <>
+                  <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                  Authorize
+                </>
+              )}
             </button>
           </div>
         </div>
 
-        {/* Footer */}
-        <p className="text-center text-[10px] text-[#999999] mt-4">
-          You can revoke access at any time from your workspace settings.
+        {/* Trust footer */}
+        <div className="mt-5 flex items-center justify-center gap-2 font-mono text-[10px] text-[#999999] tracking-[0.15em] uppercase">
+          <Lock className="w-3 h-3" />
+          <span>OAuth 2.1</span>
+          <span className="text-[#D5D0C5]">·</span>
+          <span>Encrypted</span>
+          <span className="text-[#D5D0C5]">·</span>
+          <span>Revocable</span>
+        </div>
+        <p className="text-center text-[11px] text-[#999999] mt-2">
+          Revoke any time from your workspace settings.
         </p>
       </div>
     </div>

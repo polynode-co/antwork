@@ -2329,18 +2329,13 @@ async def list_media(
     clamped = min(max(1, limit), 100)
     # Normalize aliases: PDFs are stored as "document" in the DB
     normalized_type = "document" if media_type and media_type.lower() in ("pdf", "document") else media_type
-    items = await asyncio.to_thread(
+    items, next_cursor = await asyncio.to_thread(
         get_workspace_media,
         wid,
         media_type=normalized_type,
         limit=clamped,
         cursor_id=cursor or None,
     )
-    # A page is "full" iff we returned exactly `clamped` items — only then
-    # might there be more. Surfacing nextCursor=null in the partial-page case
-    # tells the picker to hide its "Load more" affordance without a probe
-    # request that would always come back empty.
-    next_cursor = items[-1]["id"] if len(items) == clamped and items else None
     return {
         "media": items,
         "totalCount": len(items),
