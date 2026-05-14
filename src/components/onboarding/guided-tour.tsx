@@ -7,9 +7,18 @@ import { useRouter, useParams } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { TourStep } from '@/contexts/tour-context';
 
-export type { TourStep } from '@/contexts/tour-context';
+export interface TourStep {
+  id: string;
+  target: string;
+  title: string;
+  description: string;
+  position?: 'top' | 'bottom' | 'left' | 'right';
+  // Side-effect to fire before the step renders — usually a router push to
+  // bring the target element on-screen. The component then polls for the
+  // selector to appear (see `waitForTarget`).
+  action?: () => void;
+}
 
 export function GuidedTour() {
   const t = useTranslations('onboarding.tour');

@@ -1282,14 +1282,29 @@ export function mountPostCard(
   // can forward its click — iframe sandboxes only let us open the OS file
   // dialog directly from a click handler on the real input element.
   let pickerFileInput: HTMLInputElement | null = null;
+  // Accumulator across paginated `list_media` calls. The cache + initial
+  // fetch fill it; "Load more" clicks append to it. Tracking the full list
+  // here (rather than reading from the DOM) lets render passes redraw the
+  // grid cheaply without having to merge data back out of tiles.
+  let pickerItems: MediaPickerItem[] = [];
+  let pickerNextCursor: string | null = null;
+  let pickerLoadingMore = false;
+  // Page size for both the initial load and "Load more" clicks. 50 matches
+  // the dashboard's first-page density and is well under the server's 100-
+  // item cap, leaving room for the cap to grow without a client change.
+  const MEDIA_PAGE_SIZE = 50;
 
   function closeMediaPicker() {
     if (pickerEl) {
       pickerEl.remove();
       pickerEl = null;
     }
+    root.classList.remove("picker-open");
     pickerFileInput = null;
     pickerBusy = false;
+    pickerItems = [];
+    pickerNextCursor = null;
+    pickerLoadingMore = false;
   }
 
   // 10 MB ceiling — base64 over MCP chokes on big payloads. Matches the
@@ -1308,15 +1323,18 @@ export function mountPostCard(
     // Hidden file input lives inside the picker so the upload tile in the
     // grid can forward clicks to it. MCP-app iframes can't open OS file
     // dialogs except from a real <input type="file"> click event.
+    // `multiple` lets the user batch a whole shoot's worth of files in one
+    // dialog open — the queue UI tracks each file's progress independently.
     const fileInput = el("input", {
       type: "file",
       accept: "image/*,video/*,application/pdf",
+      multiple: "multiple",
       style: "display:none",
     }) as HTMLInputElement;
     fileInput.addEventListener("change", () => {
-      const file = fileInput.files?.[0];
+      const files = fileInput.files ? Array.from(fileInput.files) : [];
       fileInput.value = "";
-      if (file) void uploadFromLocal(file);
+      if (files.length > 0) void uploadFromLocal(files);
     });
     head.appendChild(fileInput);
     pickerFileInput = fileInput;
@@ -1331,6 +1349,10 @@ export function mountPostCard(
     body.appendChild(el("div", { class: "media-picker-status" }, "Loading…"));
     pickerEl.appendChild(body);
     root.appendChild(pickerEl);
+    // Flip the root into "picker open" mode so the sibling post-card content
+    // collapses out of flow — without this the iframe size reporter would
+    // still account for the (now hidden behind the picker) card height.
+    root.classList.add("picker-open");
 
     await refreshPickerLibrary(body);
   }
@@ -1346,13 +1368,27 @@ export function mountPostCard(
   async function refreshPickerLibrary(body: HTMLElement) {
     const wid = postWorkspaceId();
 
+    // Reset accumulator — this path always re-fetches the first page from
+    // scratch (used on initial open and after a local upload completes).
+    pickerItems = [];
+    pickerNextCursor = null;
+    pickerLoadingMore = false;
+
     // 1. Paint cache (if any) so the picker is interactive within a frame.
+    // Cache only ever holds the first page — older entries get re-fetched on
+    // demand via "Load more". Showing the cached page keeps the load-more
+    // affordance visible if the library was already known to be paginated.
     let painted: MediaPickerItem[] | null = null;
     if (wid) {
       const cached = readMediaCache(wid);
       if (cached) {
         painted = cached;
-        renderPickerGrid(body, cached);
+        pickerItems = cached;
+        // Assume there might be more until the live fetch confirms otherwise.
+        // Worst case: load-more tile appears for an instant before the live
+        // response collapses it. Better than hiding it and missing a page.
+        pickerNextCursor = cached.length >= MEDIA_PAGE_SIZE ? "__cache__" : null;
+        renderPickerGrid(body, pickerItems, pickerNextCursor !== null);
       }
     }
 
@@ -1364,10 +1400,10 @@ export function mountPostCard(
       // current MCP schema (older docs, mime-typed values, etc.). The host
       // can still attach any kind of file, so we trust the library's own
       // contents and let users see everything they uploaded.
-      const args: Record<string, unknown> = { limit: 50 };
+      const args: Record<string, unknown> = { limit: MEDIA_PAGE_SIZE };
       if (wid) args.workspace_id = wid;
       const result = await callServerTool<{
-        structuredContent?: { media?: MediaPickerItem[]; error?: string };
+        structuredContent?: { media?: MediaPickerItem[]; nextCursor?: string | null; error?: string };
         content?: Array<{ type: string; text?: string }>;
         isError?: boolean;
       }>("list_media", args);
@@ -1379,10 +1415,17 @@ export function mountPostCard(
         }
         return;
       }
-      const items = extractMediaItems(result);
-      if (wid) writeMediaCache(wid, items);
-      if (!painted || !sameMediaList(painted, items)) {
-        renderPickerGrid(body, items);
+      const page = extractMediaPage(result);
+      if (wid) writeMediaCache(wid, page.items);
+      // Capture the placeholder state before we overwrite — a cache paint
+      // that synthesized "__cache__" needs a reconcile pass even when the
+      // items are identical, since the live response is what tells us
+      // whether `hasMore` is actually true.
+      const cacheUsedPlaceholder = pickerNextCursor === "__cache__";
+      pickerItems = page.items;
+      pickerNextCursor = page.nextCursor;
+      if (!painted || !sameMediaList(painted, page.items) || cacheUsedPlaceholder) {
+        renderPickerGrid(body, pickerItems, pickerNextCursor !== null);
       }
     } catch (err) {
       console.error("[antwork post-card] list_media failed:", err);
@@ -1394,18 +1437,79 @@ export function mountPostCard(
     }
   }
 
-  function extractMediaItems(raw: unknown): MediaPickerItem[] {
+  // Fetch the next page of media using the cursor from the previous response
+  // and append the results to `pickerItems`. Re-renders the grid in place.
+  // No-op if there's no cursor or another load is already in flight.
+  async function loadMorePickerLibrary(body: HTMLElement) {
+    if (pickerLoadingMore) return;
+    if (!pickerNextCursor || pickerNextCursor === "__cache__") return;
+    pickerLoadingMore = true;
+    // Re-render so the "Load more" tile flips to a loading state immediately;
+    // gives the user feedback that their click registered.
+    renderPickerGrid(body, pickerItems, true);
+
+    const wid = postWorkspaceId();
+    try {
+      const args: Record<string, unknown> = {
+        limit: MEDIA_PAGE_SIZE,
+        cursor: pickerNextCursor,
+      };
+      if (wid) args.workspace_id = wid;
+      const result = await callServerTool<{
+        structuredContent?: { media?: MediaPickerItem[]; nextCursor?: string | null; error?: string };
+        content?: Array<{ type: string; text?: string }>;
+        isError?: boolean;
+      }>("list_media", args);
+      const errMsg = describeToolError(result);
+      if (errMsg) {
+        // Surface the error inline without dropping what we already loaded.
+        pickerLoadingMore = false;
+        renderPickerGrid(body, pickerItems, true);
+        const banner = el("div", { class: "media-picker-status error" }, errMsg);
+        body.appendChild(banner);
+        return;
+      }
+      const page = extractMediaPage(result);
+      // Dedupe by URL — if the library was mutated between pages a row could
+      // straddle two responses. The first occurrence wins (preserves the
+      // user's current scroll position).
+      const seen = new Set(pickerItems.map((it) => it.url));
+      for (const it of page.items) {
+        if (!seen.has(it.url)) {
+          pickerItems.push(it);
+          seen.add(it.url);
+        }
+      }
+      pickerNextCursor = page.nextCursor;
+    } catch (err) {
+      console.error("[antwork post-card] list_media (load more) failed:", err);
+    } finally {
+      pickerLoadingMore = false;
+      renderPickerGrid(body, pickerItems, pickerNextCursor !== null);
+    }
+  }
+
+  function extractMediaPage(raw: unknown): { items: MediaPickerItem[]; nextCursor: string | null } {
     const params = (raw ?? {}) as ToolResultParams;
-    const sc = params.structuredContent as { media?: MediaPickerItem[] } | undefined;
-    if (sc && Array.isArray(sc.media)) return sc.media;
+    const sc = params.structuredContent as
+      | { media?: MediaPickerItem[]; nextCursor?: string | null }
+      | undefined;
+    if (sc && Array.isArray(sc.media)) {
+      return { items: sc.media, nextCursor: typeof sc.nextCursor === "string" ? sc.nextCursor : null };
+    }
     const tc = params.content?.find((c) => c.type === "text");
     if (tc && typeof tc.text === "string") {
       try {
-        const parsed = JSON.parse(tc.text) as { media?: MediaPickerItem[] };
-        if (Array.isArray(parsed.media)) return parsed.media;
+        const parsed = JSON.parse(tc.text) as { media?: MediaPickerItem[]; nextCursor?: string | null };
+        if (Array.isArray(parsed.media)) {
+          return {
+            items: parsed.media,
+            nextCursor: typeof parsed.nextCursor === "string" ? parsed.nextCursor : null,
+          };
+        }
       } catch { /* not JSON */ }
     }
-    return [];
+    return { items: [], nextCursor: null };
   }
 
   // Read a File as a base64 string (no `data:` prefix — upload_media wants
@@ -1413,10 +1517,20 @@ export function mountPostCard(
   // RPC channel — NOT through the LLM's conversation context — so this
   // doesn't bloat the chat. Direct fetch from MCP iframes is blocked by
   // the host's `connect-src 'self'` CSP, which is why this path exists.
-  function readFileAsBase64(file: File): Promise<string> {
+  // `onProgress` fires for each FileReader chunk so the queue row can
+  // animate a real progress bar during the read phase.
+  function readFileAsBase64(
+    file: File,
+    onProgress?: (loaded: number, total: number) => void,
+  ): Promise<string> {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(reader.error ?? new Error("read failed"));
+      if (onProgress) {
+        reader.onprogress = (ev) => {
+          if (ev.lengthComputable) onProgress(ev.loaded, ev.total);
+        };
+      }
       reader.onload = () => {
         const result = reader.result;
         if (typeof result !== "string") {
@@ -1430,22 +1544,105 @@ export function mountPostCard(
     });
   }
 
-  async function uploadFromLocal(file: File) {
+  // Per-file row state shown in the upload queue. The progress bar is the
+  // only visual that has to mutate during an upload, so we keep a reference
+  // to its filling element directly on the row rather than re-querying the
+  // DOM each tick.
+  interface UploadRowHandles {
+    container: HTMLElement;
+    bar: HTMLElement;
+    status: HTMLElement;
+  }
+
+  type UploadPhase = "queued" | "reading" | "uploading" | "done" | "error";
+
+  function buildUploadRow(file: File, preview: string | null): UploadRowHandles {
+    const container = el("div", { class: "media-upload-row" });
+    const thumb = el("div", { class: "media-upload-row-thumb" });
+    if (preview) {
+      thumb.appendChild(el("img", { src: preview, alt: file.name }));
+    } else {
+      const mime = file.type || "";
+      const placeholderLabel =
+        mime.startsWith("video/") ? "VIDEO" :
+        mime === "application/pdf" ? "PDF" :
+        mime.startsWith("image/") ? "IMG" : "FILE";
+      thumb.appendChild(el("div", { class: "media-upload-row-placeholder" }, placeholderLabel));
+    }
+    container.appendChild(thumb);
+
+    const body = el("div", { class: "media-upload-row-body" });
+    body.appendChild(el("div", { class: "media-upload-row-name" }, file.name));
+    const meta = el(
+      "div",
+      { class: "media-upload-row-meta" },
+      `${formatBytes(file.size)} · Queued`,
+    );
+    body.appendChild(meta);
+    const track = el("div", { class: "media-upload-row-track" });
+    const bar = el("div", { class: "media-upload-row-bar" });
+    track.appendChild(bar);
+    body.appendChild(track);
+    container.appendChild(body);
+    return { container, bar, status: meta };
+  }
+
+  function setRowProgress(row: UploadRowHandles, pct: number) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    row.bar.style.width = `${clamped}%`;
+  }
+
+  function setRowPhase(row: UploadRowHandles, phase: UploadPhase, file: File, message?: string) {
+    row.container.dataset.phase = phase;
+    const sizeLabel = formatBytes(file.size);
+    const label =
+      message ??
+      (phase === "queued" ? "Queued" :
+        phase === "reading" ? "Reading…" :
+        phase === "uploading" ? "Uploading…" :
+        phase === "done" ? "Uploaded" :
+        "Failed");
+    row.status.textContent = `${sizeLabel} · ${label}`;
+  }
+
+  async function uploadFromLocal(files: File[]) {
     if (pickerBusy || !pickerEl) return;
+    if (files.length === 0) return;
     const id = postId();
     if (!id) return;
 
     const body = pickerEl.querySelector(".media-picker-body") as HTMLElement | null;
     if (!body) return;
 
-    if (file.size > MAX_LOCAL_UPLOAD_BYTES) {
+    // Split out oversize files up front so the user gets per-file feedback
+    // instead of one all-or-nothing banner. Anything within the cap is
+    // queued; anything over the cap is reported inline below the queue.
+    const accepted: File[] = [];
+    const rejected: { file: File; reason: string }[] = [];
+    for (const f of files) {
+      if (f.size > MAX_LOCAL_UPLOAD_BYTES) {
+        rejected.push({
+          file: f,
+          reason: `Too large (${Math.round(f.size / 1024 / 1024)} MB). Max 10 MB.`,
+        });
+      } else {
+        accepted.push(f);
+      }
+    }
+
+    if (accepted.length === 0) {
+      // All rejected — surface a single banner and bail without taking over
+      // the picker UI. The library stays visible so the user can pick from
+      // existing media.
       const banner = el(
         "div",
         { class: "media-picker-status error" },
-        `File is too large (${Math.round(file.size / 1024 / 1024)} MB). Max 10 MB.`,
+        rejected.length === 1
+          ? `${rejected[0].file.name}: ${rejected[0].reason}`
+          : `${rejected.length} files were too large (max 10 MB each).`,
       );
       body.prepend(banner);
-      setTimeout(() => banner.remove(), 4000);
+      setTimeout(() => banner.remove(), 5000);
       return;
     }
 
@@ -1453,85 +1650,173 @@ export function mountPostCard(
     body.classList.add("busy");
     body.innerHTML = "";
 
-    const mime = file.type || "application/octet-stream";
-    const isVideoFile = mime.startsWith("video/");
-    const isImageFile = mime.startsWith("image/");
-    const isPdfFile = mime === "application/pdf";
-
-    // Generate a local preview before kicking off the upload so the
-    // uploading state shows the actual file the user picked, and so we have
-    // a thumbnail to stash for the picker tile once the upload lands.
-    let localPreview: string | null = null;
-    if (isVideoFile) localPreview = await videoThumbnail(file);
-    else if (isImageFile) localPreview = await imageThumbnail(file);
-
-    const overlay = el("div", { class: "media-upload-overlay" });
-    const previewWrap = el("div", { class: "media-upload-preview" });
-    if (localPreview) {
-      previewWrap.appendChild(el("img", { src: localPreview, alt: file.name }));
-    } else {
-      const placeholderLabel = isVideoFile ? "VIDEO" : isPdfFile ? "PDF" : "FILE";
-      previewWrap.appendChild(el("div", { class: "media-upload-placeholder" }, placeholderLabel));
-    }
-    const spinner = el("div", { class: "media-upload-spinner" });
-    spinner.setAttribute("aria-hidden", "true");
-    previewWrap.appendChild(spinner);
-    overlay.appendChild(previewWrap);
-    overlay.appendChild(el("div", { class: "media-upload-name" }, file.name));
-    overlay.appendChild(el("div", { class: "media-upload-meta" }, `${formatBytes(file.size)} · Uploading…`));
+    // Build the queue UI shell first; per-row previews populate as their
+    // thumbnails resolve so the user sees the right number of slots
+    // immediately.
+    const overlay = el("div", { class: "media-upload-queue" });
+    const header = el(
+      "div",
+      { class: "media-upload-queue-header" },
+      accepted.length === 1
+        ? `Uploading 1 file…`
+        : `Uploading ${accepted.length} files…`,
+    );
+    overlay.appendChild(header);
+    const list = el("div", { class: "media-upload-queue-list" });
+    overlay.appendChild(list);
     body.appendChild(overlay);
 
-    const wid = postWorkspaceId();
-    try {
-      // Read the file as base64 and ship it via the MCP RPC channel.
-      // This is the post-card's path for user-attached uploads — it works
-      // because the bytes ride postMessage between iframe ⇄ host ⇄ MCP
-      // server, NOT through the LLM's conversation context, so no token
-      // bloat. Direct fetch is blocked by the host's `connect-src 'self'`
-      // CSP on MCP-Apps iframes; postMessage is the only viable channel.
-      const base64 = await readFileAsBase64(file);
-      const uploadArgs: Record<string, unknown> = { image_base64: base64, mime_type: mime };
-      if (wid) uploadArgs.workspace_id = wid;
-      // For videos, hand the locally-captured first-frame thumbnail to the
-      // server so list_media can return a real preview going forward — no
-      // server-side ffmpeg decode required on the next picker open.
-      if (isVideoFile && localPreview) {
-        const comma = localPreview.indexOf(",");
-        const stripped = comma === -1 ? localPreview : localPreview.slice(comma + 1);
-        uploadArgs.thumbnail_base64 = stripped;
-      }
-      const result = await callServerTool<unknown>("upload_media", uploadArgs);
-      const errMsg = describeToolError(result);
-      if (errMsg) throw new Error(errMsg);
-      const payload = readResultPayload(result);
-      const uploadedUrl = typeof payload.url === "string" ? payload.url : "";
-      if (!uploadedUrl) throw new Error("Upload returned no URL.");
-
-      // Stash the locally-derived thumbnail so the picker tile and inline
-      // strip render it immediately — the server's list_media doesn't inline
-      // previews for videos, so without this they'd revert to the "VIDEO"
-      // placeholder after refresh.
-      if (localPreview) mediaPreviewByUrl.set(uploadedUrl, localPreview);
-
-      // Auto-attach the uploaded file to the post so the user doesn't have
-      // to click a second time after upload. commitMediaUrls is optimistic
-      // and serialized; we don't need to await get_post.
-      const next = [...attachedMedia(), uploadedUrl];
-      pickerBusy = false;
-      body.classList.remove("busy");
-      void commitMediaUrls(next);
-      await refreshPickerLibrary(body);
-    } catch (err) {
-      console.error("[antwork post-card] media upload failed:", err);
-      pickerBusy = false;
-      body.classList.remove("busy");
-      // Re-render the library first so the picker still works, then prepend
-      // the error so it doesn't get clobbered by the refresh.
-      await refreshPickerLibrary(body);
-      const msg = err instanceof Error && err.message ? err.message : "Upload failed.";
-      const banner = el("div", { class: "media-picker-status error" }, msg);
-      body.prepend(banner);
+    if (rejected.length > 0) {
+      const note = el(
+        "div",
+        { class: "media-picker-status error" },
+        rejected.length === 1
+          ? `Skipped ${rejected[0].file.name}: ${rejected[0].reason}`
+          : `${rejected.length} files were too large to upload (max 10 MB each).`,
+      );
+      overlay.appendChild(note);
     }
+
+    // Capture thumbnails + row handles per file. Thumbnails resolve in
+    // parallel so the queue paints quickly even for a 20-image batch.
+    const rows: { file: File; row: UploadRowHandles; preview: string | null }[] = [];
+    for (const f of accepted) {
+      const placeholderRow = buildUploadRow(f, null);
+      list.appendChild(placeholderRow.container);
+      rows.push({ file: f, row: placeholderRow, preview: null });
+    }
+    await Promise.all(
+      rows.map(async (entry, idx) => {
+        const mime = entry.file.type || "";
+        let preview: string | null = null;
+        if (mime.startsWith("video/")) preview = await videoThumbnail(entry.file);
+        else if (mime.startsWith("image/")) preview = await imageThumbnail(entry.file);
+        rows[idx].preview = preview;
+        if (preview) {
+          const thumb = entry.row.container.querySelector(".media-upload-row-thumb");
+          if (thumb) {
+            thumb.innerHTML = "";
+            thumb.appendChild(el("img", { src: preview, alt: entry.file.name }));
+          }
+        }
+      }),
+    );
+
+    const wid = postWorkspaceId();
+    const uploadedUrls: string[] = [];
+    // Optimistic picker rows for the files that just uploaded. Built from
+    // local data (server URL + filename + locally-captured preview) so the
+    // grid can render the new tiles the instant the queue dismisses —
+    // without this we'd flash the *old* library while the live list_media
+    // round-tripped, which reads as "the upload broke."
+    const optimisticItems: MediaPickerItem[] = [];
+    let successCount = 0;
+    let failCount = 0;
+
+    // Upload sequentially — base64-over-RPC is heavy enough that parallel
+    // uploads choke the channel on anything more than a couple of files.
+    // Predictable per-row progress also reads better than scattered jumps.
+    for (const entry of rows) {
+      // Picker closed mid-batch (user dismissed). Stop processing — the
+      // rows already in `uploadedUrls` are still attached below.
+      if (!pickerEl || !pickerBusy) break;
+      const { file, row, preview } = entry;
+      const mime = file.type || "application/octet-stream";
+      const isVideoFile = mime.startsWith("video/");
+
+      try {
+        setRowPhase(row, "reading", file);
+        setRowProgress(row, 0);
+        const base64 = await readFileAsBase64(file, (loaded, total) => {
+          // Reading caps at 40% of the bar; uploading owns the remainder so
+          // there's visible motion during the (untracked) MCP round trip.
+          if (total > 0) setRowProgress(row, (loaded / total) * 40);
+        });
+
+        setRowPhase(row, "uploading", file);
+        setRowProgress(row, 50);
+
+        const uploadArgs: Record<string, unknown> = { image_base64: base64, mime_type: mime };
+        if (wid) uploadArgs.workspace_id = wid;
+        if (isVideoFile && preview) {
+          const comma = preview.indexOf(",");
+          const stripped = comma === -1 ? preview : preview.slice(comma + 1);
+          uploadArgs.thumbnail_base64 = stripped;
+        }
+        const result = await callServerTool<unknown>("upload_media", uploadArgs);
+        const errMsg = describeToolError(result);
+        if (errMsg) throw new Error(errMsg);
+        const payload = readResultPayload(result);
+        const uploadedUrl = typeof payload.url === "string" ? payload.url : "";
+        if (!uploadedUrl) throw new Error("Upload returned no URL.");
+
+        if (preview) mediaPreviewByUrl.set(uploadedUrl, preview);
+        uploadedUrls.push(uploadedUrl);
+        successCount += 1;
+        optimisticItems.push({
+          id: typeof payload.mediaId === "string" ? payload.mediaId : undefined,
+          mediaId: typeof payload.mediaId === "string" ? payload.mediaId : undefined,
+          url: uploadedUrl,
+          name: file.name,
+          type: mime.startsWith("video/") ? "video" :
+                mime === "application/pdf" ? "document" :
+                mime.startsWith("image/") ? "image" : "image",
+          previewDataUrl: preview ?? undefined,
+        });
+        setRowProgress(row, 100);
+        setRowPhase(row, "done", file);
+      } catch (err) {
+        console.error("[antwork post-card] media upload failed:", err);
+        failCount += 1;
+        const msg = err instanceof Error && err.message ? err.message : "Upload failed.";
+        setRowPhase(row, "error", file, msg);
+        setRowProgress(row, 100);
+      }
+    }
+
+    pickerBusy = false;
+    body.classList.remove("busy");
+
+    if (uploadedUrls.length > 0) {
+      // Auto-attach everything that succeeded. commitMediaUrls is optimistic
+      // and serialized; we don't need to await a confirming get_post.
+      const next = [...attachedMedia(), ...uploadedUrls];
+      void commitMediaUrls(next);
+    }
+
+    // Update the header to reflect outcome so the user has a moment to
+    // read it before the library re-renders. Errors stick around as row
+    // status text; the library refresh below shows the new uploads at top.
+    header.textContent =
+      failCount === 0
+        ? successCount === 1
+          ? "Uploaded 1 file."
+          : `Uploaded ${successCount} files.`
+        : successCount === 0
+          ? "Upload failed."
+          : `Uploaded ${successCount}/${successCount + failCount}. Some failed.`;
+    overlay.classList.toggle("has-error", failCount > 0);
+
+    // Prepend the just-uploaded items to the cache so the library refresh's
+    // cache-paint pass renders them at the top of the grid immediately —
+    // closing the "old library briefly visible while list_media is in
+    // flight" gap that read as a regression.
+    if (optimisticItems.length > 0 && wid) {
+      const existing = readMediaCache(wid) ?? [];
+      const seenUrls = new Set(optimisticItems.map((it) => it.url));
+      const merged = [...optimisticItems, ...existing.filter((it) => !seenUrls.has(it.url))];
+      writeMediaCache(wid, merged);
+    }
+
+    // No artificial delay: cache now contains the new items, so refresh
+    // paints them immediately. The live fetch runs in the background and
+    // (almost always) confirms — `sameMediaList` short-circuits the
+    // re-render if URLs match, so the user sees one smooth transition from
+    // queue → grid-with-new-items at top.
+    if (!pickerEl) return;
+    const currentBody = pickerEl.querySelector(".media-picker-body") as HTMLElement | null;
+    if (!currentBody) return;
+    void refreshPickerLibrary(currentBody);
   }
 
   // Build the dashed "From computer" tile that lives as the first cell in
@@ -1550,7 +1835,7 @@ export function mountPostCard(
     return tile;
   }
 
-  function renderPickerGrid(body: HTMLElement, items: MediaPickerItem[]) {
+  function renderPickerGrid(body: HTMLElement, items: MediaPickerItem[], hasMore: boolean) {
     body.innerHTML = "";
     const grid = el("div", { class: "media-picker-grid" });
     grid.appendChild(buildUploadTile());
@@ -1603,7 +1888,29 @@ export function mountPostCard(
       tile.addEventListener("click", () => { void togglePickerItem(item); });
       grid.appendChild(tile);
     }
+    if (hasMore) {
+      grid.appendChild(buildLoadMoreTile(body));
+    }
     body.appendChild(grid);
+  }
+
+  // Trailing tile that fetches the next page of media on click. Sits in the
+  // last grid cell so it lines up visually with the other tiles; switches to
+  // a "Loading…" state while a fetch is in flight so the user can't queue
+  // overlapping requests.
+  function buildLoadMoreTile(body: HTMLElement): HTMLButtonElement {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "media-picker-tile media-picker-tile-more";
+    const loading = pickerLoadingMore;
+    tile.disabled = loading;
+    tile.title = loading ? "Loading…" : "Load more from your library";
+    tile.setAttribute("aria-label", tile.title);
+    tile.appendChild(
+      el("span", { class: "media-picker-tile-more-label" }, loading ? "Loading…" : "Load more"),
+    );
+    tile.addEventListener("click", () => { void loadMorePickerLibrary(body); });
+    return tile;
   }
 
   async function togglePickerItem(item: MediaPickerItem) {

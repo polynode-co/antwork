@@ -170,13 +170,6 @@ const getVoiceProfileBadge = (status?: string, postCount?: number, options?: { n
           Failed
         </Badge>
       );
-    case 'pending':
-      return (
-        <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-500 dark:text-palette-cream/50 border-gray-200 dark:border-palette-cream/20">
-          <MicOff className="w-3 h-3 mr-1" />
-          Pending
-        </Badge>
-      );
     default:
       return (
         <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-500 dark:text-palette-cream/50 border-gray-200 dark:border-palette-cream/20">

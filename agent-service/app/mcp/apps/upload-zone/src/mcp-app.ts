@@ -1,15 +1,16 @@
 // Antwork upload-zone MCP App.
 //
-// Renders an in-chat drop-zone iframe that surfaces when start_media_upload
-// is called. The user picks/drops a file, we POST it as multipart/form-data
-// directly to the one-shot uploadUrl that the server mints. Going through
-// the HTTP endpoint (rather than the MCP RPC channel) avoids the silent
-// stalls we used to see with base64 encoded payloads in tool args.
+// Workspace-level drop-zone iframe that surfaces when `start_media_upload`
+// is called. Functionally identical to the post-card's "Add media" picker
+// but scoped to the workspace library — uploads do NOT auto-attach to a
+// post. Same upload mechanism: the iframe reads the file as base64 and
+// routes it through `upload_media` over the MCP RPC channel (postMessage →
+// tools/call). That avoids the host CSP's `connect-src 'self'` block on
+// MCP-Apps iframes; bytes also never enter the LLM's conversation context.
 //
-// start_media_upload's structuredContent carries the target workspaceId and
-// uploadUrl when only one workspace exists; for multi-workspace users it
-// returns a `workspaces` picker and the iframe mints a fresh token via
-// get_media_upload_url once the user picks one.
+// start_media_upload's structuredContent carries either `workspaceId`
+// (resolved or default) or a `workspaces` picker for ambiguous multi-
+// workspace users. The iframe renders accordingly.
 
 import "../../_shared/design-tokens.css";
 import { callServerTool, connect, onToolResult } from "../../_shared/ui-bridge";
@@ -29,59 +30,16 @@ interface WorkspaceOption {
 
 interface UploadZoneContext {
   workspaceId?: string;
-  uploadUrl?: string;
-  expiresAt?: number;
   workspaces?: WorkspaceOption[];
-  panelId?: string;
-  isDuplicate?: boolean;
 }
 
-// Server-side ceilings are 25 MB (images / PDFs) and 100 MB (videos). We
-// cap at 100 here as a client-side fail-fast — the server still re-checks
-// per-kind and will reject with a 413 if needed.
+// Server-side ceiling is 25 MB for images / PDFs, 100 MB for videos. We
+// cap at 100 MB here as a client-side fail-fast; the server's
+// `upload_image_to_storage` re-checks and rejects oversized payloads.
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
-
-// When the model calls start_media_upload twice in the same turn, the server
-// returns the same panelId on the second call. We claim the panelId in
-// sessionStorage on mount — if another instance already claimed it, this is
-// the duplicate render and we collapse to a compact "already open above"
-// stub instead of a second drop-zone.
-const PANEL_CLAIM_PREFIX = "antwork-upload-panel:";
-const PANEL_CLAIM_TTL_MS = 10 * 60 * 1000;
-const INSTANCE_ID = (() => {
-  const cryptoObj = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (cryptoObj?.randomUUID) return cryptoObj.randomUUID();
-  return `i-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
-})();
-
-interface PanelClaim {
-  instanceId: string;
-  claimedAt: number;
-}
-
-function readPanelClaim(panelId: string): PanelClaim | null {
-  try {
-    const raw = sessionStorage.getItem(PANEL_CLAIM_PREFIX + panelId);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<PanelClaim>;
-    if (typeof parsed.instanceId !== "string" || typeof parsed.claimedAt !== "number") return null;
-    if (Date.now() - parsed.claimedAt > PANEL_CLAIM_TTL_MS) return null;
-    return { instanceId: parsed.instanceId, claimedAt: parsed.claimedAt };
-  } catch {
-    return null;
-  }
-}
-
-function writePanelClaim(panelId: string): void {
-  try {
-    const claim: PanelClaim = { instanceId: INSTANCE_ID, claimedAt: Date.now() };
-    sessionStorage.setItem(PANEL_CLAIM_PREFIX + panelId, JSON.stringify(claim));
-  } catch { /* sessionStorage may be unavailable; worst case is a visual dup */ }
-}
 
 let ctx: UploadZoneContext = {};
 let busy = false;
-let collapsedAsDuplicate = false;
 
 function $(id: string): HTMLElement {
   const el = document.getElementById(id);
@@ -107,10 +65,8 @@ function hideStatus() {
   status.style.display = "none";
 }
 
-// Per-file row handle returned by `buildUploadRow`. The driver mutates
-// `bar.style.width`, `status.textContent`, and `row.className` as the
-// file moves through queued → reading → uploading → done / failed. Direct
-// DOM refs (rather than re-querying by id) since rows are batch-created.
+// Per-file row in the upload list. Direct DOM refs (rather than re-querying
+// by id) since rows are batch-created and the driver mutates them in order.
 interface UploadRow {
   row: HTMLElement;
   bar: HTMLElement;
@@ -167,108 +123,112 @@ function setBusy(on: boolean) {
   $("dropzone").classList.toggle("busy", on);
 }
 
-// Make sure `ctx.uploadUrl` is populated for the current workspace. The URL
-// is normally minted server-side by start_media_upload, but a few paths land
-// us with `ctx.workspaceId` set (the fallback list_workspaces → defaultId,
-// or a single-workspace auto-pick) and no URL — mint here so the upload
-// doesn't fail mid-flow.
-async function ensureUploadUrl(): Promise<void> {
-  if (ctx.uploadUrl || !ctx.workspaceId) return;
-  try {
-    const res = await callServerTool<unknown>("get_media_upload_url", {
-      workspace_id: ctx.workspaceId,
-    });
-    const obj = readResultPayload(res);
-    if (typeof obj.uploadUrl === "string") {
-      ctx.uploadUrl = obj.uploadUrl;
-      ($("fallback-link") as HTMLElement).style.display = "";
-      ($("fallback-anchor") as HTMLAnchorElement).href = obj.uploadUrl;
-    } else if (typeof obj.error === "string") {
-      console.error("[upload-zone] get_media_upload_url returned error:", obj.error);
-    }
-  } catch (err) {
-    console.error("[upload-zone] get_media_upload_url failed:", err);
-  }
+// Read a File as a base64 string (no `data:` prefix — upload_media wants
+// the raw payload). Same helper the post-card uses; centralizes the
+// FileReader plumbing.
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error ?? new Error("read failed"));
+    reader.onprogress = (ev) => {
+      if (ev.lengthComputable && currentReadingHandle) {
+        // Cap at 50% during read so the upload phase has room to fill the
+        // bar to 100% — without this the progress bar jumps from 0 to
+        // "Uploaded" with no visual feedback during the longer leg.
+        const pct = (ev.loaded / ev.total) * 50;
+        setRowProgress(currentReadingHandle, pct);
+      }
+    };
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result !== "string") {
+        reject(new Error("unexpected reader result"));
+        return;
+      }
+      const comma = result.indexOf(",");
+      resolve(comma === -1 ? result : result.slice(comma + 1));
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
-// Upload one file end-to-end, mutating its row's progress bar + status
-// as it moves through phases. Throws on failure so the batch driver can
-// collect errors across files. On failure, the row stays visible with
-// red styling and the error message in the status slot, so the user can
-// see exactly which file went wrong without scanning a separate banner.
+// Tracked here so `readFileAsBase64`'s onprogress can paint the
+// currently-uploading row's bar without threading a handle through.
+let currentReadingHandle: UploadRow | null = null;
+
+function describeToolError(raw: unknown): string | null {
+  const params = (raw ?? {}) as ToolResultParams & { isError?: boolean };
+  const sc = params.structuredContent as { error?: string } | undefined;
+  if (sc && typeof sc.error === "string" && sc.error) return sc.error;
+  const tc = params.content?.find((c) => c.type === "text");
+  if (tc && typeof tc.text === "string") {
+    try {
+      const parsed = JSON.parse(tc.text) as { error?: string };
+      if (parsed?.error) return parsed.error;
+    } catch { /* not JSON */ }
+    if (params.isError) return tc.text;
+  }
+  return null;
+}
+
+// Upload one file end-to-end. Mutates the row through reading → uploading →
+// done / failed. Throws on failure so the batch driver collects errors per
+// file. On failure the row stays visible with red styling and the message
+// in the status slot — no separate banner to scan.
 async function uploadOne(file: File, handle: UploadRow): Promise<void> {
   if (!file.size) throw new Error("File is empty.");
   if (file.size > MAX_FILE_BYTES) {
     throw new Error(`${formatSize(file.size)} — too large (limit 100 MB).`);
   }
-  // Just-in-time mint: a workspace can be set via the fallback paths
-  // without an URL ever being minted. Try once before failing.
-  if (!ctx.uploadUrl) {
-    setRowPhase(handle, "uploading", "Preparing upload…");
-    await ensureUploadUrl();
+  if (!ctx.workspaceId) {
+    throw new Error("Workspace not selected.");
   }
-  if (!ctx.uploadUrl) {
-    throw new Error("Upload URL not ready. Reload the panel and try again.");
+
+  setRowPhase(handle, "reading", "Reading…");
+  setRowProgress(handle, 0);
+
+  currentReadingHandle = handle;
+  let base64: string;
+  try {
+    base64 = await readFileAsBase64(file);
+  } finally {
+    currentReadingHandle = null;
   }
 
   setRowPhase(handle, "uploading", "Uploading…");
-  setRowProgress(handle, 10);
+  setRowProgress(handle, 60);
 
-  const formData = new FormData();
-  formData.append("file", file);
+  const mime = file.type || "application/octet-stream";
+  const args: Record<string, unknown> = {
+    image_base64: base64,
+    mime_type: mime,
+    workspace_id: ctx.workspaceId,
+  };
 
-  // XHR (vs fetch) so the in-row progress bar tracks real upload bytes
-  // rather than guessing at percentages.
-  const responseText = await new Promise<string>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", ctx.uploadUrl!);
-    xhr.upload.addEventListener("progress", (ev) => {
-      if (ev.lengthComputable) {
-        const pct = 10 + (ev.loaded / ev.total) * 85;
-        setRowProgress(handle, pct);
-      }
-    });
-    xhr.onerror = () => reject(new Error("Network error during upload."));
-    xhr.ontimeout = () => reject(new Error("Upload timed out."));
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(xhr.responseText);
-      } else {
-        let msg = `Upload failed (${xhr.status}).`;
-        try {
-          const parsed = JSON.parse(xhr.responseText) as { error?: string };
-          if (parsed?.error) msg = parsed.error;
-        } catch { /* response wasn't JSON */ }
-        reject(new Error(msg));
-      }
-    };
-    xhr.send(formData);
-  });
+  const result = await callServerTool<unknown>("upload_media", args);
+  const errMsg = describeToolError(result);
+  if (errMsg) throw new Error(errMsg);
 
-  let payload: { url?: string; mediaId?: string; type?: string } = {};
-  try {
-    payload = JSON.parse(responseText);
-  } catch {
-    throw new Error("Upload returned an unexpected response.");
-  }
-  if (!payload.url) throw new Error("Upload returned no URL.");
+  const payload = readResultPayload(result);
+  const uploadedUrl = typeof payload.url === "string" ? payload.url : "";
+  if (!uploadedUrl) throw new Error("Upload returned no URL.");
 
   setRowProgress(handle, 100);
   setRowPhase(handle, "done", "Uploaded");
 
   // The upload is the user's clearest signal of which workspace they're
   // working in. Pin it as their default so the next message ("list media",
-  // "what did I upload", …) doesn't get blocked on workspace ambiguity.
+  // …) doesn't have to re-resolve workspace ambiguity.
   persistDefaultWorkspace(ctx.workspaceId);
 }
 
-// Batch driver — builds one row per file up front so the user sees the
-// full queue immediately, then uploads sequentially (parallel would race
-// on Firebase auth refresh + interleave progress events). Per-file state
-// lives on the row itself; the summary banner only renders when there's
-// something worth saying at the batch level.
+// Batch driver — builds one row per file up front so the user sees the full
+// queue immediately, then uploads sequentially (parallel would race on the
+// FileReader's progress events). Per-file state lives on the row itself;
+// the summary banner only renders when something worth saying at the batch
+// level happens.
 async function upload(files: FileList | File[]) {
-  if (busy || collapsedAsDuplicate) return;
+  if (busy) return;
   if (!ctx.workspaceId) {
     showStatus("error", "Workspace context not ready. Please try again in a moment.");
     return;
@@ -277,10 +237,7 @@ async function upload(files: FileList | File[]) {
   if (list.length === 0) return;
   hideStatus();
   clearUploadList();
-  ($("fallback-link") as HTMLElement).style.display = ctx.uploadUrl ? "" : "none";
 
-  // Build all rows up front so the user sees the full queue immediately,
-  // not rows trickling in one at a time as each previous file finishes.
   const listEl = $("upload-list");
   listEl.style.display = "";
   const handles: UploadRow[] = list.map((file) => {
@@ -326,8 +283,7 @@ async function upload(files: FileList | File[]) {
 
 // Hosts deliver the tool result as either `structuredContent` (preferred,
 // preserves types) or as a JSON string in `content[0].text`. Cover both —
-// the post-card picker hit the same fork and would silently drop fields if
-// only one path was checked.
+// hosts that wrap responses would otherwise silently drop fields.
 function readResultPayload(raw: unknown): Record<string, unknown> {
   const params = (raw ?? {}) as ToolResultParams;
   if (params.structuredContent && typeof params.structuredContent === "object") {
@@ -347,55 +303,18 @@ function applyContext(raw: unknown) {
   const obj = readResultPayload(raw);
 
   if (typeof obj.workspaceId === "string") ctx.workspaceId = obj.workspaceId;
-  if (typeof obj.uploadUrl === "string") {
-    ctx.uploadUrl = obj.uploadUrl;
-    ($("fallback-link") as HTMLElement).style.display = "";
-    ($("fallback-anchor") as HTMLAnchorElement).href = obj.uploadUrl;
-  }
-  if (typeof obj.expiresAt === "number") ctx.expiresAt = obj.expiresAt;
   if (Array.isArray(obj.workspaces)) {
     ctx.workspaces = (obj.workspaces as Array<Record<string, unknown>>)
       .filter((w) => typeof w?.id === "string")
       .map((w) => ({ id: w.id as string, name: typeof w.name === "string" ? w.name : "(unnamed)" }));
   }
-  if (typeof obj.panelId === "string") ctx.panelId = obj.panelId;
-  if (typeof obj.isDuplicate === "boolean") ctx.isDuplicate = obj.isDuplicate;
-
-  // Once we know the panelId, decide whether this iframe is a duplicate.
-  // The server flags it via `isDuplicate`; we also defensively check the
-  // sessionStorage claim — covers the case where the server forgot
-  // (e.g., the dedup cache was evicted before the second call).
-  if (!collapsedAsDuplicate && ctx.panelId) {
-    const existing = readPanelClaim(ctx.panelId);
-    if (ctx.isDuplicate || (existing && existing.instanceId !== INSTANCE_ID)) {
-      collapseAsDuplicate();
-      return;
-    }
-    writePanelClaim(ctx.panelId);
-  }
 
   syncWorkspaceUi();
 }
 
-function collapseAsDuplicate() {
-  collapsedAsDuplicate = true;
-  $("loading").style.display = "none";
-  $("ws-picker").style.display = "none";
-  $("dropzone").style.display = "none";
-  $("upload-list").style.display = "none";
-  $("status").style.display = "none";
-  $("fallback-link").style.display = "none";
-  $("duplicate-notice").style.display = "";
-  // Strip the workspace header — there's nothing to show for a stub.
-  const header = document.querySelector<HTMLElement>(".antwork-ws-header");
-  if (header) header.style.display = "none";
-}
-
-// Show / hide the workspace picker + drop-zone based on whether we have a
-// committed workspace yet. A committed workspace means upload calls have a
-// concrete `workspace_id` to send (no ambiguity at the tool layer). The
-// loading state stays up until we've seen one of: a workspaceId, a
-// workspaces[] picker, or the defensive list_workspaces fallback.
+// Show / hide picker vs. drop-zone based on whether we have a committed
+// workspace yet. The loading state stays up until we've seen one of:
+// `workspaceId`, a `workspaces[]` picker, or the defensive fallback fetch.
 function syncWorkspaceUi() {
   const loading = $("loading");
   const dropzone = $("dropzone");
@@ -426,8 +345,8 @@ function syncWorkspaceUi() {
     }
     return;
   }
-  // Nothing yet — keep the loading state up; a fallback fetch is in flight
-  // (see scheduleWorkspaceFallback).
+  // Nothing yet — keep the loading state up; the defensive fallback fetch
+  // is in flight (see scheduleWorkspaceFallback).
   loading.style.display = "";
   wsPicker.style.display = "none";
   dropzone.style.display = "none";
@@ -442,7 +361,6 @@ function scheduleWorkspaceFallback() {
   if (fallbackScheduled) return;
   fallbackScheduled = true;
   setTimeout(async () => {
-    if (collapsedAsDuplicate) return;
     if (ctx.workspaceId || (ctx.workspaces && ctx.workspaces.length > 0)) return;
     try {
       const res = await callServerTool<unknown>("list_workspaces", {});
@@ -476,46 +394,22 @@ function renderWorkspaceOptions() {
     btn.type = "button";
     btn.className = "ws-pill";
     btn.textContent = ws.name;
-    btn.addEventListener("click", () => void chooseWorkspace(ws, btn));
+    btn.addEventListener("click", () => chooseWorkspace(ws, btn));
     wsOptions.appendChild(btn);
   }
   wsOptions.dataset.rendered = "1";
 }
 
-async function chooseWorkspace(ws: WorkspaceOption, btn: HTMLButtonElement) {
+function chooseWorkspace(ws: WorkspaceOption, btn: HTMLButtonElement) {
   if (busy) return;
   const allBtns = Array.from(($("ws-options") as HTMLElement).querySelectorAll<HTMLButtonElement>(".ws-pill"));
   allBtns.forEach((b) => b.classList.toggle("selected", b === btn));
   ctx.workspaceId = ws.id;
-  ctx.uploadUrl = undefined;
-  ($("fallback-link") as HTMLElement).style.display = "none";
   // Pin the chosen workspace as the user's default so the next message
-  // ("list media", "what did I upload", …) doesn't have to re-prompt for
-  // workspace selection. Fire-and-forget — the iframe state is already
-  // updated locally; the persist just teaches subsequent tool calls.
+  // doesn't have to re-prompt for workspace selection. Fire-and-forget —
+  // the iframe state is already updated locally; persist just teaches
+  // subsequent tool calls.
   persistDefaultWorkspace(ws.id);
-
-  // Mint a workspace-bound upload URL. Multipart POST needs a real HMAC
-  // token in the URL; we use the non-UI helper rather than re-calling
-  // start_media_upload (which would re-render this iframe).
-  showStatus("muted", "Preparing upload…");
-  try {
-    const res = await callServerTool<unknown>("get_media_upload_url", { workspace_id: ws.id });
-    const obj = readResultPayload(res);
-    if (typeof obj.uploadUrl === "string") {
-      ctx.uploadUrl = obj.uploadUrl;
-      ($("fallback-link") as HTMLElement).style.display = "";
-      ($("fallback-anchor") as HTMLAnchorElement).href = obj.uploadUrl;
-      hideStatus();
-    } else {
-      const errMsg = typeof obj.error === "string" ? obj.error : "Couldn't prepare upload URL.";
-      showStatus("error", errMsg);
-    }
-  } catch (err) {
-    console.error("[upload-zone] get_media_upload_url failed:", err);
-    showStatus("error", "Couldn't prepare upload URL. Reload the panel to retry.");
-  }
-
   syncWorkspaceUi();
 }
 
@@ -570,4 +464,4 @@ dropzone.addEventListener("drop", (e) => {
   if (files && files.length > 0) void upload(Array.from(files));
 });
 
-connect({ appInfo: { name: "Antwork Upload Zone", version: "1.0.0" } });
+connect({ appInfo: { name: "Antwork Upload Zone", version: "2.0.0" } });

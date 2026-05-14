@@ -49,44 +49,6 @@ export interface User {
   stripeCustomerId?: string;
 }
 
-// Bilingual content types for AI-extracted fields
-// Supports both legacy (string/string[]) and new bilingual format
-export interface BilingualStringArray {
-  en: string[];
-  es: string[];
-}
-
-export interface BilingualString {
-  en: string;
-  es: string;
-}
-
-// Type guard to check if a value is bilingual
-export function isBilingualStringArray(value: string[] | BilingualStringArray | undefined): value is BilingualStringArray {
-  return value !== undefined && typeof value === 'object' && !Array.isArray(value) && 'en' in value && 'es' in value;
-}
-
-export function isBilingualString(value: string | BilingualString | undefined): value is BilingualString {
-  return value !== undefined && typeof value === 'object' && 'en' in value && 'es' in value;
-}
-
-// Helper to resolve bilingual value to current locale
-export function resolveBilingualArray(value: string[] | BilingualStringArray | undefined, locale: string): string[] {
-  if (!value) return [];
-  if (Array.isArray(value)) return value; // Legacy format
-  // Bilingual format - return the appropriate language, fallback to English
-  const lang = locale === 'es' ? 'es' : 'en';
-  return value[lang] || value.en || [];
-}
-
-export function resolveBilingualString(value: string | BilingualString | undefined, locale: string): string {
-  if (!value) return '';
-  if (typeof value === 'string') return value; // Legacy format
-  // Bilingual format - return the appropriate language, fallback to English
-  const lang = locale === 'es' ? 'es' : 'en';
-  return value[lang] || value.en || '';
-}
-
 export type WorkspaceRole = 'owner' | 'admin' | 'member';
 
 export interface WorkspaceMember {
@@ -99,11 +61,16 @@ export interface WorkspaceMember {
 export interface Workspace {
   id: string;
   name: string;
-  description?: string;
   /** Brand website URL (formerly stored on brand_dna.brandIdentity.website). */
   website?: string;
   /** Workspace logo (formerly stored on brand_dna.brandIdentity.branding.logo). */
   logoUrl?: string;
+  /**
+   * Monotonic counter bumped whenever brand-identifying fields (name,
+   * website, logoUrl, settings) change. Surfaced in MCP responses so
+   * host-memory caches can invalidate when it differs.
+   */
+  brandVersion?: number;
   ownerId: string; // User ID who owns this workspace
   members: string[]; // Array of user IDs who are members (kept for backward compatibility and Firestore queries)
   memberDetails?: WorkspaceMember[]; // Detailed member information with roles
@@ -208,10 +175,7 @@ export interface ScheduledPost {
   publishedAt?: Date;
   errorMessage?: string;
   // Planning labels from content plan
-  primaryPurpose?: string; // e.g., "Attract more leads", "Educate", etc. (legacy)
-  postStructure?: string; // e.g., "Hook → Value → CTA"
   theme?: string; // e.g., "Product Education"
-  toneOfVoice?: string; // e.g., "Professional" (legacy, use voice instead)
   postFocus?: string; // Free text (1-2 sentences) describing the post focus
   planPostNumber?: number | null;
   // New planning labels
@@ -291,18 +255,18 @@ export interface SocialAccount {
   mainAccessToken?: string; // Main access token (for Instagram accounts connected via Facebook Pages)
   appScopedUserId?: string; // App-scoped user ID (for Facebook/Instagram/Threads data deletion matching)
   // Voice profile (inline — lives with the account, no separate collection)
-  voiceProfileStatus?: 'pending' | 'fetching' | 'analyzing' | 'completed' | 'failed';
+  voiceProfileStatus?: 'fetching' | 'analyzing' | 'completed' | 'failed';
   voiceAnalysis?: {
-    toneDescriptors: string[] | BilingualStringArray;
-    writingStyle: string | BilingualString;
-    vocabularyLevel: string | BilingualString;
-    sentenceStructure: string | BilingualString;
-    emojiUsage: string | BilingualString;
-    hashtagStyle: string | BilingualString;
-    ctaPatterns: string | BilingualString;
-    contentThemes: string[] | BilingualStringArray;
-    examplePhrases: string[] | BilingualStringArray;
-    uniqueMannerisms: string | BilingualString;
+    toneDescriptors: string[];
+    writingStyle: string;
+    vocabularyLevel: string;
+    sentenceStructure: string;
+    emojiUsage: string;
+    hashtagStyle: string;
+    ctaPatterns: string;
+    contentThemes: string[];
+    examplePhrases: string[];
+    uniqueMannerisms: string;
   };
   voicePostCount?: number;
   lastVoiceSyncAt?: Date;
@@ -333,7 +297,6 @@ export type VoiceProfile = Pick<SocialAccount,
 // Helper types for creating new documents
 export interface CreateWorkspaceData {
   name: string;
-  description?: string;
   settings?: Partial<Workspace['settings']>;
 }
 

@@ -37,7 +37,6 @@ from app.firestore.posts import (
     update_post,
 )
 from app.firestore.social_accounts import get_workspace_social_accounts
-from app.firestore.voice_profiles import get_workspace_voice_profiles
 from app.firestore.workspace import (
     bump_connections_modified_at,
     create_workspace as _create_workspace,
@@ -247,33 +246,55 @@ mcp = FastMCP(
         "- To publish now: call create_post first, then call publish_post with the returned postId.\n"
         "- Always complete both steps when the user asks to schedule or publish a post.\n\n"
         "Writing on-brand posts:\n"
-        "- You write the copy yourself. Antwork does not generate content server-side. "
-        "Before drafting, pull context with get_voice_profiles (per-platform tone, recurring "
-        "phrases, hashtag usage) and get_workspace_settings (workspace identity — product "
-        "name, URL, brand facts). Use those to ground the copy so you don't hallucinate "
-        "product names, URLs, or stats.\n"
+        "- You write the copy yourself. Antwork does not generate content server-side.\n"
+        "- Before drafting, call `get_post_context(platform, account_id?)` ONCE. "
+        "It returns a single bundle with the workspace's brand identity (name, "
+        "website, logoUrl, brandVersion), the target account, a slim "
+        "single-locale voice profile (tone, style, emoji / hashtag policy, CTA "
+        "pattern, up to 3 example phrases, mannerisms), and the last 3 posts on "
+        "that account so you don't repeat themes. Use it to ground the copy — "
+        "do not hallucinate URLs, product names, or stats.\n"
+        "- If `voiceStale` is true (or `voice` is null) in `get_post_context` "
+        "and the user actually has posts on this account, run the two-step "
+        "extraction yourself BEFORE drafting:\n"
+        "    1. `prepare_voice_analysis(platform, account_id?)` — returns "
+        "the posts and the schema for the analysis.\n"
+        "    2. Analyze those posts yourself (your native capabilities — "
+        "Antwork does not run Gemini for this). Keep examplePhrases in "
+        "their original language.\n"
+        "    3. `save_voice_analysis(account_id, analysis)` — persists the "
+        "profile.\n"
+        "  Then call `get_post_context` again (or proceed if you've kept the "
+        "new analysis in working memory) and draft. Skip the two-step dance "
+        "if `voiceStale=false` — the cached voice is fine.\n"
         "- Then call create_post with the text you wrote. Follow up with schedule_post or publish_post.\n"
-        "- Use fetch_platform_posts when you need recent-post context — e.g., to avoid repetition "
-        "or to understand recent themes. Not every post needs it.\n\n"
+        "- Memory hint: the `workspace` block from `get_post_context` is safe to "
+        "cache in host memory keyed by `antwork:ws:<workspaceId>:brand`. "
+        "Re-fetch when `brandVersion` differs. Never cache voice / recentPosts / "
+        "tokens / drafts.\n"
+        "- `fetch_platform_posts` is for analytics-style asks ('how is my LinkedIn "
+        "doing?') — `get_post_context` already includes recent posts for drafting.\n\n"
         "Media:\n"
         "- Use list_media to find existing images, videos, or PDFs in the "
         "workspace library.\n"
-        "- There is NO standalone upload tool for user-attached files. When "
-        "the user wants to upload a new file from their device (screenshot, "
-        "photo, video they recorded), direct them to a post card's 'Add "
-        "media' button — every post card has one and uploads land in the "
-        "workspace library AND auto-attach to that post. If they don't have "
-        "a post in mind yet, create a draft post first (create_post with "
-        "minimal text and the platforms they're targeting), then tell them: "
-        "'Click Add media on the post above to upload your file.' Never "
-        "try to inline file bytes into a tool call; the server has no "
-        "base64 path.\n"
-        "- Use upload_media for files you can point to with a public URL "
-        "(e.g. AI-generated images hosted somewhere). It downloads "
-        "server-side into the workspace library; follow up with "
-        "attach_media to add it to a post.\n"
-        "- Use attach_media to add media (existing library URLs or "
-        "Firebase Storage URLs) to a post.\n\n"
+        "- For user-attached files (screenshot, photo, video from their "
+        "device), pick the right surface based on intent:\n"
+        "    * 'add this to my workspace library' / 'save this for later' / "
+        "no specific post in mind → call `start_media_upload`. Renders a "
+        "workspace-level drop-zone iframe; the user drops the file and it "
+        "lands in the library (find it later via `list_media`).\n"
+        "    * 'add this to THIS post' → direct the user to the post card's "
+        "Add media button. Same upload mechanism, but auto-attaches on "
+        "success. Create a draft post first if they don't have one.\n"
+        "  Both paths use the SAME underlying mechanism (base64 over the "
+        "MCP RPC channel — no LLM context bloat). NEVER call upload_media "
+        "with base64 directly from the LLM; let the iframe handle it.\n"
+        "- Use `upload_media` (LLM-callable) ONLY with `image_url` — for "
+        "files you can point to with a public HTTPS URL (e.g. AI-generated "
+        "images hosted somewhere). It downloads server-side into the "
+        "library; follow up with `attach_media` to put it on a post.\n"
+        "- Use `attach_media` to add existing library URLs (or any "
+        "Firebase Storage URL from the workspace) to a post.\n\n"
         "Analytics:\n"
         "- For vague requests like 'show analytics', 'how am I doing', or "
         "'show me performance', call get_engagement_history — it renders an "
@@ -359,6 +380,7 @@ _MEDIA_GALLERY_HTML = Path(__file__).parent / "apps" / "media-gallery" / "dist" 
 _ANALYTICS_CHART_HTML = Path(__file__).parent / "apps" / "analytics-chart" / "dist" / "mcp-app.html"
 _POSTS_TABLE_HTML = Path(__file__).parent / "apps" / "posts-table" / "dist" / "mcp-app.html"
 _CONNECTIONS_PANEL_HTML = Path(__file__).parent / "apps" / "connections-panel" / "dist" / "mcp-app.html"
+_UPLOAD_ZONE_HTML = Path(__file__).parent / "apps" / "upload-zone" / "dist" / "mcp-app.html"
 
 
 def _serve_app_html(path: Path) -> str:
@@ -437,6 +459,17 @@ async def connections_panel_app_ui() -> str:
     return _serve_app_html(_CONNECTIONS_PANEL_HTML)
 
 
+@mcp.resource("ui://antwork/upload-zone.html", mime_type="text/html;profile=mcp-app")
+async def upload_zone_app_ui() -> str:
+    """Workspace-level drop-zone iframe for media uploads.
+
+    Surfaces under `start_media_upload`. Same upload mechanism as the
+    post-card "Add media" picker — base64 over the MCP RPC channel — but
+    scoped to the workspace library (not auto-attached to a specific post).
+    """
+    return _serve_app_html(_UPLOAD_ZONE_HTML)
+
+
 # Tools that return post-shaped payloads light up the same preview app via
 # `_meta.ui.resourceUri`. Centralized so all post tools stay in sync.
 _POST_UI_META = {"ui": {"resourceUri": "ui://antwork/post-preview.html"}}
@@ -452,6 +485,9 @@ _POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
 
 # get_connection_urls / list_social_accounts share one connections panel.
 _CONNECTIONS_UI_META = {"ui": {"resourceUri": "ui://antwork/connections-panel.html"}}
+
+# start_media_upload renders the workspace-level drop-zone iframe.
+_UPLOAD_ZONE_UI_META = {"ui": {"resourceUri": "ui://antwork/upload-zone.html"}}
 
 
 # ---------------------------------------------------------------------------
@@ -620,7 +656,6 @@ async def set_default_workspace(workspace_id: str | None = None) -> dict:
 @requires("write")
 async def create_workspace(
     name: str,
-    description: str | None = None,
 ) -> dict:
     """Create a new workspace owned by the authenticated user.
 
@@ -631,7 +666,6 @@ async def create_workspace(
 
     Args:
         name: Workspace name (required, 1–50 characters).
-        description: Optional one-line description.
     """
     if not name or not name.strip():
         return {"error": "Workspace name is required."}
@@ -642,7 +676,7 @@ async def create_workspace(
     user_id = get_user_id()
     try:
         workspace_id = await asyncio.to_thread(
-            _create_workspace, user_id, trimmed, description
+            _create_workspace, user_id, trimmed
         )
     except Exception as e:
         logger.error("[MCP create_workspace] Error: %s", e, exc_info=True)
@@ -1024,133 +1058,420 @@ async def get_workspace_settings_tool(workspace_id: str | None = None) -> dict:
     return await asyncio.to_thread(get_workspace_settings, wid)
 
 
-@mcp.tool(annotations=_annot("Get voice profiles", read_only=True))
-@requires("read")
-async def get_voice_profiles(workspace_id: str | None = None) -> dict:
-    """Get the per-platform voice profiles extracted from the user's historical posts.
+# Shape the host LLM must return in `save_voice_analysis`. Surfaced inside
+# `prepare_voice_analysis` so the model has the schema right next to the
+# posts it's analyzing — no guessing.
+_VOICE_ANALYSIS_SCHEMA: dict[str, Any] = {
+    "toneDescriptors": "string[] — 3-5 adjectives (e.g. conversational, witty, direct)",
+    "writingStyle": "string — 2-3 sentence digest of the overall writing style",
+    "vocabularyLevel": "string — one of: casual | professional | technical | mixed",
+    "sentenceStructure": "string — description of typical sentence patterns",
+    "emojiUsage": "string — one of: never | rare | moderate | frequent",
+    "hashtagStyle": "string — description of hashtag usage patterns",
+    "ctaPatterns": "string — how the author typically ends posts or drives action",
+    "contentThemes": "string[] — 3-5 recurring topics or themes",
+    "examplePhrases": "string[] — 3-5 representative phrases, KEPT IN THEIR ORIGINAL LANGUAGE",
+    "uniqueMannerisms": "string — distinctive writing habits, catchphrases, or patterns",
+}
 
-    Each profile captures tone, recurring phrases, post structure, and
-    typical hashtag/emoji usage for one platform. Call this before writing
-    a post so the copy you draft sounds like the user — pair it with
-    get_workspace_settings for brand facts (product name, URL) so you
-    don't hallucinate those.
+_VOICE_ANALYSIS_STR_FIELDS = (
+    "writingStyle", "vocabularyLevel", "sentenceStructure", "emojiUsage",
+    "hashtagStyle", "ctaPatterns", "uniqueMannerisms",
+)
+_VOICE_ANALYSIS_LIST_FIELDS = ("toneDescriptors", "contentThemes", "examplePhrases")
 
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+
+def _resolve_voice_account(wid: str, platform: str, account_id: str | None) -> dict | None:
+    """Resolve the target social account for voice tools.
+
+    Used by `prepare_voice_analysis`, `save_voice_analysis`, and
+    `get_post_context`. If `account_id` is None, picks the most recently
+    connected active account for the platform in this workspace.
     """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    profiles = await asyncio.to_thread(get_workspace_voice_profiles, wid)
-    return {"profiles": profiles, "totalCount": len(profiles)}
-
-
-@mcp.tool(annotations=_annot("Get voice profile (refresh if stale)"))
-@requires("write")
-async def get_voice_profile(
-    platform: str,
-    refresh_if_stale: bool = True,
-    max_age_days: int = 30,
-    account_id: str | None = None,
-    workspace_id: str | None = None,
-) -> dict:
-    """Get the voice profile for one platform, refreshing it from recent posts if stale.
-
-    Call this BEFORE generating or scheduling a post for a specific platform —
-    it ensures the voice profile reflects the user's current writing style.
-    If `voiceAnalysis` is missing or `lastVoiceSyncAt` is older than `max_age_days`
-    and `refresh_if_stale` is True, this tool will synchronously fetch recent
-    posts from the platform and re-run voice analysis (10–30s). Otherwise it
-    returns the cached profile immediately.
-
-    Args:
-        platform: Platform key (e.g. "linkedin", "x", "facebook", "instagram",
-            "threads", "tiktok", "youtube", "pinterest").
-        refresh_if_stale: When True, re-analyze if the profile is missing or stale.
-            When False, return whatever is cached (or null) without refreshing.
-        max_age_days: Profile is considered stale after this many days. Default 30.
-        account_id: Specific social account ID. Optional — if omitted, picks the
-            most recently connected active account for the platform in this workspace.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    from datetime import datetime, timedelta, timezone
-
     from app.firestore.client import get_db
     from app.firestore.social_accounts import get_social_account
-    from app.tasks.voice_profile import run_voice_profile_for_account
     from google.cloud.firestore_v1.base_query import FieldFilter
+
+    if account_id:
+        acc = get_social_account(account_id)
+        if not acc or acc.get("workspaceId") != wid or acc.get("platform") != platform:
+            return None
+        if not acc.get("isActive"):
+            return None
+        acc["id"] = account_id
+        return acc
+
+    docs = (
+        get_db().collection("social_accounts")
+        .where(filter=FieldFilter("workspaceId", "==", wid))
+        .where(filter=FieldFilter("platform", "==", platform))
+        .where(filter=FieldFilter("isActive", "==", True))
+        .stream()
+    )
+    candidates: list[dict] = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        data["id"] = doc.id
+        candidates.append(data)
+    if not candidates:
+        return None
+    candidates.sort(
+        key=lambda a: a.get("connectedAt").timestamp()
+        if a.get("connectedAt") and hasattr(a.get("connectedAt"), "timestamp") else 0,
+        reverse=True,
+    )
+    return candidates[0]
+
+
+@mcp.tool(annotations=_annot("Prepare voice-analysis input"))
+@requires("write")
+async def prepare_voice_analysis(
+    platform: str,
+    account_id: str | None = None,
+    max_posts: int = 50,
+    workspace_id: str | None = None,
+) -> dict:
+    """Step 1 of voice-profile extraction. Returns the posts + schema YOU
+    (the host LLM) should analyze yourself, then write back via
+    `save_voice_analysis`.
+
+    USE THIS WHEN: `get_post_context` returned `voiceStale: true` (or null
+    voice) and you're about to draft a post for that account. It's also how
+    you (re)build the profile on demand at the user's request
+    ("re-extract my LinkedIn voice").
+
+    Antwork no longer runs Vertex on its side for voice analysis. You do
+    the analysis using your native capabilities — no Gemini, no separate
+    model. Then call `save_voice_analysis` with the JSON matching `schema`.
+
+    What this tool returns:
+      - `accountId` / `platform` / `accountName` / `accountHandle` — the
+        target account context (echo `accountId` back to save_voice_analysis)
+      - `posts` — up to `max_posts` recent published posts (text + date +
+        engagement metrics) for you to analyze
+      - `schema` — required field shape for `save_voice_analysis.analysis`
+      - `instruction` — terse playbook of what to do next
+
+    Drafting protocol when voice is stale:
+      1. Call prepare_voice_analysis
+      2. Read the posts, derive the voice profile in your head against
+         `schema` (keep examplePhrases in their ORIGINAL language)
+      3. Call save_voice_analysis with the result
+      4. Draft the post using the new voice context
+
+    Args:
+        platform: Platform key ("linkedin", "x", "facebook", "instagram",
+            "threads", "tiktok", "youtube", "pinterest").
+        account_id: Specific social account ID. Optional — if omitted,
+            picks the most recently connected active account for the
+            platform in this workspace.
+        max_posts: How many recent posts to ship for analysis (default 50,
+            clamped 5-100).
+        workspace_id: Workspace ID or name. Optional if user has only one
+            workspace.
+    """
+    from datetime import datetime, timezone
+
+    from app.firestore.social_accounts import safe_update_social_account
 
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
 
-    def _resolve_account() -> dict | None:
-        if account_id:
-            acc = get_social_account(account_id)
-            if not acc or acc.get("workspaceId") != wid or acc.get("platform") != platform:
-                return None
-            return acc
-        docs = (
-            get_db().collection("social_accounts")
-            .where(filter=FieldFilter("workspaceId", "==", wid))
-            .where(filter=FieldFilter("platform", "==", platform))
-            .where(filter=FieldFilter("isActive", "==", True))
-            .stream()
-        )
-        candidates = []
-        for doc in docs:
-            data = doc.to_dict() or {}
-            data["id"] = doc.id
-            candidates.append(data)
-        if not candidates:
-            return None
-        candidates.sort(
-            key=lambda a: a.get("connectedAt").timestamp() if a.get("connectedAt") and hasattr(a.get("connectedAt"), "timestamp") else 0,
-            reverse=True,
-        )
-        return candidates[0]
+    err = _validate_platforms([platform])
+    if err:
+        return {"error": err}
 
-    account = await asyncio.to_thread(_resolve_account)
+    max_posts = min(max(5, max_posts), 100)
+
+    account = await asyncio.to_thread(_resolve_voice_account, wid, platform, account_id)
     if not account:
-        return {"error": f"No active {platform} account in this workspace"}
+        return {"error": f"No active {platform} account in this workspace."}
 
     sid = account["id"]
-    last_sync = account.get("lastVoiceSyncAt")
-    last_sync_dt = last_sync if hasattr(last_sync, "timestamp") else None
-    is_stale = (
-        account.get("voiceProfileStatus") != "completed"
-        or last_sync_dt is None
-        or last_sync_dt < datetime.now(timezone.utc) - timedelta(days=max_age_days)
+
+    # Mark the account as analyzing so the UI badge shows the in-progress
+    # state until save_voice_analysis completes.
+    await asyncio.to_thread(
+        safe_update_social_account,
+        sid,
+        {
+            "voiceProfileStatus": "analyzing",
+            "voiceGenerationStartedAt": datetime.now(timezone.utc),
+        },
     )
 
-    if is_stale and refresh_if_stale:
-        result = await run_voice_profile_for_account(wid, sid, platform)
-        if not result.get("success"):
-            return {
-                "error": result.get("error", "Refresh failed"),
-                "platform": platform,
-                "accountId": sid,
-                "refreshed": False,
-            }
+    # Fetch posts. We bypass `post_cache` here because voice analysis wants
+    # the full text, not the cached snippet shape used by recent-posts
+    # surfaces.
+    try:
+        posts_raw = await asyncio.to_thread(
+            nextjs_client.fetch_posts, wid, sid, platform, max_posts
+        )
+    except Exception as e:
+        logger.error("[MCP prepare_voice_analysis] fetch failed: %s", e, exc_info=True)
+        await asyncio.to_thread(
+            safe_update_social_account, sid, {"voiceProfileStatus": "failed"}
+        )
+        return {"error": "Failed to fetch recent posts from the platform."}
+
+    posts: list[dict] = []
+    for p in posts_raw:
+        text = (p.get("text") or "").strip()
+        if not text:
+            continue
+        posts.append({
+            "text": text,
+            "publishedAt": p.get("publishedAt"),
+            "metrics": p.get("engagementMetrics") or {},
+        })
+
+    if not posts:
+        # Nothing to analyze — mark completed with empty so the UI doesn't
+        # spin forever, but tell the LLM there's no signal.
+        await asyncio.to_thread(
+            safe_update_social_account,
+            sid,
+            {
+                "voiceProfileStatus": "completed",
+                "voiceAnalysis": None,
+                "voicePostCount": 0,
+                "lastVoiceSyncAt": datetime.now(timezone.utc),
+            },
+        )
         return {
             "platform": platform,
             "accountId": sid,
+            "accountName": account.get("accountName", ""),
             "accountHandle": account.get("accountHandle", ""),
-            "analysis": result.get("analysis"),
-            "postCount": result.get("postCount", 0),
-            "lastSyncedAt": datetime.now(timezone.utc).isoformat(),
-            "refreshed": True,
+            "posts": [],
+            "schema": _VOICE_ANALYSIS_SCHEMA,
+            "instruction": (
+                "No recent posts found for this account. Skip "
+                "save_voice_analysis — draft with the brand context alone "
+                "(workspace name + website) and ask the user about their "
+                "preferred tone if needed."
+            ),
         }
 
     return {
         "platform": platform,
         "accountId": sid,
+        "accountName": account.get("accountName", ""),
         "accountHandle": account.get("accountHandle", ""),
-        "analysis": account.get("voiceAnalysis"),
-        "postCount": account.get("voicePostCount", 0),
-        "lastSyncedAt": last_sync_dt.isoformat() if last_sync_dt else None,
-        "refreshed": False,
-        "stale": is_stale,
+        "posts": posts,
+        "schema": _VOICE_ANALYSIS_SCHEMA,
+        "instruction": (
+            "Analyze these posts and call save_voice_analysis(accountId, "
+            "analysis) with JSON matching `schema`. Write all analysis "
+            "fields in English. Keep examplePhrases in the post's ORIGINAL "
+            "language — do not translate them. Aim for 3-5 entries in each "
+            "list field. Don't paraphrase quotes; pick lines that actually "
+            "appear in the posts."
+        ),
+    }
+
+
+def _validate_voice_analysis(analysis: Any) -> str | None:
+    """Return an error message if `analysis` isn't a usable voice payload.
+
+    Light-touch — the host LLM is trusted to produce the right shape; this
+    catches obvious mistakes (wrong type, missing keys, oversized strings).
+    """
+    if not isinstance(analysis, dict):
+        return "`analysis` must be an object."
+
+    for field in _VOICE_ANALYSIS_STR_FIELDS:
+        val = analysis.get(field)
+        if not isinstance(val, str) or not val.strip():
+            return f"`analysis.{field}` must be a non-empty string."
+        if len(val) > 2000:
+            return f"`analysis.{field}` is too long (max 2000 chars)."
+
+    for field in _VOICE_ANALYSIS_LIST_FIELDS:
+        val = analysis.get(field)
+        if not isinstance(val, list):
+            return f"`analysis.{field}` must be a list."
+        if not val:
+            return f"`analysis.{field}` must contain at least one entry."
+        for entry in val:
+            if not isinstance(entry, str) or not entry.strip():
+                return f"`analysis.{field}` entries must be non-empty strings."
+            if len(entry) > 500:
+                return f"`analysis.{field}` entry too long (max 500 chars)."
+
+    return None
+
+
+@mcp.tool(annotations=_annot("Save voice analysis", destructive=True))
+@requires("write")
+async def save_voice_analysis(
+    account_id: str,
+    analysis: dict[str, Any],
+    post_count: int | None = None,
+    workspace_id: str | None = None,
+) -> dict:
+    """Step 2 of voice-profile extraction. Persists the analysis you
+    produced in response to `prepare_voice_analysis`.
+
+    Call this with EXACTLY the `accountId` returned by prepare_voice_analysis
+    and an `analysis` object matching the `schema` from that call. The
+    server validates the shape and stores the profile on the social account.
+
+    Args:
+        account_id: Social account ID from prepare_voice_analysis.
+        analysis: Voice profile object matching the schema returned by
+            prepare_voice_analysis. All string fields required; list fields
+            require ≥1 entry.
+        post_count: Number of posts you analyzed (for telemetry). Optional.
+        workspace_id: Workspace ID or name. Optional if user has only one
+            workspace.
+    """
+    from datetime import datetime, timezone
+
+    from app.firestore.social_accounts import get_social_account, safe_update_social_account
+
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    account = await asyncio.to_thread(get_social_account, account_id)
+    if not account or account.get("workspaceId") != wid or not account.get("isActive"):
+        return {"error": "Account not found in this workspace."}
+
+    err = _validate_voice_analysis(analysis)
+    if err:
+        await asyncio.to_thread(
+            safe_update_social_account, account_id, {"voiceProfileStatus": "failed"}
+        )
+        return {"error": err}
+
+    # Trim each list to a sane size to stop a chatty LLM from writing
+    # 50-item arrays. Mirrors the slim shape the bundle expects anyway.
+    trimmed: dict[str, Any] = {}
+    for field in _VOICE_ANALYSIS_STR_FIELDS:
+        trimmed[field] = analysis[field].strip()
+    for field in _VOICE_ANALYSIS_LIST_FIELDS:
+        trimmed[field] = [e.strip() for e in analysis[field][:5]]
+
+    now = datetime.now(timezone.utc)
+    update: dict[str, Any] = {
+        "voiceProfileStatus": "completed",
+        "voiceAnalysis": trimmed,
+        "lastVoiceSyncAt": now,
+    }
+    if isinstance(post_count, int) and post_count >= 0:
+        update["voicePostCount"] = post_count
+
+    await asyncio.to_thread(safe_update_social_account, account_id, update)
+
+    return {
+        "success": True,
+        "accountId": account_id,
+        "platform": account.get("platform"),
+        "savedAt": now.isoformat(),
+    }
+
+
+@mcp.tool(annotations=_annot("Get post-drafting context", read_only=True))
+@requires("read")
+async def get_post_context(
+    platform: str,
+    account_id: str | None = None,
+    workspace_id: str | None = None,
+) -> dict:
+    """One-stop drafting bundle: brand identity, voice, and recent posts.
+
+    Call this BEFORE writing a post. It returns everything the model needs to
+    produce on-brand, on-tone copy for a specific (workspace, platform,
+    account) target in a single round-trip:
+
+      - `workspace`: name, website, logoUrl, brandVersion
+      - `account`: platform, accountId, accountName, accountHandle
+      - `voice`: slim single-locale voice profile (tone, style, emoji /
+        hashtag policy, CTA pattern, up to 3 example phrases, mannerisms)
+      - `recentPosts`: last 3 published posts on this account (for
+        anti-repetition + thematic continuity)
+      - `voiceStale`, `voiceLastSyncAt`: signal if the voice profile is
+        older than 30 days. To re-extract, run `prepare_voice_analysis` →
+        analyze the returned posts yourself → `save_voice_analysis`.
+
+    Workspace identity (`name + website + logoUrl + brandVersion`) is safe to
+    cache in host memory keyed by `antwork:ws:<workspaceId>:brand`. Re-fetch
+    when `brandVersion` differs from the value in `get_workspace_settings`.
+
+    Args:
+        platform: Platform key ("linkedin", "x", "facebook", "instagram",
+            "threads", "tiktok", "youtube", "pinterest").
+        account_id: Specific social account ID. Optional — if omitted, picks
+            the most recently connected active account for the platform.
+        workspace_id: Workspace ID or name. Optional if user has only one
+            workspace.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    from app.firestore.voice_profiles import slim_voice_analysis
+
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    err = _validate_platforms([platform])
+    if err:
+        return {"error": err}
+
+    account = await asyncio.to_thread(_resolve_voice_account, wid, platform, account_id)
+    if not account:
+        return {"error": f"No active {platform} account in this workspace."}
+
+    sid = account["id"]
+    workspace = await asyncio.to_thread(get_workspace, wid)
+    if not workspace:
+        return {"error": "Workspace not found."}
+
+    last_sync = account.get("lastVoiceSyncAt")
+    last_sync_dt = last_sync if hasattr(last_sync, "timestamp") else None
+    voice_stale = (
+        account.get("voiceProfileStatus") != "completed"
+        or last_sync_dt is None
+        or last_sync_dt < datetime.now(timezone.utc) - timedelta(days=30)
+    )
+
+    # Pull the last 3 published posts on this account so the model can avoid
+    # repeating themes. Reuses the same cached fetcher fetch_platform_posts
+    # uses; failure is silent — drafting can still proceed without recency.
+    recent_posts: list[dict] = []
+    try:
+        fetched = await _fetch_recent_posts_for_platforms(
+            wid, [account], [platform], max_posts_per_account=3
+        )
+        for post in fetched.get(sid, [])[:3]:
+            recent_posts.append({
+                "text": post.get("text", ""),
+                "publishedAt": post.get("publishedAt"),
+                "metrics": post.get("engagementMetrics") or {},
+            })
+    except Exception as e:
+        logger.warning("[MCP get_post_context] recent posts fetch failed: %s", e)
+
+    return {
+        "workspace": {
+            "id": wid,
+            "name": workspace.get("name", ""),
+            "website": workspace.get("website", ""),
+            "logoUrl": workspace.get("logoUrl", ""),
+            "brandVersion": workspace.get("brandVersion", 0),
+        },
+        "account": {
+            "platform": platform,
+            "accountId": sid,
+            "accountName": account.get("accountName", ""),
+            "accountHandle": account.get("accountHandle", ""),
+        },
+        "voice": slim_voice_analysis(account.get("voiceAnalysis")),
+        "voiceLastSyncAt": last_sync_dt.isoformat() if last_sync_dt else None,
+        "voiceStale": voice_stale,
+        "recentPosts": recent_posts,
     }
 
 
@@ -1983,6 +2304,7 @@ async def list_media(
     media_type: str | None = None,
     limit: int = 30,
     workspace_id: str | None = None,
+    cursor: str | None = None,
 ) -> dict:
     """List media files in the workspace media library.
 
@@ -1991,21 +2313,40 @@ async def list_media(
     for visual platforms like Instagram, TikTok, or Pinterest, or for
     LinkedIn document posts.
 
+    For libraries larger than `limit`, the response includes `nextCursor` —
+    pass it back as `cursor` to fetch the next page. `nextCursor` is null
+    when there are no more items.
+
     Args:
         media_type: Filter by type: "image", "video", "document" (PDFs), or None for all.
-        limit: Max items to return (default 30, max 50).
+        limit: Max items per page (default 30, max 100).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        cursor: Pagination cursor from a previous call's `nextCursor`. Omit for the first page.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
-    clamped = min(max(1, limit), 50)
+    clamped = min(max(1, limit), 100)
     # Normalize aliases: PDFs are stored as "document" in the DB
     normalized_type = "document" if media_type and media_type.lower() in ("pdf", "document") else media_type
     items = await asyncio.to_thread(
-        get_workspace_media, wid, media_type=normalized_type, limit=clamped
+        get_workspace_media,
+        wid,
+        media_type=normalized_type,
+        limit=clamped,
+        cursor_id=cursor or None,
     )
-    return {"media": items, "totalCount": len(items), "workspaceId": wid}
+    # A page is "full" iff we returned exactly `clamped` items — only then
+    # might there be more. Surfacing nextCursor=null in the partial-page case
+    # tells the picker to hide its "Load more" affordance without a probe
+    # request that would always come back empty.
+    next_cursor = items[-1]["id"] if len(items) == clamped and items else None
+    return {
+        "media": items,
+        "totalCount": len(items),
+        "workspaceId": wid,
+        "nextCursor": next_cursor,
+    }
 
 
 @mcp.tool(annotations=_annot("Attach media to post"))
@@ -2049,6 +2390,68 @@ async def attach_media(
         return {"error": f"Failed to attach media to post {post_id}."}
 
 
+@mcp.tool(annotations=_annot("Open workspace upload panel"), meta=_UPLOAD_ZONE_UI_META)
+@requires("media")
+async def start_media_upload(workspace_id: str | None = None) -> dict:
+    """Open a drop-zone iframe so the user can upload files to the workspace
+    library WITHOUT attaching to a specific post.
+
+    Use this when the user says things like "add this file to my library",
+    "upload this image to antwork", or "save this for later." For "add this
+    media to THIS post," direct them to the post-card's Add media button
+    instead — same upload mechanism, but auto-attaches on success.
+
+    Mechanism (transparent to the LLM): the iframe reads the file as base64
+    and routes it through `upload_media` via the MCP RPC channel — identical
+    to the post-card's Add media picker. Bytes never enter the LLM's
+    conversation context.
+
+    Returns workspace context for the iframe (single workspace auto-resolves
+    or surfaces the user's default; multi-workspace with no default returns
+    a `workspaces` picker the iframe renders inline). Call EXACTLY ONCE per
+    upload request — calling it again in the same turn renders a duplicate
+    panel.
+
+    Args:
+        workspace_id: Workspace ID or name. Optional — defaults via the
+            normal resolution ladder (single workspace, then persisted
+            default, then inline picker).
+    """
+    from app.mcp.context import get_user_workspaces
+
+    workspaces = await get_user_workspaces()
+    if not workspaces:
+        return {"error": NO_ACCOUNT_MSG}
+
+    resolved_wid = await resolve_workspace_id(workspace_id) if workspace_id else await resolve_workspace_id(None)
+
+    if resolved_wid:
+        name = next((w["name"] for w in workspaces if w["id"] == resolved_wid), "")
+        return {
+            "workspaceId": resolved_wid,
+            "workspaceName": name,
+            "instruction": (
+                "A workspace-level drop-zone is rendered next to this reply. "
+                "Tell the user one short sentence: 'Drop your file in the "
+                "panel below to upload it to your workspace library.' Wait "
+                "for them to confirm before doing anything else."
+            ),
+        }
+
+    # Multi-workspace user with no default — iframe shows the inline picker.
+    return {
+        "workspaces": [{"id": w["id"], "name": w["name"]} for w in workspaces],
+        "instruction": (
+            "An upload drop-zone is rendered next to this reply. The user has "
+            "multiple workspaces, so the panel shows an inline picker first. "
+            "Tell them: 'Pick the workspace and drop the file in the panel.' "
+            "When the user picks a workspace there, the iframe pins it as "
+            "their default via set_default_workspace — so subsequent tool "
+            "calls without workspace_id will route to whichever they used."
+        ),
+    }
+
+
 @mcp.tool(annotations=_annot("Upload media"))
 @requires("media")
 async def upload_media(
@@ -2066,13 +2469,13 @@ async def upload_media(
        HTTPS URL. Antwork downloads it server-side and stores it. THIS is
        the LLM-facing path.
 
-    2. `image_base64` — used INTERNALLY by the post-card "Add media"
-       picker iframe. Bytes ride over the MCP RPC channel (postMessage →
-       tools/call), NOT the LLM's conversation context, so they don't
-       bloat the chat history. The LLM should NOT use this path; for
-       user-attached files, direct the user to a post card's "Add media"
-       button. There is no other LLM-facing upload entry point — every
-       new-file upload flows through a post.
+    2. `image_base64` — used INTERNALLY by the post-card "Add media" picker
+       and the workspace-level upload-zone iframe. Bytes ride over the MCP
+       RPC channel (postMessage → tools/call), NOT the LLM's conversation
+       context, so they don't bloat the chat history. The LLM should NOT
+       call upload_media with base64 directly — invoke `start_media_upload`
+       (workspace library) or direct the user to a post card's Add media
+       button (auto-attach to that post) instead.
 
     Supported types:
       - Images: image/png, image/jpeg, image/gif, image/webp

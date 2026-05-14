@@ -137,8 +137,9 @@ export async function GET(request: NextRequest) {
     // Generate a unique session ID for storing temporary OAuth data
     const sessionId = `youtube_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
 
-    // Store OAuth data temporarily in Firestore (expires in 10 minutes)
-    const sessionData = {
+    // Store OAuth data temporarily in Firestore (expires in 10 minutes).
+    // See linkedin/callback for the reauthAccountId rationale.
+    const sessionData: Record<string, unknown> = {
       platform: 'youtube',
       userId,
       workspaceId,
@@ -151,6 +152,9 @@ export async function GET(request: NextRequest) {
       createdAt: admin.firestore.Timestamp.now(),
       expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
     };
+    if (typeof stateData.reauthAccountId === 'string' && stateData.reauthAccountId) {
+      sessionData.reauthAccountId = stateData.reauthAccountId;
+    }
 
     await adminDb.collection('oauth_sessions').doc(sessionId).set(sessionData);
 

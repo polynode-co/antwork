@@ -43,7 +43,6 @@ export default function NewWorkspacePage() {
       try {
         const workspaceId = await DatabaseService.createWorkspace(user.uid, {
           name: 'My brand',
-          description: '',
         })
 
         if (needsFreeTrial) {

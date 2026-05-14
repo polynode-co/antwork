@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import Link from 'next/link';
-import { Calculator, Type, Hash, Image as ImageIcon, Wand2, Zap, Gauge, Target } from 'lucide-react';
+import { Calculator, Type, Hash, Image as ImageIcon, Zap, Gauge, Target } from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
 
 export const revalidate = 3600;
@@ -43,12 +43,6 @@ const toolConfigs = [
     translationKey: 'characterCounter',
     icon: Hash,
     hasBadge: false,
-  },
-  {
-    slug: 'caption-generator',
-    translationKey: 'captionGenerator',
-    icon: Wand2,
-    hasBadge: true,
   },
   {
     slug: 'font-generator',

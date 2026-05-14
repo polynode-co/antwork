@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Calculator, Type, Hash, Image as ImageIcon, Wand2 } from 'lucide-react';
+import { Calculator, Type, Hash, Image as ImageIcon } from 'lucide-react';
 import { trackRelatedToolClick, type ToolName } from '@/lib/tool-analytics';
 
 interface Tool {
@@ -36,11 +36,6 @@ const toolConfigs: ToolConfig[] = [
     icon: Hash,
   },
   {
-    slug: 'caption-generator',
-    translationKey: 'captionGenerator',
-    icon: Wand2,
-  },
-  {
     slug: 'font-generator',
     translationKey: 'fontGenerator',
     icon: Type,
@@ -56,7 +51,6 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
   const t = useTranslations('tools.index.moreFreeTools');
   const tEngagement = useTranslations('tools.engagementCalculator');
   const tCharacter = useTranslations('tools.characterCounter');
-  const tCaption = useTranslations('tools.captionGenerator');
   const tFont = useTranslations('tools.fontGenerator');
   const tImage = useTranslations('tools.imageSizeGuide');
 
@@ -64,7 +58,6 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
     const translations: Record<string, typeof tEngagement> = {
       engagementCalculator: tEngagement,
       characterCounter: tCharacter,
-      captionGenerator: tCaption,
       fontGenerator: tFont,
       imageSizeGuide: tImage,
     };

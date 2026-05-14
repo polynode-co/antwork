@@ -416,8 +416,16 @@ def get_workspace_media(
     *,
     media_type: str | None = None,
     limit: int = 50,
+    cursor_id: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Retrieve media from the workspace media library."""
+    """Retrieve media from the workspace media library.
+
+    `cursor_id` is the document ID returned as the previous page's last item
+    — the query resumes after that doc in the `uploadedAt DESC` ordering.
+    A stale or cross-workspace cursor is silently ignored (no items skipped)
+    rather than erroring; callers can keep paginating safely after the
+    library mutates.
+    """
     from concurrent.futures import ThreadPoolExecutor
 
     from app.storage.firebase_storage import (
@@ -433,7 +441,25 @@ def get_workspace_media(
     if media_type:
         query = query.where(filter=FieldFilter("type", "==", media_type))
 
-    query = query.order_by("uploadedAt", direction="DESCENDING").limit(limit)
+    query = query.order_by("uploadedAt", direction="DESCENDING")
+
+    if cursor_id:
+        # Resume from a known doc id. We fetch the snapshot first because
+        # `start_after` needs the snapshot's full order_by field state (just
+        # the uploadedAt value, in our case) — passing the raw id would not
+        # cooperate with the DESCENDING uploadedAt order.
+        try:
+            cursor_doc = db.collection("media").document(cursor_id).get()
+            if cursor_doc.exists:
+                cursor_data = cursor_doc.to_dict() or {}
+                if cursor_data.get("workspaceId") == workspace_id:
+                    query = query.start_after(cursor_doc)
+        except Exception:
+            # A bad cursor (deleted doc, transient read failure) shouldn't
+            # break pagination — fall through and treat as page 1.
+            pass
+
+    query = query.limit(limit)
     docs = query.stream()
 
     # Per-item job descriptor: ("image" | "video" | None, raw_url, doc_id).

@@ -245,7 +245,7 @@ export function ConnectedSocialAccount({
           </div>
         ) : null}
         {/* Voice profile status indicator */}
-        {!hideVoiceProfileStatus && account.voiceProfileStatus && account.voiceProfileStatus !== 'pending' && !selectable && (
+        {!hideVoiceProfileStatus && account.voiceProfileStatus && !selectable && (
           <div
             className={cn(
               "absolute top-0 left-0 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-sm z-10",

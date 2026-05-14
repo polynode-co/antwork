@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from cachetools import TTLCache
+from google.cloud.firestore_v1 import Increment
 from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
@@ -13,7 +14,7 @@ from .client import get_db
 _cache: TTLCache[str, dict[str, Any] | None] = TTLCache(maxsize=200, ttl=300)
 
 
-def create_workspace(user_id: str, name: str, description: str | None = None) -> str:
+def create_workspace(user_id: str, name: str) -> str:
     """Create a new workspace and return its document ID."""
     db = get_db()
     now = datetime.now(tz=timezone.utc)
@@ -32,6 +33,10 @@ def create_workspace(user_id: str, name: str, description: str | None = None) ->
         ],
         "createdAt": now,
         "updatedAt": now,
+        # Monotonic version counter for brand-identifying fields (name,
+        # website, logoUrl, settings). Bumped by `update_workspace` and
+        # surfaced in MCP responses so host-memory caches can detect drift.
+        "brandVersion": 1,
         "settings": {
             "allowMemberInvites": True,
             "socialMediaConnections": {
@@ -42,8 +47,6 @@ def create_workspace(user_id: str, name: str, description: str | None = None) ->
             },
         },
     }
-    if description:
-        data["description"] = description
 
     _, doc_ref = db.collection("workspaces").add(data)
     _cache.pop(f"workspace:{doc_ref.id}", None)
@@ -51,9 +54,17 @@ def create_workspace(user_id: str, name: str, description: str | None = None) ->
 
 
 def update_workspace(workspace_id: str, updates: dict[str, Any]) -> None:
-    """Update workspace fields. *updates* should be a flat dict of field paths."""
+    """Update workspace fields and bump `brandVersion`.
+
+    *updates* should be a flat dict of field paths. The brand version is
+    bumped on every call so host-memory caches keyed by `brandVersion`
+    invalidate on any meaningful workspace change. Use
+    `bump_connections_modified_at` for OAuth-connection writes that should
+    NOT invalidate brand snapshots.
+    """
     db = get_db()
     updates["updatedAt"] = datetime.now(tz=timezone.utc)
+    updates["brandVersion"] = Increment(1)
     db.collection("workspaces").document(workspace_id).update(updates)
     _cache.pop(f"workspace:{workspace_id}", None)
 
@@ -107,6 +118,7 @@ def get_workspace(workspace_id: str) -> dict[str, Any] | None:
         "name": data.get("name", ""),
         "website": data.get("website", ""),
         "logoUrl": data.get("logoUrl", ""),
+        "brandVersion": data.get("brandVersion", 0),
         "settings": data.get("settings"),
     }
     _cache[cache_key] = result
@@ -154,6 +166,9 @@ def get_workspace_settings(workspace_id: str) -> dict[str, Any]:
 
     return {
         "name": workspace.get("name", ""),
+        "website": workspace.get("website", ""),
+        "logoUrl": workspace.get("logoUrl", ""),
+        "brandVersion": workspace.get("brandVersion", 0),
         "defaultPostingSchedule": settings.get("defaultPostingSchedule"),
         "connectedPlatforms": connected_platforms,
         "selectedAccounts": selected_accounts,

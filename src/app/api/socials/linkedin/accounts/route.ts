@@ -89,12 +89,23 @@ export async function GET(request: NextRequest) {
         .where('platform', '==', 'linkedin')
         .where('isActive', '==', true)
         .get();
-      
+
       connectedAccountIds = connectedAccountsQuery.docs.map(doc => String(doc.data().accountId));
     } catch (queryError) {
       console.error('Error querying connected accounts:', queryError);
       // Continue with empty array - this is not a fatal error
       // The user can still select accounts even if we can't check existing ones
+    }
+
+    // Reauth flow: when the user came in via a per-account `reauthUrl`, the
+    // session carries the target accountId. We deliberately keep it OUT of
+    // connectedAccountIds so the select page renders it as pickable — the
+    // user can re-select to refresh tokens on the existing doc. Without
+    // this, an expired-token account stays unselectable in its own reauth.
+    const reauthAccountId =
+      typeof sessionData?.reauthAccountId === 'string' ? sessionData.reauthAccountId : null;
+    if (reauthAccountId) {
+      connectedAccountIds = connectedAccountIds.filter((id) => id !== reauthAccountId);
     }
 
     // Normalize account IDs in session data to strings

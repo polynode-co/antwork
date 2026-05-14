@@ -1796,10 +1796,26 @@
       "scopesTitle": "Scopes OAuth",
       "scopesIntro": "Cada tool requiere uno de cuatro scopes. La pantalla de consentimiento lista los scopes que un cliente solicita para que puedas aprobarlos o denegarlos de forma granular.",
       "scopes": [
-        { "name": "read", "kind": "read", "desc": "Lee posts, cuentas sociales, voice profiles, configuración del workspace y analítica. Sin mutaciones." },
-        { "name": "write", "kind": "write", "desc": "Crear / editar / borrar borradores y posts programados. Mutar la biblioteca de medios y la configuración del workspace. No publica." },
-        { "name": "publish", "kind": "destructive", "desc": "Publicar posts en las plataformas sociales conectadas y programarlos para publicación futura. Solo se concede cuando el usuario aprueba explícitamente." },
-        { "name": "media", "kind": "write", "desc": "Subir y adjuntar imágenes / vídeo / PDFs a posts. Separado de `write` para permitir consentimiento granular." }
+        {
+          "name": "read",
+          "kind": "read",
+          "desc": "Lee posts, cuentas sociales, voice profiles, configuración del workspace y analítica. Sin mutaciones."
+        },
+        {
+          "name": "write",
+          "kind": "write",
+          "desc": "Crear / editar / borrar borradores y posts programados. Mutar la biblioteca de medios y la configuración del workspace. No publica."
+        },
+        {
+          "name": "publish",
+          "kind": "destructive",
+          "desc": "Publicar posts en las plataformas sociales conectadas y programarlos para publicación futura. Solo se concede cuando el usuario aprueba explícitamente."
+        },
+        {
+          "name": "media",
+          "kind": "write",
+          "desc": "Subir y adjuntar imágenes / vídeo / PDFs a posts. Separado de `write` para permitir consentimiento granular."
+        }
       ],
       "lifecycleTitle": "Ciclo de vida del token",
       "lifecycle": [
@@ -1819,75 +1835,216 @@
     },
     "tools": {
       "title": "Referencia de tools",
-      "intro": "Antwork expone 35 tools MCP en seis categorías. Las tools read-only nunca mutan estado; las destructivas (publish, delete, disconnect) lanzan confirmación explícita en clientes que respetan la anotación `destructiveHint`.",
+      "intro": "Antwork expone 35 tools MCP en siete categorías. Las tools read-only nunca mutan estado; las destructivas (publish, delete, disconnect) lanzan confirmación explícita en clientes que respetan la anotación `destructiveHint`.",
       "categories": {
         "identity": {
           "title": "Identidad y workspaces",
           "rows": [
-            { "name": "whoami", "kind": "read", "desc": "Perfil del usuario autenticado." },
-            { "name": "list_workspaces", "kind": "read", "desc": "Lista todos los workspaces a los que pertenece el usuario. Muestra el flag `isDefault`." },
-            { "name": "set_default_workspace", "kind": "write", "desc": "Define o limpia el workspace por defecto para que las siguientes llamadas omitan `workspace_id`." },
-            { "name": "create_workspace", "kind": "write", "desc": "Crea un nuevo workspace propiedad del usuario autenticado." },
-            { "name": "get_workspace_settings", "kind": "read", "desc": "Identidad de marca, content guidelines, audiencia objetivo y preferencias por plataforma." },
-            { "name": "update_workspace_identity", "kind": "destructive", "desc": "Renombra un workspace o actualiza su descripción." },
-            { "name": "update_workspace_settings", "kind": "destructive", "desc": "Muta las content guidelines y settings de marca a nivel de workspace." }
+            {
+              "name": "whoami",
+              "kind": "read",
+              "desc": "Perfil del usuario autenticado."
+            },
+            {
+              "name": "list_workspaces",
+              "kind": "read",
+              "desc": "Lista todos los workspaces a los que pertenece el usuario. Muestra el flag `isDefault`."
+            },
+            {
+              "name": "set_default_workspace",
+              "kind": "write",
+              "desc": "Define o limpia el workspace por defecto para que las siguientes llamadas omitan `workspace_id`."
+            },
+            {
+              "name": "create_workspace",
+              "kind": "write",
+              "desc": "Crea un nuevo workspace propiedad del usuario autenticado."
+            },
+            {
+              "name": "get_workspace_settings",
+              "kind": "read",
+              "desc": "Identidad de marca, content guidelines, audiencia objetivo y preferencias por plataforma."
+            },
+            {
+              "name": "update_workspace_identity",
+              "kind": "destructive",
+              "desc": "Renombra un workspace o actualiza su descripción."
+            },
+            {
+              "name": "update_workspace_settings",
+              "kind": "destructive",
+              "desc": "Muta las content guidelines y settings de marca a nivel de workspace."
+            }
           ]
         },
         "social": {
           "title": "Cuentas sociales y voice profiles",
           "rows": [
-            { "name": "list_social_accounts", "kind": "read", "desc": "Todas las cuentas sociales conectadas con salud, expiración y plataforma." },
-            { "name": "get_connection_urls", "kind": "read", "desc": "URLs OAuth para conectar nuevas cuentas sociales." },
-            { "name": "disconnect_social_account", "kind": "destructive", "desc": "Revoca una cuenta social conectada; los tokens se borran del servidor." },
-            { "name": "get_voice_profiles", "kind": "read", "desc": "Tono, vocabulario y frases recurrentes por plataforma, aprendidos del contenido existente." },
-            { "name": "get_voice_profile", "kind": "write", "desc": "Obtiene un voice profile y lo refresca desde la cuenta en vivo si está obsoleto." },
-            { "name": "fetch_platform_posts", "kind": "read", "desc": "Trae posts recientes de una plataforma conectada (usado para refrescar voice profiles)." }
+            {
+              "name": "list_social_accounts",
+              "kind": "read",
+              "desc": "Todas las cuentas sociales conectadas con salud, expiración y plataforma."
+            },
+            {
+              "name": "get_connection_urls",
+              "kind": "read",
+              "desc": "URLs OAuth para conectar nuevas cuentas sociales."
+            },
+            {
+              "name": "disconnect_social_account",
+              "kind": "destructive",
+              "desc": "Revoca una cuenta social conectada; los tokens se borran del servidor."
+            },
+            {
+              "name": "get_voice_profiles",
+              "kind": "read",
+              "desc": "Tono, vocabulario y frases recurrentes por plataforma, aprendidos del contenido existente."
+            },
+            {
+              "name": "get_voice_profile",
+              "kind": "write",
+              "desc": "Obtiene un voice profile y lo refresca desde la cuenta en vivo si está obsoleto."
+            },
+            {
+              "name": "fetch_platform_posts",
+              "kind": "read",
+              "desc": "Trae posts recientes de una plataforma conectada (usado para refrescar voice profiles)."
+            }
           ]
         },
         "postsRead": {
           "title": "Posts — lectura",
           "rows": [
-            { "name": "list_posts", "kind": "read", "desc": "Lista borradores, programados, publicados y fallidos. Filtrable por estado y plataforma." },
-            { "name": "search_posts", "kind": "read", "desc": "Búsqueda full-text en el cuerpo del post, hashtags y copy por plataforma." },
-            { "name": "get_post", "kind": "read", "desc": "Un post con payload completo (texto, media, estado, URLs por plataforma)." },
-            { "name": "get_post_history", "kind": "read", "desc": "Histórico diario de métricas de un post publicado — likes / comentarios / shares / impressions." }
+            {
+              "name": "list_posts",
+              "kind": "read",
+              "desc": "Lista borradores, programados, publicados y fallidos. Filtrable por estado y plataforma."
+            },
+            {
+              "name": "search_posts",
+              "kind": "read",
+              "desc": "Búsqueda full-text en el cuerpo del post, hashtags y copy por plataforma."
+            },
+            {
+              "name": "get_post",
+              "kind": "read",
+              "desc": "Un post con payload completo (texto, media, estado, URLs por plataforma)."
+            },
+            {
+              "name": "get_post_history",
+              "kind": "read",
+              "desc": "Histórico diario de métricas de un post publicado — likes / comentarios / shares / impressions."
+            }
           ]
         },
         "postsWrite": {
           "title": "Posts — escritura",
           "rows": [
-            { "name": "create_post", "kind": "write", "desc": "Crea un borrador. No publica ni programa por sí mismo — encadena con `schedule_post` o `publish_post`." },
-            { "name": "update_post", "kind": "write", "desc": "Muta cualquier campo de un post — texto, plataformas, hashtags, media, hora programada, copy por plataforma." },
-            { "name": "duplicate_post", "kind": "write", "desc": "Clona un post existente en un borrador nuevo." },
-            { "name": "delete_post", "kind": "destructive", "desc": "Soft-delete de un post. Para publicados, encola también el borrado en la plataforma cuando el conector lo soporta." }
+            {
+              "name": "create_post",
+              "kind": "write",
+              "desc": "Crea un borrador. No publica ni programa por sí mismo — encadena con `schedule_post` o `publish_post`."
+            },
+            {
+              "name": "update_post",
+              "kind": "write",
+              "desc": "Muta cualquier campo de un post — texto, plataformas, hashtags, media, hora programada, copy por plataforma."
+            },
+            {
+              "name": "duplicate_post",
+              "kind": "write",
+              "desc": "Clona un post existente en un borrador nuevo."
+            },
+            {
+              "name": "delete_post",
+              "kind": "destructive",
+              "desc": "Soft-delete de un post. Para publicados, encola también el borrado en la plataforma cuando el conector lo soporta."
+            }
           ]
         },
         "publishing": {
           "title": "Posts — publicación",
           "rows": [
-            { "name": "publish_post", "kind": "destructive", "desc": "Publica un borrador al instante en cada plataforma configurada. Espera hasta ~25 segundos para estado terminal y devuelve URLs por plataforma." },
-            { "name": "schedule_post", "kind": "destructive", "desc": "Programa un borrador para un timestamp futuro. El servidor exige que la hora esté en el futuro." },
-            { "name": "retry_failed_post", "kind": "destructive", "desc": "Reintenta una publicación que falló — útil cuando un token se ha refrescado o se han limpiado rate limits." }
+            {
+              "name": "publish_post",
+              "kind": "destructive",
+              "desc": "Publica un borrador al instante en cada plataforma configurada. Espera hasta ~25 segundos para estado terminal y devuelve URLs por plataforma."
+            },
+            {
+              "name": "schedule_post",
+              "kind": "destructive",
+              "desc": "Programa un borrador para un timestamp futuro. El servidor exige que la hora esté en el futuro."
+            },
+            {
+              "name": "retry_failed_post",
+              "kind": "destructive",
+              "desc": "Reintenta una publicación que falló — útil cuando un token se ha refrescado o se han limpiado rate limits."
+            }
           ]
         },
         "analytics": {
           "title": "Analítica y planificación",
           "rows": [
-            { "name": "get_performance", "kind": "read", "desc": "Totales agregados de engagement del workspace en una ventana dada." },
-            { "name": "get_engagement_history", "kind": "read", "desc": "Series temporales diarias de engagement del workspace." },
-            { "name": "get_optimal_posting_times", "kind": "read", "desc": "Ventanas de publicación sugeridas por plataforma inferidas del engagement histórico." },
-            { "name": "get_calendar", "kind": "read", "desc": "Posts programados y publicados agrupados por fecha. Renderiza como calendario interactivo en clientes con MCP Apps." }
+            {
+              "name": "get_performance",
+              "kind": "read",
+              "desc": "Totales agregados de engagement del workspace en una ventana dada."
+            },
+            {
+              "name": "get_engagement_history",
+              "kind": "read",
+              "desc": "Series temporales diarias de engagement del workspace."
+            },
+            {
+              "name": "get_optimal_posting_times",
+              "kind": "read",
+              "desc": "Ventanas de publicación sugeridas por plataforma inferidas del engagement histórico."
+            },
+            {
+              "name": "refresh_post_metrics",
+              "kind": "write",
+              "desc": "Llama a las APIs de las plataformas en vivo para posts concretos y refresca las métricas cacheadas. Lento pero al minuto — usa `get_performance` para preguntas amplias."
+            },
+            {
+              "name": "get_calendar",
+              "kind": "read",
+              "desc": "Posts programados y publicados agrupados por fecha. Renderiza como calendario interactivo en clientes con MCP Apps."
+            }
           ]
         },
         "media": {
           "title": "Media",
           "rows": [
-            { "name": "list_media", "kind": "read", "desc": "Biblioteca de medios del workspace — imágenes, vídeo, PDFs." },
-            { "name": "get_media", "kind": "read", "desc": "Un item de media con URL de descarga y metadatos por mime-type." },
-            { "name": "start_media_upload", "kind": "write", "desc": "Inicia una subida — en clientes con navegador renderiza un iframe de drag-and-drop." },
-            { "name": "upload_media", "kind": "write", "desc": "Sube un fichero directamente (origen base64 o URL)." },
-            { "name": "attach_media", "kind": "write", "desc": "Adjunta items de media a un borrador." },
-            { "name": "delete_media", "kind": "destructive", "desc": "Soft-delete de un item de media; no afecta a posts que ya lo referencian." }
+            {
+              "name": "list_media",
+              "kind": "read",
+              "desc": "Biblioteca de medios del workspace — imágenes, vídeo, PDFs."
+            },
+            {
+              "name": "get_media",
+              "kind": "read",
+              "desc": "Un item de media con URL de descarga y metadatos por mime-type."
+            },
+            {
+              "name": "start_media_upload",
+              "kind": "write",
+              "desc": "Abre un iframe drop-zone a nivel de workspace para que el usuario suba ficheros a la biblioteca sin elegir un post primero. Mismo mecanismo base64-sobre-RPC que el Add media del post-card."
+            },
+            {
+              "name": "upload_media",
+              "kind": "write",
+              "desc": "Ingesta un fichero desde una URL pública (p.ej. imagen generada por IA alojada en otro sitio). Es la ruta visible al LLM; el post-card y el upload-zone usan este mismo tool internamente con base64."
+            },
+            {
+              "name": "attach_media",
+              "kind": "write",
+              "desc": "Adjunta items de media a un borrador."
+            },
+            {
+              "name": "delete_media",
+              "kind": "destructive",
+              "desc": "Soft-delete de un item de media; no afecta a posts que ya lo referencian."
+            }
           ]
         }
       }
@@ -1898,12 +2055,41 @@
       "introLinkLabel": "spec MCP Apps",
       "intro2": " (claude.ai, Claude Code ≥ 0.5). El iframe llama de vuelta al mismo servidor MCP por el host bridge — sin auth adicional.",
       "apps": [
-        { "tools": "`list_posts`, `search_posts`", "name": "posts-table", "desc": "lista filtrable con modal de detalle inline que edita + publica sin salir del chat." },
-        { "tools": "`get_post`", "name": "post-preview", "desc": "tarjeta completa del post con tabs por plataforma, editor inline, acciones de schedule/publish y enlaces \"View on X\" por cuenta una vez publicado." },
-        { "tools": "`get_calendar`", "name": "calendar", "desc": "vistas mensual / semanal de posts programados + publicados." },
-        { "tools": "`start_media_upload`", "name": "upload-zone", "desc": "selector drag-and-drop que escribe en la biblioteca de medios." },
-        { "tools": "`get_engagement_history`", "name": "analytics-chart", "desc": "serie temporal con toggles por métrica." },
-        { "tools": "`list_social_accounts`", "name": "connections-panel", "desc": "salud por cuenta, reconectar, desconectar." }
+        {
+          "tools": "`list_posts`, `search_posts`",
+          "name": "posts-table",
+          "desc": "lista filtrable con modal de detalle inline que edita + publica sin salir del chat."
+        },
+        {
+          "tools": "`get_post`, `create_post`, `update_post`, `duplicate_post`",
+          "name": "post-preview",
+          "desc": "tarjeta completa del post con tabs por plataforma, editor inline, acciones de schedule/publish, selector Add media (subida + reuso desde la biblioteca) y enlaces \"View on X\" por cuenta una vez publicado."
+        },
+        {
+          "tools": "`get_calendar`",
+          "name": "calendar",
+          "desc": "vistas mensual / semanal de posts programados + publicados."
+        },
+        {
+          "tools": "`start_media_upload`",
+          "name": "upload-zone",
+          "desc": "drop-zone a nivel de workspace para añadir ficheros a la biblioteca de medios sin elegir un post; soporta drag-and-drop, paste y subidas en lote."
+        },
+        {
+          "tools": "`get_engagement_history`, `get_post_history`",
+          "name": "analytics-chart",
+          "desc": "serie temporal con toggles por métrica."
+        },
+        {
+          "tools": "`list_social_accounts`, `get_connection_urls`, `disconnect_social_account`",
+          "name": "connections-panel",
+          "desc": "salud por cuenta, reconectar, desconectar; cambiar de workspace desde su header propaga el cambio a los demás iframes."
+        },
+        {
+          "tools": "`list_media`, `get_media`",
+          "name": "media-gallery",
+          "desc": "grid de miniaturas de la biblioteca del workspace — reutiliza media entre posts sin volver a subirla."
+        }
       ]
     },
     "troubleshooting": {
@@ -7368,149 +7554,6 @@
         }
       }
     },
-    "captionGenerator": {
-      "title": "Generador de Captions para Instagram",
-      "description": "Genera captions con IA con hashtags y emojis. Cuenta gratis incluye 3 generaciones/día.",
-      "badge": "Con IA",
-      "searches": "22.2K/mes",
-      "meta": {
-        "title": "Generador de Captions para Instagram con IA | Antwork",
-        "description": "Genera captions para Instagram con IA. Incluye hashtags y emojis. Para empresas, creadores e influencers. 3 captions gratis por día."
-      },
-      "hero": {
-        "title": "Generador de Captions para Instagram",
-        "description": "Genera captions atractivos para Instagram con IA. Incluye hashtags y emojis relevantes. Regístrate para 3 captions gratis por día.",
-        "badge": "Con IA"
-      },
-      "cta": {
-        "compact": "¿Necesitas captions ilimitados? Actualiza a Antwork Pro para generaciones de IA ilimitadas.",
-        "title": "¿Listo para captions de IA ilimitados?",
-        "description": "Obtén captions generados con IA ilimitados, programa posts automáticamente y gestiona todas tus redes sociales desde un solo lugar.",
-        "topCompact": {
-          "title": "Genera Captions Ilimitados",
-          "description": "Ahorra más de 10 horas por semana - Deja que la IA de Antwork genere todos tus captions de redes sociales automáticamente",
-          "ctaText": "Empieza Gratis"
-        },
-        "bottom": {
-          "title": "Genera Captions Ilimitados con Antwork",
-          "description": "Deja de pasar horas en captions. La IA de Antwork aprende la voz de tu marca y genera captions auténticos y atractivos para todos tus posts automáticamente.",
-          "ctaText": "Empieza Gratis"
-        }
-      },
-      "about": {
-        "howToWrite": {
-          "title": "Cómo Escribir Grandes Captions para Instagram",
-          "paragraph1": "Un gran caption de Instagram puede ser la diferencia entre que alguien pase de largo o se detenga e interactúe. Los mejores captions cuentan una historia, evocan emoción y fomentan la interacción con tu audiencia.",
-          "paragraph2": "Nuestro generador de captions con IA crea captions auténticos y atractivos adaptados a tu contenido. Entiende diferentes tonos, incluye hashtags relevantes y agrega emojis naturalmente para hacer que tus posts destaquen."
-        },
-        "bestPractices": {
-          "title": "Mejores Prácticas para Escribir Captions",
-          "items": [
-            "Comienza con un Gancho: Capta la atención en la primera línea - es lo que se muestra en el feed",
-            "Cuenta una Historia: La gente se involucra con narrativas, no solo descripciones de productos",
-            "Muestra Personalidad: Deja que la voz de tu marca brille auténticamente",
-            "Incluye una CTA: Termina con una pregunta o llamada a la acción para fomentar comentarios",
-            "Usa Saltos de Línea: Divide el texto para facilitar la lectura en móvil",
-            "Agrega Valor: Educa, entretiene o inspira - da a la gente una razón para interactuar",
-            "Mantén la Autenticidad: No fuerces tendencias o tonos que no coincidan con tu marca"
-          ]
-        },
-        "hashtagStrategy": {
-          "title": "Estrategia de Hashtags",
-          "intro": "Los hashtags ayudan a que tu contenido sea descubierto por nuevas audiencias. Así es cómo usarlos efectivamente:",
-          "mixSizes": {
-            "title": "Mezcla Tamaños",
-            "description": "Usa una mezcla de hashtags populares (100K-1M posts), medianos (10K-100K) y de nicho (1K-10K)"
-          },
-          "beSpecific": {
-            "title": "Sé Específico",
-            "description": "Los hashtags de nicho a menudo funcionan mejor que los ultra populares"
-          },
-          "stayRelevant": {
-            "title": "Mantén la Relevancia",
-            "description": "Solo usa hashtags directamente relacionados con tu contenido"
-          },
-          "optimalCount": {
-            "title": "Cantidad Óptima",
-            "description": "Usa 5-10 hashtags por post para mejor engagement"
-          }
-        },
-        "captionTones": {
-          "title": "Tonos de Captions Explicados",
-          "professional": {
-            "title": "Profesional",
-            "description": "Pulido, autoritativo e informativo. Perfecto para B2B, cuentas corporativas y contenido de liderazgo de pensamiento.",
-            "example": "Ejemplo: \"En el panorama digital actual, la narración auténtica impulsa el engagement significativo. Así es cómo abordamos la estrategia de contenido...\""
-          },
-          "casual": {
-            "title": "Casual",
-            "description": "Amigable, conversacional y cercano. Genial para marcas de estilo de vida, cuentas personales y contenido centrado en la comunidad.",
-            "example": "Ejemplo: \"¿Podemos hablar de lo revolucionario que es esto? En serio, esto podría ser mi descubrimiento favorito del año...\""
-          },
-          "funny": {
-            "title": "Divertido",
-            "description": "Ingenioso, juguetón y entretenido. Funciona bien para memes, marcas desenfadadas y contenido de entretenimiento.",
-            "example": "Ejemplo: \"Yo: Solo revisaré Instagram un minuto. También yo: *tres horas después* Espera, ¿por qué estoy viendo un tutorial sobre cómo doblar sábanas ajustadas?\""
-          },
-          "inspirational": {
-            "title": "Inspirador",
-            "description": "Motivador, edificante y aspiracional. Ideal para marcas de fitness, desarrollo personal y bienestar.",
-            "example": "Ejemplo: \"Cada gran logro comenzó con la decisión de intentar. Tu viaje no necesita ser perfecto—solo necesita ser tuyo...\""
-          }
-        },
-        "aiTips": {
-          "title": "Consejos para Usar Captions Generados con IA",
-          "items": [
-            "Usa el caption generado como punto de partida y agrega tu toque personal",
-            "Edita para que coincida con la voz exacta de tu marca y situación específica",
-            "Agrega detalles específicos del contexto que solo tú conocerías",
-            "Prueba diferentes tonos para ver qué resuena con tu audiencia",
-            "Combina las mejores partes de múltiples generaciones",
-            "Mantén los captions auténticos - no uses algo que no se sienta como \"tú\""
-          ]
-        }
-      },
-      "component": {
-        "selectPlatform": "Seleccionar Plataforma",
-        "whatsYourPostAbout": "¿De qué trata tu post?",
-        "placeholder": "Ejemplo: Lanzando un nuevo producto, compartiendo una historia de éxito del cliente, anunciando una venta, detrás de escenas de mi negocio...",
-        "chooseTone": "Elegir Tono",
-        "includeHashtags": "Incluir hashtags relevantes",
-        "includeEmojis": "Incluir emojis",
-        "generateCaption": "Generar Caption",
-        "generating": "Generando...",
-        "signInToGenerate": "Iniciar Sesión para Generar Captions (3 Gratis/Día)",
-        "freeAccountInfo": "La cuenta gratis incluye 3 generaciones de captions con IA por día",
-        "generationsRemaining": "{remaining} generaciones gratis restantes hoy",
-        "dailyLimitReached": "Límite diario alcanzado. Actualiza a Antwork Pro para generaciones ilimitadas",
-        "generatedCaption": "Caption Generado",
-        "copy": "Copiar",
-        "copied": "¡Copiado!",
-        "tipIntro": "Consejo:",
-        "tipText": "¡Edita el caption para agregar tu toque personal y hacerlo perfecto para tu marca!",
-        "quickTips": "Consejos Rápidos",
-        "quickTipsList": [
-          "Sé específico con la descripción de tu tema para mejores resultados",
-          "Prueba diferentes tonos para ver cuál resuena con tu audiencia",
-          "Siempre revisa y personaliza los captions generados con IA",
-          "Agrega detalles específicos del contexto que solo tú conocerías",
-          "Cuenta gratis: 3 captions/día • Actualiza para ilimitados"
-        ],
-        "errorGeneric": "Error al generar caption. Por favor intenta de nuevo.",
-        "platforms": {
-          "instagram": "Instagram",
-          "tiktok": "TikTok",
-          "facebook": "Facebook",
-          "linkedin": "LinkedIn"
-        },
-        "tones": {
-          "professional": "Profesional",
-          "casual": "Casual",
-          "funny": "Divertido",
-          "inspirational": "Inspirador"
-        }
-      }
-    },
     "fontGenerator": {
       "title": "Generador de Fuentes para Instagram",
       "description": "Convierte texto a fuentes Unicode elegantes para bios y posts de Instagram. Más de 20 estilos de fuente disponibles.",
@@ -7888,7 +7931,6 @@
         },
         "tools": {
           "all": "Todas las herramientas",
-          "captionGenerator": "Generador de captions",
           "characterCounter": "Contador de caracteres",
           "engagementCalculator": "Calculadora de engagement",
           "fontGenerator": "Generador de fuentes",

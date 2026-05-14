@@ -4,13 +4,30 @@
  * (detail modal). Surface tokens come from design-tokens.css. */
 
 .post-card-root { display: flex; flex-direction: column; position: relative; }
+/* When the media picker is open, suppress the post-card siblings so the
+   picker reads as the dominant surface (and the iframe height tracks the
+   picker, not the now-irrelevant card behind it). `visibility: hidden`
+   rather than `display: none` so absolutely-positioned descendants like
+   tooltips don't get torn down mid-interaction. */
+.post-card-root.picker-open > *:not(.media-picker) {
+  visibility: hidden;
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+}
 
 /* Media picker overlay — shown when the user clicks the "Add media" tile
    in the inline media strip. Lists items from list_media; clicking a tile
    attaches/detaches it via attach_media + get_post refresh. */
+/* The picker sizes to its content (rather than fill the post-card with an
+   internal scroll). The host iframe's modal-aware size reporter watches
+   `[data-mcp-modal]` and grows the iframe to fit, so a full library page
+   gets a tall modal in one piece instead of the cramped scrollbar view. */
 .post-card-root .media-picker {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   background: var(--bg-2);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -32,10 +49,13 @@
   color: var(--text);
 }
 .post-card-root .media-picker-body {
-  flex: 1;
-  overflow: auto;
+  /* No `overflow` / `flex: 1` — the body grows with its content so the
+     picker (and iframe) grow with it instead of trapping the grid inside a
+     fixed-height scrollable region. A min-height keeps the Loading / empty
+     state from collapsing to a sliver. */
   padding: 12px;
   position: relative;
+  min-height: 120px;
 }
 .post-card-root .media-picker-body.busy { opacity: 0.6; pointer-events: none; }
 .post-card-root .media-picker-status {
@@ -115,6 +135,33 @@
     background: var(--accent-tint);
   }
 }
+/* "Load more" tile — trailing cell. Same dashed-tile vocabulary as the
+   upload tile so it reads as an action affordance, not a real media item. */
+.post-card-root .media-picker-tile-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border-style: dashed;
+  color: var(--text-mute);
+  text-align: center;
+}
+.post-card-root .media-picker-tile-more:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.post-card-root .media-picker-tile-more-label {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  padding: 0 6px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .media-picker-tile-more:not(:disabled):hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-tint);
+  }
+}
 .post-card-root .media-picker-status-hint {
   padding: 12px 4px 0;
   text-align: left;
@@ -157,70 +204,111 @@
   pointer-events: none;
 }
 
-/* In-progress upload card. Replaces the old plain "Uploading filename…"
-   text with a thumbnail-led panel so the user can see what they just picked
-   and confirm the right file is going up. */
-.post-card-root .media-upload-overlay {
+
+/* Multi-file upload queue — one row per pending/in-flight/finished file.
+   Rows mutate in place: thumb + name are static, progress bar fills as the
+   row works through reading → uploading → done, and the meta line swaps
+   from "Queued" through "Uploading…" to the final outcome. */
+.post-card-root .media-upload-queue {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  padding: 12px 4px 4px;
+}
+.post-card-root .media-upload-queue-header {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 0 4px;
+}
+.post-card-root .media-upload-queue.has-error .media-upload-queue-header {
+  color: var(--danger, #c0392b);
+}
+.post-card-root .media-upload-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.post-card-root .media-upload-row {
+  display: flex;
   align-items: center;
   gap: 10px;
-  padding: 28px 16px;
-  text-align: center;
+  padding: 8px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
-.post-card-root .media-upload-preview {
-  position: relative;
-  width: 160px;
-  height: 160px;
-  border-radius: 8px;
+.post-card-root .media-upload-row[data-phase="done"] {
+  border-color: var(--accent);
+}
+.post-card-root .media-upload-row[data-phase="error"] {
+  border-color: var(--danger, #c0392b);
+}
+.post-card-root .media-upload-row-thumb {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 4px;
   overflow: hidden;
   background: var(--bg-3);
-  border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.post-card-root .media-upload-preview img {
-  width: 100%; height: 100%;
+.post-card-root .media-upload-row-thumb img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   display: block;
 }
-.post-card-root .media-upload-placeholder {
-  font-size: 13px;
+.post-card-root .media-upload-row-placeholder {
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--text-mute);
 }
-.post-card-root .media-upload-spinner {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.35);
+.post-card-root .media-upload-row-body {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
 }
-.post-card-root .media-upload-spinner::after {
-  content: "";
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #fff;
-  animation: post-card-spin 0.8s linear infinite;
-}
-@keyframes post-card-spin {
-  to { transform: rotate(360deg); }
-}
-.post-card-root .media-upload-name {
-  font-size: 13px;
+.post-card-root .media-upload-row-name {
+  font-size: 12px;
   font-weight: 600;
   color: var(--text);
-  max-width: 280px;
-  word-break: break-all;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.post-card-root .media-upload-meta {
-  font-size: 12px;
+.post-card-root .media-upload-row-meta {
+  font-size: 11px;
   color: var(--text-mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.post-card-root .media-upload-row[data-phase="error"] .media-upload-row-meta {
+  color: var(--danger, #c0392b);
+}
+.post-card-root .media-upload-row-track {
+  position: relative;
+  height: 3px;
+  background: var(--bg-3);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+.post-card-root .media-upload-row-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: var(--accent);
+  transition: width 120ms linear;
+}
+.post-card-root .media-upload-row[data-phase="error"] .media-upload-row-bar {
+  background: var(--danger, #c0392b);
 }
 
 .post-card-root .meta-bar {
