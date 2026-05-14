@@ -330,6 +330,7 @@ export async function GET(request: NextRequest) {
     // Update workspace settings to mark Instagram as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.instagram': true,
+      connectionsModifiedAt: admin.firestore.Timestamp.now(),
       updatedAt: admin.firestore.Timestamp.now(),
     });
 

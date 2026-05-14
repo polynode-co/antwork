@@ -58,6 +58,38 @@ def update_workspace(workspace_id: str, updates: dict[str, Any]) -> None:
     _cache.pop(f"workspace:{workspace_id}", None)
 
 
+def bump_connections_modified_at(workspace_id: str) -> None:
+    """Set `connectionsModifiedAt` to now on a workspace doc.
+
+    Call from any code path that creates, updates, or soft-deletes a social
+    account on the workspace. MCP tools surface this timestamp in their
+    responses so the LLM can detect that connection state changed between
+    turns (without remembering which accounts existed before).
+    """
+    db = get_db()
+    db.collection("workspaces").document(workspace_id).update(
+        {"connectionsModifiedAt": datetime.now(tz=timezone.utc)}
+    )
+
+
+def get_connections_modified_at(workspace_id: str) -> int | None:
+    """Return `connectionsModifiedAt` as an epoch-seconds int, or None.
+
+    Reads the workspace doc directly (no cache) since callers use this as a
+    freshness signal for the LLM's social-connection view.
+    """
+    doc = get_db().collection("workspaces").document(workspace_id).get()
+    if not doc.exists:
+        return None
+    ts = (doc.to_dict() or {}).get("connectionsModifiedAt")
+    if ts is None:
+        return None
+    try:
+        return int(ts.timestamp())
+    except Exception:
+        return None
+
+
 def get_workspace(workspace_id: str) -> dict[str, Any] | None:
     """Retrieve workspace document."""
     cache_key = f"workspace:{workspace_id}"

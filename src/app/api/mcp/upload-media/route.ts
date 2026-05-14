@@ -91,6 +91,20 @@ export async function POST(request: NextRequest) {
   const objectName = `workspace-media/${claims.wid}/${crypto.randomUUID()}-${filename}`;
   const downloadToken = crypto.randomUUID();
 
+  // Optional client-captured thumbnail for videos — saves a server-side
+  // ffmpeg decode the next time list_media renders a preview. Skipped for
+  // non-video uploads. The cap matches the per-tile preview the picker
+  // expects: anything larger is almost certainly a misuse of the field.
+  let previewDataUrl: string | null = null;
+  if (kind === 'video') {
+    const thumbEntry = form.get('thumbnail');
+    if (thumbEntry instanceof File && thumbEntry.size > 0 && thumbEntry.size <= 512 * 1024) {
+      const mime = thumbEntry.type || 'image/jpeg';
+      const buf = Buffer.from(await thumbEntry.arrayBuffer());
+      previewDataUrl = `data:${mime};base64,${buf.toString('base64')}`;
+    }
+  }
+
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
     const blob = bucket.file(objectName);
@@ -110,7 +124,7 @@ export async function POST(request: NextRequest) {
       objectName,
     )}?alt=media&token=${downloadToken}`;
 
-    const mediaRef = await adminDb.collection('media').add({
+    const mediaDoc: Record<string, unknown> = {
       workspaceId: claims.wid,
       url,
       name: filename,
@@ -120,7 +134,9 @@ export async function POST(request: NextRequest) {
       uploadedBy: claims.uid,
       usedInPosts: 0,
       tags: ['mcp-upload'],
-    });
+    };
+    if (previewDataUrl) mediaDoc.previewDataUrl = previewDataUrl;
+    const mediaRef = await adminDb.collection('media').add(mediaDoc);
 
     return NextResponse.json({
       success: true,

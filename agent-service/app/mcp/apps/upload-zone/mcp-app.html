@@ -229,6 +229,31 @@
         text-align: center;
         padding: 32px 12px;
       }
+
+      /* Compact stub shown when this iframe is a duplicate render — the
+         model called start_media_upload twice. We don't re-render the
+         drop-zone (would let the user upload twice via different panels);
+         we just point them at the first one. */
+      .duplicate-notice {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        background: var(--bg-2);
+        border: 1px dashed var(--border);
+        font-size: 12px;
+        color: var(--text-mute);
+      }
+      .duplicate-notice .arrow {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        color: var(--accent);
+        line-height: 1;
+      }
+      .duplicate-notice strong {
+        color: var(--text);
+        font-weight: 600;
+      }
     </style>
   </head>
   <body>
@@ -259,6 +284,11 @@
 
       <div class="fallback-link" id="fallback-link" style="display:none">
         ANOTHER DEVICE? <a id="fallback-anchor" href="#" target="_blank" rel="noopener noreferrer">open in browser</a>
+      </div>
+
+      <div class="duplicate-notice" id="duplicate-notice" style="display:none">
+        <span class="arrow">↑</span>
+        <span><strong>Upload panel already open above.</strong> Use that one to add your file — this is a duplicate render.</span>
       </div>
     </div>
     <script type="module" src="/src/mcp-app.ts"></script>

@@ -184,6 +184,7 @@ export async function GET(request: NextRequest) {
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.x': true,
       'settings.selectedSocialAccounts.x': [accountId],
+      connectionsModifiedAt: admin.firestore.Timestamp.now(),
       updatedAt: admin.firestore.Timestamp.now(),
     })
 

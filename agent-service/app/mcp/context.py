@@ -91,6 +91,30 @@ async def get_user_default_workspace_id() -> str | None:
     return await asyncio.to_thread(_read)
 
 
+async def get_default_workspace_switched_at() -> int | None:
+    """Return `defaultWorkspaceSwitchedAt` as epoch-seconds, or None.
+
+    Bumped every time the user's default workspace changes (via the
+    `set_default_workspace` tool, an MCP iframe header's Switch button,
+    or `resolve_workspace_id`'s auto-promotion). Workspace-scoped tools
+    surface this so the LLM can detect a switch between turns and
+    invalidate prior workspace-scoped data.
+    """
+    def _read() -> int | None:
+        doc = get_db().collection("users").document(get_user_id()).get()
+        if not doc.exists:
+            return None
+        ts = (doc.to_dict() or {}).get("defaultWorkspaceSwitchedAt")
+        if ts is None:
+            return None
+        try:
+            return int(ts.timestamp())
+        except Exception:
+            return None
+
+    return await asyncio.to_thread(_read)
+
+
 def _persist_default_workspace_sync(user_id: str, workspace_id: str) -> None:
     """Best-effort write of defaultWorkspaceId. Logs and swallows errors.
 
@@ -100,10 +124,12 @@ def _persist_default_workspace_sync(user_id: str, workspace_id: str) -> None:
     """
     from datetime import datetime, timezone
     try:
+        now = datetime.now(tz=timezone.utc)
         get_db().collection("users").document(user_id).set(
             {
                 "defaultWorkspaceId": workspace_id,
-                "updatedAt": datetime.now(tz=timezone.utc),
+                "defaultWorkspaceSwitchedAt": now,
+                "updatedAt": now,
             },
             merge=True,
         )
