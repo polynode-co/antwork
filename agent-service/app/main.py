@@ -13,7 +13,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.mcp.auth import verify_oauth_token
 from app.mcp.connect_token import verify_mcp_connect_token
-from app.mcp.context import set_user_context
+from app.mcp.context import set_client_name, set_user_context
 from app.oauth.storage import update_client_last_active, log_tool_call, get_client_name
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
@@ -95,6 +95,44 @@ def _origin_is_allowed(origin: str) -> bool:
     if origin.startswith("http://localhost") or origin.startswith("http://127.0.0.1"):
         return True
     return False
+
+
+# Process-wide cache of `clientInfo.name` keyed by OAuth client_id. MCP
+# `initialize` carries the name once per session; subsequent `tools/call`
+# requests on the same OAuth client inherit it. Bounded growth in practice
+# — one entry per registered MCP client integration (Claude.ai connector,
+# Claude Code, custom integrations) per pod lifetime.
+_CLIENT_NAME_CACHE: dict[str, str] = {}
+
+
+async def _read_request_body(receive: Receive) -> bytes:
+    """Drain the ASGI receive channel into a single bytes buffer.
+
+    MCP request bodies are JSON-RPC envelopes — small, fit in memory. We
+    pre-read so the middleware can parse `initialize` / `tools/call` before
+    handing off to the MCP handler.
+    """
+    chunks: list[bytes] = []
+    while True:
+        message = await receive()
+        if message["type"] == "http.request":
+            chunks.append(message.get("body", b""))
+            if not message.get("more_body", False):
+                break
+        elif message["type"] == "http.disconnect":
+            break
+    return b"".join(chunks)
+
+
+def _safe_parse_json(raw: bytes) -> object:
+    """Return the parsed JSON object, or None on any error. Never raises."""
+    if not raw:
+        return None
+    try:
+        import json as _json
+        return _json.loads(raw)
+    except Exception:
+        return None
 
 
 class MCPRoutingMiddleware:
@@ -201,35 +239,52 @@ class MCPRoutingMiddleware:
                 daemon=True,
             ).start()
 
-        # Buffer request body to detect tool calls while passing it to the handler
-        body_chunks: list[bytes] = []
-        original_receive = receive
+        # Pre-read the body so we can parse it before delegating. The MCP
+        # `initialize` handshake carries `clientInfo.name`, which tools need
+        # to decide whether to surface MCP-App iframes vs. plain-text/URL
+        # fallbacks (see `host_supports_ui()`). Each MCP request is a single
+        # JSON-RPC body, so reading it whole up-front is cheap.
+        body = await _read_request_body(receive)
+        parsed_body = _safe_parse_json(body)
 
-        async def buffering_receive():
-            message = await original_receive()
-            if message.get("type") == "http.request":
-                body_chunks.append(message.get("body", b""))
-            return message
+        # Capture/refresh client name. `initialize` carries the canonical
+        # name; cache it by OAuth client_id so subsequent `tools/call`
+        # requests on the same client inherit it (the OAuth client maps 1:1
+        # to a registered MCP client integration).
+        if client_id and isinstance(parsed_body, dict):
+            rpc_method = parsed_body.get("method")
+            if rpc_method == "initialize":
+                client_info = (parsed_body.get("params") or {}).get("clientInfo") or {}
+                name = client_info.get("name") if isinstance(client_info, dict) else None
+                if isinstance(name, str) and name:
+                    _CLIENT_NAME_CACHE[client_id] = name
+            set_client_name(_CLIENT_NAME_CACHE.get(client_id))
 
-        # Delegate to MCP session manager (handler consumes body via buffering_receive)
-        await mcp_server.session_manager.handle_request(scope, buffering_receive, send)
+        # Replay body to the MCP handler. Single-shot: yield the buffered
+        # body, then `http.disconnect` so the handler doesn't await more.
+        replayed = False
+
+        async def replay_receive():
+            nonlocal replayed
+            if not replayed:
+                replayed = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return {"type": "http.disconnect"}
+
+        await mcp_server.session_manager.handle_request(scope, replay_receive, send)
 
         # After request is handled, check if it was a tool call and log it
-        if client_id and body_chunks:
+        if client_id and isinstance(parsed_body, dict):
             try:
-                import json as _json
-                raw = b"".join(body_chunks)
-                if raw:
-                    payload = _json.loads(raw)
-                    if isinstance(payload, dict) and payload.get("method") == "tools/call":
-                        tool_name = (payload.get("params") or {}).get("name", "unknown")
-                        user_id = token_data["userId"]
-                        client_name = get_client_name(client_id)
-                        threading.Thread(
-                            target=log_tool_call,
-                            args=(user_id, client_id, client_name, tool_name),
-                            daemon=True,
-                        ).start()
+                if parsed_body.get("method") == "tools/call":
+                    tool_name = (parsed_body.get("params") or {}).get("name", "unknown")
+                    user_id = token_data["userId"]
+                    client_name = get_client_name(client_id)
+                    threading.Thread(
+                        target=log_tool_call,
+                        args=(user_id, client_id, client_name, tool_name),
+                        daemon=True,
+                    ).start()
             except Exception:
                 pass  # Don't break request handling for logging
 

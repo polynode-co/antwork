@@ -61,7 +61,7 @@ export async function notifyTokenExpiring(
     daysUntilExpiry <= 0 ? 'token_expired' : 'token_expiring_soon',
     `${account.platform.charAt(0).toUpperCase() + account.platform.slice(1)} Connection ${daysUntilExpiry <= 0 ? 'Expired' : 'Expiring Soon'}`,
     message,
-    `/workspace/${account.workspaceId}/socials`,
+    `/workspace/${account.workspaceId}/dashboard#socials`,
     {
       accountId: account.id,
       platform: account.platform,
@@ -84,7 +84,7 @@ export async function notifyTokenRefreshFailed(
     'token_refresh_failed',
     `${account.platform.charAt(0).toUpperCase() + account.platform.slice(1)} Connection Needs Attention`,
     `Failed to refresh your ${account.platform} account "${account.accountName}" connection. Please reconnect your account.`,
-    `/workspace/${account.workspaceId}/socials`,
+    `/workspace/${account.workspaceId}/dashboard#socials`,
     {
       accountId: account.id,
       platform: account.platform,
@@ -107,7 +107,7 @@ export async function notifyConnectionLost(
     'connection_lost',
     `${account.platform.charAt(0).toUpperCase() + account.platform.slice(1)} Connection Lost`,
     `Your ${account.platform} account "${account.accountName}" connection was lost: ${reason}. Please reconnect to continue publishing.`,
-    `/workspace/${account.workspaceId}/socials`,
+    `/workspace/${account.workspaceId}/dashboard#socials`,
     {
       accountId: account.id,
       platform: account.platform,

@@ -35,6 +35,7 @@ from app.firestore.posts import (
     get_published_posts_with_metrics,
     get_workspace_media,
     get_workspace_posts,
+    register_media_record,
     update_post,
 )
 from app.firestore.social_accounts import get_workspace_social_accounts
@@ -52,12 +53,16 @@ from app.mcp.context import (
     get_user_default_workspace_id,
     get_user_id,
     get_user_workspaces,
+    host_supports_ui,
     resolve_workspace_id,
 )
 from app.mcp import nextjs_client
 from app.storage.firebase_storage import (
+    finalize_signed_upload,
+    mint_signed_upload_url,
     upload_from_url,
     upload_image_to_storage,
+    upload_size_cap_for_mime,
 )
 
 logger = logging.getLogger(__name__)
@@ -315,6 +320,12 @@ mcp = FastMCP(
         "files you can point to with a public HTTPS URL (e.g. AI-generated "
         "images hosted somewhere). It downloads server-side into the "
         "library; follow up with `attach_media` to put it on a post.\n"
+        "- LLM-on-CLI hosts with local files (Claude Code, Cursor, anything "
+        "with shell + HTTP outbound): use `request_upload_url` → run the "
+        "returned `curl -X PUT` → `register_uploaded_media`. Bytes go "
+        "LLM→GCS direct via a signed URL — never ride the transcript. "
+        "`register_uploaded_media` accepts an optional `attach_to_post_id` "
+        "so you can upload + attach in two tool calls instead of three.\n"
         "- Use `attach_media` to add existing library URLs (or any "
         "Firebase Storage URL from the workspace) to a post.\n\n"
         "Analytics:\n"
@@ -2696,29 +2707,79 @@ async def start_media_upload(workspace_id: str | None = None) -> dict:
 
     resolved_wid = await resolve_workspace_id(workspace_id) if workspace_id else await resolve_workspace_id(None)
 
+    ui = host_supports_ui()
+
     if resolved_wid:
         name = next((w["name"] for w in workspaces if w["id"] == resolved_wid), "")
+        if ui:
+            return {
+                "workspaceId": resolved_wid,
+                "workspaceName": name,
+                "instruction": (
+                    "A workspace-level drop-zone is rendered next to this reply. "
+                    "Tell the user one short sentence: 'Drop your file in the "
+                    "panel below to upload it to your workspace library.' Wait "
+                    "for them to confirm before doing anything else."
+                ),
+            }
+        # Non-UI host (Claude Code, Claude Desktop, etc.): the iframe never
+        # renders. Hand back a one-shot upload link instead so the user has
+        # a working path. The token is HMAC-signed for (uid, wid, media-
+        # upload) and validated by /api/mcp/upload-media.
+        return _upload_link_payload(resolved_wid, name)
+
+    # Multi-workspace user with no default.
+    if ui:
+        # Iframe shows an inline picker; selecting one pins it as default.
         return {
-            "workspaceId": resolved_wid,
-            "workspaceName": name,
+            "workspaces": [{"id": w["id"], "name": w["name"]} for w in workspaces],
             "instruction": (
-                "A workspace-level drop-zone is rendered next to this reply. "
-                "Tell the user one short sentence: 'Drop your file in the "
-                "panel below to upload it to your workspace library.' Wait "
-                "for them to confirm before doing anything else."
+                "An upload drop-zone is rendered next to this reply. The user has "
+                "multiple workspaces, so the panel shows an inline picker first. "
+                "Tell them: 'Pick the workspace and drop the file in the panel.' "
+                "When the user picks a workspace there, the iframe pins it as "
+                "their default via set_default_workspace — so subsequent tool "
+                "calls without workspace_id will route to whichever they used."
             ),
         }
-
-    # Multi-workspace user with no default — iframe shows the inline picker.
+    # Non-UI host with ambiguous workspace: surface the choice in text and
+    # ask the LLM to re-invoke with workspace_id so we can mint the link.
     return {
         "workspaces": [{"id": w["id"], "name": w["name"]} for w in workspaces],
         "instruction": (
-            "An upload drop-zone is rendered next to this reply. The user has "
-            "multiple workspaces, so the panel shows an inline picker first. "
-            "Tell them: 'Pick the workspace and drop the file in the panel.' "
-            "When the user picks a workspace there, the iframe pins it as "
-            "their default via set_default_workspace — so subsequent tool "
-            "calls without workspace_id will route to whichever they used."
+            "The user has multiple workspaces and hasn't picked a default. "
+            "Ask which workspace the file should go to, then call "
+            "start_media_upload again with workspace_id set. No upload UI "
+            "is available on this host — the next call will return a link."
+        ),
+    }
+
+
+def _upload_link_payload(workspace_id: str, workspace_name: str) -> dict:
+    """Build the structured response for the link-based upload flow.
+
+    Used by hosts that don't render MCP-App iframes. The token authenticates
+    a single upload into (uid, workspace_id) via /api/mcp/upload-media.
+    Expires in MEDIA_UPLOAD_TTL seconds (15 minutes by default — see
+    `connect_token.py`).
+    """
+    from app.config import NEXTJS_PUBLIC_URL
+    from app.mcp.connect_token import MEDIA_UPLOAD_TTL, mint_media_upload_token
+
+    token = mint_media_upload_token(get_user_id(), workspace_id)
+    base = (NEXTJS_PUBLIC_URL or "https://antwork.io").rstrip("/")
+    upload_url = f"{base}/upload-media/{token}"
+    return {
+        "workspaceId": workspace_id,
+        "workspaceName": workspace_name,
+        "uploadUrl": upload_url,
+        "expiresInSeconds": MEDIA_UPLOAD_TTL,
+        "instruction": (
+            "This host doesn't render Antwork's upload panel. Give the user "
+            f"this link verbatim: {upload_url} — it opens in their browser, "
+            "they drop the file, the upload is attached to their workspace "
+            "library. The link expires in 15 minutes. After they confirm "
+            "the upload finished, call list_media to verify."
         ),
     }
 
@@ -2734,11 +2795,11 @@ async def upload_media(
 ) -> dict:
     """Add a file to the workspace media library.
 
-    Two intended call shapes:
+    Three intended call shapes:
 
     1. `image_url` — for AI-generated content already hosted on a public
-       HTTPS URL. Antwork downloads it server-side and stores it. THIS is
-       the LLM-facing path.
+       HTTPS URL. Antwork downloads it server-side and stores it. This is
+       the LLM-facing path when the file is reachable via URL.
 
     2. `image_base64` — used INTERNALLY by the post-card "Add media" picker
        and the workspace-level upload-zone iframe. Bytes ride over the MCP
@@ -2747,6 +2808,11 @@ async def upload_media(
        call upload_media with base64 directly — invoke `start_media_upload`
        (workspace library) or direct the user to a post card's Add media
        button (auto-attach to that post) instead.
+
+    3. Local files on a CLI host (Claude Code, Cursor): use
+       `request_upload_url` + curl PUT + `register_uploaded_media` instead.
+       That flow streams bytes LLM→GCS direct via a signed URL, so the
+       transcript stays clean and you don't need a public source URL.
 
     Supported types:
       - Images: image/png, image/jpeg, image/gif, image/webp
@@ -2795,53 +2861,203 @@ async def upload_media(
             return {"error": "Upload timed out after 60 seconds."}
         logger.info("[MCP upload_media] Uploaded to: %s", url)
 
-        # Derive the stored media type from URL extension (URL uploads) or
-        # mime_type (base64 uploads), matching the app's schema.
-        def _derive_type(url_hint: str | None, mime: str) -> str:
-            lowered_url = (url_hint or "").lower().split("?")[0]
-            if lowered_url.endswith(".pdf") or mime == "application/pdf":
-                return "document"
-            if mime.startswith("video/") or lowered_url.endswith((".mp4", ".mov", ".webm", ".avi", ".m4v")):
-                return "video"
-            return "image"
-
-        media_type = _derive_type(image_url, mime_type)
-
-        if image_url:
-            media_name = image_url.split("/")[-1].split("?")[0] or f"upload.{mime_type.split('/')[-1]}"
-        else:
-            ext = mime_type.split("/")[-1] if "/" in mime_type else "bin"
-            media_name = f"upload.{ext}"
-
-        from google.cloud.firestore_v1 import SERVER_TIMESTAMP
-        from app.firestore.client import get_db
-        db = get_db()
-
-        doc_payload: dict[str, Any] = {
-            "workspaceId": wid,
-            "url": url,
-            "name": media_name,
-            "type": media_type,
-            "uploadedAt": SERVER_TIMESTAMP,
-        }
-        # Persist a client-captured thumbnail when the picker provides one
-        # (typically for video uploads). list_media's server-side ffmpeg
-        # decode is the fallback, but storing the picker's first-frame avoids
-        # the round trip and gives instant tile previews on next open.
-        if media_type == "video" and thumbnail_base64:
-            thumb_clean = thumbnail_base64.strip()
-            if thumb_clean.startswith("data:"):
-                comma = thumb_clean.find(",")
-                if comma != -1:
-                    thumb_clean = thumb_clean[comma + 1:]
-            doc_payload["previewDataUrl"] = f"data:image/jpeg;base64,{thumb_clean}"
-
-        _, doc_ref = await asyncio.to_thread(lambda: db.collection("media").add(doc_payload))
-        logger.info("[MCP upload_media] Media doc created: %s (type=%s)", doc_ref.id, media_type)
-        return {"success": True, "url": url, "mediaId": doc_ref.id, "type": media_type}
+        media_id, media_type = await asyncio.to_thread(
+            register_media_record,
+            wid,
+            url,
+            mime_type=mime_type,
+            url_hint=image_url,
+            thumbnail_base64=thumbnail_base64,
+        )
+        logger.info("[MCP upload_media] Media doc created: %s (type=%s)", media_id, media_type)
+        return {"success": True, "url": url, "mediaId": media_id, "type": media_type}
     except Exception as e:
         logger.error("[MCP upload_media] Error: %s", e, exc_info=True)
         return {"error": "Failed to upload media."}
+
+
+@mcp.tool(annotations=_annot("Request signed upload URL"))
+@requires("media")
+async def request_upload_url(
+    mime_type: str,
+    byte_size: int,
+    workspace_id: str | None = None,
+) -> dict:
+    """Mint a short-lived signed PUT URL for a direct upload to GCS.
+
+    LLM-on-CLI path: when you have a local file and no public URL to feed
+    `upload_media(image_url=…)`, call this, then run
+
+        curl -X PUT --upload-file <local_path> \\
+             -H 'Content-Type: <mime_type>' '<signedUrl>'
+
+    On HTTP 200, call `register_uploaded_media(gcs_path, mime_type,
+    byte_size, …)` to finalize the upload and surface the media in the
+    workspace library. Bytes go LLM→GCS direct, never entering the chat
+    transcript.
+
+    For MCP clients without shell access (ChatGPT MCP, browser-hosted
+    iframes), use `start_media_upload` instead — it renders an upload
+    drop-zone or returns a browser link.
+
+    Supported mime types:
+      - Images: image/png, image/jpeg, image/gif, image/webp (≤ 10 MB)
+      - Videos: video/mp4, video/quicktime, video/webm (≤ 100 MB)
+      - Documents: application/pdf (≤ 100 MB)
+
+    Args:
+        mime_type: One of the supported mime types above.
+        byte_size: Exact file size in bytes. Must match the actual file —
+            `register_uploaded_media` verifies the uploaded blob is this size.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    cap = upload_size_cap_for_mime(mime_type)
+    if cap is None:
+        return {
+            "error": (
+                f"Unsupported mime_type {mime_type!r}. Allowed: image/png, "
+                "image/jpeg, image/gif, image/webp, video/mp4, "
+                "video/quicktime, video/webm, application/pdf."
+            )
+        }
+    if byte_size <= 0 or byte_size > cap:
+        kind = "image" if cap == 10 * 1024 * 1024 else "video/PDF"
+        return {
+            "error": (
+                f"byte_size {byte_size} out of range for {kind} "
+                f"(max {cap // (1024 * 1024)} MB)."
+            )
+        }
+
+    result = await asyncio.to_thread(mint_signed_upload_url, wid, mime_type, byte_size)
+    if result is None:
+        return {
+            "error": (
+                "Failed to mint signed upload URL. The agent service may lack "
+                "signing capability (needs roles/iam.serviceAccountTokenCreator "
+                "on the Cloud Run SA). Fall back to start_media_upload."
+            )
+        }
+    signed_url, gcs_path, ttl_seconds = result
+    logger.info("[MCP request_upload_url] workspace=%s gcs_path=%s mime=%s size=%d", wid, gcs_path, mime_type, byte_size)
+    return {
+        "signedUrl": signed_url,
+        "gcsPath": gcs_path,
+        "expiresInSeconds": ttl_seconds,
+        "instruction": (
+            f"Run: curl -X PUT --upload-file <local_path> "
+            f"-H 'Content-Type: {mime_type}' '{signed_url}'. "
+            f"On HTTP 200, call register_uploaded_media(gcs_path='{gcs_path}', "
+            f"mime_type='{mime_type}', byte_size={byte_size}) to finalize and "
+            f"surface in the media library."
+        ),
+    }
+
+
+@mcp.tool(annotations=_annot("Finalize signed upload"))
+@requires("media")
+async def register_uploaded_media(
+    gcs_path: str,
+    mime_type: str,
+    byte_size: int,
+    workspace_id: str | None = None,
+    attach_to_post_id: str | None = None,
+) -> dict:
+    """Validate a signed-PUT upload and register it in the workspace media library.
+
+    Second half of the LLM-on-CLI upload flow. Call this AFTER a successful
+    curl PUT against the URL from `request_upload_url`. Verifies the GCS
+    object exists, matches the declared mime + size, attaches a download
+    token, and writes the workspace media record.
+
+    When `attach_to_post_id` is set, also attaches the uploaded media to
+    that post — same behavior as calling `attach_media` immediately after.
+    The attachment is best-effort: if it fails (e.g. wrong workspace), the
+    response returns `attached: false` with `attachError`, but the media
+    record still lands so you can retry `attach_media` cleanly.
+
+    Args:
+        gcs_path: The path returned by request_upload_url (under
+            workspaces/{wid}/media/). Refused if it points outside this
+            workspace's prefix.
+        mime_type: Same value passed to request_upload_url. Checked
+            against the object's stored Content-Type.
+        byte_size: Same value passed to request_upload_url. Checked
+            against the object's actual byte length.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        attach_to_post_id: If set, attach the new media URL to this post
+            after registering.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    result = await asyncio.to_thread(
+        finalize_signed_upload, wid, gcs_path, mime_type, byte_size
+    )
+    if result is None:
+        return {
+            "error": (
+                "Failed to finalize upload. The object may not exist at gcs_path, "
+                "its Content-Type or size may not match what you declared, or the "
+                "path may be outside your workspace prefix. Re-check the curl PUT "
+                "succeeded with HTTP 200 and the matching Content-Type header."
+            )
+        }
+    download_url, actual_size = result
+
+    media_id, media_type = await asyncio.to_thread(
+        register_media_record,
+        wid,
+        download_url,
+        mime_type=mime_type,
+        url_hint=None,
+    )
+    logger.info(
+        "[MCP register_uploaded_media] workspace=%s media_id=%s type=%s size=%d",
+        wid, media_id, media_type, actual_size,
+    )
+
+    response: dict[str, Any] = {
+        "success": True,
+        "url": download_url,
+        "mediaId": media_id,
+        "type": media_type,
+        "byteSize": actual_size,
+    }
+
+    if attach_to_post_id:
+        post = await asyncio.to_thread(get_post_by_id, attach_to_post_id)
+        if not post or post.get("workspaceId") != wid:
+            response["attached"] = False
+            response["attachError"] = (
+                f"Post {attach_to_post_id} not found in workspace {wid}. "
+                "Media record was created successfully; call attach_media "
+                "with the correct post_id to retry."
+            )
+            return response
+        try:
+            await asyncio.to_thread(
+                attach_media_to_post,
+                attach_to_post_id,
+                [download_url],
+                get_user_id(),
+            )
+            response["attached"] = True
+            response["postId"] = attach_to_post_id
+        except Exception as e:
+            logger.error("[MCP register_uploaded_media] attach failed: %s", e, exc_info=True)
+            response["attached"] = False
+            response["attachError"] = (
+                f"Media uploaded but attach to post {attach_to_post_id} failed. "
+                "Call attach_media to retry."
+            )
+
+    return response
 
 
 @mcp.tool(annotations=_annot("Get media item", read_only=True), meta=_MEDIA_UI_META)

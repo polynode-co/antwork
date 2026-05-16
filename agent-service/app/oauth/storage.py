@@ -8,7 +8,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP
 
 from app.firestore.client import get_db
 
@@ -236,11 +236,17 @@ def verify_refresh_token(token: str) -> dict[str, Any] | None:
     return data
 
 
-def revoke_refresh_token(token: str) -> bool:
+def revoke_refresh_token(token: str, *, disconnect_client: bool = False) -> bool:
     """Soft-revoke a refresh token by marking it with a revoked_at timestamp.
 
     The token remains valid for REFRESH_ROTATION_GRACE seconds to handle
     concurrent refresh attempts from MCP clients.
+
+    When `disconnect_client=True`, also clears `last_active_user_id` on the
+    associated oauth_client doc so the client stops appearing in the user's
+    connected-AI list (and the AI-gate kicks back in). Pass this from explicit
+    /oauth/revoke (user-initiated disconnect) but NOT from rotation in
+    /oauth/token, where the client is still connected.
     """
     token_hash = _hash(token)
     doc_ref = get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash)
@@ -251,4 +257,23 @@ def revoke_refresh_token(token: str) -> bool:
     if data.get("revoked_at"):
         return True  # Already revoked, skip update
     doc_ref.update({"revoked_at": datetime.now(timezone.utc).isoformat()})
+
+    if disconnect_client:
+        client_id = data.get("client_id")
+        user_id = data.get("user_id")
+        if client_id and user_id:
+            try:
+                client_ref = get_db().collection(CLIENTS_COLLECTION).document(client_id)
+                client_doc = client_ref.get()
+                if client_doc.exists:
+                    current = client_doc.to_dict() or {}
+                    # Guard against clearing another user's active claim on
+                    # the same client_id. In practice MCP OAuth clients are
+                    # per-user (Claude.ai registers fresh per install), but
+                    # the check is cheap and prevents cross-user mishaps.
+                    if current.get("last_active_user_id") == user_id:
+                        client_ref.update({"last_active_user_id": DELETE_FIELD})
+            except Exception:
+                logger.exception("[OAuth] Failed to clear last_active_user_id on client disconnect")
+
     return True

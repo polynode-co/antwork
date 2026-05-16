@@ -8,11 +8,10 @@ import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { Hero } from '@/components/landing/ai-native/hero';
 import { Pain } from '@/components/landing/ai-native/pain';
 import { AhaMoment } from '@/components/landing/ai-native/aha-moment';
+import { UseCaseDemo } from '@/components/landing/ai-native/use-case-demo';
 import { HowItWorks } from '@/components/landing/ai-native/how-it-works';
 import { UseCases } from '@/components/landing/ai-native/use-cases';
 import { Integrations } from '@/components/landing/ai-native/integrations';
-import { PromptExamples } from '@/components/landing/ai-native/prompt-examples';
-import { Stats } from '@/components/landing/ai-native/stats';
 import { FinalCta } from '@/components/landing/ai-native/final-cta';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
@@ -50,11 +49,10 @@ export default async function LandingPage({
         <Hero />
         <Pain />
         <AhaMoment />
+        <UseCaseDemo />
         <HowItWorks />
         <UseCases />
         <Integrations />
-        <PromptExamples />
-        <Stats />
         <FinalCta />
       </main>
       <LandingFooter />

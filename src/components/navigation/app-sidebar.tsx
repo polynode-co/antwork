@@ -51,14 +51,14 @@ function NavLink({
     <button
       onClick={onClick}
       className={[
-        "relative flex items-center gap-3 w-full pl-3 pr-3 py-2 transition-colors text-left",
+        "relative flex items-center gap-3 w-full pl-3 pr-3 py-2 transition-colors text-left rounded-md",
         isActive
           ? "bg-[#FFF1E6] text-[#1A1A1A] font-semibold"
           : "text-[#1A1A1A] hover:bg-[#1A1A1A]/[0.04]",
       ].join(" ")}
     >
       {isActive && (
-        <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-[#FF6D1F]" />
+        <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-[#FF6D1F] rounded-r" />
       )}
       <item.icon
         className={`h-4 w-4 shrink-0 ${isActive ? "text-[#FF6D1F]" : ""}`}
@@ -125,7 +125,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar
       collapsible="none"
-      className="bg-[#FAF7F1] border-r border-[#E5E2DC] h-svh sticky top-0 flex flex-col"
+      className="bg-[#FAF7F1] border-r border-[#E5E2DC] h-full flex flex-col rounded-tl-2xl overflow-hidden"
       {...props}
     >
       <SidebarHeader className="relative flex flex-row items-center gap-2 px-4 py-4 h-14 border-b border-[#E5E2DC] bg-[#FAF7F1] shrink-0">

@@ -812,3 +812,75 @@ def get_media_by_id(media_id: str) -> dict[str, Any] | None:
 def delete_media_item(media_id: str) -> None:
     """Delete a media item from Firestore."""
     get_db().collection("media").document(media_id).delete()
+
+
+def _derive_media_type(url_hint: str | None, mime_type: str) -> str:
+    """Return 'document', 'video', or 'image' from URL extension or MIME type."""
+    lowered_url = (url_hint or "").lower().split("?")[0]
+    if lowered_url.endswith(".pdf") or mime_type == "application/pdf":
+        return "document"
+    if mime_type.startswith("video/") or lowered_url.endswith(
+        (".mp4", ".mov", ".webm", ".avi", ".m4v")
+    ):
+        return "video"
+    return "image"
+
+
+def _derive_media_name(url_hint: str | None, mime_type: str) -> str:
+    """Build a display name: source URL basename if available, else upload.{ext}."""
+    if url_hint:
+        basename = url_hint.split("/")[-1].split("?")[0]
+        if basename:
+            return basename
+    ext = mime_type.split("/")[-1] if "/" in mime_type else "bin"
+    return f"upload.{ext}"
+
+
+def register_media_record(
+    workspace_id: str,
+    url: str,
+    *,
+    mime_type: str,
+    url_hint: str | None = None,
+    thumbnail_base64: str | None = None,
+) -> tuple[str, str]:
+    """Write a workspace media doc and return (media_id, media_type).
+
+    `url` is the canonical fetch URL for the stored object — typically a
+    Firebase Storage download URL with token, as produced by
+    `upload_image_to_storage`, `upload_from_url`, or `upload_bytes_to_storage`.
+
+    `url_hint` is the original source URL (image_url-style uploads). Used
+    only to derive a sensible `name` field from the basename. For base64
+    or signed-PUT uploads where there is no source URL, pass None and
+    `name` falls back to `upload.{ext}`.
+
+    Pass `thumbnail_base64` (raw or data-URI) on video uploads to persist
+    the picker's first-frame preview as `previewDataUrl`. Ignored for
+    non-video types.
+
+    Type derivation prefers `url_hint` extension, then `mime_type`:
+      - .pdf or application/pdf      → "document"
+      - video/* or .mp4/.mov/.webm/… → "video"
+      - everything else              → "image"
+    """
+    media_type = _derive_media_type(url_hint, mime_type)
+    media_name = _derive_media_name(url_hint, mime_type)
+
+    doc_payload: dict[str, Any] = {
+        "workspaceId": workspace_id,
+        "url": url,
+        "name": media_name,
+        "type": media_type,
+        "uploadedAt": SERVER_TIMESTAMP,
+    }
+    if media_type == "video" and thumbnail_base64:
+        thumb_clean = thumbnail_base64.strip()
+        if thumb_clean.startswith("data:"):
+            comma = thumb_clean.find(",")
+            if comma != -1:
+                thumb_clean = thumb_clean[comma + 1:]
+        doc_payload["previewDataUrl"] = f"data:image/jpeg;base64,{thumb_clean}"
+
+    _, doc_ref = get_db().collection("media").add(doc_payload)
+    return doc_ref.id, media_type

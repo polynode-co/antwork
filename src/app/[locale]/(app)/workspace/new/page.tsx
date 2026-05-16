@@ -11,8 +11,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 /**
  * Single-workspace MVP: skip the workspace-creation form. When a signed-in user
  * lands here without a workspace, auto-provision one with sensible defaults and
- * send them straight into the connect-AI prompt (which then chains into the
- * connect-socials step).
+ * drop them on their workspace dashboard.
  */
 export default function NewWorkspacePage() {
   const { user, loading: authLoading } = useAuth()
@@ -30,7 +29,7 @@ export default function NewWorkspacePage() {
     if (workspaces.length > 0) {
       navigatedRef.current = true
       const ws = workspaces[0]
-      window.location.href = `/workspace/${ws.id}/connect-ai`
+      window.location.href = `/workspace/${ws.id}/dashboard`
       return
     }
 
@@ -58,7 +57,7 @@ export default function NewWorkspacePage() {
         }
 
         navigatedRef.current = true
-        window.location.href = `/workspace/${workspaceId}/connect-ai`
+        window.location.href = `/workspace/${workspaceId}/dashboard`
       } catch (error) {
         console.error('Error creating workspace:', error)
         toast.error('Could not set up your workspace. Please try again.')
