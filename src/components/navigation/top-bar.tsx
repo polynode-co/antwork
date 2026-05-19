@@ -4,14 +4,7 @@ import * as React from 'react'
 import Image from 'next/image'
 import { useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import {
-  Check,
-  ChevronDown,
-  LogOut,
-  CreditCard,
-  Settings,
-  Plus,
-} from 'lucide-react'
+import { LogOut, CreditCard, Settings } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -24,8 +17,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
-import { useWorkspace } from '@/contexts/workspace-context'
-import { getImageUrl } from '@/lib/image-utils'
 import { UserSettingsModal } from '@/components/settings/user-settings-modal'
 import { useConnectedClientsPolling, InstallModal } from '@/components/onboarding/install-panel'
 import { MCP_CLIENTS, McpClientMeta, matchMcpClient } from '@/lib/mcp-install'
@@ -38,124 +29,6 @@ const getInitials = (name: string) =>
     .join('')
     .toUpperCase()
     .slice(0, 2)
-
-function WorkspaceSwitcher() {
-  const router = useRouter()
-  const { currentWorkspace, workspaces, setCurrentWorkspace } = useWorkspace()
-
-  if (!currentWorkspace) return null
-
-  // Solofounders with a single workspace never see a switcher — just the name.
-  const hasMultiple = workspaces.length > 1
-  const currentLogo = currentWorkspace.logoUrl ?? null
-  const currentInitial = currentWorkspace.name.charAt(0).toUpperCase()
-
-  if (!hasMultiple) {
-    return (
-      <div className="flex items-center gap-2 px-2 py-1">
-        <WorkspaceAvatar logo={currentLogo} initial={currentInitial} size={26} />
-        <span className="font-playfair text-[15px] font-semibold text-[#1A1A1A] truncate max-w-[180px]">
-          {currentWorkspace.name}
-        </span>
-      </div>
-    )
-  }
-
-  const handleSelect = async (ws: typeof workspaces[0]) => {
-    await setCurrentWorkspace(ws)
-    router.push(`/workspace/${ws.id}/dashboard`)
-  }
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="flex items-center gap-2 px-2 py-1 hover:bg-[#FAF7F1] transition-colors"
-        >
-          <WorkspaceAvatar logo={currentLogo} initial={currentInitial} size={26} />
-          <span className="font-playfair text-[15px] font-semibold text-[#1A1A1A] truncate max-w-[180px]">
-            {currentWorkspace.name}
-          </span>
-          <ChevronDown className="w-3.5 h-3.5 text-[#777777]" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        sideOffset={6}
-        className="w-72 rounded-none border border-[#E5E2DC] bg-[#FDFCF9] p-0 shadow-[0_18px_50px_-12px_rgba(26,26,26,0.18)]"
-      >
-        <DropdownMenuLabel className="font-sans text-[10px] font-bold tracking-[0.2em] uppercase text-[#777777] px-3 py-2.5 border-b border-[#E5E2DC]">
-          Workspaces
-        </DropdownMenuLabel>
-        <DropdownMenuGroup className="py-1 max-h-[320px] overflow-y-auto">
-          {workspaces.map((ws) => {
-            const isActive = ws.id === currentWorkspace.id
-            return (
-              <DropdownMenuItem
-                key={ws.id}
-                onClick={() => handleSelect(ws)}
-                className="cursor-pointer rounded-none px-3 py-2.5 gap-2.5 focus:bg-[#FAF7F1] hover:bg-[#FAF7F1]"
-              >
-                <WorkspaceAvatar
-                  logo={ws.logoUrl ?? null}
-                  initial={ws.name.charAt(0).toUpperCase()}
-                  size={24}
-                />
-                <span className="flex-1 font-sans text-[13px] font-medium text-[#1A1A1A] truncate">
-                  {ws.name}
-                </span>
-                {isActive && <Check className="w-3.5 h-3.5 text-[#FF6D1F]" strokeWidth={3} />}
-              </DropdownMenuItem>
-            )
-          })}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator className="bg-[#E5E2DC] my-0" />
-        <DropdownMenuItem
-          onClick={() => router.push('/workspace/new')}
-          className="cursor-pointer rounded-none px-3 py-2.5 gap-2 focus:bg-[#FAF7F1] hover:bg-[#FAF7F1]"
-        >
-          <Plus className="w-3.5 h-3.5 text-[#777777]" />
-          <span className="font-sans text-[13px] font-medium text-[#1A1A1A]">
-            Create workspace
-          </span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-function WorkspaceAvatar({
-  logo,
-  initial,
-  size,
-}: {
-  logo: string | null
-  initial: string
-  size: number
-}) {
-  const dim = `${size}px`
-  return (
-    <div
-      className="flex items-center justify-center bg-[#FDFCF9] border border-[#E5E2DC] overflow-hidden shrink-0"
-      style={{ width: dim, height: dim }}
-    >
-      {logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={getImageUrl(logo)}
-          alt={initial}
-          className="w-full h-full object-contain p-0.5"
-          referrerPolicy="no-referrer"
-        />
-      ) : (
-        <span className="font-playfair font-bold text-[#FF6D1F]" style={{ fontSize: size * 0.5 }}>
-          {initial}
-        </span>
-      )}
-    </div>
-  )
-}
 
 export function UserMenu() {
   const router = useRouter()

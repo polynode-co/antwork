@@ -1994,14 +1994,9 @@
               "desc": "Single media item with download URL and per-mime metadata."
             },
             {
-              "name": "start_media_upload",
-              "kind": "write",
-              "desc": "Open a workspace-level drop-zone iframe so the user can upload files to the library without picking a post first. Same base64-over-RPC mechanism as the post-card's Add media."
-            },
-            {
               "name": "upload_media",
               "kind": "write",
-              "desc": "Ingest a file from a public URL (e.g. AI-generated image hosted elsewhere). LLM-facing path; the post-card and upload-zone iframes use this same tool internally with base64."
+              "desc": "Ingest a file from a public URL (e.g. AI-generated image hosted elsewhere). LLM-facing path; the post-card's Add media picker uses upload_media_inline internally with base64."
             },
             {
               "name": "attach_media",
@@ -2037,11 +2032,6 @@
           "tools": "`get_calendar`",
           "name": "calendar",
           "desc": "month / week views of scheduled + published posts."
-        },
-        {
-          "tools": "`start_media_upload`",
-          "name": "upload-zone",
-          "desc": "workspace-level drop-zone for adding files to the media library without picking a post; supports drag-and-drop, paste, multi-file batches."
         },
         {
           "tools": "`list_social_accounts`, `get_connection_urls`, `disconnect_social_account`",
@@ -2107,7 +2097,7 @@
       "v1Intro": "Initial public release alongside Anthropic connector directory submission.",
       "v1Items": [
         "35 MCP tools across identity, social accounts, voice profiles, posts, publishing, analytics, and media.",
-        "Five MCP Apps: posts-table, post-preview, calendar, upload-zone, connections-panel.",
+        "Four MCP Apps: posts-table, post-preview, calendar, connections-panel.",
         "OAuth 2.1 with PKCE, dynamic client registration (RFC 7591), token revocation (RFC 7009).",
         "Per-platform `accountResults` returned from `publish_post` and `get_post` so multi-account workspaces show the correct publishing account in UI."
       ]

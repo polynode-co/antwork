@@ -40,18 +40,20 @@ def set_user_context(user_id: str, scopes: list[str] | None = None) -> None:
 # Anything else (including missing context) is treated as no-UI so the
 # fallback text path is always safe.
 
-_UI_CAPABLE_CLIENT_NAMES = {
-    # claude.ai web (the MCP connectors directory). Spelling can drift across
-    # releases; we match case-insensitively and on substrings below.
-    "claude.ai",
-    "claude-ai",
-    "anthropic-claude-web",
-}
-
-_UI_CAPABLE_SUBSTRINGS = (
-    "claude.ai",
-    "anthropic-claude-web",
+# Known UI-host names normalized to lowercase alphanumerics-only. Match by
+# substring against the same normalization of `clientInfo.name`, so spelling
+# drift across releases doesn't silently break iframe-internal tool gating.
+# Observed in the wild: `claude.ai`, `claude-ai`, `anthropic-claude-web`,
+# `Anthropic/ClaudeAI` — all normalize to contain "claudeai".
+_UI_CAPABLE_NORMALIZED_SUBSTRINGS = (
+    "claudeai",   # claude.ai, claude-ai, Anthropic/ClaudeAI → all contain this
+    "claudeweb",  # anthropic-claude-web (historical) → "anthropicclaudeweb"
 )
+
+
+def _normalize_client_name(raw: str) -> str:
+    """Lowercase + drop all non-alphanumerics. Tolerates `.`/`-`/`/`/space drift."""
+    return "".join(c for c in raw.lower() if c.isalnum())
 
 
 def set_client_name(name: str | None) -> None:
@@ -80,10 +82,10 @@ def host_supports_ui() -> bool:
     raw = _client_name.get()
     if not raw:
         return False
-    lowered = raw.strip().lower()
-    if lowered in _UI_CAPABLE_CLIENT_NAMES:
-        return True
-    return any(s in lowered for s in _UI_CAPABLE_SUBSTRINGS)
+    normalized = _normalize_client_name(raw)
+    if not normalized:
+        return False
+    return any(s in normalized for s in _UI_CAPABLE_NORMALIZED_SUBSTRINGS)
 
 
 def get_user_id() -> str:

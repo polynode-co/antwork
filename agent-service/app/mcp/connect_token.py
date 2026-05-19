@@ -11,15 +11,13 @@ Token format: `<payload-b64url>.<sig-b64url>`
 - payload: compact JSON `{"uid": str, "wid": str, "intent": str, "exp": unix_seconds}`
 - sig: HMAC-SHA256(payload-b64url) using `MCP_CONNECT_SECRET`
 
-Two intents today:
+One intent today:
 - `"social-connect"` — short flow, OAuth bounce expected within ~5 min.
-- `"media-upload"` — user opens a drop-zone page and drags a file in.
 
-Tokens for one intent are not valid for the other (the verifier checks).
-A leaked social-connect token can't be used to upload arbitrary media, and
-vice-versa. Rationale for HMAC over JWT: a JWT library is overkill for one
-claim shape and one signing algorithm — and a smaller surface is fewer
-parser bugs.
+The verifier checks the intent, so a leaked token for one intent can't be
+used for another. Rationale for HMAC over JWT: a JWT library is overkill
+for one claim shape and one signing algorithm — and a smaller surface is
+fewer parser bugs.
 """
 
 from __future__ import annotations
@@ -35,10 +33,6 @@ from app.config import MCP_CONNECT_SECRET
 # 5 minutes is enough for a user to click Connect, click through OAuth, and
 # bounce back. Short enough that a leaked URL doesn't grant lasting access.
 SOCIAL_CONNECT_TTL = 300
-
-# Media upload involves the user opening their browser, finding a file,
-# possibly across devices. Give them more headroom than the OAuth bounce.
-MEDIA_UPLOAD_TTL = 900
 
 
 def _b64url_encode(raw: bytes) -> str:
@@ -72,15 +66,6 @@ def mint_connect_token(user_id: str, workspace_id: str, ttl_seconds: int = SOCIA
     Verifiers honor the (uid, wid) when the OAuth bounce returns.
     """
     return _mint(user_id, workspace_id, "social-connect", ttl_seconds)
-
-
-def mint_media_upload_token(user_id: str, workspace_id: str, ttl_seconds: int = MEDIA_UPLOAD_TTL) -> str:
-    """Sign a short-lived `media-upload` claim.
-
-    The token authenticates the caller of `/api/mcp/upload-media` so the
-    user can drop a file on the upload page without a Firebase session.
-    """
-    return _mint(user_id, workspace_id, "media-upload", ttl_seconds)
 
 
 def _b64url_decode(s: str) -> bytes:

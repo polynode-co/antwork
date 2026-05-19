@@ -1,23 +1,20 @@
-"""FastAPI application: GET /health, /upload, /mcp (MCP Streamable HTTP), OAuth endpoints."""
+"""FastAPI application: GET /health, /mcp (MCP Streamable HTTP), OAuth endpoints."""
 
 from __future__ import annotations
 
 import logging
 import os
-import re
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI
 from starlette.responses import JSONResponse as StarletteJSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.mcp.auth import verify_oauth_token
-from app.mcp.connect_token import verify_mcp_connect_token
 from app.mcp.context import set_client_name, set_user_context
 from app.oauth.storage import update_client_last_active, log_tool_call, get_client_name
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
-from app.storage.firebase_storage import upload_bytes_to_storage
 
 _log_level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
 logging.basicConfig(level=_log_level, format="%(levelname)s %(name)s: %(message)s")
@@ -322,139 +319,3 @@ async def health() -> dict:
     return {"status": "ok"}
 
 
-# --------------------------------------------------------------------------
-# Token-authenticated multipart upload — backs the in-chat drop-zone iframe
-# served at ui://antwork/upload-zone.html. The iframe POSTs here directly
-# (same-origin with the iframe's HTML host, so no CORS), so file bytes
-# never travel through the LLM's conversation context.
-# --------------------------------------------------------------------------
-
-
-_MAX_BYTES_BY_KIND: dict[str, int] = {
-    "image": 25 * 1024 * 1024,
-    "video": 100 * 1024 * 1024,
-    "document": 25 * 1024 * 1024,
-}
-
-_KIND_BY_MIME_PREFIX = (
-    ("image/", "image"),
-    ("video/", "video"),
-    ("application/pdf", "document"),
-)
-
-_KIND_BY_EXT = {
-    "png": "image", "jpg": "image", "jpeg": "image", "gif": "image",
-    "webp": "image", "heic": "image", "bmp": "image",
-    "mp4": "video", "mov": "video", "webm": "video", "m4v": "video", "avi": "video",
-    "pdf": "document",
-}
-
-
-def _classify_upload(content_type: str | None, filename: str | None) -> str:
-    mime = (content_type or "").lower()
-    for prefix, kind in _KIND_BY_MIME_PREFIX:
-        if mime == prefix or mime.startswith(prefix):
-            return kind
-    name = (filename or "").lower()
-    if "." in name:
-        ext = name.rsplit(".", 1)[1]
-        kind = _KIND_BY_EXT.get(ext)
-        if kind:
-            return kind
-    return "image"
-
-
-@app.post("/upload")
-async def upload_via_token(
-    file: UploadFile = File(...),
-    workspace_id: str | None = Form(default=None),
-    x_upload_token: str | None = Header(default=None, alias="X-Upload-Token"),
-) -> dict:
-    """Multipart media upload authenticated by a `media-upload` HMAC token.
-
-    The token is minted by `start_media_upload` and embedded in the iframe
-    that surfaces this endpoint to the user — its claims authorize a single
-    upload into the (uid, wid) the model already holds OAuth scope for.
-    """
-    claims = verify_mcp_connect_token(x_upload_token, expected_intent="media-upload")
-    if not claims:
-        raise HTTPException(status_code=401, detail="Invalid or expired upload token.")
-
-    # The iframe rendering layer can override workspace_id (e.g. multi-
-    # workspace UIs), but it must match the token's claim — otherwise the
-    # token gets a path it wasn't authorized for.
-    if workspace_id and workspace_id != claims["wid"]:
-        raise HTTPException(status_code=403, detail="Workspace does not match upload token.")
-    wid = claims["wid"]
-
-    if not file.filename:
-        raise HTTPException(status_code=400, detail="Missing file.")
-
-    data = await file.read()
-    if not data:
-        raise HTTPException(status_code=400, detail="File is empty.")
-
-    kind = _classify_upload(file.content_type, file.filename)
-    cap = _MAX_BYTES_BY_KIND.get(kind, _MAX_BYTES_BY_KIND["image"])
-    if len(data) > cap:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File too large for a {kind}. Limit: {cap // (1024 * 1024)} MB.",
-        )
-
-    safe_filename = re.sub(r"[^a-zA-Z0-9._-]", "_", file.filename)[:120] or "upload"
-
-    try:
-        url = await _to_thread(
-            upload_bytes_to_storage,
-            wid,
-            data,
-            file_name=safe_filename,
-            content_type=file.content_type or "application/octet-stream",
-            prefix="mcp",
-        )
-    except Exception as e:
-        logger.exception("[/upload] storage failed")
-        raise HTTPException(status_code=500, detail=f"Upload failed: {type(e).__name__}") from e
-
-    # Register the new file in the workspace media collection so list_media
-    # immediately surfaces it. Tagged so Claude can find it specifically.
-    try:
-        from app.firestore.client import get_db
-        from google.cloud.firestore_v1 import SERVER_TIMESTAMP
-
-        db = get_db()
-        media_ref = await _to_thread(
-            lambda: db.collection("media").add({
-                "workspaceId": wid,
-                "url": url,
-                "name": safe_filename,
-                "type": kind,
-                "size": len(data),
-                "uploadedAt": SERVER_TIMESTAMP,
-                "uploadedBy": claims["uid"],
-                "tags": ["mcp-upload"],
-                "usedInPosts": 0,
-            })
-        )
-        media_id = media_ref[1].id
-    except Exception:
-        logger.exception("[/upload] media doc create failed; file already in storage at %s", url)
-        # The bytes are saved; we just couldn't index them. Still useful to
-        # the caller — they can attach via URL even without the doc.
-        media_id = None
-
-    return {
-        "success": True,
-        "mediaId": media_id,
-        "url": url,
-        "type": kind,
-        "name": safe_filename,
-        "size": len(data),
-    }
-
-
-async def _to_thread(fn, *args, **kwargs):
-    import asyncio
-    import functools
-    return await asyncio.to_thread(functools.partial(fn, *args, **kwargs))

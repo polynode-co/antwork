@@ -49,6 +49,7 @@ from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
 from app.mcp.context import (
+    get_client_name,
     get_default_workspace_switched_at,
     get_user_default_workspace_id,
     get_user_id,
@@ -304,28 +305,42 @@ mcp = FastMCP(
         "Media:\n"
         "- Use list_media to find existing images, videos, or PDFs in the "
         "workspace library.\n"
-        "- For user-attached files (screenshot, photo, video from their "
-        "device), pick the right surface based on intent:\n"
-        "    * 'add this to my workspace library' / 'save this for later' / "
-        "no specific post in mind → call `start_media_upload`. Renders a "
-        "workspace-level drop-zone iframe; the user drops the file and it "
-        "lands in the library (find it later via `list_media`).\n"
-        "    * 'add this to THIS post' → direct the user to the post card's "
-        "Add media button. Same upload mechanism, but auto-attaches on "
-        "success. Create a draft post first if they don't have one.\n"
-        "  Both paths use the SAME underlying mechanism (base64 over the "
-        "MCP RPC channel — no LLM context bloat). NEVER call upload_media "
-        "with base64 directly from the LLM; let the iframe handle it.\n"
-        "- Use `upload_media` (LLM-callable) ONLY with `image_url` — for "
-        "files you can point to with a public HTTPS URL (e.g. AI-generated "
-        "images hosted somewhere). It downloads server-side into the "
-        "library; follow up with `attach_media` to put it on a post.\n"
-        "- LLM-on-CLI hosts with local files (Claude Code, Cursor, anything "
-        "with shell + HTTP outbound): use `request_upload_url` → run the "
-        "returned `curl -X PUT` → `register_uploaded_media`. Bytes go "
-        "LLM→GCS direct via a signed URL — never ride the transcript. "
-        "`register_uploaded_media` accepts an optional `attach_to_post_id` "
-        "so you can upload + attach in two tool calls instead of three.\n"
+        "- TO ATTACH A LOCAL FILE (chat-attached image, file on disk) TO "
+        "A POST, your FIRST tool call is always `get_post(post_id)` for "
+        "an existing post, or `create_post(...)` for a new draft. NEVER "
+        "call `request_upload_url` before this — even when the user "
+        "phrasing screams 'local file'. The response carries "
+        "`hostSupportsUi: bool`, which decides the rest of the flow:\n"
+        "    * `hostSupportsUi: true` — the post-card iframe just "
+        "rendered with an **Add media** button. Tell the user one short "
+        "sentence: 'Click Add media on the card above and drop your "
+        "file.' The picker uploads + calls `update_post` to attach in "
+        "one step; `update_post` is host-visible so the attach appears "
+        "in your next turn and you're done. STOP HERE on UI hosts — do "
+        "NOT fall back to signed-URL.\n"
+        "    * `hostSupportsUi: false` (Claude Code / Cursor / other "
+        "shell-having CLI clients) — the post-card iframe didn't render. "
+        "Use the signed-URL flow: (1) `request_upload_url(mime_type, "
+        "byte_size)` → `{signedUrl, gcsPath}`; (2) `curl -X PUT --upload-"
+        "file <path> -H 'Content-Type: <mime>' '<signedUrl>'`; (3) "
+        "`register_uploaded_media(gcs_path, mime_type, byte_size, "
+        "attach_to_post_id=<id>)` to finalize + attach in one step. DO "
+        "NOT read the file with `base64`/`cat`/Read — that bloats the "
+        "transcript and is extremely slow.\n"
+        "  Calling `request_upload_url` first is a common mistake: it "
+        "fails on UI hosts (no shell to curl with) AND on hosts where the "
+        "service account lacks signing perms. `get_post` first costs you "
+        "nothing — its response is data you'd want anyway.\n"
+        "- PUBLIC URL: `upload_media(image_url=...)` downloads a public "
+        "HTTPS URL server-side and stores it (good for AI-generated "
+        "images already hosted somewhere). Follow up with `attach_media` "
+        "to put it on a post. Works on every host.\n"
+        "- LIBRARY-ONLY stockpiling without a target post is not a "
+        "supported MCP flow — tell the user to use the antwork.io web "
+        "app's library page.\n"
+        "- The post-card's picker handles the file bytes internally via "
+        "the `upload_media_inline` tool — that tool is iframe-only, "
+        "NEVER call it directly from chat.\n"
         "- Use `attach_media` to add existing library URLs (or any "
         "Firebase Storage URL from the workspace) to a post.\n\n"
         "Analytics:\n"
@@ -420,7 +435,6 @@ _POST_PREVIEW_HTML = Path(__file__).parent / "apps" / "post-preview" / "dist" / 
 _MEDIA_GALLERY_HTML = Path(__file__).parent / "apps" / "media-gallery" / "dist" / "mcp-app.html"
 _POSTS_TABLE_HTML = Path(__file__).parent / "apps" / "posts-table" / "dist" / "mcp-app.html"
 _CONNECTIONS_PANEL_HTML = Path(__file__).parent / "apps" / "connections-panel" / "dist" / "mcp-app.html"
-_UPLOAD_ZONE_HTML = Path(__file__).parent / "apps" / "upload-zone" / "dist" / "mcp-app.html"
 
 
 def _serve_app_html(path: Path) -> str:
@@ -431,8 +445,8 @@ def _serve_app_html(path: Path) -> str:
     production hosts plus `http://localhost:*`. In dev we usually serve the
     Next.js app through an HTTPS tunnel (ngrok / Cloudflare / etc.) whose
     hostname can't be predicted at build time. Without this rewrite, the
-    iframe's fetch to `${NEXTJS_PUBLIC_URL}/api/mcp/upload-media` is blocked
-    by CSP and surfaces as a generic "Failed to fetch" in the picker.
+    iframe's fetches into the Next.js app are blocked by CSP and surface as
+    a generic "Failed to fetch" in the picker.
 
     Production is unaffected: `https://antwork.io` is already in the baked-in
     allowlist, so the rewrite is a no-op there.
@@ -493,17 +507,6 @@ async def connections_panel_app_ui() -> str:
     return _serve_app_html(_CONNECTIONS_PANEL_HTML)
 
 
-@mcp.resource("ui://antwork/upload-zone.html", mime_type="text/html;profile=mcp-app")
-async def upload_zone_app_ui() -> str:
-    """Workspace-level drop-zone iframe for media uploads.
-
-    Surfaces under `start_media_upload`. Same upload mechanism as the
-    post-card "Add media" picker — base64 over the MCP RPC channel — but
-    scoped to the workspace library (not auto-attached to a specific post).
-    """
-    return _serve_app_html(_UPLOAD_ZONE_HTML)
-
-
 # Tools that return post-shaped payloads light up the same preview app via
 # `_meta.ui.resourceUri`. Centralized so all post tools stay in sync.
 _POST_UI_META = {"ui": {"resourceUri": "ui://antwork/post-preview.html"}}
@@ -516,9 +519,6 @@ _POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
 
 # get_connection_urls / list_social_accounts share one connections panel.
 _CONNECTIONS_UI_META = {"ui": {"resourceUri": "ui://antwork/connections-panel.html"}}
-
-# start_media_upload renders the workspace-level drop-zone iframe.
-_UPLOAD_ZONE_UI_META = {"ui": {"resourceUri": "ui://antwork/upload-zone.html"}}
 
 
 def _to_tabular(
@@ -1529,6 +1529,11 @@ async def get_post_context(
       - `voiceStale`, `voiceLastSyncAt`: signal if the voice profile is
         older than 30 days. To re-extract, run `prepare_voice_analysis` →
         analyze the returned posts yourself → `save_voice_analysis`.
+      - `hostSupportsUi`: True when the host renders MCP-App iframes
+        (claude.ai etc). Use for media-attach routing later in the flow:
+        on UI hosts, `get_post`/`create_post` render an Add media button
+        the user can drop a file on; on CLI hosts, use the signed-URL
+        flow instead.
 
     Workspace identity (`name + website + logoUrl + brandVersion`) is safe to
     cache in host memory keyed by `antwork:ws:<workspaceId>:brand`. Re-fetch
@@ -1606,6 +1611,11 @@ async def get_post_context(
         "voiceLastSyncAt": last_sync_dt.isoformat() if last_sync_dt else None,
         "voiceStale": voice_stale,
         "recentPosts": recent_posts,
+        # True when the host renders MCP-App iframes (claude.ai etc). Lets the
+        # model pick the right media-attach path without trial-and-error: on
+        # UI hosts, prefer `get_post(post_id)` + post-card Add media; on CLI
+        # hosts with shell access, use the signed-URL flow instead.
+        "hostSupportsUi": host_supports_ui(),
     }
 
 
@@ -1883,6 +1893,11 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict:
       - `platformMetrics`: per-platform breakdown
         ({linkedin: {likes, comments, shares, impressions, ...}, x: {...}})
       - `metricsUpdatedAt`: when these numbers were last refreshed
+      - `hostSupportsUi`: True when the host renders MCP-App iframes —
+        i.e. the response also renders an editable post-card with an
+        Add media button. Use this for media-attach routing: if True,
+        tell the user to drop the file on Add media (one step, auto-
+        attaches). If False, fall back to the signed-URL flow.
 
     For per-day historical engagement on this specific post (e.g.
     "what did this post earn each day for the last 14 days"),
@@ -1899,6 +1914,10 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict:
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    # Surface host UI capability so callers attaching media can pick the right
+    # path without a wasted `request_upload_url` round-trip on iframe-capable
+    # hosts (where the post-card's Add media button is the better default).
+    post["hostSupportsUi"] = host_supports_ui()
     return post
 
 
@@ -2672,147 +2691,32 @@ async def attach_media(
         return {"error": f"Failed to attach media to post {post_id}."}
 
 
-@mcp.tool(annotations=_annot("Open workspace upload panel"), meta=_UPLOAD_ZONE_UI_META)
-@requires("media")
-async def start_media_upload(workspace_id: str | None = None) -> dict:
-    """Open a drop-zone iframe so the user can upload files to the workspace
-    library WITHOUT attaching to a specific post.
-
-    Use this when the user says things like "add this file to my library",
-    "upload this image to antwork", or "save this for later." For "add this
-    media to THIS post," direct them to the post-card's Add media button
-    instead — same upload mechanism, but auto-attaches on success.
-
-    Mechanism (transparent to the LLM): the iframe reads the file as base64
-    and routes it through `upload_media` via the MCP RPC channel — identical
-    to the post-card's Add media picker. Bytes never enter the LLM's
-    conversation context.
-
-    Returns workspace context for the iframe (single workspace auto-resolves
-    or surfaces the user's default; multi-workspace with no default returns
-    a `workspaces` picker the iframe renders inline). Call EXACTLY ONCE per
-    upload request — calling it again in the same turn renders a duplicate
-    panel.
-
-    Args:
-        workspace_id: Workspace ID or name. Optional — defaults via the
-            normal resolution ladder (single workspace, then persisted
-            default, then inline picker).
-    """
-    from app.mcp.context import get_user_workspaces
-
-    workspaces = await get_user_workspaces()
-    if not workspaces:
-        return {"error": NO_ACCOUNT_MSG}
-
-    resolved_wid = await resolve_workspace_id(workspace_id) if workspace_id else await resolve_workspace_id(None)
-
-    ui = host_supports_ui()
-
-    if resolved_wid:
-        name = next((w["name"] for w in workspaces if w["id"] == resolved_wid), "")
-        if ui:
-            return {
-                "workspaceId": resolved_wid,
-                "workspaceName": name,
-                "instruction": (
-                    "A workspace-level drop-zone is rendered next to this reply. "
-                    "Tell the user one short sentence: 'Drop your file in the "
-                    "panel below to upload it to your workspace library.' Wait "
-                    "for them to confirm before doing anything else."
-                ),
-            }
-        # Non-UI host (Claude Code, Claude Desktop, etc.): the iframe never
-        # renders. Hand back a one-shot upload link instead so the user has
-        # a working path. The token is HMAC-signed for (uid, wid, media-
-        # upload) and validated by /api/mcp/upload-media.
-        return _upload_link_payload(resolved_wid, name)
-
-    # Multi-workspace user with no default.
-    if ui:
-        # Iframe shows an inline picker; selecting one pins it as default.
-        return {
-            "workspaces": [{"id": w["id"], "name": w["name"]} for w in workspaces],
-            "instruction": (
-                "An upload drop-zone is rendered next to this reply. The user has "
-                "multiple workspaces, so the panel shows an inline picker first. "
-                "Tell them: 'Pick the workspace and drop the file in the panel.' "
-                "When the user picks a workspace there, the iframe pins it as "
-                "their default via set_default_workspace — so subsequent tool "
-                "calls without workspace_id will route to whichever they used."
-            ),
-        }
-    # Non-UI host with ambiguous workspace: surface the choice in text and
-    # ask the LLM to re-invoke with workspace_id so we can mint the link.
-    return {
-        "workspaces": [{"id": w["id"], "name": w["name"]} for w in workspaces],
-        "instruction": (
-            "The user has multiple workspaces and hasn't picked a default. "
-            "Ask which workspace the file should go to, then call "
-            "start_media_upload again with workspace_id set. No upload UI "
-            "is available on this host — the next call will return a link."
-        ),
-    }
-
-
-def _upload_link_payload(workspace_id: str, workspace_name: str) -> dict:
-    """Build the structured response for the link-based upload flow.
-
-    Used by hosts that don't render MCP-App iframes. The token authenticates
-    a single upload into (uid, workspace_id) via /api/mcp/upload-media.
-    Expires in MEDIA_UPLOAD_TTL seconds (15 minutes by default — see
-    `connect_token.py`).
-    """
-    from app.config import NEXTJS_PUBLIC_URL
-    from app.mcp.connect_token import MEDIA_UPLOAD_TTL, mint_media_upload_token
-
-    token = mint_media_upload_token(get_user_id(), workspace_id)
-    base = (NEXTJS_PUBLIC_URL or "https://antwork.io").rstrip("/")
-    upload_url = f"{base}/upload-media/{token}"
-    return {
-        "workspaceId": workspace_id,
-        "workspaceName": workspace_name,
-        "uploadUrl": upload_url,
-        "expiresInSeconds": MEDIA_UPLOAD_TTL,
-        "instruction": (
-            "This host doesn't render Antwork's upload panel. Give the user "
-            f"this link verbatim: {upload_url} — it opens in their browser, "
-            "they drop the file, the upload is attached to their workspace "
-            "library. The link expires in 15 minutes. After they confirm "
-            "the upload finished, call list_media to verify."
-        ),
-    }
-
-
-@mcp.tool(annotations=_annot("Upload media"))
+@mcp.tool(annotations=_annot("Upload media from URL"))
 @requires("media")
 async def upload_media(
-    image_url: str | None = None,
-    image_base64: str | None = None,
+    image_url: str,
     mime_type: str = "image/png",
     workspace_id: str | None = None,
-    thumbnail_base64: str | None = None,
 ) -> dict:
-    """Add a file to the workspace media library.
+    """Add a file to the workspace media library from a public HTTPS URL.
 
-    Three intended call shapes:
+    Antwork downloads the URL server-side and stores it. Use this for
+    AI-generated content or anything else already reachable over HTTP.
 
-    1. `image_url` — for AI-generated content already hosted on a public
-       HTTPS URL. Antwork downloads it server-side and stores it. This is
-       the LLM-facing path when the file is reachable via URL.
+    For LOCAL files (the user attached a screenshot, photo, video, etc.):
+    NEVER read the file and pass it through here as base64 — that bloats
+    the chat transcript and is extremely slow. Use the signed-URL flow
+    instead:
 
-    2. `image_base64` — used INTERNALLY by the post-card "Add media" picker
-       and the workspace-level upload-zone iframe. Bytes ride over the MCP
-       RPC channel (postMessage → tools/call), NOT the LLM's conversation
-       context, so they don't bloat the chat history. The LLM should NOT
-       call upload_media with base64 directly — invoke `start_media_upload`
-       (workspace library) or direct the user to a post card's Add media
-       button (auto-attach to that post) instead.
+        1. `request_upload_url(mime_type, byte_size)` → returns `signedUrl`
+           and `gcsPath`.
+        2. `curl -X PUT --upload-file <local_path> -H 'Content-Type: <mime_type>' '<signedUrl>'`
+        3. `register_uploaded_media(gcs_path, mime_type, byte_size)` —
+           optionally with `attach_to_post_id` to attach to a draft in one
+           step.
 
-    3. Local files on a CLI host (Claude Code, Cursor): use
-       `request_upload_url` + curl PUT + `register_uploaded_media` instead.
-       That flow streams bytes LLM→GCS direct via a signed URL, so the
-       transcript stays clean and you don't need a public source URL.
+    Bytes go LLM→GCS direct via the signed URL — they never ride the
+    transcript.
 
     Supported types:
       - Images: image/png, image/jpeg, image/gif, image/webp
@@ -2820,42 +2724,24 @@ async def upload_media(
       - Documents: application/pdf (LinkedIn document posts only)
 
     Args:
-        image_url: Public URL of the file. Despite the name, accepts images, videos, and PDFs.
-        image_base64: Base64-encoded file payload. Iframe-internal use only — do NOT call from the LLM.
-        mime_type: MIME type (e.g. "image/png", "application/pdf", "video/mp4"). Drives type detection for base64 uploads.
+        image_url: Public HTTPS URL of the file. Despite the name, accepts images, videos, and PDFs.
+        mime_type: MIME type (e.g. "image/png", "application/pdf", "video/mp4").
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        thumbnail_base64: Optional client-captured first-frame preview for video uploads (raw base64, no `data:` prefix). The picker sends this so list_media can return a thumbnail without server-side ffmpeg decode. Ignored for non-video uploads.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
-    if not image_url and not image_base64:
-        return {"error": "Provide either image_url or image_base64."}
+    if not image_url:
+        return {"error": "image_url is required."}
     try:
-        logger.info(
-            "[MCP upload_media] workspace=%s, has_url=%s, has_base64=%s (len=%d), mime=%s",
-            wid, bool(image_url), bool(image_base64),
-            len(image_base64) if image_base64 else 0, mime_type,
-        )
-        # 60s hard ceiling on the storage upload. Firebase admin SDK retries
-        # auth failures internally with backoff, which can otherwise hang the
-        # call for minutes — surfacing a clean timeout lets the caller decide
-        # what to do (retry, error to the user, …).
+        logger.info("[MCP upload_media] workspace=%s, url=%s, mime=%s", wid, image_url, mime_type)
         try:
-            if image_url:
-                url = await asyncio.wait_for(
-                    asyncio.to_thread(upload_from_url, wid, image_url, prefix="upload"),
-                    timeout=60,
-                )
-                if not url:
-                    return {"error": "Failed to download file from URL. Check the URL is valid, accessible, and within size limits (100MB for PDFs/videos, 10MB for images)."}
-            else:
-                url = await asyncio.wait_for(
-                    asyncio.to_thread(
-                        upload_image_to_storage, wid, image_base64, mime_type
-                    ),
-                    timeout=60,
-                )
+            url = await asyncio.wait_for(
+                asyncio.to_thread(upload_from_url, wid, image_url, prefix="upload"),
+                timeout=60,
+            )
+            if not url:
+                return {"error": "Failed to download file from URL. Check the URL is valid, accessible, and within size limits (100MB for PDFs/videos, 10MB for images)."}
         except asyncio.TimeoutError:
             logger.error("[MCP upload_media] upload timed out after 60s")
             return {"error": "Upload timed out after 60 seconds."}
@@ -2867,12 +2753,94 @@ async def upload_media(
             url,
             mime_type=mime_type,
             url_hint=image_url,
-            thumbnail_base64=thumbnail_base64,
         )
         logger.info("[MCP upload_media] Media doc created: %s (type=%s)", media_id, media_type)
         return {"success": True, "url": url, "mediaId": media_id, "type": media_type}
     except Exception as e:
         logger.error("[MCP upload_media] Error: %s", e, exc_info=True)
+        return {"error": "Failed to upload media."}
+
+
+@mcp.tool(name="upload_media_inline", annotations=_annot("Upload media (iframe-internal)"))
+@requires("media")
+async def upload_media_inline(
+    image_base64: str,
+    mime_type: str = "image/png",
+    workspace_id: str | None = None,
+    thumbnail_base64: str | None = None,
+) -> dict:
+    """IFRAME-INTERNAL. DO NOT CALL FROM CHAT.
+
+    Used by the post-card "Add media" picker to send file bytes over the
+    MCP RPC channel (postMessage → tools/call) without touching the LLM's
+    transcript.
+
+    The LLM must NEVER call this tool. Passing a large base64 string as a
+    tool argument balloons the conversation context and is orders of
+    magnitude slower than the proper local-file flow. For local files in
+    chat, use `request_upload_url` + `curl PUT` + `register_uploaded_media`
+    instead — that streams bytes LLM→GCS direct.
+
+    Args:
+        image_base64: Base64-encoded file payload (no `data:` prefix).
+        mime_type: MIME type (e.g. "image/png", "video/mp4").
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        thumbnail_base64: Optional first-frame preview for video uploads (raw base64). Ignored for non-video uploads.
+    """
+    # Iframes only render on UI-capable hosts (Claude.ai web). On any other
+    # host, this tool can only be reached by the LLM ignoring the "iframe-
+    # only" rule — typically by base64-encoding a chat-attached image and
+    # shoving it through. Refuse and redirect before the multi-MB payload
+    # hits the upload path.
+    if not host_supports_ui():
+        logger.warning(
+            "[MCP upload_media_inline] refused on non-UI host (client=%r, base64_len=%d)",
+            get_client_name(), len(image_base64) if image_base64 else 0,
+        )
+        return {
+            "error": (
+                "upload_media_inline is iframe-internal and cannot be called from "
+                "chat. To attach a local file: call `request_upload_url(mime_type, "
+                "byte_size)`, then `curl -X PUT --upload-file <path> -H 'Content-"
+                "Type: <mime>' '<signedUrl>'`, then `register_uploaded_media(...)` "
+                "(pass `attach_to_post_id` to attach in the same step). If there's "
+                "no local file path (e.g. the user attached the image in the chat "
+                "UI), call `get_post(post_id)` to render the post-card and tell the "
+                "user to use its Add media button — that picker uploads + attaches "
+                "in one step."
+            )
+        }
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    if not image_base64:
+        return {"error": "image_base64 is required."}
+    try:
+        logger.info(
+            "[MCP upload_media_inline] workspace=%s, base64_len=%d, mime=%s",
+            wid, len(image_base64), mime_type,
+        )
+        try:
+            url = await asyncio.wait_for(
+                asyncio.to_thread(upload_image_to_storage, wid, image_base64, mime_type),
+                timeout=60,
+            )
+        except asyncio.TimeoutError:
+            logger.error("[MCP upload_media_inline] upload timed out after 60s")
+            return {"error": "Upload timed out after 60 seconds."}
+        logger.info("[MCP upload_media_inline] Uploaded to: %s", url)
+
+        media_id, media_type = await asyncio.to_thread(
+            register_media_record,
+            wid,
+            url,
+            mime_type=mime_type,
+            thumbnail_base64=thumbnail_base64,
+        )
+        logger.info("[MCP upload_media_inline] Media doc created: %s (type=%s)", media_id, media_type)
+        return {"success": True, "url": url, "mediaId": media_id, "type": media_type}
+    except Exception as e:
+        logger.error("[MCP upload_media_inline] Error: %s", e, exc_info=True)
         return {"error": "Failed to upload media."}
 
 
@@ -2885,20 +2853,27 @@ async def request_upload_url(
 ) -> dict:
     """Mint a short-lived signed PUT URL for a direct upload to GCS.
 
-    LLM-on-CLI path: when you have a local file and no public URL to feed
-    `upload_media(image_url=…)`, call this, then run
+    PREREQUISITE: do NOT call this until you have a tool response showing
+    `hostSupportsUi: false` (typically from a prior `get_post(post_id)` or
+    `get_post_context` call). On UI hosts (claude.ai web / desktop, where
+    `hostSupportsUi: true`), this flow needs a shell to `curl` with — and
+    the host doesn't give the model one. Use the post-card's Add media
+    button on those hosts instead: `get_post(post_id)` renders the card,
+    its Add media picker uploads + auto-attaches via `update_post` in one
+    step. Skipping that check and firing this tool first is a common
+    mistake that wastes a round-trip and confuses the user.
+
+    LLM-on-CLI path (hostSupportsUi=false, shell available):
+    call this, then run
 
         curl -X PUT --upload-file <local_path> \\
              -H 'Content-Type: <mime_type>' '<signedUrl>'
 
     On HTTP 200, call `register_uploaded_media(gcs_path, mime_type,
-    byte_size, …)` to finalize the upload and surface the media in the
-    workspace library. Bytes go LLM→GCS direct, never entering the chat
+    byte_size, attach_to_post_id=…)` to finalize the upload, attach it
+    to a post in the same step, and surface the media in the workspace
+    library. Bytes go LLM→GCS direct, never entering the chat
     transcript.
-
-    For MCP clients without shell access (ChatGPT MCP, browser-hosted
-    iframes), use `start_media_upload` instead — it renders an upload
-    drop-zone or returns a browser link.
 
     Supported mime types:
       - Images: image/png, image/jpeg, image/gif, image/webp (≤ 10 MB)
@@ -2933,14 +2908,18 @@ async def request_upload_url(
             )
         }
 
+    ui = host_supports_ui()
+
     result = await asyncio.to_thread(mint_signed_upload_url, wid, mime_type, byte_size)
     if result is None:
         return {
             "error": (
                 "Failed to mint signed upload URL. The agent service may lack "
                 "signing capability (needs roles/iam.serviceAccountTokenCreator "
-                "on the Cloud Run SA). Fall back to start_media_upload."
-            )
+                "on the Cloud Run SA). For UI-capable hosts, fall back to "
+                "`get_post(post_id)` + the post-card's Add media button."
+            ),
+            "hostSupportsUi": ui,
         }
     signed_url, gcs_path, ttl_seconds = result
     logger.info("[MCP request_upload_url] workspace=%s gcs_path=%s mime=%s size=%d", wid, gcs_path, mime_type, byte_size)
@@ -2948,12 +2927,26 @@ async def request_upload_url(
         "signedUrl": signed_url,
         "gcsPath": gcs_path,
         "expiresInSeconds": ttl_seconds,
+        # Surface host capability so the model can self-correct: on UI hosts
+        # the signed URL is unusable (no shell to curl with), so the right
+        # move is to abandon this flow and call `get_post(post_id)` instead.
+        "hostSupportsUi": ui,
         "instruction": (
-            f"Run: curl -X PUT --upload-file <local_path> "
-            f"-H 'Content-Type: {mime_type}' '{signed_url}'. "
-            f"On HTTP 200, call register_uploaded_media(gcs_path='{gcs_path}', "
-            f"mime_type='{mime_type}', byte_size={byte_size}) to finalize and "
-            f"surface in the media library."
+            (
+                "You are on a UI host (`hostSupportsUi: true`) — discard this "
+                "signed URL and call `get_post(post_id)` (or `create_post`) "
+                "instead. The post-card's Add media button uploads + attaches "
+                "in one step, no shell required. Calling this tool here was a "
+                "routing mistake; the user does not see a usable URL."
+            )
+            if ui
+            else (
+                f"Run: curl -X PUT --upload-file <local_path> "
+                f"-H 'Content-Type: {mime_type}' '{signed_url}'. "
+                f"On HTTP 200, call register_uploaded_media(gcs_path='{gcs_path}', "
+                f"mime_type='{mime_type}', byte_size={byte_size}, "
+                f"attach_to_post_id=<id>) to finalize and attach in one step."
+            )
         ),
     }
 

@@ -1994,14 +1994,9 @@
               "desc": "Un item de media con URL de descarga y metadatos por mime-type."
             },
             {
-              "name": "start_media_upload",
-              "kind": "write",
-              "desc": "Abre un iframe drop-zone a nivel de workspace para que el usuario suba ficheros a la biblioteca sin elegir un post primero. Mismo mecanismo base64-sobre-RPC que el Add media del post-card."
-            },
-            {
               "name": "upload_media",
               "kind": "write",
-              "desc": "Ingesta un fichero desde una URL pública (p.ej. imagen generada por IA alojada en otro sitio). Es la ruta visible al LLM; el post-card y el upload-zone usan este mismo tool internamente con base64."
+              "desc": "Ingesta un fichero desde una URL pública (p.ej. imagen generada por IA alojada en otro sitio). Es la ruta visible al LLM; el selector Add media del post-card usa upload_media_inline internamente con base64."
             },
             {
               "name": "attach_media",
@@ -2037,11 +2032,6 @@
           "tools": "`get_calendar`",
           "name": "calendar",
           "desc": "vistas mensual / semanal de posts programados + publicados."
-        },
-        {
-          "tools": "`start_media_upload`",
-          "name": "upload-zone",
-          "desc": "drop-zone a nivel de workspace para añadir ficheros a la biblioteca de medios sin elegir un post; soporta drag-and-drop, paste y subidas en lote."
         },
         {
           "tools": "`list_social_accounts`, `get_connection_urls`, `disconnect_social_account`",
@@ -2107,7 +2097,7 @@
       "v1Intro": "Primera versión pública, junto a la presentación al directorio de conectores de Anthropic.",
       "v1Items": [
         "35 tools MCP repartidas en identidad, cuentas sociales, voice profiles, posts, publicación, analítica y media.",
-        "Cinco MCP Apps: posts-table, post-preview, calendar, upload-zone, connections-panel.",
+        "Cuatro MCP Apps: posts-table, post-preview, calendar, connections-panel.",
         "OAuth 2.1 con PKCE, registro dinámico de clientes (RFC 7591), revocación de tokens (RFC 7009).",
         "`accountResults` por plataforma devueltos por `publish_post` y `get_post`, de forma que los workspaces multi-cuenta muestran la cuenta publicadora correcta en la UI."
       ]
