@@ -726,10 +726,11 @@
   .post-card-root .btn-primary:hover { background: #ff8033; border-color: #ff8033; }
 }
 
-/* Schedule button — secondary, shows the picked datetime in its label.
-   Mono-cased to match the .btn-primary typography so the two action
-   buttons read as a paired set, but visually muted (outlined accent on
-   transparent ground) so the destructive Post-now action stays primary. */
+/* Outlined accent variant — paired with .btn-primary's filled fill.
+   Both share the same mono-cased typography so they read as a set, but
+   visually muted (outlined on transparent ground) so the eye lands on
+   the primary. Used for "Post now" (less-deliberate path, gated by a
+   confirm step) and "Save draft" (no datetime picked, neutral persist). */
 .post-card-root .btn-secondary {
   background: transparent;
   border-color: var(--accent);
@@ -744,6 +745,17 @@
     background: var(--accent-tint, rgba(255,109,31,0.08));
     border-color: var(--accent);
   }
+}
+
+/* Confirm prompt — sits in the actions row in place of the regular
+   buttons when the user has clicked Post now. Reads as the question,
+   followed by Cancel + Yes, publish now. Sized to absorb the leftmost
+   slot so the buttons stay right-aligned like the unconfirmed state. */
+.post-card-root .publish-confirm-prompt {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
 }
 
 /* Inline edit — fields stay on the card; no card→form swap. */
