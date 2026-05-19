@@ -388,7 +388,10 @@ async def oauth_revoke(request: Request):
     # For refresh_token (or unspecified hint), soft-revoke if it exists.
     # revoke_refresh_token is idempotent and returns False for unknown
     # tokens — we deliberately don't surface that (RFC 7009 §2.2).
-    revoked = revoke_refresh_token(token)
+    # disconnect_client=True clears last_active_user_id so the AI-gate
+    # picks up the disconnect on its next 3s poll (rotation calls in
+    # _handle_refresh_token deliberately leave that flag false).
+    revoked = revoke_refresh_token(token, disconnect_client=True)
     if revoked:
         logger.info("[OAuth] Refresh token revoked via /revoke (token=%s...)", token[:12])
     else:

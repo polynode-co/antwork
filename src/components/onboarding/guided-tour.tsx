@@ -55,28 +55,6 @@ export function GuidedTour() {
       position: 'top',
       action: () => router.push(`/workspace/${workspaceId}/dashboard`),
     },
-    {
-      id: 'compose',
-      target: '[data-tour="compose"]',
-      title: tSteps('compose.title'),
-      description: tSteps('compose.description'),
-      position: 'right',
-    },
-    {
-      id: 'calendar',
-      target: '[data-tour="calendar"]',
-      title: tSteps('calendar.title'),
-      description: tSteps('calendar.description'),
-      position: 'right',
-    },
-    {
-      id: 'analytics',
-      target: '[data-tour="quick-stats"]',
-      title: tSteps('analytics.title'),
-      description: tSteps('analytics.description'),
-      position: 'bottom',
-      action: () => router.push(`/workspace/${workspaceId}/analytics`),
-    },
   ], [tSteps, router, workspaceId]);
 
   // Auto-trigger from URL param — use window.location directly to avoid

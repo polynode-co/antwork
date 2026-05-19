@@ -16,12 +16,76 @@ from app.firestore.client import get_db
 _user_id: ContextVar[str] = ContextVar("mcp_user_id")
 _scopes: ContextVar[frozenset[str]] = ContextVar("mcp_scopes", default=frozenset())
 _workspaces_cache: ContextVar[list[dict[str, Any]] | None] = ContextVar("mcp_workspaces", default=None)
+_client_name: ContextVar[str | None] = ContextVar("mcp_client_name", default=None)
 
 
 def set_user_context(user_id: str, scopes: list[str] | None = None) -> None:
     _user_id.set(user_id)
     _scopes.set(frozenset(scopes or []))
     _workspaces_cache.set(None)
+
+
+# MCP host UI capability detection.
+#
+# Tools that ship `meta=_X_UI_META` references attach MCP-App iframes the host
+# may or may not render. Claude.ai renders them; Claude Code, Claude Desktop,
+# the `mcp` CLI, custom integrations, etc. do not. Returning text like
+# "the post card is rendered above" to a non-UI host gaslights the user — no
+# panel appears. Tools should call `host_supports_ui()` and adapt their
+# `instruction` / `structuredContent` accordingly.
+#
+# Source of truth is the `clientInfo.name` on the MCP `initialize` handshake.
+# The middleware captures it once per session and stashes it on a contextvar.
+# Classification here is conservative: explicit allowlist of known UI hosts.
+# Anything else (including missing context) is treated as no-UI so the
+# fallback text path is always safe.
+
+# Known UI-host names normalized to lowercase alphanumerics-only. Match by
+# substring against the same normalization of `clientInfo.name`, so spelling
+# drift across releases doesn't silently break iframe-internal tool gating.
+# Observed in the wild: `claude.ai`, `claude-ai`, `anthropic-claude-web`,
+# `Anthropic/ClaudeAI` — all normalize to contain "claudeai".
+_UI_CAPABLE_NORMALIZED_SUBSTRINGS = (
+    "claudeai",   # claude.ai, claude-ai, Anthropic/ClaudeAI → all contain this
+    "claudeweb",  # anthropic-claude-web (historical) → "anthropicclaudeweb"
+)
+
+
+def _normalize_client_name(raw: str) -> str:
+    """Lowercase + drop all non-alphanumerics. Tolerates `.`/`-`/`/`/space drift."""
+    return "".join(c for c in raw.lower() if c.isalnum())
+
+
+def set_client_name(name: str | None) -> None:
+    """Stash the client's self-reported name (from MCP `initialize`).
+
+    Called by the request middleware once per request. None means "unknown" —
+    `host_supports_ui()` will report False in that case so we never claim a
+    panel rendered when we can't verify the host.
+    """
+    _client_name.set(name)
+
+
+def get_client_name() -> str | None:
+    return _client_name.get()
+
+
+def host_supports_ui() -> bool:
+    """True iff the MCP host renders MCP-App iframe resources.
+
+    Claude.ai (the connectors directory client) does. Claude Code, Claude
+    Desktop, and most other clients don't — they receive `_meta.ui` fields
+    on tool results but ignore them. Tools branching on this should swap any
+    "the panel above" text for a working alternative (URL, plaintext
+    rendering, etc.).
+    """
+    raw = _client_name.get()
+    if not raw:
+        return False
+    normalized = _normalize_client_name(raw)
+    if not normalized:
+        return False
+    return any(s in normalized for s in _UI_CAPABLE_NORMALIZED_SUBSTRINGS)
 
 
 def get_user_id() -> str:

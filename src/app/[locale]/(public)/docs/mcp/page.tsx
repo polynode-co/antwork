@@ -131,6 +131,28 @@ function ClientInstallBlock({
         </div>
       )
     }
+    if (install.kind === 'deeplink-copy') {
+      return (
+        <div className="flex flex-col gap-2">
+          <a
+            href={install.deeplinkUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="self-start inline-flex items-center gap-2 px-4 py-2.5 bg-[#FF6D1F] text-[#FDFCF9] font-sans text-[13px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors"
+          >
+            {resolve(install.labelKey)}
+          </a>
+          {install.fields.map((field) => (
+            <div key={field.labelKey} className="flex flex-col gap-1 mt-1">
+              <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-[#777777] uppercase">
+                {resolve(field.labelKey)}
+              </span>
+              <Pre>{field.value}</Pre>
+            </div>
+          ))}
+        </div>
+      )
+    }
     if (install.kind === 'command') {
       return (
         <div className="flex flex-col gap-2">

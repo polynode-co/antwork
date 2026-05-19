@@ -1,7 +1,6 @@
 // Verifies short-lived HMAC tokens minted by the MCP server's
 // app/mcp/connect_token.py. Used by MCP-initiated browser flows
-// (social-connect, media-upload) so they can authenticate without a
-// Firebase session.
+// (social-connect) so they can authenticate without a Firebase session.
 //
 // Token format: `<payload-b64url>.<sig-b64url>`
 //   payload: compact JSON `{"uid": str, "wid": str, "intent": str, "exp": unix_seconds}`
@@ -15,7 +14,7 @@
 
 import crypto from 'crypto';
 
-export type McpConnectIntent = 'social-connect' | 'media-upload';
+export type McpConnectIntent = 'social-connect';
 
 export interface McpConnectClaims {
   uid: string;
@@ -70,8 +69,7 @@ export function verifyMcpConnectToken(
 
   // Tokens minted before the `intent` claim existed are treated as
   // social-connect; that's the only flow they were ever issued for.
-  const intent: McpConnectIntent =
-    c.intent === 'media-upload' ? 'media-upload' : 'social-connect';
+  const intent: McpConnectIntent = 'social-connect';
   if (intent !== expectedIntent) return null;
 
   return { uid: c.uid, wid: c.wid, intent, exp: c.exp };

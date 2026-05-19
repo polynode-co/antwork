@@ -408,7 +408,7 @@ function openLightbox(items: LightboxItem[], startIndex: number) {
 
 // Hosts deliver tool results as either `structuredContent` (preferred,
 // preserves types) or as a JSON string in `content[0].text`. Cover both —
-// upload_media's `url` field was previously read only from structuredContent,
+// upload_media_inline's `url` field was previously read only from structuredContent,
 // which made every upload look like it failed on hosts that wrap responses.
 function readResultPayload(raw: unknown): Record<string, unknown> {
   const params = (raw ?? {}) as ToolResultParams;
@@ -1308,7 +1308,7 @@ export function mountPostCard(
   }
 
   // 10 MB ceiling — base64 over MCP chokes on big payloads. Matches the
-  // size the upload_media tool advertises for image inputs.
+  // size the upload_media_inline tool advertises for image inputs.
   const MAX_LOCAL_UPLOAD_BYTES = 10 * 1024 * 1024;
 
   async function openMediaPicker() {
@@ -1512,8 +1512,8 @@ export function mountPostCard(
     return { items: [], nextCursor: null };
   }
 
-  // Read a File as a base64 string (no `data:` prefix — upload_media wants
-  // the raw payload). The bytes go to the MCP server over the postMessage
+  // Read a File as a base64 string (no `data:` prefix — upload_media_inline
+  // wants the raw payload). The bytes go to the MCP server over the postMessage
   // RPC channel — NOT through the LLM's conversation context — so this
   // doesn't bloat the chat. Direct fetch from MCP iframes is blocked by
   // the host's `connect-src 'self'` CSP, which is why this path exists.
@@ -1743,7 +1743,7 @@ export function mountPostCard(
           const stripped = comma === -1 ? preview : preview.slice(comma + 1);
           uploadArgs.thumbnail_base64 = stripped;
         }
-        const result = await callServerTool<unknown>("upload_media", uploadArgs);
+        const result = await callServerTool<unknown>("upload_media_inline", uploadArgs);
         const errMsg = describeToolError(result);
         if (errMsg) throw new Error(errMsg);
         const payload = readResultPayload(result);

@@ -182,24 +182,16 @@ export function LandingHeader() {
               </DropdownMenu>
             </>
           ) : (
-            <>
-              <Link
-                href="/login"
-                className="font-sans text-[14px] font-medium text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
-              >
-                {t('signIn')}
-              </Link>
-              <Link
-                href="/connect"
-                className={raisedClass(
-                  'primary',
-                  'gap-2 px-5 py-2.5 text-[14px] font-semibold'
-                )}
-              >
-                {t('connectYourAi')}
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </>
+            <Link
+              href="/connect"
+              className={raisedClass(
+                'primary',
+                'gap-2 px-5 py-2.5 text-[14px] font-semibold'
+              )}
+            >
+              {t('connectYourAi')}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           )}
         </div>
 
