@@ -103,6 +103,8 @@
     "posts": "Posts",
     "media": "Medios",
     "socials": "Redes Sociales",
+    "connectAi": "Conectar IA",
+    "support": "Soporte",
     "team": "Equipo",
     "settings": "Configuración",
     "workspaceSettings": "Configuración del Workspace",
@@ -1992,14 +1994,9 @@
               "desc": "Un item de media con URL de descarga y metadatos por mime-type."
             },
             {
-              "name": "start_media_upload",
-              "kind": "write",
-              "desc": "Abre un iframe drop-zone a nivel de workspace para que el usuario suba ficheros a la biblioteca sin elegir un post primero. Mismo mecanismo base64-sobre-RPC que el Add media del post-card."
-            },
-            {
               "name": "upload_media",
               "kind": "write",
-              "desc": "Ingesta un fichero desde una URL pública (p.ej. imagen generada por IA alojada en otro sitio). Es la ruta visible al LLM; el post-card y el upload-zone usan este mismo tool internamente con base64."
+              "desc": "Ingesta un fichero desde una URL pública (p.ej. imagen generada por IA alojada en otro sitio). Es la ruta visible al LLM; el selector Add media del post-card usa upload_media_inline internamente con base64."
             },
             {
               "name": "attach_media",
@@ -2035,11 +2032,6 @@
           "tools": "`get_calendar`",
           "name": "calendar",
           "desc": "vistas mensual / semanal de posts programados + publicados."
-        },
-        {
-          "tools": "`start_media_upload`",
-          "name": "upload-zone",
-          "desc": "drop-zone a nivel de workspace para añadir ficheros a la biblioteca de medios sin elegir un post; soporta drag-and-drop, paste y subidas en lote."
         },
         {
           "tools": "`list_social_accounts`, `get_connection_urls`, `disconnect_social_account`",
@@ -2105,7 +2097,7 @@
       "v1Intro": "Primera versión pública, junto a la presentación al directorio de conectores de Anthropic.",
       "v1Items": [
         "35 tools MCP repartidas en identidad, cuentas sociales, voice profiles, posts, publicación, analítica y media.",
-        "Cinco MCP Apps: posts-table, post-preview, calendar, upload-zone, connections-panel.",
+        "Cuatro MCP Apps: posts-table, post-preview, calendar, connections-panel.",
         "OAuth 2.1 con PKCE, registro dinámico de clientes (RFC 7591), revocación de tokens (RFC 7009).",
         "`accountResults` por plataforma devueltos por `publish_post` y `get_post`, de forma que los workspaces multi-cuenta muestran la cuenta publicadora correcta en la UI."
       ]
@@ -7942,6 +7934,179 @@
       "headline": "¿Y si nunca tuvieras\nque salir de tu IA\npara publicar nada?",
       "subhead": "Eso es. Ese es el producto."
     },
+    "useCaseDemo": {
+      "eyebrow": "LO QUE PUEDES HACER",
+      "headline": "Elige tu rol.\nMira una sesión real.",
+      "selectorAriaLabel": "Elige tu rol",
+      "chatLabel": "Chat",
+      "youLabel": "Tú",
+      "aiLabel": "Claude",
+      "composerPlaceholder": "Responde a Claude…",
+      "outlierCta": "¿Creador o agencia? Cuéntanos cómo trabajas →",
+      "personas": {
+        "marketers": {
+          "label": "Marketers",
+          "subtitle": "Lanzamiento multicanal, escrito en la voz de la marca, programado con datos del mes anterior.",
+          "flow": {
+            "turn1User": "Anunciamos nuestra Serie A el martes. Redacta posts para LinkedIn, X, Instagram y Threads — en nuestra voz. Usa los datos de engagement del mes pasado para elegir el mejor horario.",
+            "turn1Attachment": "anuncio-serie-a.md",
+            "turn1AttachmentMeta": "280 palabras  ·  pegado de Notion",
+            "turn1AiIntro": "Borradores en tu voz — un párrafo por plataforma, cuatro formatos. El mes pasado dice que el jueves supera al martes 2,3× en anuncios:",
+            "turn2User": "Buen apunte. Programa las cuatro para el jueves a las 9 am ET.",
+            "turn2AiIntro": "Las cuatro en cola para el jueves — salen simultáneamente.",
+            "campaignCard": {
+              "title": "PLAN DE CAMPAÑA  ·  anuncio serie a",
+              "meta": "4 borradores  ·  en tu voz",
+              "platforms": {
+                "linkedin": {
+                  "name": "LinkedIn",
+                  "format": "POST LARGO  ·  340 PALABRAS",
+                  "hook": "Levantamos 12M para mantener las redes sociales dentro de la IA que ya usas. Esto es lo que cambia para quien lo construimos."
+                },
+                "x": {
+                  "name": "X",
+                  "format": "HILO  ·  4 TWEETS",
+                  "hook": "acabamos de levantar nuestra serie a. un tweet sobre el dinero, tres sobre lo que estamos enviando. 🧵"
+                },
+                "instagram": {
+                  "name": "Instagram",
+                  "format": "CARRUSEL  ·  5 DIAPOS",
+                  "hook": "Serie A. 5 diapos sobre cómo llegamos aquí, qué construimos y para quién es."
+                },
+                "threads": {
+                  "name": "Threads",
+                  "format": "POST INFORMAL",
+                  "hook": "levantamos nuestra serie a hoy. equipo pequeño. idea grande. lo que no esperaba: cuántos de vosotros ya nos usabais."
+                }
+              },
+              "insight": "El anuncio del mes pasado un jueves hizo 11,8k impresiones vs 5,2k en martes — 2,3× más. Recomiendo jueves 9:00 ET para los cuatro."
+            },
+            "scheduledCard": {
+              "badge": "PROGRAMADO",
+              "meta": "jueves, 14 may  ·  4 posts",
+              "dayLabel": "JUEVES  ·  14 MAY",
+              "platforms": {
+                "linkedin": "LinkedIn  ·  post largo",
+                "x": "X  ·  hilo de 4",
+                "instagram": "Instagram  ·  carrusel",
+                "threads": "Threads  ·  informal"
+              }
+            }
+          }
+        },
+        "socialManagers": {
+          "label": "Social Managers",
+          "subtitle": "Encuentra qué falla, arréglalo y reorganiza la semana — sin salir del chat.",
+          "flow": {
+            "turn1User": "Revisa la semana. ¿Algo roto?",
+            "turn1AiIntro": "Un post falló (token de LinkedIn caducado). Otros tres programados y dos publicados. Detalle abajo:",
+            "turn2User": "Reautoriza LinkedIn y reinténtalo. Mueve el borrador del miércoles al jueves 9 am — es nuestra mejor franja.",
+            "turn2AiIntro": "Reautorizado, reintentado y movido miércoles → jueves 9:00 ET. Semana limpia:",
+            "queueCard": {
+              "title": "ESTADO SEMANA  ·  helio climate",
+              "meta": "1 fallido  ·  3 programados  ·  2 publicados",
+              "failed": {
+                "label": "FALLIDO",
+                "meta": "·  hace 6h",
+                "text": "Inversores preguntan: ¿qué hacer con una cartera con 60% en mercados emergentes?",
+                "cause": "Motivo: token de LinkedIn caducado hace 2 días — sin afectar a otros posts todavía.",
+                "cta": "REAUTORIZAR EN 1 CLIC"
+              },
+              "scheduled1": {
+                "status": "PROGRAMADO",
+                "text": "La grabación de la keynote de COP29 de nuestro CEO ya está pública.",
+                "when": "en 1d 16h"
+              },
+              "scheduled2": {
+                "status": "PROGRAMADO",
+                "text": "Nuevo paper — estabilidad global por encima de 2,1°C en 95% de los modelos.",
+                "when": "en 3d"
+              },
+              "scheduled3": {
+                "status": "BORRADOR",
+                "text": "Onboarding: lo que enviamos en la primera semana con nuevos inversores.",
+                "when": "mié 10:00 ET"
+              }
+            },
+            "recoveredCard": {
+              "badge": "TODO BIEN",
+              "meta": "linkedin reconectado  ·  semana recuperada",
+              "days": {
+                "mon": { "label": "LUN", "date": "12" },
+                "tue": { "label": "MAR", "date": "13" },
+                "wed": { "label": "MIÉ", "date": "14" },
+                "thu": { "label": "JUE", "date": "15" },
+                "fri": { "label": "VIE", "date": "16" }
+              },
+              "targetTime": "09:00 ET",
+              "movedLabel": "MOVIDO →",
+              "insight": "El jueves es tu mejor franja — últimos 90 días, los jueves promediaron 1,8× el engagement del miércoles."
+            }
+          }
+        },
+        "founders": {
+          "label": "Founders",
+          "subtitle": "De un hito a un arco narrativo de 5 días — un prompt, una aprobación, programado.",
+          "flow": {
+            "turn1User": "Lanzamos voice profiles el martes que viene. Diséñame una serie build-in-public de 5 días hasta el lanzamiento. Un post diario, LinkedIn + X. En mi voz.",
+            "turn1AiIntro": "Arco de cinco días, sin repetir entre plataformas, construyendo hacia el lanzamiento del sábado. Tono ajustado a tus últimos 30 posts:",
+            "turn2User": "El día 3 necesita más fuerza. Reescríbelo sobre el momento en que vimos que otras herramientas no podían hacer esto. Programa toda la serie a las 9 am ET cada día.",
+            "turn2AiIntro": "Día 3 reescrito y serie completa programada. Mar–Sáb, 9:00 ET, en ambas plataformas. Este es el arco:",
+            "seriesCard": {
+              "title": "SERIE 5 DÍAS  ·  lanzamiento voice profiles",
+              "meta": "10 posts  ·  linkedin + x",
+              "d1": {
+                "day": "DÍA 1",
+                "date": "12",
+                "weekday": "MAR",
+                "angle": "PROBLEMA",
+                "hook": "Toda herramienta social asume que tienes una voz. La mayoría de las marcas no. Esto es lo que rompe."
+              },
+              "d2": {
+                "day": "DÍA 2",
+                "date": "13",
+                "weekday": "MIÉ",
+                "angle": "ANTAGONISTA",
+                "hook": "Por qué los borradores de IA genérica suenan genéricos — y qué detecta tu audiencia primero."
+              },
+              "d3": {
+                "day": "DÍA 3",
+                "date": "14",
+                "weekday": "JUE",
+                "angle": "MOMENTO AJÁ",
+                "hook": "El momento en que vimos: la voz no es un ajuste. Es un archivo por cuenta. Y nadie lo estaba tratando así."
+              },
+              "d4": {
+                "day": "DÍA 4",
+                "date": "15",
+                "weekday": "VIE",
+                "angle": "NOTA DE BUILD",
+                "hook": "Tres reescrituras después: cómo funcionan voice profiles, en capturas."
+              },
+              "d5": {
+                "day": "DÍA 5",
+                "date": "16",
+                "weekday": "SÁB",
+                "angle": "LANZAMIENTO",
+                "hook": "Voice profiles sale hoy. Un workspace, varias voces. Pruébalo con tus cuentas reales."
+              }
+            },
+            "scheduledCard": {
+              "badge": "SERIE PROGRAMADA",
+              "meta": "mar – sáb 9:00 ET  ·  10 posts",
+              "days": {
+                "tue": { "label": "MAR", "date": "12" },
+                "wed": { "label": "MIÉ", "date": "13" },
+                "thu": { "label": "JUE", "date": "14" },
+                "fri": { "label": "VIE", "date": "15" },
+                "sat": { "label": "SÁB", "date": "16" }
+              },
+              "insight": "Cinco días, dos plataformas, una narrativa — todo en cola. No tocarás una UI hasta que empiecen los comentarios."
+            }
+          }
+        }
+      }
+    },
     "howItWorks": {
       "eyebrow": "CÓMO FUNCIONA",
       "headline": "Tres pasos.\nCero hábitos nuevos.",
@@ -8027,37 +8192,6 @@
       "mcpNote": "cualquier otro cliente compatible con MCP.",
       "platformsLabel": "LAS PLATAFORMAS DONDE PUBLICAMOS"
     },
-    "promptExamples": {
-      "eyebrow": "LO QUE PUEDES DECIR",
-      "headline": "Tu IA acaba\nde ser ascendida.",
-      "description": "De asistente de escritura a verdadero community manager. Esto es lo que puedes pedirle — y conseguir.",
-      "prompts": {
-        "publish": {
-          "label": "CREAR Y PUBLICAR",
-          "text": "Convierte este artículo en un carrusel de LinkedIn y publícalo ya."
-        },
-        "schedule": {
-          "label": "PROGRAMAR",
-          "text": "Redacta un hilo sobre el lanzamiento de hoy y programa el primer tweet para mañana a las 9."
-        },
-        "reply": {
-          "label": "RESPONDER",
-          "text": "Responde a cada comentario de mi último post de IG con mi voz — cercano."
-        },
-        "analyze": {
-          "label": "ANALIZAR",
-          "text": "¿Cuáles de mis últimos 20 posts tuvieron más engagement, y qué tienen en común?"
-        },
-        "repurpose": {
-          "label": "REUTILIZAR",
-          "text": "Reescribe mis tres posts con mejor rendimiento para TikTok y prográmalos."
-        },
-        "plan": {
-          "label": "PLANIFICAR",
-          "text": "¿Qué hay en mi calendario la próxima semana? Mueve lo del jueves al viernes por la mañana."
-        }
-      }
-    },
     "testimonials": {
       "eyebrow": "PRIMEROS USUARIOS",
       "headline": "De gente que\nvive en su herramienta de IA.",
@@ -8071,11 +8205,6 @@
           "meta": "Creador, 84k seguidores  ·  escribe en dispatch.fyi"
         }
       }
-    },
-    "stats": {
-      "saved": "ahorradas por semana, por usuario. El tiempo que pasabas saltando entre tu IA y cada app social.",
-      "tools": "herramientas reemplazadas de media. Programador, panel de analíticas, gestor de respuestas — todo reemplazado por un prompt.",
-      "noTabs": "de los posts se publican directamente desde un chat de IA — sin visitar paneles, sin copiar y pegar, sin cambiar de pestaña."
     },
     "finalCta": {
       "eyebrow": "A UNA FRASE DE DISTANCIA",
@@ -8119,7 +8248,8 @@
       "copy": "Copiar",
       "copyUrl": "Copiar URL",
       "copied": "Copiado",
-      "learnMore": "Saber más"
+      "learnMore": "Saber más",
+      "urlCopied": "URL copiada — pégala en el campo Remote MCP server URL."
     },
     "mcpInstall": {
       "cursor": {
@@ -8140,9 +8270,11 @@
         "prereqDetail": "Claude Code se autentica contra una suscripción de Anthropic o una clave de API."
       },
       "claudeDesktop": {
-        "step1": "Abre Claude Desktop → Personalizar → Conectores → Añadir conector personalizado.",
-        "step2": "Pega la URL de abajo y haz clic en Autorizar.",
-        "description": "URL del servidor MCP",
+        "step1": "Haz clic en Conectar — abriremos el diálogo Añadir conector personalizado de Claude y copiaremos la URL del MCP a tu portapapeles. El mismo conector funciona en Claude Desktop una vez que inicies sesión.",
+        "step2": "Introduce el Name, pega la URL en Remote MCP server URL, deja Advanced settings vacío y haz clic en Add.",
+        "buttonLabel": "Conectar con Claude",
+        "nameLabel": "Name",
+        "urlLabel": "Remote MCP server URL",
         "prereqLabel": "Se requiere Claude Pro, Max, Team o Enterprise",
         "prereqDetail": "Los conectores personalizados no están disponibles en el plan gratuito de Claude."
       },

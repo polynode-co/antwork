@@ -28,6 +28,15 @@ export type McpClientId =
 
 export type InstallMethod =
   | { kind: 'deeplink'; url: string; labelKey: string }
+  | {
+      /** Opens the target URL in a new tab and writes `clipboardValue` to the
+       *  clipboard on click. Each field is shown with its own copy button. */
+      kind: 'deeplink-copy'
+      deeplinkUrl: string
+      labelKey: string
+      clipboardValue: string
+      fields: Array<{ value: string; labelKey: string }>
+    }
   | { kind: 'command'; command: string; descriptionKey: string }
   | { kind: 'paste-config'; config: string; descriptionKey: string; settingsPath?: string }
   | { kind: 'paste-url'; url: string; descriptionKey: string }
@@ -60,6 +69,14 @@ const vscodeConfig = JSON.stringify({
 })
 const vscodeDeeplink = `vscode:mcp/install?${encodeURIComponent(vscodeConfig)}`
 
+// claude.ai opens the "Add custom connector" modal at this path. The `name`/`url`
+// query params are passed through in case Anthropic ever wires prefill — today
+// the modal ignores them, so we ALSO copy the URL to the clipboard on click.
+const claudeAiDeeplink =
+  `https://claude.ai/customize/connectors?modal=add-custom-connector` +
+  `&name=${encodeURIComponent(ANTWORK_MCP_NAME)}` +
+  `&url=${encodeURIComponent(ANTWORK_MCP_URL)}`
+
 const fullJsonConfig = JSON.stringify(
   {
     mcpServers: {
@@ -72,57 +89,26 @@ const fullJsonConfig = JSON.stringify(
 
 export const MCP_CLIENTS: McpClientMeta[] = [
   {
-    id: 'cursor',
-    name: 'Cursor',
-    logo: '/cursor-logo.png',
-    stepKeys: ['aiNative.mcpInstall.cursor.step1'],
-    install: { kind: 'deeplink', url: cursorDeeplink, labelKey: 'aiNative.mcpInstall.cursor.buttonLabel' },
-  },
-  {
-    id: 'vscode',
-    name: 'VS Code',
-    logo: '/vscode-logo.png',
-    stepKeys: ['aiNative.mcpInstall.vscode.step1'],
-    install: { kind: 'deeplink', url: vscodeDeeplink, labelKey: 'aiNative.mcpInstall.vscode.buttonLabel' },
-    prerequisite: {
-      labelKey: 'aiNative.mcpInstall.vscode.prereqLabel',
-      detailKey: 'aiNative.mcpInstall.vscode.prereqDetail',
-      learnMoreUrl: 'https://code.visualstudio.com/docs/copilot/chat/mcp-servers',
-    },
-  },
-  {
-    id: 'claude-code',
-    name: 'Claude Code',
-    logo: '/claude-code-bot-icon.png',
-    stepKeys: [
-      'aiNative.mcpInstall.claudeCode.step1',
-      'aiNative.mcpInstall.claudeCode.step2',
-    ],
-    install: {
-      kind: 'command',
-      command: `claude mcp add ${ANTWORK_MCP_NAME} --transport http ${ANTWORK_MCP_URL}`,
-      descriptionKey: 'aiNative.mcpInstall.claudeCode.description',
-    },
-    prerequisite: {
-      labelKey: 'aiNative.mcpInstall.claudeCode.prereqLabel',
-      detailKey: 'aiNative.mcpInstall.claudeCode.prereqDetail',
-      learnMoreUrl: 'https://docs.anthropic.com/en/docs/claude-code/overview',
-    },
-  },
-  {
     id: 'claude-desktop',
-    name: 'Claude Desktop',
+    name: 'Claude',
     logo: '/mcp-clients/claude-logo.svg',
     stepKeys: [
       'aiNative.mcpInstall.claudeDesktop.step1',
       'aiNative.mcpInstall.claudeDesktop.step2',
     ],
     install: {
-      kind: 'paste-url',
-      url: ANTWORK_MCP_URL,
-      descriptionKey: 'aiNative.mcpInstall.claudeDesktop.description',
+      kind: 'deeplink-copy',
+      deeplinkUrl: claudeAiDeeplink,
+      labelKey: 'aiNative.mcpInstall.claudeDesktop.buttonLabel',
+      // URL is what's pre-loaded into the clipboard since it's the long/painful
+      // value to retype; the name is short ("antwork") and just shown below.
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [
+        { value: ANTWORK_MCP_NAME, labelKey: 'aiNative.mcpInstall.claudeDesktop.nameLabel' },
+        { value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.claudeDesktop.urlLabel' },
+      ],
     },
-    attachInstallAfterStep: 2,
+    attachInstallAfterStep: 1,
     prerequisite: {
       labelKey: 'aiNative.mcpInstall.claudeDesktop.prereqLabel',
       detailKey: 'aiNative.mcpInstall.claudeDesktop.prereqDetail',
@@ -148,6 +134,58 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       labelKey: 'aiNative.mcpInstall.chatgpt.prereqLabel',
       detailKey: 'aiNative.mcpInstall.chatgpt.prereqDetail',
       learnMoreUrl: 'https://platform.openai.com/docs/mcp',
+    },
+  },
+  {
+    id: 'claude-code',
+    name: 'Claude Code',
+    logo: '/claude-code-bot-icon.png',
+    stepKeys: [
+      'aiNative.mcpInstall.claudeCode.step1',
+      'aiNative.mcpInstall.claudeCode.step2',
+    ],
+    install: {
+      kind: 'command',
+      command: `claude mcp add ${ANTWORK_MCP_NAME} --transport http ${ANTWORK_MCP_URL}`,
+      descriptionKey: 'aiNative.mcpInstall.claudeCode.description',
+    },
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.claudeCode.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.claudeCode.prereqDetail',
+      learnMoreUrl: 'https://docs.anthropic.com/en/docs/claude-code/overview',
+    },
+  },
+  {
+    id: 'openclaw',
+    name: 'OpenClaw',
+    logo: '/openclaw-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.openclaw.step1',
+      'aiNative.mcpInstall.openclaw.step2',
+    ],
+    install: {
+      kind: 'command',
+      command: `mcporter config add ${ANTWORK_MCP_NAME} --url ${ANTWORK_MCP_URL} --auth oauth`,
+      descriptionKey: 'aiNative.mcpInstall.openclaw.description',
+    },
+  },
+  {
+    id: 'cursor',
+    name: 'Cursor',
+    logo: '/cursor-logo.png',
+    stepKeys: ['aiNative.mcpInstall.cursor.step1'],
+    install: { kind: 'deeplink', url: cursorDeeplink, labelKey: 'aiNative.mcpInstall.cursor.buttonLabel' },
+  },
+  {
+    id: 'vscode',
+    name: 'VS Code',
+    logo: '/vscode-logo.png',
+    stepKeys: ['aiNative.mcpInstall.vscode.step1'],
+    install: { kind: 'deeplink', url: vscodeDeeplink, labelKey: 'aiNative.mcpInstall.vscode.buttonLabel' },
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.vscode.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.vscode.prereqDetail',
+      learnMoreUrl: 'https://code.visualstudio.com/docs/copilot/chat/mcp-servers',
     },
   },
   {
@@ -181,20 +219,6 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       descriptionKey: 'aiNative.mcpInstall.geminiCli.description',
     },
   },
-  {
-    id: 'openclaw',
-    name: 'OpenClaw',
-    logo: '/openclaw-logo.png',
-    stepKeys: [
-      'aiNative.mcpInstall.openclaw.step1',
-      'aiNative.mcpInstall.openclaw.step2',
-    ],
-    install: {
-      kind: 'command',
-      command: `mcporter config add ${ANTWORK_MCP_NAME} --url ${ANTWORK_MCP_URL} --auth oauth`,
-      descriptionKey: 'aiNative.mcpInstall.openclaw.description',
-    },
-  },
 ]
 
 /** Best-effort mapping from `client_name` returned by the API to our client meta. */
@@ -203,10 +227,10 @@ export function matchMcpClient(rawName: string): McpClientMeta | undefined {
   // exact name
   const exact = MCP_CLIENTS.find((c) => c.name.toLowerCase() === lower)
   if (exact) return exact
-  // contains
-  const contains = MCP_CLIENTS.find((c) => lower.includes(c.name.toLowerCase()))
-  if (contains) return contains
-  // "claude" alone → Claude Desktop
-  if (lower === 'claude') return MCP_CLIENTS.find((c) => c.id === 'claude-desktop')
+  // contains — prefer the longest matching name so "Claude Code" beats "Claude".
+  const candidates = MCP_CLIENTS.filter((c) => lower.includes(c.name.toLowerCase()))
+  if (candidates.length > 0) {
+    return candidates.reduce((a, b) => (b.name.length > a.name.length ? b : a))
+  }
   return undefined
 }

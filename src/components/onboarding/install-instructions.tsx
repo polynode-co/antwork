@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Copy, Check, ExternalLink, AlertTriangle } from 'lucide-react'
-import { McpClientMeta, InstallMethod } from '@/lib/mcp-install'
+import type { McpClientMeta, InstallMethod } from '@/lib/mcp-install'
 
 function CopyButton({
   value,
@@ -58,6 +58,10 @@ function InstallAction({ install }: { install: InstallMethod }) {
         {tMessages(install.labelKey)}
       </a>
     )
+  }
+
+  if (install.kind === 'deeplink-copy') {
+    return <DeeplinkCopyAction install={install} />
   }
 
   if (install.kind === 'command') {
@@ -115,6 +119,64 @@ function InstallAction({ install }: { install: InstallMethod }) {
   }
 
   return null
+}
+
+function DeeplinkCopyAction({
+  install,
+}: {
+  install: Extract<InstallMethod, { kind: 'deeplink-copy' }>
+}) {
+  const t = useTranslations('aiNative.installInstructions')
+  const tMessages = useTranslations()
+  const [copied, setCopied] = useState(false)
+
+  const handleClick = () => {
+    navigator.clipboard
+      ?.writeText(install.clipboardValue)
+      .then(() => {
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2400)
+      })
+      .catch(() => {
+        /* user can copy via the fallback chips below */
+      })
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <a
+        href={install.deeplinkUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={handleClick}
+        className="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[14px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors self-start"
+      >
+        <ExternalLink className="w-4 h-4" />
+        {tMessages(install.labelKey)}
+      </a>
+      {copied && (
+        <span className="inline-flex items-center gap-1.5 font-sans text-[12px] text-[#16A34A]">
+          <Check className="w-3.5 h-3.5" />
+          {t('urlCopied')}
+        </span>
+      )}
+      {install.fields.map((field) => (
+        <div key={field.labelKey} className="flex flex-col gap-2">
+          <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-[#777777]">
+            {tMessages(field.labelKey).toUpperCase()}
+          </span>
+          <div className="flex items-stretch gap-0 border border-[#E5E2DC] bg-[#FAF7F1]">
+            <code className="flex-1 px-4 py-3 font-mono text-[13px] text-[#1A1A1A] overflow-x-auto">
+              {field.value}
+            </code>
+            <div className="border-l border-[#E5E2DC] flex items-center px-2 bg-[#FDFCF9]">
+              <CopyButton value={field.value} label={t('copy')} />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export function InstallInstructions({ client }: { client: McpClientMeta }) {

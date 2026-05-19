@@ -5,11 +5,11 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
 import { ArrowRight, ArrowDown, ChevronRight, CheckCircle2, Loader2, X } from 'lucide-react'
-import { MCP_CLIENTS, matchMcpClient, McpClientMeta, ANTWORK_MCP_URL } from '@/lib/mcp-install'
+import { MCP_CLIENTS, matchMcpClient, McpClientMeta, McpClientId, ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import { InstallInstructions } from './install-instructions'
 import { RaisedButton } from '@/components/ui/raised-button'
 
-interface ConnectedClient {
+export interface ConnectedClient {
   clientId: string
   clientName: string
   lastActiveAt: string | null
@@ -66,6 +66,22 @@ export function InstallPanel({
     (c) => c.id === selectedId
   )
 
+  // Connected clients rise to the top so the user immediately sees their
+  // state. Stable within each group (preserves MCP_CLIENTS order otherwise).
+  const sortedClients = useMemo(() => {
+    if (!connected || connected.length === 0) return MCP_CLIENTS
+    const connectedIds = new Set(
+      connected
+        .map((c) => matchMcpClient(c.clientName)?.id)
+        .filter((id): id is McpClientId => Boolean(id))
+    )
+    return [...MCP_CLIENTS].sort((a, b) => {
+      const aConn = connectedIds.has(a.id) ? 0 : 1
+      const bConn = connectedIds.has(b.id) ? 0 : 1
+      return aConn - bConn
+    })
+  }, [connected])
+
   return (
     <div className="flex flex-col gap-6 w-full max-w-[1100px] mx-auto">
       {/* Live status only in authenticated mode — public landing skips the pill
@@ -86,7 +102,7 @@ export function InstallPanel({
 
       {/* Client grid */}
       <div className={`grid gap-3 ${gridClassName}`}>
-        {MCP_CLIENTS.map((client) => {
+        {sortedClients.map((client) => {
           const matched = connected?.find(
             (c) => matchMcpClient(c.clientName)?.id === client.id
           )
@@ -150,7 +166,7 @@ export function InstallPanel({
 
 /* -------------------------------- polling --------------------------------- */
 
-function useConnectedClientsPolling(mode: InstallPanelMode) {
+export function useConnectedClientsPolling(mode: InstallPanelMode) {
   const { user } = useAuth()
   const [clients, setClients] = useState<ConnectedClient[] | null>(null)
 
@@ -186,7 +202,7 @@ function useConnectedClientsPolling(mode: InstallPanelMode) {
 
 /* --------------------------------- modal ---------------------------------- */
 
-function InstallModal({
+export function InstallModal({
   client,
   onClose,
 }: {

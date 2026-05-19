@@ -324,7 +324,7 @@ export function WorkspaceRail() {
   }
 
   return (
-    <div className="hidden md:flex flex-col items-center w-[56px] flex-shrink-0 bg-[#FAF7F1] border-r border-[#E5E2DC] py-3 gap-2 h-svh">
+    <div className="hidden md:flex flex-col items-center w-[56px] flex-shrink-0 bg-[#F0ECE3] py-3 gap-2 h-svh">
       {/* Workspace icons — draggable */}
       <div className="flex flex-col items-center gap-2 flex-1 overflow-y-auto scrollbar-hide">
         <DndContext

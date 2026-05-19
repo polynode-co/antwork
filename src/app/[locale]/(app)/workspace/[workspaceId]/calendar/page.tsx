@@ -302,20 +302,20 @@ export default function WorkspaceCalendar() {
     
     if (status === 'published') {
       return {
-        className: 'bg-green-500',
-        borderClass: 'border-2 border-green-500',
+        className: 'bg-[#16A34A]',
+        borderClass: 'border-2 border-[#16A34A]',
         icon: null
       }
     } else if (status === 'failed') {
       return {
-        className: 'bg-red-500',
-        borderClass: 'border-2 border-red-500',
+        className: 'bg-[#B8730A]',
+        borderClass: 'border-2 border-[#B8730A]',
         icon: null
       }
     } else {
       return {
-        className: 'bg-blue-500',
-        borderClass: 'border border-blue-500',
+        className: 'bg-[#FF6D1F]',
+        borderClass: 'border border-[#FF6D1F]',
         icon: null
       }
     }
@@ -744,8 +744,9 @@ export default function WorkspaceCalendar() {
 
         {/* Mobile: Second Row - Navigation and Date / Desktop: Single Row */}
         <div className="flex items-center justify-between py-2 md:py-0 md:w-full md:h-full">
-          {/* Left: Title + Navigation */}
-          <div className="flex items-center gap-4">
+          {/* Left: Title + Navigation — md:pl-2.5 matches the cell's internal
+              p-2.5 so "Calendar" left-aligns with day numbers in the grid. */}
+          <div className="flex items-center gap-4 md:pl-2.5">
             <h2 className="hidden md:block text-lg font-semibold text-gray-900 dark:text-white">Calendar</h2>
             <div className="flex items-center gap-2">
               <button onClick={goToPrevious} className="p-1 text-[#555555] hover:text-white transition-colors">
@@ -765,8 +766,9 @@ export default function WorkspaceCalendar() {
             )}
           </div>
           
-          {/* Desktop: Toggles */}
-          <div className="hidden md:flex items-center gap-2 flex-shrink-0">
+          {/* Desktop: Toggles — md:pr-2.5 mirrors the cell's p-2.5 right inset
+              so toggles right-align with day-cell content. */}
+          <div className="hidden md:flex items-center gap-2 flex-shrink-0 md:pr-2.5">
             {/* Aggregation Mode Toggle */}
             <div className="flex">
               <button
@@ -823,7 +825,7 @@ export default function WorkspaceCalendar() {
       </header>
 
       {/* Calendar Grid */}
-      <div data-tour="calendar" data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 px-4 overflow-hidden">
+      <div data-tour="calendar" data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 px-4 md:px-8 overflow-hidden">
         {/* Days header */}
         {viewMode === 'month' ? (
           <div className="grid grid-cols-7 border-b border-[#E5E2DC] dark:border-[#222222] shrink-0 bg-[#FAF7F1] dark:bg-[#111111]">
@@ -852,12 +854,12 @@ export default function WorkspaceCalendar() {
                   className={`border-r border-b border-[#E5E2DC] dark:border-[#222222] last:border-r-0 overflow-hidden transition-all duration-200 ${
                     day.isCurrentMonth
                       ? isPast
-                        ? 'bg-[#F1ECE0] dark:bg-[#1a1a1a] hover:bg-[#EBE5D6] dark:hover:bg-[#111111]'
+                        ? 'bg-[#FAF7F1] dark:bg-[#1a1a1a] hover:bg-[#F4F1EA] dark:hover:bg-[#111111]'
                         : 'bg-[#FDFCF9] dark:bg-[#0A0A0A] hover:bg-[#FAF7F1] dark:hover:bg-[#111111]'
-                      : 'bg-[#F5F0E5] dark:bg-[#1a1a1a]'
-                  } ${isToday ? 'bg-[#FFF1E6] dark:bg-primary/10' : ''} ${
+                      : 'bg-[#F4F1EA] dark:bg-[#1a1a1a]'
+                  } ${isToday ? 'bg-[#FFF6E8] dark:bg-primary/10' : ''} ${
                     dragOverDayIndex === index && isDragging
-                      ? 'ring-2 ring-accent dark:ring-accent ring-offset-1 bg-primary/20 dark:bg-primary/20 scale-[1.02]'
+                      ? 'ring-2 ring-[#FF6D1F] dark:ring-accent ring-offset-1 bg-[#FFF1E6] dark:bg-primary/20 scale-[1.02]'
                       : ''
                   }`}
                   onDragOver={handleDragOverDay}
@@ -881,12 +883,12 @@ export default function WorkspaceCalendar() {
                     <div className="flex items-start justify-between mb-2">
                       <span
                         className={`text-sm font-semibold ${
-                          day.isCurrentMonth 
-                            ? isPast 
-                              ? 'text-gray-400 dark:text-[#555555]' 
-                              : 'text-gray-900 dark:text-white'
-                            : 'text-gray-400 dark:text-[#555555]'
-                        } ${isToday ? 'bg-primary dark:bg-primary text-primary-foreground dark:text-primary-foreground rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold shadow-sm' : ''}`}
+                          day.isCurrentMonth
+                            ? isPast
+                              ? 'text-[#999999] dark:text-[#555555]'
+                              : 'text-[#1A1A1A] dark:text-white'
+                            : 'text-[#BBBBBB] dark:text-[#555555]'
+                        } ${isToday ? 'bg-[#FF6D1F] dark:bg-primary text-[#1A1A1A] dark:text-primary-foreground rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold' : ''}`}
                       >
                         {day.date}
                       </span>
@@ -914,18 +916,18 @@ export default function WorkspaceCalendar() {
                           // Create status indicator based on platform status - use solid status colors
                           if (status === 'published') {
                             statusIndicator = {
-                              className: 'bg-green-500',
-                              borderClass: 'border-2 border-green-500'
+                              className: 'bg-[#16A34A]',
+                              borderClass: 'border-2 border-[#16A34A]'
                             }
                           } else if (status === 'failed') {
                             statusIndicator = {
-                              className: 'bg-red-500',
-                              borderClass: 'border-2 border-red-500'
+                              className: 'bg-[#B8730A]',
+                              borderClass: 'border-2 border-[#B8730A]'
                             }
                           } else {
                             statusIndicator = {
-                              className: 'bg-blue-500',
-                              borderClass: 'border border-blue-500'
+                              className: 'bg-[#FF6D1F]',
+                              borderClass: 'border border-[#FF6D1F]'
                             }
                           }
                         } else {
@@ -1160,25 +1162,25 @@ export default function WorkspaceCalendar() {
                 return (
                   <div key={i} className={`border-r last:border-r-0 border-[#E5E2DC] dark:border-[#222222] relative flex flex-col h-full transition-colors ${
                     isPast
-                      ? 'bg-[#F1ECE0] dark:bg-[#1a1a1a]'
+                      ? 'bg-[#FAF7F1] dark:bg-[#1a1a1a]'
                       : isToday
-                        ? 'bg-[#FFF1E6] dark:bg-primary/10'
+                        ? 'bg-[#FFF6E8] dark:bg-primary/10'
                         : 'bg-[#FDFCF9] dark:bg-[#0A0A0A]'
                   }`}>
                     {/* Day header */}
                     <div className={`h-20 border-b border-[#E5E2DC] dark:border-[#222222] flex items-center justify-center text-sm font-semibold shrink-0 backdrop-blur-sm ${
                       isPast
-                        ? 'bg-[#F1ECE0]/80 dark:bg-[#1a1a1a]/80'
+                        ? 'bg-[#FAF7F1]/80 dark:bg-[#1a1a1a]/80'
                         : isToday
-                          ? 'bg-[#FFE4D0]/80 dark:bg-primary/20'
+                          ? 'bg-[#FFF6E8]/80 dark:bg-primary/20'
                           : 'bg-[#FDFCF9]/80 dark:bg-[#0A0A0A]/90'
                     }`}>
                       <span className={
-                        isToday 
-                          ? 'bg-primary dark:bg-primary text-primary-foreground dark:text-primary-foreground rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold shadow-sm' 
-                          : isPast 
-                            ? 'text-gray-400 dark:text-[#555555]' 
-                            : 'text-gray-900 dark:text-white'
+                        isToday
+                          ? 'bg-[#FF6D1F] dark:bg-primary text-[#1A1A1A] dark:text-primary-foreground rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold'
+                          : isPast
+                            ? 'text-[#999999] dark:text-[#555555]'
+                            : 'text-[#1A1A1A] dark:text-white'
                       }>
                         {d.getDate()}
                       </span>
@@ -1214,8 +1216,8 @@ export default function WorkspaceCalendar() {
                               className="absolute left-0 right-0 pointer-events-none z-30"
                               style={{ top: `${heightPx}px` }}
                             >
-                              <div className="h-0.5 bg-red-500 w-full shadow-sm" />
-                              <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 bg-red-500 rounded-full shadow-md border-2 border-white" />
+                              <div className="h-0.5 bg-[#FF6D1F] w-full" />
+                              <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 bg-[#FF6D1F] rounded-full border-2 border-[#FDFCF9]" />
                             </div>
                           )
                         })()}

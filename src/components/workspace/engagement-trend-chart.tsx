@@ -178,6 +178,24 @@ export function EngagementTrendChart({
     return { chartData: data, hasImpressions: anyImpressions }
   }, [timeseries, availablePlatforms])
 
+  // For each platform, find the last data point with a non-zero engagement value
+  // so we can anchor a platform icon there. Falls back to the final index if the
+  // series is all zeros.
+  const lastEngagementIndex = React.useMemo(() => {
+    const map: Record<string, number> = {}
+    availablePlatforms.forEach((platform) => {
+      let idx = chartData.length - 1
+      for (let i = chartData.length - 1; i >= 0; i--) {
+        if (((chartData[i]?.[platform] as number) ?? 0) > 0) {
+          idx = i
+          break
+        }
+      }
+      map[platform] = idx
+    })
+    return map
+  }, [chartData, availablePlatforms])
+
   if (isLoading) {
     return (
       <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
@@ -362,6 +380,43 @@ export function EngagementTrendChart({
             {/* Engagement lines (solid) */}
             {availablePlatforms.map((platform, index) => {
               if (!visiblePlatforms.has(platform)) return null
+              const iconInfo = platformIconMap[platform]
+              const anchorIndex = lastEngagementIndex[platform]
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const renderEndIcon = (props: any) => {
+                const { cx, cy, index: pointIndex } = props
+                if (pointIndex !== anchorIndex || !iconInfo || cx == null || cy == null) {
+                  return <g key={`empty-${platform}-${pointIndex}`} />
+                }
+                const size = 18
+                return (
+                  <foreignObject
+                    key={`icon-${platform}`}
+                    x={cx - size / 2}
+                    y={cy - size - 6}
+                    width={size}
+                    height={size}
+                    style={{ overflow: 'visible', pointerEvents: 'none' }}
+                  >
+                    <div
+                      className="rounded flex items-center justify-center text-white text-[9px] font-bold shadow-sm"
+                      style={{
+                        background: iconInfo.bgColor,
+                        width: size,
+                        height: size,
+                        border: '1.5px solid #FDFCF9',
+                      }}
+                    >
+                      {iconInfo.isImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={iconInfo.icon} alt={platform} width={12} height={12} className="object-contain" />
+                      ) : (
+                        <span>{iconInfo.icon}</span>
+                      )}
+                    </div>
+                  </foreignObject>
+                )
+              }
               return (
                 <Line
                   key={platform}
@@ -370,8 +425,9 @@ export function EngagementTrendChart({
                   dataKey={platform}
                   stroke={mutedColors[index % mutedColors.length]}
                   strokeWidth={2}
-                  dot={false}
+                  dot={renderEndIcon}
                   activeDot={{ r: 4 }}
+                  isAnimationActive={false}
                 />
               )
             })}

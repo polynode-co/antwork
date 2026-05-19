@@ -165,6 +165,15 @@ export function LandingFooter() {
             {t('systemStatus')}
           </span>
         </div>
+        {/* Tiny sign-in entry — tucked away so it doesn't compete with the
+            install-first CTA on the landing, but discoverable for returning
+            users who land here without using the consent flow. */}
+        <Link
+          href="/login"
+          className="font-sans text-[11.5px] text-[#999999] hover:text-[#1A1A1A] transition-colors"
+        >
+          Already using Antwork? Sign in →
+        </Link>
       </div>
     </footer>
   )

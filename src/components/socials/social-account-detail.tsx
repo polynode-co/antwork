@@ -12,7 +12,6 @@ import {
   Mic,
   MicOff,
   FileText,
-  ArrowRight,
   Settings,
   Heart,
   MessageCircle,
@@ -357,15 +356,6 @@ export function SocialAccountDetail({
               <FileText className="w-4 h-4 text-amber-500 dark:text-palette-gold" />
               <h2 className="text-base font-semibold text-gray-900 dark:text-palette-cream">{tPosts('title')}</h2>
             </div>
-            {posts.length > 0 && (
-              <Link
-                href={`/${locale}/workspace/${workspaceId}/posts`}
-                className="flex items-center gap-1 text-xs font-medium text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70 transition-colors px-2.5 py-1.5 rounded border border-gray-200 dark:border-palette-cream/15"
-              >
-                {tPosts('viewAll')}
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            )}
           </div>
 
           {/* Posts List */}
