@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { PLAN_LIMITS, type PlanType } from '@/lib/plan-limits';
+import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
@@ -165,7 +165,12 @@ export async function POST(request: NextRequest) {
         const hasSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
 
         // null = unlimited (paid tier).
-        const limit = hasSubscription ? PLAN_LIMITS[userPlan].socialAccounts : 5; // 5 during onboarding
+        // `getPlanLimits` falls back to PLAN_LIMITS.pro when the stored plan
+        // value isn't a known PlanType — necessary because legacy user docs
+        // can still hold pre-rename values like 'solo' (renamed to 'pro' in
+        // commit c97bbe53). Direct PLAN_LIMITS[userPlan] would crash with
+        // "Cannot read properties of undefined (reading 'socialAccounts')".
+        const limit = hasSubscription ? getPlanLimits(userPlan).socialAccounts : 5; // 5 during onboarding
 
         if (limit !== null && currentCount + newAccounts.length > limit) {
           const availableSlots = limit - currentCount;

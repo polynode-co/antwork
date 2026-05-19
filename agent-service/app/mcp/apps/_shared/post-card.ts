@@ -541,6 +541,11 @@ export function mountPostCard(
   let isPublishing = false;
   let saveError: string | null = null;
   let editDraft: EditDraft | null = null;
+  // First click on Post now flips this true and re-renders the actions row
+  // into a confirm/cancel pair — safety gate against accidental live publish
+  // (drafted with AI, didn't fully review, fat-fingered). Reset on cancelEdit,
+  // on confirm, on confirm-row Cancel.
+  let awaitingPublishConfirm = false;
   let accounts: SocialAccount[] = [];
 
   // Cache of `previewDataUrl` strings keyed by media URL. Populated from
@@ -1066,6 +1071,12 @@ export function mountPostCard(
       schedInput.value = draft!.scheduledFor;
       schedInput.addEventListener("input", () => {
         draft!.scheduledFor = schedInput.value;
+        // Re-render the actions row so the Schedule button label tracks the
+        // current input value (otherwise it stays stuck at the first-render
+        // time and ships a different datetime than what the user picked).
+        // Safe to call on every input event — actionsEl is disjoint from
+        // schedInput's host, so this doesn't disturb focus or cursor.
+        renderActions();
       });
       foot.appendChild(schedInput);
       if (draft!.scheduledFor) {
@@ -1158,16 +1169,57 @@ export function mountPostCard(
       return;
     }
     actionsEl.style.display = "";
+
+    // Post-now confirmation step. First Post-now click flips into this row
+    // so the user has to deliberately confirm before content goes live to
+    // their real audience. Names the platforms so they see exactly what
+    // they're about to publish to.
+    if (awaitingPublishConfirm) {
+      const platformsLabel = selectedPlatformNames()
+        .map((p) => PLATFORM_LABEL[p] || p)
+        .join(" + ");
+      const prompt = el(
+        "span",
+        { class: "publish-confirm-prompt" },
+        `Publish to ${platformsLabel || "selected platforms"} now?`,
+      );
+      actionsEl.appendChild(prompt);
+
+      const cancelConfirm = el(
+        "button",
+        { class: "btn", type: "button" },
+        "Cancel",
+      ) as HTMLButtonElement;
+      cancelConfirm.disabled = isPublishing;
+      cancelConfirm.addEventListener("click", () => {
+        awaitingPublishConfirm = false;
+        renderActions();
+      });
+      actionsEl.appendChild(cancelConfirm);
+
+      const confirmPublish = el(
+        "button",
+        { class: "btn btn-primary", type: "button" },
+        isPublishing ? "Publishing…" : "Yes, publish now",
+      ) as HTMLButtonElement;
+      confirmPublish.disabled = isPublishing;
+      confirmPublish.addEventListener("click", () => {
+        awaitingPublishConfirm = false;
+        void publishNow();
+      });
+      actionsEl.appendChild(confirmPublish);
+      return;
+    }
+
     const cancel = el("button", { class: "btn", type: "button" }, "Cancel") as HTMLButtonElement;
     cancel.disabled = isSaving || isPublishing;
     cancel.addEventListener("click", cancelEdit);
     actionsEl.appendChild(cancel);
 
-    // Schedule button — secondary action, label adapts to whether a
-    // datetime is picked. Without one, "Save draft" persists edits but
-    // doesn't commit to publishing. With one, the formatted date+time is
-    // baked into the label so the user sees exactly what they're about to
-    // schedule.
+    // Schedule button — primary action when a datetime is picked (the
+    // deliberate path: review, pick a good time, schedule). Demotes to
+    // secondary "Save draft" when no datetime, since that's a neutral
+    // persistence step rather than a publish commitment.
     const hasSchedule = !!(editDraft && editDraft.scheduledFor);
     const scheduleLabel = isSaving
       ? "Saving…"
@@ -1176,23 +1228,27 @@ export function mountPostCard(
         : "Save draft";
     const scheduleBtn = el(
       "button",
-      { class: "btn btn-secondary", type: "button" },
+      { class: hasSchedule ? "btn btn-primary" : "btn btn-secondary", type: "button" },
       scheduleLabel,
     ) as HTMLButtonElement;
     scheduleBtn.disabled = isSaving || isPublishing;
     scheduleBtn.addEventListener("click", () => { void saveEdits(); });
     actionsEl.appendChild(scheduleBtn);
 
-    // Post now — primary action, fires update_post + publish_post in
-    // sequence. Always available (assuming valid platforms); ignores any
-    // datetime currently in the schedule field.
+    // Post now — secondary action behind a confirmation step. Click flips
+    // this row into the confirm/cancel prompt; only the confirm there
+    // actually fires update_post + publish_post. Demoted from primary so
+    // the deliberate Schedule path is visually rewarded.
     const publishBtn = el(
       "button",
-      { class: "btn btn-primary", type: "button" },
+      { class: "btn btn-secondary", type: "button" },
       isPublishing ? "Publishing…" : "Post now",
     ) as HTMLButtonElement;
     publishBtn.disabled = isSaving || isPublishing;
-    publishBtn.addEventListener("click", () => { void publishNow(); });
+    publishBtn.addEventListener("click", () => {
+      awaitingPublishConfirm = true;
+      renderActions();
+    });
     actionsEl.appendChild(publishBtn);
   }
 
@@ -2230,6 +2286,7 @@ export function mountPostCard(
     isEditing = false;
     editDraft = null;
     saveError = null;
+    awaitingPublishConfirm = false;
     render();
   }
 
