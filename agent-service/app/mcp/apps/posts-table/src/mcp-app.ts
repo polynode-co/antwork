@@ -9,6 +9,36 @@ import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 
+/** Last workspace ID we rendered for — used by the refresh button to refetch
+ *  the same workspace's posts without depending on the visible rows (which
+ *  could be empty in a filtered "no posts match" state). */
+let lastWorkspaceId: string | undefined;
+
+/** Re-fetch list_posts and re-render. Shared between the workspace switcher
+ *  and the manual refresh button. Resets activeFilter only when `resetState`
+ *  is true (true on workspace switch, false on refresh so the user's filter
+ *  pill survives). */
+async function refetchPosts(workspaceId: string | undefined, resetState: boolean): Promise<void> {
+  closeDetail();
+  if (resetState) {
+    detailCache.clear();
+    posts = [];
+    activeFilter = "all";
+  }
+  $("wrapper").style.display = "none";
+  $("loading").style.display = "block";
+  $("loading").textContent = "Loading…";
+  try {
+    const args: Record<string, unknown> = {};
+    if (workspaceId) args.workspace_id = workspaceId;
+    const result = await callServerTool<unknown>("list_posts", args);
+    applyResult(result);
+  } catch (e) {
+    console.error("[antwork posts] list_posts refetch failed:", e);
+    $("loading").textContent = "Couldn't load posts for this workspace.";
+  }
+}
+
 const wsHeader = mountWorkspaceHeader({
   // When the user switches workspace from the header, refetch posts against
   // the newly chosen workspace. We always use `list_posts` here regardless
@@ -16,22 +46,8 @@ const wsHeader = mountWorkspaceHeader({
   // sensibly across workspaces, and the user's intent is "show this other
   // workspace's posts".
   onWorkspaceChange: async (id) => {
-    closeDetail();
-    detailCache.clear();
-    posts = [];
-    activeFilter = "all";
-    $("wrapper").style.display = "none";
-    $("loading").style.display = "block";
-    $("loading").textContent = "Loading…";
-    try {
-      const result = await callServerTool<unknown>("list_posts", {
-        workspace_id: id,
-      });
-      applyResult(result);
-    } catch (err) {
-      console.error("[antwork posts] list_posts refetch failed:", err);
-      $("loading").textContent = "Couldn't load posts for this workspace.";
-    }
+    lastWorkspaceId = id;
+    await refetchPosts(id, /* resetState= */ true);
   },
 });
 
@@ -464,7 +480,10 @@ function applyResult(raw: unknown) {
   // Every row in a list_posts result belongs to the same workspace, so the
   // first row's workspaceId is the right header context.
   const wid = posts.find((p) => p.workspaceId)?.workspaceId;
-  if (wid) wsHeader.setWorkspaceId(wid);
+  if (wid) {
+    wsHeader.setWorkspaceId(wid);
+    lastWorkspaceId = wid;
+  }
   $("loading").style.display = "none";
   $("wrapper").style.display = "block";
   renderHeader(label);
@@ -504,5 +523,26 @@ async function loadAccounts(workspaceId: string | undefined) {
 }
 
 onToolResult(applyResult);
+
+// ── Manual refresh ────────────────────────────────────────────────────
+// MCP hosts open a fresh iframe per tool call, so this iframe never
+// auto-rehydrates when the user creates/updates/publishes a post elsewhere
+// in the chat. The refresh button lets the user re-fetch on demand.
+const refreshBtn = document.getElementById("refresh") as HTMLButtonElement | null;
+if (refreshBtn) {
+  refreshBtn.addEventListener("click", async () => {
+    if (refreshBtn.disabled) return;
+    refreshBtn.disabled = true;
+    refreshBtn.classList.add("refreshing");
+    try {
+      // Refresh keeps the active filter pill the user picked — refetching
+      // is "get me the latest", not "reset my view."
+      await refetchPosts(lastWorkspaceId, /* resetState= */ false);
+    } finally {
+      refreshBtn.classList.remove("refreshing");
+      refreshBtn.disabled = false;
+    }
+  });
+}
 
 connect({ appInfo: { name: "Antwork Posts", version: "1.0.0" } });

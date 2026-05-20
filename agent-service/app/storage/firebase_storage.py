@@ -230,8 +230,25 @@ def to_inline_data_url(url: str) -> str | None:
         return None
 
     content_type = (blob.content_type or "").lower()
+    # Path-extension fallback: blobs uploaded via signed-PUT or older code
+    # paths sometimes land with no Content-Type or "application/octet-stream"
+    # even when the file is a perfectly valid JPEG/PNG. Reject only when the
+    # content_type explicitly identifies a non-image (e.g. "video/*",
+    # "application/pdf") — otherwise let Pillow attempt the decode and bail
+    # on real failure in `_encode_image_bytes`.
     if not content_type.startswith("image/"):
-        return None
+        path_lower = storage_path.lower()
+        looks_like_image = path_lower.endswith(
+            (".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".bmp", ".tiff", ".tif")
+        )
+        is_known_non_image = (
+            content_type.startswith("video/")
+            or content_type == "application/pdf"
+            or content_type.startswith("audio/")
+            or content_type.startswith("text/")
+        )
+        if is_known_non_image or not looks_like_image:
+            return None
 
     try:
         raw = blob.download_as_bytes()

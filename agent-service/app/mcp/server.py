@@ -912,14 +912,19 @@ async def create_workspace(
 @requires("read")
 async def list_posts(
     status: str | None = None,
-    limit: int = 50,
+    limit: int = 20,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """Retrieve recent posts from a workspace.
 
+    The default (`limit=20`) keeps the rendered table compact in chat. The
+    posts-table iframe also caps its own height with internal scroll, so 20
+    rows fits comfortably without dominating the conversation. Bump `limit`
+    explicitly (up to 50) when the user asks for "all" / "everything".
+
     Args:
         status: Filter by status: "draft", "scheduled", "published", or "failed".
-        limit: Max posts to return (default 50, max 50).
+        limit: Max posts to return (default 20, max 50).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
