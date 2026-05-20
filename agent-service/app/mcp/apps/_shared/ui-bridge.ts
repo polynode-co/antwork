@@ -125,6 +125,20 @@ function measureModal(m: HTMLElement): number {
     }
     return maxBottom > minTop ? maxBottom - minTop : 0;
   }
+  // Modals that manage their own overflow (hidden/auto/scroll, typically
+  // paired with max-height) cap their visible height even when their content
+  // overflows. Reporting `scrollHeight` here would grow the iframe to fit the
+  // unclipped content, but the modal still renders at its capped size — the
+  // gap shows up as an outer scrollbar stacked on top of the modal's inner
+  // one (the "double scrollbar" symptom). Report the rendered height instead.
+  const oy = style.overflowY;
+  const ox = style.overflowX;
+  const managesOverflow =
+    oy === "hidden" || oy === "auto" || oy === "scroll" ||
+    ox === "hidden" || ox === "auto" || ox === "scroll";
+  if (managesOverflow) {
+    return m.getBoundingClientRect().height;
+  }
   return m.scrollHeight || m.getBoundingClientRect().height;
 }
 

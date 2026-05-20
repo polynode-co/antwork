@@ -5,7 +5,35 @@
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
-import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
+import { mountPostCard, extractPost, type PostCardController, type PostPayload, type SocialAccount } from "../../_shared/post-card";
+
+// Pre-load social accounts so the post-card detail modal can show the
+// real author block on first paint (no "Your account" placeholder flash).
+let cachedAccounts: SocialAccount[] = [];
+async function preloadAccounts(workspaceId?: string) {
+  try {
+    const args: Record<string, unknown> = {};
+    if (workspaceId) args.workspace_id = workspaceId;
+    const result = await callServerTool<{
+      structuredContent?: { accounts?: SocialAccount[] };
+      content?: Array<{ type: string; text?: string }>;
+    }>("list_social_accounts", args);
+    let list: SocialAccount[] = [];
+    const sc = result?.structuredContent;
+    if (sc && Array.isArray(sc.accounts)) {
+      list = sc.accounts;
+    } else {
+      const tc = result?.content?.find((c) => c.type === "text");
+      if (tc && typeof tc.text === "string") {
+        try {
+          const parsed = JSON.parse(tc.text) as { accounts?: SocialAccount[] };
+          if (Array.isArray(parsed.accounts)) list = parsed.accounts;
+        } catch { /* not JSON */ }
+      }
+    }
+    if (list.length > 0) cachedAccounts = list;
+  } catch { /* keep empty — post-card falls back to its own fetch */ }
+}
 
 // Track the date range from the latest tool result so we can re-issue
 // `get_calendar` against the same window when the user switches workspace.
@@ -466,6 +494,7 @@ async function showDetail(post: CalendarPost, date: string) {
   detailController = mountPostCard(cardHost, calendarPostToPayload(post, date), {
     editable: true,
     onClose: closeDetail,
+    seedAccounts: cachedAccounts,
   });
 
   try {
@@ -544,3 +573,8 @@ function applyResult(raw: unknown) {
 onToolResult(applyResult);
 
 connect({ appInfo: { name: "Antwork Calendar", version: "1.0.0" } });
+
+// Race the social-accounts fetch with the get_calendar result so the post
+// detail modal can render the real author block on first click instead of
+// flashing "Your account" while we wait.
+void preloadAccounts();

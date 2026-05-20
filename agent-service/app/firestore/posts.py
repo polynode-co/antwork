@@ -103,7 +103,14 @@ def get_workspace_posts(
     limit: int = 50,
     status: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Retrieve recent posts for a workspace."""
+    """Retrieve recent posts for a workspace.
+
+    Includes the bound mediaUrls (with Firebase tokens) + inlined previews so
+    the posts-table iframe can render attached media on the first paint of
+    the detail modal without waiting for a `get_post` round-trip.
+    """
+    from app.storage.firebase_storage import ensure_firebase_token
+
     db = get_db()
     query = db.collection("posts").where(filter=FieldFilter("workspaceId", "==", workspace_id))
 
@@ -140,6 +147,9 @@ def get_workspace_posts(
             if has_metrics:
                 metrics = agg
 
+        raw_media = content.get("mediaUrls") or []
+        media_urls = [ensure_firebase_token(u) for u in raw_media]
+
         posts.append({
             "id": doc.id,
             "workspaceId": data.get("workspaceId", ""),
@@ -151,6 +161,7 @@ def get_workspace_posts(
             "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
             "goal": data.get("goal", ""),
             "hashtags": content.get("hashtags", []),
+            "mediaUrls": media_urls,
             "metrics": metrics,
         })
 
