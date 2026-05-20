@@ -74,6 +74,9 @@ interface PostRow {
   scheduledFor?: string;
   publishedAt?: string;
   createdAt?: string;
+  mediaUrls?: string[];
+  /** Index-aligned with mediaUrls; null when no inline preview is available. */
+  mediaPreviews?: (string | null)[];
 }
 
 interface SocialAccount {
@@ -394,6 +397,12 @@ function rowToPayload(p: PostRow): PostPayload {
     status: p.status,
     scheduledFor: p.scheduledFor,
     publishedAt: p.publishedAt,
+    // Carry mediaUrls + previews through to the optimistic mount so the
+    // attached image renders on first paint instead of after the get_post
+    // round-trip. Both fields are optional — list_posts includes them when
+    // the server's get_workspace_posts returns them.
+    mediaUrls: p.mediaUrls,
+    mediaPreviews: p.mediaPreviews,
   };
 }
 
@@ -418,12 +427,17 @@ function openDetail(p: PostRow) {
   detailBody.appendChild(cardHost);
 
   // Optimistic mount from the row data we already have. Any state we miss
-  // (hashtags, mediaUrls, platformTexts) gets filled in once `get_post`
+  // (hashtags, full platformStatus, etc.) gets filled in once `get_post`
   // returns. The shared module's `update()` re-renders without flicker.
   const initial = detailCache.get(id) ?? rowToPayload(p);
+  // Hand the already-loaded social accounts to the post-card so the author
+  // block renders with the real avatar/name/handle on first paint — no
+  // "Your account / @you" placeholder flash.
+  const seedAccounts = Array.from(accountsById.values());
   const mountedController = mountPostCard(cardHost, initial, {
     editable: true,
     onClose: closeDetail,
+    seedAccounts,
     onSaved: (fresh) => {
       detailCache.set(id, fresh);
       // Refresh the row in the table (status/text/scheduledFor may have changed).

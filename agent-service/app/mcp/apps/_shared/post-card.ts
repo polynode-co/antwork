@@ -76,6 +76,13 @@ export interface MountPostCardOptions {
    * same line instead of stacking the post-card footer above their own.
    */
   onClose?: () => void;
+  /**
+   * Seed the social-accounts cache so the author block renders with the
+   * real avatar / name / handle on first paint instead of flashing the
+   * "Your account / @you" placeholder. The post-card still fires its own
+   * list_social_accounts call in the background to stay fresh.
+   */
+  seedAccounts?: SocialAccount[];
 }
 
 export interface PostCardController {
@@ -554,7 +561,10 @@ export function mountPostCard(
   // (drafted with AI, didn't fully review, fat-fingered). Reset on cancelEdit,
   // on confirm, on confirm-row Cancel.
   let awaitingPublishConfirm = false;
-  let accounts: SocialAccount[] = [];
+  // Seed with whatever the mount caller pre-fetched (posts-table, calendar)
+  // so the author block renders the real avatar/name/handle on first paint.
+  // The async list_social_accounts call below still runs to keep us fresh.
+  let accounts: SocialAccount[] = opts.seedAccounts ? [...opts.seedAccounts] : [];
 
   // Cache of `previewDataUrl` strings keyed by media URL. Populated from
   // incoming `post.mediaPreviews` (via applyData) and from `list_media`
