@@ -289,12 +289,10 @@
         font-size: 13px;
       }
 
-      /* Detail overlay — renders on top of the table when a row is clicked.
-         The backdrop spans the full iframe (which the size reporter grew to
-         fit the list), but the card is anchored to the clicked row's
-         y-coordinate via `--detail-anchor-y` rather than centered — see
-         openDetail() for why centering produced "modal appears far below
-         the click" in long lists. */
+      /* Detail overlay — renders centered on top of the table when a row is
+         clicked. The card has a fixed max-height matching the list's natural
+         footprint, so opening / closing the modal NEVER changes the iframe
+         height (long content scrolls inside the card). */
       #detail {
         display: none;
         position: fixed;
@@ -302,18 +300,20 @@
         background: rgba(0, 0, 0, 0.7);
         backdrop-filter: blur(4px);
         z-index: 10;
+        align-items: center;
+        justify-content: center;
       }
-      #detail.visible { display: block; }
+      #detail.visible { display: flex; }
       .detail-card {
-        position: absolute;
-        top: var(--detail-anchor-y, 80px);
-        left: 50%;
-        transform: translateX(-50%);
         background: var(--bg-2);
         border: 1px solid var(--border);
         max-width: 640px;
         width: calc(100% - 32px);
-        max-height: 800px;
+        /* Sized to match the no-modal iframe content (~8 rows + header +
+           pagination ≈ 620px). The +32px margin the size reporter adds for
+           modal content keeps max(docHeight, modalHeight+32) ≈ docHeight,
+           so the iframe height doesn't twitch when the modal opens/closes. */
+        max-height: 560px;
         overflow: auto;
       }
       /* When the inner post-card opens its media picker, the picker can

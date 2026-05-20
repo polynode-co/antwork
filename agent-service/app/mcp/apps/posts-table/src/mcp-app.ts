@@ -325,7 +325,7 @@ function renderRows() {
 
     row.appendChild(el("div", { class: "chevron" }, "›"));
 
-    row.addEventListener("click", () => openDetail(p, row));
+    row.addEventListener("click", () => openDetail(p));
     host.appendChild(row);
   }
 
@@ -378,7 +378,7 @@ function rowToPayload(p: PostRow): PostPayload {
   };
 }
 
-function openDetail(p: PostRow, rowEl?: HTMLElement) {
+function openDetail(p: PostRow) {
   const id = p.id || p.postId;
   if (!id) return;
 
@@ -388,28 +388,10 @@ function openDetail(p: PostRow, rowEl?: HTMLElement) {
 
   const detailEl = $("detail");
   detailEl.classList.add("visible");
-
-  // Anchor the modal at the clicked row's y-coordinate rather than the
-  // iframe's vertical center. The host iframe is as tall as the full post
-  // list (thanks to the size-reporter growing it), so "centered" lands far
-  // below where the user clicked when the list is long — they have to
-  // scroll to find the modal. Pinning to the row keeps the modal right
-  // next to the click.
-  if (rowEl) {
-    const rowRect = rowEl.getBoundingClientRect();
-    // In a non-scrolling iframe `getBoundingClientRect().top` equals the
-    // row's offsetTop in the document; the fallback covers the case where
-    // the host has imposed an internal scroll on us.
-    const rowTop = rowRect.top + window.scrollY;
-    // Nudge the modal slightly above the row so the row stays peeking out
-    // at the top of the modal — the visual continuity makes the open
-    // animation read as "this row expanded" rather than "a popup appeared
-    // somewhere new."
-    const anchorY = Math.max(12, rowTop - 24);
-    detailEl.style.setProperty("--detail-anchor-y", `${anchorY}px`);
-  } else {
-    detailEl.style.removeProperty("--detail-anchor-y");
-  }
+  // Modal is centered (CSS flex) with a fixed max-height matching the list's
+  // natural footprint. No row anchoring — that grew the iframe past 1000px
+  // when a row near the bottom of the page was clicked, which is exactly
+  // what we don't want.
 
   const detailBody = $("detail-body");
   detailBody.innerHTML = "";
@@ -460,7 +442,6 @@ function closeDetail() {
   detailRequestToken++;
   const detailEl = $("detail");
   detailEl.classList.remove("visible");
-  detailEl.style.removeProperty("--detail-anchor-y");
   if (detailController) {
     detailController.destroy();
     detailController = null;
