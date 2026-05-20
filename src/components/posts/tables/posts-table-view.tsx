@@ -2,13 +2,11 @@
 
 import React, { useState } from 'react'
 import Image from 'next/image'
-import { 
+import {
   FileText,
   Clock,
   Trash2,
   Eye,
-  CheckCircle,
-  XCircle,
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
@@ -85,7 +83,6 @@ interface PostsTableViewProps {
 const getStatusDisplay = (
   post: ScheduledPost,
   tStatus: (key: string) => string,
-  platformAccounts?: Array<{ platform: string; account: SocialAccount | null }>
 ) => {
   const status = getPostOverallStatus(post)
 
@@ -464,7 +461,7 @@ export function PostsTableView({
                 </div>
               </TableHead>
               <TableHead
-                className="w-[120px] px-3 py-3 font-jetbrains font-semibold text-gray-500 dark:text-[#555555] text-[10px] uppercase tracking-[1px]"
+                className="w-[72px] px-3 py-3 font-jetbrains font-semibold text-gray-500 dark:text-[#555555] text-[10px] uppercase tracking-[1px]"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#141414]/50 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleHeaderClick('platform')}>
@@ -665,7 +662,7 @@ export function PostsTableView({
                   >
                     <TableCell className="px-3 py-2.5">
                       <div className="flex items-center">
-                        {getStatusDisplay(post, tStatus, platformAccounts)}
+                        {getStatusDisplay(post, tStatus)}
                       </div>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
@@ -674,47 +671,61 @@ export function PostsTableView({
                           platformAccounts.map((pa, idx) => {
                             const logoPath = getPlatformLogo(pa.platform)
                             const displayName = getPlatformDisplayName(pa.platform)
-                            const platformStatus = getPlatformStatus(post, pa.platform)
                             const account = pa.account
+                            const handle = account?.accountHandle || account?.accountName || displayName
+                            const initials = (account?.accountName || account?.accountHandle || displayName)
+                              .split(/\s+/)
+                              .map(s => s[0])
+                              .filter(Boolean)
+                              .slice(0, 2)
+                              .join('')
+                              .toUpperCase()
 
                             return (
                               <TooltipProvider key={`${pa.platform}-${account?.id || idx}`} delayDuration={200}>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <div className="relative inline-flex items-center justify-center cursor-help">
+                                    <div className="relative inline-flex h-7 w-7 items-center justify-center cursor-help">
+                                      {/* Avatar — connected account's profile pic, falls back to initials. */}
+                                      <div className="h-7 w-7 rounded-full bg-gray-200 dark:bg-[#222222] overflow-hidden flex items-center justify-center text-[9px] font-semibold text-gray-600 dark:text-[#999999]">
+                                        {account?.profileImageUrl ? (
+                                          // eslint-disable-next-line @next/next/no-img-element
+                                          <img
+                                            src={account.profileImageUrl}
+                                            alt={handle}
+                                            referrerPolicy="no-referrer"
+                                            className="h-full w-full object-cover"
+                                          />
+                                        ) : (
+                                          <span>{initials || '?'}</span>
+                                        )}
+                                      </div>
+                                      {/* Platform badge — small icon overlapping the avatar's bottom-right. */}
                                       {logoPath && (
-                                        <div className="relative">
+                                        <div className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-white dark:bg-[#0A0A0A] flex items-center justify-center shadow-sm border border-gray-200 dark:border-[#222222]">
                                           <Image
                                             src={logoPath}
                                             alt={displayName}
-                                            width={18}
-                                            height={18}
+                                            width={9}
+                                            height={9}
                                             className={`object-contain ${pa.platform === 'x' || pa.platform === 'tiktok' || pa.platform === 'threads' ? 'dark:invert' : ''}`}
                                           />
-                                          {/* Status indicator overlay - bottom right corner with spacing */}
-                                          {platformStatus === 'success' && (
-                                            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-[#0A0A0A] rounded-full p-px shadow-sm border border-gray-200 dark:border-[#222222]">
-                                              <CheckCircle className="h-2 w-2 text-green-500" fill="currentColor" />
-                                            </div>
-                                          )}
-                                          {platformStatus === 'failed' && (
-                                            <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-[#0A0A0A] rounded-full p-px shadow-sm border border-gray-200 dark:border-[#222222]">
-                                              <XCircle className="h-2 w-2 text-red-500" fill="currentColor" />
-                                            </div>
-                                          )}
                                         </div>
                                       )}
                                     </div>
                                   </TooltipTrigger>
                                   <TooltipContent className="bg-white dark:bg-[#0A0A0A] text-gray-900 dark:text-white text-xs border-gray-200 dark:border-[#222222]">
                                     <p className="font-medium">{account?.accountName || displayName}</p>
+                                    {account?.accountHandle && (
+                                      <p className="text-gray-500 dark:text-[#777777] text-[10px]">@{account.accountHandle.replace(/^@/, '')}</p>
+                                    )}
                                   </TooltipContent>
                                 </Tooltip>
                               </TooltipProvider>
                             )
                           })
                         ) : (
-                          <span className="text-xs text-gray-500 dark:text-[#555555] italic">No platforms</span>
+                          <span className="text-xs text-gray-500 dark:text-[#555555] italic">—</span>
                         )}
                       </div>
                     </TableCell>

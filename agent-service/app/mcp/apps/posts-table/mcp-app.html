@@ -113,37 +113,60 @@
       .status-failed    { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
       .status-failed    .dot { background: var(--red); }
 
-      /* Wrap onto extra rows when more icons exist than fit the 60px
-         column — clamping would clip them silently, "+N more" hides info
-         the user wants. The row grid is `align-items: center`, so a 2-row
-         platforms cell stays vertically centered against the text. */
-      .platforms { display: flex; gap: 5px; flex-wrap: wrap; align-content: center; }
-      .platform-icon {
+      /* Single-account chip: round avatar (account profile pic, initials
+         fallback) with a small platform badge in the bottom-right. Matches
+         the connections panel + the Next.js posts table cell. */
+      .platforms { display: flex; gap: 5px; align-items: center; }
+      .account-chip {
+        position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
-        border-radius: 5px;
-        background: #1A1A1A;
+        width: 28px;
+        height: 28px;
+      }
+      .account-chip .avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--bg-2, #f3f3f3);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-mono);
+        font-size: 9px;
+        font-weight: 700;
+        color: var(--text-mute);
+      }
+      .account-chip .avatar img { width: 100%; height: 100%; object-fit: cover; }
+      .account-chip .badge {
+        position: absolute;
+        bottom: -2px;
+        right: -2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--bg, #fff);
+        border: 1px solid var(--border, #e5e2dc);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         color: #FFFFFF;
       }
-      .platform-icon svg { width: 14px; height: 14px; display: block; }
-      .platform-icon[data-p="linkedin"]  { background: #0A66C2; }
-      .platform-icon[data-p="x"]         { background: #1A1A1A; }
-      .platform-icon[data-p="instagram"] { background: linear-gradient(45deg, #F09433, #E6683C, #DC2743, #CC2366, #BC1888); }
-      .platform-icon[data-p="facebook"]  { background: #1877F2; }
-      .platform-icon[data-p="threads"]   { background: #1A1A1A; }
-      .platform-icon[data-p="tiktok"]    { background: #1A1A1A; }
-      .platform-icon[data-p="youtube"]   { background: #FF0000; }
-      .platform-icon[data-p="pinterest"] { background: #E60023; }
+      .account-chip .badge svg { width: 9px; height: 9px; display: block; }
+      .account-chip .badge[data-p="linkedin"]  { background: #0A66C2; }
+      .account-chip .badge[data-p="x"]         { background: #1A1A1A; }
+      .account-chip .badge[data-p="instagram"] { background: linear-gradient(45deg, #F09433, #E6683C, #DC2743, #CC2366, #BC1888); }
+      .account-chip .badge[data-p="facebook"]  { background: #1877F2; }
+      .account-chip .badge[data-p="threads"]   { background: #1A1A1A; }
+      .account-chip .badge[data-p="tiktok"]    { background: #1A1A1A; }
+      .account-chip .badge[data-p="youtube"]   { background: #FF0000; }
+      .account-chip .badge[data-p="pinterest"] { background: #E60023; }
       @media (prefers-color-scheme: dark) {
-        .platform-icon[data-p="x"],
-        .platform-icon[data-p="threads"],
-        .platform-icon[data-p="tiktok"] {
+        .account-chip .badge {
           background: var(--bg);
-          color: var(--text);
-          border: 1px solid var(--border-2);
+          border-color: var(--border-2);
         }
       }
 
@@ -282,8 +305,9 @@
         }
 
         .platforms { gap: 5px; }
-        .platform-icon { width: 26px; height: 26px; }
-        .platform-icon svg { width: 14px; height: 14px; }
+        .account-chip, .account-chip .avatar { width: 26px; height: 26px; }
+        .account-chip .badge { width: 13px; height: 13px; }
+        .account-chip .badge svg { width: 8px; height: 8px; }
 
         /* On phones edge-to-edge looks better than a centered card, but
            we still anchor at the row's y so the modal doesn't appear off

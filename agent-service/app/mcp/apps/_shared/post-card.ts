@@ -1300,12 +1300,20 @@ export function mountPostCard(
     }
   }
 
-  // Equal if the same URLs appear in the same order — covers the common
-  // case where the library hasn't changed and lets us skip a re-render.
+  // Equal if the same URLs appear in the same order AND each side has the
+  // same preview state. Preview presence has to be part of the comparison
+  // because the cache paint can hold an optimistic post-upload item with no
+  // `previewDataUrl`; the live fetch then comes back with the server-rendered
+  // preview filled in. If we compared only URLs we'd report "no change" and
+  // skip the re-render, leaving the user staring at a "VIDEO"/"IMG"
+  // placeholder for the rest of the cache TTL.
   function sameMediaList(a: MediaPickerItem[], b: MediaPickerItem[]): boolean {
     if (a.length !== b.length) return false;
     for (let i = 0; i < a.length; i++) {
       if (a[i].url !== b[i].url) return false;
+      const ap = a[i].previewDataUrl ? 1 : 0;
+      const bp = b[i].previewDataUrl ? 1 : 0;
+      if (ap !== bp) return false;
     }
     return true;
   }
