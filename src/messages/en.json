@@ -3718,7 +3718,7 @@
     },
     "table": {
       "status": "Status",
-      "platforms": "Platforms",
+      "platforms": "Account",
       "platformAccount": "Platform/Account",
       "created": "Created",
       "date": "Date",

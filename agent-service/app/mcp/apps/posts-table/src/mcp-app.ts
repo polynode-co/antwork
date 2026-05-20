@@ -45,6 +45,9 @@ interface PostRow {
   postId?: string;
   workspaceId?: string;
   text?: string;
+  accountId?: string;
+  platform?: string;
+  /** @deprecated legacy multi-platform; kept for any pre-migration server still emitting it. */
   platforms?: string[];
   status?: string;
   scheduledFor?: string;
@@ -52,9 +55,20 @@ interface PostRow {
   createdAt?: string;
 }
 
+interface SocialAccount {
+  id: string;
+  platform: string;
+  accountName?: string;
+  accountHandle?: string;
+  profileImageUrl?: string;
+  /** Inlined data URL used by sandboxed iframes that block external HTTPS. */
+  profileImageDataUrl?: string;
+}
+
 let posts: PostRow[] = [];
 let activeFilter: "all" | "draft" | "scheduled" | "published" | "failed" = "all";
 const detailCache = new Map<string, PostPayload>();
+let accountsById = new Map<string, SocialAccount>();
 
 // ── Platform SVG icons (simple-icons-style monochrome, fill=currentColor) ────
 
@@ -77,25 +91,62 @@ const PLATFORM_ICONS: Record<string, string> = {
     '<path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.77 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.097.118.112.221.085.343-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.748-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12.017 24c6.624 0 11.99-5.367 11.99-11.987C24.007 5.367 18.641.001 12.017.001z"/>',
 };
 
-function platformIcon(platform: string): HTMLElement {
-  const wrapper = document.createElement("span");
-  wrapper.className = "platform-icon";
-  wrapper.setAttribute("data-p", platform);
-  wrapper.title = platform;
-  // Build SVG element directly so we don't need innerHTML on a non-SVG ancestor.
+function platformBadge(platform: string): HTMLElement {
+  const badge = document.createElement("span");
+  badge.className = "badge";
+  badge.setAttribute("data-p", platform);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("fill", "currentColor");
   svg.setAttribute("aria-label", platform);
   const path = PLATFORM_ICONS[platform];
-  if (path) {
-    svg.innerHTML = path;
+  svg.innerHTML = path || '<circle cx="12" cy="12" r="6"/>';
+  badge.appendChild(svg);
+  return badge;
+}
+
+function initialsOf(label: string): string {
+  return label
+    .split(/\s+/)
+    .map((s) => s[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
+/** Single-account chip: profile avatar + small platform badge. Falls back to
+ *  a platform-only chip if the post hasn't been bound to an account yet, or
+ *  if the account isn't in the loaded `accountsById` cache yet. */
+function accountChip(p: PostRow): HTMLElement {
+  const account = p.accountId ? accountsById.get(p.accountId) : undefined;
+  const platform = (account?.platform || p.platform || (p.platforms || [])[0] || "").toLowerCase();
+  const label = account?.accountName || account?.accountHandle || platform || "?";
+
+  const chip = document.createElement("span");
+  chip.className = "account-chip";
+  chip.title = label + (platform ? ` · ${platform}` : "");
+
+  const avatar = document.createElement("span");
+  avatar.className = "avatar";
+  const src = account?.profileImageDataUrl || account?.profileImageUrl;
+  if (src) {
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = label;
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => {
+      avatar.innerHTML = "";
+      avatar.textContent = initialsOf(label) || "?";
+    };
+    avatar.appendChild(img);
   } else {
-    // Generic fallback dot for unknown platforms.
-    svg.innerHTML = '<circle cx="12" cy="12" r="6"/>';
+    avatar.textContent = initialsOf(label) || "?";
   }
-  wrapper.appendChild(svg);
-  return wrapper;
+  chip.appendChild(avatar);
+
+  if (platform) chip.appendChild(platformBadge(platform));
+  return chip;
 }
 
 // ── DOM helpers ──────────────────────────────────────────────────────
@@ -222,9 +273,7 @@ function renderRows() {
     row.appendChild(statusPill(status));
 
     const plats = el("div", { class: "platforms" });
-    for (const platform of p.platforms || []) {
-      plats.appendChild(platformIcon(platform.toLowerCase()));
-    }
+    plats.appendChild(accountChip(p));
     row.appendChild(plats);
 
     const text = el("div", { class: "text-cell" });
@@ -266,7 +315,8 @@ function rowToPayload(p: PostRow): PostPayload {
     postId: p.postId,
     workspaceId: p.workspaceId,
     text: p.text,
-    platforms: p.platforms,
+    accountId: p.accountId,
+    platform: p.platform,
     status: p.status,
     scheduledFor: p.scheduledFor,
     publishedAt: p.publishedAt,
@@ -420,6 +470,37 @@ function applyResult(raw: unknown) {
   renderHeader(label);
   renderFilters();
   renderRows();
+  // Lazily enrich account chips with profile pics / handles. The chip already
+  // rendered with initials + platform badge; once accounts land we re-render
+  // to swap in avatars. Silent on failure — chip just stays initials-only.
+  void loadAccounts(wid);
+}
+
+async function loadAccounts(workspaceId: string | undefined) {
+  try {
+    const args: Record<string, unknown> = {};
+    if (workspaceId) args.workspace_id = workspaceId;
+    const result = await callServerTool<{
+      structuredContent?: { accounts?: SocialAccount[] };
+      content?: Array<{ type: string; text?: string }>;
+    }>("list_social_accounts", args);
+    let list: SocialAccount[] = [];
+    const sc = result?.structuredContent;
+    if (sc && Array.isArray(sc.accounts)) {
+      list = sc.accounts;
+    } else {
+      const tc = result?.content?.find((c) => c.type === "text");
+      if (tc && typeof tc.text === "string") {
+        try {
+          const parsed = JSON.parse(tc.text) as { accounts?: SocialAccount[] };
+          if (Array.isArray(parsed.accounts)) list = parsed.accounts;
+        } catch { /* not JSON */ }
+      }
+    }
+    if (list.length === 0) return;
+    accountsById = new Map(list.map((a) => [a.id, a]));
+    renderRows();
+  } catch { /* keep chips as-is */ }
 }
 
 onToolResult(applyResult);
