@@ -139,17 +139,14 @@ export function PostPreviewModal({
 
   const computedStatus = useMemo(() => {
     if (!post) return 'scheduled'
-    const overall = getPostOverallStatus(post, socialAccounts, platformAccounts)
+    const overall = getPostOverallStatus(post)
     return overall === 'success' ? 'published' : overall
-  }, [post, socialAccounts, platformAccounts])
+  }, [post])
 
   const selectedContentText = useMemo(() => {
-    if (!post || platformAccounts.length === 0) return post?.content.text || ''
-    const selected = platformAccounts[selectedPlatformIndex] || platformAccounts[0]
-    const platformKey = selected.platform.toLowerCase()
-    const platformText = post.platformTexts?.[platformKey]
-    return (platformText && platformText !== post.content.text) ? platformText : post.content.text
-  }, [post, platformAccounts, selectedPlatformIndex])
+    // Single-account: each post has one text, no per-platform variants.
+    return post?.content.text || ''
+  }, [post])
 
   if (!post) return null
 

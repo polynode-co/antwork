@@ -7,6 +7,13 @@
  *
  *   node scripts/seed-my-brand.js              # dry run
  *   node scripts/seed-my-brand.js --execute    # apply
+ *
+ * ⚠️  NEEDS UPDATE (2026-05-20): this script still writes the legacy
+ * multi-platform shape (post.platforms / platformTexts / optimizePerPlatform).
+ * Posts seeded by it WILL NOT publish under the single-account model — they
+ * have no accountId/platform top-level fields. Rewrite to take a list of
+ * connected account doc IDs from the target workspace and emit one post per
+ * (account, idea) pair before running again.
  */
 
 const admin = require('firebase-admin');

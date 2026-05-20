@@ -205,7 +205,7 @@ export default function ComposePage() {
   // Track if we've already loaded a post from URL to prevent reloading
   const loadedPostIdRef = React.useRef<string | null>(null)
   // Store raw platforms from loaded post to re-convert when socialAccounts loads
-  const pendingRawPlatformsRef = React.useRef<ScheduledPost['platforms'] | null>(null)
+  const pendingRawPlatformsRef = React.useRef<string[] | null>(null)
   // Ref to handleSaveAndLoadDraft so the URL-load effect can auto-save on reuse
   // without showing the unsaved-changes dialog. Assigned below after the handler
   // is declared.
@@ -406,9 +406,11 @@ export default function ComposePage() {
     return hasUnsaved
   }, [content, mediaFiles, draftId])
 
-  // Convert platform names/IDs to account IDs
-  // Preserves all original target platforms - if platform name is found, includes ALL accounts for that platform
-  const convertPlatformsToAccountIds = useCallback((platforms: ScheduledPost['platforms']): string[] => {
+  // Convert platform names/IDs to account IDs.
+  // (Legacy helper, kept for the URL-load path where raw entries may not be
+  // pre-resolved. With the single-account model the input is typically just
+  // [accountId] already.)
+  const convertPlatformsToAccountIds = useCallback((platforms: string[]): string[] => {
     if (!platforms || platforms.length === 0) return []
     
     const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
@@ -456,7 +458,7 @@ export default function ComposePage() {
   // Actually load the draft (internal function)
   const performLoadDraft = useCallback(async (draftPost: ScheduledPost) => {
     try {
-      console.log('performLoadDraft called with post:', draftPost.id, 'platforms:', draftPost.platforms)
+      console.log('performLoadDraft called with post:', draftPost.id, 'accountId:', draftPost.accountId)
       
       // Check if localStorage has unsaved changes for this draft
       const persistedState = loadPersistedState()
@@ -502,8 +504,8 @@ export default function ComposePage() {
         // Load from draft as normal
         setContent(draftPost.content.text || '')
         
-        // Convert platforms to account IDs (handles both platform names and account IDs)
-        const rawPlatforms = draftPost.platforms || []
+        // Single-account: the draft binds to one accountId.
+        const rawPlatforms = draftPost.accountId ? [draftPost.accountId] : []
         const accountIds = convertPlatformsToAccountIds(rawPlatforms)
         console.log('Converted platforms to account IDs:', accountIds)
         setSelectedPlatforms(accountIds)
@@ -544,18 +546,9 @@ export default function ComposePage() {
           setScheduledTime('')
         }
 
-        // Restore platform optimization state from draft
-        if (draftPost.platformTexts && Object.keys(draftPost.platformTexts).length > 0) {
-          setPlatformTexts(draftPost.platformTexts)
-          // Set active tab to first platform key in the texts
-          const firstPlatformKey = Object.keys(draftPost.platformTexts)[0]
-          if (firstPlatformKey) {
-            setActiveTab(firstPlatformKey)
-          }
-        } else {
-          setPlatformTexts({})
-          setActiveTab('base')
-        }
+        // Single-account: no per-platform variants. Always base tab.
+        setPlatformTexts({})
+        setActiveTab('base')
 
         // Clear persisted state when loading a saved draft (only if not using localStorage content)
         clearPersistedState()
@@ -682,10 +675,8 @@ export default function ComposePage() {
         scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
       }
 
-      // Save account IDs directly to preserve original target platforms
-      const platformsToSave = selectedPlatforms.length > 0 
-        ? selectedPlatforms // Save account IDs directly to preserve original selections
-        : [] // Empty array if no platforms selected
+      // Single-account: picker holds at most one account ID.
+      const accountIdToSave = selectedPlatforms[0]
 
       // Save current content as draft
       await DatabaseService.saveDraftPost(user.uid, workspaceId, {
@@ -693,12 +684,8 @@ export default function ComposePage() {
           text: content,
           mediaUrls: finalMediaUrls
         },
-        platforms: platformsToSave as ScheduledPost['platforms'], // Can be account IDs or platform names
+        accountId: accountIdToSave,
         scheduledFor,
-        ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
-          platformTexts,
-          optimizePerPlatform: true
-        })
       } as Partial<ScheduledPost>, draftId ? {
         updateDraftId: draftId
       } : {
@@ -731,7 +718,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, isPendingReuse, tToasts, isPlatformOptimized, platformTexts])
+  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, isPendingReuse, tToasts])
 
   // Keep a ref to the latest handleSaveAndLoadDraft so the URL-load effect
   // can call it without an ordering issue (handler is defined after the effect).
@@ -819,14 +806,10 @@ export default function ComposePage() {
 
         const saveData: Partial<ScheduledPost> = {
           content: { text: content, mediaUrls: currentMediaUrls },
-          platforms: selectedPlatforms as ScheduledPost['platforms'],
+          accountId: selectedPlatforms[0],
           scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
             ? new Date(`${scheduledDate}T${scheduledTime}:00`)
             : new Date(Date.now() + 60000),
-            ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
-            platformTexts,
-            optimizePerPlatform: true
-          })
         }
 
         await DatabaseService.saveDraftPost(
@@ -845,7 +828,7 @@ export default function ComposePage() {
 
     // Load the selected post directly — sidebar navigation is seamless, no confirmation dialog
     await performLoadDraft(post)
-  }, [workspacePosts, user?.uid, workspaceId, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, draftId, loadedPostStatus, publishMode, scheduledDate, scheduledTime, isPlatformOptimized, platformTexts, clearPersistedState, refreshPosts, performLoadDraft])
+  }, [workspacePosts, user?.uid, workspaceId, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, draftId, loadedPostStatus, publishMode, scheduledDate, scheduledTime, clearPersistedState, refreshPosts, performLoadDraft])
 
   // Clone a post as a new draft
   const handleClonePost = useCallback(async (postId: string) => {
@@ -856,8 +839,8 @@ export default function ComposePage() {
     try {
       const cloneData: Partial<ScheduledPost> = {
         content: post.content,
-        platforms: post.platforms,
-        platformTexts: post.platformTexts,
+        accountId: post.accountId,
+        platform: post.platform,
         scheduledFor: new Date(Date.now() + 60000),
         postFocus: post.postFocus,
         platformMetadata: post.platformMetadata,
@@ -979,14 +962,10 @@ export default function ComposePage() {
         scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
       }
 
-      // Save account IDs directly to preserve original target platforms
-      // This maintains which specific accounts were selected, not just platform names
-      // The platforms array can contain account IDs (for specific accounts) or platform names (for all accounts of that platform)
-      const platformsToSave = selectedPlatforms.length > 0 
-        ? selectedPlatforms // Save account IDs directly to preserve original selections
-        : [] // Empty array if no platforms selected
+      // Single-account: picker holds at most one account ID.
+      const accountIdToSave = selectedPlatforms[0]
 
-      // Build platformMetadata from platform-specific configs
+      // Build platformMetadata from platform-specific configs.
       const platformMetadata = editor.buildPlatformMetadata(selectedPlatforms)
 
       // If we're working on an existing draft, update it. Otherwise, create a new one.
@@ -995,13 +974,9 @@ export default function ComposePage() {
           text: content,
           mediaUrls: finalMediaUrls
         },
-        platforms: platformsToSave as ScheduledPost['platforms'], // Can be account IDs or platform names
+        accountId: accountIdToSave,
         scheduledFor,
         ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
-        ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
-          platformTexts,
-          optimizePerPlatform: true
-        })
       } as Partial<ScheduledPost>, draftId ? {
         // Update existing draft if we have one
         updateDraftId: draftId
@@ -1156,9 +1131,7 @@ export default function ComposePage() {
         hashtags: [],
         mentions: []
       },
-      // Store account IDs directly in platforms array to preserve multiple accounts from same platform
-      // We'll convert to platform names only when saving to database
-      platforms: selectedPlatforms as unknown as ScheduledPost['platforms'], // Store account IDs, not platform names, to preserve multiple accounts
+      accountId: selectedPlatforms[0],
       scheduledFor,
       status: 'draft' as const,
       platformStatus: {}
@@ -1181,24 +1154,9 @@ export default function ComposePage() {
       updatedContent = updates.content.text
       contentUpdated = true
     }
-    if (updates.platforms) {
-      // Handle platforms - can be either account IDs or platform names
-      // Account IDs are passed directly from compose-canvas to preserve multiple accounts from same platform
-      const platformIds = updates.platforms.map(platformOrId => {
-        // If it's already an account ID (exists in socialAccounts), use it directly
-        const accountById = socialAccounts.find(a => a.id === platformOrId)
-        if (accountById) return accountById.id
-        
-        // Otherwise, it might be a platform name from an old draft - find first account with that platform
-        // Note: This loses distinction between multiple accounts from same platform, but handles legacy data
-        const accountByPlatform = socialAccounts.find(a => a.platform === platformOrId)
-        return accountByPlatform?.id || platformOrId
-      })
-      // Remove duplicates and filter to only valid account IDs
-      const uniqueIds = Array.from(new Set(platformIds.filter(id => 
-        socialAccounts.some(acc => acc.id === id)
-      )))
-      setSelectedPlatforms(uniqueIds)
+    if (updates.accountId !== undefined) {
+      // Single-account: picker shows at most one chip.
+      setSelectedPlatforms(updates.accountId ? [updates.accountId] : [])
     }
     if (updates.scheduledFor) {
       const date = new Date(updates.scheduledFor)
@@ -1292,14 +1250,10 @@ export default function ComposePage() {
             text: updatedContent,
             mediaUrls: finalMediaUrls
           },
-          platforms: selectedPlatforms as ScheduledPost['platforms'],
+          accountId: selectedPlatforms[0],
           scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
             ? new Date(`${scheduledDate}T${scheduledTime}:00`)
-            : new Date(Date.now() + 60000), // Default: 1 minute from now
-            ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
-            platformTexts,
-            optimizePerPlatform: true
-          })
+            : new Date(Date.now() + 60000),
         } as Partial<ScheduledPost>, {
           updateDraftId: draftId
         })
@@ -1311,7 +1265,7 @@ export default function ComposePage() {
         // Don't show error to user - silent fail, changes are still in local state
       }
     }
-  }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, socialAccounts, draftId, content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, uploadMediaFiles, draftPostForCanvas, refreshPosts, isPlatformOptimized, platformTexts])
+  }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, draftId, content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, uploadMediaFiles, draftPostForCanvas, refreshPosts])
 
   // Handle post now action
   const handlePostNow = useCallback(async () => {
@@ -1403,18 +1357,11 @@ export default function ComposePage() {
             text: content,
             ...(finalMediaUrls.length > 0 && { mediaUrls: finalMediaUrls })
           },
-          platforms: selectedPlatforms, // Save account IDs, not platform names
+          accountId: selectedPlatforms[0],
           scheduledFor: scheduledFor.toISOString(),
           status: 'scheduled',
           publishNow: true, // Execute Cloud Task immediately
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
-          // Include platform-optimized texts if enabled
-          // platformTexts is already keyed by platform name (lowercase)
-          // Base text is always saved in content.text — platforms without an entry
-          // in platformTexts will fall back to it during publishing
-          ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
-            platformTexts
-          })
         })
       })
 
@@ -1543,17 +1490,10 @@ export default function ComposePage() {
             text: content,
             mediaUrls: finalMediaUrls
           },
-          platforms: selectedPlatforms, // Save account IDs, not platform names
+          accountId: selectedPlatforms[0],
           scheduledFor: scheduledFor.toISOString(),
           status: 'scheduled',
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
-          // Include platform-optimized texts if enabled
-          // platformTexts is already keyed by platform name (lowercase)
-          // Base text is always saved in content.text — platforms without an entry
-          // in platformTexts will fall back to it during publishing
-          ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
-            platformTexts
-          })
         })
       })
 

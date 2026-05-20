@@ -283,80 +283,38 @@ export function ComposeActions({
   }, [selectedReelsShortsPlatforms, onReelsPlatformsChange])
 
   const handlePlatformToggle = (accountId: string, isPostMode: boolean) => {
-    // Check if account is in editPlatforms (selected anywhere)
+    // Single-account-per-post lockdown: the picker behaves like a radio
+    // group. Clicking the currently-selected account de-selects (no target);
+    // clicking anything else clears all prior selections and picks the new
+    // one. For Facebook/Instagram, re-clicking the same account in the
+    // opposite section (Post ↔ Reels) flips which section owns it without
+    // changing the selection itself.
     const isSelected = editPlatforms.includes(accountId)
-    
-    const account = socialAccounts.find(acc => acc.id === accountId)
-    const accountPlatform = account?.platform.toLowerCase() || ''
-    const isFacebookOrInstagram = ['facebook', 'instagram'].includes(accountPlatform)
-    
-    // Check if this account appears in both sections (Facebook/Instagram)
-    const isInPostAccounts = postAccounts.some(acc => acc.id === accountId)
-    const isInReelsAccounts = reelsShortsAccounts.some(acc => acc.id === accountId)
-    
-    // Use the computed selectedPostPlatforms and selectedReelsShortsPlatforms to determine
-    // which section this account currently belongs to (if selected)
     const currentlyInPostSection = isSelected && selectedPostPlatforms.includes(accountId)
     const currentlyInReelsSection = isSelected && selectedReelsShortsPlatforms.includes(accountId)
-    
-    if (isSelected) {
-      // If clicking in post section and account is currently in post section, remove it
-      if (isPostMode && currentlyInPostSection) {
-        onPlatformRemove?.(accountId)
-        return
-      }
-      // If clicking in reels section and account is currently in reels section, remove it
-      if (!isPostMode && currentlyInReelsSection) {
-        onPlatformRemove?.(accountId)
-        return
-      }
-      // If account appears in both sections and we're clicking in one section,
-      // but it's currently in the other section, remove it first
-      if (isFacebookOrInstagram && isInPostAccounts && isInReelsAccounts) {
-        if ((isPostMode && currentlyInReelsSection) || (!isPostMode && currentlyInPostSection)) {
-          // Remove it and continue to add it to current section below
-          onPlatformRemove?.(accountId)
-        } else {
-          // Account is in current section, just toggle it
-          onPlatformRemove?.(accountId)
-          return
-        }
-      } else {
-        // Account is selected but not in current section, just remove it
-        onPlatformRemove?.(accountId)
-        return
-      }
+
+    // De-select: clicked the same account in its own section.
+    if (isSelected && ((isPostMode && currentlyInPostSection) || (!isPostMode && currentlyInReelsSection))) {
+      onPlatformRemove?.(accountId)
+      return
     }
-    
-    // If we get here, we want to add the account to current section
-    // All platforms are always selectable - validation bar handles validation
-    
-    // Remove ALL selections from the opposite section to ensure mutual exclusivity
-    // Selecting in one section clears the other section completely
-    // IMPORTANT: Only remove accounts that are ACTUALLY in the opposite section
-    // (not just accounts that appear in the opposite section's list, like Facebook/Instagram)
-    if (isPostMode) {
-      // Track that we're selecting in POST section
-      setLastSelectedSection('post')
-      // Remove only accounts that are ACTUALLY in reels section (using selectedReelsShortsPlatforms)
-      selectedReelsShortsPlatforms.forEach(platformId => {
-        if (editPlatforms.includes(platformId)) {
-          onPlatformRemove?.(platformId)
-        }
-      })
-    } else {
-      // Track that we're selecting in REELS section
-      setLastSelectedSection('reels')
-      // Remove only accounts that are ACTUALLY in post section (using selectedPostPlatforms)
-      selectedPostPlatforms.forEach(platformId => {
-        if (editPlatforms.includes(platformId)) {
-          onPlatformRemove?.(platformId)
-        }
-      })
+
+    // Clear everything except (possibly) the clicked account. Single-target draft.
+    editPlatforms.forEach(id => {
+      if (id !== accountId) {
+        onPlatformRemove?.(id)
+      }
+    })
+
+    setLastSelectedSection(isPostMode ? 'post' : 'reels')
+
+    // If the clicked account wasn't already selected, add it. (When it WAS
+    // selected — only possible for FB/IG when the user clicked the opposite
+    // section — leave it in editPlatforms; lastSelectedSection above moves
+    // it visually between Posts and Reels.)
+    if (!isSelected) {
+      onPlatformAdd?.(accountId)
     }
-    
-    // Add to current section
-    onPlatformAdd?.(accountId)
   }
   
 

@@ -17,7 +17,15 @@ export async function PUT(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     const body = await request.json();
-    const { postId, content, scheduledFor, platforms, userId, textSuggestions, platformTexts, platformMetadata, status } = body;
+    const { postId, content, scheduledFor, userId, textSuggestions, platformMetadata, status, campaignId } = body;
+    // The compose UI still tracks targets in an array-shaped state; accept
+    // either an explicit `accountId` or a single-element `platforms` array.
+    let platforms: string[] | undefined;
+    if (typeof body.accountId === 'string' && body.accountId) {
+      platforms = [body.accountId];
+    } else if (Array.isArray(body.platforms)) {
+      platforms = body.platforms.filter((x: unknown): x is string => typeof x === 'string');
+    }
 
     if (!postId) {
       return NextResponse.json(
@@ -97,99 +105,83 @@ export async function PUT(request: NextRequest) {
       updateData.content = content;
     }
 
+    // Single-account rebind: the compose UI sends one entry in `platforms[]`
+    // (the picked social_account doc ID). We resolve it to flat
+    // `accountId`/`platform` and don't keep the array.
     if (platforms !== undefined) {
-      updateData.platforms = platforms;
-    }
-
-    // Validate content (media and text) if content or platforms are being updated
-    // Collect warnings but don't block the save - posts should be saved regardless of validation errors
-    const isUpdatingContent = content !== undefined;
-    const isUpdatingPlatforms = platforms !== undefined;
-    const platformsToValidate = platforms !== undefined ? platforms : postData?.platforms || [];
-    const contentToValidate = content !== undefined ? content : postData?.content;
-    const validationWarnings: string[] = [];
-    
-    if ((isUpdatingContent || isUpdatingPlatforms) && Array.isArray(platformsToValidate) && platformsToValidate.length > 0) {
-      // Validate media requirements
-      const mediaUrls = contentToValidate?.mediaUrls || [];
-      const hasMedia = mediaUrls.length > 0;
-      const platformsMissingMedia: string[] = [];
-      
-      for (const platformOrId of platformsToValidate) {
-        if (typeof platformOrId !== 'string') continue;
-        
-        let platformName: string | null = null;
-        let accountName: string | null = null;
-        
+      if (Array.isArray(platforms) && platforms.length === 1 && typeof platforms[0] === 'string') {
+        const onlyEntry = platforms[0];
         try {
-          const accountSnap = await adminDb.collection('social_accounts').doc(platformOrId).get();
+          const accountSnap = await adminDb.collection('social_accounts').doc(onlyEntry).get();
           if (accountSnap.exists) {
             const accountData = accountSnap.data();
-            if (accountData?.platform) {
-              platformName = accountData.platform.toLowerCase();
-              accountName = accountData.accountName || platformName;
+            if (accountData?.workspaceId === postData?.workspaceId && accountData?.platform) {
+              updateData.accountId = onlyEntry;
+              updateData.platform = accountData.platform;
             }
           }
-        } catch {
-          const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest'];
-          if (knownPlatforms.includes(platformOrId.toLowerCase())) {
-            platformName = platformOrId.toLowerCase();
-            accountName = platformName;
+        } catch (err) {
+          console.warn('[posts/update] flat-account lookup failed:', err);
+        }
+      }
+    }
+
+    if (campaignId !== undefined) {
+      if (campaignId === null || campaignId === '') {
+        updateData.campaignId = admin.firestore.FieldValue.delete();
+      } else if (typeof campaignId === 'string') {
+        updateData.campaignId = campaignId;
+      }
+    }
+
+    // Single-account validation. Resolve the bound account: prefer the
+    // incoming `platforms[0]` (compose UI's picker output), fall back to the
+    // post's persisted `accountId`. Run media + text checks for that one
+    // target.
+    const isUpdatingContent = content !== undefined;
+    const isUpdatingPlatforms = platforms !== undefined;
+    const contentToValidate = content !== undefined ? content : postData?.content;
+    const validationWarnings: string[] = [];
+
+    let targetAccountId: string | null = null;
+    if (Array.isArray(platforms) && typeof platforms[0] === 'string') {
+      targetAccountId = platforms[0];
+    } else if (typeof postData?.accountId === 'string') {
+      targetAccountId = postData.accountId;
+    }
+
+    if ((isUpdatingContent || isUpdatingPlatforms) && targetAccountId) {
+      const mediaUrls = contentToValidate?.mediaUrls || [];
+      const hasMedia = mediaUrls.length > 0;
+
+      let platformName: Platform | null = null;
+      let accountName: string | null = null;
+      try {
+        const accountSnap = await adminDb.collection('social_accounts').doc(targetAccountId).get();
+        if (accountSnap.exists) {
+          const accountData = accountSnap.data();
+          if (accountData?.platform) {
+            platformName = (accountData.platform as string).toLowerCase() as Platform;
+            accountName = accountData.accountName || platformName;
           }
         }
-        
-        if (!platformName) continue;
-        
-        const requiresMedia = isMediaRequired(platformName);
-        if (requiresMedia && !hasMedia) {
-          platformsMissingMedia.push(accountName || platformName);
-        }
+      } catch {
+        // ignore — leaves platformName null and skips validation
+      }
 
+      if (platformName) {
+        if (isMediaRequired(platformName) && !hasMedia) {
+          validationWarnings.push(`${accountName || platformName} requires an image or video to be attached`);
+        }
         if (hasMedia) {
           const unsupported = findUnsupportedMediaForPlatform(platformName, mediaUrls);
           if (unsupported.length > 0) {
-            const displayName = accountName || platformName;
             const types = Array.from(new Set(unsupported.map(u => u.mediaType))).join(', ');
-            validationWarnings.push(`${displayName} does not support ${types} files`);
+            validationWarnings.push(`${accountName || platformName} does not support ${types} files`);
           }
         }
-      }
 
-      // Collect media validation warnings instead of blocking
-      if (platformsMissingMedia.length > 0) {
-        const platformList = platformsMissingMedia.join(', ');
-        validationWarnings.push(`${platformList} requires an image or video to be attached`);
-      }
-      
-      // Validate text length for all platforms
-      const postText = contentToValidate?.text?.trim() || '';
-      
-      for (const platformOrId of platformsToValidate) {
-        if (typeof platformOrId !== 'string') continue;
-        
-        let platformName: Platform | null = null;
-        let accountName: string | null = null;
-        
-        try {
-          const accountSnap = await adminDb.collection('social_accounts').doc(platformOrId).get();
-          if (accountSnap.exists) {
-            const accountData = accountSnap.data();
-            if (accountData?.platform) {
-              platformName = accountData.platform.toLowerCase() as Platform;
-              accountName = accountData.accountName || platformName;
-            }
-          }
-        } catch {
-          const knownPlatforms: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'];
-          const lowerPlatform = platformOrId.toLowerCase();
-          if (knownPlatforms.includes(lowerPlatform as Platform)) {
-            platformName = lowerPlatform as Platform;
-            accountName = platformName;
-          }
-        }
-        
-        if (!platformName) continue;
-        
+        const postText = contentToValidate?.text?.trim() || '';
         const validation = validateTextForPlatform(platformName, postText);
         if (!validation.valid) {
           const displayName = accountName || platformName.charAt(0).toUpperCase() + platformName.slice(1);
@@ -206,10 +198,6 @@ export async function PUT(request: NextRequest) {
       } else {
         updateData.textSuggestions = textSuggestions;
       }
-    }
-
-    if (platformTexts !== undefined) {
-      updateData.platformTexts = platformTexts;
     }
 
     if (platformMetadata !== undefined) {
@@ -229,7 +217,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Handle schedule time update
-    let newTaskNames: { [platform: string]: string } | undefined;
+    let newCloudTaskName: string | undefined;
     if (scheduledFor !== undefined) {
       const newScheduledDate = new Date(scheduledFor);
       
@@ -263,65 +251,43 @@ export async function PUT(request: NextRequest) {
 
       updateData.scheduledFor = admin.firestore.Timestamp.fromDate(newScheduledDate);
 
-      // Update Cloud Tasks if post is scheduled (either already scheduled or being changed to scheduled)
+      // Update the Cloud Task if post is scheduled (or becoming scheduled).
       const willBeScheduled = status === 'scheduled' || (status === undefined && postData?.status === 'scheduled');
       if (willBeScheduled) {
-        const platformsToUse = platforms !== undefined ? platforms : postData?.platforms || [];
-        
-        // Update the Cloud Tasks
-        const oldTaskNames = postData?.cloudTaskNames || (postData?.cloudTaskName ? { legacy: postData.cloudTaskName } : undefined);
-        let newTaskNames: { [platform: string]: string } | undefined;
-        
-        if (oldTaskNames) {
-          try {
-            newTaskNames = await CloudTasksService.updateScheduledPost(
-              oldTaskNames,
-              postId,
-              newScheduledDate,
-              platformsToUse
-            );
-            updateData.cloudTaskNames = newTaskNames;
-            // Remove legacy cloudTaskName if it exists
-            if (postData?.cloudTaskName) {
-              updateData.cloudTaskName = admin.firestore.FieldValue.delete();
-            }
-          } catch (taskError) {
-            console.error('Error updating Cloud Tasks:', taskError);
-            
-            // If task update fails, mark the post as failed
-            await postRef.update({
-              status: 'failed',
-              errorMessage: 'Failed to update task schedule',
-              updatedAt: admin.firestore.Timestamp.now(),
-              updatedBy: userId,
-            });
-
-            return NextResponse.json(
-              { 
-                error: 'Failed to update task schedule',
-                details: taskError instanceof Error ? taskError.message : 'Unknown error'
-              },
-              { status: 500 }
-            );
-          }
-        } else {
-          // If there's no existing task, create new ones
-          try {
-            newTaskNames = await CloudTasksService.schedulePost(postId, newScheduledDate, platformsToUse);
-            updateData.cloudTaskNames = newTaskNames;
-          } catch (taskError) {
-            console.error('Error creating Cloud Tasks:', taskError);
-            return NextResponse.json(
-              { 
-                error: 'Failed to create tasks',
-                details: taskError instanceof Error ? taskError.message : 'Unknown error'
-              },
-              { status: 500 }
-            );
-          }
+        const platformToUse = (postData?.platform as string | undefined) ?? '';
+        if (!platformToUse) {
+          return NextResponse.json(
+            { error: 'Cannot reschedule: post is not bound to a connected social account.' },
+            { status: 400 },
+          );
+        }
+        const oldTaskName = (postData?.cloudTaskName as string | undefined) ?? null;
+        try {
+          newCloudTaskName = await CloudTasksService.updateScheduledPost(
+            oldTaskName,
+            postId,
+            newScheduledDate,
+            platformToUse,
+          );
+          updateData.cloudTaskName = newCloudTaskName;
+        } catch (taskError) {
+          console.error('Error updating Cloud Task:', taskError);
+          await postRef.update({
+            status: 'failed',
+            errorMessage: 'Failed to update task schedule',
+            updatedAt: admin.firestore.Timestamp.now(),
+            updatedBy: userId,
+          });
+          return NextResponse.json(
+            {
+              error: 'Failed to update task schedule',
+              details: taskError instanceof Error ? taskError.message : 'Unknown error',
+            },
+            { status: 500 },
+          );
         }
       }
-      // For draft posts, don't create/update Cloud Tasks yet
+      // For draft posts, don't create/update a Cloud Task yet.
     }
 
     // Update the post
@@ -330,7 +296,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({
       success: true,
       postId,
-      taskNames: newTaskNames,
+      cloudTaskName: newCloudTaskName,
       warnings: validationWarnings.length > 0 ? validationWarnings : undefined,
     });
 

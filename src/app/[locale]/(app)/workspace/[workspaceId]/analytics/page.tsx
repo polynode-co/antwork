@@ -269,7 +269,6 @@ export default function WorkspaceAnalytics() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <TopPostsTable
                   posts={workspacePosts}
-                  socialAccounts={allSocialAccounts}
                   dateRange={dateRangeDates}
                 />
 

@@ -42,31 +42,30 @@ export async function POST(
       return NextResponse.json({ error: 'Post is already published' }, { status: 400 });
     }
 
-    const platforms = postData.platforms || [];
-    if (platforms.length === 0) {
-      return NextResponse.json({ error: 'No platforms specified on this post' }, { status: 400 });
+    const platform = postData.platform as string | undefined;
+    if (!platform) {
+      return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
     }
 
-    // Schedule immediate publish via Cloud Tasks
-    const cloudTaskNames = await CloudTasksService.schedulePost(
+    // Schedule immediate publish via Cloud Tasks (single-account: one task).
+    const cloudTaskName = await CloudTasksService.schedulePost(
       postId,
-      new Date(), // now
-      platforms,
-      true // publishNow
+      new Date(),
+      platform,
+      true, // publishNow
     );
 
-    // Update post status and Cloud Task names
     await adminDb.collection('posts').doc(postId).update({
       status: 'scheduled',
       scheduledFor: new Date(),
-      cloudTaskNames,
+      cloudTaskName,
       updatedAt: new Date(),
     });
 
     return NextResponse.json({
       success: true,
       postId,
-      platforms,
+      platform,
       message: 'Post queued for immediate publishing',
     });
   } catch (error) {

@@ -36,7 +36,7 @@ const wsHeader = mountWorkspaceHeader({
 interface CalendarPost {
   id: string;
   text: string;
-  platforms: string[];
+  platform: string;
   status: string;
   time: string;
 }
@@ -184,7 +184,7 @@ function renderGrid() {
     for (let i = 0; i < Math.min(posts.length, maxShow); i++) {
       const p = posts[i];
       const status = (p.status || "draft").toLowerCase();
-      const platform = p.platforms[0] || "";
+      const platform = p.platform || "";
       const time = p.time ? p.time.slice(0, 5) : "\u2014";
       const label = p.text
         ? p.text.substring(0, 32) + (p.text.length > 32 ? "\u2026" : "")
@@ -262,9 +262,9 @@ function renderAgenda() {
       const text = p.text
         ? p.text.substring(0, 120) + (p.text.length > 120 ? "…" : "")
         : "(no text)";
-      const platforms = p.platforms.map(
-        (pl) => `<span class="agenda-platform">${escapeHtml(pl)}</span>`,
-      ).join("");
+      const platforms = p.platform
+        ? `<span class="agenda-platform">${escapeHtml(p.platform)}</span>`
+        : "";
 
       html += `<div class="agenda-event s-${status}" data-id="${p.id}" data-date="${dateStr}">`;
       html += `<div class="agenda-event-bar"></div>`;
@@ -327,7 +327,7 @@ function renderWeek() {
     } else {
       for (const p of posts) {
         const status = (p.status || "draft").toLowerCase();
-        const platform = p.platforms[0] || "";
+        const platform = p.platform || "";
         const time = p.time ? p.time.slice(0, 5) : "—";
         const label = p.text
           ? p.text.substring(0, 100) + (p.text.length > 100 ? "…" : "")
@@ -442,7 +442,7 @@ function calendarPostToPayload(post: CalendarPost, date: string): PostPayload {
   return {
     id: post.id,
     text: post.text,
-    platforms: post.platforms,
+    platform: post.platform || undefined,
     status: post.status,
     scheduledFor,
   };

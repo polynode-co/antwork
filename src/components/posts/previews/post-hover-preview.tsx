@@ -39,25 +39,14 @@ const getPlatformLogo = (platform: string): string | null => {
   }
 }
 
-// Get unique platforms from post (handles both platform names and account IDs)
+// Single-account posts have exactly one bound platform. Returns it (or []).
 const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] = []): string[] => {
-  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
-  const platformSet = new Set<string>()
-  
-  for (const platformOrId of post.platforms) {
-    // Check if it's already a platform name
-    if (supportedPlatforms.includes(platformOrId)) {
-      platformSet.add(platformOrId)
-    } else {
-      // Otherwise, treat it as an account ID and look it up
-      const account = socialAccounts.find(acc => acc.id === platformOrId)
-      if (account && account.platform) {
-        platformSet.add(account.platform)
-      }
-    }
+  if (post.platform) return [post.platform]
+  if (post.accountId) {
+    const account = socialAccounts.find(acc => acc.id === post.accountId)
+    if (account?.platform) return [account.platform]
   }
-  
-  return Array.from(platformSet)
+  return []
 }
 
 export function PostHoverPreview({ post, className = '' }: PostHoverPreviewProps) {

@@ -19,6 +19,16 @@ export interface PostPayload {
   workspaceId?: string;
   text?: string;
   platforms?: string[];
+  /** Canonical single-account binding (new shape). When set, this is the
+   *  source of truth; `platforms[0]` is kept in sync server-side as a
+   *  back-compat mirror so older readers (calendar, posts-table) still work. */
+  accountId?: string;
+  /** Platform name derived from `accountId` (linkedin, x, ...). Kept in
+   *  sync server-side with `accountId`. */
+  platform?: string;
+  /** Opaque grouping ID linking related drafts (e.g. cross-account variants
+   *  of one announcement). Set via create_post / update_post / duplicate_post. */
+  campaignId?: string;
   status?: string;
   scheduledFor?: string;
   publishedAt?: string;
@@ -27,11 +37,10 @@ export interface PostPayload {
   /** Index-aligned with mediaUrls; null when no inline preview available. */
   mediaPreviews?: (string | null)[];
   media?: string[];
+  /** @deprecated Legacy multi-platform variant store. Single-account posts only have `text`. */
   platformTexts?: Record<string, string>;
-  optimizePerPlatform?: boolean;
-  /** Server-normalized per-platform publish result. `accountResults` is the
-   *  source of truth for which connected account actually posted — used to
-   *  pick the avatar/handle and render "View on X" links. */
+  /** Server-normalized per-platform publish result. Single-account posts
+   *  carry one entry: { status, postId?, publishedUrl?, errorMessage?, ... }. */
   platformStatus?: Record<string, PlatformStatusEntry>;
 }
 
@@ -41,7 +50,6 @@ export interface PlatformStatusEntry {
   publishedUrl?: string;
   errorMessage?: string;
   actionableAdvice?: string;
-  accountResults?: Record<string, { postId?: string; publishedUrl?: string }>;
 }
 
 export interface SocialAccount {
@@ -605,66 +613,48 @@ export function mountPostCard(
   container.appendChild(root);
 
   function targetPlatforms(): Platform[] {
-    // Editor mutates editDraft.platforms (mix of platform names + account
-    // IDs); outside of edit mode, read from the persisted post. Tabs are
-    // per-platform — collapse multiple accounts on the same platform into
-    // one tab so the user doesn't see two "LinkedIn" tabs side-by-side.
-    const src = isEditing && editDraft ? editDraft.platforms : (post.platforms || []);
-    const seen = new Set<Platform>();
-    const ordered: Platform[] = [];
-    for (const entry of src) {
-      // Direct match on a platform name.
-      if (PLATFORMS.includes(entry as Platform)) {
-        const p = entry as Platform;
-        if (!seen.has(p)) { ordered.push(p); seen.add(p); }
-        continue;
-      }
-      // Account-ID match — resolve through the loaded accounts list.
+    // Single-account model: prefer the flat `platform` / `accountId` fields.
+    // editDraft.platforms (set by the picker) overrides for in-progress edits.
+    // Fall back to the legacy `platforms[0]` array on any pre-migration docs.
+    let entry: string | undefined;
+    if (isEditing && editDraft && editDraft.platforms.length > 0) {
+      entry = editDraft.platforms[0];
+    } else if (post.platform) {
+      entry = post.platform;
+    } else if (post.accountId) {
+      entry = post.accountId;
+    } else if (post.platforms && post.platforms.length > 0) {
+      entry = post.platforms[0];
+    }
+    if (entry) {
+      if (PLATFORMS.includes(entry as Platform)) return [entry as Platform];
       const acct = accounts.find((a) => a.id === entry);
       if (acct && PLATFORMS.includes(acct.platform as Platform)) {
-        const p = acct.platform as Platform;
-        if (!seen.has(p)) { ordered.push(p); seen.add(p); }
+        return [acct.platform as Platform];
       }
     }
-    if (ordered.length > 0) return ordered;
     return ["linkedin"];
   }
 
-  // Pick the account to surface in the card head for a given platform.
-  // In edit mode, editDraft.platforms may contain specific account IDs —
-  // prefer the first one matching this platform. Outside of edit mode, or
-  // when no specific account is selected, fall back to the first connected
-  // account for the platform.
   function _resolveCardHeadAccount(platform: string): SocialAccount | undefined {
+    // Single-account: the bound accountId is the source of truth. During
+    // edit, the picker may have switched it.
     if (isEditing && editDraft) {
       for (const entry of editDraft.platforms) {
         const acct = accounts.find((a) => a.id === entry);
         if (acct && acct.platform === platform) return acct;
       }
     }
-    // For published / failed posts, the source of truth for "which account
-    // actually posted" is platformStatus[platform].accountResults. A post
-    // that targeted "threads" generically may have published from any
-    // healthy connected account, so picking accounts[0] shows the wrong
-    // handle whenever the workspace has more than one account on that
-    // platform.
-    const ps = post.platformStatus?.[platform];
-    if (ps?.accountResults) {
-      for (const accId of Object.keys(ps.accountResults)) {
-        const acct = accounts.find((a) => a.id === accId);
-        if (acct && acct.platform === platform) return acct;
-      }
-    }
-    // Pre-publish: an account explicitly named in post.platforms wins over
-    // a generic platform-name fallback.
-    for (const entry of post.platforms || []) {
-      const acct = accounts.find((a) => a.id === entry);
+    if (post.accountId) {
+      const acct = accounts.find((a) => a.id === post.accountId);
       if (acct && acct.platform === platform) return acct;
     }
     return accounts.find((a) => a.platform === platform);
   }
 
   function platformText(p: string): string {
+    // Legacy multi-platform posts can still carry per-platform variants for
+    // back-compat reads. New posts only have the base `text`.
     if (post.platformTexts && post.platformTexts[p]) return post.platformTexts[p];
     return post.text || "";
   }
@@ -805,31 +795,16 @@ export function mountPostCard(
     host.appendChild(row);
   }
 
-  // For a published post, surface every "View on <platform>" link the
-  // server recorded — one per account in accountResults so a multi-account
-  // publish doesn't collapse to a single link. Falls back to the
-  // platform-level publishedUrl when accountResults isn't present (older
-  // posts) and renders nothing for drafts/scheduled/failed-with-no-URL.
+  // For a published post, surface the "View on <platform>" link the
+  // server recorded. Single-account: one link per post. Renders nothing for
+  // drafts/scheduled/failed-with-no-URL.
   function renderPublishLinks(host: HTMLElement, platform: string) {
     const ps = post.platformStatus?.[platform];
-    if (!ps) return;
-    const links: Array<{ url: string; label: string }> = [];
+    if (!ps?.publishedUrl) return;
     const platformLabel = PLATFORM_LABEL[platform] || platform;
-    if (ps.accountResults) {
-      for (const [accId, res] of Object.entries(ps.accountResults)) {
-        if (!res.publishedUrl) continue;
-        const acct = accounts.find((a) => a.id === accId);
-        const handle = acct?.accountHandle || acct?.accountName;
-        const label = handle
-          ? `View on ${platformLabel} · ${handle.startsWith("@") ? handle : "@" + handle}`
-          : `View on ${platformLabel}`;
-        links.push({ url: res.publishedUrl, label });
-      }
-    }
-    if (links.length === 0 && ps.publishedUrl) {
-      links.push({ url: ps.publishedUrl, label: `View on ${platformLabel}` });
-    }
-    if (links.length === 0) return;
+    const links: Array<{ url: string; label: string }> = [
+      { url: ps.publishedUrl, label: `View on ${platformLabel}` },
+    ];
 
     const row = el("div", { class: "publish-links" });
     for (const { url, label } of links) {
@@ -1055,10 +1030,9 @@ export function mountPostCard(
     charSpan = el("span", {}, `${currentText.length} chars`);
     foot.appendChild(charSpan);
 
-    const showOptimized =
-      (editing && hasPerPlatform && draft!.platformTexts[platform]) ||
-      (!editing && post.optimizePerPlatform && post.platformTexts && post.platformTexts[platform]);
-    if (showOptimized) foot.appendChild(el("span", {}, "· optimized for this platform"));
+    // Per-platform variants are a legacy concept; single-account posts always
+    // render the base text. (Pre-migration docs that still carry platformTexts
+    // are read via `platformText()` but no "optimized" badge is shown.)
 
     if (editing) {
       foot.appendChild(el("span", { class: "foot-spacer" }));
@@ -1172,16 +1146,20 @@ export function mountPostCard(
 
     // Post-now confirmation step. First Post-now click flips into this row
     // so the user has to deliberately confirm before content goes live to
-    // their real audience. Names the platforms so they see exactly what
-    // they're about to publish to.
+    // their real audience. Names the target account so they see exactly
+    // where it's about to land.
     if (awaitingPublishConfirm) {
-      const platformsLabel = selectedPlatformNames()
-        .map((p) => PLATFORM_LABEL[p] || p)
-        .join(" + ");
+      const accountId = selectedAccountId();
+      const acct = accountId ? accounts.find((a) => a.id === accountId) : null;
+      const acctLabel = acct?.accountName || acct?.accountHandle || "";
+      const platformLabel = acct ? PLATFORM_LABEL[acct.platform] || acct.platform : "";
+      const target = platformLabel
+        ? (acctLabel ? `${platformLabel} (${acctLabel})` : platformLabel)
+        : "the selected account";
       const prompt = el(
         "span",
         { class: "publish-confirm-prompt" },
-        `Publish to ${platformsLabel || "selected platforms"} now?`,
+        `Publish to ${target} now?`,
       );
       actionsEl.appendChild(prompt);
 
@@ -2103,20 +2081,16 @@ export function mountPostCard(
       chip.addEventListener("click", () => {
         if (!editDraft) return;
         const draft = editDraft;  // local ref so TS narrowing survives closure boundaries
-        if (selectedSet.has(acct.id)) {
-          draft.platforms = draft.platforms.filter((x) => x !== acct.id);
+        // Single-account lockdown: clicking a chip either de-selects the
+        // currently-selected account (if it's the one clicked) or replaces
+        // the entire selection with this account. There's no multi-target
+        // intent expressible from the iframe anymore — matches the MCP
+        // create_post contract and the compose-page radio picker.
+        if (isOn) {
+          draft.platforms = [];
         } else {
-          draft.platforms = [...draft.platforms, acct.id];
-        }
-        // Keep `activePlatform` (used by the tabs + per-platform textarea
-        // wrapping) tracking a still-selected account's platform.
-        const stillActive = draft.platforms.some((id) => {
-          const a = accounts.find((acc) => acc.id === id);
-          return a && a.platform === activePlatform;
-        });
-        if (!stillActive && draft.platforms.length > 0) {
-          const firstAcct = accounts.find((a) => a.id === draft.platforms[0]);
-          if (firstAcct) activePlatform = firstAcct.platform as Platform;
+          draft.platforms = [acct.id];
+          activePlatform = acct.platform as Platform;
         }
         render();
       });
@@ -2316,18 +2290,32 @@ export function mountPostCard(
     return out;
   }
 
+  // Single-account-per-post: extract the one selected social_account doc ID
+  // from editDraft.platforms. Returns null if no entry resolves to a healthy
+  // connected account (e.g. only a stale platform-name placeholder remains).
+  // The MCP update_post / create_post tools now key on account_id; the
+  // legacy `platforms[]` mirror lives on the server but the iframe should
+  // send the canonical field.
+  function selectedAccountId(): string | null {
+    if (!editDraft) return null;
+    for (const entry of editDraft.platforms) {
+      if (accounts.find((a) => a.id === entry)) return entry;
+    }
+    return null;
+  }
+
   // ── Post now ────────────────────────────────────────────────────────
-  // Commits in-flight edits (same field set as saveEdits — text, platforms,
-  // hashtags, platform_texts) and then fires publish_post to send the post
-  // to every connected target. Skips `scheduled_for` even if the user has
-  // a datetime picked, so "Post now" wins over a stale schedule.
+  // Commits in-flight edits (text, account_id, hashtags) and then fires
+  // publish_post to send the post to the bound account. Skips `scheduled_for`
+  // even if the user has a datetime picked, so "Post now" wins over a stale
+  // schedule.
   async function publishNow() {
     if (!editDraft || isSaving || isPublishing) return;
     const id = postId();
     if (!id) return;
-    const platformNames = selectedPlatformNames();
-    if (platformNames.length === 0) {
-      saveError = "Pick at least one platform to publish to.";
+    const accountId = selectedAccountId();
+    if (!accountId) {
+      saveError = "Pick a connected account to publish to.";
       render();
       return;
     }
@@ -2344,18 +2332,13 @@ export function mountPostCard(
         try { await mediaCommitPromise; } catch { /* error already surfaced */ }
       }
 
-      // Step 1 — persist the user's edits. Pass platforms / text / hashtags /
-      // platform_texts but NOT scheduled_for (publishing is the explicit ask).
+      // Step 1 — persist the user's edits. Send the canonical single-account
+      // shape (account_id rebinds the post; the server mirrors it to the
+      // legacy platforms[] array for downstream readers). We skip
+      // scheduled_for because publishing is the explicit ask.
       const args: Record<string, unknown> = { post_id: id };
       args.text = editDraft.text;
-      args.platforms = platformNames;
-
-      const platformNameSet = new Set(platformNames);
-      const trimmedPt: Record<string, string> = {};
-      for (const [k, v] of Object.entries(editDraft.platformTexts)) {
-        if (v && v.trim() && platformNameSet.has(k)) trimmedPt[k] = v;
-      }
-      if (Object.keys(trimmedPt).length > 0) args.platform_texts = trimmedPt;
+      args.account_id = accountId;
 
       const tags = editDraft.hashtags
         .split(/[\s,]+/)
@@ -2394,9 +2377,11 @@ export function mountPostCard(
         const base = extractPost(updateResult) || {
           ...post,
           text: args.text as string,
-          platforms: args.platforms as string[],
+          // Mirror what the server's update_post writes: platforms[] is
+          // synced to [accountId] when account_id is supplied, so optimistic
+          // readers see the same shape as a real refetch.
+          platforms: [accountId],
           hashtags: tags,
-          platformTexts: Object.keys(trimmedPt).length > 0 ? trimmedPt : post.platformTexts,
         };
         fresh = {
           ...base,
@@ -2478,12 +2463,12 @@ export function mountPostCard(
     if (!editDraft || isSaving) return;
     const id = postId();
     if (!id) return;
-    // A post with zero platforms can't publish anywhere — block save and
+    // A post with no target account can't publish anywhere — block save and
     // surface the constraint inline rather than letting update_post reject
     // it after a round-trip.
-    const platformNames = selectedPlatformNames();
-    if (platformNames.length === 0) {
-      saveError = "Pick at least one platform to publish to.";
+    const accountId = selectedAccountId();
+    if (!accountId) {
+      saveError = "Pick a connected account to publish to.";
       render();
       return;
     }
@@ -2501,17 +2486,7 @@ export function mountPostCard(
 
       const args: Record<string, unknown> = { post_id: id };
       args.text = editDraft.text;
-      args.platforms = platformNames;
-
-      const platformNameSet = new Set(platformNames);
-      const trimmedPt: Record<string, string> = {};
-      for (const [k, v] of Object.entries(editDraft.platformTexts)) {
-        // Drop variants for platforms the user just removed — keeping them
-        // would silently re-publish to those platforms if the user re-adds
-        // the chip later, which is surprising.
-        if (v && v.trim() && platformNameSet.has(k)) trimmedPt[k] = v;
-      }
-      if (Object.keys(trimmedPt).length > 0) args.platform_texts = trimmedPt;
+      args.account_id = accountId;
 
       const tags = editDraft.hashtags
         .split(/[\s,]+/)
@@ -2539,13 +2514,14 @@ export function mountPostCard(
         return;
       }
 
-      // Fallback — apply local draft optimistically
+      // Fallback — apply local draft optimistically. Mirror the server's
+      // update_post behaviour: account_id binds the post and platforms[]
+      // gets synced to [accountId].
       const optimistic: PostPayload = {
         ...post,
         text: editDraft.text,
-        platforms: platformNames,
+        platforms: [accountId],
         hashtags: tags,
-        platformTexts: Object.keys(trimmedPt).length > 0 ? trimmedPt : post.platformTexts,
         scheduledFor: editDraft.scheduledFor ? fromLocalDatetime(editDraft.scheduledFor) || post.scheduledFor : post.scheduledFor,
         status: editDraft.scheduledFor ? "scheduled" : post.status,
       };

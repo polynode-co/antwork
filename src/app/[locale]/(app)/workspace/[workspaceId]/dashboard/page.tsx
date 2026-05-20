@@ -270,7 +270,7 @@ export default function WorkspacePage() {
                 </div>
               ) : (
                 recentPosts.map((post, i) => {
-                  const platform = post.platforms?.[0] || 'linkedin'
+                  const platform = post.platform || 'linkedin'
                   const preview = post.content?.text || ''
                   const stamp = (post.updatedAt ?? post.createdAt) as unknown as string
                   const statusLabel =
@@ -342,7 +342,7 @@ export default function WorkspacePage() {
               </div>
             ) : (
               upcomingPosts.map((post) => {
-                const platform = post.platforms?.[0] || 'linkedin'
+                const platform = post.platform || 'linkedin'
                 const scheduled = new Date(post.scheduledFor as unknown as string)
                 const preview = post.content?.text || ''
                 return (
@@ -759,9 +759,9 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
     const set = new Set<string>()
     for (const post of posts) {
       if (post.status !== 'published') continue
-      post.platforms?.forEach((p) => {
-        if ((KNOWN_PLATFORMS as readonly string[]).includes(p)) set.add(p)
-      })
+      if (post.platform && (KNOWN_PLATFORMS as readonly string[]).includes(post.platform)) {
+        set.add(post.platform)
+      }
     }
     return Array.from(set).sort()
   }, [posts])
@@ -779,11 +779,7 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
     const counts: Record<string, number> = {}
     for (const post of posts) {
       if (post.status !== 'published') continue
-      if (
-        platform !== 'all' &&
-        !post.platforms?.includes(platform as ScheduledPost['platforms'][number])
-      )
-        continue
+      if (platform !== 'all' && post.platform !== platform) continue
       const stamp = post.publishedAt ?? post.createdAt
       if (!stamp) continue
       const d = new Date(stamp as unknown as string)

@@ -73,7 +73,7 @@ export function MobilePostCard({
   tStatus,
   t,
 }: MobilePostCardProps) {
-  const overallStatus = getPostOverallStatus(post, undefined, platformAccounts)
+  const overallStatus = getPostOverallStatus(post)
   const style = statusStyles[overallStatus] || statusStyles.draft
   const firstPlatform = platformAccounts.length > 0 ? platformAccounts[0] : null
 

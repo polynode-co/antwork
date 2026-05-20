@@ -38,7 +38,7 @@ export function DraftSelectionDialog({
   const draftRows = useMemo(() => {
     return drafts.map(draft => {
       const platformAccounts = getPostPlatformAccounts(draft, socialAccounts)
-      const overallStatus = getPostOverallStatus(draft, socialAccounts, platformAccounts)
+      const overallStatus = getPostOverallStatus(draft)
       
       return {
         post: draft,

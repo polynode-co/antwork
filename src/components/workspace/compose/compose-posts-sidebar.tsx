@@ -102,10 +102,11 @@ function StatusGroup({
                       {formatDate(post.scheduledFor)}
                     </span>
                     {(() => {
-                      // For the selected post, use live platforms; otherwise resolve from stored data
+                      // For the selected post, use live picker selection; otherwise read the
+                      // post's bound platform directly (single-account model).
                       const rawPlatforms = isSelected && selectedPostPlatforms
                         ? selectedPostPlatforms
-                        : post.platforms || []
+                        : (post.platform ? [post.platform] : (post.accountId ? [post.accountId] : []))
                       const platformNames = resolvePlatforms(rawPlatforms)
                       if (platformNames.length === 0) return null
                       return (

@@ -368,7 +368,7 @@ export function SocialAccountDetail({
             ) : (
               sortedPosts.map((post) => {
                 const metrics = getPostMetrics(post)
-                const postText = post.platformTexts?.[account.platform] || post.content?.text || ''
+                const postText = post.content?.text || ''
 
                 return (
                   <div key={post.id} className="px-5 py-4 flex flex-col gap-2">

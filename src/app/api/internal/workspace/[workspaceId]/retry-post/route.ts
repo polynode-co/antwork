@@ -44,17 +44,17 @@ export async function POST(
       );
     }
 
-    const platforms = postData.platforms || [];
-    if (platforms.length === 0) {
-      return NextResponse.json({ error: 'No platforms specified on this post' }, { status: 400 });
+    const platform = postData.platform as string | undefined;
+    if (!platform) {
+      return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
     }
 
-    // Cancel existing Cloud Tasks
-    if (postData.cloudTaskNames) {
+    // Cancel existing Cloud Task
+    if (postData.cloudTaskName) {
       try {
-        await CloudTasksService.cancelScheduledPostTasks(postData.cloudTaskNames);
+        await CloudTasksService.cancelScheduledPost(postData.cloudTaskName as string);
       } catch {
-        // Continue — old tasks may have already expired
+        // Continue — old task may have already expired
       }
     }
 
@@ -62,11 +62,11 @@ export async function POST(
     const scheduledFor = new Date();
     scheduledFor.setMinutes(scheduledFor.getMinutes() + 1);
 
-    const cloudTaskNames = await CloudTasksService.schedulePost(
+    const cloudTaskName = await CloudTasksService.schedulePost(
       postId,
       scheduledFor,
-      platforms,
-      false
+      platform,
+      false,
     );
 
     await postDoc.ref.update({
@@ -74,7 +74,7 @@ export async function POST(
       scheduledFor: admin.firestore.Timestamp.fromDate(scheduledFor),
       platformStatus: admin.firestore.FieldValue.delete(),
       errorMessage: admin.firestore.FieldValue.delete(),
-      cloudTaskNames,
+      cloudTaskName,
       updatedAt: admin.firestore.Timestamp.now(),
     });
 
@@ -82,7 +82,7 @@ export async function POST(
       success: true,
       postId,
       scheduledFor: scheduledFor.toISOString(),
-      platforms,
+      platform,
       message: 'Post rescheduled for retry',
     });
   } catch (error) {
