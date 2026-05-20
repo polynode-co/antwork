@@ -25,6 +25,10 @@ async function refetchPosts(workspaceId: string | undefined, resetState: boolean
     posts = [];
     activeFilter = "all";
     currentPage = 1;
+    // Switching workspace invalidates the cached accounts — clear them and
+    // hide initials placeholders until the new workspace's accounts arrive.
+    accountsById = new Map();
+    accountsLoaded = false;
   }
   $("wrapper").style.display = "none";
   $("loading").style.display = "block";
@@ -86,6 +90,11 @@ let posts: PostRow[] = [];
 let activeFilter: "all" | "draft" | "scheduled" | "published" | "failed" = "all";
 const detailCache = new Map<string, PostPayload>();
 let accountsById = new Map<string, SocialAccount>();
+/** True once a list_social_accounts call has returned (success OR empty).
+ *  Used by the avatar chip to know whether to show an initials placeholder
+ *  yet — without this flag, a brief "IG" flash appears between the first
+ *  row render and the social-accounts fetch resolving. */
+let accountsLoaded = false;
 // Client-side pagination: keep the iframe a predictable height regardless of
 // how many posts the server returned. The host's iframe-size reporter only
 // grows iframes — without a cap on visible rows we'd get permanently-tall
@@ -141,7 +150,12 @@ function initialsOf(label: string): string {
 
 /** Single-account chip: profile avatar + small platform badge. Falls back to
  *  a platform-only chip if the post hasn't been bound to an account yet, or
- *  if the account isn't in the loaded `accountsById` cache yet. */
+ *  if the account isn't in the loaded `accountsById` cache yet.
+ *
+ *  Until the social-accounts fetch resolves, we render an EMPTY avatar
+ *  placeholder rather than initials — the brief letter-flash that the user
+ *  saw before the profile pic arrived was confusing. Once accounts load we
+ *  either swap in the real avatar (preferred) or fall back to initials. */
 function accountChip(p: PostRow): HTMLElement {
   const account = p.accountId ? accountsById.get(p.accountId) : undefined;
   const platform = (account?.platform || p.platform || (p.platforms || [])[0] || "").toLowerCase();
@@ -164,9 +178,14 @@ function accountChip(p: PostRow): HTMLElement {
       avatar.textContent = initialsOf(label) || "?";
     };
     avatar.appendChild(img);
-  } else {
+  } else if (accountsLoaded) {
+    // We have a definitive answer (accounts loaded, this post's account has
+    // no avatar image OR no longer exists) — show initials.
     avatar.textContent = initialsOf(label) || "?";
   }
+  // Otherwise: accounts still loading. Leave the avatar empty (just the
+  // background circle) so we don't flash initials only to swap them for
+  // the real avatar moments later.
   chip.appendChild(avatar);
 
   if (platform) chip.appendChild(platformBadge(platform));
@@ -501,10 +520,10 @@ function applyResult(raw: unknown) {
   renderHeader(label);
   renderFilters();
   renderRows();
-  // Lazily enrich account chips with profile pics / handles. The chip already
-  // rendered with initials + platform badge; once accounts land we re-render
-  // to swap in avatars. Silent on failure — chip just stays initials-only.
-  void loadAccounts(wid);
+  // Make sure we've loaded accounts for THIS workspace. The mount-time call
+  // covers the default-workspace case; if the posts came back for a
+  // different workspace, refetch. Skip otherwise — no point doubling up.
+  if (!accountsLoaded) void loadAccounts(wid);
 }
 
 async function loadAccounts(workspaceId: string | undefined) {
@@ -528,10 +547,15 @@ async function loadAccounts(workspaceId: string | undefined) {
         } catch { /* not JSON */ }
       }
     }
-    if (list.length === 0) return;
-    accountsById = new Map(list.map((a) => [a.id, a]));
-    renderRows();
-  } catch { /* keep chips as-is */ }
+    if (list.length > 0) {
+      accountsById = new Map(list.map((a) => [a.id, a]));
+    }
+  } catch { /* swallow — flag below still flips so initials placeholders show */ }
+  // Either way, we now have a definitive answer about which accounts exist
+  // in this workspace. Flip the flag so accountChip stops hiding initials
+  // behind an empty placeholder, and re-render any already-rendered rows.
+  accountsLoaded = true;
+  if (posts.length > 0) renderRows();
 }
 
 onToolResult(applyResult);
@@ -575,3 +599,11 @@ if (nextBtn) {
 }
 
 connect({ appInfo: { name: "Antwork Posts", version: "1.0.0" } });
+
+// Kick off the social-accounts fetch immediately rather than waiting for
+// the posts result to arrive. The MCP server resolves the workspace from
+// the user's default when no workspace_id is passed — that's the same
+// workspace the list_posts result will use, so the accounts are usually
+// ready by the time the first renderRows() runs. Races out the initials
+// flash.
+void loadAccounts(undefined);

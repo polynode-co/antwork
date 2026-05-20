@@ -316,16 +316,6 @@
         max-height: 560px;
         overflow: auto;
       }
-      /* When the inner post-card opens its media picker, the picker can
-         easily be taller than the detail card's 800px ceiling (a full
-         library page on a tall iframe). Drop the height cap so the picker
-         renders as one piece — the host iframe size reporter already grows
-         to fit, so this doesn't trade away the feedback-loop protection
-         that the fixed-pixel cap exists for in the no-picker case. */
-      .detail-card:has(.post-card-root.picker-open) {
-        max-height: none;
-        overflow: visible;
-      }
       .detail-body { padding: 14px; }
 
       /* Phones — collapse the row into a stacked card and enlarge tap targets. */
