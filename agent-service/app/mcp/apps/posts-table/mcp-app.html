@@ -88,14 +88,49 @@
       .table {
         background: var(--bg-2);
         border: 1px solid var(--border);
-        /* Cap the rows area so the iframe doesn't grow without bound when
-           the workspace has many posts. Internal scroll keeps the chat
-           scannable; the host (chat) keeps its own scroll for everything
-           else. Mobile cap is tighter (see media query). */
-        max-height: 480px;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-gutter: stable;
+        overflow: hidden;
+      }
+
+      .pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 12px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-mute);
+        background: var(--bg-2);
+        border: 1px solid var(--border);
+        border-top: none;
+      }
+      .pagination .page-info { white-space: nowrap; }
+      .pagination .page-nav { display: flex; gap: 4px; }
+      .pagination button {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-mute);
+        width: 24px;
+        height: 24px;
+        border-radius: 3px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        font-family: inherit;
+        font-size: 12px;
+        line-height: 1;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .pagination button:hover:not(:disabled) {
+          color: var(--text);
+          border-color: var(--border-2);
+        }
+      }
+      .pagination button:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
       }
       .row {
         display: grid;
@@ -297,8 +332,6 @@
       @media (max-width: 560px) {
         body { padding: 12px; }
 
-        .table { max-height: 360px; }
-
         .header { gap: 8px; height: auto; flex-wrap: wrap; margin-bottom: 12px; }
         .header-spacer { display: none; }
         .filter-row { width: 100%; gap: 6px; }
@@ -377,6 +410,13 @@
       </div>
       <div class="table">
         <div id="rows"></div>
+      </div>
+      <div id="pagination" class="pagination" style="display:none;">
+        <span class="page-info" id="page-info"></span>
+        <div class="page-nav">
+          <button id="page-prev" type="button" aria-label="Previous page" title="Previous page">‹</button>
+          <button id="page-next" type="button" aria-label="Next page" title="Next page">›</button>
+        </div>
       </div>
       <div id="empty" class="empty-state" style="display:none;">No posts match.</div>
     </div>

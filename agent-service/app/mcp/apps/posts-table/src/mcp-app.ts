@@ -24,6 +24,7 @@ async function refetchPosts(workspaceId: string | undefined, resetState: boolean
     detailCache.clear();
     posts = [];
     activeFilter = "all";
+    currentPage = 1;
   }
   $("wrapper").style.display = "none";
   $("loading").style.display = "block";
@@ -85,6 +86,13 @@ let posts: PostRow[] = [];
 let activeFilter: "all" | "draft" | "scheduled" | "published" | "failed" = "all";
 const detailCache = new Map<string, PostPayload>();
 let accountsById = new Map<string, SocialAccount>();
+// Client-side pagination: keep the iframe a predictable height regardless of
+// how many posts the server returned. The host's iframe-size reporter only
+// grows iframes — without a cap on visible rows we'd get permanently-tall
+// iframes after the user opened a modal (the padding-bottom expand-for-modal
+// hack never shrinks back).
+const PAGE_SIZE = 8;
+let currentPage = 1;
 
 // ── Platform SVG icons (simple-icons-style monochrome, fill=currentColor) ────
 
@@ -265,6 +273,9 @@ function renderFilters() {
     );
     pill.addEventListener("click", () => {
       activeFilter = o;
+      // Filter change can collapse the visible set — reset to page 1 so the
+      // user lands on actual content instead of "no posts on this page."
+      currentPage = 1;
       renderFilters();
       renderRows();
     });
@@ -278,11 +289,20 @@ function renderRows() {
   const visible = applyFilter(posts);
   if (visible.length === 0) {
     $("empty").style.display = "block";
+    renderPagination(0, 0);
     return;
   }
   $("empty").style.display = "none";
 
-  for (const p of visible) {
+  // Clamp current page in case the underlying set shrank (e.g. status filter
+  // change). Render the slice for the current page.
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+  if (currentPage < 1) currentPage = 1;
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageSlice = visible.slice(start, start + PAGE_SIZE);
+
+  for (const p of pageSlice) {
     const status = statusOf(p);
     const row = el("div", { class: "row s-" + status });
     row.appendChild(el("div", { class: "accent" }));
@@ -308,6 +328,25 @@ function renderRows() {
     row.addEventListener("click", () => openDetail(p, row));
     host.appendChild(row);
   }
+
+  renderPagination(visible.length, totalPages);
+}
+
+function renderPagination(totalItems: number, totalPages: number) {
+  const wrap = $("pagination");
+  if (totalItems === 0 || totalPages <= 1) {
+    wrap.style.display = "none";
+    return;
+  }
+  wrap.style.display = "flex";
+  const start = (currentPage - 1) * PAGE_SIZE + 1;
+  const end = Math.min(currentPage * PAGE_SIZE, totalItems);
+  $("page-info").textContent = `${start}–${end} of ${totalItems} · page ${currentPage} / ${totalPages}`;
+
+  const prev = $("page-prev") as HTMLButtonElement;
+  const next = $("page-next") as HTMLButtonElement;
+  prev.disabled = currentPage <= 1;
+  next.disabled = currentPage >= totalPages;
 }
 
 function renderHeader(label: string) {
@@ -368,13 +407,8 @@ function openDetail(p: PostRow, rowEl?: HTMLElement) {
     // somewhere new."
     const anchorY = Math.max(12, rowTop - 24);
     detailEl.style.setProperty("--detail-anchor-y", `${anchorY}px`);
-    // The modal might extend past the document's bottom (e.g., clicking a
-    // post near the end of the list). Bumping body's padding-bottom forces
-    // the size reporter to grow the iframe enough to show the whole card.
-    document.body.style.paddingBottom = "880px";
   } else {
     detailEl.style.removeProperty("--detail-anchor-y");
-    document.body.style.paddingBottom = "";
   }
 
   const detailBody = $("detail-body");
@@ -427,9 +461,6 @@ function closeDetail() {
   const detailEl = $("detail");
   detailEl.classList.remove("visible");
   detailEl.style.removeProperty("--detail-anchor-y");
-  // Drop the body padding we added to reserve space for the modal so the
-  // iframe collapses back to the natural table height.
-  document.body.style.paddingBottom = "";
   if (detailController) {
     detailController.destroy();
     detailController = null;
@@ -542,6 +573,23 @@ if (refreshBtn) {
       refreshBtn.classList.remove("refreshing");
       refreshBtn.disabled = false;
     }
+  });
+}
+
+// ── Pagination controls ──────────────────────────────────────────────
+const prevBtn = document.getElementById("page-prev") as HTMLButtonElement | null;
+const nextBtn = document.getElementById("page-next") as HTMLButtonElement | null;
+if (prevBtn) {
+  prevBtn.addEventListener("click", () => {
+    if (currentPage <= 1) return;
+    currentPage -= 1;
+    renderRows();
+  });
+}
+if (nextBtn) {
+  nextBtn.addEventListener("click", () => {
+    currentPage += 1;
+    renderRows();
   });
 }
 
