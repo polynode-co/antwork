@@ -71,20 +71,12 @@ def _parallel_inline(urls: list[str]) -> list[str | None]:
 
 
 def _normalize_platform_status(raw: dict[str, Any] | None) -> dict[str, Any]:
-    """Flatten Firestore's `platformStatus` into a JSON-safe dict that the
-    UI can render directly.
+    """Flatten Firestore's `platformStatus` into a JSON-safe dict.
 
-    The legacy format stored just a status string per platform; the current
-    schema stores `PlatformSuccess`/`PlatformError` objects whose
-    `publishedUrl` and `accountResults[accountId].publishedUrl` fields the
-    post-card UI needs in order to:
-      - render "View on X" links for each account that successfully posted,
-      - pick the right avatar/handle for the publishing account when a
-        platform has multiple connected accounts (otherwise the card
-        defaults to the first account, which can show the wrong handle).
-
-    Mixed-shape entries are normalized into `{status, publishedUrl?,
-    postId?, accountResults?}` and unknown fields are dropped.
+    Single-account posts have exactly one publish result per platform — flat
+    `{status, postId?, publishedUrl?, errorMessage?, actionableAdvice?}`. We
+    also tolerate the legacy bare-string shape (`"success"` / `"failed"`)
+    that pre-migration dev docs may still have.
     """
     if not raw:
         return {}
@@ -99,21 +91,6 @@ def _normalize_platform_status(raw: dict[str, Any] | None) -> dict[str, Any]:
                 v = entry.get(k)
                 if v:
                     normalized[k] = v
-            account_results = entry.get("accountResults")
-            if isinstance(account_results, dict) and account_results:
-                norm_ar: dict[str, dict[str, Any]] = {}
-                for acc_id, res in account_results.items():
-                    if not isinstance(res, dict):
-                        continue
-                    res_out: dict[str, Any] = {}
-                    for k in ("postId", "publishedUrl"):
-                        v = res.get(k)
-                        if v:
-                            res_out[k] = v
-                    if res_out:
-                        norm_ar[acc_id] = res_out
-                if norm_ar:
-                    normalized["accountResults"] = norm_ar
             out[platform] = normalized
         else:
             out[platform] = {"status": str(entry)}
@@ -167,13 +144,13 @@ def get_workspace_posts(
             "id": doc.id,
             "workspaceId": data.get("workspaceId", ""),
             "text": content.get("text", ""),
-            "platforms": data.get("platforms", []),
+            "accountId": data.get("accountId"),
+            "platform": data.get("platform", ""),
+            "campaignId": data.get("campaignId"),
             "status": data.get("status", ""),
             "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
             "goal": data.get("goal", ""),
             "hashtags": content.get("hashtags", []),
-            "platformTexts": data.get("platformTexts") or {},
-            "optimizePerPlatform": bool(data.get("optimizePerPlatform")),
             "metrics": metrics,
         })
 
@@ -234,7 +211,9 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "id": doc.id,
         "workspaceId": data.get("workspaceId", ""),
         "text": content.get("text", ""),
-        "platforms": data.get("platforms", []),
+        "accountId": data.get("accountId"),
+        "platform": data.get("platform", ""),
+        "campaignId": data.get("campaignId"),
         "status": data.get("status", ""),
         "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
         "goal": data.get("goal", ""),
@@ -245,8 +224,6 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         # out in parallel — carousels of 4–10 images would otherwise add
         # multi-second latency to get_post.
         "mediaPreviews": _parallel_inline(content.get("mediaUrls") or []),
-        "platformTexts": data.get("platformTexts") or {},
-        "optimizePerPlatform": bool(data.get("optimizePerPlatform")),
         "metrics": metrics,
         "platformMetrics": per_platform_metrics,
         "metricsUpdatedAt": _timestamp_to_iso(data.get("metricsUpdatedAt")),
@@ -309,7 +286,9 @@ def get_published_posts_with_metrics(
         posts.append({
             "id": doc.id,
             "text": (content.get("text", ""))[:120],  # truncated for overview
-            "platforms": data.get("platforms", []),
+            "accountId": data.get("accountId"),
+            "platform": data.get("platform", ""),
+            "campaignId": data.get("campaignId"),
             "publishedAt": _timestamp_to_iso(data.get("scheduledFor")),
             "goal": data.get("goal", ""),
             "metrics": total,
@@ -331,15 +310,14 @@ def get_published_posts_for_account(
 
     Used as a voice-analysis fallback when the platform API can't enumerate
     own posts — currently LinkedIn personal accounts (r_member_social
-    closed). Multi-account-per-platform posts are filtered via
-    `platformStatus[<platform>].accountResults[<account_id>]`; legacy
-    single-account posts (no `accountResults`) match by the platformStatus
-    being a successful entry for that platform.
+    closed). Single-account model: filter directly on `accountId` + the
+    `platformStatus[<platform>]` success marker.
     """
     db = get_db()
     docs = (
         db.collection("posts")
         .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+        .where(filter=FieldFilter("accountId", "==", account_id))
         .where(filter=FieldFilter("status", "==", "published"))
         .order_by("scheduledFor", direction="DESCENDING")
         .limit(limit)
@@ -356,19 +334,7 @@ def get_published_posts_for_account(
             continue
         if status_entry.get("status") != "success":
             continue
-
-        # Match the account. Multi-account posts shard per-account under
-        # accountResults; single-account posts (older shape) just have a
-        # top-level postId. For the single-account case, the workspace
-        # may still have multiple connected accounts on this platform,
-        # so we'd risk over-counting — but voice analysis is a soft signal
-        # and the alternative is no signal at all. Erring on the side of
-        # surfacing more posts when the platform-history API is unavailable.
-        account_results = status_entry.get("accountResults")
-        if isinstance(account_results, dict):
-            if account_id not in account_results:
-                continue
-        elif not status_entry.get("postId"):
+        if not status_entry.get("postId"):
             continue
 
         content = data.get("content") or {}
@@ -390,17 +356,22 @@ def create_draft_post(
     workspace_id: str,
     owner_id: str,
     text: str,
-    platforms: list[str] | None = None,
+    account_id: str,
+    platform: str,
     hashtags: list[str] | None = None,
     goal: str | None = None,
     voice: str | None = None,
     post_focus: str | None = None,
     scheduled_for: datetime | None = None,
     media_urls: list[str] | None = None,
-    platform_texts: dict[str, str] | None = None,
     user_tags: list[dict] | None = None,
+    campaign_id: str | None = None,
 ) -> str:
-    """Create a draft post in Firestore. Returns the new document ID."""
+    """Create a single-account draft post in Firestore. Returns the new document ID.
+
+    A post binds to exactly one social account via top-level `accountId` +
+    `platform` fields. The legacy `platforms[]` mirror is no longer written.
+    """
     db = get_db()
     content: dict[str, Any] = {
         "text": text,
@@ -409,28 +380,29 @@ def create_draft_post(
     }
     if user_tags:
         content["userTags"] = user_tags
+
     doc_data: dict[str, Any] = {
         "workspaceId": workspace_id,
         "ownerId": owner_id,
         "createdBy": owner_id,
         "updatedBy": owner_id,
         "content": content,
-        "platforms": platforms or [],
+        "accountId": account_id,
+        "platform": platform,
         "status": "draft",
         "scheduledFor": scheduled_for or datetime.now(timezone.utc),
         "createdAt": SERVER_TIMESTAMP,
         "updatedAt": SERVER_TIMESTAMP,
     }
 
+    if campaign_id:
+        doc_data["campaignId"] = campaign_id
     if goal:
         doc_data["goal"] = goal
     if voice:
         doc_data["voice"] = voice
     if post_focus:
         doc_data["postFocus"] = post_focus
-    if platform_texts:
-        doc_data["platformTexts"] = platform_texts
-        doc_data["optimizePerPlatform"] = True
 
     _, doc_ref = db.collection("posts").add(doc_data)
     return doc_ref.id
@@ -441,40 +413,41 @@ def update_post(
     post_id: str,
     updated_by: str,
     text: str | None = None,
-    platforms: list[str] | None = None,
     hashtags: list[str] | None = None,
     goal: str | None = None,
     status: str | None = None,
     scheduled_for: str | None = None,
-    platform_texts: dict[str, str] | None = None,
+    account_id: str | None = None,
+    platform: str | None = None,
+    campaign_id: str | None = None,
 ) -> None:
-    """Update an existing post."""
+    """Update an existing post. Single-account model — `account_id` rebinds
+    the post to a different social account; `platform` re-derives the bound
+    platform name to match.
+    """
     db = get_db()
     update_data: dict[str, Any] = {
         "updatedAt": SERVER_TIMESTAMP,
         "updatedBy": updated_by,
     }
 
+    if account_id is not None:
+        update_data["accountId"] = account_id
+    if platform is not None:
+        update_data["platform"] = platform
+    if campaign_id is not None:
+        update_data["campaignId"] = campaign_id
+
     if text is not None:
         update_data["content.text"] = text
     if hashtags is not None:
         update_data["content.hashtags"] = hashtags
-    if platforms is not None:
-        update_data["platforms"] = platforms
     if goal is not None:
         update_data["goal"] = goal
     if status is not None:
         update_data["status"] = status
     if scheduled_for is not None:
         update_data["scheduledFor"] = datetime.fromisoformat(scheduled_for)
-    if platform_texts is not None:
-        # Pass an empty dict to clear platform variants and revert to base text only.
-        if platform_texts:
-            update_data["platformTexts"] = platform_texts
-            update_data["optimizePerPlatform"] = True
-        else:
-            update_data["platformTexts"] = {}
-            update_data["optimizePerPlatform"] = False
 
     db.collection("posts").document(post_id).update(update_data)
 

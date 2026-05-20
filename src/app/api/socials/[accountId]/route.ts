@@ -90,12 +90,8 @@ export async function GET(
         publishedAt: data.publishedAt?.toDate ? data.publishedAt.toDate() : data.publishedAt ? new Date(data.publishedAt) : undefined,
       } as ScheduledPost;
 
-      // Only include posts that are actually related to this account
-      // Either accountId is in platforms, or platform matches and platformStatus exists
-      const isRelated = 
-        (post.platforms as string[]).includes(accountId) ||
-        (post.platforms.includes(account.platform) && 
-         post.platformStatus?.[account.platform as keyof typeof post.platformStatus] !== undefined);
+      // Single-account: a post is related to this account iff it's bound to it.
+      const isRelated = post.accountId === accountId;
 
       if (isRelated) {
         postMap.set(post.id, post);

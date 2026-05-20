@@ -3874,8 +3874,8 @@
       "postScheduledSuccessfully": "Post scheduled successfully!",
       "postPublishedSuccessfully": "Post published successfully!",
       "mustBeLoggedInToPost": "You must be logged in to post",
-      "postTextRequired": "Post text is required for all social platforms",
-      "selectAtLeastOnePlatform": "Please select at least one platform",
+      "postTextRequired": "Post text is required",
+      "selectAtLeastOnePlatform": "Pick an account to post to",
       "failedToPost": "Failed to post: {error}",
       "mustBeLoggedInToSchedule": "You must be logged in to schedule",
       "selectDateAndTime": "Please select a date and time",
@@ -4048,12 +4048,12 @@
       "generateWithAI": "Generate with AI",
       "optimizing": "Optimizing content...",
       "placeholder": "Write optimized content for this platform...",
-      "basePlaceholder": "Write your base content here. This will be used for all platforms unless you customize them.",
+      "basePlaceholder": "Write your post here.",
       "customized": "Customized",
       "overLimit": "Over character limit",
       "textRequired": "Text required",
-      "baseTab": "Base",
-      "baseTabTooltip": "Universal content for all platforms",
+      "baseTab": "Post",
+      "baseTabTooltip": "Post content",
       "addPlatform": "Add Platform",
       "selectPlatformToCustomize": "Select a platform to customize"
     },
@@ -5182,8 +5182,8 @@
       "postUpdated": "Post updated successfully!",
       "mustBeLoggedInToUpdate": "You must be logged in to update a post",
       "postContentEmpty": "Post content cannot be empty",
-      "selectAtLeastOneAccount": "Please select at least one account",
-      "selectAtLeastOnePlatform": "Please select at least one platform",
+      "selectAtLeastOneAccount": "Pick an account to post to",
+      "selectAtLeastOnePlatform": "Pick an account to post to",
       "selectScheduledDateTime": "Please select a scheduled date and time",
       "aiImageGenerated": "AI image generated and added to your post!",
       "textRefined": "Text refined successfully!",
@@ -5217,7 +5217,7 @@
       "websiteUrlRequired": "Website URL is required",
       "confirmationCodeCopied": "Confirmation code copied to clipboard",
       "failedCopyCode": "Failed to copy confirmation code",
-      "allPlatformsDeselected": "All platforms deselected. Please write some content first.",
+      "allPlatformsDeselected": "Account deselected. Pick one before saving.",
       "deletePostsFromPostsPage": "Please delete posts from the posts page",
       "accountNeedsReconnection": "Account needs reconnection: {accounts}. Please go to Social Connections to reconnect."
     }
@@ -8257,11 +8257,13 @@
         "prereqDetail": "Custom connectors are not available on the free Claude plan."
       },
       "chatgpt": {
-        "step1": "Enable Developer Mode in ChatGPT → Settings → Apps & Connectors.",
-        "step2": "Add a new app: name \"antwork\", URL below, auth \"OAuth\".",
+        "step1": "Open ChatGPT → Settings → Apps & Connectors → Create app.",
+        "step2": "Set the name to \"antwork\" and paste the MCP server URL below. Leave the other fields as default.",
+        "step3": "Check \"I understand and want to continue\", click Create, then sign in to authorize Antwork.",
+        "step4": "Recommended: open the Antwork app settings inside ChatGPT and toggle Memory on, so ChatGPT remembers your brand voice and preferences across chats.",
         "description": "MCP server URL",
-        "prereqLabel": "ChatGPT Plus, Pro, Business, Enterprise, or Edu + Developer Mode",
-        "prereqDetail": "Custom connectors are gated behind paid plans and require turning on Developer Mode in beta features."
+        "prereqLabel": "Works on every ChatGPT plan (free, Plus, Pro, Business, Enterprise, Edu)",
+        "prereqDetail": "If you don't see \"Create app\" in Apps & Connectors, enable Developer Mode under Settings → Beta features first."
       },
       "windsurf": {
         "step1": "Open Windsurf → Settings → MCP servers → Edit raw config.",

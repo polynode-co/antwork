@@ -43,46 +43,43 @@ async function refreshOnePost(
 
   let anyUpdated = false;
 
+  // Single-account: the bound account is post.accountId.
+  const boundAccount = post.accountId
+    ? workspaceAccounts.find(a => a.id === post.accountId)
+    : undefined;
+
   for (const [platform, status] of Object.entries(post.platformStatus)) {
     if (!isMetricsSupportedPlatform(platform)) continue;
+    const postId = extractPostIdFromStatus(status);
+    if (!postId || !boundAccount || boundAccount.platform !== platform) continue;
 
-    const accountPostIds = extractAllAccountPostIds(status, workspaceAccounts, platform);
-    if (accountPostIds.length === 0) continue;
+    try {
+      const fetcher = METRICS_FETCHERS[platform];
+      const metrics = await fetcher(boundAccount, postId);
+      const collected: PostMetrics = {
+        likes: metrics.likes || 0,
+        comments: metrics.comments || 0,
+        shares: metrics.shares || 0,
+        impressions: metrics.impressions || 0,
+      };
+      if (metrics.saves != null) collected.saves = metrics.saves;
+      if (metrics.clicks != null) collected.clicks = metrics.clicks;
+      if (metrics.reach != null) collected.reach = metrics.reach;
+      if (metrics.bookmarks != null) collected.bookmarks = metrics.bookmarks;
 
-    const aggregatedMetrics: PostMetrics = { likes: 0, comments: 0, shares: 0, impressions: 0 };
-    let anyAccountFetched = false;
-
-    for (const { account, postId } of accountPostIds) {
-      try {
-        const fetcher = METRICS_FETCHERS[platform];
-        const metrics = await fetcher(account, postId);
-
-        aggregatedMetrics.likes += metrics.likes || 0;
-        aggregatedMetrics.comments += metrics.comments || 0;
-        aggregatedMetrics.shares += metrics.shares || 0;
-        aggregatedMetrics.impressions += metrics.impressions || 0;
-        if (metrics.saves != null) aggregatedMetrics.saves = (aggregatedMetrics.saves || 0) + metrics.saves;
-        if (metrics.clicks != null) aggregatedMetrics.clicks = (aggregatedMetrics.clicks || 0) + metrics.clicks;
-        if (metrics.reach != null) aggregatedMetrics.reach = (aggregatedMetrics.reach || 0) + metrics.reach;
-        if (metrics.bookmarks != null) aggregatedMetrics.bookmarks = (aggregatedMetrics.bookmarks || 0) + metrics.bookmarks;
-        anyAccountFetched = true;
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        console.error(`Failed to fetch ${platform} metrics for post ${post.id} (account ${account.id}):`, errorMessage);
-        errors.push({ postId: post.id, platform, error: errorMessage });
-      }
-      // Small delay between platform API calls to avoid rate limiting.
-      await new Promise(resolve => setTimeout(resolve, 200));
-    }
-
-    if (anyAccountFetched) {
       metricsUpdate[`platformMetrics.${platform}`] = {
-        metrics: aggregatedMetrics,
+        metrics: collected,
         fetchedAt: admin.firestore.Timestamp.now(),
       };
-      platformMetrics[platform] = aggregatedMetrics;
+      platformMetrics[platform] = collected;
       anyUpdated = true;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.error(`Failed to fetch ${platform} metrics for post ${post.id} (account ${boundAccount.id}):`, errorMessage);
+      errors.push({ postId: post.id, platform, error: errorMessage });
     }
+    // Small delay between platform API calls to avoid rate limiting.
+    await new Promise(resolve => setTimeout(resolve, 200));
   }
 
   if (!anyUpdated) {
@@ -260,39 +257,11 @@ export async function refreshPostsByIds(
   return { workspaceId, requested: postIds.length, results };
 }
 
-/**
- * Extract all account + postId pairs from a platform status entry.
- * Handles both single-account (direct postId) and multi-account (accountResults) cases.
- */
-function extractAllAccountPostIds(
-  status: string | { status: string; postId?: string; accountResults?: Record<string, { postId?: string }> },
-  accounts: SocialAccount[],
-  platform: string
-): Array<{ account: SocialAccount; postId: string }> {
-  if (typeof status === 'string') return [];
-  if (status.status !== 'success') return [];
-
-  const successStatus = status as PlatformSuccess;
-  const results: Array<{ account: SocialAccount; postId: string }> = [];
-
-  // Check accountResults first (multi-account case)
-  if (successStatus.accountResults) {
-    for (const [accountId, accountResult] of Object.entries(successStatus.accountResults)) {
-      if (!accountResult.postId) continue;
-      const account = accounts.find(a => a.id === accountId && a.platform === platform);
-      if (account) {
-        results.push({ account, postId: accountResult.postId });
-      }
-    }
-  }
-
-  // Fallback to direct postId (single-account case)
-  if (results.length === 0 && successStatus.postId) {
-    const account = accounts.find(a => a.platform === platform);
-    if (account) {
-      results.push({ account, postId: successStatus.postId });
-    }
-  }
-
-  return results;
+/** Pull the platform-side postId out of a platformStatus entry. */
+function extractPostIdFromStatus(
+  status: string | { status: string; postId?: string },
+): string | undefined {
+  if (typeof status === 'string') return undefined;
+  if (status.status !== 'success') return undefined;
+  return (status as PlatformSuccess).postId;
 }

@@ -93,37 +93,25 @@ export async function GET(
       publishedAt: postData?.publishedAt?.toDate(),
     } as ScheduledPost;
 
-    // Fetch social accounts for the post's platforms
-    // Platforms can be account IDs or platform names - we need to handle both
+    // Single-account: return just the post's bound account. We still query the
+    // workspace's social_accounts collection so the response shape (an array)
+    // stays compatible with consumers, but it always has 0 or 1 entries.
     const socialAccounts: SocialAccount[] = [];
-    const platformNames = new Set(post.platforms);
-    
-    // Fetch all active social accounts for this workspace
-    const accountsQuery = await adminDb.collection('social_accounts')
-      .where('workspaceId', '==', workspaceId)
-      .where('isActive', '==', true)
-      .get();
-
-    accountsQuery.docs.forEach((doc) => {
-      const accountData = doc.data();
-      const account: SocialAccount = {
-        id: doc.id,
-        ...accountData,
-        connectedAt: accountData?.connectedAt?.toDate(),
-        lastSyncAt: accountData?.lastSyncAt?.toDate(),
-        expiresAt: accountData?.expiresAt?.toDate(),
-      } as SocialAccount;
-
-      // Match if:
-      // 1. Account ID is directly in the platforms array (when platforms contains account IDs)
-      // 2. Platform name matches (when platforms contains platform names like 'reddit', 'linkedin', etc.)
-      const accountIdInPlatforms = (post.platforms as string[]).includes(doc.id);
-      const platformNameMatches = platformNames.has(account.platform);
-      
-      if (accountIdInPlatforms || platformNameMatches) {
-        socialAccounts.push(account);
+    if (post.accountId) {
+      const accountSnap = await adminDb.collection('social_accounts').doc(post.accountId).get();
+      if (accountSnap.exists) {
+        const data = accountSnap.data();
+        if (data?.workspaceId === workspaceId) {
+          socialAccounts.push({
+            id: accountSnap.id,
+            ...data,
+            connectedAt: data?.connectedAt?.toDate?.(),
+            lastSyncAt: data?.lastSyncAt?.toDate?.(),
+            expiresAt: data?.expiresAt?.toDate?.(),
+          } as SocialAccount);
+        }
       }
-    });
+    }
 
     return NextResponse.json({
       post,

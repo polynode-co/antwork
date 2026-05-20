@@ -60,30 +60,18 @@ export async function POST(request: NextRequest) {
           continue;
         }
 
-        // Cancel Cloud Tasks if they exist (handle both old single task and new multiple tasks)
-        const cloudTaskNames = postData?.cloudTaskNames;
-        const legacyCloudTaskName = postData?.cloudTaskName;
-        
-        if (cloudTaskNames) {
-          // New format: multiple tasks per platform
-          await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
-        } else if (legacyCloudTaskName) {
-          // Legacy format: single task
-          await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
+        // Cancel the post's Cloud Task if any.
+        const cloudTaskName = postData?.cloudTaskName as string | undefined;
+        if (cloudTaskName) {
+          await CloudTasksService.cancelScheduledPost(cloudTaskName);
         }
 
-        // Update the post back to draft status
         const updateData: Record<string, unknown> = {
           status: 'draft',
           updatedAt: admin.firestore.Timestamp.now(),
           updatedBy: userId,
         };
-        
-        // Remove task names
-        if (cloudTaskNames) {
-          updateData.cloudTaskNames = admin.firestore.FieldValue.delete();
-        }
-        if (legacyCloudTaskName) {
+        if (cloudTaskName) {
           updateData.cloudTaskName = admin.firestore.FieldValue.delete();
         }
         

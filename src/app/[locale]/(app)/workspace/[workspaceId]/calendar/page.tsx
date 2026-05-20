@@ -44,32 +44,21 @@ export default function WorkspaceCalendar() {
     return scheduledPosts.filter(p => p.workspaceId === workspaceId && p.status !== 'draft')
   }, [scheduledPosts, workspaceId])
 
-  // Helper function to get unique platforms from a post
+  // Single-account model: each post has exactly one bound platform.
   const getPostPlatforms = useCallback((post: ScheduledPost): string[] => {
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
-    const platformSet = new Set<string>()
-    
-    for (const platformOrId of post.platforms) {
-      // Check if it's already a platform name
-      if (supportedPlatforms.includes(platformOrId)) {
-        platformSet.add(platformOrId)
-      } else {
-        // Otherwise, treat it as an account ID and look it up
-        const account = socialAccounts.find(acc => acc.id === platformOrId)
-        if (account && account.platform) {
-          platformSet.add(account.platform)
-        }
-      }
+    if (post.platform) return [post.platform]
+    if (post.accountId) {
+      const account = socialAccounts.find(acc => acc.id === post.accountId)
+      if (account?.platform) return [account.platform]
     }
-    
-    return Array.from(platformSet)
+    return []
   }, [socialAccounts])
 
   // Calculate post statuses and statistics
   const postsWithStatus = useMemo(() => {
     return allWorkspacePosts.map(post => {
       const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
-      const overallStatus = getPostOverallStatus(post, socialAccounts, platformAccounts)
+      const overallStatus = getPostOverallStatus(post)
       // Map 'success' to 'published' for display
       const displayStatus: 'scheduled' | 'published' | 'failed' = overallStatus === 'success' ? 'published' : overallStatus === 'failed' ? 'failed' : 'scheduled'
       return { post, status: displayStatus, platformAccounts }
@@ -142,7 +131,7 @@ export default function WorkspaceCalendar() {
             const expandedPost: ScheduledPost = {
               ...post,
               id: `${post.id}-${platform}`, // Unique ID for this platform entry
-              platforms: [platform] as ScheduledPost['platforms'] // Single platform for this entry
+              platform: platform as ScheduledPost['platform'],
             }
             expandedPosts.push(expandedPost)
           }

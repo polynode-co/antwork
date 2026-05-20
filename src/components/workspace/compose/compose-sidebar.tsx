@@ -255,8 +255,9 @@ export function ComposeSidebar({
     previewText = rebuildTextFromChunks(suggestions.chunks)
   }
 
-  // Prepare post for preview
-  const previewPost = mode === 'compose' 
+  // Prepare post for preview. Single-account: bind to the picker's selection
+  // (or fall back to the loaded draft/post's accountId).
+  const previewPost = mode === 'compose'
     ? {
         ...(draftPost || displayPost)!,
         content: {
@@ -264,8 +265,7 @@ export function ComposeSidebar({
           text: previewText,
           mediaUrls: currentMediaUrls
         },
-        platforms: editPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest')[],
-        platformTexts: draftPost?.platformTexts || displayPost?.platformTexts
+        accountId: editPlatforms[0] ?? (draftPost?.accountId || displayPost?.accountId),
       } as ScheduledPost
     : {
         ...displayPost!,

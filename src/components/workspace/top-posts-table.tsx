@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import Image from 'next/image'
-import { ScheduledPost, SocialAccount } from '@/types/database'
+import { ScheduledPost } from '@/types/database'
 import { useTranslations } from 'next-intl'
 import { Heart, MessageCircle } from 'lucide-react'
 import { formatMetricNumber, getPlatformLogo, getPlatformDisplayName } from '@/components/posts/shared/table-utils'
@@ -10,7 +10,6 @@ import { useIsMobile } from '@/hooks/use-mobile'
 
 interface TopPostsTableProps {
   posts: ScheduledPost[]
-  socialAccounts: SocialAccount[]
   dateRange: { start: Date; end: Date }
 }
 
@@ -26,7 +25,7 @@ interface RankedPost {
 
 const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
 
-export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTableProps) {
+export function TopPostsTable({ posts, dateRange }: TopPostsTableProps) {
   const t = useTranslations('analytics.topPosts')
   const isMobile = useIsMobile()
 
@@ -56,22 +55,16 @@ export function TopPostsTable({ posts, socialAccounts, dateRange }: TopPostsTabl
       }
     })
 
-    // Also resolve platforms from post.platforms for posts where platformMetrics keys might differ
+    // Backfill the platform from the post's single-account binding when
+    // platformMetrics is empty (e.g. the post hasn't reported metrics yet).
     ranked.forEach(r => {
-      if (r.platforms.length === 0 && r.post.platforms) {
-        r.post.platforms.forEach(platformOrId => {
-          if (supportedPlatforms.includes(platformOrId)) {
-            r.platforms.push(platformOrId)
-          } else {
-            const account = socialAccounts.find(acc => acc.id === platformOrId)
-            if (account?.platform) r.platforms.push(account.platform)
-          }
-        })
+      if (r.platforms.length === 0 && r.post.platform) {
+        r.platforms.push(r.post.platform)
       }
     })
 
     return ranked.sort((a, b) => b.totalEngagement - a.totalEngagement).slice(0, 5)
-  }, [posts, socialAccounts, dateRange])
+  }, [posts, dateRange])
 
   return (
     <div className="bg-[#FDFCF9] border border-[#E5E2DC]">

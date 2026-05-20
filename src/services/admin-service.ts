@@ -104,8 +104,8 @@ export async function getWorkspacePostStats(workspaceId: string): Promise<PostSt
     const status = data.status || 'unknown';
     byStatus[status] = (byStatus[status] || 0) + 1;
 
-    const platforms = data.platforms || [];
-    for (const platform of platforms) {
+    const platform = (data.platform as string | undefined) || '';
+    if (platform) {
       byPlatform[platform] = (byPlatform[platform] || 0) + 1;
     }
   }
@@ -117,7 +117,9 @@ export interface CreateDraftPostInput {
   workspaceId: string;
   ownerId: string;
   text: string;
-  platforms?: string[];
+  accountId?: string;
+  platform?: string;
+  campaignId?: string;
   hashtags?: string[];
   goal?: string;
   voice?: string;
@@ -126,10 +128,10 @@ export interface CreateDraftPostInput {
 }
 
 /**
- * Create a draft post in Firestore
+ * Create a draft post in Firestore (single-account model).
  */
 export async function createDraftPost(input: CreateDraftPostInput): Promise<{ postId: string }> {
-  const postData = {
+  const postData: Record<string, unknown> = {
     workspaceId: input.workspaceId,
     ownerId: input.ownerId,
     content: {
@@ -137,16 +139,18 @@ export async function createDraftPost(input: CreateDraftPostInput): Promise<{ po
       hashtags: input.hashtags || [],
     },
     scheduledFor: admin.firestore.Timestamp.fromDate(input.scheduledFor || new Date()),
-    platforms: input.platforms || [],
     status: 'draft',
     createdAt: admin.firestore.Timestamp.now(),
     updatedAt: admin.firestore.Timestamp.now(),
     createdBy: input.ownerId,
     updatedBy: input.ownerId,
-    ...(input.goal ? { goal: input.goal } : {}),
-    ...(input.voice ? { voice: input.voice } : {}),
-    ...(input.postFocus ? { postFocus: input.postFocus } : {}),
   };
+  if (input.accountId) postData.accountId = input.accountId;
+  if (input.platform) postData.platform = input.platform;
+  if (input.campaignId) postData.campaignId = input.campaignId;
+  if (input.goal) postData.goal = input.goal;
+  if (input.voice) postData.voice = input.voice;
+  if (input.postFocus) postData.postFocus = input.postFocus;
 
   const ref = await adminDb.collection('posts').add(postData);
   return { postId: ref.id };
@@ -155,7 +159,9 @@ export async function createDraftPost(input: CreateDraftPostInput): Promise<{ po
 export interface UpdatePostInput {
   postId: string;
   text?: string;
-  platforms?: string[];
+  accountId?: string;
+  platform?: string;
+  campaignId?: string;
   hashtags?: string[];
   goal?: string;
   status?: 'draft' | 'scheduled';
@@ -164,7 +170,7 @@ export interface UpdatePostInput {
 }
 
 /**
- * Update an existing post in Firestore
+ * Update an existing post in Firestore (single-account model).
  */
 export async function updatePostInWorkspace(input: UpdatePostInput): Promise<{ success: boolean }> {
   const updateData: Record<string, unknown> = {
@@ -172,21 +178,13 @@ export async function updatePostInWorkspace(input: UpdatePostInput): Promise<{ s
     updatedBy: input.updatedBy,
   };
 
-  if (input.text !== undefined) {
-    updateData['content.text'] = input.text;
-  }
-  if (input.hashtags !== undefined) {
-    updateData['content.hashtags'] = input.hashtags;
-  }
-  if (input.platforms !== undefined) {
-    updateData.platforms = input.platforms;
-  }
-  if (input.goal !== undefined) {
-    updateData.goal = input.goal;
-  }
-  if (input.status !== undefined) {
-    updateData.status = input.status;
-  }
+  if (input.text !== undefined) updateData['content.text'] = input.text;
+  if (input.hashtags !== undefined) updateData['content.hashtags'] = input.hashtags;
+  if (input.accountId !== undefined) updateData.accountId = input.accountId;
+  if (input.platform !== undefined) updateData.platform = input.platform;
+  if (input.campaignId !== undefined) updateData.campaignId = input.campaignId;
+  if (input.goal !== undefined) updateData.goal = input.goal;
+  if (input.status !== undefined) updateData.status = input.status;
   if (input.scheduledFor !== undefined) {
     updateData.scheduledFor = admin.firestore.Timestamp.fromDate(new Date(input.scheduledFor));
   }

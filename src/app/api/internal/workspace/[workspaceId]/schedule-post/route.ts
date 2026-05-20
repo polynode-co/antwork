@@ -50,29 +50,28 @@ export async function POST(
       return NextResponse.json({ error: 'Post is already published' }, { status: 400 });
     }
 
-    const platforms = postData.platforms || [];
-    if (platforms.length === 0) {
-      return NextResponse.json({ error: 'No platforms specified on this post' }, { status: 400 });
+    const platform = postData.platform as string | undefined;
+    if (!platform) {
+      return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
     }
 
-    // Cancel existing Cloud Tasks if rescheduling
-    const existingTasks = postData.cloudTaskNames || {};
-    if (Object.keys(existingTasks).length > 0) {
-      await CloudTasksService.cancelScheduledPostTasks(existingTasks);
+    // Cancel existing Cloud Task if rescheduling
+    const existingTask = postData.cloudTaskName as string | undefined;
+    if (existingTask) {
+      await CloudTasksService.cancelScheduledPost(existingTask);
     }
 
-    // Schedule via Cloud Tasks
-    const cloudTaskNames = await CloudTasksService.schedulePost(
+    const cloudTaskName = await CloudTasksService.schedulePost(
       postId,
       scheduleDate,
-      platforms,
-      false // not immediate
+      platform,
+      false,
     );
 
     await adminDb.collection('posts').doc(postId).update({
       status: 'scheduled',
       scheduledFor: scheduleDate,
-      cloudTaskNames,
+      cloudTaskName,
       updatedAt: new Date(),
     });
 
@@ -80,7 +79,7 @@ export async function POST(
       success: true,
       postId,
       scheduledFor: scheduleDate.toISOString(),
-      platforms,
+      platform,
     });
   } catch (error) {
     console.error('[internal/schedule-post] Error:', error);

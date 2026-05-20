@@ -264,24 +264,13 @@ export function ComposeCanvas({
   }, [])
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
-  // Convert platform names to account IDs for editPlatforms
-  // In review mode, prefer using the platforms prop from parent (review page) as source of truth
-  const initialPlatforms = React.useMemo(() => {
-    // In review mode, use the platforms prop if provided (this is the source of truth from review page)
-    if (mode === 'review' && platformsProp) {
-      return platformsProp
-    }
-    // Otherwise compute from displayPost
-    if (!displayPost?.platforms) return []
-    return displayPost.platforms.map(platformName => {
-      // Check if it's already an account ID
-      const accountById = socialAccounts.find(a => a.id === platformName)
-      if (accountById) return accountById.id
-      // Otherwise find by platform name
-      const accountByPlatform = socialAccounts.find(a => a.platform === platformName)
-      return accountByPlatform?.id || platformName
-    })
-  }, [mode, platformsProp, displayPost?.platforms, socialAccounts])
+  // Single-account: the picker holds a 0-or-1-element array. In review mode,
+  // prefer the platforms prop from parent (review page is source of truth);
+  // otherwise pull from displayPost.accountId.
+  const initialPlatforms = React.useMemo<string[]>(() => {
+    if (mode === 'review' && platformsProp) return platformsProp
+    return displayPost?.accountId ? [displayPost.accountId] : []
+  }, [mode, platformsProp, displayPost?.accountId])
   // In compose mode, we need local state. In review mode, we use the prop from review page.
   const [editPlatformsLocal, setEditPlatformsLocal] = React.useState<string[]>(initialPlatforms)
 
@@ -643,39 +632,11 @@ export function ComposeCanvas({
     }
   }, [mode, draftPost?.content?.mediaUrls, draftPost?.id])
 
-  // Check if tab mode is enabled (callback provided for platform text changes)
-  // This determines whether to use the new tab-based system or legacy platform viewing
-  const isTabModeEnabled = !!onPlatformTextsChange
-
-  // Get post text (platform-specific if available)
-  // When tab mode is enabled (onPlatformTextsChange provided), always return base content
-  // because the tab system handles platform-specific content separately
+  // Single-account: just return the post's base text.
   const getPostText = React.useCallback((post: ScheduledPost): string => {
-    // In tab mode, always return base content - platform texts are handled by tabs
-    if (isTabModeEnabled) {
-      return post.content.text
-    }
-
-    // Legacy mode: check for platform-specific text
-    const selectedValue = selectedPlatformForView.get(post.id)
-
-    if (selectedValue) {
-      const account = socialAccounts.find(acc => acc.id === selectedValue)
-      const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
-
-      if (post.platformTexts && post.platformTexts[platformKey]) {
-        return post.platformTexts[platformKey]
-      }
-      return post.content.text
-    }
-
-    if (post.platformTexts && Object.keys(post.platformTexts).length > 0) {
-      const firstPlatform = Object.keys(post.platformTexts)[0]
-      return post.platformTexts[firstPlatform] || post.content.text
-    }
-
+    // Single-account: post has one bound text, no per-platform variants.
     return post.content.text
-  }, [selectedPlatformForView, socialAccounts, isTabModeEnabled])
+  }, [])
 
   // Track which post ID we've initialized to avoid re-initializing on effect re-runs
   const initializedPostIdRef = React.useRef<string | null>(null)
@@ -700,56 +661,18 @@ export function ComposeCanvas({
         const hours = displayPost.scheduledFor.getHours().toString().padStart(2, '0')
         const minutes = displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')
         setEditTime(`${hours}:${minutes}`)
-        // In review mode, the review page is the source of truth for platforms
-        // (via platformsProp). Don't overwrite — it may have cached edits
-        // (e.g. a deselected platform) that displayPost hasn't reflected yet.
+        // In review mode the review page is the source of truth (via
+        // platformsProp). Otherwise feed the picker from the post's bound
+        // accountId — single-account model.
         if (mode !== 'review') {
-          setEditPlatforms(displayPost.platforms || [])
+          setEditPlatforms(displayPost.accountId ? [displayPost.accountId] : [])
         }
         setKeptMediaUrls(displayPost.content?.mediaUrls || [])
-
-        // Initialize platform selection if post has platform-specific texts
-        if (displayPost.platformTexts && Object.keys(displayPost.platformTexts).length > 0) {
-          const firstPlatform = Object.keys(displayPost.platformTexts)[0]
-          const firstAccount = displayPost.platforms.find(platformOrId => {
-            const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-            return account && account.platform.toLowerCase() === firstPlatform
-          })
-          if (firstAccount) {
-            setSelectedPlatformForView(prev => {
-              // Return same reference if already set - prevents infinite loops
-              if (prev.has(displayPost.id)) {
-                return prev
-              }
-              const newMap = new Map(prev)
-              newMap.set(displayPost.id, firstAccount)
-              return newMap
-            })
-          }
-        }
       }
     }
   }, [displayPost?.id, getPostText, socialAccounts, mode]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Sync editContent when platform selection changes for viewing platform-specific text
-  // Serialize the selected value for this post to avoid Map reference comparison issues
-  const selectedPlatformValue = displayPost?.id ? selectedPlatformForView.get(displayPost.id) : undefined
-  // Note: This effect is for legacy platform viewing (sidebar platform selection)
-  // When using the tab-based platform optimization (onPlatformTextsChange is provided),
-  // we should NOT update editContent based on selectedPlatformForView, as the tabs handle this
-  React.useEffect(() => {
-    // Skip this effect when tab-based platform optimization is enabled
-    // This prevents the legacy effect from overwriting base content when tabs are cleared
-    if (isTabModeEnabled) return
-    if (!displayPost || !displayPost.platformTexts || !selectedPlatformValue) return
-
-    const account = socialAccounts.find(acc => acc.id === selectedPlatformValue)
-    const platformKey = account ? account.platform.toLowerCase() : selectedPlatformValue.toLowerCase()
-    if (displayPost.platformTexts[platformKey]) {
-      const platformText = displayPost.platformTexts[platformKey]
-      setEditContent(platformText)
-    }
-  }, [selectedPlatformValue, displayPost?.id, socialAccounts.length, isTabModeEnabled]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Single-account: no platform-specific text variants to sync.
 
   // Sync content changes back to parent (review page) for autosave
   React.useEffect(() => {
@@ -766,9 +689,9 @@ export function ComposeCanvas({
     draftPost?.content?.mediaUrls?.join(',') || '', 
     [draftPost?.content?.mediaUrls]
   )
-  const draftPostPlatforms = React.useMemo(() => 
-    draftPost?.platforms?.join(',') || '', 
-    [draftPost?.platforms]
+  const draftPostPlatforms = React.useMemo(() =>
+    draftPost?.accountId || '',
+    [draftPost?.accountId]
   )
   
   // In compose mode, sync state with draftPost updates (but don't reset platforms when content changes)
@@ -788,32 +711,9 @@ export function ComposeCanvas({
       // Only sync platforms when loading a new draft (draftPost.id changed)
       // Don't sync on every draftPost update to avoid overwriting user selections
       // When user selects platforms, they flow: editPlatforms -> onDraftUpdate -> selectedPlatforms -> draftPostForCanvas
-      // We only need to sync back when loading a saved draft
+      // Sync the picker to the draft's bound account when loading a new draft.
       if (isNewDraft) {
-        // draftPost.platforms can contain either account IDs (from draftPostForCanvas) or platform names (from saved drafts)
-        const draftPlatformAccountIds: string[] = []
-        const usedAccountIds = new Set<string>()
-        
-        draftPost.platforms?.forEach(platformOrId => {
-          // First check if it's already an account ID (from draftPostForCanvas)
-          const accountById = socialAccounts.find(a => a.id === platformOrId && a.isActive)
-          if (accountById && !usedAccountIds.has(accountById.id)) {
-            draftPlatformAccountIds.push(accountById.id)
-            usedAccountIds.add(accountById.id)
-            return
-          }
-          
-          // Otherwise it's a platform name from a saved draft - find ALL accounts with this platform name
-          const accountsForPlatform = socialAccounts.filter(a => 
-            a.platform === platformOrId && a.isActive && !usedAccountIds.has(a.id)
-          )
-          accountsForPlatform.forEach(account => {
-            draftPlatformAccountIds.push(account.id)
-            usedAccountIds.add(account.id)
-          })
-        })
-        
-        setEditPlatforms(draftPlatformAccountIds)
+        setEditPlatforms(draftPost.accountId ? [draftPost.accountId] : [])
       }
       
       // Always update media when loading a new draft, otherwise only if it changed
@@ -834,30 +734,8 @@ export function ComposeCanvas({
         setEditTime(`${hours}:${minutes}`)
       }
       
-      // Initialize platform selection if draftPost has platform-specific texts
-      if (draftPost.platformTexts && Object.keys(draftPost.platformTexts).length > 0) {
-        const firstPlatform = Object.keys(draftPost.platformTexts)[0]
-        const firstAccount = draftPost.platforms.find(platformOrId => {
-          const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-          return account && account.platform.toLowerCase() === firstPlatform
-        })
-        if (firstAccount) {
-          // Defer state update to avoid React warning about updating during render
-          setTimeout(() => {
-            setSelectedPlatformForView(prev => {
-              // Return same reference if already set - prevents infinite loops
-              if (prev.has(draftPost.id)) {
-                return prev
-              }
-              const newMap = new Map(prev)
-              newMap.set(draftPost.id, firstAccount)
-              return newMap
-            })
-          }, 0)
-        }
-      }
     }
-  }, [mode, draftPost, draftPostMediaUrls, draftPostPlatforms, draftPost?.platformTexts, editContent, keptMediaUrls, getPostText, socialAccounts, setEditPlatforms])
+  }, [mode, draftPost, draftPostMediaUrls, draftPostPlatforms, editContent, keptMediaUrls, getPostText, socialAccounts, setEditPlatforms])
 
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
@@ -1429,26 +1307,13 @@ export function ComposeCanvas({
                       setEditContent(newValue)
                       // Update draft if callback provided
                       if (onDraftUpdate && draftPost) {
-                        // If post has platform-specific texts, update only the selected platform's text
-                        let platformTexts: Record<string, string> | undefined
-                        if (draftPost.platformTexts && Object.keys(draftPost.platformTexts).length > 0) {
-                          const selectedValue = selectedPlatformForView.get(draftPost.id)
-                          if (selectedValue) {
-                            const account = socialAccounts.find(acc => acc.id === selectedValue)
-                            const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
-                            platformTexts = { ...draftPost.platformTexts }
-                            platformTexts[platformKey] = newValue
-                          }
-                        }
-                        
                         // All media should be Firebase URLs (uploaded immediately when selected)
-                        const mediaUrlsToSave = keptMediaUrls.filter(url => 
+                        const mediaUrlsToSave = keptMediaUrls.filter(url =>
                           !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
                         )
-                        
+
                         onDraftUpdate({
                           content: { ...draftPost.content, text: newValue, mediaUrls: mediaUrlsToSave, userTags: editUserTagsRef.current.length > 0 ? editUserTagsRef.current : undefined },
-                          platformTexts: platformTexts
                         })
                       }
                     }}
@@ -1692,70 +1557,31 @@ export function ComposeCanvas({
             }
           }}
           onPlatformRemove={(platformOrId) => {
-            // Use functional update to handle batched removals correctly
-            // (when switching sections, multiple removes are called in a loop)
             setEditPlatforms(prev => {
               const updated = prev.filter(p => p !== platformOrId)
-
-              // Side effects for compose mode
               if (mode === 'compose' && onDraftUpdate && draftPost) {
-                onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+                onDraftUpdate({ accountId: updated[0] ?? undefined }).catch(console.error)
               }
-
               return updated
             })
-
-            // Get the platform key for the removed account
-            const removedAccount = socialAccounts.find(acc => acc.id === platformOrId)
-            const removedPlatformKey = removedAccount?.platform.toLowerCase()
-
-            // Check if there are still other accounts of the same platform in the remaining selection
-            const hasOtherAccountsOfSamePlatform = editPlatforms.filter(id => id !== platformOrId).some(accountId => {
-              const account = socialAccounts.find(acc => acc.id === accountId)
-              return account?.platform.toLowerCase() === removedPlatformKey
-            })
-
-            // Only remove the platform tab if NO other accounts of that platform remain
-            if (removedPlatformKey && platformTexts[removedPlatformKey] && onPlatformTextsChange && !hasOtherAccountsOfSamePlatform) {
-              // eslint-disable-next-line @typescript-eslint/no-unused-vars
-              const { [removedPlatformKey]: _removed, ...restTexts } = platformTexts
-              onPlatformTextsChange(restTexts)
-
-              // If the removed platform was the active tab, switch to base
-              if (activeTab === removedPlatformKey && onActiveTabChange) {
-                onActiveTabChange('base')
-              }
-            }
           }}
           onPlatformAdd={(platformId) => {
-            // Use functional update to handle batched operations correctly
-            // (this is called right after batched removals when switching sections)
+            // Single-account: the picker replaces selection. The radio logic
+            // in compose-actions already clears prior entries before calling
+            // here, so just push the new account.
             setEditPlatforms(prev => {
               const updated = [...prev, platformId]
-
-              // Side effects for compose mode
               if (mode === 'compose' && onDraftUpdate && draftPost) {
-                onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+                onDraftUpdate({ accountId: platformId }).catch(console.error)
               }
-
               return updated
             })
-
-            // If the added platform already has an optimized text, switch to that tab
-            const account = socialAccounts.find(acc => acc.id === platformId)
-            if (account) {
-              const addedPlatformKey = account.platform.toLowerCase()
-              const hasExistingOptimizedText = addedPlatformKey in platformTexts && platformTexts[addedPlatformKey]
-              if (hasExistingOptimizedText && onActiveTabChange) {
-                onActiveTabChange(addedPlatformKey)
-              }
-            }
           }}
           showAvailablePlatforms={showAvailablePlatforms}
           onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
           canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-          hasPlatformTexts={!!(displayPost?.platformTexts && Object.keys(displayPost.platformTexts).length > 0)}
-          platformTexts={displayPost?.platformTexts}
+          hasPlatformTexts={false}
+          platformTexts={undefined}
           isContentValid={mode === 'compose' ? isContentValid : true}
           platformValidations={platformValidations}
           reviewDecision={reviewDecision}
@@ -1851,8 +1677,8 @@ export function ComposeCanvas({
                   showAvailablePlatforms={showAvailablePlatforms}
                   onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
                   canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-                  hasPlatformTexts={!!(displayPost?.platformTexts && Object.keys(displayPost.platformTexts).length > 0)}
-                  platformTexts={displayPost?.platformTexts}
+                  hasPlatformTexts={false}
+                  platformTexts={undefined}
                   isContentValid={mode === 'compose' ? isContentValid : true}
                   platformValidations={platformValidations}
                   reviewDecision={reviewDecision}

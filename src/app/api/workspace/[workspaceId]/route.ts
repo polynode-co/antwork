@@ -54,15 +54,9 @@ export async function DELETE(
 
     for (const postDoc of scheduledPosts.docs) {
       const postData = postDoc.data();
-      const cloudTaskNames = postData?.cloudTaskNames as
-        | Record<string, string>
-        | undefined;
-      const legacyTaskName = postData?.cloudTaskName as string | undefined;
-
-      if (cloudTaskNames && Object.keys(cloudTaskNames).length > 0) {
-        await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
-      } else if (legacyTaskName) {
-        await CloudTasksService.cancelScheduledPost(legacyTaskName);
+      const cloudTaskName = postData?.cloudTaskName as string | undefined;
+      if (cloudTaskName) {
+        await CloudTasksService.cancelScheduledPost(cloudTaskName);
       }
     }
   } catch (error) {

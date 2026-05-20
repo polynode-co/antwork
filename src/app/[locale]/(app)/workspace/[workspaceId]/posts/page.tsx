@@ -80,8 +80,7 @@ export default function PostsPage() {
   const contentPiecesRows = React.useMemo(() => {
     return workspacePosts.map(post => {
       const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
-      // Pass platformAccounts to ensure we check ALL target accounts, including multiple accounts of the same platform
-      const overallStatus = getPostOverallStatus(post, socialAccounts, platformAccounts)
+      const overallStatus = getPostOverallStatus(post)
       
       return {
         post,

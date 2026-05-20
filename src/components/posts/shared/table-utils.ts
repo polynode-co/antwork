@@ -123,37 +123,18 @@ export const getPlatformDisplayName = (platform: string): string => {
   }
 }
 
-// Helper function to extract platforms and accounts from a post
+// Single-account model: each post binds to exactly one social account.
+// Returns the single (platform, account) tuple — or an empty array if the
+// post hasn't been bound yet (draft with no target).
 export const getPostPlatformAccounts = (
-  post: ScheduledPost, 
+  post: ScheduledPost,
   socialAccounts: SocialAccount[]
 ): Array<{ platform: string; account: SocialAccount | null }> => {
-  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
-  const result: Array<{ platform: string; account: SocialAccount | null }> = []
-  const seen = new Set<string>()
-  
-  for (const platformOrId of post.platforms) {
-    // Check if it's already a platform name
-    if (supportedPlatforms.includes(platformOrId)) {
-      const key = `platform-${platformOrId}`
-      if (!seen.has(key)) {
-        seen.add(key)
-        result.push({ platform: platformOrId, account: null })
-      }
-    } else {
-      // Otherwise, treat it as an account ID and look it up
-      const account = socialAccounts.find(acc => acc.id === platformOrId)
-      if (account && account.platform) {
-        const key = `account-${account.id}`
-        if (!seen.has(key)) {
-          seen.add(key)
-          result.push({ platform: account.platform, account })
-        }
-      }
-    }
-  }
-  
-  return result
+  if (!post.accountId) return []
+  const account = socialAccounts.find(acc => acc.id === post.accountId) || null
+  const platform = (account?.platform || post.platform || '').toString()
+  if (!platform) return []
+  return [{ platform, account }]
 }
 
 // Get published URL for a platform
@@ -166,60 +147,26 @@ export const getPublishedUrl = (
   
   // Handle object status with publishedUrl or postId
   if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'success') {
-    const successStatus = platformStatus as { 
-      publishedUrl?: string | null; 
+    const successStatus = platformStatus as {
+      publishedUrl?: string | null;
       postId?: string;
-      accountResults?: { [accountId: string]: { postId?: string; publishedUrl?: string } };
     }
-    
-    // FIRST PRIORITY: If we have account-specific results, use those (most accurate)
-    if (account && successStatus.accountResults && successStatus.accountResults[account.id]) {
-      const accountResult = successStatus.accountResults[account.id]
-      
-      // Use account-specific publishedUrl if available
-      if (accountResult.publishedUrl !== undefined) {
-        if (platform === 'tiktok' && accountResult.publishedUrl === null) {
-          return null
-        }
-        return accountResult.publishedUrl || null
-      }
-      
-      // Otherwise, construct URL using account-specific postId
-      if (accountResult.postId) {
-        if (platform === 'tiktok' && accountResult.postId.startsWith('v_pub_file~v2-1.')) {
-          return null
-        }
-        const constructedUrl = constructPlatformUrl(platform, accountResult.postId, account)
-        if (constructedUrl) {
-          return constructedUrl
-        }
-      }
-    }
-    
-    // SECOND PRIORITY: If we have account info and a postId, construct URL using account-specific data
-    // This ensures the URL structure is correct for the account (e.g., Facebook pageId)
+
+    // Construct using account-specific info when available (pageId, accountHandle, etc.).
     if (account && successStatus.postId) {
-      // Check if this is a TikTok private post (publishId format, not actual video ID)
       if (platform === 'tiktok' && successStatus.postId.startsWith('v_pub_file~v2-1.')) {
         return null
       }
-      // Construct URL using account-specific information (pageId, accountHandle, etc.)
-      // Note: This might use a postId from another account, but the URL structure will be correct
       const constructedUrl = constructPlatformUrl(platform, successStatus.postId, account)
-      if (constructedUrl) {
-        return constructedUrl
-      }
+      if (constructedUrl) return constructedUrl
     }
-    
-    // THIRD PRIORITY: Use stored publishedUrl (fallback for backward compatibility)
+
+    // Fall back to the stored publishedUrl.
     if (successStatus.publishedUrl !== undefined) {
       if (platform === 'tiktok' && successStatus.publishedUrl === null) {
         return null
       }
-      // Only use stored publishedUrl if we don't have account info to construct a better one
-      if (!account || !successStatus.postId) {
-        return successStatus.publishedUrl || null
-      }
+      return successStatus.publishedUrl || null
     }
   }
   
@@ -265,116 +212,14 @@ export const getCreatedDateDisplay = (post: ScheduledPost): string => {
   })}`
 }
 
-// Helper function to get overall post status (for content pieces view)
+// Single-account overall status: just defer to the bound platform's status.
 export const getPostOverallStatus = (
-  post: ScheduledPost, 
-  socialAccounts?: SocialAccount[],
-  platformAccounts?: Array<{ platform: string; account: SocialAccount | null }>
+  post: ScheduledPost,
 ): 'success' | 'failed' | 'scheduled' | 'draft' => {
   if (post.status === 'draft') return 'draft'
-  
-  // Get all platforms that this post should be published to
-  const platformsToPublish = post.platforms || []
-  
-  // If no platforms, return scheduled
-  if (platformsToPublish.length === 0) {
-    return 'scheduled'
-  }
-  
-  // Extract platform names from ALL target accounts
-  // platformStatus is keyed by platform name, so we need to determine which platform names to check
-  // We need to check ALL platforms that have accounts, including multiple accounts of the same platform
-  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
-  const platformNamesToCheck = new Set<string>()
-  
-  // If platformAccounts are provided directly, use them (most accurate - includes all accounts)
-  if (platformAccounts && platformAccounts.length > 0) {
-    // Extract unique platform names from all accounts
-    platformAccounts.forEach(({ platform }) => {
-      if (platform && supportedPlatforms.includes(platform)) {
-        platformNamesToCheck.add(platform)
-      }
-    })
-  } else {
-    // Otherwise, extract from platformsToPublish
-    // First, collect platform names directly from platforms array
-    for (const platformOrId of platformsToPublish) {
-      if (supportedPlatforms.includes(platformOrId)) {
-        platformNamesToCheck.add(platformOrId)
-      } else if (socialAccounts) {
-        // If we have socialAccounts, look up ALL account IDs to get platform names
-        // This ensures we check all accounts, including multiple accounts of the same platform
-        const matchingAccounts = socialAccounts.filter(acc => acc.id === platformOrId)
-        matchingAccounts.forEach(account => {
-          if (account?.platform) {
-            platformNamesToCheck.add(account.platform)
-          }
-        })
-      }
-    }
-  }
-  
-  // If we have platformStatus, check each platform that should be published
-  if (post.platformStatus && Object.keys(post.platformStatus).length > 0 && platformNamesToCheck.size > 0) {
-    // Get statuses only for platforms that are in platformsToPublish
-    // This ensures we don't check old platform statuses for platforms that were removed
-    const platformStatuses: Array<'success' | 'failed' | undefined> = []
-    
-    for (const platformName of Array.from(platformNamesToCheck)) {
-      const status = post.platformStatus[platformName as keyof typeof post.platformStatus]
-      if (status) {
-        if (typeof status === 'object' && status !== null && 'status' in status) {
-          platformStatuses.push(status.status as 'success' | 'failed')
-        } else if (status === 'success' || status === 'failed') {
-          platformStatuses.push(status)
-        }
-      } else {
-        // Platform is in platformsToPublish but has no status yet
-        platformStatuses.push(undefined)
-      }
-    }
-    
-    // If no platform statuses found, keep as scheduled
-    // Publishing may still be in progress, don't mark as failed prematurely
-    if (platformStatuses.length === 0) {
-      return 'scheduled'
-    }
-    
-    // Check if all platforms have completed (no undefined statuses)
-    const allCompleted = platformStatuses.every(status => status !== undefined)
-    
-    if (!allCompleted) {
-      // Not all platforms have completed yet - keep as scheduled
-      // Platforms publish asynchronously via Cloud Tasks, so we need to wait for all to complete
-      // Don't mark as failed just because time has passed - publishing may still be in progress
-      return 'scheduled'
-    }
-    
-    // All platforms have completed - now we can determine final status
-    // Check if all platforms have succeeded
-    const allSuccess = platformStatuses.every(status => status === 'success')
-    
-    if (allSuccess) {
-      // All platforms succeeded
-      return 'success'
-    }
-    
-    // Check if any platform has failed
-    const hasFailure = platformStatuses.some(status => status === 'failed')
-    if (hasFailure) {
-      // At least one platform failed
-      return 'failed'
-    }
-    
-    // All completed but status is neither all success nor any failure (shouldn't happen, but handle it)
-    return 'scheduled'
-  } else {
-    // No platformStatus at all, or no platform names found in post.platforms
-    // Keep as scheduled - publishing may not have started yet or may still be in progress
-    // Don't mark as failed just because time has passed - wait for explicit status
-  }
-  
-  return 'scheduled'
+  const platform = post.platform
+  if (!platform) return 'scheduled'
+  return getPlatformStatus(post, platform)
 }
 
 // Aggregate metrics across all platforms for a post

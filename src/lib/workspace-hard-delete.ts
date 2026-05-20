@@ -74,15 +74,10 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
 
     for (const postDoc of postsQuery.docs) {
       const postData = postDoc.data();
-      const cloudTaskNames = postData?.cloudTaskNames;
-      const legacyCloudTaskName = postData?.cloudTaskName;
-
-      if (cloudTaskNames) {
-        await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
-      } else if (legacyCloudTaskName) {
-        await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
+      const cloudTaskName = postData?.cloudTaskName as string | undefined;
+      if (cloudTaskName) {
+        await CloudTasksService.cancelScheduledPost(cloudTaskName);
       }
-
       await postDoc.ref.delete();
     }
   } catch (error) {

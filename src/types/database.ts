@@ -28,14 +28,6 @@ export interface PlatformSuccess {
   status: 'success';
   postId?: string;
   publishedUrl?: string;
-  // Account-specific publish results when multiple accounts from same platform publish
-  // Key is account ID, value is the publish result for that account
-  accountResults?: {
-    [accountId: string]: {
-      postId?: string;
-      publishedUrl?: string;
-    };
-  };
 }
 
 export interface User {
@@ -159,15 +151,17 @@ export interface ScheduledPost {
     mediaUrls?: string[];
   };
   scheduledFor: Date;
-  platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest')[];
+  /**
+   * Single-account binding. Each post targets exactly one social_account doc
+   * by its Firestore ID. `platform` is derived from the account at write time.
+   */
+  accountId?: string;
+  platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest';
+  /** Optional opaque grouping ID for related drafts (cross-account variants of one idea). */
+  campaignId?: string;
   status: 'draft' | 'scheduled' | 'published' | 'failed';
-  // Platform-specific text optimizations (when optimizePerPlatform is enabled)
-  // Key is platform name (e.g., 'x', 'linkedin'), value is optimized text for that platform
-  platformTexts?: Record<string, string>;
-  // Whether this post has platform-specific content optimizations
-  optimizePerPlatform?: boolean;
-  cloudTaskName?: string; // Cloud Tasks task name for cancellation (deprecated - use cloudTaskNames)
-  cloudTaskNames?: { [platform: string]: string }; // Cloud Tasks task names per platform
+  /** Cloud Tasks task name for cancellation. Single task per post (single-account). */
+  cloudTaskName?: string;
   createdAt: Date;
   updatedAt: Date;
   createdBy: string; // User ID who created this post
@@ -310,7 +304,8 @@ export interface CreateScheduledPostData {
   workspaceId: string;
   content: ScheduledPost['content'];
   scheduledFor: Date;
-  platforms: ScheduledPost['platforms'];
+  accountId?: string;
+  platform?: ScheduledPost['platform'];
 }
 
 // Hierarchy query types

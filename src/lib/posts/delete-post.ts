@@ -95,18 +95,15 @@ export async function deletePostWithCascade(
         SUPPORTED_PLATFORMS.includes(p as SupportedPlatform) && publishedPlatforms.includes(p as SupportedPlatform)
       );
     }
+    // Single-account: at most one published platform per post.
     if (queuedPlatforms.length > 0) {
-      await CloudTasksService.schedulePostDeletion(postId, queuedPlatforms);
+      await CloudTasksService.schedulePostDeletion(postId, queuedPlatforms[0]);
     }
   }
 
-  // Cancel any pending publish tasks.
-  const cloudTaskNames = post.cloudTaskNames;
-  const legacyCloudTaskName = post.cloudTaskName;
-  if (cloudTaskNames) {
-    await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
-  } else if (legacyCloudTaskName) {
-    await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
+  // Cancel any pending publish task.
+  if (post.cloudTaskName) {
+    await CloudTasksService.cancelScheduledPost(post.cloudTaskName);
   }
 
   // metrics_history subcollection — only when not preserving analytics.

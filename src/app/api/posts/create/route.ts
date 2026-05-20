@@ -19,7 +19,14 @@ export async function POST(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     const body = await request.json();
-    const { userId, workspaceId, content, scheduledFor, platforms, status, platformMetadata, platformTexts, publishNow } = body;
+    const { userId, workspaceId, content, scheduledFor, status, platformMetadata, publishNow, campaignId } = body;
+    // The compose UI still tracks targets in an array-shaped state; accept
+    // either an explicit `accountId` or a single-element `platforms` array.
+    const accountIdFromBody: string | undefined =
+      typeof body.accountId === 'string' && body.accountId
+        ? body.accountId
+        : (Array.isArray(body.platforms) && typeof body.platforms[0] === 'string' ? body.platforms[0] : undefined);
+    const platforms: string[] = accountIdFromBody ? [accountIdFromBody] : [];
 
     // Validate required fields (content can be empty for drafts)
     // NOTE: Both "Post Now" and "Schedule" buttons use status: 'scheduled' (not 'draft')
@@ -256,11 +263,8 @@ export async function POST(request: NextRequest) {
           continue;
         }
         
-        // Use platform-specific optimized text if available, otherwise fall back to base text
-        const textToValidate = platformTexts?.[platformName]?.trim() || postText;
-
         // Validate text for this platform
-        const validation = validateTextForPlatform(platformName, textToValidate);
+        const validation = validateTextForPlatform(platformName, postText);
         if (!validation.valid) {
           const displayName = accountName || platformName.charAt(0).toUpperCase() + platformName.slice(1);
           textValidationErrors.push(`${displayName}: ${validation.error || `Text exceeds ${platformName} character limit`}`);
@@ -365,13 +369,15 @@ export async function POST(request: NextRequest) {
     }
 
     // Only reach this point if all validations passed (or if it's a draft)
-    // Create the post in Firestore - this will only execute if validation succeeded
+    // Create the post in Firestore. Single-account: derive `accountId` +
+    // `platform` from the incoming target. The compose UI sends one entry
+    // in `platforms[]` (the picked social_account doc ID); we resolve it
+    // here and store the canonical flat fields.
     const postData: Record<string, unknown> = {
       workspaceId,
       ownerId: userId,
       content: content || { text: '' },
       scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
-      platforms,
       status: status || 'scheduled',
       createdAt: admin.firestore.Timestamp.now(),
       updatedAt: admin.firestore.Timestamp.now(),
@@ -379,29 +385,48 @@ export async function POST(request: NextRequest) {
       updatedBy: userId,
     };
 
-    // Add platformMetadata if provided (e.g., Pinterest board IDs)
     if (platformMetadata && typeof platformMetadata === 'object') {
       postData.platformMetadata = platformMetadata;
     }
 
-    // Add platformTexts if provided (platform-specific optimized text)
-    if (platformTexts && typeof platformTexts === 'object' && Object.keys(platformTexts).length > 0) {
-      postData.platformTexts = platformTexts;
-      postData.optimizePerPlatform = true;
+    if (Array.isArray(platforms) && platforms.length === 1 && typeof platforms[0] === 'string') {
+      const onlyEntry = platforms[0];
+      try {
+        const accountSnap = await adminDb.collection('social_accounts').doc(onlyEntry).get();
+        if (accountSnap.exists) {
+          const accountData = accountSnap.data();
+          if (accountData?.workspaceId === workspaceId && accountData?.platform) {
+            postData.accountId = onlyEntry;
+            postData.platform = accountData.platform;
+          }
+        }
+      } catch (err) {
+        // Lookup failure isn't fatal — the post can still publish via the
+        // legacy platforms[] path. Just don't write the flat fields.
+        console.warn('[posts/create] flat-account lookup failed:', err);
+      }
+    }
+    if (campaignId && typeof campaignId === 'string') {
+      postData.campaignId = campaignId;
     }
 
     const postRef = await adminDb.collection('posts').add(postData);
     const postId = postRef.id;
 
-    // Only schedule Cloud Tasks for scheduled posts (not drafts)
+    // Only schedule a Cloud Task for scheduled posts (not drafts). Single-account
+    // posts derive the platform from the bound account; we wrote it above.
     if (!isDraft) {
-      let taskNames: { [platform: string]: string } | undefined;
+      const platform = (postData.platform as string | undefined) ?? '';
+      if (!platform) {
+        return NextResponse.json(
+          { error: 'Cannot schedule: post is not bound to a connected social account.' },
+          { status: 400 },
+        );
+      }
       try {
-        taskNames = await CloudTasksService.schedulePost(postId, scheduledDate, platforms, !!publishNow);
-        
-        // Update the post with the task names
+        const cloudTaskName = await CloudTasksService.schedulePost(postId, scheduledDate, platform, !!publishNow);
         await postRef.update({
-          cloudTaskNames: taskNames,
+          cloudTaskName,
           updatedAt: admin.firestore.Timestamp.now(),
           updatedBy: userId,
         });
@@ -429,7 +454,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success: true,
         postId,
-        taskNames,
         scheduledFor: scheduledDate.toISOString(),
       });
     }

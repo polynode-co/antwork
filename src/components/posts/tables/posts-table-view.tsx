@@ -87,8 +87,7 @@ const getStatusDisplay = (
   tStatus: (key: string) => string,
   platformAccounts?: Array<{ platform: string; account: SocialAccount | null }>
 ) => {
-  // Pass platformAccounts to getPostOverallStatus so it checks ALL target accounts
-  const status = getPostOverallStatus(post, undefined, platformAccounts)
+  const status = getPostOverallStatus(post)
 
   const chipStyles: Record<string, { bg: string; text: string; labelKey: string }> = {
     success: { bg: 'bg-green-100 dark:bg-[#22C55E20]', text: 'text-green-700 dark:text-[#22C55E]', labelKey: 'published' },
@@ -818,7 +817,7 @@ export function PostsTableView({
                       })()}
                     </TableCell>
                     {!hideActions && (() => {
-                      const overallStatus = getPostOverallStatus(post, undefined, platformAccounts);
+                      const overallStatus = getPostOverallStatus(post);
                       const canSchedule = (post.status === 'draft' || post.status === 'scheduled') && overallStatus !== 'failed';
                       const canPreview = platformAccounts.length > 0;
                       const canPostNow = post.status === 'scheduled' || post.status === 'draft';

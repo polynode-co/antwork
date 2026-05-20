@@ -3874,8 +3874,8 @@
       "postScheduledSuccessfully": "¡Post programado exitosamente!",
       "postPublishedSuccessfully": "¡Post publicado exitosamente!",
       "mustBeLoggedInToPost": "Debes iniciar sesión para publicar",
-      "postTextRequired": "El texto del post es requerido para todas las plataformas sociales",
-      "selectAtLeastOnePlatform": "Por favor selecciona al menos una plataforma",
+      "postTextRequired": "Se requiere el texto del post",
+      "selectAtLeastOnePlatform": "Elige una cuenta para publicar",
       "failedToPost": "Error al publicar: {error}",
       "mustBeLoggedInToSchedule": "Debes iniciar sesión para programar",
       "selectDateAndTime": "Por favor selecciona una fecha y hora",
@@ -4064,12 +4064,12 @@
       "generateWithAI": "Generar con IA",
       "optimizing": "Optimizando contenido...",
       "placeholder": "Escribe contenido optimizado para esta plataforma...",
-      "basePlaceholder": "Escribe tu contenido base aquí. Esto se usará para todas las plataformas a menos que las personalices.",
+      "basePlaceholder": "Escribe tu publicación aquí.",
       "customized": "Personalizado",
       "overLimit": "Excede el límite de caracteres",
       "textRequired": "Texto requerido",
-      "baseTab": "Base",
-      "baseTabTooltip": "Contenido universal para todas las plataformas",
+      "baseTab": "Publicación",
+      "baseTabTooltip": "Contenido de la publicación",
       "addPlatform": "Añadir Plataforma",
       "selectPlatformToCustomize": "Selecciona una plataforma para personalizar"
     },
@@ -5513,8 +5513,8 @@
       "postUpdated": "¡Publicación actualizada exitosamente!",
       "mustBeLoggedInToUpdate": "Debes iniciar sesión para actualizar una publicación",
       "postContentEmpty": "El contenido de la publicación no puede estar vacío",
-      "selectAtLeastOneAccount": "Por favor selecciona al menos una cuenta",
-      "selectAtLeastOnePlatform": "Por favor selecciona al menos una plataforma",
+      "selectAtLeastOneAccount": "Elige una cuenta para publicar",
+      "selectAtLeastOnePlatform": "Elige una cuenta para publicar",
       "selectScheduledDateTime": "Por favor selecciona una fecha y hora programada",
       "aiImageGenerated": "¡Imagen de IA generada y agregada a tu publicación!",
       "textRefined": "¡Texto refinado exitosamente!",
@@ -5548,7 +5548,7 @@
       "websiteUrlRequired": "La URL del sitio web es requerida",
       "confirmationCodeCopied": "Código de confirmación copiado al portapapeles",
       "failedCopyCode": "Error al copiar código de confirmación",
-      "allPlatformsDeselected": "Todas las plataformas deseleccionadas. Por favor escribe algo de contenido primero.",
+      "allPlatformsDeselected": "Cuenta deseleccionada. Elige una antes de guardar.",
       "deletePostsFromPostsPage": "Por favor elimina las publicaciones desde la página de publicaciones",
       "accountNeedsReconnection": "La cuenta necesita reconexión: {accounts}. Por favor ve a Conexiones Sociales para reconectar."
     }
@@ -8279,11 +8279,13 @@
         "prereqDetail": "Los conectores personalizados no están disponibles en el plan gratuito de Claude."
       },
       "chatgpt": {
-        "step1": "Activa el modo desarrollador en ChatGPT → Ajustes → Apps y conectores.",
-        "step2": "Añade una nueva app: nombre \"antwork\", URL de abajo, autenticación \"OAuth\".",
+        "step1": "Abre ChatGPT → Ajustes → Apps y conectores → Crear app.",
+        "step2": "Pon el nombre \"antwork\" y pega la URL del servidor MCP de abajo. Deja los demás campos como están.",
+        "step3": "Marca \"I understand and want to continue\", pulsa Create e inicia sesión para autorizar Antwork.",
+        "step4": "Recomendado: abre los ajustes de la app Antwork dentro de ChatGPT y activa la Memoria, para que ChatGPT recuerde tu voz de marca y preferencias entre chats.",
         "description": "URL del servidor MCP",
-        "prereqLabel": "ChatGPT Plus, Pro, Business, Enterprise o Edu + Modo Desarrollador",
-        "prereqDetail": "Los conectores personalizados requieren plan de pago y activar el Modo Desarrollador en las funciones beta."
+        "prereqLabel": "Funciona en todos los planes de ChatGPT (gratis, Plus, Pro, Business, Enterprise, Edu)",
+        "prereqDetail": "Si no ves \"Create app\" en Apps y conectores, activa antes el Modo Desarrollador en Ajustes → Funciones beta."
       },
       "windsurf": {
         "step1": "Abre Windsurf → Ajustes → Servidores MCP → Editar configuración.",

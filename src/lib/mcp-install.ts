@@ -123,6 +123,8 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     stepKeys: [
       'aiNative.mcpInstall.chatgpt.step1',
       'aiNative.mcpInstall.chatgpt.step2',
+      'aiNative.mcpInstall.chatgpt.step3',
+      'aiNative.mcpInstall.chatgpt.step4',
     ],
     install: {
       kind: 'paste-url',

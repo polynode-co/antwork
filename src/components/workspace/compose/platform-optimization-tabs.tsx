@@ -271,7 +271,7 @@ export function PlatformOptimizationTabs({
         "bg-white dark:bg-[#111111]",
         "border-gray-200 dark:border-[#222222]"
       )}>
-        {/* All platforms tab */}
+        {/* Post content tab (single-account model: this is THE post copy) */}
         <button
           type="button"
           onClick={() => onActiveTabChange('base')}
@@ -283,7 +283,7 @@ export function PlatformOptimizationTabs({
           )}
         >
           <Layers className="h-3.5 w-3.5" />
-          All platforms
+          {t('baseTab')}
         </button>
 
         {/* Customized platform tabs */}
