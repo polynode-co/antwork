@@ -24,6 +24,15 @@ const _pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: un
 let _initialized = false;
 let _toolResultHandler: ((params: unknown) => void) | null = null;
 let _hostCapabilities: Record<string, unknown> = {};
+// Queue of tools/call requests issued before `connect()` resolved. The host
+// warns ("AppBridge received tools/call before ui/notifications/initialized")
+// and may drop them — both ways are bugs we shouldn't ship. Apps mount UI
+// modules (workspace-header, etc.) before awaiting connect(), so those
+// modules end up calling tools at module-load. Holding the messages here
+// until init completes makes that pattern safe. Each entry carries a
+// `fail` so we can reject every pending call if `ui/initialize` errors out,
+// instead of leaving the caller's Promise hanging forever.
+const _preInitQueue: Array<{ flush: () => void; fail: (err: unknown) => void }> = [];
 
 function send(msg: Record<string, unknown>) {
   window.parent.postMessage(msg, "*");
@@ -217,9 +226,18 @@ export async function connect(opts: ConnectOptions): Promise<void> {
     }
     _initialized = true;
     sendNotification("ui/notifications/initialized");
+    // Flush anything that queued up while we were handshaking — typically
+    // header / context fetches the app kicked off before awaiting connect().
+    const queued = _preInitQueue.splice(0, _preInitQueue.length);
+    for (const entry of queued) entry.flush();
     startSizeReporter();
   } catch (err) {
     console.error("[mcp-app] ui/initialize failed:", err);
+    // Don't leave queued callers hanging on a Promise that will never
+    // resolve. Reject each one with the init error so apps can surface
+    // a real failure path.
+    const queued = _preInitQueue.splice(0, _preInitQueue.length);
+    for (const entry of queued) entry.fail(err);
     throw err;
   }
 }
@@ -269,10 +287,21 @@ export async function callServerTool<T = unknown>(
   name: string,
   args: Record<string, unknown> = {},
 ): Promise<T> {
-  if (!_initialized) {
-    console.warn(`[mcp-app] callServerTool('${name}') invoked before init`);
+  if (_initialized) {
+    return sendRequest<T>("tools/call", { name, arguments: args });
   }
-  return sendRequest<T>("tools/call", { name, arguments: args });
+  // Pre-init: defer the postMessage until ui/notifications/initialized has
+  // fired. The host warns and may drop calls received before the handshake
+  // completes, which manifests as the workspace header (and other shared
+  // modules that fetch context at module-load) silently hanging.
+  return new Promise<T>((resolve, reject) => {
+    _preInitQueue.push({
+      flush: () => {
+        sendRequest<T>("tools/call", { name, arguments: args }).then(resolve, reject);
+      },
+      fail: reject,
+    });
+  });
 }
 
 /** Escape hatch for bridge users that need a one-off notification. */
