@@ -201,11 +201,12 @@
         border-radius: 12px;
         max-width: 720px;
         width: 100%;
-        /* Fixed pixel cap (was 100vh-based). The iframe grows to fit modals
-           via ui-bridge's modalContentHeight, and a vh-relative cap creates
-           a feedback loop: bigger iframe → bigger vh → bigger modal → bigger
-           iframe. Keep max-height stable so growth converges. */
-        max-height: 800px;
+        /* Capped so opening / closing the modal doesn't change the iframe
+           height. Same cap as posts-table / calendar modals — keeps the
+           visual experience consistent across MCP apps and prevents the
+           feedback loop a vh-relative cap would create with the host's
+           modal-aware size reporter. */
+        max-height: 560px;
         overflow: auto;
         padding: 0;
       }
@@ -368,11 +369,11 @@
           border: none;
           max-width: 100%;
           width: 100%;
-          max-height: 720px;
+          max-height: 560px;
         }
-        .detail-preview { max-height: 380px; }
+        .detail-preview { max-height: 320px; }
         .detail-preview img,
-        .detail-preview video { max-height: 380px; }
+        .detail-preview video { max-height: 320px; }
         .detail-body { padding: 14px; gap: 12px; }
         .detail-row .key { min-width: 50px; }
         /* Larger touch targets on mobile. */

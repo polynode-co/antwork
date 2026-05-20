@@ -19,15 +19,13 @@
 /* Media picker overlay — shown when the user clicks the "Add media" tile
    in the inline media strip. Lists items from list_media; clicking a tile
    attaches/detaches it via attach_media + get_post refresh. */
-/* The picker sizes to its content (rather than fill the post-card with an
-   internal scroll). It flows in `position: relative` rather than absolute
-   so the post-card-root takes the picker's height — `picker-open` already
-   collapses the post-card siblings out of flow, so the picker IS the card
-   while it's open. An absolute picker contributes 0 to flow, which made
-   any height-constrained ancestor (the posts-table detail card with
-   `max-height: 800px`) collapse to a tiny sliver. The host iframe's
-   modal-aware size reporter still watches `[data-mcp-modal]` and grows
-   the iframe to fit. */
+/* The picker flows in `position: relative` so the post-card-root sizes to
+   the picker's content (picker-open collapses the card's other children
+   out of flow, so the picker IS the card while open). The mount container
+   (.detail-card / #detail-panel) imposes a max-height with overflow:auto,
+   so the picker scrolls inside the modal when its content exceeds the
+   modal's bounds — same behaviour as any tall post text. The iframe height
+   stays constant. */
 .post-card-root .media-picker {
   position: relative;
   width: 100%;
@@ -38,6 +36,12 @@
   flex-direction: column;
   z-index: 5;
   overflow: hidden;
+  /* Cap the picker so it doesn't grow the host iframe when it opens.
+     Matches the post-detail-modal max-height in posts-table / calendar
+     / media-gallery — same visual footprint across every MCP app. The
+     picker body has its own internal scroll so the picker header stays
+     visible while the user scans the grid. */
+  max-height: 560px;
 }
 .post-card-root .media-picker-head {
   display: flex;
@@ -52,12 +56,12 @@
   color: var(--text);
 }
 .post-card-root .media-picker-body {
-  /* No `overflow` / `flex: 1` — the body grows with its content so the
-     picker (and iframe) grow with it instead of trapping the grid inside a
-     fixed-height scrollable region. A min-height keeps the Loading / empty
-     state from collapsing to a sliver. */
+  /* Scrolls inside the picker so the picker header (title + close) stays
+     visible while the user scans the grid. */
   padding: 12px;
   position: relative;
+  overflow-y: auto;
+  flex: 1 1 auto;
   min-height: 120px;
 }
 .post-card-root .media-picker-body.busy { opacity: 0.6; pointer-events: none; }
