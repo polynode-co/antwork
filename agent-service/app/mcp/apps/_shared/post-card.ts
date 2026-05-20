@@ -1341,9 +1341,19 @@ export function mountPostCard(
     pickerLoadingMore = false;
   }
 
-  // 10 MB ceiling — base64 over MCP chokes on big payloads. Matches the
-  // size the upload_media_inline tool advertises for image inputs.
-  const MAX_LOCAL_UPLOAD_BYTES = 10 * 1024 * 1024;
+  // Mime-aware caps mirror the server (firebase_storage.upload_size_cap_for_mime):
+  // images cap at 10 MB, videos and PDFs at 100 MB. Base64-over-postMessage
+  // scales linearly with file size; 100 MB still rides the bridge fine.
+  const MAX_LOCAL_UPLOAD_BYTES_IMAGE = 10 * 1024 * 1024;
+  const MAX_LOCAL_UPLOAD_BYTES_VIDEO_PDF = 100 * 1024 * 1024;
+
+  function localUploadCapFor(file: File): { cap: number; label: string } {
+    const mime = file.type || "";
+    if (mime.startsWith("video/") || mime === "application/pdf") {
+      return { cap: MAX_LOCAL_UPLOAD_BYTES_VIDEO_PDF, label: "100 MB" };
+    }
+    return { cap: MAX_LOCAL_UPLOAD_BYTES_IMAGE, label: "10 MB" };
+  }
 
   async function openMediaPicker() {
     if (pickerEl || !canEdit()) return;
@@ -1654,10 +1664,11 @@ export function mountPostCard(
     const accepted: File[] = [];
     const rejected: { file: File; reason: string }[] = [];
     for (const f of files) {
-      if (f.size > MAX_LOCAL_UPLOAD_BYTES) {
+      const { cap, label } = localUploadCapFor(f);
+      if (f.size > cap) {
         rejected.push({
           file: f,
-          reason: `Too large (${Math.round(f.size / 1024 / 1024)} MB). Max 10 MB.`,
+          reason: `Too large (${Math.round(f.size / 1024 / 1024)} MB). Max ${label}.`,
         });
       } else {
         accepted.push(f);
@@ -1673,7 +1684,7 @@ export function mountPostCard(
         { class: "media-picker-status error" },
         rejected.length === 1
           ? `${rejected[0].file.name}: ${rejected[0].reason}`
-          : `${rejected.length} files were too large (max 10 MB each).`,
+          : `${rejected.length} files were too large (max 10 MB for images, 100 MB for videos/PDFs).`,
       );
       body.prepend(banner);
       setTimeout(() => banner.remove(), 5000);
@@ -1706,7 +1717,7 @@ export function mountPostCard(
         { class: "media-picker-status error" },
         rejected.length === 1
           ? `Skipped ${rejected[0].file.name}: ${rejected[0].reason}`
-          : `${rejected.length} files were too large to upload (max 10 MB each).`,
+          : `${rejected.length} files were too large to upload (max 10 MB for images, 100 MB for videos/PDFs).`,
       );
       overlay.appendChild(note);
     }
