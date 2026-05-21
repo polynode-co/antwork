@@ -221,22 +221,23 @@ function renderGrid() {
     if (isToday) html += `<span class="today-pill">TODAY</span>`;
     html += `</div>`;
 
-    const maxShow = 3;
+    // Compact single-line pills \u2014 colored status dot + time + truncated caption.
+    // Denser than the two-line stack so 4 events fit per cell at desktop widths
+    // before the overflow link kicks in.
+    const maxShow = 4;
     for (let i = 0; i < Math.min(posts.length, maxShow); i++) {
       const p = posts[i];
       const status = (p.status || "draft").toLowerCase();
-      const platform = p.platform || "";
       const time = p.time ? p.time.slice(0, 5) : "\u2014";
       const label = p.text
-        ? p.text.substring(0, 32) + (p.text.length > 32 ? "\u2026" : "")
+        ? p.text.substring(0, 40) + (p.text.length > 40 ? "\u2026" : "")
         : "(no text)";
 
-      html += `<div class="event s-${status}" data-id="${p.id}" data-date="${dateStr}">`;
-      html += `<div class="event-bar"></div>`;
-      html += `<div class="event-body">`;
-      html += `<div class="event-time">${escapeHtml(time)} \u00b7 ${escapeHtml(shortPlatform(platform))}</div>`;
-      html += `<div class="event-text">${escapeHtml(label)}</div>`;
-      html += `</div></div>`;
+      html += `<div class="event event-pill s-${status}" data-id="${p.id}" data-date="${dateStr}">`;
+      html += `<span class="event-pill-dot"></span>`;
+      html += `<span class="event-pill-time">${escapeHtml(time)}</span>`;
+      html += `<span class="event-pill-text">${escapeHtml(label)}</span>`;
+      html += `</div>`;
     }
 
     if (posts.length > maxShow) {
