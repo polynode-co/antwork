@@ -231,6 +231,48 @@
         .event:hover { filter: brightness(0.97); }
       }
 
+      /* Month-grid pill — single-line dot + time + caption. Replaces the
+         two-line stack so 4 events fit per day at desktop widths before
+         the overflow "+N more" link kicks in. Week view keeps the base
+         .event stack (event-bar + event-body) for vertical scanning. */
+      .event-pill {
+        flex-direction: row;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 6px;
+        min-height: 18px;
+      }
+      .event-pill-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .event-pill.s-scheduled .event-pill-dot { background: var(--accent); }
+      .event-pill.s-published .event-pill-dot { background: var(--green); }
+      .event-pill.s-draft     .event-pill-dot { background: var(--text-mute); }
+      .event-pill.s-failed    .event-pill-dot { background: var(--red); }
+      .event-pill.s-scheduled { background: var(--accent-tint); border-color: var(--accent-border); }
+      .event-pill.s-published { background: var(--green-tint); border-color: var(--green-border); }
+      .event-pill.s-failed    { background: var(--red-tint); border-color: var(--red-border); }
+      .event-pill-time {
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        font-weight: 700;
+        color: var(--text-dim);
+        flex-shrink: 0;
+        letter-spacing: 0.02em;
+      }
+      .event-pill-text {
+        font-size: 11px;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+        flex: 1;
+      }
+
       .more-link {
         font-family: var(--font-mono);
         font-size: 10px;

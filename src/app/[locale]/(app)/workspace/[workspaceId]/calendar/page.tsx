@@ -882,98 +882,92 @@ export default function WorkspaceCalendar() {
                         {day.date}
                       </span>
                     </div>
-                    <div className="grid grid-cols-8 gap-x-1 gap-y-1 justify-items-center px-1.5" onClick={(e) => e.stopPropagation()}>
-                      {posts.slice(0, 50).map((post) => {
-                        const postHasMedia = hasMedia(post)
-                        const mediaType = getMediaType(post)
-                        const postPlatforms = getPostPlatforms(post)
-                        const firstPlatform = postPlatforms[0]
-                        const platformLogo = firstPlatform ? getPlatformLogo(firstPlatform) : null
-                        
-                        // In publications mode, use platform icons; otherwise use dots
-                        const usePlatformIcon = aggregationMode === 'publications' && platformLogo
-                        
-                        // In publications mode, get platform-specific status; otherwise use overall post status
-                        let status: 'scheduled' | 'published' | 'failed'
-                        let statusIndicator
-                        
-                        if (aggregationMode === 'publications' && firstPlatform) {
-                          // Get platform-specific status
-                          const platformStatus = getPlatformStatus(post, firstPlatform)
-                          // Map platform status to display status
-                          status = platformStatus === 'success' ? 'published' : platformStatus === 'failed' ? 'failed' : 'scheduled'
-                          // Create status indicator based on platform status - use solid status colors
-                          if (status === 'published') {
-                            statusIndicator = {
-                              className: 'bg-[#16A34A]',
-                              borderClass: 'border-2 border-[#16A34A]'
-                            }
-                          } else if (status === 'failed') {
-                            statusIndicator = {
-                              className: 'bg-[#B8730A]',
-                              borderClass: 'border-2 border-[#B8730A]'
-                            }
+                    {/* Compact event pills — single-line chip per post with status-colored
+                        dot, time, platform icon, and caption preview. Dense enough that
+                        3–4 fit per cell at typical month-view heights before the +N more
+                        overflow kicks in. Drag-and-drop on each pill keeps reschedule UX
+                        intact; hover preview shows full content. */}
+                    <div className="flex flex-col gap-0.5" onClick={(e) => e.stopPropagation()}>
+                      {(() => {
+                        const MAX_VISIBLE = 4
+                        const visible = posts.slice(0, MAX_VISIBLE)
+                        return visible.map((post) => {
+                          const postHasMedia = hasMedia(post)
+                          const mediaType = getMediaType(post)
+                          const postPlatforms = getPostPlatforms(post)
+                          const firstPlatform = postPlatforms[0]
+                          const platformLogo = firstPlatform ? getPlatformLogo(firstPlatform) : null
+
+                          // In publications mode, use platform-specific status; otherwise overall.
+                          let status: 'scheduled' | 'published' | 'failed'
+                          if (aggregationMode === 'publications' && firstPlatform) {
+                            const platformStatus = getPlatformStatus(post, firstPlatform)
+                            status = platformStatus === 'success' ? 'published' : platformStatus === 'failed' ? 'failed' : 'scheduled'
                           } else {
-                            statusIndicator = {
-                              className: 'bg-[#FF6D1F]',
-                              borderClass: 'border border-[#FF6D1F]'
-                            }
+                            status = getPostStatus(post)
                           }
-                        } else {
-                          // Use overall post status for aggregated mode
-                          status = getPostStatus(post)
-                          statusIndicator = getStatusIndicator(post)
-                        }
-                        
-                        return (
-                          <PostHoverPreviewWrapper
-                            key={post.id}
-                            post={post}
-                          >
-                            <div className="relative flex items-center justify-center">
-                              {usePlatformIcon ? (
-                                // Platform icon representation
-                                <button
-                                  onClick={() => handlePostPreview(post)}
-                                  draggable={!isMobile}
-                                  onDragStart={(e) => handleDragStart(e, post.id, 0)}
-                                  onDragEnd={handleDragEnd}
-                                  title={`${t(`status.${status}`)}${postHasMedia ? ` - ${mediaType === 'video' ? 'Video' : 'Image'}` : ''} - ${post.content?.text?.slice(0, 60) || 'Post'}`}
-                                  className={`relative h-6 w-6 md:p-0 p-1 box-content rounded shadow-md bg-white dark:bg-[#0A0A0A] ${statusIndicator.borderClass} transition-all duration-200 flex-shrink-0 flex items-center justify-center overflow-hidden ${
-                                    isDragging && !isMobile ? 'opacity-50 cursor-grabbing' : ''
-                                  }`}
-                                >
+
+                          // Status colors — colored dot + subtle tinted background so the pill
+                          // is scannable at a glance without overwhelming the grid.
+                          const statusDot =
+                            status === 'published' ? 'bg-[#16A34A]' :
+                            status === 'failed' ? 'bg-[#B8730A]' :
+                            'bg-[#FF6D1F]'
+                          const statusBg =
+                            status === 'published' ? 'bg-[#16A34A]/10 hover:bg-[#16A34A]/15 border-[#16A34A]/20' :
+                            status === 'failed' ? 'bg-[#B8730A]/10 hover:bg-[#B8730A]/15 border-[#B8730A]/20' :
+                            'bg-[#FF6D1F]/10 hover:bg-[#FF6D1F]/15 border-[#FF6D1F]/20'
+
+                          // Local "HH:mm" — no allocations on each render thanks to the
+                          // simple slice over toTimeString output.
+                          const hh = post.scheduledFor.getHours().toString().padStart(2, '0')
+                          const mm = post.scheduledFor.getMinutes().toString().padStart(2, '0')
+                          const time = `${hh}:${mm}`
+
+                          const caption = post.content?.text?.trim() || ''
+                          const tooltip = `${t(`status.${status}`)}${postHasMedia ? ` · ${mediaType === 'video' ? 'Video' : 'Image'}` : ''}${caption ? ` · ${caption.slice(0, 80)}` : ''}`
+
+                          return (
+                            <PostHoverPreviewWrapper key={post.id} post={post}>
+                              <button
+                                onClick={() => handlePostPreview(post)}
+                                draggable={!isMobile}
+                                onDragStart={(e) => handleDragStart(e, post.id, 0)}
+                                onDragEnd={handleDragEnd}
+                                title={tooltip}
+                                className={`flex items-center gap-1 w-full rounded px-1.5 py-0.5 border ${statusBg} text-left transition-colors ${
+                                  isDragging && !isMobile ? 'opacity-50 cursor-grabbing' : 'cursor-pointer'
+                                }`}
+                              >
+                                <span className={`flex-shrink-0 h-1.5 w-1.5 rounded-full ${statusDot}`} />
+                                <span className="flex-shrink-0 font-jetbrains text-[9px] font-semibold text-[#555555] dark:text-[#999999]">
+                                  {time}
+                                </span>
+                                {platformLogo && (
                                   <Image
                                     src={platformLogo}
                                     alt={firstPlatform}
-                                    width={22}
-                                    height={22}
-                                    className={`object-contain w-full h-full ${
-                                      firstPlatform === 'facebook' || firstPlatform === 'linkedin' ? 'p-1' : 'p-0.5'
-                                    }`}
+                                    width={10}
+                                    height={10}
+                                    className="flex-shrink-0 object-contain"
                                     unoptimized
                                   />
-                                </button>
-                              ) : (
-                                // Dot representation (aggregated mode)
-                                <button
-                                  onClick={() => handlePostPreview(post)}
-                                  draggable={!isMobile}
-                                  onDragStart={(e) => handleDragStart(e, post.id, 0)}
-                                  onDragEnd={handleDragEnd}
-                                  title={`${t(`status.${status}`)}${postHasMedia ? ` - ${mediaType === 'video' ? 'Video' : 'Image'}` : ''} - ${post.content?.text?.slice(0, 60) || 'Post'}`}
-                                  className={`relative h-4 w-4 md:p-0 p-2 box-content rounded-full shadow-md ${statusIndicator.className} transition-all duration-200 flex-shrink-0 ${
-                                    isDragging && !isMobile ? 'opacity-50 cursor-grabbing' : ''
-                                  }`}
-                                >
-                                </button>
-                              )}
-                            </div>
-                          </PostHoverPreviewWrapper>
-                        )
-                      })}
-                      {posts.length > 50 && (
-                        <span className="text-[10px] text-gray-500 dark:text-[#999999] col-span-full text-center mt-0.5 font-medium">+{posts.length - 50}</span>
+                                )}
+                                <span className="flex-1 min-w-0 truncate text-[10px] leading-tight text-[#1A1A1A] dark:text-white">
+                                  {caption || <em className="text-[#999999] dark:text-[#555555] not-italic">No caption</em>}
+                                </span>
+                              </button>
+                            </PostHoverPreviewWrapper>
+                          )
+                        })
+                      })()}
+                      {posts.length > 4 && (
+                        <button
+                          onClick={() => handlePostPreview(posts[4])}
+                          className="text-[10px] text-[#555555] dark:text-[#999999] hover:text-[#1A1A1A] dark:hover:text-white text-left px-1.5 font-medium transition-colors"
+                        >
+                          +{posts.length - 4} more
+                        </button>
                       )}
                     </div>
                   </div>
