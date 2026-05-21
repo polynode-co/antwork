@@ -296,6 +296,33 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      /* Engagement chips for published rows. Same icons + colors as the
+         web app's MetricsDisplay (Heart pink-500, MessageCircle blue-500,
+         Repeat2 green-500, Eye neutral). Mono numbers stay dim so the
+         colored icon does the visual signalling. */
+      .text-cell .metrics-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: nowrap;
+        overflow: hidden;
+      }
+      .m-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        color: var(--text-dim);
+        line-height: 1;
+        flex-shrink: 0;
+      }
+      .m-chip svg { width: 12px; height: 12px; display: block; flex-shrink: 0; }
+      .m-likes svg       { color: #ec4899; }
+      .m-comments svg    { color: #3b82f6; }
+      .m-shares svg      { color: #22c55e; }
+      .m-impressions svg { color: var(--text-mute); }
+      .m-num { font-variant-numeric: tabular-nums; }
 
       .when {
         display: flex;

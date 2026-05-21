@@ -23,6 +23,49 @@ async function openPublishedUrl(url: string) {
   try { await openLink(url); } catch { /* host rejected; nothing useful to do */ }
 }
 
+// Lucide-style outline icons for the engagement metrics row. Same icons as
+// the web app's MetricsDisplay component (Heart / MessageCircle / Repeat2 /
+// Eye) so the two surfaces read the same. Stroke-based — color comes from
+// the chip class's `color` property.
+const ICON_HEART =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/></svg>';
+const ICON_MESSAGE_CIRCLE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
+const ICON_REPEAT2 =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 3-3 3 3"/><path d="M13 18H7a2 2 0 0 1-2-2V6"/><path d="m22 15-3 3-3-3"/><path d="M11 6h6a2 2 0 0 1 2 2v10"/></svg>';
+const ICON_EYE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+/** Build a chip with a colored icon + compact value. */
+function metricChip(svg: string, kind: string, value: number, label: string): HTMLElement {
+  const chip = el("span", { class: `m-chip m-${kind}`, title: `${label}: ${value.toLocaleString()}` });
+  chip.innerHTML = `${svg}<span class="m-num">${compactNumber(value)}</span>`;
+  return chip;
+}
+
+/** Engagement row for published posts. Renders all four chips (likes, comments,
+ *  shares, impressions) using the same icons + colors as the web app's
+ *  MetricsDisplay. Returns null if the post has no metrics object at all —
+ *  callers should fall back to the word-count meta text in that case. */
+function buildMetricsRow(metrics: PostRow["metrics"]): HTMLElement | null {
+  if (!metrics) return null;
+  const likes = metrics.likes ?? 0;
+  const comments = metrics.comments ?? 0;
+  const shares = metrics.shares ?? 0;
+  const impressions = metrics.impressions ?? 0;
+  // Render nothing if every metric is zero — let the caller paint the word
+  // count instead. Days-old posts whose metrics haven't been refreshed yet
+  // shouldn't show "0 0 0 0" — that reads as "no engagement" when it really
+  // means "we haven't fetched yet."
+  if (likes === 0 && comments === 0 && shares === 0 && impressions === 0) return null;
+  const row = el("div", { class: "metrics-row" });
+  row.appendChild(metricChip(ICON_HEART, "likes", likes, "Likes"));
+  row.appendChild(metricChip(ICON_MESSAGE_CIRCLE, "comments", comments, "Comments"));
+  row.appendChild(metricChip(ICON_REPEAT2, "shares", shares, "Shares"));
+  row.appendChild(metricChip(ICON_EYE, "impressions", impressions, "Impressions"));
+  return row;
+}
+
 /** Last workspace ID we rendered for — used by the refresh button to refetch
  *  the same workspace's posts without depending on the visible rows (which
  *  could be empty in a filtered "no posts match" state). */
@@ -412,8 +455,16 @@ function renderRows() {
 
     const text = el("div", { class: "text-cell" });
     text.appendChild(el("div", { class: "caption" }, (p.text || "(no caption)").trim() || "(no caption)"));
-    const meta = captionMeta(p);
-    if (meta) text.appendChild(el("div", { class: "meta" }, meta));
+    // Published posts with engagement → icon-chip metrics row (matches the
+    // web app's MetricsDisplay). Fall back to the text-meta line otherwise
+    // (draft/scheduled word count, or published-but-no-metrics-yet).
+    const metricsEl = status === "published" ? buildMetricsRow(p.metrics) : null;
+    if (metricsEl) {
+      text.appendChild(metricsEl);
+    } else {
+      const meta = captionMeta(p);
+      if (meta) text.appendChild(el("div", { class: "meta" }, meta));
+    }
     row.appendChild(text);
 
     const when = el("div", { class: "when" });
