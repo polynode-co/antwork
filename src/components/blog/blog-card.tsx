@@ -1,15 +1,11 @@
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { BlogPost } from '@/lib/blog';
 
 export function BlogCard({ post, featured = false }: { post: BlogPost; featured?: boolean }) {
-  const locale = useLocale();
   const t = useTranslations('blogListing');
-  const dateLabel = new Date(post.date).toLocaleDateString(
-    locale === 'es' ? 'es-ES' : 'en-US',
-    { month: 'short', day: 'numeric', year: 'numeric' }
-  );
+  const dateLabel = post.dateLabel;
   const primaryTag = post.tags[0];
 
   if (featured) {

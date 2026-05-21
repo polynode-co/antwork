@@ -9,6 +9,7 @@ export interface BlogPost {
   seoTitle?: string; // Optional shorter title for SEO (used in <title> tag if present)
   description: string;
   date: string;
+  dateLabel: string; // Server-formatted short date; pre-computed so client trees stay hydration-safe.
   author: string;
   tags: string[];
   image?: string;
@@ -16,6 +17,23 @@ export interface BlogPost {
   published: boolean;
   readingTime: string;
   content: string;
+}
+
+// Manual month tables — bypassing Intl avoids Node-vs-browser ICU divergence
+// (e.g. "abr" vs "abr." in es-ES) that triggers React hydration error #418
+// when card-level date strings render inside client trees.
+const MONTHS_SHORT: Record<string, string[]> = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+};
+
+export function formatPostDateShort(dateString: string, locale: string): string {
+  const d = new Date(dateString);
+  const months = MONTHS_SHORT[locale] || MONTHS_SHORT.en;
+  const month = months[d.getUTCMonth()];
+  const day = d.getUTCDate();
+  const year = d.getUTCFullYear();
+  return locale === 'es' ? `${day} ${month} ${year}` : `${month} ${day}, ${year}`;
 }
 
 // Get all blog posts for a locale
@@ -114,6 +132,7 @@ export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
     seoTitle: data.seoTitle,
     description: data.description,
     date: data.date,
+    dateLabel: formatPostDateShort(data.date, locale),
     author: data.author,
     tags: data.tags || [],
     image: data.image,

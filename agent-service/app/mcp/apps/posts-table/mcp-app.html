@@ -318,6 +318,19 @@
       }
       .detail-body { padding: 14px; }
 
+      /* When the post-card opens its media picker, the picker IS the modal
+         surface (its own background, border, header, internal scroll). Stack
+         the detail-card chrome on top of it and you get a card-in-a-card with
+         two scrollbars. Strip the wrapper's chrome + cap when picker-open is
+         active so the picker becomes the sole visible card. */
+      .detail-card:has(.post-card-root.picker-open) {
+        background: transparent;
+        border: 0;
+        max-height: none;
+        overflow: visible;
+      }
+      .detail-card:has(.post-card-root.picker-open) .detail-body { padding: 0; }
+
       /* Phones — collapse the row into a stacked card and enlarge tap targets. */
       @media (max-width: 560px) {
         body { padding: 12px; }

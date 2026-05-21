@@ -210,7 +210,7 @@ export default async function BlogPostPage({
             </div>
           </div>
 
-          <RelatedPosts posts={relatedPosts} locale={locale} />
+          <RelatedPosts posts={relatedPosts} />
 
           <BlogCta />
         </div>

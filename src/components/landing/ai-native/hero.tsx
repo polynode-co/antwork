@@ -1,11 +1,68 @@
 'use client'
 
 import React from 'react'
+import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, ArrowDown } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { PostsToGrid } from './posts-to-grid'
 import { raisedClass } from '@/components/ui/raised-button'
+
+const BACKGROUND_ANTS: Array<{
+  top: string
+  left?: string
+  right?: string
+  size: number
+  rotate: number
+  opacity: number
+  hideOnMobile?: boolean
+}> = [
+  { top: '6%', left: '6%', size: 46, rotate: -22, opacity: 0.07 },
+  { top: '11%', right: '7%', size: 58, rotate: 36, opacity: 0.06 },
+  { top: '26%', left: '14%', size: 30, rotate: 70, opacity: 0.06, hideOnMobile: true },
+  { top: '34%', right: '14%', size: 36, rotate: -55, opacity: 0.06, hideOnMobile: true },
+  { top: '44%', left: '3%', size: 40, rotate: 110, opacity: 0.07 },
+  { top: '50%', right: '4%', size: 50, rotate: -8, opacity: 0.06 },
+  { top: '66%', left: '10%', size: 34, rotate: 20, opacity: 0.06, hideOnMobile: true },
+  { top: '72%', right: '11%', size: 42, rotate: -80, opacity: 0.06, hideOnMobile: true },
+  { top: '86%', left: '22%', size: 28, rotate: 140, opacity: 0.06 },
+  { top: '84%', right: '24%', size: 32, rotate: -130, opacity: 0.06 },
+  // Center cluster — softer so they don't fight with the headline / CTAs
+  { top: '4%', left: '46%', size: 26, rotate: 95, opacity: 0.05, hideOnMobile: true },
+  { top: '18%', left: '34%', size: 22, rotate: -40, opacity: 0.045, hideOnMobile: true },
+  { top: '22%', left: '58%', size: 30, rotate: 160, opacity: 0.045, hideOnMobile: true },
+  { top: '40%', left: '38%', size: 24, rotate: 25, opacity: 0.04, hideOnMobile: true },
+  { top: '46%', left: '62%', size: 28, rotate: -110, opacity: 0.045, hideOnMobile: true },
+  { top: '58%', left: '30%', size: 26, rotate: 80, opacity: 0.05, hideOnMobile: true },
+  { top: '60%', left: '54%', size: 32, rotate: -15, opacity: 0.05, hideOnMobile: true },
+  { top: '78%', left: '44%', size: 24, rotate: 50, opacity: 0.05, hideOnMobile: true },
+]
+
+function HeroBackgroundAnts() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      {BACKGROUND_ANTS.map((ant, i) => (
+        <Image
+          key={i}
+          src="/logo.svg"
+          alt=""
+          width={ant.size}
+          height={ant.size}
+          unoptimized
+          aria-hidden="true"
+          className={ant.hideOnMobile ? 'hidden md:block absolute select-none' : 'absolute select-none'}
+          style={{
+            top: ant.top,
+            left: ant.left,
+            right: ant.right,
+            opacity: ant.opacity,
+            transform: `rotate(${ant.rotate}deg)`,
+          }}
+        />
+      ))}
+    </div>
+  )
+}
 
 export function Hero() {
   const t = useTranslations('aiNative.hero')
@@ -13,7 +70,8 @@ export function Hero() {
   const subheadLines = t('subhead').split('\n')
 
   return (
-    <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 md:gap-8 min-h-[calc(100svh-73px)] py-10 md:py-12 justify-center">
+    <section className="relative isolate px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 md:gap-8 min-h-[calc(100svh-73px)] py-10 md:py-12 justify-center">
+      <HeroBackgroundAnts />
       {/* Eyebrow */}
       <div className="flex items-center gap-2.5">
         <span className="w-7 h-px bg-[#FF6D1F]" />

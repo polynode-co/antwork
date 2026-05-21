@@ -236,6 +236,11 @@ const nextConfig = {
         destination: '/:locale/blog/las-redes-sociales-mas-utilizadas-en-20242025-guia',
         permanent: true,
       },
+      {
+        source: '/:locale/blog/las-redes-sociales-mas-utilizadas',
+        destination: '/:locale/blog/las-redes-sociales-mas-utilizadas-en-20242025-guia',
+        permanent: true,
+      },
       // Content consolidation redirects (2026-03-04)
       // Spanish merges
       {
