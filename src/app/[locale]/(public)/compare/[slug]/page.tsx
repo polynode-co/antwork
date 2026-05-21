@@ -200,7 +200,7 @@ export default async function ComparePostPage({
             </div>
             <span className="font-playfair italic font-semibold text-[20px] md:text-[24px] text-[#777777]">vs</span>
             <div className="flex items-center gap-3 md:gap-4">
-              <div className="w-14 h-14 md:w-16 md:h-16 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
+              <div className="w-14 h-14 md:w-16 md:h-16 flex items-center justify-center">
                 {post.competitorLogo ? (
                   <Image
                     src={post.competitorLogo}
