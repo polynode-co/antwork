@@ -134,7 +134,7 @@
       }
       .row {
         display: grid;
-        grid-template-columns: 3px 100px 60px minmax(0, 1fr) 100px 16px;
+        grid-template-columns: 3px 130px 60px minmax(0, 1fr) 100px 16px;
         align-items: center;
         gap: 14px;
         padding: 12px 14px 12px 0;
@@ -179,6 +179,42 @@
       .status-published .dot { background: var(--green); }
       .status-failed    { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
       .status-failed    .dot { background: var(--red); }
+
+      /* Status column wrapper — holds the pill + optional "view on platform"
+         icon for published rows side by side. The pill alone keeps the same
+         visual size; the icon only renders when the post has a publishedUrl
+         AND the host can open links. */
+      .status-cell {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        justify-self: start;
+        min-width: 0;
+      }
+      .row-open-external {
+        background: transparent;
+        border: 0;
+        padding: 0;
+        color: var(--text-mute);
+        cursor: pointer;
+        width: 18px;
+        height: 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 3px;
+        flex: 0 0 auto;
+        opacity: 0.7;
+        transition: color 0.12s, background 0.12s, opacity 0.12s;
+      }
+      .row-open-external svg { width: 12px; height: 12px; display: block; }
+      @media (hover: hover) and (pointer: fine) {
+        .row-open-external:hover {
+          color: var(--green);
+          background: var(--bg-3);
+          opacity: 1;
+        }
+      }
 
       /* Single-account chip: round avatar (account profile pic, initials
          fallback) with a small platform badge in the bottom-right. Matches

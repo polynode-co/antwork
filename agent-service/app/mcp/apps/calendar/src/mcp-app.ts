@@ -36,26 +36,39 @@ async function preloadAccounts(workspaceId?: string) {
 }
 
 // Track the date range from the latest tool result so we can re-issue
-// `get_calendar` against the same window when the user switches workspace.
+// `get_calendar` against the same window when the user switches workspace
+// or hits the manual refresh button.
 let lastDateRange: { from?: string; to?: string } = {};
+// Last workspace ID we rendered for — used by the refresh button so we can
+// hit the same workspace without depending on the workspace-header's
+// internal state.
+let lastWorkspaceId: string | undefined;
+
+/** Re-fetch `get_calendar` for the current workspace + date window and
+ *  re-render. Shared between the workspace switcher and the refresh button. */
+async function refetchCalendar(workspaceId: string | undefined): Promise<void> {
+  document.getElementById("calendar-wrapper")!.style.display = "none";
+  document.getElementById("loading")!.style.display = "block";
+  document.getElementById("loading")!.innerHTML =
+    '<div class="spinner"></div><div>Loading calendar…</div>';
+  try {
+    const args: Record<string, unknown> = {};
+    if (workspaceId) args.workspace_id = workspaceId;
+    if (lastDateRange.from) args.date_from = lastDateRange.from;
+    if (lastDateRange.to) args.date_to = lastDateRange.to;
+    const result = await callServerTool<unknown>("get_calendar", args);
+    applyResult(result);
+  } catch (err) {
+    console.error("[antwork calendar] get_calendar refetch failed:", err);
+    document.getElementById("loading")!.textContent =
+      "Couldn't load calendar for this workspace.";
+  }
+}
 
 const wsHeader = mountWorkspaceHeader({
   onWorkspaceChange: async (id) => {
-    document.getElementById("calendar-wrapper")!.style.display = "none";
-    document.getElementById("loading")!.style.display = "block";
-    document.getElementById("loading")!.innerHTML =
-      '<div class="spinner"></div><div>Loading calendar…</div>';
-    try {
-      const args: Record<string, unknown> = { workspace_id: id };
-      if (lastDateRange.from) args.date_from = lastDateRange.from;
-      if (lastDateRange.to) args.date_to = lastDateRange.to;
-      const result = await callServerTool<unknown>("get_calendar", args);
-      applyResult(result);
-    } catch (err) {
-      console.error("[antwork calendar] get_calendar refetch failed:", err);
-      document.getElementById("loading")!.textContent =
-        "Couldn't load calendar for this workspace.";
-    }
+    lastWorkspaceId = id;
+    await refetchCalendar(id);
   },
 });
 
@@ -532,7 +545,10 @@ function initFromData(data: CalendarData) {
     to: data.dateRange?.to,
   };
 
-  if (data.workspaceId) wsHeader.setWorkspaceId(data.workspaceId);
+  if (data.workspaceId) {
+    lastWorkspaceId = data.workspaceId;
+    wsHeader.setWorkspaceId(data.workspaceId);
+  }
 
   // Anchor on today by default — most users want to see "what's coming
   // up", not "what's at the start of the data range we got back".
@@ -571,6 +587,25 @@ function applyResult(raw: unknown) {
 }
 
 onToolResult(applyResult);
+
+// ── Manual refresh ────────────────────────────────────────────────────
+// MCP hosts open a fresh iframe per tool call, so this iframe never
+// auto-rehydrates when the user creates/updates/publishes a post elsewhere
+// in the chat. The refresh button lets the user re-fetch on demand.
+const refreshBtn = document.getElementById("refresh") as HTMLButtonElement | null;
+if (refreshBtn) {
+  refreshBtn.addEventListener("click", async () => {
+    if (refreshBtn.disabled) return;
+    refreshBtn.disabled = true;
+    refreshBtn.classList.add("refreshing");
+    try {
+      await refetchCalendar(lastWorkspaceId);
+    } finally {
+      refreshBtn.classList.remove("refreshing");
+      refreshBtn.disabled = false;
+    }
+  });
+}
 
 connect({ appInfo: { name: "Antwork Calendar", version: "1.0.0" } });
 

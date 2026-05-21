@@ -917,6 +917,10 @@ async def list_posts(
 ) -> dict[str, Any]:
     """Retrieve recent posts from a workspace.
 
+    Results are pre-sorted scheduled → draft → published → failed. Within
+    scheduled, the closest publish appears first (so the user sees "what's
+    about to go live" at the top); other groups are newest-first.
+
     The posts-table iframe paginates client-side at 8 rows per page, so the
     visual footprint is bounded regardless of how many posts come back. Default
     is 50 (max) so the user can flip through pages without another tool call.
