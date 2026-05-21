@@ -270,6 +270,7 @@
         overflow: hidden;
         position: relative;
       }
+      .detail-preview.zoomable { cursor: zoom-in; }
       .detail-preview img,
       .detail-preview video {
         max-width: 100%;
@@ -397,6 +398,14 @@
     <div id="detail" data-mcp-modal>
       <div class="detail-card">
         <div class="detail-actions">
+          <button id="btn-preview" class="detail-icon-btn" type="button" title="Preview full size" aria-label="Preview full size">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
+          </button>
           <button id="btn-delete" class="detail-icon-btn detail-icon-btn-danger" type="button" title="Delete" aria-label="Delete">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 6h18" />

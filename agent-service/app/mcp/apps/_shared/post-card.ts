@@ -12,6 +12,7 @@
 
 import "./post-card.css";
 import { callServerTool, getHostCapabilities, openLink } from "./ui-bridge";
+import { openLightbox, type LightboxItem } from "./lightbox";
 
 export interface PostPayload {
   id?: string;
@@ -225,12 +226,6 @@ function autosize(ta: HTMLTextAreaElement) {
   ta.style.height = ta.scrollHeight + "px";
 }
 
-// External-link glyph used on the corner button on video media cells.
-// Same shape as the lightbox "open" button — keeps the affordance recognizable
-// across surfaces. Stroke-based so it inherits color from currentColor.
-const ICON_OPEN_EXTERNAL =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
-
 // Hand the raw media URL to the host so its browser plays the video natively
 // — the iframe sandbox blocks <video src=https:> on most surfaces, so opening
 // in the host is the right place. Falls back to clipboard-copy when the host
@@ -241,184 +236,6 @@ async function openVideoUrl(url: string) {
     catch { /* fall through to clipboard */ }
   }
   try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
-}
-
-// ── Lightbox ─────────────────────────────────────────────────────────
-// Single-instance fullscreen modal that renders the focused media at
-// full bleed. Images load directly inside the iframe (CSP allows
-// img-src https: + data:). Videos and PDFs fall back to a larger
-// thumbnail plus an "Open ↗" affordance that asks the host to open the
-// raw URL in the user's browser — the iframe sandbox blocks video/PDF
-// playback on most surfaces, so the host viewer is the right place.
-
-interface LightboxItem {
-  url: string;
-  preview: string | null;
-}
-
-let lightboxState: {
-  items: LightboxItem[];
-  index: number;
-  root: HTMLElement;
-  keyHandler: (e: KeyboardEvent) => void;
-} | null = null;
-
-function ensureLightboxRoot(): HTMLElement {
-  let root = document.getElementById("post-card-lightbox-root");
-  if (!root) {
-    root = document.createElement("div");
-    root.id = "post-card-lightbox-root";
-    document.body.appendChild(root);
-  }
-  return root;
-}
-
-function closeLightbox() {
-  if (!lightboxState) return;
-  document.removeEventListener("keydown", lightboxState.keyHandler);
-  lightboxState.root.innerHTML = "";
-  lightboxState = null;
-  document.body.style.overflow = "";
-}
-
-function renderLightbox() {
-  if (!lightboxState) return;
-  const { items, index, root } = lightboxState;
-  const item = items[index];
-  if (!item) {
-    closeLightbox();
-    return;
-  }
-  const vid = isVideo(item.url);
-  const pdf = isPdf(item.url);
-
-  root.innerHTML = "";
-  // `data-mcp-modal` lets the host iframe grow to fit the lightbox content —
-  // see ui-bridge's modalContentHeight().
-  const backdrop = el("div", { class: "lightbox-backdrop", "data-mcp-modal": "" });
-  backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop) closeLightbox();
-  });
-
-  const stage = el("div", { class: "lightbox-stage" });
-
-  if (!vid && !pdf && (item.preview || item.url)) {
-    // Images: full-size. Prefer the raw HTTPS URL (sharp), fall back to
-    // the inlined preview if the iframe can't reach the original.
-    const img = el("img", { class: "lightbox-img", alt: "" }) as HTMLImageElement;
-    img.src = item.url;
-    img.onerror = () => {
-      if (item.preview && img.src !== item.preview) img.src = item.preview;
-    };
-    stage.appendChild(img);
-  } else {
-    // Video / PDF: bigger thumbnail in-frame, host-mediated open for
-    // actual playback / viewer.
-    const placeholder = el("div", { class: "lightbox-placeholder" });
-    if (item.preview) {
-      placeholder.appendChild(el("img", { src: item.preview, alt: "" }));
-    }
-    const label = el(
-      "div",
-      { class: "lightbox-placeholder-label" },
-      vid ? "Video" : "PDF",
-    );
-    placeholder.appendChild(label);
-    stage.appendChild(placeholder);
-
-    const open = el(
-      "button",
-      { class: "lightbox-open", type: "button" },
-      vid ? "Play in browser" : "Open PDF",
-    ) as HTMLButtonElement;
-    open.innerHTML +=
-      ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-2px;margin-left:4px;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
-    open.addEventListener("click", async () => {
-      if ("openLinks" in getHostCapabilities()) {
-        try {
-          await openLink(item.url);
-        } catch {
-          try { await navigator.clipboard.writeText(item.url); } catch { /* ignore */ }
-        }
-      } else {
-        try { await navigator.clipboard.writeText(item.url); } catch { /* ignore */ }
-      }
-    });
-    stage.appendChild(open);
-  }
-
-  backdrop.appendChild(stage);
-
-  if (items.length > 1) {
-    const counter = el(
-      "div",
-      { class: "lightbox-counter" },
-      `${index + 1} / ${items.length}`,
-    );
-    backdrop.appendChild(counter);
-
-    const prev = el(
-      "button",
-      { class: "lightbox-nav prev", type: "button", "aria-label": "Previous" },
-    ) as HTMLButtonElement;
-    prev.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
-    prev.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (!lightboxState) return;
-      lightboxState.index = (lightboxState.index - 1 + lightboxState.items.length) % lightboxState.items.length;
-      renderLightbox();
-    });
-    backdrop.appendChild(prev);
-
-    const next = el(
-      "button",
-      { class: "lightbox-nav next", type: "button", "aria-label": "Next" },
-    ) as HTMLButtonElement;
-    next.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
-    next.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (!lightboxState) return;
-      lightboxState.index = (lightboxState.index + 1) % lightboxState.items.length;
-      renderLightbox();
-    });
-    backdrop.appendChild(next);
-  }
-
-  const close = el(
-    "button",
-    { class: "lightbox-close", type: "button", "aria-label": "Close" },
-    "×",
-  ) as HTMLButtonElement;
-  close.addEventListener("click", (e) => {
-    e.stopPropagation();
-    closeLightbox();
-  });
-  backdrop.appendChild(close);
-
-  root.appendChild(backdrop);
-}
-
-function openLightbox(items: LightboxItem[], startIndex: number) {
-  if (items.length === 0) return;
-  closeLightbox();
-  const root = ensureLightboxRoot();
-  const keyHandler = (e: KeyboardEvent) => {
-    if (!lightboxState) return;
-    if (e.key === "Escape") closeLightbox();
-    else if (e.key === "ArrowRight") {
-      lightboxState.index = (lightboxState.index + 1) % lightboxState.items.length;
-      renderLightbox();
-    } else if (e.key === "ArrowLeft") {
-      lightboxState.index = (lightboxState.index - 1 + lightboxState.items.length) % lightboxState.items.length;
-      renderLightbox();
-    }
-  };
-  lightboxState = { items, index: Math.max(0, Math.min(startIndex, items.length - 1)), root, keyHandler };
-  document.addEventListener("keydown", keyHandler);
-  document.body.style.overflow = "hidden";
-  renderLightbox();
 }
 
 // Hosts deliver tool results as either `structuredContent` (preferred,
@@ -782,20 +599,17 @@ export function mountPostCard(
       if (i === 3 && urls.length > 4) {
         cell.appendChild(el("div", { class: "media-more" }, `+${urls.length - 4}`));
       }
+      // PDF type badge — page-1 thumbnails look like image cells, so a
+      // small corner pill keeps the file type readable at a glance.
+      // Same vocabulary as the picker's media-picker-type-badge.
+      if (isPdf(url)) {
+        cell.appendChild(el("div", { class: "media-type-badge" }, "PDF"));
+      }
       if (isVid) {
         // Video cells: skip the lightbox — playback can't happen inside the
-        // iframe. Cell click + corner icon both ask the host to open the URL
-        // in the user's browser, where the native player handles it.
-        const openBtn = el(
-          "button",
-          { class: "media-open-external", type: "button", title: "Open video" },
-        ) as HTMLButtonElement;
-        openBtn.innerHTML = ICON_OPEN_EXTERNAL;
-        openBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          void openVideoUrl(url);
-        });
-        cell.appendChild(openBtn);
+        // iframe. Cell click asks the host to open the URL in the user's
+        // browser, where the native player handles it. The center ▶ overlay
+        // (CSS ::after on .media-cell.video) signals it's a video.
         cell.addEventListener("click", () => { void openVideoUrl(url); });
       } else {
         cell.addEventListener("click", () => openLightbox(allItems, i));
@@ -853,26 +667,18 @@ export function mountPostCard(
       }
       cell.addEventListener("click", (e) => {
         const target = e.target as HTMLElement;
-        if (target.closest(".media-strip-remove") || target.closest(".media-open-external")) return;
+        if (target.closest(".media-strip-remove")) return;
         if (isVid) {
           void openVideoUrl(url);
           return;
         }
         openLightbox(allItems, i);
       });
-      if (isVid) {
-        // Video cells in the editable strip: open-link sits top-LEFT so it
-        // doesn't collide with the existing remove (×) button on the right.
-        const openBtn = el(
-          "button",
-          { class: "media-open-external strip", type: "button", title: "Open video" },
-        ) as HTMLButtonElement;
-        openBtn.innerHTML = ICON_OPEN_EXTERNAL;
-        openBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          void openVideoUrl(url);
-        });
-        cell.appendChild(openBtn);
+      // PDF type badge — page-1 thumbnails look like image tiles, so a
+      // small corner pill keeps the file type readable at a glance.
+      // Same vocabulary as the picker's media-picker-type-badge.
+      if (isPdf(url)) {
+        cell.appendChild(el("div", { class: "media-type-badge" }, "PDF"));
       }
       const remove = el(
         "button",
@@ -1914,7 +1720,13 @@ export function mountPostCard(
       return;
     }
     const attached = new Set(attachedMedia());
-    for (const item of items) {
+    // Pre-build the lightbox payload from the full picker list so prev/next
+    // can scrub through every item without re-walking the grid on each click.
+    const lightboxItems: LightboxItem[] = items.map((it) => ({
+      url: it.url,
+      preview: it.previewDataUrl ?? mediaPreviewByUrl.get(it.url) ?? null,
+    }));
+    items.forEach((item, idx) => {
       // Cache the tile's preview by URL so attaching it later can paint the
       // strip thumbnail without another server fetch.
       if (item.previewDataUrl) {
@@ -1945,12 +1757,32 @@ export function mountPostCard(
           itemType === "image" ? "IMG" : "FILE";
         tile.appendChild(el("div", { class: "media-picker-placeholder" }, label));
       }
+      // Type badge for PDFs — page-1 thumbnails look like image tiles, so a
+      // small corner pill keeps the file type readable at a glance.
+      if (itemType === "document") {
+        tile.appendChild(el("div", { class: "media-picker-type-badge" }, "PDF"));
+      }
       if (attached.has(item.url)) {
         tile.appendChild(el("div", { class: "media-picker-check" }, "✓"));
       }
+      // Preview-bigger affordance — small expand icon, top-left. Click stops
+      // propagation so the tile's attach-toggle doesn't fire.
+      const previewBtn = el("span", {
+        class: "media-picker-preview",
+        role: "button",
+        "aria-label": "Preview full size",
+        title: "Preview full size",
+      });
+      previewBtn.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+      previewBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openLightbox(lightboxItems, idx);
+      });
+      tile.appendChild(previewBtn);
       tile.addEventListener("click", () => { void togglePickerItem(item); });
       grid.appendChild(tile);
-    }
+    });
     if (hasMore) {
       grid.appendChild(buildLoadMoreTile(body));
     }

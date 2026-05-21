@@ -6,6 +6,7 @@
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, getHostCapabilities, openLink } from "../../_shared/ui-bridge";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
+import { openLightbox, type LightboxItem } from "../../_shared/lightbox";
 
 // External-link glyph used on the corner button on video tiles. Stroke-based
 // so it inherits color from currentColor (white on the dark overlay).
@@ -261,6 +262,12 @@ function openDetail(item: MediaItem) {
     preview.appendChild(el("div", { class: "detail-preview-placeholder" }, msg));
   }
 
+  // Lightbox affordance: zoom cursor + clickable preview when the active
+  // item has something worth enlarging. Items without an inline preview fall
+  // back to host-open (videos/PDFs) — those still get the lightbox button
+  // since the lightbox itself routes through openLink.
+  preview.classList.toggle("zoomable", !!item.previewDataUrl);
+
   $("detail-title").textContent = item.name || "(untitled)";
 
   const metaHost = $("detail-meta");
@@ -300,6 +307,31 @@ $("detail").addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeDetail();
+});
+
+// Lightbox affordance — opens the active item full-size, with prev/next
+// navigation across the currently-filtered list. Mirrors the post-card
+// carousel behavior the user already knows from the post-preview surface.
+function previewActiveItem() {
+  if (!activeItem) return;
+  const visible = applyFilter(items);
+  const lightboxItems: LightboxItem[] = visible.map((m) => ({
+    url: m.url,
+    preview: m.previewDataUrl ?? null,
+  }));
+  const activeKey = activeItem.id || activeItem.mediaId || activeItem.url;
+  const startIndex = Math.max(
+    0,
+    visible.findIndex((m) => (m.id || m.mediaId || m.url) === activeKey),
+  );
+  openLightbox(lightboxItems, startIndex);
+}
+
+$("btn-preview").addEventListener("click", previewActiveItem);
+$("detail-preview").addEventListener("click", (e) => {
+  const target = e.currentTarget as HTMLElement;
+  if (!target.classList.contains("zoomable")) return;
+  previewActiveItem();
 });
 
 // Extract an `error` field from a tool result, regardless of whether the

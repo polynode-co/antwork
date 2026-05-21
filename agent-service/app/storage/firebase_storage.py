@@ -307,8 +307,9 @@ def extract_video_thumbnail_data_url(url: str) -> str | None:
         return None
 
     if blob.size and blob.size > _VIDEO_DOWNLOAD_CAP:
-        logger.info(
-            "extract_video_thumbnail: skipping %s (size %d > cap)", storage_path, blob.size
+        logger.warning(
+            "extract_video_thumbnail: skipping %s (size %d > %d cap) — picker will show VIDEO placeholder",
+            storage_path, blob.size, _VIDEO_DOWNLOAD_CAP,
         )
         return None
 
@@ -318,75 +319,85 @@ def extract_video_thumbnail_data_url(url: str) -> str | None:
         logger.exception("extract_video_thumbnail: download failed for %s", url)
         return None
 
+    import os
     import shutil
     import subprocess
+    import tempfile
 
     if not shutil.which("ffmpeg"):
-        # ffmpeg missing from the image (e.g. local dev without it). Silent
-        # fail — the picker falls back to the "VIDEO" tile placeholder.
-        logger.debug("extract_video_thumbnail: ffmpeg not on PATH; skipping %s", storage_path)
+        # ffmpeg missing from the image (e.g. local dev without it).
+        # Picker falls back to the "VIDEO" tile placeholder.
+        logger.warning(
+            "extract_video_thumbnail: ffmpeg not on PATH; %s will show VIDEO placeholder",
+            storage_path,
+        )
         return None
 
+    # Write to a temp file so ffmpeg can seek. Piping via stdin breaks for
+    # MP4s whose moov atom is at the end of the file (the common iPhone/web
+    # export shape) — ffmpeg can't parse metadata without seeking back to
+    # the start and fails with "Could not open encoder before EOF". Temp
+    # file path lets ffmpeg seek freely. Output is PNG (any pix_fmt works,
+    # no yuvj coupling like mjpeg); Pillow re-encodes for wire size in
+    # _encode_image_bytes regardless of the intermediate format.
+    tmp_path: str | None = None
+    data_url: str | None = None
     try:
-        # Pipe bytes in, mjpeg single frame out. -ss BEFORE -i seeks input
-        # quickly without decoding leading frames. -vframes 1 stops after
-        # one frame. -an drops audio decoding (faster, no audio output).
-        result = subprocess.run(
-            [
-                "ffmpeg",
-                "-loglevel", "error",
-                "-ss", _VIDEO_FRAME_TIMESTAMP,
-                "-i", "pipe:0",
+        with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tmp:
+            tmp.write(raw)
+            tmp_path = tmp.name
+
+        def _run(seek_to: str | None) -> subprocess.CompletedProcess[bytes]:
+            cmd = ["ffmpeg", "-loglevel", "error"]
+            # -ss before -i: input-side fast seek to ~1s (avoids decoding
+            # leading frames). Skipped on the retry path so short clips
+            # without a frame at t=1s still get the absolute first frame.
+            if seek_to:
+                cmd += ["-ss", seek_to]
+            cmd += [
+                "-i", tmp_path,  # type: ignore[list-item]
                 "-frames:v", "1",
                 "-an",
                 "-f", "image2",
-                "-vcodec", "mjpeg",
+                "-vcodec", "png",
                 "pipe:1",
-            ],
-            input=raw,
-            capture_output=True,
-            timeout=_VIDEO_FFMPEG_TIMEOUT,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        logger.warning("extract_video_thumbnail: ffmpeg timed out for %s", storage_path)
-        return None
-    except Exception:
-        logger.exception("extract_video_thumbnail: ffmpeg invocation failed for %s", storage_path)
-        return None
+            ]
+            return subprocess.run(
+                cmd, capture_output=True, timeout=_VIDEO_FFMPEG_TIMEOUT, check=False,
+            )
 
-    if result.returncode != 0 or not result.stdout:
-        # Some videos have nothing decodable at t=1s (very short clips).
-        # Retry from the absolute start — first frame may be black but it
-        # beats no preview at all.
         try:
-            result = subprocess.run(
-                [
-                    "ffmpeg",
-                    "-loglevel", "error",
-                    "-i", "pipe:0",
-                    "-frames:v", "1",
-                    "-an",
-                    "-f", "image2",
-                    "-vcodec", "mjpeg",
-                    "pipe:1",
-                ],
-                input=raw,
-                capture_output=True,
-                timeout=_VIDEO_FFMPEG_TIMEOUT,
-                check=False,
-            )
-        except Exception:
-            logger.exception("extract_video_thumbnail: ffmpeg retry failed for %s", storage_path)
+            result = _run(_VIDEO_FRAME_TIMESTAMP)
+        except subprocess.TimeoutExpired:
+            logger.warning("extract_video_thumbnail: ffmpeg timed out for %s", storage_path)
             return None
-        if result.returncode != 0 or not result.stdout:
-            logger.info(
-                "extract_video_thumbnail: ffmpeg returned no frame for %s (rc=%d)",
-                storage_path, result.returncode,
-            )
+        except Exception:
+            logger.exception("extract_video_thumbnail: ffmpeg invocation failed for %s", storage_path)
             return None
 
-    data_url = _encode_image_bytes(result.stdout, storage_path)
+        if result.returncode != 0 or not result.stdout:
+            # Short clips: no frame at t=1s. Retry from t=0; first frame may
+            # be black/empty but it beats no preview at all.
+            try:
+                result = _run(None)
+            except Exception:
+                logger.exception("extract_video_thumbnail: ffmpeg retry failed for %s", storage_path)
+                return None
+            if result.returncode != 0 or not result.stdout:
+                stderr_tail = (result.stderr or b"").decode("utf-8", errors="replace").strip()[-400:]
+                logger.warning(
+                    "extract_video_thumbnail: ffmpeg returned no frame for %s (rc=%d) — stderr: %s",
+                    storage_path, result.returncode, stderr_tail,
+                )
+                return None
+
+        data_url = _encode_image_bytes(result.stdout, storage_path)
+    finally:
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
     if data_url is not None:
         with _inline_cache_lock:
             _inline_cache[cache_key] = data_url
