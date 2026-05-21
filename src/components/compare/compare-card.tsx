@@ -20,7 +20,7 @@ export function CompareCard({ post }: { post: ComparePost }) {
           className="w-12 h-12"
         />
         <span className="font-playfair italic font-semibold text-[18px] text-[#777777]">vs</span>
-        <div className="w-12 h-12 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
+        <div className="w-12 h-12 flex items-center justify-center">
           {post.competitorLogo ? (
             <Image
               src={post.competitorLogo}
