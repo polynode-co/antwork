@@ -58,7 +58,10 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     type: 'image' | 'video';
   }
   const mediaItems: MediaItem[] = [];
-  
+  // Track per-attachment failures so we can surface them when EVERY attached
+  // media file fails to be turned into a usable URL for the Threads container.
+  const mediaErrors: string[] = [];
+
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     console.log(`Processing ${post.content.mediaUrls.length} media URLs for Threads...`);
     for (let i = 0; i < post.content.mediaUrls.length; i++) {
@@ -69,6 +72,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
         if (!firebaseStorageUrl) {
           console.warn(`Skipping media ${i + 1}: Invalid Firebase Storage URL format`);
+          mediaErrors.push(`Media ${i + 1}: Invalid Firebase Storage URL format`);
           continue;
         }
 
@@ -76,6 +80,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
         if (!pathMatch || !pathMatch[1]) {
           console.warn(`Skipping media ${i + 1}: Invalid Firebase Storage URL format`);
+          mediaErrors.push(`Media ${i + 1}: Invalid Firebase Storage URL format`);
           continue;
         }
 
@@ -83,20 +88,22 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         console.log(`Extracted path: ${path}`);
         const isImage = isPathMediaType(path, 'image');
         const isVideo = isPathMediaType(path, 'video');
-        
+
         console.log(`Media ${i + 1} type check: isImage=${isImage}, isVideo=${isVideo}`);
-        
+
         if (!isImage && !isVideo) {
           console.warn(`Skipping media ${i + 1}: Unsupported file type (${path})`);
+          mediaErrors.push(`Media ${i + 1}: Unsupported file type for Threads (${path})`);
           continue;
         }
 
         const bucket = admin.storage().bucket();
         const file = bucket.file(path);
-        
+
         const [exists] = await file.exists();
         if (!exists) {
           console.warn(`Skipping media ${i + 1}: File not found in storage: ${path}`);
+          mediaErrors.push(`Media ${i + 1}: File not found in storage (${path})`);
           continue;
         }
 
@@ -169,10 +176,22 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         console.log(`✓ Successfully added media ${i + 1} to carousel: ${isVideo ? 'video' : 'image'}`);
       } catch (error) {
         console.error(`Error processing media file ${i + 1} (${mediaUrl.substring(0, 100)}...):`, error);
+        mediaErrors.push(error instanceof Error ? error.message : String(error));
         continue;
       }
     }
     console.log(`Finished processing: ${mediaItems.length} media items collected from ${post.content.mediaUrls.length} URLs`);
+
+    // Refuse to fall through to a text-only post when the user attached media
+    // and none of it made it. Threads has several fallback paths (public URL →
+    // signed URL → original URL), so reaching this point with mediaItems empty
+    // means every attempt failed.
+    if (mediaItems.length === 0) {
+      const detail = mediaErrors.length > 0 ? mediaErrors.join('; ') : 'Unknown media processing error';
+      throw new Error(
+        `Threads publish aborted — all ${post.content.mediaUrls.length} attached media file(s) failed to upload: ${detail}`,
+      );
+    }
   }
 
   // Log media processing results

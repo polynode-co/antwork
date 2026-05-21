@@ -150,22 +150,59 @@ def get_workspace_posts(
         raw_media = content.get("mediaUrls") or []
         media_urls = [ensure_firebase_token(u) for u in raw_media]
 
+        # Surface the live-post URL so the posts-table iframe can render a
+        # "view on platform" affordance without a separate get_post round-trip.
+        # Single-account posts have exactly one platformStatus entry; pull
+        # publishedUrl from there when the platform reported success.
+        platform = data.get("platform", "")
+        platform_status = (data.get("platformStatus") or {}).get(platform)
+        published_url: str | None = None
+        if isinstance(platform_status, dict) and platform_status.get("status") == "success":
+            pu = platform_status.get("publishedUrl")
+            if isinstance(pu, str) and pu:
+                published_url = pu
+
         posts.append({
             "id": doc.id,
             "workspaceId": data.get("workspaceId", ""),
             "text": content.get("text", ""),
             "accountId": data.get("accountId"),
-            "platform": data.get("platform", ""),
+            "platform": platform,
             "campaignId": data.get("campaignId"),
             "status": data.get("status", ""),
             "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
+            "publishedUrl": published_url,
             "goal": data.get("goal", ""),
             "hashtags": content.get("hashtags", []),
             "mediaUrls": media_urls,
             "metrics": metrics,
         })
 
-    return posts
+    # Surface scheduled posts first with the closest publish soonest. Firestore
+    # returns scheduledFor DESC, which puts farthest-future scheduled posts on
+    # top — the opposite of what users (and the agent) expect when scanning
+    # what's about to go live. Other statuses keep newest-first.
+    groups: dict[str, list[dict[str, Any]]] = {
+        "scheduled": [], "draft": [], "published": [], "failed": [],
+    }
+    other: list[dict[str, Any]] = []
+    for p in posts:
+        s = p.get("status") or ""
+        if s in groups:
+            groups[s].append(p)
+        else:
+            other.append(p)
+    groups["scheduled"].sort(key=lambda p: p.get("scheduledFor") or "")
+    for s in ("draft", "published", "failed"):
+        groups[s].sort(key=lambda p: p.get("scheduledFor") or "", reverse=True)
+    other.sort(key=lambda p: p.get("scheduledFor") or "", reverse=True)
+    return (
+        groups["scheduled"]
+        + groups["draft"]
+        + groups["published"]
+        + groups["failed"]
+        + other
+    )
 
 
 def get_post_by_id(post_id: str) -> dict[str, Any] | None:

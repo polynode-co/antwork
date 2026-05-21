@@ -17,7 +17,8 @@ import {
   RotateCw,
   Send,
   Copy,
-  MoreVertical
+  MoreVertical,
+  ExternalLink
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -36,6 +37,7 @@ import {
   getPlatformStatus,
   getPlatformLogo,
   getPlatformDisplayName,
+  getPublishedUrl,
   getDateDisplay,
   getCreatedDateDisplay,
   isVideoUrl,
@@ -661,8 +663,40 @@ export function PostsTableView({
                     onClick={onRowClick ? () => onRowClick(post) : undefined}
                   >
                     <TableCell className="px-3 py-2.5">
-                      <div className="flex items-center">
+                      <div className="flex items-center gap-1.5">
                         {getStatusDisplay(post, tStatus)}
+                        {(() => {
+                          // Direct link to the live post on the platform. Single-account posts
+                          // have exactly one publishedUrl; rendered next to the chip so users
+                          // can jump to their post without opening the detail modal.
+                          if (post.status !== 'published') return null
+                          const platform = firstPlatform?.platform
+                          if (!platform) return null
+                          const url = getPublishedUrl(post, platform, firstPlatform?.account ?? null)
+                          if (!url) return null
+                          const platformName = getPlatformDisplayName(platform)
+                          return (
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <a
+                                    href={url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex h-5 w-5 items-center justify-center rounded text-gray-500 dark:text-[#777777] hover:text-palette-orange hover:bg-gray-100 dark:hover:bg-[#141414]/50 transition-colors"
+                                    aria-label={`View on ${platformName}`}
+                                  >
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                </TooltipTrigger>
+                                <TooltipContent className="bg-white dark:bg-[#0A0A0A] text-gray-900 dark:text-white border-gray-200 dark:border-[#222222]">
+                                  <p className="text-xs">View on {platformName}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          )
+                        })()}
                       </div>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">

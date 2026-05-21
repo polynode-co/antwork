@@ -45,6 +45,10 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   const photoIds: string[] = []; // Collect all photo IDs for carousel support
   let videoId: string | null = null;
   let videoPublished = false; // Track if we've already published a video
+  // Track per-attachment failures so we can surface them when EVERY attached
+  // media file fails to upload (the 2026-05-20 X video-413 incident showed up
+  // here as "tweet went out without video" — same silent fall-through pattern).
+  const mediaErrors: string[] = [];
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     // Process all media files (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
@@ -52,12 +56,14 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
         const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
         if (!firebaseStorageUrl) {
+          mediaErrors.push(`Invalid media URL: ${mediaUrl}`);
           continue;
         }
 
         // Extract the path from the Firebase Storage URL
         const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
         if (!pathMatch || !pathMatch[1]) {
+          mediaErrors.push(`Invalid Firebase Storage URL: ${firebaseStorageUrl}`);
           continue;
         }
 
@@ -66,16 +72,18 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         const isImage = isPathMediaType(path, 'image');
         const isVideo = isPathMediaType(path, 'video');
         const originalFileName = lastSegment || (isVideo ? 'video-upload' : 'image-upload');
-        
+
         if (!isImage && !isVideo) {
+          mediaErrors.push(`Unsupported file type for Facebook: ${path}`);
           continue;
         }
 
         const bucket = admin.storage().bucket();
         const file = bucket.file(path);
-        
+
         const [exists] = await file.exists();
         if (!exists) {
+          mediaErrors.push(`File not found in storage: ${path}`);
           continue;
         }
 
@@ -180,14 +188,32 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
           } else {
             const errorText = await photoUploadResponse.text();
             console.error('Facebook photo upload error:', errorText);
+            mediaErrors.push(`Facebook photo upload failed (${photoUploadResponse.status}): ${errorText}`);
             continue;
           }
         }
       } catch (error) {
         console.error(`Error processing media file ${mediaUrl} for Facebook:`, error);
+        mediaErrors.push(error instanceof Error ? error.message : String(error));
         continue;
       }
     }
+  }
+
+  // Refuse to fall through to a text-only post when the user attached media
+  // and none of it made it. Videos that succeed already return early above,
+  // so reaching this point with photoIds empty + no video published means
+  // every attachment failed.
+  if (
+    post.content?.mediaUrls &&
+    post.content.mediaUrls.length > 0 &&
+    photoIds.length === 0 &&
+    !videoPublished
+  ) {
+    const detail = mediaErrors.length > 0 ? mediaErrors.join('; ') : 'Unknown media upload error';
+    throw new Error(
+      `Facebook publish aborted — all ${post.content.mediaUrls.length} attached media file(s) failed to upload: ${detail}`,
+    );
   }
 
   // Publish to Facebook Page using the Graph API

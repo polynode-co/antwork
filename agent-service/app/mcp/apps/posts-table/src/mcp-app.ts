@@ -5,9 +5,23 @@
 // separate `_meta["ui/resourceUri"]` round-trip through the host.
 
 import "../../_shared/design-tokens.css";
-import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
+import { connect, onToolResult, callServerTool, getHostCapabilities, openLink } from "../../_shared/ui-bridge";
 import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
+
+// External-link glyph for the "view on platform" affordance on published rows.
+// Stroke-based so it inherits color from currentColor.
+const ICON_OPEN_EXTERNAL =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+
+// Hand the live-post URL to the host so its browser opens it in a new tab.
+// The iframe sandbox can't open external URLs directly — `openLinks` is the
+// host capability for this. Silently noop if the host hasn't advertised it
+// (the affordance would already be hidden in that case via openLinks check).
+async function openPublishedUrl(url: string) {
+  if (!("openLinks" in getHostCapabilities())) return;
+  try { await openLink(url); } catch { /* host rejected; nothing useful to do */ }
+}
 
 /** Last workspace ID we rendered for — used by the refresh button to refetch
  *  the same workspace's posts without depending on the visible rows (which
@@ -74,9 +88,19 @@ interface PostRow {
   scheduledFor?: string;
   publishedAt?: string;
   createdAt?: string;
+  /** Live-post URL on the platform. Server fills it from platformStatus.publishedUrl
+   *  when the post's bound platform reported a successful publish; null otherwise. */
+  publishedUrl?: string | null;
   mediaUrls?: string[];
   /** Index-aligned with mediaUrls; null when no inline preview is available. */
   mediaPreviews?: (string | null)[];
+  /** Aggregated engagement across all platforms; populated for published posts only. */
+  metrics?: {
+    likes?: number;
+    comments?: number;
+    shares?: number;
+    impressions?: number;
+  };
 }
 
 interface SocialAccount {
@@ -253,10 +277,42 @@ function fmtRel(p: PostRow): string {
                 : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-function captionMeta(p: PostRow): string {
+// 1234 → "1.2k", 12_500 → "12.5k", 1_200_000 → "1.2M". Keeps the row's meta
+// line readable when a post racks up thousands of impressions.
+function compactNumber(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 1_000_000) {
+    const k = n / 1000;
+    return (k >= 10 ? Math.round(k) : Math.round(k * 10) / 10) + "k";
+  }
+  const m = n / 1_000_000;
+  return (m >= 10 ? Math.round(m) : Math.round(m * 10) / 10) + "M";
+}
+
+function metricsMeta(metrics: PostRow["metrics"]): string {
+  if (!metrics) return "";
   const parts: string[] = [];
-  // mediaUrls is on the post detail; for the row, we approximate from text length
+  const imp = metrics.impressions ?? 0;
+  const likes = metrics.likes ?? 0;
+  const comments = metrics.comments ?? 0;
+  const shares = metrics.shares ?? 0;
+  if (imp > 0) parts.push(`${compactNumber(imp)} views`);
+  if (likes > 0) parts.push(`${compactNumber(likes)} likes`);
+  if (comments > 0) parts.push(`${compactNumber(comments)} comments`);
+  if (shares > 0) parts.push(`${compactNumber(shares)} shares`);
+  return parts.join(" · ");
+}
+
+function captionMeta(p: PostRow): string {
   const status = statusOf(p);
+  // Published posts swap word count for engagement when any metric is non-zero.
+  // Falls back to word count for first-day posts whose metrics haven't refreshed
+  // yet (Firestore's aggregated platformMetrics may still be empty).
+  if (status === "published") {
+    const m = metricsMeta(p.metrics);
+    if (m) return m;
+  }
+  const parts: string[] = [];
   const txt = (p.text || "").trim();
   const wordCount = txt ? txt.split(/\s+/).length : 0;
   if (status === "draft") parts.push(`draft · ${wordCount} word${wordCount === 1 ? "" : "s"}`);
@@ -324,11 +380,31 @@ function renderRows() {
   const start = (currentPage - 1) * PAGE_SIZE;
   const pageSlice = visible.slice(start, start + PAGE_SIZE);
 
+  const hostCanOpenLinks = "openLinks" in getHostCapabilities();
   for (const p of pageSlice) {
     const status = statusOf(p);
     const row = el("div", { class: "row s-" + status });
     row.appendChild(el("div", { class: "accent" }));
-    row.appendChild(statusPill(status));
+
+    // Status column: pill, plus an external-link button when the post is
+    // published AND the host can open links. The button bypasses the row's
+    // openDetail handler so users can jump straight to the live post.
+    const statusCol = el("div", { class: "status-cell" });
+    statusCol.appendChild(statusPill(status));
+    if (status === "published" && p.publishedUrl && hostCanOpenLinks) {
+      const url = p.publishedUrl;
+      const linkBtn = el(
+        "button",
+        { class: "row-open-external", type: "button", title: "View on platform" },
+      ) as HTMLButtonElement;
+      linkBtn.innerHTML = ICON_OPEN_EXTERNAL;
+      linkBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        void openPublishedUrl(url);
+      });
+      statusCol.appendChild(linkBtn);
+    }
+    row.appendChild(statusCol);
 
     const plats = el("div", { class: "platforms" });
     plats.appendChild(accountChip(p));

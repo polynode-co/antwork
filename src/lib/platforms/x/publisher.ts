@@ -60,7 +60,12 @@ async function uploadVideoChunked(
   totalBytes: number,
   account: SocialAccount
 ): Promise<string> {
-  const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB chunks
+  // X documents 5 MB as the chunked-upload max per segment, but their gateway
+  // returns 413 once the multipart envelope (boundary + form fields) pushes
+  // the request over 5 MB total. Stay 1 MB under the documented cap so the
+  // envelope overhead can't bump the request size past the wire limit.
+  // Repro: 2026-05-20 prd failure, "APPEND segment 0 failed (413): " (empty body).
+  const CHUNK_SIZE = 4 * 1024 * 1024;
   const MAX_STATUS_POLLS = 60; // Max polling attempts for processing
 
   // Helper to make authenticated requests with token refresh
@@ -540,6 +545,21 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
       console.warn(`⚠️  Media upload issues: ${mediaErrors.length} error(s)`, mediaErrors);
     }
     console.log(`📊 Media upload summary: ${mediaIds.length} of ${post.content.mediaUrls.length} files uploaded successfully`);
+
+    // The user attached media but every upload failed — refuse to post rather
+    // than silently shipping a text-only tweet that's missing the video/image
+    // the user expected. Partial failures (some media succeeded) still go out:
+    // a 3-image tweet with 1 failure is closer to the user's intent than no
+    // tweet at all. The 2026-05-20 chunked-upload 413 incident was a 1-of-1
+    // failure that this branch would have caught.
+    if (mediaIds.length === 0) {
+      const errorSummary = mediaErrors.length > 0
+        ? mediaErrors.join('; ')
+        : 'no media IDs returned';
+      throw new Error(
+        `X publish aborted — all ${post.content.mediaUrls.length} attached media file(s) failed to upload: ${errorSummary}`,
+      );
+    }
   }
 
   // Check for community posting via platformMetadata
