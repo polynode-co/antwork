@@ -5,7 +5,7 @@ import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 import { BlogPost } from '@/lib/blog';
 
-export function RelatedPosts({ posts, locale = 'en' }: { posts: BlogPost[]; locale?: string }) {
+export function RelatedPosts({ posts }: { posts: BlogPost[] }) {
   const t = useTranslations('blogPost');
   if (posts.length === 0) return null;
 
@@ -25,10 +25,7 @@ export function RelatedPosts({ posts, locale = 'en' }: { posts: BlogPost[]; loca
       <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
         {posts.map((post) => {
           const primaryTag = post.tags[0];
-          const dateLabel = new Date(post.date).toLocaleDateString(
-            locale === 'es' ? 'es-ES' : 'en-US',
-            { month: 'short', day: 'numeric' }
-          );
+          const dateLabel = post.dateLabel;
           return (
             <Link
               key={post.slug}

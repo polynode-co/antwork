@@ -38,15 +38,16 @@ export function LocaleRedirect() {
 
     // Only redirect if current locale doesn't match preferred locale
     if (currentLocale !== preferredLocale) {
+      // Blog posts aren't 1:1 across locales — if the visitor landed on a
+      // specific post (organic search, share link, internal click), respect
+      // their URL and don't bounce them to /blog in another language.
+      const isBlogPost = /^\/blog\/[^/]+$/.test(pathname)
+      if (isBlogPost) {
+        return
+      }
+
       hasRedirected.current = true
-
-      // For blog post pages, redirect to the blog listing instead of the
-      // same slug, since posts don't have 1:1 translations across locales
-      const blogPostMatch = pathname.match(/^\/blog\/([^\/]+)$/)
-      const targetPath = blogPostMatch ? '/blog' : pathname
-
-      // Use replace to avoid adding to history
-      router.replace(targetPath, { locale: preferredLocale })
+      router.replace(pathname, { locale: preferredLocale })
     }
   }, [loading, user, userProfile, currentLocale, router, pathname])
 

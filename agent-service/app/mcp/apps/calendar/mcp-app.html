@@ -237,6 +237,18 @@
         overflow: auto;
         padding: 14px;
       }
+      /* When the post-card opens its media picker, the picker IS the modal
+         surface (own background, border, header, internal scroll). Stack the
+         panel chrome on top of it and you get a card-in-a-card with two
+         scrollbars. Strip the panel's chrome + cap when picker-open is active
+         so the picker becomes the sole visible card. */
+      #detail-panel:has(.post-card-root.picker-open) {
+        background: transparent;
+        border: 0;
+        max-height: none;
+        overflow: visible;
+        padding: 0;
+      }
       /* Loading */
       #loading {
         text-align: center;
