@@ -2,6 +2,11 @@
 
 import React from 'react'
 import { useTranslations } from 'next-intl'
+import { getConfig } from '@/lib/config'
+
+// Served from the public-read `/landing/` path in Firebase Storage (see storage.rules).
+// The 23MB file is gitignored (*.mp4) so it can't ship in the Next bundle.
+const videoSrc = `https://firebasestorage.googleapis.com/v0/b/${getConfig().firebase.storageBucket}/o/landing%2Flanding-demo.mp4?alt=media`
 
 export function VideoShowcase() {
   const t = useTranslations('aiNative.videoShowcase')
@@ -42,7 +47,7 @@ export function VideoShowcase() {
 
           <video
             className="block w-full h-auto"
-            src="/landing-demo.mp4"
+            src={videoSrc}
             autoPlay
             muted
             loop
