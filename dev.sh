@@ -40,17 +40,22 @@ trap cleanup INT TERM
 # leftovers from prior runs, narrowed to processes we can confidently identify
 # as ours so we never touch unrelated `next dev` / `uvicorn` instances in
 # other repos on the same machine.
+# Absolute working directory of a PID (empty if it can't be read). Used to tell
+# our own stale dev processes apart from another repo's identically-named ones.
+proc_cwd() {
+  lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1
+}
+
 preflight_cleanup() {
   local repo_root
   repo_root="$(cd "$(dirname "$0")" && pwd)"
   local self_pid="$$"
   local killed=0
 
-  # Pattern-kill our own dev tooling. Patterns are repo-anchored where
-  # possible (next, stripe-listener) and tool-specific (our ngrok config
-  # path) so this can't take down a colleague's project on the same host.
+  # Pattern-kill our own dev tooling. These patterns are repo-anchored (next,
+  # stripe-listener) or tool-specific (our ngrok config path), so they can't
+  # take down another project on the same host.
   local patterns=(
-    "uvicorn app.main:app"
     "ngrok start --all --config /tmp/antwork-ngrok.yml"
     "${repo_root}/node_modules/.bin/next"
     "${repo_root}/scripts/stripe-listener.js"
@@ -63,24 +68,41 @@ preflight_cleanup() {
     fi
   done
 
+  # uvicorn's command line (`uvicorn app.main:app ...`) carries no repo path, so
+  # filter by working directory — only kill the uvicorn whose cwd is this repo's
+  # agent-service, never another project's identically-invoked uvicorn.
+  local up
+  for up in $(pgrep -f "uvicorn app.main:app" 2>/dev/null || true); do
+    if [[ "$(proc_cwd "$up")" == "$repo_root"* ]]; then
+      kill -9 "$up" 2>/dev/null || true
+      killed=1
+    fi
+  done
+
   # Suspended dev.sh shells from previous runs (excluding the one we're in).
-  local stale
+  # Filter by working directory so we only kill OUR dev.sh — another repo's
+  # script may also be named dev.sh (e.g. another local app running alongside us).
+  local stale sp
   stale=$(pgrep -f "dev.sh" 2>/dev/null | grep -v "^${self_pid}$" || true)
-  if [ -n "$stale" ]; then
-    echo "$stale" | xargs kill -9 2>/dev/null || true
-    killed=1
-  fi
+  for sp in $stale; do
+    if [[ "$(proc_cwd "$sp")" == "$repo_root"* ]]; then
+      kill -9 "$sp" 2>/dev/null || true
+      killed=1
+    fi
+  done
 
   # next-server processes spawned by `next dev` strip the binary path from
-  # their command line (they appear as `next-server (vX.Y.Z)`). If port 3000
-  # is still held after killing our `next dev` parents above, the orphan
-  # next-server is the culprit — kill it specifically.
+  # their command line (they appear as `next-server (vX.Y.Z)`), so we can't
+  # tell ours from another repo's by command line alone. If port 3000 is held
+  # by a next-server, kill it ONLY when its working directory is this repo —
+  # a foreign next-server (another local app on :3000) is left running and we just step
+  # to the next free port instead.
   local pid_3000
   pid_3000=$(lsof -nP -iTCP:3000 -sTCP:LISTEN -t 2>/dev/null | head -1)
   if [ -n "$pid_3000" ]; then
     local cmd_3000
     cmd_3000=$(ps -p "$pid_3000" -o command= 2>/dev/null)
-    if [[ "$cmd_3000" == next-server* ]]; then
+    if [[ "$cmd_3000" == next-server* ]] && [[ "$(proc_cwd "$pid_3000")" == "$repo_root"* ]]; then
       kill -9 "$pid_3000" 2>/dev/null || true
       killed=1
     fi
@@ -93,28 +115,38 @@ preflight_cleanup() {
     sleep 1
   fi
 
-  # Final guard: if a non-dev.sh process still holds either port, bail loud
-  # with the offending PID + command — better than letting uvicorn / next dev
-  # crash with cryptic EADDRINUSE buried in their startup logs.
-  local blocked=()
-  local port
-  for port in 3000 8081; do
-    if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
-      blocked+=("$port")
-    fi
-  done
-  if [ "${#blocked[@]}" -gt 0 ]; then
-    echo "Error: required port(s) still in use after preflight cleanup."
-    for port in "${blocked[@]}"; do
-      lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null \
-        | awk -v p="$port" 'NR>1 {print "  port " p ": PID=" $2 " cmd=" $1}'
-    done
+  # Final guard for the agent port only: if a non-dev.sh process still holds
+  # 8081, bail loud with the offending PID + command — better than letting
+  # uvicorn crash with cryptic EADDRINUSE buried in its startup logs. The
+  # frontend port (3000) is NOT guarded here: if it's held by an unrelated app
+  # (e.g. another app running its own Next.js on :3000), we just pick the next
+  # free port below instead of bailing.
+  if lsof -nP -iTCP:8081 -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "Error: agent port 8081 still in use after preflight cleanup."
+    lsof -nP -iTCP:8081 -sTCP:LISTEN 2>/dev/null \
+      | awk 'NR>1 {print "  port 8081: PID=" $2 " cmd=" $1}'
     echo "Kill manually, then re-run ./dev.sh."
     exit 1
   fi
 }
 
+# First TCP port free for listening, starting at $1 and counting up.
+find_free_port() {
+  local port=$1
+  while lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; do
+    port=$((port + 1))
+  done
+  echo "$port"
+}
+
 preflight_cleanup
+
+# Pick the frontend port: 3000 if free, otherwise the next available one. Lets
+# antwork.io run alongside another local app already on :3000.
+FRONTEND_PORT=$(find_free_port 3000)
+if [ "$FRONTEND_PORT" != "3000" ]; then
+  echo "Port 3000 is busy; using :$FRONTEND_PORT for the frontend instead."
+fi
 
 # Resolve public URLs up front so the agent service inherits them via env vars.
 # The agent service uses OAUTH_ISSUER and NEXTJS_PUBLIC_URL to advertise correct
@@ -200,15 +232,22 @@ with open('$NGROK_USER_CONFIG') as f:
   FRONTEND_DOMAIN_LINE="    domain: $NGROK_FRONTEND_DOMAIN"
   AGENT_DOMAIN_LINE="    domain: $NGROK_AGENT_DOMAIN"
 
+  # ngrok's web/API interface defaults to :4040. If another ngrok agent is
+  # already running (e.g. another app's ngrok), 4040 is taken and querying it
+  # would read THAT agent's tunnels. Pin our agent to its own free web port and
+  # query that one.
+  NGROK_WEB_PORT=$(find_free_port 4040)
+
   # Self-contained v2 config: works on any ngrok 3.x agent and avoids any
   # conflict with the user's existing tunnel definitions.
   cat > /tmp/antwork-ngrok.yml <<EOF
 version: "2"
 authtoken: $NGROK_TOKEN
+web_addr: localhost:$NGROK_WEB_PORT
 tunnels:
   frontend:
     proto: http
-    addr: 3000
+    addr: $FRONTEND_PORT
 $FRONTEND_DOMAIN_LINE
   agent:
     proto: http
@@ -217,7 +256,7 @@ $AGENT_DOMAIN_LINE
 EOF
 
   echo ""
-  echo "Starting ngrok tunnels (frontend :3000, agent :8081)..."
+  echo "Starting ngrok tunnels (frontend :$FRONTEND_PORT, agent :8081)..."
   ngrok start --all \
     --config /tmp/antwork-ngrok.yml \
     --log=stdout > /tmp/ngrok.log 2>&1 &
@@ -232,7 +271,7 @@ EOF
   NGROK_AGENT_URL=""
   for i in {1..20}; do
     sleep 1
-    TUNNELS_JSON=$(curl -s http://localhost:4040/api/tunnels 2>/dev/null || echo "")
+    TUNNELS_JSON=$(curl -s http://localhost:$NGROK_WEB_PORT/api/tunnels 2>/dev/null || echo "")
     if [ -n "$TUNNELS_JSON" ]; then
       PARSED=$(echo "$TUNNELS_JSON" | python3 -c "
 import json, sys
@@ -252,7 +291,7 @@ def pick(prefix, addr_suffix):
         if url and best is None:
             best = url
     return best or ''
-print(pick('frontend', ':3000'))
+print(pick('frontend', ':$FRONTEND_PORT'))
 print(pick('agent', ':8081'))
 " 2>/dev/null)
       NGROK_FRONTEND_URL=$(echo "$PARSED" | sed -n 1p)
@@ -270,7 +309,7 @@ print(pick('agent', ':8081'))
     echo "  frontend: $NGROK_FRONTEND_URL"
     echo "  agent:    $NGROK_AGENT_URL"
     echo "Raw tunnels response:"
-    curl -s http://localhost:4040/api/tunnels | python3 -m json.tool 2>/dev/null || echo "(could not fetch)"
+    curl -s http://localhost:$NGROK_WEB_PORT/api/tunnels | python3 -m json.tool 2>/dev/null || echo "(could not fetch)"
     echo ""
     echo "If the URLs are identical, your ngrok plan is binding both tunnels to the same"
     echo "static domain. Set NGROK_FRONTEND_DOMAIN or NGROK_AGENT_DOMAIN in .env to pin"
@@ -287,15 +326,16 @@ print(pick('agent', ':8081'))
   echo "Agent    (ngrok): $NGROK_AGENT_URL"
 fi
 
-# Frontend (Next.js on port 3000)
+# Frontend (Next.js). PORT is honored by `next dev` and by open-localhost.js.
 echo ""
-echo "Starting frontend on :3000..."
+echo "Starting frontend on :$FRONTEND_PORT..."
 if [ "$USE_NGROK" = true ]; then
+  PORT="$FRONTEND_PORT" \
   AGENT_SERVICE_URL="$FRONTEND_AGENT_URL" \
   NEXT_PUBLIC_AGENT_SERVICE_URL="$PUBLIC_AGENT_URL" \
-    npx next dev --turbo &
+    npx next dev --turbo --port "$FRONTEND_PORT" &
 else
-  AGENT_SERVICE_URL="$FRONTEND_AGENT_URL" npm run dev &
+  PORT="$FRONTEND_PORT" AGENT_SERVICE_URL="$FRONTEND_AGENT_URL" npm run dev &
 fi
 PIDS+=($!)
 
@@ -309,14 +349,14 @@ else
 fi
 
 echo ""
-echo "Frontend:      http://localhost:3000"
+echo "Frontend:      http://localhost:$FRONTEND_PORT"
 echo "Agent service: http://localhost:8081"
 
 # Open ngrok frontend URL in browser once Next.js is ready
 if [ "$USE_NGROK" = true ] && [ -n "$NGROK_FRONTEND_URL" ]; then
   (
     for j in {1..30}; do
-      if curl -s -o /dev/null http://localhost:3000 2>/dev/null; then
+      if curl -s -o /dev/null http://localhost:$FRONTEND_PORT 2>/dev/null; then
         open "$NGROK_FRONTEND_URL"
         break
       fi

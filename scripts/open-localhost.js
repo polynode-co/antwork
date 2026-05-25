@@ -7,7 +7,7 @@
 const http = require('http');
 const { exec } = require('child_process');
 
-const NEXTJS_URL = 'http://localhost:3000';
+const NEXTJS_URL = `http://localhost:${process.env.PORT || 3000}`;
 const MAX_RETRIES = 60; // Try for 60 seconds
 const RETRY_DELAY = 1000; // 1 second
 

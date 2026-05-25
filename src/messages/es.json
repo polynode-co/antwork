@@ -7897,9 +7897,55 @@
       "headline": "Gestiona tus redes sociales\ndesde tu IA favorita.",
       "subhead": "Antwork se conecta a la IA que ya usas. Elige la tuya abajo e instala\nen un clic.",
       "ctaInstall": "Conecta tu IA",
-      "ctaWatchDemo": "Ver la demo",
+      "ctaWatchDemo": "Ver demo (< 1 min)",
       "pickLabel": "ELIGE LA TUYA PARA INSTALAR",
       "postsToLabel": "PUBLICA EN"
+    },
+    "videoShowcase": {
+      "eyebrow": "VELO EN ACCIÓN",
+      "title": "De un mensaje a una publicación."
+    },
+    "mcpApps": {
+      "eyebrow": "APPS REALES, NO CAPTURAS",
+      "title": "Tu IA muestra el producto real.",
+      "subhead": "Cuando le pides algo a Antwork, estos paneles interactivos aparecen dentro de tu chat.",
+      "items": {
+        "listPosts": "Toda tu cola de contenido: borradores, programados, publicados y fallidos.",
+        "getPost": "Abre cualquier publicación para editar el texto o añadir media.",
+        "getCalendar": "Publicaciones programadas en todas tus cuentas conectadas.",
+        "engagement": "Impresiones, me gusta y alcance a lo largo del tiempo.",
+        "accounts": "Cuentas conectadas y su estado activo o caducado."
+      }
+    },
+    "featureGrid": {
+      "eyebrow": "LO QUE HAY DENTRO",
+      "title": "Mucho más que un botón de publicar.",
+      "items": {
+        "workspaces": {
+          "title": "Espacios de trabajo",
+          "description": "Una cuenta, muchas marcas. Cada espacio mantiene sus propias cuentas conectadas, voz y calendario. Cambia desde el encabezado de cualquier panel."
+        },
+        "voiceProfiles": {
+          "title": "Perfiles de voz",
+          "description": "Antwork estudia el historial de cada cuenta y redacta con esa voz exacta, para que nada suene a IA genérica."
+        },
+        "memory": {
+          "title": "Memoria",
+          "description": "Recuerda tu marca, tus cuentas y lo que ya has publicado, así nunca tienes que repetirte."
+        },
+        "dataDriven": {
+          "title": "Contenido basado en datos",
+          "description": "El historial de interacción y las mejores horas para publicar alimentan cada borrador y cada decisión de programación."
+        },
+        "scheduling": {
+          "title": "Programación",
+          "description": "Pon publicaciones en cola por cuenta y Antwork las publica en el momento justo, automáticamente."
+        },
+        "analytics": {
+          "title": "Analíticas",
+          "description": "Impresiones, me gusta y alcance en todas las plataformas, resumidos en cuanto lo pides."
+        }
+      }
     },
     "demo": {
       "eyebrow": "VELO EN ACCIÓN",
@@ -8109,23 +8155,19 @@
     },
     "howItWorks": {
       "eyebrow": "CÓMO FUNCIONA",
-      "headline": "Tres pasos.\nCero hábitos nuevos.",
-      "description": "No aprendes Antwork. Solo hablas con la IA que ya usas — y ella se encarga de la logística.",
+      "headline": "Tres pasos.",
       "steps": {
-        "connect": {
+        "connectAi": {
           "title": "Conecta tu IA",
-          "body": "Añade Antwork a ChatGPT, Claude o la herramienta de IA que ya usas — en menos de sesenta segundos. Autoriza las plataformas donde publicas. Esa es la configuración.",
-          "chip": "Instalación MCP en un clic"
+          "body": "Añade Antwork a ChatGPT o Claude en menos de un minuto."
         },
-        "prompt": {
-          "title": "Habla con naturalidad",
-          "body": "Dile a tu IA lo que quieres en lenguaje natural. \"Publica esto,\" \"prográmalo,\" \"responde a los comentarios\" — la misma conversación que ya tenías.",
-          "chip": "Sin app nueva. Sin interfaz nueva."
+        "connectSocials": {
+          "title": "Conecta tus redes",
+          "body": "Autoriza las plataformas donde publicas."
         },
-        "rest": {
-          "title": "Antwork hace el resto",
-          "body": "Publicamos, programamos, adaptamos, respondemos y medimos — en cada plataforma. Tu IA te responde en el mismo chat. Sin paneles, salvo que los pidas.",
-          "chip": "8 plataformas. Una frase."
+        "talk": {
+          "title": "Habla con tus redes",
+          "body": "Dile a tu IA que publique, programe o responda — en lenguaje natural."
         }
       }
     },
@@ -8137,7 +8179,7 @@
       "seeMore": "Ver el detalle completo",
       "personas": {
         "startups": {
-          "label": "FUNDADORES SOLO Y STARTUPS",
+          "label": "Fundadores solo y startups",
           "outcome": "Tú lanza producto. Que la IA lance los posts.",
           "prompts": [
             "Convierte el changelog de hoy en un post de LinkedIn y un tweet, y prográmalos para las 9.",
@@ -8145,7 +8187,7 @@
           ]
         },
         "creators": {
-          "label": "CREADORES DE CONTENIDO",
+          "label": "Creadores de contenido",
           "outcome": "Deja de cambiar de pestaña. Quédate en el chat donde ya escribes.",
           "prompts": [
             "Reescribe mis tres mejores posts de LinkedIn para TikTok y prográmalos esta semana.",
@@ -8153,7 +8195,7 @@
           ]
         },
         "community": {
-          "label": "COMMUNITY MANAGERS",
+          "label": "Community managers",
           "outcome": "Gestiona todos los feeds sin abrir un solo panel.",
           "prompts": [
             "¿Qué hay en el calendario la semana que viene? Pasa lo del jueves al viernes por la mañana.",
@@ -8161,7 +8203,7 @@
           ]
         },
         "agencies": {
-          "label": "AGENCIAS",
+          "label": "Agencias",
           "outcome": "Un workspace por cliente. Cero cambios de contexto.",
           "prompts": [
             "Programa esta campaña en las cinco cuentas de clientes a sus mejores horas.",
@@ -8169,7 +8211,7 @@
           ]
         },
         "businesses": {
-          "label": "EMPRESAS MEDIANAS",
+          "label": "Empresas medianas",
           "outcome": "Voz de marca, gobierno y escala — desde un prompt.",
           "prompts": [
             "Redacta tres posts del anuncio de Q2 en nuestra voz de marca y mándalos a revisión.",

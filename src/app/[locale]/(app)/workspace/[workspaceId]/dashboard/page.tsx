@@ -10,6 +10,7 @@ import { Link } from '@/i18n/routing'
 import { Pencil, ExternalLink, ChevronDown, Check } from 'lucide-react'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { WorkspaceIdentityModal } from '@/components/workspace/workspace-identity-modal'
+import { SetupChecklist } from '@/components/workspace/setup-checklist'
 import { cn } from '@/lib/utils'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 
@@ -206,6 +207,9 @@ export default function WorkspacePage() {
           <span className="font-sans text-[12px] text-[#777777]">{formatWeekday}</span>
         </header>
 
+        {/* Setup checklist — auto-hides when MCP + ≥1 social are connected */}
+        <SetupChecklist />
+
         {/* Stats */}
         <section className="grid grid-cols-2 md:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
           <Stat
@@ -290,10 +294,11 @@ export default function WorkspacePage() {
                       ? 'text-[#DC2626]'
                       : 'text-[#777777]'
                   return (
-                    <div
+                    <Link
                       key={post.id}
+                      href={`/workspace/${workspaceId}/compose?postId=${post.id}`}
                       className={cn(
-                        'flex items-center gap-4 px-4 py-3 overflow-hidden',
+                        'flex items-center gap-4 px-4 py-3 overflow-hidden hover:bg-[#FAF7F1] transition-colors',
                         i < recentPosts.length - 1 ? 'border-b border-[#E5E2DC]' : ''
                       )}
                     >
@@ -318,7 +323,7 @@ export default function WorkspacePage() {
                           )}
                         </span>
                       </div>
-                    </div>
+                    </Link>
                   )
                 })
               )}
@@ -346,9 +351,10 @@ export default function WorkspacePage() {
                 const scheduled = new Date(post.scheduledFor as unknown as string)
                 const preview = post.content?.text || ''
                 return (
-                  <div
+                  <Link
                     key={post.id}
-                    className="flex flex-col gap-2 px-4 py-3 bg-[#FDFCF9] border border-[#E5E2DC]"
+                    href={`/workspace/${workspaceId}/compose?postId=${post.id}`}
+                    className="flex flex-col gap-2 px-4 py-3 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
@@ -370,7 +376,7 @@ export default function WorkspacePage() {
                       {preview.slice(0, 140)}
                       {preview.length > 140 ? '…' : ''}
                     </p>
-                  </div>
+                  </Link>
                 )
               })
             )}

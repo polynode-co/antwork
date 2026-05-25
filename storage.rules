@@ -63,6 +63,15 @@ service firebase.storage {
       allow write, delete: if false;
     }
 
+    // Social account profile pictures cached from each platform's CDN.
+    // Public read — these images are already public on the source platforms,
+    // and the dashboard renders them via plain <img src> from any browser.
+    // Writes only via Admin SDK in the OAuth callbacks.
+    match /social-profiles/{workspaceId}/{fileName} {
+      allow read: if true;
+      allow write, delete: if false;
+    }
+
     // Default deny all other paths
     match /{allPaths=**} {
       allow read, write: if false;
