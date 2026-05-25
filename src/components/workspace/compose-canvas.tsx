@@ -1029,6 +1029,11 @@ export function ComposeCanvas({
     const scheduledFor = new Date(date)
     scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
+    if (scheduledFor.getTime() <= Date.now()) {
+      toast.error(tToasts('cannotReschedulePast'))
+      return
+    }
+
     try {
       const { getAuth } = await import('firebase/auth')
       const auth = getAuth()
@@ -1052,11 +1057,12 @@ export function ComposeCanvas({
           toast.success(tToasts('scheduleUpdated'))
         }
       } else {
-        toast.error('Failed to update schedule')
+        const data = await response.json().catch(() => null) as { error?: string } | null
+        toast.error(data?.error || tToasts('failedUpdateSchedule'))
       }
     } catch (error) {
       console.error('Error updating schedule:', error)
-      toast.error('Failed to update schedule')
+      toast.error(tToasts('failedUpdateSchedule'))
     }
   }
 

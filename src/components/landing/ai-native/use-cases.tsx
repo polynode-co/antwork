@@ -63,18 +63,18 @@ export function UseCases() {
               href={`/solutions/${slug}` as never}
               className="group flex flex-col gap-5 p-7 md:p-8 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
             >
-              <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center w-11 h-11 bg-[#FFF7F2] border border-[#F7D6C1] group-hover:bg-[#FF6D1F] group-hover:border-[#FF6D1F] transition-colors">
-                  <Icon className="w-5 h-5 text-[#FF6D1F] group-hover:text-[#FDFCF9] transition-colors" strokeWidth={1.75} />
-                </div>
-                <span className="font-sans text-[10px] font-bold tracking-[0.25em] text-[#1A1A1A] uppercase">
-                  {t(`personas.${key}.label`)}
-                </span>
+              <div className="flex items-center justify-center w-11 h-11 bg-[#FFF7F2] border border-[#F7D6C1] group-hover:bg-[#FF6D1F] group-hover:border-[#FF6D1F] transition-colors">
+                <Icon className="w-5 h-5 text-[#FF6D1F] group-hover:text-[#FDFCF9] transition-colors" strokeWidth={1.75} />
               </div>
 
-              <h3 className="font-playfair font-semibold text-[#1A1A1A] text-[22px] md:text-[24px] leading-[1.2] tracking-[-0.012em]">
-                {t(`personas.${key}.outcome`)}
-              </h3>
+              <div className="flex flex-col gap-2">
+                <h3 className="font-playfair font-semibold text-[#1A1A1A] text-[28px] md:text-[32px] leading-[1.1] tracking-[-0.015em]">
+                  {t(`personas.${key}.label`)}
+                </h3>
+                <p className="font-sans text-[14px] leading-[1.5] text-[#555555]">
+                  {t(`personas.${key}.outcome`)}
+                </p>
+              </div>
 
               <div className="flex flex-col gap-2.5 mt-1">
                 <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase">

@@ -7875,9 +7875,55 @@
       "headline": "Manage your social media\nfrom your favorite AI.",
       "subhead": "Antwork plugs into the AI tools you already use. Pick yours below and install in\none click.",
       "ctaInstall": "Connect your AI",
-      "ctaWatchDemo": "Watch the demo",
+      "ctaWatchDemo": "See demo (< 1 min)",
       "pickLabel": "PICK YOURS TO INSTALL",
       "postsToLabel": "POSTS TO"
+    },
+    "videoShowcase": {
+      "eyebrow": "SEE IT IN ACTION",
+      "title": "From a message to a published post."
+    },
+    "mcpApps": {
+      "eyebrow": "REAL APPS, NOT SCREENSHOTS",
+      "title": "Your AI renders the actual product.",
+      "subhead": "When you ask Antwork to do something, these interactive panels appear right inside your chat.",
+      "items": {
+        "listPosts": "Your full content queue: drafts, scheduled, published, and failed.",
+        "getPost": "Open any post to edit the copy or attach media.",
+        "getCalendar": "Scheduled posts across every connected account.",
+        "engagement": "Impressions, likes, and reach over time.",
+        "accounts": "Connected accounts and their live or expired status."
+      }
+    },
+    "featureGrid": {
+      "eyebrow": "WHAT'S UNDER THE HOOD",
+      "title": "More than a posting button.",
+      "items": {
+        "workspaces": {
+          "title": "Workspaces",
+          "description": "One account, many brands. Each workspace keeps its own connected accounts, voice, and calendar. Switch from any panel header."
+        },
+        "voiceProfiles": {
+          "title": "Voice profiles",
+          "description": "Antwork studies each account's posting history and drafts in that exact voice, so nothing reads like generic AI."
+        },
+        "memory": {
+          "title": "Memory",
+          "description": "It remembers your brand, your accounts, and what you've already posted, so you never re-explain yourself."
+        },
+        "dataDriven": {
+          "title": "Data-driven content",
+          "description": "Engagement history and optimal posting times feed every draft and every schedule decision."
+        },
+        "scheduling": {
+          "title": "Scheduling",
+          "description": "Queue posts per account and Antwork publishes them at the right time, automatically."
+        },
+        "analytics": {
+          "title": "Analytics",
+          "description": "Impressions, likes, and reach across platforms, summarized the moment you ask."
+        }
+      }
     },
     "demo": {
       "eyebrow": "WATCH IT WORK",
@@ -8087,23 +8133,19 @@
     },
     "howItWorks": {
       "eyebrow": "HOW IT WORKS",
-      "headline": "Three steps.\nZero new habits.",
-      "description": "You don't learn Antwork. You just talk to the AI you already use — and it starts handling the logistics.",
+      "headline": "Three steps.",
       "steps": {
-        "connect": {
+        "connectAi": {
           "title": "Connect your AI",
-          "body": "Add Antwork to ChatGPT, Claude, or the AI tool you already use — in under sixty seconds. Authorize the platforms you post to. That's the setup.",
-          "chip": "One-click MCP install"
+          "body": "Add Antwork to ChatGPT or Claude in under a minute."
         },
-        "prompt": {
-          "title": "Prompt naturally",
-          "body": "Tell your AI what you want in plain language. \"Post this,\" \"schedule it,\" \"reply to comments\" — the same conversation you were having anyway.",
-          "chip": "No new app. No new interface."
+        "connectSocials": {
+          "title": "Connect your socials",
+          "body": "Authorize the platforms you post to."
         },
-        "rest": {
-          "title": "Antwork does the rest",
-          "body": "We publish, schedule, adapt, reply, and track — across every platform. Your AI reports back in the same chat. No dashboards unless you ask.",
-          "chip": "8 platforms. One sentence."
+        "talk": {
+          "title": "Talk with your socials",
+          "body": "Tell your AI to post, schedule, or reply — in plain language."
         }
       }
     },
@@ -8115,7 +8157,7 @@
       "seeMore": "See full breakdown",
       "personas": {
         "startups": {
-          "label": "SOLO FOUNDERS & STARTUPS",
+          "label": "Solo founders & startups",
           "outcome": "Ship the product. Let the AI ship the posts.",
           "prompts": [
             "Turn today's changelog into a LinkedIn post and a tweet, then schedule both for 9am.",
@@ -8123,7 +8165,7 @@
           ]
         },
         "creators": {
-          "label": "CONTENT CREATORS",
+          "label": "Content creators",
           "outcome": "Stop alt-tabbing. Stay in the chat where you already write.",
           "prompts": [
             "Rewrite my three best LinkedIn posts for TikTok and queue them this week.",
@@ -8131,7 +8173,7 @@
           ]
         },
         "community": {
-          "label": "COMMUNITY MANAGERS",
+          "label": "Community managers",
           "outcome": "Manage every feed without opening a single dashboard.",
           "prompts": [
             "What's on the calendar for next week? Move anything on Thursday to Friday morning.",
@@ -8139,7 +8181,7 @@
           ]
         },
         "agencies": {
-          "label": "AGENCIES",
+          "label": "Agencies",
           "outcome": "One workspace per client. Zero context switching.",
           "prompts": [
             "Schedule this campaign across all five client accounts at their best posting times.",
@@ -8147,7 +8189,7 @@
           ]
         },
         "businesses": {
-          "label": "MID-SIZE BUSINESSES",
+          "label": "Mid-size businesses",
           "outcome": "Brand voice, governance, and scale — from a prompt.",
           "prompts": [
             "Draft three Q2 announcement posts in our brand voice and route them for review.",

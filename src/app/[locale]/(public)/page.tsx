@@ -6,10 +6,10 @@ import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData } from '@/lib/seo';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { Hero } from '@/components/landing/ai-native/hero';
-import { Pain } from '@/components/landing/ai-native/pain';
-import { AhaMoment } from '@/components/landing/ai-native/aha-moment';
-import { UseCaseDemo } from '@/components/landing/ai-native/use-case-demo';
+import { VideoShowcase } from '@/components/landing/ai-native/video-showcase';
+import { McpAppsShowcase } from '@/components/landing/ai-native/mcp-apps-showcase';
 import { HowItWorks } from '@/components/landing/ai-native/how-it-works';
+import { FeatureGrid } from '@/components/landing/ai-native/feature-grid';
 import { UseCases } from '@/components/landing/ai-native/use-cases';
 import { Integrations } from '@/components/landing/ai-native/integrations';
 import { FinalCta } from '@/components/landing/ai-native/final-cta';
@@ -47,10 +47,10 @@ export default async function LandingPage({
       <LandingHeader />
       <main>
         <Hero />
-        <Pain />
-        <AhaMoment />
-        <UseCaseDemo />
+        <VideoShowcase />
+        <McpAppsShowcase />
         <HowItWorks />
+        <FeatureGrid />
         <UseCases />
         <Integrations />
         <FinalCta />

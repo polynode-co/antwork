@@ -3,7 +3,7 @@
 import React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, ArrowDown } from 'lucide-react'
+import { ArrowRight, ArrowDown, Play } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { PostsToGrid } from './posts-to-grid'
 import { raisedClass } from '@/components/ui/raised-button'
@@ -72,15 +72,6 @@ export function Hero() {
   return (
     <section className="relative isolate px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 md:gap-8 min-h-[calc(100svh-73px)] py-10 md:py-12 justify-center">
       <HeroBackgroundAnts />
-      {/* Eyebrow */}
-      <div className="flex items-center gap-2.5">
-        <span className="w-7 h-px bg-[#FF6D1F]" />
-        <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
-          {t('eyebrow')}
-        </span>
-        <span className="w-7 h-px bg-[#FF6D1F]" />
-      </div>
-
       {/* Headline */}
       <h1 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[36px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
         {headlineLines.map((line, i) => (
@@ -117,6 +108,16 @@ export function Hero() {
         >
           {t('ctaInstall')}
           <ArrowDown className="w-4 h-4" />
+        </a>
+        <a
+          href="#demo"
+          className={raisedClass(
+            'neutral',
+            'gap-2.5 px-7 py-3.5 font-sans text-[15px] font-semibold'
+          )}
+        >
+          <Play className="w-4 h-4 fill-current" />
+          {t('ctaWatchDemo')}
         </a>
       </div>
 
