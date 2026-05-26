@@ -1605,7 +1605,11 @@ export function mountPostCard(
         setRowPhase(row, "uploading", file);
         setRowProgress(row, 50);
 
-        const uploadArgs: Record<string, unknown> = { image_base64: base64, mime_type: mime };
+        // from_ui_bridge marks this as an iframe-originated upload so the
+        // server accepts it on any host that renders the picker — not just
+        // the claude.ai host-name allowlist (which excludes Claude Desktop /
+        // the desktop-embedded Claude Code, where this modal also appears).
+        const uploadArgs: Record<string, unknown> = { image_base64: base64, mime_type: mime, from_ui_bridge: true };
         if (wid) uploadArgs.workspace_id = wid;
         if (isVideoFile && preview) {
           const comma = preview.indexOf(",");
@@ -2111,7 +2115,16 @@ export function mountPostCard(
       platformTexts: { ...(post.platformTexts || {}) },
       hashtags: (post.hashtags || []).map((h) => (h.startsWith("#") ? h.slice(1) : h)).join(" "),
       scheduledFor: post.scheduledFor ? toLocalDatetime(post.scheduledFor) : "",
-      platforms: [...(post.platforms || ["linkedin"])],
+      // Single-account model: seed the picker from the canonical accountId
+      // binding so exactly the bound account pre-selects. Seeding from a
+      // platform NAME (the old fallback) makes normalizeEditDraftPlatforms
+      // expand it to ALL healthy accounts on that platform — so editing a
+      // personal-LinkedIn post would also light up the company page.
+      // Mirrors the precedence in targetPlatforms(). Legacy `platforms`
+      // array only used for pre-migration docs with no accountId.
+      platforms: post.accountId
+        ? [post.accountId]
+        : [...(post.platforms || (post.platform ? [post.platform] : ["linkedin"]))],
     };
     render();
   }

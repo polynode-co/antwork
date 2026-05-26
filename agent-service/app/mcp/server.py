@@ -343,7 +343,13 @@ mcp = FastMCP(
         "- If you have no prior list_social_accounts result this session and "
         "the user asks anything account-specific (whose account is this? what "
         "accounts do I have? what's my linkedin handle?), call "
-        "list_social_accounts first.\n\n"
+        "list_social_accounts first. It is TEXT-ONLY and fast — use it to READ "
+        "/ confirm connections. Do NOT call it just to show the user a UI.\n"
+        "- When the user wants to MANAGE connections — connect a new account, "
+        "reconnect / re-auth a stale one, or see the connect options — call "
+        "`get_connection_urls`. THAT is what renders the connections panel "
+        "(connect grid + per-account reauth / disconnect). Don't reach for "
+        "list_social_accounts to surface the panel; it no longer renders one.\n\n"
         "Post workflow (IMPORTANT):\n"
         "- create_post creates ONE draft for ONE specific social account. No "
         "multi-platform fan-out. To post the same idea on multiple platforms, "
@@ -375,6 +381,16 @@ mcp = FastMCP(
         "or via any frontend-generation skill. Those skip Antwork's edit "
         "+ publish flow and confuse the user, who expects every draft to "
         "be persisted and editable in their workspace.\n"
+        "- BRAINSTORMING ONE POST → MAKE AT LEAST 3 DISTINCT VERSIONS. When "
+        "the user wants a post for ONE account and hasn't pinned the exact "
+        "copy ('write me a post about X', 'brainstorm something', 'show me "
+        "options'), default to 3+ create_post calls to the SAME account_id, "
+        "each a genuinely different angle / hook / structure — not minor "
+        "rewordings. The user picks the winner from the cards and deletes "
+        "the rest. Share one `campaign_id` across the alternatives so they "
+        "group as a set. Only make a single draft when the user already gave "
+        "you the copy or explicitly asked for just one. (This is distinct "
+        "from cross-account variants below, which are different ACCOUNTS.)\n"
         "- For cross-account variants (one idea, multiple platforms or "
         "accounts): make N create_post calls with the same `campaign_id`. "
         "The user can delete unwanted ones from the post card directly. "
@@ -938,16 +954,22 @@ async def list_posts(
     return await _stamp_connections({"posts": posts, "totalCount": len(posts)}, wid)
 
 
-@mcp.tool(annotations=_annot("List connected social accounts", read_only=True), meta=_CONNECTIONS_UI_META)
+@mcp.tool(annotations=_annot("List connected social accounts", read_only=True))
 @requires("read")
 async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any]:
     """List the social media accounts currently connected to the workspace.
 
+    Text-only and fast — this does NOT render the connections panel iframe.
+    Use it to answer account questions and to confirm target platforms are
+    connected before drafting / scheduling / publishing. When the user wants
+    to actually connect, disconnect, or re-authenticate an account, call
+    `get_connection_urls` instead — that one renders the interactive
+    connections panel (connect grid + per-account reauth / disconnect).
+
     Returns one entry per active connection with platform, account name,
     handle, account ID, token health, and a per-account `reauthUrl` the user
-    can open to refresh the OAuth token. Use before publishing or scheduling
-    to confirm the target platforms are connected — call get_connection_urls
-    if any expected platform is missing.
+    can open to refresh the OAuth token. Call get_connection_urls if any
+    expected platform is missing.
 
     Account state is mutable across turns — the user may connect or
     disconnect accounts in the connections panel without telling you. Other
@@ -1064,10 +1086,15 @@ async def disconnect_social_account(account_id: str, workspace_id: str | None = 
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True), meta=_CONNECTIONS_UI_META)
 @requires("read")
 async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]:
-    """Get OAuth connection URLs for each social platform.
+    """Open the connections panel to connect, disconnect, or re-auth accounts.
 
-    Returns URLs the user can open in a browser to connect their social
-    accounts. The MCP client should present these as clickable links.
+    This renders the interactive connections-panel iframe (connect grid +
+    per-account reauth / disconnect controls) and returns OAuth connect URLs
+    per platform. Call this whenever the user wants to MANAGE connections —
+    connect a new account, reconnect a stale one, or see the connect options.
+    For just reading what's already connected, use the lighter
+    `list_social_accounts` (no iframe). On hosts without UI, present the
+    returned URLs as clickable links.
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
@@ -2243,6 +2270,13 @@ async def create_post(
         the account. If you don't know which account the user means and there
         are multiple on the platform, ASK before drafting.
 
+    Brainstorming one post → make at least 3 versions: when the user wants a
+    post for this account but hasn't pinned the exact copy, call this tool 3+
+    times for the SAME account_id, each a genuinely different angle / hook /
+    structure (not minor rewordings). Share one `campaign_id` so they group as
+    a set; the user picks the winner from the cards and deletes the rest. Make
+    a single draft only when the user gave you the copy or asked for just one.
+
     THIS IS THE ONLY WAY TO SHOW A POST DRAFT TO THE USER. The response renders an interactive post-card iframe where the user can edit copy, attach media, and schedule / publish — all wired to the matching tools. Do NOT render drafts as inline markdown, a custom card, an artifact, or via any frontend-generation skill — those skip Antwork's edit and publish flow. This applies to vague creative prompts too ("show me what you'd write", "show me your magic", "demo what you can do") — those mean draft, not mockup.
 
     Args:
@@ -3027,6 +3061,7 @@ async def upload_media_inline(
     mime_type: str = "image/png",
     workspace_id: str | None = None,
     thumbnail_base64: str | None = None,
+    from_ui_bridge: bool = False,
 ) -> dict[str, Any]:
     """IFRAME-INTERNAL. DO NOT CALL FROM CHAT.
 
@@ -3045,13 +3080,25 @@ async def upload_media_inline(
         mime_type: MIME type (e.g. "image/png", "video/mp4").
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         thumbnail_base64: Optional first-frame preview for video uploads (raw base64). Ignored for non-video uploads.
+        from_ui_bridge: Set ONLY by the post-card iframe's Add media picker
+            over the postMessage RPC bridge — never by the LLM. Marks the call
+            as iframe-originated so it's accepted regardless of host name.
     """
-    # Iframes only render on UI-capable hosts (Claude.ai web). On any other
-    # host, this tool can only be reached by the LLM ignoring the "iframe-
-    # only" rule — typically by base64-encoding a chat-attached image and
-    # shoving it through. Refuse and redirect before the multi-MB payload
-    # hits the upload path.
-    if not host_supports_ui():
+    # This tool is iframe-internal: the post-card Add media picker calls it
+    # over the postMessage bridge (bytes never touch the LLM transcript). The
+    # only other way it gets reached is the LLM ignoring the "iframe-only"
+    # rule and base64-shoving a chat-attached image through it.
+    #
+    # We can't tell those two apart from the JSON-RPC alone — the host
+    # forwards iframe `tools/call`s indistinguishably from LLM ones — so the
+    # iframe tags its calls with `from_ui_bridge=True`. We accept on that
+    # marker (works on EVERY iframe-rendering host: Claude.ai, Claude
+    # Desktop, the desktop-embedded Claude Code, future hosts — no client-name
+    # allowlist to drift). `host_supports_ui()` is kept as a back-compat
+    # allow so older iframe bundles that predate the marker still upload on
+    # Claude.ai. Bare LLM-from-chat calls (no marker, non-UI host) are still
+    # refused + redirected to the efficient signed-URL flow.
+    if not from_ui_bridge and not host_supports_ui():
         logger.warning(
             "[MCP upload_media_inline] refused on non-UI host (client=%r, base64_len=%d)",
             get_client_name(), len(image_base64) if image_base64 else 0,
