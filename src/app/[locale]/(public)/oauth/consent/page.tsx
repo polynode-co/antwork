@@ -23,18 +23,18 @@ const SCOPE_LABELS: Record<string, ScopeInfo> = {
 
 export default function OAuthConsentPage() {
   const searchParams = useSearchParams()
-  const { user, loading: authLoading, signIn, signInWithGoogle, logout } = useAuth()
+  const { user, loading: authLoading, sendSignInLink, signInWithGoogle, logout } = useAuth()
   const [submitting, setSubmitting] = useState(false)
   const [authorized, setAuthorized] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [switching, setSwitching] = useState(false)
 
-  // Inline sign-in state — keeping the user on /oauth/consent through auth
-  // avoids the double hard-nav (consent → /login → consent) that was breaking
-  // the OAuth flow window when the user wasn't already signed in.
+  // Inline sign-in state. We send a passwordless magic link whose continue URL
+  // is this exact consent page (code/client_id preserved), so clicking it
+  // returns the user here already signed in — no double hard-nav through /login.
   const [signInEmail, setSignInEmail] = useState('')
-  const [signInPassword, setSignInPassword] = useState('')
   const [signingIn, setSigningIn] = useState(false)
+  const [linkSent, setLinkSent] = useState(false)
   const [signInError, setSignInError] = useState<string | null>(null)
 
   const code = searchParams.get('code') || ''
@@ -55,15 +55,9 @@ export default function OAuthConsentPage() {
   const [logoFailed, setLogoFailed] = useState(false)
   const showClientLogo = Boolean(clientLogoUrl) && !logoFailed
 
-  // An email-password user with an unverified inbox isn't ready to authorize —
-  // gate approve/deny on verification so we don't issue a token tied to an
-  // unverified identity.
-  const needsEmailVerification = Boolean(
-    user &&
-    user.providerData.some((p) => p.providerId === 'password') &&
-    !user.emailVerified
-  )
-  const isAuthenticated = Boolean(user) && !needsEmailVerification
+  // Magic-link, Google, and GitHub sign-ins all yield verified identities, so
+  // any signed-in user is ready to authorize.
+  const isAuthenticated = Boolean(user)
 
   // Validate URL params first — no point making the user wait on auth state
   // for a malformed link.
@@ -149,22 +143,20 @@ export default function OAuthConsentPage() {
     }
   }
 
-  const handleEmailSignIn = async (e: React.FormEvent) => {
+  const handleSendLink = async (e: React.FormEvent) => {
     e.preventDefault()
     setSignInError(null)
     setSigningIn(true)
     try {
-      await signIn(signInEmail, signInPassword)
-      // onAuthStateChanged fires; user state updates; this component re-renders
-      // into the consent UI. No navigation, OAuth params stay intact.
+      // Round-trip back to this exact consent URL once the link is redeemed.
+      await sendSignInLink(signInEmail, { returnUrl: window.location.href })
+      setLinkSent(true)
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Sign in failed'
+      const message = err instanceof Error ? err.message : 'Could not send sign-in link'
       const codeMatch = message.match(/\(auth\/([^)]+)\)/)
       if (codeMatch) {
         const firebaseCode = codeMatch[1]
-        if (firebaseCode === 'invalid-credential' || firebaseCode === 'wrong-password' || firebaseCode === 'user-not-found') {
-          setSignInError('Incorrect email or password.')
-        } else if (firebaseCode === 'too-many-requests') {
+        if (firebaseCode === 'too-many-requests') {
           setSignInError('Too many attempts. Try again in a moment.')
         } else if (firebaseCode === 'invalid-email') {
           setSignInError('Please enter a valid email address.')
@@ -172,7 +164,6 @@ export default function OAuthConsentPage() {
           setSignInError(message)
         }
       } else {
-        // Custom messages thrown by auth-context (e.g. "Please verify your email")
         setSignInError(message)
       }
     } finally {
@@ -207,7 +198,7 @@ export default function OAuthConsentPage() {
     try {
       await logout()
       setSignInEmail('')
-      setSignInPassword('')
+      setLinkSent(false)
       setSignInError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not switch account')
@@ -427,58 +418,61 @@ export default function OAuthConsentPage() {
                 Sign in to continue
               </p>
 
-              {needsEmailVerification && (
-                <div className="mb-4 px-3 py-2 border border-[#F5C2C2] bg-[#FDF2F2] text-[12px] text-[#B91C1C]">
-                  Please verify your email before authorizing. Check your inbox for the verification link, then sign in again.
-                </div>
-              )}
-
-              <form onSubmit={handleEmailSignIn} className="space-y-3">
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder="Email"
-                  value={signInEmail}
-                  onChange={(e) => setSignInEmail(e.target.value)}
-                  disabled={signingIn}
-                  className="w-full h-11 px-3 bg-[#FDFCF9] border border-[#E5E2DC] text-[14px] text-[#1A1A1A] font-sans placeholder:text-[#999999] focus:outline-none focus:border-[#1A1A1A] transition-colors disabled:opacity-50"
-                />
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  placeholder="Password"
-                  value={signInPassword}
-                  onChange={(e) => setSignInPassword(e.target.value)}
-                  disabled={signingIn}
-                  className="w-full h-11 px-3 bg-[#FDFCF9] border border-[#E5E2DC] text-[14px] text-[#1A1A1A] font-sans placeholder:text-[#999999] focus:outline-none focus:border-[#1A1A1A] transition-colors disabled:opacity-50"
-                />
-
-                {signInError && (
-                  <div className="px-3 py-2 border border-[#F5C2C2] bg-[#FDF2F2] text-[12px] text-[#B91C1C]">
-                    {signInError}
+              {linkSent ? (
+                <div className="flex flex-col items-center gap-3 text-center px-3 py-5 border border-[#BBE3C9] bg-[#F1F8F4]">
+                  <Check className="w-6 h-6 text-[#16A34A]" strokeWidth={2.5} />
+                  <div className="space-y-1">
+                    <p className="font-sans text-[13px] font-semibold text-[#1A1A1A]">Check your inbox</p>
+                    <p className="font-sans text-[12px] text-[#555555] leading-[1.5]">
+                      We sent a sign-in link to <strong className="text-[#1A1A1A]">{signInEmail}</strong>. Open it in this browser to return here and authorize.
+                    </p>
                   </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => { setLinkSent(false); setSignInEmail('') }}
+                    className="font-sans text-[11.5px] text-[#FF6D1F] font-semibold hover:underline"
+                  >
+                    Use a different email
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSendLink} className="space-y-3">
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    placeholder="Email"
+                    value={signInEmail}
+                    onChange={(e) => setSignInEmail(e.target.value)}
+                    disabled={signingIn}
+                    className="w-full h-11 px-3 bg-[#FDFCF9] border border-[#E5E2DC] text-[14px] text-[#1A1A1A] font-sans placeholder:text-[#999999] focus:outline-none focus:border-[#1A1A1A] transition-colors disabled:opacity-50"
+                  />
 
-                <button
-                  type="submit"
-                  disabled={signingIn || !signInEmail || !signInPassword}
-                  className="w-full flex items-center justify-center gap-2 h-11 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[12.5px] font-bold tracking-[0.12em] uppercase hover:bg-[#FF6D1F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {signingIn ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Signing in
-                    </>
-                  ) : (
-                    <>
-                      <Mail className="w-3.5 h-3.5" strokeWidth={2.5} />
-                      Sign in with email
-                    </>
+                  {signInError && (
+                    <div className="px-3 py-2 border border-[#F5C2C2] bg-[#FDF2F2] text-[12px] text-[#B91C1C]">
+                      {signInError}
+                    </div>
                   )}
-                </button>
-              </form>
+
+                  <button
+                    type="submit"
+                    disabled={signingIn || !signInEmail}
+                    className="w-full flex items-center justify-center gap-2 h-11 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[12.5px] font-bold tracking-[0.12em] uppercase hover:bg-[#FF6D1F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {signingIn ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Sending link
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="w-3.5 h-3.5" strokeWidth={2.5} />
+                        Email me a sign-in link
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
 
               <div className="flex items-center gap-3 my-4">
                 <span className="flex-1 h-px bg-[#E5E2DC]" />

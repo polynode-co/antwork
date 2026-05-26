@@ -697,6 +697,27 @@ html {
     animation: flash-ball 1.5s ease-in-out infinite;
   }
 
+  /* Gentle drift for hero decoration cards. Combined with a per-card
+     base rotation set inline via --float-rot. */
+  @keyframes hero-float {
+    0%, 100% {
+      transform: translateY(0) rotate(var(--float-rot, 0deg));
+    }
+    50% {
+      transform: translateY(-10px) rotate(var(--float-rot, 0deg));
+    }
+  }
+
+  .animate-hero-float {
+    animation: hero-float 6s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-hero-float {
+      animation: none;
+    }
+  }
+
   /* Hide scrollbar but keep functionality */
   .scrollbar-hide {
     -ms-overflow-style: none; /* IE and Edge */

@@ -2137,6 +2137,25 @@
     "dontHaveAccount": "Don't have an account?",
     "signInLink": "Sign in",
     "signUpLink": "Sign up",
+    "magicLink": {
+      "eyebrow": "Passwordless",
+      "title": "Sign in to Antwork",
+      "subtitle": "Enter your email and we'll send you a secure sign-in link. No password needed.",
+      "emailLabel": "Email",
+      "sendButton": "Email me a sign-in link",
+      "sending": "Sending...",
+      "noPasswordNote": "We'll create your account automatically if you don't have one yet.",
+      "sentTitle": "Check your inbox",
+      "sentDescription": "We sent a sign-in link to {email}. Open it on this device to sign in. The link expires shortly.",
+      "sentHint": "Didn't get it? Check your spam folder, or",
+      "tryAgain": "use a different email",
+      "redirecting": "Redirecting...",
+      "completing": "Signing you in...",
+      "invalidLink": "This sign-in link is invalid or has expired. Request a new one to continue.",
+      "enterEmailPrompt": "Confirm the email address this link was sent to.",
+      "confirmEmail": "Confirm & sign in",
+      "backToLogin": "Back to sign in"
+    },
     "resetPassword": {
       "title": "Reset Password",
       "description": "Enter your email address and we'll send you a link to reset your password.",
@@ -7877,7 +7896,34 @@
       "ctaInstall": "Connect your AI",
       "ctaWatchDemo": "See demo (< 1 min)",
       "pickLabel": "PICK YOURS TO INSTALL",
-      "postsToLabel": "POSTS TO"
+      "postsToLabel": "POSTS TO",
+      "decoScheduled": "Scheduled · 9:00 AM",
+      "decoPosted": "Posted",
+      "decoImpressions": "+2,480 impressions",
+      "decoDrafted": "Drafted by your AI"
+    },
+    "pricing": {
+      "eyebrow": "PRICING",
+      "headline": "Simple pricing.\nStart free.",
+      "description": "No credit card to start. Upgrade when you outgrow the free tier.",
+      "perMonth": "/ month",
+      "popular": "MOST POPULAR",
+      "fullLink": "See full pricing & FAQ",
+      "free": {
+        "name": "Free",
+        "desc": "For creators exploring the platform.",
+        "cta": "Start free",
+        "f1": "2 social accounts",
+        "f2": "20 posts / month"
+      },
+      "pro": {
+        "name": "Pro",
+        "desc": "Everything, no limits.",
+        "cta": "Go Pro",
+        "f1": "Unlimited social accounts",
+        "f2": "Unlimited posts",
+        "f3": "Cancel anytime"
+      }
     },
     "videoShowcase": {
       "eyebrow": "SEE IT IN ACTION",

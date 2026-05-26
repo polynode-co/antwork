@@ -10,7 +10,6 @@ import { Link } from '@/i18n/routing'
 import { Pencil, ExternalLink, ChevronDown, Check } from 'lucide-react'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { WorkspaceIdentityModal } from '@/components/workspace/workspace-identity-modal'
-import { SetupChecklist } from '@/components/workspace/setup-checklist'
 import { cn } from '@/lib/utils'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 
@@ -206,9 +205,6 @@ export default function WorkspacePage() {
           </div>
           <span className="font-sans text-[12px] text-[#777777]">{formatWeekday}</span>
         </header>
-
-        {/* Setup checklist — auto-hides when MCP + ≥1 social are connected */}
-        <SetupChecklist />
 
         {/* Stats */}
         <section className="grid grid-cols-2 md:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">

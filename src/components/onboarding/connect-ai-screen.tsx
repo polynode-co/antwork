@@ -64,7 +64,7 @@ export function ConnectAiScreen({ continueHref, preselectedClientId, requireConn
               hasConnected ? 'text-[#16A34A]' : 'text-[#FF6D1F]'
             }`}
           >
-            {hasConnected ? "YOU'RE CONNECTED  ·  ADD ANOTHER?" : 'STEP 1 OF 2  ·  CONNECT YOUR AI'}
+            {hasConnected ? "YOU'RE CONNECTED  ·  ADD ANOTHER?" : 'CONNECT YOUR AI'}
           </span>
           <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] leading-[1.05] tracking-[-0.015em]">
             {hasConnected ? (

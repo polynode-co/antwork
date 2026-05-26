@@ -8,6 +8,7 @@ import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-b
 import { useParams, useRouter } from 'next/navigation'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { GuidedTour } from '@/components/onboarding/guided-tour'
+import { SetupChecklist } from '@/components/workspace/setup-checklist'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/navigation/app-sidebar'
@@ -92,6 +93,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
           {children}
         </SidebarInset>
         <GuidedTour />
+        <SetupChecklist />
       </SidebarProvider>
     </WorkspaceErrorBoundary>
   )
