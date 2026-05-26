@@ -14,7 +14,12 @@
         color: var(--text);
         padding: 16px;
       }
-      #wrapper { display: none; max-width: 640px; margin: 0 auto; }
+      /* Cap the card box and scroll its overflow internally so a long post
+         (or the media picker, capped at the same 560px in post-card.css)
+         never grows the host iframe. Matches the post-detail-modal /
+         media-gallery / calendar max-height — uniform footprint across every
+         MCP app. Short posts stay short (max-height, not height). */
+      #wrapper { display: none; max-width: 640px; margin: 0 auto; max-height: 560px; overflow-y: auto; }
       #loading { text-align: center; padding: 40px 16px; color: var(--text-mute); font-size: 13px; }
     </style>
   </head>
