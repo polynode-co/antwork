@@ -2137,6 +2137,25 @@
     "dontHaveAccount": "¿No tienes una cuenta?",
     "signInLink": "Iniciar sesión",
     "signUpLink": "Registrarse",
+    "magicLink": {
+      "eyebrow": "Sin contraseña",
+      "title": "Inicia sesión en Antwork",
+      "subtitle": "Introduce tu correo y te enviaremos un enlace de acceso seguro. No necesitas contraseña.",
+      "emailLabel": "Correo electrónico",
+      "sendButton": "Enviarme un enlace de acceso",
+      "sending": "Enviando...",
+      "noPasswordNote": "Crearemos tu cuenta automáticamente si aún no tienes una.",
+      "sentTitle": "Revisa tu bandeja de entrada",
+      "sentDescription": "Enviamos un enlace de acceso a {email}. Ábrelo en este dispositivo para iniciar sesión. El enlace caduca en breve.",
+      "sentHint": "¿No lo recibiste? Revisa tu carpeta de spam, o",
+      "tryAgain": "usa otro correo",
+      "redirecting": "Redirigiendo...",
+      "completing": "Iniciando sesión...",
+      "invalidLink": "Este enlace de acceso no es válido o ha caducado. Solicita uno nuevo para continuar.",
+      "enterEmailPrompt": "Confirma la dirección de correo a la que se envió este enlace.",
+      "confirmEmail": "Confirmar e iniciar sesión",
+      "backToLogin": "Volver a iniciar sesión"
+    },
     "resetPassword": {
       "title": "Restablecer Contraseña",
       "description": "Ingresa tu dirección de correo electrónico y te enviaremos un enlace para restablecer tu contraseña.",
@@ -7899,7 +7918,34 @@
       "ctaInstall": "Conecta tu IA",
       "ctaWatchDemo": "Ver demo (< 1 min)",
       "pickLabel": "ELIGE LA TUYA PARA INSTALAR",
-      "postsToLabel": "PUBLICA EN"
+      "postsToLabel": "PUBLICA EN",
+      "decoScheduled": "Programado · 9:00",
+      "decoPosted": "Publicado",
+      "decoImpressions": "+2.480 impresiones",
+      "decoDrafted": "Redactado por tu IA"
+    },
+    "pricing": {
+      "eyebrow": "PRECIOS",
+      "headline": "Precios simples.\nEmpieza gratis.",
+      "description": "Sin tarjeta para empezar. Mejora tu plan cuando superes el gratuito.",
+      "perMonth": "/ mes",
+      "popular": "MÁS POPULAR",
+      "fullLink": "Ver precios completos y FAQ",
+      "free": {
+        "name": "Gratis",
+        "desc": "Para creadores que exploran la plataforma.",
+        "cta": "Empieza gratis",
+        "f1": "2 cuentas sociales",
+        "f2": "20 publicaciones / mes"
+      },
+      "pro": {
+        "name": "Pro",
+        "desc": "Todo, sin límites.",
+        "cta": "Hazte Pro",
+        "f1": "Cuentas sociales ilimitadas",
+        "f2": "Publicaciones ilimitadas",
+        "f3": "Cancela cuando quieras"
+      }
     },
     "videoShowcase": {
       "eyebrow": "VELO EN ACCIÓN",

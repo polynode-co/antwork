@@ -3,63 +3,115 @@
 import React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, ArrowDown, Play } from 'lucide-react'
+import { ArrowRight, ArrowDown, Play, Calendar, Check, Sparkles, TrendingUp } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { PostsToGrid } from './posts-to-grid'
 import { raisedClass } from '@/components/ui/raised-button'
 
-const BACKGROUND_ANTS: Array<{
-  top: string
-  left?: string
-  right?: string
-  size: number
+/**
+ * Decorative floating cards anchored to the hero's outer margins.
+ * Brutalist raised style (hard offset shadow) to match the CTAs / grids,
+ * each tilted a few degrees and drifting via the `hero-float` keyframe.
+ * Sits behind the central column (-z-10) and only shows from xl up so it
+ * never crowds the install / posts grids. Purely ornamental → aria-hidden.
+ */
+function HeroDecoCard({
+  position,
+  rotate,
+  delay,
+  children,
+}: {
+  position: string
   rotate: number
-  opacity: number
-  hideOnMobile?: boolean
-}> = [
-  { top: '6%', left: '6%', size: 46, rotate: -22, opacity: 0.07 },
-  { top: '11%', right: '7%', size: 58, rotate: 36, opacity: 0.06 },
-  { top: '26%', left: '14%', size: 30, rotate: 70, opacity: 0.06, hideOnMobile: true },
-  { top: '34%', right: '14%', size: 36, rotate: -55, opacity: 0.06, hideOnMobile: true },
-  { top: '44%', left: '3%', size: 40, rotate: 110, opacity: 0.07 },
-  { top: '50%', right: '4%', size: 50, rotate: -8, opacity: 0.06 },
-  { top: '66%', left: '10%', size: 34, rotate: 20, opacity: 0.06, hideOnMobile: true },
-  { top: '72%', right: '11%', size: 42, rotate: -80, opacity: 0.06, hideOnMobile: true },
-  { top: '86%', left: '22%', size: 28, rotate: 140, opacity: 0.06 },
-  { top: '84%', right: '24%', size: 32, rotate: -130, opacity: 0.06 },
-  // Center cluster — softer so they don't fight with the headline / CTAs
-  { top: '4%', left: '46%', size: 26, rotate: 95, opacity: 0.05, hideOnMobile: true },
-  { top: '18%', left: '34%', size: 22, rotate: -40, opacity: 0.045, hideOnMobile: true },
-  { top: '22%', left: '58%', size: 30, rotate: 160, opacity: 0.045, hideOnMobile: true },
-  { top: '40%', left: '38%', size: 24, rotate: 25, opacity: 0.04, hideOnMobile: true },
-  { top: '46%', left: '62%', size: 28, rotate: -110, opacity: 0.045, hideOnMobile: true },
-  { top: '58%', left: '30%', size: 26, rotate: 80, opacity: 0.05, hideOnMobile: true },
-  { top: '60%', left: '54%', size: 32, rotate: -15, opacity: 0.05, hideOnMobile: true },
-  { top: '78%', left: '44%', size: 24, rotate: 50, opacity: 0.05, hideOnMobile: true },
-]
-
-function HeroBackgroundAnts() {
+  delay: number
+  children: React.ReactNode
+}) {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      {BACKGROUND_ANTS.map((ant, i) => (
+    <div
+      className={`absolute animate-hero-float ${position}`}
+      style={{ ['--float-rot' as string]: `${rotate}deg`, animationDelay: `${delay}s` }}
+    >
+      <div className="flex items-center gap-2.5 border-[1.5px] border-[#1A1A1A] bg-[#FDFCF9] px-4 py-3 shadow-[0_3px_0_0_#525252]">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Faint square grid behind the whole hero, masked to fade out at the edges
+ * so it stays subtle. Sits below the floating cards (-z-20).
+ */
+function HeroGrid() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 -z-20"
+      style={{
+        backgroundImage:
+          'linear-gradient(to right, rgba(26,26,26,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(26,26,26,0.045) 1px, transparent 1px)',
+        backgroundSize: '56px 56px',
+        maskImage:
+          'radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 100%)',
+        WebkitMaskImage:
+          'radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 100%)',
+      }}
+    />
+  )
+}
+
+function HeroDecorations() {
+  const t = useTranslations('aiNative.hero')
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden xl:block"
+    >
+      {/* Top-left — scheduled */}
+      <HeroDecoCard position="top-[14%] left-[3%]" rotate={-5} delay={0}>
+        <span className="flex h-7 w-7 items-center justify-center border-[1.5px] border-[#1A1A1A] bg-[#FFF1E8]">
+          <Calendar className="h-3.5 w-3.5 text-[#FF6D1F]" strokeWidth={2.5} />
+        </span>
+        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
+          {t('decoScheduled')}
+        </span>
+      </HeroDecoCard>
+
+      {/* Top-right — posted to LinkedIn */}
+      <HeroDecoCard position="top-[12%] right-[3%]" rotate={5} delay={1.4}>
         <Image
-          key={i}
-          src="/logo.svg"
+          src="/linkedin-logo.svg"
           alt=""
-          width={ant.size}
-          height={ant.size}
+          width={26}
+          height={26}
           unoptimized
-          aria-hidden="true"
-          className={ant.hideOnMobile ? 'hidden md:block absolute select-none' : 'absolute select-none'}
-          style={{
-            top: ant.top,
-            left: ant.left,
-            right: ant.right,
-            opacity: ant.opacity,
-            transform: `rotate(${ant.rotate}deg)`,
-          }}
+          className="h-[26px] w-[26px] object-contain"
         />
-      ))}
+        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
+          {t('decoPosted')}
+        </span>
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#16A34A]">
+          <Check className="h-3 w-3 text-white" strokeWidth={3} />
+        </span>
+      </HeroDecoCard>
+
+      {/* Bottom-left — impressions */}
+      <HeroDecoCard position="bottom-[14%] left-[4%]" rotate={4} delay={2.2}>
+        <span className="flex h-7 w-7 items-center justify-center border-[1.5px] border-[#1A1A1A] bg-[#FFF1E8]">
+          <TrendingUp className="h-3.5 w-3.5 text-[#FF6D1F]" strokeWidth={2.5} />
+        </span>
+        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
+          {t('decoImpressions')}
+        </span>
+      </HeroDecoCard>
+
+      {/* Bottom-right — drafted by AI */}
+      <HeroDecoCard position="bottom-[16%] right-[4%]" rotate={-4} delay={0.7}>
+        <Sparkles className="h-4 w-4 text-[#FF6D1F]" strokeWidth={2.5} />
+        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
+          {t('decoDrafted')}
+        </span>
+      </HeroDecoCard>
     </div>
   )
 }
@@ -71,7 +123,8 @@ export function Hero() {
 
   return (
     <section className="relative isolate px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 md:gap-8 min-h-[calc(100svh-73px)] py-10 md:py-12 justify-center">
-      <HeroBackgroundAnts />
+      <HeroGrid />
+      <HeroDecorations />
       {/* Headline */}
       <h1 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[36px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
         {headlineLines.map((line, i) => (

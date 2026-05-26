@@ -182,16 +182,24 @@ export function LandingHeader() {
               </DropdownMenu>
             </>
           ) : (
-            <Link
-              href="/connect"
-              className={raisedClass(
-                'primary',
-                'gap-2 px-5 py-2.5 text-[14px] font-semibold'
-              )}
-            >
-              {t('connectYourAi')}
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <>
+              <Link
+                href="/login"
+                className="font-sans text-[14px] font-medium text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
+              >
+                {t('signIn')}
+              </Link>
+              <Link
+                href="/connect"
+                className={raisedClass(
+                  'primary',
+                  'gap-2 px-5 py-2.5 text-[14px] font-semibold'
+                )}
+              >
+                {t('connectYourAi')}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </>
           )}
         </div>
 
@@ -281,17 +289,26 @@ export function LandingHeader() {
               </button>
             </>
           ) : (
-            <Link
-              href="/connect"
-              onClick={() => setOpen(false)}
-              className={raisedClass(
-                'primary',
-                'mt-4 justify-center gap-2 px-5 py-3 text-[14px] font-semibold'
-              )}
-            >
-              {t('connectYourAi')}
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <>
+              <Link
+                href="/connect"
+                onClick={() => setOpen(false)}
+                className={raisedClass(
+                  'primary',
+                  'mt-4 justify-center gap-2 px-5 py-3 text-[14px] font-semibold'
+                )}
+              >
+                {t('connectYourAi')}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                className="mt-2 inline-flex items-center justify-center px-5 py-3 border border-[#E5E2DC] text-[#1A1A1A] font-sans text-[14px] font-medium"
+              >
+                {t('signIn')}
+              </Link>
+            </>
           )}
         </div>
       </div>

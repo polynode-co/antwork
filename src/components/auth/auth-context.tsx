@@ -3,15 +3,15 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   User,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   signInWithPopup,
+  signInWithCredential,
+  GoogleAuthProvider,
   signOut,
   onAuthStateChanged,
-  updateProfile,
   UserCredential,
-  sendEmailVerification,
-  sendPasswordResetEmail,
+  sendSignInLinkToEmail,
+  isSignInWithEmailLink,
+  signInWithEmailLink,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, googleProvider, githubProvider, db } from '@/lib/firebase';
@@ -19,19 +19,31 @@ import { UserProfile } from '@/types/user';
 import { posthogAnalytics } from '@/lib/analytics';
 import { getConfig } from '@/lib/config';
 
+// localStorage key holding the email a magic link was sent to, so the
+// /auth/finish callback can complete sign-in without re-prompting (Firebase
+// requires the original email to redeem the link).
+export const EMAIL_FOR_SIGNIN_KEY = 'antwork_email_for_signin';
+
 interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<UserCredential>;
-  signUp: (email: string, password: string, displayName?: string) => Promise<UserCredential>;
+  /** Send a passwordless magic sign-in link. `continueParams` are appended to
+   *  the /auth/finish callback URL (e.g. returnUrl, website) and survive the
+   *  round-trip through the email link. */
+  sendSignInLink: (email: string, continueParams?: Record<string, string | undefined>) => Promise<void>;
+  /** True if the given URL is a Firebase email sign-in link. */
+  isEmailSignInLink: (href: string) => boolean;
+  /** Complete sign-in from a magic link. Pass `emailOverride` when the stored
+   *  email is unavailable (e.g. link opened on a different device). */
+  completeSignInWithEmailLink: (emailOverride?: string) => Promise<UserCredential>;
   signInWithGoogle: () => Promise<UserCredential>;
+  /** Complete sign-in from a Google One Tap credential (an ID token JWT). */
+  signInWithGoogleOneTap: (idToken: string) => Promise<UserCredential>;
   signInWithGithub: () => Promise<UserCredential>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   refreshUserProfile: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
-  sendVerificationEmail: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -138,107 +150,72 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return allowedUsers.map(e => e.toLowerCase()).includes(normalizedEmail);
   };
 
-  // Sign in with email and password
-  const signIn = async (email: string, password: string): Promise<UserCredential> => {
-    
-    // Check if user is allowed before signing in
+  // Send a passwordless magic sign-in link.
+  const sendSignInLink = async (
+    email: string,
+    continueParams?: Record<string, string | undefined>,
+  ): Promise<void> => {
     if (!isAllowedUser(email)) {
       throw new Error('Access is restricted to allowed users only');
     }
-    
-    const result = await signInWithEmailAndPassword(auth, email, password);
-    
-    
-    // For email/password users, require email verification before allowing sign-in
-    // Reload user to get latest emailVerified status
-    await result.user.reload();
-    
-    
-    if (!result.user.emailVerified) {
-      // Keep user signed in so they can resend verification email
-      // The login page will show verification banner and allow resending
-      throw new Error('Please verify your email before signing in. Check your inbox for the verification link.');
-    }
-    
-    
-    return result;
-  };
 
-  // Sign up with email and password
-  const signUp = async (email: string, password: string, displayName?: string): Promise<UserCredential> => {
-    // Check if user is allowed before creating account
-    if (!isAllowedUser(email)) {
-      throw new Error('Access is restricted to allowed users only');
-    }
-    
-    const result = await createUserWithEmailAndPassword(auth, email, password);
-    
-    // Update display name if provided
-    if (displayName && result.user) {
-      await updateProfile(result.user, { displayName });
-    }
+    const origin = typeof window !== 'undefined'
+      ? window.location.origin
+      : `https://${getConfig().firebase.authDomain}`;
 
-    // Send email verification after signup using Firebase's built-in method
-    // Note: Welcome email will be sent AFTER email verification is complete
-    try {
-      if (result.user && !result.user.emailVerified) {
-        const actionCodeSettings = {
-          url: typeof window !== 'undefined' ? `${window.location.origin}/verify-email` : 'https://antwork-app-dev-01.firebaseapp.com/verify-email',
-          handleCodeInApp: false,
-        };
-        await sendEmailVerification(result.user, actionCodeSettings);
-        console.log('✅ Email verification sent to', result.user.email);
-        // User stays signed in with emailVerified: false
-        // Auth guard blocks unverified users from accessing the app
-      } else {
+    const finishUrl = new URL('/auth/finish', origin);
+    if (continueParams) {
+      for (const [key, value] of Object.entries(continueParams)) {
+        if (value) finishUrl.searchParams.set(key, value);
       }
-    } catch (emailVerificationError) {
-      // Don't block signup if email verification fails
-      console.error('❌ Failed to send email verification:', emailVerificationError);
+    }
+
+    await sendSignInLinkToEmail(auth, email, {
+      url: finishUrl.toString(),
+      handleCodeInApp: true,
+    });
+
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(EMAIL_FOR_SIGNIN_KEY, email);
+    }
+  };
+
+  const isEmailSignInLink = (href: string): boolean => isSignInWithEmailLink(auth, href);
+
+  // Complete sign-in from a magic link. Throws 'EMAIL_REQUIRED' when the
+  // original email isn't available locally so the caller can prompt for it.
+  const completeSignInWithEmailLink = async (emailOverride?: string): Promise<UserCredential> => {
+    const href = typeof window !== 'undefined' ? window.location.href : '';
+
+    if (!isSignInWithEmailLink(auth, href)) {
+      throw new Error('Invalid or expired sign-in link.');
+    }
+
+    const email = emailOverride
+      || (typeof window !== 'undefined' ? window.localStorage.getItem(EMAIL_FOR_SIGNIN_KEY) : null)
+      || '';
+
+    if (!email) {
+      throw new Error('EMAIL_REQUIRED');
+    }
+
+    if (!isAllowedUser(email)) {
+      throw new Error('Access is restricted to allowed users only');
+    }
+
+    const result = await signInWithEmailLink(auth, email, href);
+
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(EMAIL_FOR_SIGNIN_KEY);
     }
 
     return result;
   };
 
-  // Reset password using Firebase's built-in method
-  const resetPassword = async (email: string): Promise<void> => {
-    // Check if user is allowed before sending reset email
-    if (!isAllowedUser(email)) {
-      throw new Error('Access is restricted to allowed users only');
-    }
-
-    // Send password reset email using Firebase Authentication
-    await sendPasswordResetEmail(auth, email);
-  };
-
-  // Send email verification using Firebase's built-in method
-  const sendVerificationEmail = async (): Promise<void> => {
-    
-    if (!user) {
-      throw new Error('No user logged in');
-    }
-    if (user.emailVerified) {
-      throw new Error('Email is already verified');
-    }
-
-    // Send email verification using Firebase Authentication
-    try {
-      // Configure action code settings to redirect to verify-email page after verification
-      const actionCodeSettings = {
-        url: typeof window !== 'undefined' ? `${window.location.origin}/verify-email` : 'https://antwork-app-dev-01.firebaseapp.com/verify-email',
-        handleCodeInApp: false,
-      };
-      
-      await sendEmailVerification(user, actionCodeSettings);
-    } catch (error) {
-      throw error;
-    }
-  };
-
-  // Sign in with Google
+  // Sign in with Google (popup)
   const signInWithGoogle = async (): Promise<UserCredential> => {
     const result = await signInWithPopup(auth, googleProvider);
-    
+
     // Check if user is allowed (for both new and existing users)
     if (result.user?.email) {
       if (!isAllowedUser(result.user.email)) {
@@ -247,7 +224,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
         throw new Error('Access is restricted to allowed users only');
       }
     }
-    
+
+    return result;
+  };
+
+  // Complete sign-in from a Google One Tap credential.
+  const signInWithGoogleOneTap = async (idToken: string): Promise<UserCredential> => {
+    const credential = GoogleAuthProvider.credential(idToken);
+    const result = await signInWithCredential(auth, credential);
+
+    if (result.user?.email && !isAllowedUser(result.user.email)) {
+      await signOut(auth);
+      throw new Error('Access is restricted to allowed users only');
+    }
+
     return result;
   };
 
@@ -291,7 +281,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Refresh user profile from Firestore
   const refreshUserProfile = React.useCallback(async (): Promise<void> => {
     if (!user) return;
-    
+
     const profile = await fetchUserProfile(user.uid);
     setUserProfile(profile);
   }, [user, fetchUserProfile]);
@@ -315,107 +305,51 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [user, refreshUserProfile]);
 
-  // Track previous verification status to detect when email becomes verified
-  const prevEmailVerifiedRef = React.useRef<boolean | null>(null);
-
-  // Monitor authentication state
+  // Monitor authentication state. All sign-in methods now produce trusted,
+  // verified identities (magic link, Google, GitHub), so there's no
+  // email-verification gate — any signed-in user gets a profile.
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       try {
-        // CRITICAL: Always reload user to get latest emailVerified status from Firebase servers
-        // This is essential after email verification
-        let user = firebaseUser;
-        if (firebaseUser) {
-          try {
-            await firebaseUser.reload();
-          } catch (reloadError) {
-            // Reload can fail with stale/expired sessions — treat as signed out
-            console.warn('Failed to reload user, treating as signed out:', reloadError);
-            setUser(null);
-            setUserProfile(null);
-            setLoading(false);
-            return;
-          }
-          // Get the refreshed user from auth.currentUser (has latest emailVerified status)
-          user = auth.currentUser;
-
-          // If emailVerified just changed to true, force a token refresh so subsequent
-          // API calls carry the updated email_verified claim in the ID token
-          if (user?.emailVerified && prevEmailVerifiedRef.current === false) {
-            try {
-              await user.getIdToken(true);
-            } catch (tokenError) {
-              console.warn('Failed to force token refresh after email verification:', tokenError);
-            }
-          }
-        }
-
-        // Check if user is allowed before processing authentication
-        // This prevents race condition where onAuthStateChanged fires before signInWithGoogle completes
-        if (user?.email && !isAllowedUser(user.email)) {
+        // Enforce the allowlist (dev/staging). Prevents a race where
+        // onAuthStateChanged fires before a sign-in wrapper's own check.
+        if (firebaseUser?.email && !isAllowedUser(firebaseUser.email)) {
           await signOut(auth);
-          return; // Exit early, don't process this user
+          return;
         }
 
-        // Allow unverified email/password users to stay signed in
-        // They will be blocked from accessing the app in the login page
-        // This allows them to resend verification emails
+        setUser(firebaseUser);
 
-        setUser(user);
-
-        if (user) {
-          let profile: UserProfile | null = null;
-
-          // Fetch/create profile for verified users and OAuth users (Google, GitHub)
-          // OAuth users may have emailVerified: false but are still trusted
-          const isOAuthUser = user.providerData.some(
-            (p) => p.providerId === 'google.com' || p.providerId === 'github.com'
-          );
-          if (user.emailVerified || isOAuthUser) {
-            profile = await fetchUserProfile(user.uid);
-
-            if (!profile) {
-              console.log('✅ Creating user profile for', user.email);
-              profile = await createUserProfile(user);
-            }
+        if (firebaseUser) {
+          let profile = await fetchUserProfile(firebaseUser.uid);
+          if (!profile) {
+            console.log('✅ Creating user profile for', firebaseUser.email);
+            profile = await createUserProfile(firebaseUser);
           }
 
           setUserProfile(profile);
 
-          // Identify user in PostHog when they sign in
-          if (user.emailVerified || isOAuthUser) {
-            // Helper to safely convert Firestore Timestamp or Date to ISO string
-            const getCreatedAtISO = () => {
-              if (!profile?.createdAt) return undefined
-              // Check if it's a Firestore Timestamp (has toDate method)
-              if (typeof profile.createdAt === 'object' && 'toDate' in profile.createdAt && typeof profile.createdAt.toDate === 'function') {
-                return profile.createdAt.toDate().toISOString()
-              }
-              // Otherwise assume it's already a Date
-              if (profile.createdAt instanceof Date) {
-                return profile.createdAt.toISOString()
-              }
-              return undefined
+          // Helper to safely convert Firestore Timestamp or Date to ISO string
+          const getCreatedAtISO = () => {
+            if (!profile?.createdAt) return undefined;
+            if (typeof profile.createdAt === 'object' && 'toDate' in profile.createdAt && typeof profile.createdAt.toDate === 'function') {
+              return profile.createdAt.toDate().toISOString();
             }
+            if (profile.createdAt instanceof Date) {
+              return profile.createdAt.toISOString();
+            }
+            return undefined;
+          };
 
-            posthogAnalytics.identify(user.uid, {
-              email: user.email,
-              displayName: user.displayName,
-              emailVerified: user.emailVerified,
-              ...(profile && {
-                createdAt: getCreatedAtISO(),
-              }),
-            })
-          }
-
-          // Update previous verification status
-          prevEmailVerifiedRef.current = user.emailVerified;
+          posthogAnalytics.identify(firebaseUser.uid, {
+            email: firebaseUser.email,
+            displayName: firebaseUser.displayName,
+            emailVerified: firebaseUser.emailVerified,
+            ...(profile && { createdAt: getCreatedAtISO() }),
+          });
         } else {
           // User is signed out
           setUserProfile(null);
-          prevEmailVerifiedRef.current = null;
-
-          // Reset PostHog identification on logout
           posthogAnalytics.reset();
         }
       } catch (error) {
@@ -435,16 +369,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     user,
     userProfile,
     loading,
-    signIn,
-    signUp,
+    sendSignInLink,
+    isEmailSignInLink,
+    completeSignInWithEmailLink,
     signInWithGoogle,
+    signInWithGoogleOneTap,
     signInWithGithub,
     logout,
     updateUserProfile,
     refreshUserProfile,
-    resetPassword,
-    sendVerificationEmail,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-} 
+}
