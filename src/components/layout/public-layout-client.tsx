@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { AuthProviderLite } from '@/components/auth/auth-context-lite';
 import { ErrorBoundary } from '@/components/common/error-boundary';
+import { GoogleOneTap } from '@/components/auth/google-one-tap';
 import { Toaster } from '@/components/ui/sonner';
 
 // Lightweight client wrapper for public pages
@@ -40,6 +41,8 @@ export function PublicLayoutClient({ children }: { children: React.ReactNode }) 
   return (
     <ErrorBoundary>
       <AuthProviderLite>
+        {/* One Tap drives itself; self-suppresses when signed in or in a webview */}
+        <GoogleOneTap />
         <div className="dark min-h-screen bg-palette-dark">
           {children}
         </div>

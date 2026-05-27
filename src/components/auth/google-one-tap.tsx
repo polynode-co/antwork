@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useAuth } from './auth-context';
+import { getInAppBrowser } from '@/lib/in-app-browser';
 
 // The Web OAuth 2.0 client ID (NOT the Firebase web apiKey). Supplied per
 // environment via env var; One Tap stays inert until it's set.
@@ -25,9 +26,11 @@ declare global {
 }
 
 /**
- * Renders nothing — drives Google's One Tap prompt. Mount it on auth surfaces.
- * No-ops when already signed in, in an in-app browser, or when the client ID
- * isn't configured.
+ * Renders nothing — drives Google's One Tap prompt. Mounted once in the public
+ * layout so it shows across all public pages for signed-out visitors. No-ops
+ * when already signed in, in an in-app browser, or when the client ID isn't
+ * configured. The optional `disabled` prop lets a host suppress it (e.g. once a
+ * magic link has been sent).
  */
 export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
   const { user, loading, signInWithGoogleOneTap } = useAuth();
@@ -36,6 +39,8 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
   useEffect(() => {
     if (disabled || loading || user || initialized.current) return;
     if (!ONE_TAP_CLIENT_ID || typeof window === 'undefined') return;
+    // One Tap is blocked inside social-app webviews — don't even load GSI there.
+    if (getInAppBrowser()) return;
 
     const init = () => {
       const id = window.google?.accounts?.id;

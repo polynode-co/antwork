@@ -1,47 +1,19 @@
 'use client'
 
 import React, { useState, useEffect, Suspense } from 'react';
+import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useRouter, Link } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Mail, Loader2, ExternalLink, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Loader2, ExternalLink, ArrowRight, CheckCircle2, Calendar, Check, Sparkles, TrendingUp } from 'lucide-react';
 import { AntworkLogo } from '@/components/ui/antwork-logo';
 import { useAuth } from '@/components/auth/auth-context';
-import { GoogleOneTap } from '@/components/auth/google-one-tap';
+import { getInAppBrowser, getDefaultBrowser } from '@/lib/in-app-browser';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-
-/**
- * Detect if the user is in an in-app browser (WebView) where Google OAuth /
- * One Tap is blocked. Returns the host app name if detected, else null.
- */
-function getInAppBrowser(): string | null {
-  if (typeof navigator === 'undefined') return null;
-  const ua = navigator.userAgent || '';
-  if (/FBAN|FBAV|FB_IAB/i.test(ua)) return 'Facebook';
-  if (/Instagram/i.test(ua)) return 'Instagram';
-  if (/Threads/i.test(ua)) return 'Threads';
-  if (/Musical_ly|TikTok|BytedanceWebview/i.test(ua)) return 'TikTok';
-  if (/LinkedIn/i.test(ua)) return 'LinkedIn';
-  if (/Twitter|X-Twitter/i.test(ua)) return 'X';
-  if (/Snapchat/i.test(ua)) return 'Snapchat';
-  if (/Pinterest/i.test(ua)) return 'Pinterest';
-  if (/Line\//i.test(ua)) return 'LINE';
-  if (/MicroMessenger/i.test(ua)) return 'WeChat';
-  if (/wv\)|WebView/i.test(ua)) return 'app';
-  if (/iPhone|iPad/.test(ua) && !/Safari/i.test(ua)) return 'app';
-  return null;
-}
-
-function getDefaultBrowser(): string {
-  if (typeof navigator === 'undefined') return 'browser';
-  const ua = navigator.userAgent || '';
-  if (/iPhone|iPad|iPod/i.test(ua)) return 'Safari';
-  return 'Chrome';
-}
 
 // Convert Firebase OAuth error codes to user-friendly messages.
 function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslations<'login.errors'>>): string {
@@ -82,6 +54,116 @@ function resolveAuthError(error: unknown, tErrors: ReturnType<typeof useTranslat
     return error.message; // custom messages (e.g. allowlist rejection)
   }
   return getAuthErrorMessage('unknown-error', tErrors);
+}
+
+/**
+ * Faint square grid behind the form, masked to fade at the edges — mirrors
+ * the landing hero's `HeroGrid` so the auth screen feels part of the brand.
+ */
+function LoginGrid() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 -z-20"
+      style={{
+        backgroundImage:
+          'linear-gradient(to right, rgba(26,26,26,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(26,26,26,0.045) 1px, transparent 1px)',
+        backgroundSize: '56px 56px',
+        maskImage:
+          'radial-gradient(ellipse 80% 80% at 50% 50%, #000 30%, transparent 100%)',
+        WebkitMaskImage:
+          'radial-gradient(ellipse 80% 80% at 50% 50%, #000 30%, transparent 100%)',
+      }}
+    />
+  );
+}
+
+/**
+ * Brutalist raised card (hard offset shadow), tilted and drifting via the
+ * shared `hero-float` keyframe — copied from the hero's `HeroDecoCard`.
+ */
+function LoginDecoCard({
+  position,
+  rotate,
+  delay,
+  children,
+}: {
+  position: string;
+  rotate: number;
+  delay: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={`absolute animate-hero-float ${position}`}
+      style={{ ['--float-rot' as string]: `${rotate}deg`, animationDelay: `${delay}s` }}
+    >
+      <div className="flex items-center gap-2.5 border-[1.5px] border-[#1A1A1A] bg-[#FDFCF9] px-4 py-3 shadow-[0_3px_0_0_#525252]">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Floating cards anchored to the page margins, behind the form (-z-10).
+ * Reuses the hero's decorative labels and only shows from xl up so it never
+ * crowds the sign-in card. Purely ornamental → aria-hidden.
+ */
+function LoginDecorations() {
+  const tHero = useTranslations('aiNative.hero');
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden xl:block"
+    >
+      {/* Top-left — scheduled */}
+      <LoginDecoCard position="top-[16%] left-[6%]" rotate={-5} delay={0}>
+        <span className="flex h-7 w-7 items-center justify-center border-[1.5px] border-[#1A1A1A] bg-[#FFF1E8]">
+          <Calendar className="h-3.5 w-3.5 text-[#FF6D1F]" strokeWidth={2.5} />
+        </span>
+        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
+          {tHero('decoScheduled')}
+        </span>
+      </LoginDecoCard>
+
+      {/* Top-right — posted to LinkedIn */}
+      <LoginDecoCard position="top-[13%] right-[6%]" rotate={5} delay={1.4}>
+        <Image
+          src="/linkedin-logo.svg"
+          alt=""
+          width={26}
+          height={26}
+          unoptimized
+          className="h-[26px] w-[26px] object-contain"
+        />
+        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
+          {tHero('decoPosted')}
+        </span>
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#16A34A]">
+          <Check className="h-3 w-3 text-white" strokeWidth={3} />
+        </span>
+      </LoginDecoCard>
+
+      {/* Bottom-left — impressions */}
+      <LoginDecoCard position="bottom-[16%] left-[7%]" rotate={4} delay={2.2}>
+        <span className="flex h-7 w-7 items-center justify-center border-[1.5px] border-[#1A1A1A] bg-[#FFF1E8]">
+          <TrendingUp className="h-3.5 w-3.5 text-[#FF6D1F]" strokeWidth={2.5} />
+        </span>
+        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
+          {tHero('decoImpressions')}
+        </span>
+      </LoginDecoCard>
+
+      {/* Bottom-right — drafted by AI */}
+      <LoginDecoCard position="bottom-[18%] right-[7%]" rotate={-4} delay={0.7}>
+        <Sparkles className="h-4 w-4 text-[#FF6D1F]" strokeWidth={2.5} />
+        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
+          {tHero('decoDrafted')}
+        </span>
+      </LoginDecoCard>
+    </div>
+  );
 }
 
 function AuthForm() {
@@ -162,11 +244,12 @@ function AuthForm() {
   };
 
   return (
-    <div className="min-h-svh bg-[#FDFCF9] flex flex-col items-center justify-center px-4 py-10 overflow-auto">
-      {/* One Tap drives itself; suppressed inside in-app browsers and once a link is sent */}
-      <GoogleOneTap disabled={Boolean(inAppBrowser) || linkSent} />
-
-      <div className="w-full max-w-md space-y-8">
+    <div className="relative isolate min-h-svh bg-[#FDFCF9] flex flex-col items-center justify-center px-4 py-10 overflow-hidden">
+      {/* Brand decoration — mirrors the landing hero. Purely visual. */}
+      <LoginGrid />
+      <LoginDecorations />
+      {/* One Tap is mounted globally in the public layout, not here. */}
+      <div className="relative w-full max-w-md space-y-8">
         {/* Header */}
         <div className="flex flex-col items-center gap-5">
           <Link href="/" aria-label="Antwork home" className="hover:opacity-80 transition-opacity">
@@ -190,7 +273,13 @@ function AuthForm() {
         </div>
 
         {/* Card */}
-        <div className="border border-[#E5E2DC] bg-[#FAF7F1] p-6 space-y-6">
+        <div className="relative">
+          {/* corner brackets */}
+          <span aria-hidden className="absolute -top-px -left-px w-4 h-4 border-t-2 border-l-2 border-[#FF6D1F]" />
+          <span aria-hidden className="absolute -top-px -right-px w-4 h-4 border-t-2 border-r-2 border-[#FF6D1F]" />
+          <span aria-hidden className="absolute -bottom-px -left-px w-4 h-4 border-b-2 border-l-2 border-[#FF6D1F]" />
+          <span aria-hidden className="absolute -bottom-px -right-px w-4 h-4 border-b-2 border-r-2 border-[#FF6D1F]" />
+          <div className="border-[1.5px] border-[#1A1A1A] bg-[#FAF7F1] p-6 space-y-6 shadow-[0_4px_0_0_#525252]">
           {linkSent ? (
             <div className="flex flex-col items-center gap-4 text-center py-2">
               <div className="w-12 h-12 rounded-full bg-[#F1F8F4] border border-[#BBE3C9] flex items-center justify-center">
@@ -318,6 +407,7 @@ function AuthForm() {
               </form>
             </>
           )}
+          </div>
         </div>
       </div>
     </div>
