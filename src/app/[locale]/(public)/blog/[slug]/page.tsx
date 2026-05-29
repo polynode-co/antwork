@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale } from '@/lib/blog';
 import { siteConfig } from '@/lib/seo';
@@ -48,11 +48,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, slug } = await params;
 
+  // Blog posts have no translation pairs — each slug lives in exactly one
+  // locale. A miss at the requested locale is a legitimate 404, not a
+  // candidate for falling back to /the/other/locale (the slug there would
+  // be either nonexistent or, by coincidence, unrelated content).
   if (!postExistsInLocale(slug, locale)) {
-    const otherLocale = locale === 'en' ? 'es' : 'en';
-    if (postExistsInLocale(slug, otherLocale)) {
-      return {};
-    }
     return {
       title: 'Post Not Found',
       robots: {
@@ -117,12 +117,8 @@ export default async function BlogPostPage({
   const { locale, slug } = await params;
   setRequestLocale(locale);
 
+  // See generateMetadata above — no cross-locale fallback.
   if (!postExistsInLocale(slug, locale)) {
-    const otherLocale = locale === 'en' ? 'es' : 'en';
-    if (postExistsInLocale(slug, otherLocale)) {
-      const prefix = otherLocale === 'en' ? '' : `/${otherLocale}`;
-      redirect(`${prefix}/blog/${slug}`);
-    }
     notFound();
   }
 
