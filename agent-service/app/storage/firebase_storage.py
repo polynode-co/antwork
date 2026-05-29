@@ -765,22 +765,30 @@ def mint_signed_upload_url(
 
     try:
         from datetime import timedelta
+
+        import google.auth
+        import google.auth.transport.requests
+
         bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
         blob = bucket.blob(gcs_path)
+
+        # Cloud Run metadata-server creds have no local private key, so
+        # blob.generate_signed_url() throws AttributeError if we don't tell
+        # it to sign via the IAM signBlob API. Pass service_account_email +
+        # a fresh access token to route signing through IAM (requires
+        # roles/iam.serviceAccountTokenCreator on the SA itself).
+        creds, _ = google.auth.default()
+        creds.refresh(google.auth.transport.requests.Request())
+        sa_email = getattr(creds, "service_account_email", None)
+
         signed_url = blob.generate_signed_url(
             version="v4",
             method="PUT",
             expiration=timedelta(seconds=ttl_seconds),
             content_type=mime_type,
+            service_account_email=sa_email,
+            access_token=creds.token,
         )
-    except AttributeError:
-        # Same root cause as ensure_firebase_token's path 1: SA lacks a
-        # private key. Expected on local dev with user creds — needs
-        # roles/iam.serviceAccountTokenCreator on the SA itself in prod.
-        logger.warning(
-            "mint_signed_upload_url: SA can't sign — needs roles/iam.serviceAccountTokenCreator"
-        )
-        return None
     except Exception:
         logger.exception("mint_signed_upload_url: signing failed for %s", gcs_path)
         return None
