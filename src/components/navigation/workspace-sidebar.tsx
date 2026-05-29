@@ -36,7 +36,6 @@ export function WorkspaceSidebar() {
     { key: 'calendar', labelKey: 'calendar', href: `/workspace/${wsId}/calendar`, match: '/calendar' },
     { key: 'posts', labelKey: 'posts', href: `/workspace/${wsId}/posts`, match: '/posts' },
     { key: 'media', labelKey: 'media', href: `/workspace/${wsId}/media`, match: '/media' },
-    { key: 'analytics', labelKey: 'analytics', href: `/workspace/${wsId}/analytics`, match: '/analytics' },
     { key: 'socials', labelKey: 'socials', href: `/workspace/${wsId}/socials`, match: '/socials' },
   ]
 

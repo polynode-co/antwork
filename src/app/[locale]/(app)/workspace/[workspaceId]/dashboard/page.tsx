@@ -7,20 +7,33 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { Link } from '@/i18n/routing'
-import { Pencil, ExternalLink, ChevronDown, Check } from 'lucide-react'
+import {
+  Pencil,
+  ExternalLink,
+  ChevronDown,
+  Check,
+  Calendar,
+  Heart,
+  Eye,
+  MessageCircle,
+  Repeat2,
+  Bookmark,
+  MousePointerClick,
+  Share2,
+  Users,
+} from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { WorkspaceIdentityModal } from '@/components/workspace/workspace-identity-modal'
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { getPlatformLogo, platformLogoNeedsInvert, getPlatformDisplayName } from '@/lib/platform-utils'
-import { getPublishedUrl } from '@/components/posts/shared/table-utils'
+import { getPublishedUrl, formatMetricNumber } from '@/components/posts/shared/table-utils'
+import { EngagementTrendChart } from '@/components/workspace/engagement-trend-chart'
+import { TopPostsTable } from '@/components/workspace/top-posts-table'
+import { BestTimesHeatmap } from '@/components/workspace/best-times-heatmap'
 import { cn } from '@/lib/utils'
-import type { ScheduledPost, SocialAccount } from '@/types/database'
-
-interface McpActivity {
-  clientName: string
-  toolName: string
-  calledAt: string | null
-}
+import type { ScheduledPost, SocialAccount, PostMetrics } from '@/types/database'
 
 const KNOWN_PLATFORMS = [
   'linkedin',
@@ -43,58 +56,13 @@ export default function WorkspacePage() {
   const { user, loading: authLoading } = useAuth()
   const { socialAccounts } = useSocialAccounts()
 
-  const [mcpActivity, setMcpActivity] = useState<McpActivity[]>([])
   const [identityModalOpen, setIdentityModalOpen] = useState(false)
   const [previewPost, setPreviewPost] = useState<ScheduledPost | null>(null)
-
-  useEffect(() => {
-    if (authLoading || !user) return
-    const fetchData = async () => {
-      try {
-        const token = await user.getIdToken()
-        const res = await fetch('/api/user/mcp-activity', {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (res.ok) setMcpActivity((await res.json()).activity || [])
-      } catch (err) {
-        console.error('Error fetching MCP activity:', err)
-      }
-    }
-    fetchData()
-  }, [user, authLoading])
 
   const workspacePosts = useMemo(
     () => scheduledPosts.filter((p) => p.workspaceId === workspaceId),
     [scheduledPosts, workspaceId]
   )
-
-  const startOfWeek = useMemo(() => {
-    const d = new Date()
-    const day = d.getDay()
-    const diff = day === 0 ? 6 : day - 1
-    d.setDate(d.getDate() - diff)
-    d.setHours(0, 0, 0, 0)
-    return d
-  }, [])
-
-  const stats = useMemo(() => {
-    const draftsThisWeek = workspacePosts.filter(
-      (p) =>
-        p.status === 'draft' &&
-        new Date(p.createdAt as unknown as string) >= startOfWeek
-    ).length
-    const scheduled = workspacePosts.filter((p) => p.status === 'scheduled').length
-    const publishedThisWeek = workspacePosts.filter(
-      (p) =>
-        p.status === 'published' &&
-        p.publishedAt &&
-        new Date(p.publishedAt as unknown as string) >= startOfWeek
-    ).length
-    const aiActionsThisWeek = mcpActivity.filter(
-      (a) => a.calledAt && new Date(a.calledAt) >= startOfWeek
-    ).length
-    return { draftsThisWeek, scheduled, publishedThisWeek, aiActionsThisWeek }
-  }, [workspacePosts, mcpActivity, startOfWeek])
 
   const upcomingPosts = useMemo(
     () =>
@@ -122,15 +90,115 @@ export default function WorkspacePage() {
     [workspacePosts]
   )
 
-  const distinctAiTools = useMemo(
-    () =>
-      new Set(
-        mcpActivity
-          .map((a) => a.clientName)
-          .filter((name) => name && name.toLowerCase() !== 'mcp cli proxy')
-      ).size,
-    [mcpActivity]
-  )
+  /* ----------------------------- analytics ------------------------------ */
+  // One shared date-range drives all the analytics sections below (engagement
+  // stats, trend chart, top posts, platform breakdown, best times).
+  const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
+  const tQuickStats = useTranslations('analytics.quickStats')
+  const tEngagement = useTranslations('analytics.engagementCards')
+  const tPlatformBreakdown = useTranslations('analytics.platformBreakdown')
+
+  const dateRangeDates = useMemo(() => {
+    const today = new Date()
+    today.setHours(23, 59, 59, 999)
+    const daysAgo = new Date(today)
+    daysAgo.setDate(daysAgo.getDate() - parseInt(dateRange))
+    daysAgo.setHours(0, 0, 0, 0)
+    return { start: daysAgo, end: today }
+  }, [dateRange])
+
+  // Real per-day analytics from the daily_metrics rollups — the source of
+  // truth for "what actually happened in the last N days", not lifetime
+  // totals on posts published in that range.
+  interface AnalyticsTimeseriesResponse {
+    workspaceId: string
+    days: number
+    startDate: string
+    endDate: string
+    platforms: string[]
+    series: Array<{ date: string; platforms: Record<string, PostMetrics>; totals: PostMetrics }>
+    platformTotals: Record<string, PostMetrics>
+    rangeTotals: PostMetrics
+  }
+  const [analyticsData, setAnalyticsData] = useState<AnalyticsTimeseriesResponse | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    if (!user || !workspaceId) return
+    ;(async () => {
+      try {
+        const token = await user.getIdToken()
+        const res = await fetch(
+          `/api/workspace/${workspaceId}/analytics/timeseries?days=${parseInt(dateRange)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+        if (!res.ok) {
+          if (!cancelled) setAnalyticsData(null)
+          return
+        }
+        const data = (await res.json()) as AnalyticsTimeseriesResponse
+        if (!cancelled) setAnalyticsData(data)
+      } catch (err) {
+        console.error('[dashboard] timeseries fetch failed', err)
+        if (!cancelled) setAnalyticsData(null)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user, workspaceId, dateRange])
+
+  const engagementMetrics = useMemo(() => {
+    const platformTotals: Record<
+      string,
+      PostMetrics & { saves?: number; clicks?: number; bookmarks?: number; reach?: number }
+    > = {}
+
+    let totalLikes = 0
+    let totalComments = 0
+    let totalShares = 0
+    let totalImpressions = 0
+
+    if (analyticsData) {
+      for (const [platform, m] of Object.entries(analyticsData.platformTotals)) {
+        platformTotals[platform] = {
+          likes: m.likes ?? 0,
+          comments: m.comments ?? 0,
+          shares: m.shares ?? 0,
+          impressions: m.impressions ?? 0,
+          saves: m.saves ?? 0,
+          clicks: m.clicks ?? 0,
+          bookmarks: m.bookmarks ?? 0,
+          reach: m.reach ?? 0,
+        }
+        totalLikes += m.likes ?? 0
+        totalComments += m.comments ?? 0
+        totalShares += m.shares ?? 0
+        totalImpressions += m.impressions ?? 0
+      }
+    }
+
+    // Posts published in this range — only for the "X published posts" counter
+    // and "avg per post". Engagement numbers come from the timeseries.
+    const publishedInRange = workspacePosts.filter((post) => {
+      const postDate = new Date(post.scheduledFor as unknown as string)
+      return (
+        post.status === 'published' &&
+        postDate >= dateRangeDates.start &&
+        postDate <= dateRangeDates.end
+      )
+    })
+
+    return {
+      totalLikes,
+      totalComments,
+      totalShares,
+      totalImpressions,
+      totalEngagement: totalLikes + totalComments + totalShares,
+      platformTotals,
+      publishedCount: publishedInRange.length,
+    }
+  }, [analyticsData, workspacePosts, dateRangeDates])
 
   if (loading || !currentWorkspace) {
     return (
@@ -195,47 +263,153 @@ export default function WorkspacePage() {
               )}
             </div>
           </div>
-          <span className="font-sans text-[12px] text-[#777777]">{formatWeekday}</span>
+          <div className="flex items-center gap-4">
+            <span className="hidden sm:inline font-sans text-[12px] text-[#777777]">{formatWeekday}</span>
+            <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
+              <SelectTrigger id="date-range" className="w-[160px] !bg-[#FDFCF9] !border-[#E5E2DC] !text-[#1A1A1A] !rounded-none font-sans text-[13px]">
+                <Calendar className="h-3.5 w-3.5 mr-2 text-[#777777]" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-[#FDFCF9] border-[#E5E2DC]">
+                <SelectItem value="7">{tQuickStats('last7Days')}</SelectItem>
+                <SelectItem value="30">{tQuickStats('last30Days')}</SelectItem>
+                <SelectItem value="90">{tQuickStats('last90Days')}</SelectItem>
+                <SelectItem value="365">{tQuickStats('lastYear')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </header>
 
-        {/* Stats */}
-        <section className="grid grid-cols-2 md:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
-          <Stat
-            label="Drafts this week"
-            value={stats.draftsThisWeek}
-            hint={stats.draftsThisWeek > 0 ? 'across your AI tools' : undefined}
+        {/* Engagement stats — driven by the shared date-range picker */}
+        <section data-tour="quick-stats" className="grid grid-cols-2 md:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
+          <AnalyticsStat
+            label={tEngagement('totalImpressions')}
+            value={formatMetricNumber(engagementMetrics.totalImpressions)}
+            hint={engagementMetrics.publishedCount > 0
+              ? `${formatMetricNumber(Math.round(engagementMetrics.totalImpressions / engagementMetrics.publishedCount))} ${tEngagement('avgPerPost')}`
+              : tEngagement('noData')}
             divider
           />
-          <Stat
-            label="Scheduled"
-            value={stats.scheduled}
-            hint={
-              upcomingPosts[0]?.scheduledFor
-                ? `next ${formatRelativeDay(
-                    new Date(upcomingPosts[0].scheduledFor as unknown as string)
-                  ).toLowerCase()}, ${formatTime(
-                    new Date(upcomingPosts[0].scheduledFor as unknown as string)
-                  )}`
-                : 'nothing queued'
+          <AnalyticsStat
+            label={tEngagement('totalEngagement')}
+            value={formatMetricNumber(engagementMetrics.totalEngagement)}
+            divider
+            customHint={
+              <div className="flex items-center gap-3 font-sans text-[11px] text-[#999999] mt-0.5">
+                <span className="flex items-center gap-1"><Heart className="h-3 w-3 text-pink-500" />{formatMetricNumber(engagementMetrics.totalLikes)}</span>
+                <span className="flex items-center gap-1"><MessageCircle className="h-3 w-3 text-blue-500" />{formatMetricNumber(engagementMetrics.totalComments)}</span>
+                <span className="flex items-center gap-1"><Repeat2 className="h-3 w-3 text-green-600" />{formatMetricNumber(engagementMetrics.totalShares)}</span>
+              </div>
             }
+          />
+          <AnalyticsStat
+            label={tEngagement('engagementRate')}
+            value={engagementMetrics.totalImpressions > 0
+              ? `${((engagementMetrics.totalEngagement / engagementMetrics.totalImpressions) * 100).toFixed(1)}%`
+              : '—'}
+            hint={engagementMetrics.totalImpressions > 0
+              ? tEngagement('engRateFormula')
+              : tEngagement('noData')}
             divider
           />
-          <Stat
-            label="Published this week"
-            value={stats.publishedThisWeek}
-            hint={socialAccounts.length > 0 ? `${socialAccounts.length} accounts` : undefined}
-            divider
-          />
-          <Stat
-            label="AI actions"
-            value={stats.aiActionsThisWeek}
-            hint={
-              distinctAiTools > 0
-                ? `${distinctAiTools} ${distinctAiTools === 1 ? 'tool' : 'tools'}`
-                : undefined
-            }
+          <AnalyticsStat
+            label={tEngagement('avgEngagement')}
+            value={engagementMetrics.publishedCount > 0
+              ? formatMetricNumber(Math.round(engagementMetrics.totalEngagement / engagementMetrics.publishedCount))
+              : '—'}
+            hint={engagementMetrics.publishedCount > 0
+              ? `${engagementMetrics.publishedCount} ${tEngagement('publishedPosts').toLowerCase()}`
+              : tEngagement('noData')}
           />
         </section>
+
+        {/* Engagement trend — hero chart */}
+        <EngagementTrendChart
+          workspaceId={workspaceId}
+          posts={workspacePosts}
+          socialAccounts={socialAccounts}
+          dateRange={parseInt(dateRange)}
+          timeseries={analyticsData}
+        />
+
+        {/* Top performing posts + platform breakdown (2-col) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <TopPostsTable posts={workspacePosts} dateRange={dateRangeDates} />
+
+          {Object.keys(engagementMetrics.platformTotals).length > 0 ? (() => {
+            const totals = Object.values(engagementMetrics.platformTotals)
+            const hasSaves = totals.some((m) => (m.saves ?? 0) > 0)
+            const hasClicks = totals.some((m) => (m.clicks ?? 0) > 0)
+            const hasBookmarks = totals.some((m) => (m.bookmarks ?? 0) > 0)
+            const hasReach = totals.some((m) => (m.reach ?? 0) > 0)
+            return (
+              <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
+                <div className="px-4 py-3 border-b border-[#E5E2DC]">
+                  <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
+                    {tPlatformBreakdown('title')}
+                  </h2>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-[#E5E2DC] bg-[#FAF7F1]">
+                        <th className="text-left py-2.5 px-4 font-sans text-[11px] font-medium text-[#777777]">{tPlatformBreakdown('platform')}</th>
+                        <th className="text-right py-2.5 px-2"><Heart className="h-3 w-3 inline text-pink-500" /></th>
+                        <th className="text-right py-2.5 px-2"><MessageCircle className="h-3 w-3 inline text-blue-500" /></th>
+                        <th className="text-right py-2.5 px-2"><Repeat2 className="h-3 w-3 inline text-green-600" /></th>
+                        <th className="text-right py-2.5 px-2"><Eye className="h-3 w-3 inline text-[#777777]" /></th>
+                        {hasSaves && (<th className="text-right py-2.5 px-2"><Bookmark className="h-3 w-3 inline text-orange-500" /></th>)}
+                        {hasClicks && (<th className="text-right py-2.5 px-2"><MousePointerClick className="h-3 w-3 inline text-cyan-600" /></th>)}
+                        {hasBookmarks && (<th className="text-right py-2.5 px-2"><Share2 className="h-3 w-3 inline text-indigo-500" /></th>)}
+                        {hasReach && (<th className="text-right py-2.5 px-2"><Users className="h-3 w-3 inline text-teal-600" /></th>)}
+                        <th className="text-right py-2.5 px-4 font-sans text-[11px] font-medium text-[#777777]">eng %</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(engagementMetrics.platformTotals)
+                        .sort(([, a], [, b]) => (b.likes + b.comments + b.shares) - (a.likes + a.comments + a.shares))
+                        .map(([platform, metrics]) => {
+                          const engagement = metrics.likes + metrics.comments + metrics.shares
+                          const engRate = metrics.impressions > 0 ? (engagement / metrics.impressions) * 100 : 0
+                          return (
+                            <tr key={platform} className="border-b border-[#E5E2DC] last:border-0">
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-2.5">
+                                  {getPlatformLogo(platform) && (
+                                    <Image src={getPlatformLogo(platform)!} alt={platform} width={18} height={18} className="rounded" />
+                                  )}
+                                  <span className="font-sans text-[13px] font-medium text-[#1A1A1A]">{getPlatformDisplayName(platform)}</span>
+                                </div>
+                              </td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.likes)}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.comments)}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.shares)}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.impressions)}</td>
+                              {hasSaves && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.saves ?? 0)}</td>)}
+                              {hasClicks && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.clicks ?? 0)}</td>)}
+                              {hasBookmarks && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.bookmarks ?? 0)}</td>)}
+                              {hasReach && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.reach ?? 0)}</td>)}
+                              <td className="text-right py-3 px-4 font-sans text-[12.5px] tabular-nums text-[#16A34A] font-semibold">{engRate > 0 ? `${engRate.toFixed(1)}%` : '—'}</td>
+                            </tr>
+                          )
+                        })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )
+          })() : (
+            <div className="bg-[#FDFCF9] border border-[#E5E2DC] p-4">
+              <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A] mb-3">{tPlatformBreakdown('title')}</h2>
+              <div className="flex items-center justify-center h-[120px]">
+                <p className="font-sans text-[13px] text-[#777777]">{tPlatformBreakdown('noMetricsYet')}</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Best posting times heatmap */}
+        <BestTimesHeatmap posts={workspacePosts} dateRange={parseInt(dateRange)} />
 
         {/* Connected accounts — read-only visual grid. Click any card to open
             the account's profile on the platform itself. "Manage →" links to
@@ -491,29 +665,26 @@ function formatActivityTimestamp(calledAt: string | null): string {
 
 /* ------------------------------- pieces ---------------------------------- */
 
-function Stat({
+function AnalyticsStat({
   label,
   value,
   hint,
+  customHint,
   divider,
 }: {
   label: string
   value: number | string
   hint?: string
+  customHint?: React.ReactNode
   divider?: boolean
 }) {
   return (
-    <div
-      className={cn(
-        'flex flex-col gap-1 px-4 py-3.5',
-        divider ? 'md:border-r md:border-[#E5E2DC]' : ''
-      )}
-    >
+    <div className={cn('flex flex-col gap-1 px-4 py-3.5', divider ? 'md:border-r md:border-[#E5E2DC]' : '')}>
       <span className="font-sans text-[11px] font-medium text-[#777777]">{label}</span>
       <span className="font-sans font-semibold text-[24px] leading-none tracking-[-0.01em] text-[#1A1A1A] tabular-nums">
         {value}
       </span>
-      {hint && <span className="font-sans text-[11px] text-[#999999] mt-0.5">{hint}</span>}
+      {customHint || (hint && <span className="font-sans text-[11px] text-[#999999] mt-0.5">{hint}</span>)}
     </div>
   )
 }

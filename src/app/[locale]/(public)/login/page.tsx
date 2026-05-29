@@ -256,13 +256,6 @@ function AuthForm() {
             <AntworkLogo size="lg" />
           </Link>
           <div className="flex flex-col items-center gap-3 text-center">
-            <div className="flex items-center justify-center gap-2.5">
-              <span className="w-6 h-px bg-[#FF6D1F]" />
-              <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-                {tMagic('eyebrow')}
-              </span>
-              <span className="w-6 h-px bg-[#FF6D1F]" />
-            </div>
             <h1 className="font-playfair text-[32px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
               {tMagic('title')}
             </h1>
