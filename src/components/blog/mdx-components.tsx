@@ -131,6 +131,19 @@ export const mdxComponents = {
     );
   },
 
+  // Embedded iframes (YouTube/video etc.) — wrap in a 16:9 responsive
+  // container so they scale to the content width on mobile instead of
+  // overflowing at their declared 560×315 dimensions. width/height attrs
+  // are dropped; the wrapper + w-full/h-full drive sizing.
+  iframe: ({ width: _width, height: _height, className, ...rest }: React.IframeHTMLAttributes<HTMLIFrameElement>) => (
+    <div className="relative w-full aspect-video my-8 border border-[#E5E2DC] bg-[#1A1A1A]">
+      <iframe
+        className={`absolute inset-0 w-full h-full ${className ?? ''}`}
+        {...rest}
+      />
+    </div>
+  ),
+
   hr: () => <hr className="my-12 border-[#E5E2DC]" />,
 
   table: (props: React.TableHTMLAttributes<HTMLTableElement>) => (
