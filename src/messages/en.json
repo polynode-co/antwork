@@ -2138,7 +2138,6 @@
     "signInLink": "Sign in",
     "signUpLink": "Sign up",
     "magicLink": {
-      "eyebrow": "Passwordless",
       "title": "Sign in to Antwork",
       "subtitle": "Enter your email and we'll send you a secure sign-in link. No password needed.",
       "emailLabel": "Email",

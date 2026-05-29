@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useRouter } from '@/i18n/routing';
 import { useAuth } from './auth-context';
 import { getInAppBrowser } from '@/lib/in-app-browser';
+import { BrandedLoading } from '@/components/ui/branded-loading';
 
 // The Web OAuth 2.0 client ID (NOT the Firebase web apiKey). Supplied per
 // environment via env var; One Tap stays inert until it's set.
@@ -34,7 +37,12 @@ declare global {
  */
 export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
   const { user, loading, signInWithGoogleOneTap } = useAuth();
+  const router = useRouter();
+  const t = useTranslations('login.magicLink');
   const initialized = useRef(false);
+  // Drives a fullscreen loader the instant a credential comes back, so the
+  // visitor sees the brand loader while we sign in and route to /home.
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     if (disabled || loading || user || initialized.current) return;
@@ -51,12 +59,17 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
         client_id: ONE_TAP_CLIENT_ID,
         callback: async (response: CredentialResponse) => {
           if (!response.credential) return;
+          setRedirecting(true);
           try {
             await signInWithGoogleOneTap(response.credential);
             window.localStorage.setItem('antwork_last_auth_provider', 'google');
-            // onAuthStateChanged handles the post-login redirect.
+            // Unlike /login, public pages have no redirect effect of their own,
+            // so drive it here. Preserve `website` for the onboarding pre-fill.
+            const website = new URLSearchParams(window.location.search).get('website');
+            router.push(website ? `/home?website=${encodeURIComponent(website)}` : '/home');
           } catch (err) {
             console.error('Google One Tap sign-in failed:', err);
+            setRedirecting(false);
           }
         },
         auto_select: false,
@@ -84,7 +97,11 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
       // Dismiss any open prompt when leaving the page.
       window.google?.accounts?.id?.cancel();
     };
-  }, [disabled, loading, user, signInWithGoogleOneTap]);
+  }, [disabled, loading, user, signInWithGoogleOneTap, router]);
+
+  if (redirecting) {
+    return <BrandedLoading variant="overlay" message={t('redirecting')} />;
+  }
 
   return null;
 }

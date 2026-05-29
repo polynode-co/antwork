@@ -2138,7 +2138,6 @@
     "signInLink": "Iniciar sesión",
     "signUpLink": "Registrarse",
     "magicLink": {
-      "eyebrow": "Sin contraseña",
       "title": "Inicia sesión en Antwork",
       "subtitle": "Introduce tu correo y te enviaremos un enlace de acceso seguro. No necesitas contraseña.",
       "emailLabel": "Correo electrónico",
