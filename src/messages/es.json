@@ -3908,7 +3908,6 @@
       "postDeleted": "Post eliminado",
       "deletePostError": "Error al eliminar el post",
       "saveDraftError": "Error al clonar el post",
-      "postUnscheduled": "Post desprogramado. Ahora puedes editarlo.",
       "unscheduleError": "Error al desprogramar el post"
     },
     "aiChat": {

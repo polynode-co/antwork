@@ -886,7 +886,6 @@ export default function ComposePage() {
       await DatabaseService.updateScheduledPost(draftId, { status: 'draft' })
       setLoadedPostStatus('draft')
       await refreshPosts()
-      toast.success(tToasts('postUnscheduled'))
     } catch (error) {
       console.error('Error unscheduling post:', error)
       toast.error(tToasts('unscheduleError'))

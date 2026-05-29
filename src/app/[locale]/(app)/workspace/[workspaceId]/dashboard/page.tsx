@@ -10,6 +10,9 @@ import { Link } from '@/i18n/routing'
 import { Pencil, ExternalLink, ChevronDown, Check } from 'lucide-react'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { WorkspaceIdentityModal } from '@/components/workspace/workspace-identity-modal'
+import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
+import { getPlatformLogo, platformLogoNeedsInvert, getPlatformDisplayName } from '@/lib/platform-utils'
+import { getPublishedUrl } from '@/components/posts/shared/table-utils'
 import { cn } from '@/lib/utils'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 
@@ -17,18 +20,6 @@ interface McpActivity {
   clientName: string
   toolName: string
   calledAt: string | null
-}
-
-const PLATFORM_COLORS: Record<string, string> = {
-  linkedin: '#0077B5',
-  x: '#1A1A1A',
-  twitter: '#1A1A1A',
-  instagram: '#E1306C',
-  facebook: '#1877F2',
-  tiktok: '#000000',
-  threads: '#000000',
-  youtube: '#FF0000',
-  pinterest: '#E60023',
 }
 
 const KNOWN_PLATFORMS = [
@@ -54,6 +45,7 @@ export default function WorkspacePage() {
 
   const [mcpActivity, setMcpActivity] = useState<McpActivity[]>([])
   const [identityModalOpen, setIdentityModalOpen] = useState(false)
+  const [previewPost, setPreviewPost] = useState<ScheduledPost | null>(null)
 
   useEffect(() => {
     if (authLoading || !user) return
@@ -289,15 +281,16 @@ export default function WorkspacePage() {
                       : post.status === 'failed'
                       ? 'text-[#DC2626]'
                       : 'text-[#777777]'
-                  return (
-                    <Link
-                      key={post.id}
-                      href={`/workspace/${workspaceId}/compose?postId=${post.id}`}
-                      className={cn(
-                        'flex items-center gap-4 px-4 py-3 overflow-hidden hover:bg-[#FAF7F1] transition-colors',
-                        i < recentPosts.length - 1 ? 'border-b border-[#E5E2DC]' : ''
-                      )}
-                    >
+                  const account = socialAccounts.find((a) => a.id === post.accountId) ?? null
+                  const liveUrl = post.status === 'published'
+                    ? getPublishedUrl(post, platform, account)
+                    : null
+                  const rowClassName = cn(
+                    'w-full flex items-center gap-4 px-4 py-3 overflow-hidden hover:bg-[#FAF7F1] transition-colors text-left',
+                    i < recentPosts.length - 1 ? 'border-b border-[#E5E2DC]' : ''
+                  )
+                  const rowBody = (
+                    <>
                       <div className="flex flex-col w-24 shrink-0">
                         <span className="font-sans text-[12px] font-medium text-[#1A1A1A]">
                           {formatActivityTimestamp(stamp)}
@@ -306,20 +299,35 @@ export default function WorkspacePage() {
                           {statusLabel}
                         </span>
                       </div>
-                      <div className="flex-1 min-w-0 flex items-center gap-2">
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{
-                            background: PLATFORM_COLORS[platform.toLowerCase()] || '#1A1A1A',
-                          }}
-                        />
+                      <div className="flex-1 min-w-0 flex items-center gap-2.5">
+                        <PostAccountAvatar platform={platform} account={account} />
                         <span className="font-sans text-[13px] text-[#1A1A1A] truncate">
                           {preview || (
                             <span className="italic text-[#999999]">Empty post</span>
                           )}
                         </span>
                       </div>
-                    </Link>
+                    </>
+                  )
+                  return liveUrl ? (
+                    <a
+                      key={post.id}
+                      href={liveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={rowClassName}
+                    >
+                      {rowBody}
+                    </a>
+                  ) : (
+                    <button
+                      key={post.id}
+                      type="button"
+                      onClick={() => setPreviewPost(post)}
+                      className={rowClassName}
+                    >
+                      {rowBody}
+                    </button>
                   )
                 })
               )}
@@ -346,25 +354,24 @@ export default function WorkspacePage() {
                 const platform = post.platform || 'linkedin'
                 const scheduled = new Date(post.scheduledFor as unknown as string)
                 const preview = post.content?.text || ''
+                const account = socialAccounts.find((a) => a.id === post.accountId) ?? null
+                const accountLabel =
+                  account?.accountName || account?.accountHandle || getPlatformDisplayName(platform)
                 return (
-                  <Link
+                  <button
                     key={post.id}
-                    href={`/workspace/${workspaceId}/compose?postId=${post.id}`}
-                    className="flex flex-col gap-2 px-4 py-3 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
+                    type="button"
+                    onClick={() => setPreviewPost(post)}
+                    className="w-full flex flex-col gap-2 px-4 py-3 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors text-left"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className="w-2 h-2 rounded-full"
-                          style={{
-                            background: PLATFORM_COLORS[platform.toLowerCase()] || '#1A1A1A',
-                          }}
-                        />
-                        <span className="font-sans text-[11px] font-medium text-[#555555] capitalize">
-                          {platform}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <PostAccountAvatar platform={platform} account={account} />
+                        <span className="font-sans text-[11px] font-medium text-[#555555] truncate">
+                          {accountLabel}
                         </span>
                       </div>
-                      <span className="font-sans text-[11px] font-medium text-[#FF6D1F]">
+                      <span className="font-sans text-[11px] font-medium text-[#FF6D1F] shrink-0">
                         {formatRelativeDay(scheduled)}, {formatTime(scheduled)}
                       </span>
                     </div>
@@ -372,7 +379,7 @@ export default function WorkspacePage() {
                       {preview.slice(0, 140)}
                       {preview.length > 140 ? '…' : ''}
                     </p>
-                  </Link>
+                  </button>
                 )
               })
             )}
@@ -382,7 +389,67 @@ export default function WorkspacePage() {
       </div>
 
       <WorkspaceIdentityModal open={identityModalOpen} onOpenChange={setIdentityModalOpen} />
+      {previewPost && (
+        <PostPreviewModal
+          post={previewPost}
+          socialAccounts={socialAccounts}
+          open={!!previewPost}
+          onOpenChange={(open) => {
+            if (!open) setPreviewPost(null)
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+/* ------------------------- post account avatar -------------------------- */
+
+function PostAccountAvatar({
+  platform,
+  account,
+}: {
+  platform: string
+  account: SocialAccount | null
+}) {
+  const logoPath = getPlatformLogo(platform)
+  const displayName = getPlatformDisplayName(platform)
+  const handle = account?.accountHandle || account?.accountName || displayName
+  const initials = (account?.accountName || account?.accountHandle || displayName)
+    .split(/\s+/)
+    .map((s) => s[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+
+  return (
+    <span className="relative inline-flex h-6 w-6 items-center justify-center shrink-0">
+      <span className="h-6 w-6 rounded-full bg-[#EDE9E1] overflow-hidden flex items-center justify-center text-[8px] font-semibold text-[#777777]">
+        {account?.profileImageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={account.profileImageUrl}
+            alt={handle}
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <span>{initials || '?'}</span>
+        )}
+      </span>
+      {logoPath && (
+        <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-[#FDFCF9] flex items-center justify-center border border-[#E5E2DC]">
+          <Image
+            src={logoPath}
+            alt={displayName}
+            width={8}
+            height={8}
+            className={cn('object-contain', platformLogoNeedsInvert(platform) && 'brightness-0')}
+          />
+        </span>
+      )}
+    </span>
   )
 }
 

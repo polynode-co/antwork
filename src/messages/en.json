@@ -3908,7 +3908,6 @@
       "postDeleted": "Post deleted",
       "deletePostError": "Failed to delete post",
       "saveDraftError": "Failed to clone post",
-      "postUnscheduled": "Post unscheduled. You can now edit it.",
       "unscheduleError": "Failed to unschedule post"
     },
     "draftSelection": {
