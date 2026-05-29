@@ -8,7 +8,6 @@ import { useTranslations } from "next-intl"
 import { getImageUrl } from "@/lib/image-utils"
 import {
   Settings,
-  BarChart3,
   Calendar,
   FileText,
   Image as ImageIcon,
@@ -119,7 +118,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
     { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
     { key: "socials", labelKey: "socials", href: `/workspace/${wsId}/socials`, match: "/socials", icon: Share2 },
-    { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: BarChart3 },
   ]
 
   return (
