@@ -7,6 +7,7 @@ import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
+import { remarkResponsiveIframes } from '@/lib/remark-responsive-iframes';
 import Image from 'next/image';
 import { RelatedPosts } from '@/components/blog/related-posts';
 import { BlogCta } from '@/components/blog/blog-cta';
@@ -152,12 +153,12 @@ export default async function BlogPostPage({
               </div>
             )}
 
-            <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[40px] sm:text-[52px] md:text-[64px] leading-[1.04] tracking-[-0.025em]">
+            <h1 className="font-sans font-bold text-[#1A1A1A] text-[34px] sm:text-[40px] md:text-[44px] leading-[1.1] tracking-[-0.03em]">
               {post.title}
             </h1>
 
             {post.description && (
-              <p className="font-playfair italic text-[#555555] text-[19px] md:text-[22px] leading-[1.5]">
+              <p className="font-sans text-[#555555] text-[18px] md:text-[19px] leading-[1.5]">
                 {post.description}
               </p>
             )}
@@ -200,7 +201,7 @@ export default async function BlogPostPage({
                 <MDXRemote
                   source={post.content}
                   components={mdxComponents}
-                  options={{ mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] } }}
+                  options={{ mdxOptions: { remarkPlugins: [remarkGfm, remarkResponsiveIframes], rehypePlugins: [rehypeSlug] } }}
                 />
               </div>
             </div>

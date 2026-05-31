@@ -9,7 +9,7 @@ export function BlogTldr({ items }: { items: string[] }) {
   if (!items || items.length === 0) return null;
 
   return (
-    <aside className="mb-12 bg-[#FAF7F1] border border-[#E5E2DC] p-7 md:p-8 flex flex-col gap-5">
+    <aside className="mb-12 bg-[#FAF7F1] border border-[#E5E2DC] rounded-[10px] p-6 md:p-7 flex flex-col gap-5">
       <div className="flex items-center gap-2.5">
         <span className="w-6 h-px bg-[#FF6D1F]" />
         <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
