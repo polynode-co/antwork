@@ -18,7 +18,7 @@ export function BlogCta() {
           </span>
           <span className="w-7 h-px bg-[#FF6D1F]" />
         </div>
-        <h3 className="font-playfair font-semibold text-[#FDFCF9] text-[34px] md:text-[48px] leading-[1.06] tracking-[-0.02em] max-w-[800px]">
+        <h3 className="font-sans font-bold text-[#FDFCF9] text-[30px] md:text-[40px] leading-[1.1] tracking-[-0.025em] max-w-[800px]">
           {t('ctaTitle')}
         </h3>
         <p className="font-sans text-[#AAAAAA] text-[15px] md:text-[16px] leading-[1.65] max-w-[560px]">

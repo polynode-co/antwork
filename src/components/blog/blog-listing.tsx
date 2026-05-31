@@ -59,7 +59,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages }: B
             </span>
             <span className="w-7 h-px bg-[#FF6D1F]" />
           </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1100px] whitespace-pre-line">
+          <h1 className="font-sans font-bold text-[#1A1A1A] text-center text-[34px] sm:text-[44px] md:text-[54px] lg:text-[60px] leading-[1.08] tracking-[-0.035em] max-w-[1100px] whitespace-pre-line">
             {t('title')}
           </h1>
           <p className="font-sans text-[#555555] text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[640px]">
@@ -69,7 +69,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages }: B
 
         {totalPosts === 0 ? (
           <section className="px-6 md:px-12 lg:px-[72px] py-24 text-center">
-            <p className="font-playfair italic text-[18px] text-[#777777]">
+            <p className="font-sans text-[16px] text-[#777777]">
               {t('noPosts')}
             </p>
           </section>
@@ -87,7 +87,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages }: B
               <section className="px-6 md:px-12 lg:px-[72px] pb-16 md:pb-20">
                 <div className="max-w-[1280px] mx-auto flex flex-col gap-8">
                   <div className="flex items-end justify-between gap-4">
-                    <h2 className="font-playfair font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.02em]">
+                    <h2 className="font-sans font-bold text-[24px] md:text-[27px] text-[#1A1A1A] tracking-[-0.02em]">
                       {t('latestPosts')}
                     </h2>
                     <span className="font-sans text-[12px] text-[#777777]">
@@ -197,7 +197,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages }: B
                   </span>
                   <span className="w-7 h-px bg-[#FF6D1F]" />
                 </div>
-                <h2 className="font-playfair font-semibold text-[#FDFCF9] text-[36px] md:text-[52px] lg:text-[60px] leading-[1.05] tracking-[-0.02em] max-w-[900px]">
+                <h2 className="font-sans font-bold text-[#FDFCF9] text-[30px] md:text-[42px] lg:text-[48px] leading-[1.1] tracking-[-0.03em] max-w-[900px]">
                   {ctaHeadlineLines.map((line, i) => (
                     <React.Fragment key={i}>
                       {line}

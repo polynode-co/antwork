@@ -6,26 +6,26 @@ type ComponentProps = React.HTMLAttributes<HTMLElement>;
 type ImageProps = React.ImgHTMLAttributes<HTMLImageElement>;
 
 /**
- * MDX components for blog post body — editorial cream/Playfair style matching
- * the AI-native landing. Headings in Playfair Display, body in Inter, links
- * underline in orange, code in muted cream surfaces.
+ * MDX components for blog post body — app-focused style matching the workspace
+ * dashboard. Headings in Inter (sans), compact spacing, rounded surfaces, body
+ * in Inter, links underline in orange, code in muted cream surfaces.
  */
 export const mdxComponents = {
   h1: (props: ComponentProps) => (
     <h1
-      className="font-playfair font-semibold text-[#1A1A1A] text-[36px] md:text-[40px] leading-[1.1] tracking-[-0.02em] mt-12 mb-6"
+      className="font-sans font-bold text-[#1A1A1A] text-[30px] md:text-[34px] leading-[1.15] tracking-[-0.025em] mt-12 mb-5"
       {...props}
     />
   ),
   h2: (props: ComponentProps) => (
     <h2
-      className="font-playfair font-semibold text-[#1A1A1A] text-[28px] md:text-[32px] leading-[1.15] tracking-[-0.018em] mt-12 mb-5 scroll-mt-24"
+      className="font-sans font-bold text-[#1A1A1A] text-[24px] md:text-[27px] leading-[1.2] tracking-[-0.02em] mt-11 mb-4 scroll-mt-24"
       {...props}
     />
   ),
   h3: (props: ComponentProps) => (
     <h3
-      className="font-playfair font-semibold text-[#1A1A1A] text-[22px] md:text-[24px] leading-[1.2] tracking-[-0.012em] mt-9 mb-4 scroll-mt-24"
+      className="font-sans font-bold text-[#1A1A1A] text-[19px] md:text-[21px] leading-[1.3] tracking-[-0.014em] mt-8 mb-3 scroll-mt-24"
       {...props}
     />
   ),
@@ -113,7 +113,7 @@ export const mdxComponents = {
 
   blockquote: (props: ComponentProps) => (
     <blockquote
-      className="border-l-2 border-[#FF6D1F] pl-6 my-8 font-playfair italic text-[20px] md:text-[22px] leading-[1.5] text-[#1A1A1A]"
+      className="border-l-2 border-[#FF6D1F] bg-[#FAF7F1] rounded-r-lg pl-6 pr-5 py-4 my-7 font-sans text-[16px] md:text-[17px] leading-[1.6] text-[#1A1A1A]"
       {...props}
     />
   ),
@@ -122,7 +122,7 @@ export const mdxComponents = {
     // eslint-disable-next-line jsx-a11y/alt-text
     return (
       <Image
-        className="my-8 border border-[#E5E2DC]"
+        className="my-8 border border-[#E5E2DC] rounded-[10px]"
         width={800}
         height={400}
         alt={props.alt || 'Blog image'}
@@ -138,7 +138,7 @@ export const mdxComponents = {
   hr: () => <hr className="my-12 border-[#E5E2DC]" />,
 
   table: (props: React.TableHTMLAttributes<HTMLTableElement>) => (
-    <div className="overflow-x-auto my-8 border border-[#E5E2DC]">
+    <div className="overflow-x-auto my-8 border border-[#E5E2DC] rounded-[10px]">
       <table className="min-w-full" {...props} />
     </div>
   ),
@@ -164,7 +164,7 @@ export const mdxComponents = {
     };
 
     return (
-      <div className={`border-l-2 px-5 py-4 my-6 font-sans text-[15px] leading-[1.65] ${styles[type]}`}>
+      <div className={`border-l-2 rounded-r-lg px-5 py-4 my-6 font-sans text-[15px] leading-[1.65] ${styles[type]}`}>
         {children}
       </div>
     );

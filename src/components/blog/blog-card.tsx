@@ -40,7 +40,7 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
           <span className="font-sans text-[11px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
             {primaryTag ? `${primaryTag}  ·  ${post.readingTime}` : post.readingTime}
           </span>
-          <h2 className="font-playfair font-semibold text-[28px] md:text-[34px] lg:text-[40px] leading-[1.1] tracking-[-0.02em] text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
+          <h2 className="font-sans font-bold text-[24px] md:text-[29px] lg:text-[32px] leading-[1.15] tracking-[-0.025em] text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
             {post.title}
           </h2>
           <p className="font-sans text-[#555555] text-[15px] md:text-[16px] leading-[1.65] line-clamp-3">
@@ -84,7 +84,7 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
         <span className="font-sans text-[11px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
           {primaryTag ? `${primaryTag}  ·  ${post.readingTime}` : post.readingTime}
         </span>
-        <h3 className="font-playfair font-semibold text-[22px] leading-[1.18] tracking-[-0.012em] text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors line-clamp-2">
+        <h3 className="font-sans font-bold text-[19px] leading-[1.25] tracking-[-0.015em] text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors line-clamp-2">
           {post.title}
         </h3>
         <p className="font-sans text-[14px] text-[#555555] leading-[1.6] line-clamp-2">

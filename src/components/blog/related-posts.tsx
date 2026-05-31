@@ -12,7 +12,7 @@ export function RelatedPosts({ posts }: { posts: BlogPost[] }) {
   return (
     <section className="mt-20 md:mt-24 flex flex-col gap-8">
       <div className="flex items-end justify-between gap-4">
-        <h2 className="font-playfair font-semibold text-[28px] md:text-[32px] tracking-[-0.02em] text-[#1A1A1A]">
+        <h2 className="font-sans font-bold text-[24px] md:text-[27px] tracking-[-0.02em] text-[#1A1A1A]">
           {t('relatedPosts')}
         </h2>
         <Link
@@ -51,7 +51,7 @@ export function RelatedPosts({ posts }: { posts: BlogPost[] }) {
                 <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
                   {primaryTag ? `${primaryTag}  ·  ${post.readingTime}` : post.readingTime}
                 </span>
-                <h3 className="font-playfair text-[17px] font-semibold text-[#1A1A1A] leading-[1.2] tracking-[-0.012em] line-clamp-3 group-hover:text-[#FF6D1F] transition-colors">
+                <h3 className="font-sans text-[16px] font-bold text-[#1A1A1A] leading-[1.3] tracking-[-0.01em] line-clamp-3 group-hover:text-[#FF6D1F] transition-colors">
                   {post.title}
                 </h3>
                 <span className="font-sans text-[11.5px] text-[#777777] mt-auto">

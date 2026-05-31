@@ -46,7 +46,7 @@ export function remarkResponsiveIframes() {
           {
             type: 'mdxJsxAttribute',
             name: 'className',
-            value: 'relative w-full aspect-video my-8 border border-[#E5E2DC] bg-[#1A1A1A]',
+            value: 'relative w-full aspect-video my-8 border border-[#E5E2DC] bg-[#1A1A1A] rounded-[10px] overflow-hidden',
           },
         ],
         children: [node],
