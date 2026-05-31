@@ -7,6 +7,7 @@ import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
+import { remarkResponsiveIframes } from '@/lib/remark-responsive-iframes';
 import Image from 'next/image';
 import { RelatedPosts } from '@/components/blog/related-posts';
 import { BlogCta } from '@/components/blog/blog-cta';
@@ -200,7 +201,7 @@ export default async function BlogPostPage({
                 <MDXRemote
                   source={post.content}
                   components={mdxComponents}
-                  options={{ mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] } }}
+                  options={{ mdxOptions: { remarkPlugins: [remarkGfm, remarkResponsiveIframes], rehypePlugins: [rehypeSlug] } }}
                 />
               </div>
             </div>
