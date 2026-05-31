@@ -1,4 +1,18 @@
 import { visit, SKIP } from 'unist-util-visit';
+import type { Node, Parent } from 'unist';
+
+interface MdxJsxAttribute {
+  type: 'mdxJsxAttribute';
+  name: string;
+  value: unknown;
+}
+
+interface MdxJsxFlowElement extends Node {
+  type: 'mdxJsxFlowElement';
+  name: string | null;
+  attributes: MdxJsxAttribute[];
+  children: Node[];
+}
 
 /**
  * Wrap literal `<iframe>` embeds (YouTube etc.) from MDX content in a 16:9
@@ -11,13 +25,13 @@ import { visit, SKIP } from 'unist-util-visit';
  * derived nodes like `##`). We have to rewrite the AST node itself.
  */
 export function remarkResponsiveIframes() {
-  return (tree: any) => {
-    visit(tree, 'mdxJsxFlowElement', (node: any, index: number | undefined, parent: any) => {
+  return (tree: Node) => {
+    visit(tree, 'mdxJsxFlowElement', (node: MdxJsxFlowElement, index: number | undefined, parent: Parent | undefined) => {
       if (node.name !== 'iframe' || !parent || index == null) return;
 
       // Drop the hardcoded width/height; the wrapper + w-full/h-full size it.
       node.attributes = (node.attributes || []).filter(
-        (a: any) => !(a.type === 'mdxJsxAttribute' && (a.name === 'width' || a.name === 'height'))
+        (a) => !(a.type === 'mdxJsxAttribute' && (a.name === 'width' || a.name === 'height'))
       );
       node.attributes.push({
         type: 'mdxJsxAttribute',
@@ -36,7 +50,7 @@ export function remarkResponsiveIframes() {
           },
         ],
         children: [node],
-      };
+      } as MdxJsxFlowElement;
 
       // Don't descend into the wrapper we just created (would re-process the iframe).
       return [SKIP, index + 1];
