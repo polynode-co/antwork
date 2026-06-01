@@ -7799,6 +7799,252 @@
           "maxDuration": "Máx {duration}"
         }
       }
+    },
+    "bestTimeToPost": {
+      "title": "Calculadora de Mejor Hora para Publicar",
+      "description": "Descubre las mejores horas para publicar en Instagram, TikTok, LinkedIn, X y Facebook, según tu zona horaria.",
+      "searches": "150K/mes",
+      "badge": "Nuevo",
+      "meta": {
+        "title": "Mejor Hora para Publicar en Instagram, TikTok y Más (Calculadora Gratis) | Antwork",
+        "description": "Calculadora gratis de la mejor hora para publicar. Consulta los horarios de mayor interacción para Instagram, TikTok, LinkedIn, X y Facebook en tu zona horaria. Sin registro."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "title": "Mejor Hora para Publicar en Redes Sociales",
+        "description": "Consulta los horarios de mayor interacción de cada plataforma, convertidos automáticamente a tu zona horaria. Elige tu plataforma y obtén tus mejores días y horas."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Publica en el momento perfecto",
+          "description": "¿Ya tienes tu horario? Deja que Antwork lo programe y publique automáticamente desde tu IA.",
+          "ctaText": "Empezar gratis"
+        },
+        "bottom": {
+          "title": "No vuelvas a perder tu mejor horario",
+          "description": "Antwork programa tus publicaciones para las horas de mayor interacción y las publica automáticamente en todas las plataformas, directamente desde tu asistente de IA.",
+          "ctaText": "Empezar gratis"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "¿Cuál es la mejor hora para publicar en redes sociales?",
+          "paragraph1": "La mejor hora para publicar es cuando tu audiencia está más activa y es más probable que interactúe en la primera hora. Esa ventana inicial es la que indica a las plataformas que deben mostrar tu contenido a más gente. Si publicas en una hora tranquila, incluso el mejor contenido pasa desapercibido.",
+          "paragraph2": "Estas recomendaciones se basan en patrones de interacción agregados de millones de publicaciones. Tómalas como un buen punto de partida y ajústalas con tus propias analíticas, porque tu audiencia concreta puede tener su pico a otras horas."
+        },
+        "byPlatform": {
+          "title": "Mejores horas para publicar por plataforma",
+          "intro": "Cada red tiene su propio ritmo. Esta es la versión corta para las cinco plataformas en las que más equipos publican.",
+          "instagram": {
+            "title": "Instagram",
+            "text": "Las mañanas tardías y las primeras horas de la tarde entre semana funcionan mejor, con el miércoles y el viernes como días más fuertes. Los Reels rinden un poco más tarde, hacia la noche."
+          },
+          "tiktok": {
+            "title": "TikTok",
+            "text": "La interacción es tardía, con picos hacia el mediodía y de nuevo desde la tarde hasta la noche. El martes y el jueves suelen liderar."
+          },
+          "linkedin": {
+            "title": "LinkedIn",
+            "text": "Una red estrictamente de horario laboral. De martes a jueves, de 8 a 10 h y alrededor del mediodía, es lo que mejor funciona. Las noches y los fines de semana están casi muertos."
+          },
+          "x": {
+            "title": "X (Twitter)",
+            "text": "Constante durante la jornada laboral, con picos a las 9 h, al mediodía y a primera hora de la tarde. Entre semana supera al fin de semana, pero la diferencia es menor que en otras plataformas."
+          },
+          "facebook": {
+            "title": "Facebook",
+            "text": "Del mediodía a primera hora de la tarde es el momento ideal, más fuerte a mitad y final de semana. Las primeras horas de la mañana rinden poco."
+          },
+          "readMore": "Leer la guía completa"
+        },
+        "tips": {
+          "title": "Consejos para acertar con la hora",
+          "items": [
+            "Publica de 15 a 30 minutos antes del pico para que tu contenido ya esté disponible cuando llegue la ola.",
+            "La primera hora es la más importante. Responde a los primeros comentarios para impulsar el alcance.",
+            "La zona horaria de tu audiencia importa más que la tuya. Publica pensando en dónde están tus seguidores.",
+            "La constancia gana a la hora perfecta. Un horario regular entrena al algoritmo y a tu audiencia.",
+            "Prueba dos o tres horarios durante unas semanas y apuesta por lo que muestren tus propias analíticas.",
+            "Programa con antelación para acertar la ventana incluso cuando no estés conectado."
+          ]
+        },
+        "faq": {
+          "title": "Preguntas frecuentes",
+          "items": [
+            {
+              "question": "¿Cuál es la mejor hora para publicar en redes sociales en general?",
+              "answer": "En todas las plataformas, las mañanas tardías entre semana (sobre las 10 u 11 h) y las primeras horas de la tarde (18 a 19 h) suelen funcionar mejor. Pero la respuesta correcta depende de la plataforma y de dónde esté tu audiencia, por eso esta herramienta convierte cada recomendación a tu zona horaria."
+            },
+            {
+              "question": "¿Realmente importa la hora a la que publicas?",
+              "answer": "Sí. La mayoría de las plataformas dan mucho peso a la interacción temprana, así que publicar cuando tu audiencia está activa da a tu contenido muchas más opciones de llegar a más gente. La hora no salva un contenido flojo, pero amplifica el bueno."
+            },
+            {
+              "question": "¿Cómo encuentro la mejor hora para mi cuenta concreta?",
+              "answer": "Empieza con estos promedios y luego revisa tus propias analíticas pasadas unas semanas. Fíjate en cuándo tuvieron más interacción tus publicaciones y cuándo están conectados tus seguidores, y ajusta."
+            },
+            {
+              "question": "¿Puedo programar publicaciones para estas horas automáticamente?",
+              "answer": "Sí. Antwork te permite crear y programar publicaciones directamente desde tu asistente de IA, para que se publiquen en tu mejor horario automáticamente en Instagram, TikTok, LinkedIn, X y más."
+            }
+          ]
+        }
+      },
+      "component": {
+        "selectPlatform": "Selecciona plataforma",
+        "yourTimezone": "Tu zona horaria",
+        "detected": "detectada",
+        "topWindows": "Tus mejores horarios para publicar",
+        "bestDays": "Mejores días para publicar",
+        "hourlyHeatmap": "Interacción por hora (tu hora local)",
+        "heatmapNote": "Los bloques más oscuros indican mayor interacción media, mostrada en la zona horaria que has seleccionado.",
+        "weekdays": [
+          "Lunes",
+          "Martes",
+          "Miércoles",
+          "Jueves",
+          "Viernes",
+          "Sábado",
+          "Domingo"
+        ],
+        "platforms": {
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "linkedin": "LinkedIn",
+          "x": "X",
+          "facebook": "Facebook"
+        }
+      }
+    },
+    "bestTimeToPostInstagram": {
+      "title": "Mejor Hora para Publicar en Instagram",
+      "description": "Descubre los mejores días y horas para publicar en Instagram, según tu zona horaria.",
+      "meta": {
+        "title": "Mejor Hora para Publicar en Instagram en 2026 (Calculadora Gratis) | Antwork",
+        "description": "Descubre la mejor hora para publicar en Instagram y ganar likes, alcance e interacción, según tu zona horaria. Calculadora gratis con los mejores días y horas. Sin registro."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "title": "Mejor Hora para Publicar en Instagram",
+        "description": "Consulta los días y horas de mayor interacción en Instagram, convertidos automáticamente a tu zona horaria. Para publicaciones del feed, Reels e historias."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Programa tus publicaciones de Instagram",
+          "description": "¿Ya tienes tu horario? Deja que Antwork programe y publique en Instagram automáticamente desde tu IA.",
+          "ctaText": "Empezar gratis"
+        },
+        "bottom": {
+          "title": "Publica en Instagram en el momento perfecto, automáticamente",
+          "description": "Antwork programa tus publicaciones y Reels de Instagram para las horas de mayor interacción y los publica por ti, directamente desde tu asistente de IA.",
+          "ctaText": "Empezar gratis"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "¿Cuándo es la mejor hora para publicar en Instagram?",
+          "paragraph1": "Para la mayoría de cuentas, la interacción en Instagram alcanza su pico las mañanas entre semana (sobre las 11 h) y a primera hora de la tarde (18 a 19 h), con el miércoles y el viernes como días más fuertes. Los sábados son los más tranquilos. Los Reels suelen rendir un poco más tarde, hacia la noche, que las publicaciones del feed.",
+          "paragraph2": "Estos son promedios de referencia. Tu audiencia puede ser distinta, así que usa la calculadora de arriba para convertir las horas pico a tu zona horaria y confírmalo con tus estadísticas de Instagram cuando tengas unas semanas de datos."
+        },
+        "tips": {
+          "title": "Consejos para publicar en Instagram",
+          "items": [
+            "Publica de 15 a 30 minutos antes del pico para que tu contenido ya esté disponible cuando tu audiencia abra la app.",
+            "Los Reels consiguen el mayor alcance, así que priorízalos al publicar en una hora pico.",
+            "La interacción de la primera hora impulsa el algoritmo. Responde rápido a los primeros comentarios.",
+            "Usa las estadísticas de Instagram (cuentas profesionales) para ver cuándo están más activos tus seguidores.",
+            "Sé constante. Tres a cinco publicaciones de calidad a la semana superan a las rachas esporádicas.",
+            "Añade historias en las horas pico para mantener tu cuenta al principio de la barra."
+          ]
+        },
+        "faq": {
+          "title": "Preguntas frecuentes",
+          "items": [
+            {
+              "question": "¿Cuál es la mejor hora para publicar en Instagram?",
+              "answer": "En la mayoría de cuentas, las mañanas tardías entre semana (sobre las 11 h) y las primeras horas de la tarde (18 a 19 h) generan más interacción, con el miércoles y el viernes como días más fuertes. La calculadora de arriba convierte estas horas pico a tu zona horaria."
+            },
+            {
+              "question": "¿Cuál es el mejor día para publicar en Instagram?",
+              "answer": "El miércoles y el viernes suelen tener la mayor interacción, mientras que el sábado suele ser el más flojo. Las publicaciones de mitad de semana normalmente superan a las del fin de semana en alcance y guardados."
+            },
+            {
+              "question": "¿Cuál es la mejor hora para publicar Reels?",
+              "answer": "Los Reels suelen funcionar mejor un poco más tarde que las publicaciones del feed, hacia primera hora de la noche (18 a 21 h), cuando la gente busca entretenimiento. Prueba varias horas y observa las estadísticas de tus Reels."
+            },
+            {
+              "question": "¿Cómo encuentro la mejor hora para mi propia cuenta de Instagram?",
+              "answer": "Cambia a una cuenta profesional, abre las estadísticas de Instagram y mira cuándo están más activos tus seguidores. Combínalo con los promedios de aquí y programa las publicaciones para esas horas. Antwork puede publicarlas automáticamente."
+            }
+          ]
+        }
+      },
+      "backLink": "Todas las plataformas"
+    },
+    "bestTimeToPostTiktok": {
+      "title": "Mejor Hora para Publicar en TikTok",
+      "description": "Descubre los mejores días y horas para publicar en TikTok, según tu zona horaria.",
+      "meta": {
+        "title": "Mejor Hora para Publicar en TikTok en 2026 (Calculadora Gratis) | Antwork",
+        "description": "Descubre la mejor hora para publicar en TikTok y ganar visualizaciones e interacción, según tu zona horaria. Calculadora gratis con los mejores días y horas. Sin registro."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "title": "Mejor Hora para Publicar en TikTok",
+        "description": "Consulta los días y horas de mayor interacción en TikTok, convertidos automáticamente a tu zona horaria, para que tus vídeos se publiquen cuando tu audiencia está deslizando."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Programa tus publicaciones de TikTok",
+          "description": "¿Ya tienes tu horario? Deja que Antwork programe y publique en TikTok automáticamente desde tu IA.",
+          "ctaText": "Empezar gratis"
+        },
+        "bottom": {
+          "title": "Publica en TikTok en el momento perfecto, automáticamente",
+          "description": "Antwork programa tus vídeos de TikTok para las horas de mayor interacción y los publica por ti, directamente desde tu asistente de IA.",
+          "ctaText": "Empezar gratis"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "¿Cuándo es la mejor hora para publicar en TikTok?",
+          "paragraph1": "La interacción en TikTok es más tardía que en la mayoría de plataformas. La actividad sube hacia el mediodía y vuelve a alcanzar su pico desde primera hora de la tarde hasta la noche, con el martes y el jueves como días más fuertes. Como el algoritmo del Para Ti puede mostrar vídeos durante días, la hora importa menos que en las redes basadas en el feed, pero una buena primera hora sigue ayudando.",
+          "paragraph2": "Estos son promedios de referencia. Tu audiencia puede estar en zonas horarias distintas, así que usa la calculadora de arriba para convertir las horas pico a tu hora local y confírmalo con las analíticas de TikTok cuando tengas suficientes datos."
+        },
+        "tips": {
+          "title": "Consejos para publicar en TikTok",
+          "items": [
+            "Publica unos 30 minutos antes del pico para que tu vídeo tenga tiempo de acumular las primeras visualizaciones.",
+            "La primera hora de tiempo de visualización y la tasa de finalización le dicen a TikTok si debe impulsar más tu vídeo.",
+            "Engancha en los dos primeros segundos. La tasa de visualización completa importa más que la hora de publicación.",
+            "Revisa las analíticas de TikTok (cuenta Pro) en Seguidores para ver cuándo está más activa tu audiencia.",
+            "Publica con constancia, idealmente a diario, para dar al algoritmo del Para Ti más oportunidades de acertar.",
+            "Reutiliza o haz stitch de los vídeos que funcionan en las horas pico para ampliar su alcance."
+          ]
+        },
+        "faq": {
+          "title": "Preguntas frecuentes",
+          "items": [
+            {
+              "question": "¿Cuál es la mejor hora para publicar en TikTok?",
+              "answer": "La interacción suele alcanzar su pico hacia el mediodía y de nuevo desde primera hora de la tarde hasta la noche, con el martes y el jueves como días más fuertes. La calculadora de arriba convierte estas horas a tu zona horaria."
+            },
+            {
+              "question": "¿Cuál es el mejor día para publicar en TikTok?",
+              "answer": "El martes y el jueves suelen tener la mayor interacción, aunque el algoritmo del Para Ti puede mostrar vídeos cualquier día, así que la constancia importa más que elegir un único día perfecto."
+            },
+            {
+              "question": "¿Importa la hora de publicación en TikTok?",
+              "answer": "Menos que en las plataformas basadas en el feed, porque la página Para Ti puede impulsar un vídeo durante días tras publicarlo. Pero una buena primera hora de visualización sigue ayudando, así que publicar cuando tu audiencia está activa te da ventaja."
+            },
+            {
+              "question": "¿Cómo encuentro la mejor hora para mi propia cuenta de TikTok?",
+              "answer": "Cambia a una cuenta Pro, abre las analíticas de TikTok y revisa la pestaña de Seguidores para ver cuándo está más activa tu audiencia. Combínalo con los promedios de aquí y programa en consecuencia. Antwork puede publicar tus vídeos automáticamente."
+            }
+          ]
+        }
+      },
+      "backLink": "Todas las plataformas"
     }
   },
   "blogListing": {
@@ -8122,11 +8368,26 @@
               "badge": "TODO BIEN",
               "meta": "linkedin reconectado  ·  semana recuperada",
               "days": {
-                "mon": { "label": "LUN", "date": "12" },
-                "tue": { "label": "MAR", "date": "13" },
-                "wed": { "label": "MIÉ", "date": "14" },
-                "thu": { "label": "JUE", "date": "15" },
-                "fri": { "label": "VIE", "date": "16" }
+                "mon": {
+                  "label": "LUN",
+                  "date": "12"
+                },
+                "tue": {
+                  "label": "MAR",
+                  "date": "13"
+                },
+                "wed": {
+                  "label": "MIÉ",
+                  "date": "14"
+                },
+                "thu": {
+                  "label": "JUE",
+                  "date": "15"
+                },
+                "fri": {
+                  "label": "VIE",
+                  "date": "16"
+                }
               },
               "targetTime": "09:00 ET",
               "movedLabel": "MOVIDO →",
@@ -8185,11 +8446,26 @@
               "badge": "SERIE PROGRAMADA",
               "meta": "mar – sáb 9:00 ET  ·  10 posts",
               "days": {
-                "tue": { "label": "MAR", "date": "12" },
-                "wed": { "label": "MIÉ", "date": "13" },
-                "thu": { "label": "JUE", "date": "14" },
-                "fri": { "label": "VIE", "date": "15" },
-                "sat": { "label": "SÁB", "date": "16" }
+                "tue": {
+                  "label": "MAR",
+                  "date": "12"
+                },
+                "wed": {
+                  "label": "MIÉ",
+                  "date": "13"
+                },
+                "thu": {
+                  "label": "JUE",
+                  "date": "14"
+                },
+                "fri": {
+                  "label": "VIE",
+                  "date": "15"
+                },
+                "sat": {
+                  "label": "SÁB",
+                  "date": "16"
+                }
               },
               "insight": "Cinco días, dos plataformas, una narrativa — todo en cola. No tocarás una UI hasta que empiecen los comentarios."
             }
@@ -8365,13 +8641,11 @@
         "prereqDetail": "Los conectores personalizados no están disponibles en el plan gratuito de Claude."
       },
       "chatgpt": {
-        "step1": "Abre ChatGPT → Ajustes → Apps y conectores → Crear app.",
-        "step2": "Pon el nombre \"antwork\" y pega la URL del servidor MCP de abajo. Deja los demás campos como están.",
-        "step3": "Marca \"I understand and want to continue\", pulsa Create e inicia sesión para autorizar Antwork.",
-        "step4": "Recomendado: abre los ajustes de la app Antwork dentro de ChatGPT y activa la Memoria, para que ChatGPT recuerde tu voz de marca y preferencias entre chats.",
-        "description": "URL del servidor MCP",
-        "prereqLabel": "Funciona en todos los planes de ChatGPT (gratis, Plus, Pro, Business, Enterprise, Edu)",
-        "prereqDetail": "Si no ves \"Create app\" en Apps y conectores, activa antes el Modo Desarrollador en Ajustes → Funciones beta."
+        "step1": "Abre ChatGPT → Ajustes → Apps y conectores → Ajustes avanzados y activa el Modo Desarrollador.",
+        "step2": "Vuelve a Apps y conectores y pulsa Crear app. Pon el nombre \"antwork\", pega la URL del servidor MCP de abajo y elige OAuth como conexión.",
+        "step3": "Marca \"I understand and want to continue\" y pulsa Create.",
+        "step4": "Activa el toggle \"Reference memories and chats\" para que ChatGPT recuerde tu voz de marca entre chats, e inicia sesión para autorizar Antwork.",
+        "description": "URL del servidor MCP"
       },
       "windsurf": {
         "step1": "Abre Windsurf → Ajustes → Servidores MCP → Editar configuración.",

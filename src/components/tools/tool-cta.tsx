@@ -32,6 +32,7 @@ export default function ToolCTA({
     if (pathname.includes('/font-generator')) return 'font-generator';
     if (pathname.includes('/image-size-guide')) return 'image-size-guide';
     if (pathname.includes('/username-checker')) return 'username-checker';
+    if (pathname.includes('/best-time-to-post')) return 'best-time-to-post';
     return null;
   };
 

@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import Link from 'next/link';
-import { Calculator, Type, Hash, Image as ImageIcon, Zap, Gauge, Target } from 'lucide-react';
+import { Calculator, Type, Hash, Image as ImageIcon, Zap, Gauge, Target, Clock } from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
 
 export const revalidate = 3600;
@@ -32,6 +32,12 @@ export async function generateMetadata({
 }
 
 const toolConfigs = [
+  {
+    slug: 'best-time-to-post',
+    translationKey: 'bestTimeToPost',
+    icon: Clock,
+    hasBadge: true,
+  },
   {
     slug: 'engagement-calculator',
     translationKey: 'engagementCalculator',
