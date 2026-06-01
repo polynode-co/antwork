@@ -7777,6 +7777,252 @@
           "maxDuration": "Max {duration}"
         }
       }
+    },
+    "bestTimeToPost": {
+      "title": "Best Time to Post Calculator",
+      "description": "Find the best times to post on Instagram, TikTok, LinkedIn, X, and Facebook, converted to your timezone.",
+      "searches": "150K/mo",
+      "badge": "New",
+      "meta": {
+        "title": "Best Time to Post on Instagram, TikTok & More (Free Calculator) | Antwork",
+        "description": "Free best-time-to-post calculator. See peak engagement windows for Instagram, TikTok, LinkedIn, X, and Facebook in your own timezone. No signup required."
+      },
+      "hero": {
+        "badge": "Free Tool",
+        "title": "Best Time to Post on Social Media",
+        "description": "See peak engagement windows for every platform, automatically converted to your timezone. Pick your platform, get your best days and hours."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Schedule at the perfect time",
+          "description": "Found your window? Let Antwork schedule and post it automatically through your AI.",
+          "ctaText": "Start Free"
+        },
+        "bottom": {
+          "title": "Never miss your best posting window",
+          "description": "Antwork schedules your posts for peak engagement times and publishes them automatically across every platform, straight from your AI assistant.",
+          "ctaText": "Start Free"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "What is the best time to post on social media?",
+          "paragraph1": "The best time to post is when your audience is most active and most likely to engage within the first hour. That early window is what signals platforms to push your content to more people. Post into a quiet window and even great content gets buried.",
+          "paragraph2": "These recommendations are based on aggregated engagement patterns across millions of posts. Treat them as a strong starting point, then refine with your own analytics, because your specific audience may peak at different hours."
+        },
+        "byPlatform": {
+          "title": "Best times to post by platform",
+          "intro": "Each network has its own rhythm. Here is the short version for the five platforms most teams post to.",
+          "instagram": {
+            "title": "Instagram",
+            "text": "Weekday late mornings and early evenings perform best, with Wednesday and Friday the strongest days. Reels skew slightly later into the evening."
+          },
+          "tiktok": {
+            "title": "TikTok",
+            "text": "Engagement runs late, peaking around lunch and again from early evening into the night. Tuesday and Thursday tend to lead."
+          },
+          "linkedin": {
+            "title": "LinkedIn",
+            "text": "Strictly a business-hours network. Tuesday to Thursday, 8 to 10 am and around midday, win. Evenings and weekends are nearly dead."
+          },
+          "x": {
+            "title": "X (Twitter)",
+            "text": "Steady through the workday with peaks at 9 am, midday, and early evening. Weekdays beat weekends, but the gap is smaller than on other platforms."
+          },
+          "facebook": {
+            "title": "Facebook",
+            "text": "Midday through early afternoon is the sweet spot, strongest mid to late week. Early mornings underperform."
+          },
+          "readMore": "Read the full guide"
+        },
+        "tips": {
+          "title": "Tips for timing your posts",
+          "items": [
+            "Post 15 to 30 minutes before the peak so your content is live when the wave hits.",
+            "The first hour matters most. Reply to early comments to boost reach.",
+            "Your audience's timezone matters more than yours. Post for where your followers are.",
+            "Consistency beats perfect timing. A regular schedule trains the algorithm and your audience.",
+            "Test two or three windows for a few weeks, then double down on what your own analytics show.",
+            "Schedule ahead so you hit the window even when you are offline."
+          ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the overall best time to post on social media?",
+              "answer": "Across platforms, weekday late mornings (around 10 to 11 am) and early evenings (6 to 7 pm) tend to perform best. But the right answer depends on the platform and where your audience lives, which is why this tool converts every recommendation to your timezone."
+            },
+            {
+              "question": "Does the best time to post really matter?",
+              "answer": "Yes. Most platforms weight early engagement heavily, so posting when your audience is active gives content a much better chance of being pushed to more people. Timing will not save weak content, but it amplifies strong content."
+            },
+            {
+              "question": "How do I find the best time to post for my specific account?",
+              "answer": "Start with these aggregated benchmarks, then check your own analytics after a few weeks. Look at when your existing posts got the most engagement and when your followers are online, then adjust."
+            },
+            {
+              "question": "Can I schedule posts for these times automatically?",
+              "answer": "Yes. Antwork lets you draft and schedule posts straight from your AI assistant, so they publish at your best window automatically across Instagram, TikTok, LinkedIn, X, and more."
+            }
+          ]
+        }
+      },
+      "component": {
+        "selectPlatform": "Select platform",
+        "yourTimezone": "Your timezone",
+        "detected": "detected",
+        "topWindows": "Your best posting windows",
+        "bestDays": "Best days to post",
+        "hourlyHeatmap": "Engagement by hour (your local time)",
+        "heatmapNote": "Darker blocks mean higher average engagement, shown in your selected timezone.",
+        "weekdays": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ],
+        "platforms": {
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "linkedin": "LinkedIn",
+          "x": "X",
+          "facebook": "Facebook"
+        }
+      }
+    },
+    "bestTimeToPostInstagram": {
+      "title": "Best Time to Post on Instagram",
+      "description": "Find the best days and hours to post on Instagram, converted to your timezone.",
+      "meta": {
+        "title": "Best Time to Post on Instagram in 2026 (Free Calculator) | Antwork",
+        "description": "Find the best time to post on Instagram for likes, reach, and engagement, converted to your timezone. Free calculator with peak days and hours. No signup."
+      },
+      "hero": {
+        "badge": "Free Tool",
+        "title": "Best Time to Post on Instagram",
+        "description": "See Instagram's peak engagement days and hours, automatically converted to your timezone. Covers feed posts, Reels, and Stories."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Schedule your Instagram posts",
+          "description": "Found your window? Let Antwork schedule and post to Instagram automatically through your AI.",
+          "ctaText": "Start Free"
+        },
+        "bottom": {
+          "title": "Post to Instagram at the perfect time, automatically",
+          "description": "Antwork schedules your Instagram posts and Reels for peak engagement windows and publishes them for you, straight from your AI assistant.",
+          "ctaText": "Start Free"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "When is the best time to post on Instagram?",
+          "paragraph1": "For most accounts, Instagram engagement peaks on weekday mornings (around 11 am) and early evenings (6 to 7 pm), with Wednesday and Friday the strongest days. Saturdays are the quietest. Reels tend to perform a little later into the evening than feed posts.",
+          "paragraph2": "These are aggregate benchmarks. Your audience may differ, so use the calculator above to convert peak hours to your timezone, then confirm with your Instagram Insights once you have a few weeks of data."
+        },
+        "tips": {
+          "title": "Tips for posting on Instagram",
+          "items": [
+            "Post 15 to 30 minutes before peak so your content is live when your audience opens the app.",
+            "Reels get the widest reach, so prioritize them when posting in a peak window.",
+            "Engagement in the first hour drives the algorithm. Reply to early comments fast.",
+            "Use Instagram Insights (Professional accounts) to see when your followers are most active.",
+            "Stay consistent. Three to five quality posts a week beats sporadic bursts.",
+            "Add Stories during peak hours to keep your account at the top of the tray."
+          ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the best time to post on Instagram?",
+              "answer": "Across most accounts, weekday late mornings (around 11 am) and early evenings (6 to 7 pm) drive the most engagement, with Wednesday and Friday the strongest days. The calculator above converts these peak windows to your timezone."
+            },
+            {
+              "question": "What is the best day to post on Instagram?",
+              "answer": "Wednesday and Friday tend to see the highest engagement, while Saturday is usually the slowest. Mid-week posts generally outperform weekends for reach and saves."
+            },
+            {
+              "question": "What is the best time to post Reels?",
+              "answer": "Reels often perform best slightly later than feed posts, into the early evening (6 to 9 pm), when people are scrolling for entertainment. Test a few windows and watch your Reels insights."
+            },
+            {
+              "question": "How do I find the best time to post for my own Instagram account?",
+              "answer": "Switch to a Professional account, open Instagram Insights, and check when your followers are most active. Combine that with the benchmarks here, then schedule posts for those windows. Antwork can publish them automatically."
+            }
+          ]
+        }
+      },
+      "backLink": "All platforms"
+    },
+    "bestTimeToPostTiktok": {
+      "title": "Best Time to Post on TikTok",
+      "description": "Find the best days and hours to post on TikTok, converted to your timezone.",
+      "meta": {
+        "title": "Best Time to Post on TikTok in 2026 (Free Calculator) | Antwork",
+        "description": "Find the best time to post on TikTok for views and engagement, converted to your timezone. Free calculator with peak days and hours. No signup required."
+      },
+      "hero": {
+        "badge": "Free Tool",
+        "title": "Best Time to Post on TikTok",
+        "description": "See TikTok's peak engagement days and hours, automatically converted to your timezone, so your videos go live when your audience is scrolling."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Schedule your TikTok posts",
+          "description": "Found your window? Let Antwork schedule and post to TikTok automatically through your AI.",
+          "ctaText": "Start Free"
+        },
+        "bottom": {
+          "title": "Post to TikTok at the perfect time, automatically",
+          "description": "Antwork schedules your TikTok videos for peak engagement windows and publishes them for you, straight from your AI assistant.",
+          "ctaText": "Start Free"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "When is the best time to post on TikTok?",
+          "paragraph1": "TikTok engagement runs later than most platforms. Activity climbs around lunchtime and peaks again from early evening into the night, with Tuesday and Thursday usually the strongest days. Because the For You algorithm can surface videos for days, timing matters less than on feed-based networks, but a strong first hour still helps.",
+          "paragraph2": "These are aggregate benchmarks. Your audience may sit in different timezones, so use the calculator above to convert peak hours to your local time, then confirm with TikTok Analytics once you have enough data."
+        },
+        "tips": {
+          "title": "Tips for posting on TikTok",
+          "items": [
+            "Post about 30 minutes before peak so your video has time to gather early views.",
+            "The first hour of watch time and completion rate tells TikTok whether to push your video further.",
+            "Hook viewers in the first two seconds. Watch-through rate matters more than posting time.",
+            "Check TikTok Analytics (Pro account) under Followers to see when your audience is most active.",
+            "Post consistently, ideally daily, to give the For You algorithm more chances to land a hit.",
+            "Repost or stitch winning videos during peak windows to extend their reach."
+          ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the best time to post on TikTok?",
+              "answer": "Engagement tends to peak around lunchtime and again from early evening into the night, with Tuesday and Thursday the strongest days. The calculator above converts these windows to your timezone."
+            },
+            {
+              "question": "What is the best day to post on TikTok?",
+              "answer": "Tuesday and Thursday usually see the highest engagement, though TikTok's For You algorithm can surface videos any day, so consistency matters more than picking one perfect day."
+            },
+            {
+              "question": "Does posting time matter on TikTok?",
+              "answer": "Less than on feed-based platforms, because the For You page can push a video for days after posting. But a strong first hour of watch time still helps, so posting when your audience is active gives you an edge."
+            },
+            {
+              "question": "How do I find the best time to post for my own TikTok account?",
+              "answer": "Switch to a Pro account, open TikTok Analytics, and check the Followers tab for when your audience is most active. Combine that with the benchmarks here and schedule accordingly. Antwork can publish your videos automatically."
+            }
+          ]
+        }
+      },
+      "backLink": "All platforms"
     }
   },
   "blogListing": {
@@ -8100,11 +8346,26 @@
               "badge": "ALL CLEAR",
               "meta": "linkedin reconnected  ·  week recovered",
               "days": {
-                "mon": { "label": "MON", "date": "12" },
-                "tue": { "label": "TUE", "date": "13" },
-                "wed": { "label": "WED", "date": "14" },
-                "thu": { "label": "THU", "date": "15" },
-                "fri": { "label": "FRI", "date": "16" }
+                "mon": {
+                  "label": "MON",
+                  "date": "12"
+                },
+                "tue": {
+                  "label": "TUE",
+                  "date": "13"
+                },
+                "wed": {
+                  "label": "WED",
+                  "date": "14"
+                },
+                "thu": {
+                  "label": "THU",
+                  "date": "15"
+                },
+                "fri": {
+                  "label": "FRI",
+                  "date": "16"
+                }
               },
               "targetTime": "09:00 ET",
               "movedLabel": "MOVED →",
@@ -8163,11 +8424,26 @@
               "badge": "SERIES SCHEDULED",
               "meta": "tue – sat 9:00 ET  ·  10 posts",
               "days": {
-                "tue": { "label": "TUE", "date": "12" },
-                "wed": { "label": "WED", "date": "13" },
-                "thu": { "label": "THU", "date": "14" },
-                "fri": { "label": "FRI", "date": "15" },
-                "sat": { "label": "SAT", "date": "16" }
+                "tue": {
+                  "label": "TUE",
+                  "date": "12"
+                },
+                "wed": {
+                  "label": "WED",
+                  "date": "13"
+                },
+                "thu": {
+                  "label": "THU",
+                  "date": "14"
+                },
+                "fri": {
+                  "label": "FRI",
+                  "date": "15"
+                },
+                "sat": {
+                  "label": "SAT",
+                  "date": "16"
+                }
               },
               "insight": "Five days, two platforms, one narrative — all queued. You won't touch a UI until the comments start."
             }
@@ -8343,13 +8619,11 @@
         "prereqDetail": "Custom connectors are not available on the free Claude plan."
       },
       "chatgpt": {
-        "step1": "Open ChatGPT → Settings → Apps & Connectors → Create app.",
-        "step2": "Set the name to \"antwork\" and paste the MCP server URL below. Leave the other fields as default.",
-        "step3": "Check \"I understand and want to continue\", click Create, then sign in to authorize Antwork.",
-        "step4": "Recommended: open the Antwork app settings inside ChatGPT and toggle Memory on, so ChatGPT remembers your brand voice and preferences across chats.",
-        "description": "MCP server URL",
-        "prereqLabel": "Works on every ChatGPT plan (free, Plus, Pro, Business, Enterprise, Edu)",
-        "prereqDetail": "If you don't see \"Create app\" in Apps & Connectors, enable Developer Mode under Settings → Beta features first."
+        "step1": "Open ChatGPT → Settings → Apps & Connectors → Advanced settings, and turn on Developer mode.",
+        "step2": "Back in Apps & Connectors, click Create app. Set the name to \"antwork\", paste the MCP server URL below, and set the connection to OAuth.",
+        "step3": "Check \"I understand and want to continue\", then click Create.",
+        "step4": "Turn on the \"Reference memories and chats\" toggle so ChatGPT remembers your brand voice across chats, then sign in to authorize Antwork.",
+        "description": "MCP server URL"
       },
       "windsurf": {
         "step1": "Open Windsurf → Settings → MCP servers → Edit raw config.",

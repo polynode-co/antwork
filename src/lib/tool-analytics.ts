@@ -9,6 +9,7 @@ export type ToolName =
   | 'font-generator'
   | 'image-size-guide'
   | 'username-checker'
+  | 'best-time-to-post'
 
 export type ToolAction =
   | 'tool_viewed'

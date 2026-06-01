@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Calculator, Type, Hash, Image as ImageIcon } from 'lucide-react';
+import { Calculator, Type, Hash, Image as ImageIcon, Clock } from 'lucide-react';
 import { trackRelatedToolClick, type ToolName } from '@/lib/tool-analytics';
 
 interface Tool {
@@ -25,6 +25,11 @@ interface ToolConfig {
 }
 
 const toolConfigs: ToolConfig[] = [
+  {
+    slug: 'best-time-to-post',
+    translationKey: 'bestTimeToPost',
+    icon: Clock,
+  },
   {
     slug: 'engagement-calculator',
     translationKey: 'engagementCalculator',
@@ -49,6 +54,7 @@ const toolConfigs: ToolConfig[] = [
 
 export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedToolsProps) {
   const t = useTranslations('tools.index.moreFreeTools');
+  const tBest = useTranslations('tools.bestTimeToPost');
   const tEngagement = useTranslations('tools.engagementCalculator');
   const tCharacter = useTranslations('tools.characterCounter');
   const tFont = useTranslations('tools.fontGenerator');
@@ -56,6 +62,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
 
   const getToolTranslations = (translationKey: string) => {
     const translations: Record<string, typeof tEngagement> = {
+      bestTimeToPost: tBest,
       engagementCalculator: tEngagement,
       characterCounter: tCharacter,
       fontGenerator: tFont,

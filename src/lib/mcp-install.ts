@@ -132,11 +132,6 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       descriptionKey: 'aiNative.mcpInstall.chatgpt.description',
     },
     attachInstallAfterStep: 2,
-    prerequisite: {
-      labelKey: 'aiNative.mcpInstall.chatgpt.prereqLabel',
-      detailKey: 'aiNative.mcpInstall.chatgpt.prereqDetail',
-      learnMoreUrl: 'https://platform.openai.com/docs/mcp',
-    },
   },
   {
     id: 'claude-code',
