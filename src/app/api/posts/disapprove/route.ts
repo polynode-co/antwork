@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -49,6 +50,16 @@ export async function POST(request: NextRequest) {
         }
 
         const postData = postDoc.data();
+
+        // Authorization: the caller must belong to the post's workspace.
+        if (!(await isWorkspaceMember(userId, postData?.workspaceId))) {
+          results.push({
+            postId,
+            success: false,
+            error: 'Forbidden - not a member of this post\'s workspace',
+          });
+          continue;
+        }
 
         // Verify post is in scheduled status (approved)
         if (postData?.status !== 'scheduled') {

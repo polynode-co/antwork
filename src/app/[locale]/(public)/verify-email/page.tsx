@@ -38,12 +38,10 @@ function VerifyEmailPageContent() {
 
   const handleVerification = async (oobCode: string) => {
     try {
-      // Step 1: Check the action code to get the email
+      // Step 1: Validate the action code (detects invalid/expired links).
       setStatusMessage(t('verifying'));
-      let email: string | null | undefined;
       try {
-        const info = await checkActionCode(auth, oobCode);
-        email = info.data.email;
+        await checkActionCode(auth, oobCode);
       } catch (checkError) {
         const errorCode = (checkError as { code?: string })?.code;
         if (errorCode === 'auth/invalid-action-code') {

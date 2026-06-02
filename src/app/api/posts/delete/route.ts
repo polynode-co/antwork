@@ -21,18 +21,23 @@ export async function DELETE(request: NextRequest) {
       deleteFromPlatforms: body.deleteFromPlatforms,
       preserveAnalytics: body.preserveAnalytics,
       userId: authResult.userId,
+      requireMembership: true,
     });
 
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     console.error('Error deleting post:', error);
     const message = error instanceof Error ? error.message : 'Unknown error';
-    const status = message === 'Post not found' ? 404 : 500;
+    const status =
+      message === 'Post not found' ? 404 : message === 'Unauthorized' ? 403 : 500;
+    const errorLabel =
+      message === 'Post not found'
+        ? 'Post not found'
+        : message === 'Unauthorized'
+          ? 'Forbidden'
+          : 'Failed to delete post';
     return NextResponse.json(
-      {
-        error: message === 'Post not found' ? 'Post not found' : 'Failed to delete post',
-        details: message,
-      },
+      { error: errorLabel, details: message },
       { status }
     );
   }
