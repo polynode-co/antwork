@@ -8,9 +8,11 @@ import os
 import secrets
 from urllib.parse import urlencode, urlparse
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
+
+from app.firestore.client import verify_firebase_id_token
 
 from app.oauth.storage import (
     create_client,
@@ -192,12 +194,18 @@ async def oauth_authorize(
 
 class CallbackRequest(BaseModel):
     code: str
-    user_id: str  # Firebase UID, verified by Next.js before calling
     action: str  # "approve" or "deny"
+    user_id: str | None = None  # IGNORED — UID is taken from the verified ID token, not the body.
 
 @router.post("/oauth/callback")
-async def oauth_callback(body: CallbackRequest):
-    """Called by Next.js consent page after user approves/denies."""
+async def oauth_callback(body: CallbackRequest, authorization: str | None = Header(default=None)):
+    """Called by Next.js consent page after user approves/denies.
+
+    The consent page sends the signed-in user's Firebase ID token in the
+    Authorization header. We verify it server-side and bind the verified UID to
+    the authorization request — the body `user_id` is never trusted, otherwise a
+    caller could approve a request on behalf of an arbitrary victim UID.
+    """
     auth_req = get_auth_request(body.code)
     if not auth_req:
         raise HTTPException(400, "Invalid or expired authorization code")
@@ -212,8 +220,18 @@ async def oauth_callback(body: CallbackRequest):
         })
         return {"redirect_uri": f"{redirect_uri}?{params}"}
 
-    # Approve: set user_id on the auth request
-    if not set_auth_request_user(body.code, body.user_id):
+    # Approve: authenticate the user from the verified Firebase ID token.
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(401, "Missing authentication token")
+    id_token = authorization.split("Bearer ", 1)[1].strip()
+    try:
+        decoded = verify_firebase_id_token(id_token)
+        verified_uid = decoded["uid"]
+    except Exception:
+        logger.warning("[oauth/callback] Firebase ID token verification failed")
+        raise HTTPException(401, "Invalid authentication token")
+
+    if not set_auth_request_user(body.code, verified_uid):
         raise HTTPException(400, "Failed to update authorization request")
 
     # Return redirect URL with the authorization code
