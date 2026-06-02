@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 
@@ -17,8 +18,7 @@ export async function POST(
   { params }: { params: { workspaceId: string } }
 ) {
   // Basic auth check (OIDC token from agent service)
-  const authHeader = request.headers.get('authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
+  if (!(await verifyGoogleOidcRequest())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

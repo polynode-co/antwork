@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     // Verify request is from Cloud Scheduler
-    if (!verifyCloudSchedulerRequest()) {
+    if (!(await verifyCloudSchedulerRequest())) {
       return NextResponse.json(
         { error: 'Unauthorized - must be called from Cloud Scheduler' },
         { status: 401 }

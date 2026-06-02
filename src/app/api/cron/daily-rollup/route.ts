@@ -24,7 +24,7 @@ const adminDb = getAdminDb();
  */
 export async function GET(request: NextRequest) {
   try {
-    if (!verifyCloudSchedulerRequest()) {
+    if (!(await verifyCloudSchedulerRequest())) {
       return NextResponse.json(
         { error: 'Unauthorized - must be called from Cloud Scheduler' },
         { status: 401 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { refreshPostsByIds } from '@/lib/services/metrics-refresh-service';
 
 /**
@@ -18,8 +19,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: { workspaceId: string } },
 ) {
-  const authHeader = request.headers.get('authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
+  if (!(await verifyGoogleOidcRequest())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

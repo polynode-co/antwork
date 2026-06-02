@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { headers } from 'next/headers';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
 import {
   publishToLinkedIn,
@@ -20,11 +20,6 @@ const SUPPORTED_PLATFORMS = [
   'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest',
 ] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
-
-function verifyCloudTasksRequest(): boolean {
-  const h = headers();
-  return !!(h.get('X-CloudTasks-TaskName') && h.get('X-CloudTasks-QueueName'));
-}
 
 function extractAccountId(post: ScheduledPost): string | undefined {
   return typeof post.accountId === 'string' && post.accountId ? post.accountId : undefined;
@@ -75,7 +70,7 @@ export async function POST(
   { params }: { params: { platform: string } },
 ) {
   try {
-    if (!verifyCloudTasksRequest()) {
+    if (!(await verifyGoogleOidcRequest())) {
       return NextResponse.json(
         { error: 'Unauthorized - must be called from Cloud Tasks' },
         { status: 401 },

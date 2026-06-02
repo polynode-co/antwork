@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
 
@@ -88,11 +89,8 @@ export async function POST(
   const { workspaceId } = await params;
 
   try {
-    // Auth: Cloud Run handles OIDC verification at the infrastructure level
-    // when ingress is INTERNAL and the caller has roles/run.invoker.
-    // As a defense-in-depth check, verify the request has an Authorization header.
-    const authHeader = request.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
+    // Auth: verify the caller's Google OIDC identity token (agent service SA).
+    if (!(await verifyGoogleOidcRequest())) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
