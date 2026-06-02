@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,22 +75,24 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Fetch the image
+    // Fetch the image through the SSRF-safe wrapper (https-only, blocks
+    // internal/metadata IPs, re-validates redirects, caps size at 15 MB).
     console.log('Fetching image from:', imageUrl);
-    const response = await fetch(imageUrl, {
+    const response = await ssrfSafeFetch(imageUrl, {
+      allowedProtocols: ['https:'],
+      maxBytes: 15 * 1024 * 1024,
+      timeoutMs: 10000,
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; AntworkBot/1.0; +https://antwork.io)',
         'Accept': 'image/*',
         'Referer': url.origin,
       },
-      // Set a timeout
-      signal: AbortSignal.timeout(10000), // 10 second timeout
     });
 
-    console.log('Image fetch response status:', response.status, response.statusText);
+    console.log('Image fetch response status:', response.status);
 
     if (!response.ok) {
-      console.error('Failed to fetch image:', response.status, response.statusText);
+      console.error('Failed to fetch image:', response.status);
       // Return a 1x1 transparent pixel instead of JSON error so img tag can handle it
       const transparentPixel = Buffer.from(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
@@ -105,7 +108,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get the image data
-    const imageBuffer = await response.arrayBuffer();
+    const imageBuffer = new Uint8Array(response.body);
     const contentType = response.headers.get('content-type') || 'image/jpeg';
     console.log('Image fetched successfully, content-type:', contentType, 'size:', imageBuffer.byteLength);
 

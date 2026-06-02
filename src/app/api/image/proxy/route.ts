@@ -3,6 +3,25 @@ import { initializeAdmin, admin } from '@/lib/firebase-admin';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * Only ever redirect back to Google Storage hosts. The error fallbacks below
+ * echo the caller-supplied `url` into a 302 — without this guard that is an
+ * open redirect (phishing pivot).
+ */
+function isAllowedRedirectTarget(raw: string | null): raw is string {
+  if (!raw) return false;
+  try {
+    const u = new URL(raw);
+    return (
+      u.protocol === 'https:' &&
+      (u.hostname === 'firebasestorage.googleapis.com' ||
+        u.hostname === 'storage.googleapis.com')
+    );
+  } catch {
+    return false;
+  }
+}
+
 // In-memory cache for proxied files (survives across requests in the same server process)
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_CACHE_SIZE = 50; // Max cached files to prevent unbounded memory growth
@@ -180,8 +199,8 @@ export async function GET(request: NextRequest) {
         );
       }
       console.error('Error downloading file:', downloadError);
-      // Last resort: redirect to original URL
-      if (imageUrl) {
+      // Last resort: redirect to original URL (Storage hosts only).
+      if (isAllowedRedirectTarget(imageUrl)) {
         return NextResponse.redirect(imageUrl, {
           status: 302,
           headers: {
@@ -194,12 +213,11 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error proxying image:', error);
 
-    // Final fallback: try to return the original URL
+    // Final fallback: redirect to the original URL (Storage hosts only).
     const { searchParams: errorSearchParams } = new URL(request.url);
     const fallbackUrl = errorSearchParams.get('url');
 
-    if (fallbackUrl) {
-      // Return redirect to original URL as final fallback
+    if (isAllowedRedirectTarget(fallbackUrl)) {
       return NextResponse.redirect(fallbackUrl, {
         status: 302,
       });
