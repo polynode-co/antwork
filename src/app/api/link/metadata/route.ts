@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ssrfSafeFetch, SsrfError } from '@/lib/ssrf-safe-fetch'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,57 +54,25 @@ export async function GET(request: NextRequest) {
 
     console.log('Fetching metadata from:', urlForFetch)
 
-    // Fetch the HTML content with better headers to avoid blocking
-    const response = await fetch(urlForFetch, {
+    // Fetch the HTML through the SSRF-safe wrapper. http+https are both allowed
+    // (link previews of arbitrary public sites); internal/metadata/loopback IPs
+    // are blocked regardless of scheme, redirects are re-validated, body capped.
+    const response = await ssrfSafeFetch(urlForFetch, {
+      allowedProtocols: ['http:', 'https:'],
+      maxBytes: 5 * 1024 * 1024,
+      timeoutMs: 15000,
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
-        'Accept-Encoding': 'gzip, deflate, br',
-        'DNT': '1',
-        'Connection': 'keep-alive',
-        'Upgrade-Insecure-Requests': '1',
-        'Sec-Fetch-Dest': 'document',
-        'Sec-Fetch-Mode': 'navigate',
-        'Sec-Fetch-Site': 'none',
-        'Cache-Control': 'max-age=0',
         'Referer': parsedUrl.origin,
       },
-      // Set a timeout
-      signal: AbortSignal.timeout(15000), // 15 second timeout
-      redirect: 'follow',
     })
 
-    console.log('Metadata fetch response status:', response.status, response.statusText)
-    console.log('Response headers:', Object.fromEntries(response.headers.entries()))
+    console.log('Metadata fetch response status:', response.status)
 
     if (!response.ok) {
-      console.error('Failed to fetch URL:', response.status, response.statusText)
-      
-      // Try fetching without trailing slash if it failed
-      if (urlForFetch.endsWith('/') && response.status === 400) {
-        const urlWithoutSlash = urlForFetch.slice(0, -1)
-        console.log('Retrying without trailing slash:', urlWithoutSlash)
-        try {
-          const retryResponse = await fetch(urlWithoutSlash, {
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
-              'Accept-Language': 'en-US,en;q=0.9',
-            },
-            signal: AbortSignal.timeout(15000),
-            redirect: 'follow',
-          })
-          
-          if (retryResponse.ok) {
-            const retryHtml = await retryResponse.text()
-            return extractMetadataFromHtml(retryHtml, url, parsedUrl)
-          }
-        } catch (retryError) {
-          console.error('Retry also failed:', retryError)
-        }
-      }
-      
+      console.error('Failed to fetch URL:', response.status)
       // Return basic metadata even if fetch fails
       return NextResponse.json({
         url: url,
@@ -111,11 +80,17 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    const html = await response.text()
+    const html = response.body.toString('utf-8')
     console.log('HTML fetched, length:', html.length)
 
     return extractMetadataFromHtml(html, url, parsedUrl)
   } catch (error) {
+    // Reject SSRF attempts outright rather than leaking a fallback.
+    if (error instanceof SsrfError) {
+      console.warn('Blocked SSRF attempt in link metadata:', error.message)
+      return NextResponse.json({ error: 'Invalid or disallowed URL' }, { status: 400 })
+    }
+
     console.error('Error fetching link metadata:', error)
     
     // Try to extract basic info from the URL even if fetch fails

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 export async function GET(
   request: NextRequest,
@@ -21,6 +22,11 @@ export async function GET(
     const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
     if (!workspaceDoc.exists || workspaceDoc.data()?.isActive === false) {
       return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
+
+    // Authorization: caller must belong to this workspace.
+    if (!(await isWorkspaceMember(authResult.userId, workspaceId))) {
+      return NextResponse.json({ error: 'Forbidden - not a member of this workspace' }, { status: 403 });
     }
 
     // Get all media for this workspace
@@ -66,6 +72,11 @@ export async function POST(
       return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
     }
 
+    // Authorization: caller must belong to this workspace.
+    if (!(await isWorkspaceMember(authenticatedUserId, workspaceId))) {
+      return NextResponse.json({ error: 'Forbidden - not a member of this workspace' }, { status: 403 });
+    }
+
     const body = await request.json();
     const { url, name, type, size, tags } = body;
 
@@ -106,7 +117,8 @@ export async function POST(
 }
 
 export async function DELETE(
-  request: NextRequest
+  request: NextRequest,
+  { params }: { params: { workspaceId: string } }
 ) {
   try {
     // Verify authentication
@@ -114,7 +126,6 @@ export async function DELETE(
     if (authResult instanceof NextResponse) {
       return authResult;
     }
-    // authenticatedUserId available for ownership verification if needed
 
     const { searchParams } = new URL(request.url);
     const mediaId = searchParams.get('mediaId');
@@ -124,6 +135,20 @@ export async function DELETE(
         { error: 'Media ID is required' },
         { status: 400 }
       );
+    }
+
+    // Authorization: caller must belong to this workspace, and the media must
+    // belong to it — otherwise any user could delete any media doc by id.
+    if (!(await isWorkspaceMember(authResult.userId, params.workspaceId))) {
+      return NextResponse.json({ error: 'Forbidden - not a member of this workspace' }, { status: 403 });
+    }
+
+    const mediaDoc = await adminDb.collection('media').doc(mediaId).get();
+    if (!mediaDoc.exists) {
+      return NextResponse.json({ error: 'Media not found' }, { status: 404 });
+    }
+    if (mediaDoc.data()?.workspaceId !== params.workspaceId) {
+      return NextResponse.json({ error: 'Forbidden - media does not belong to this workspace' }, { status: 403 });
     }
 
     // Delete media record

@@ -1,6 +1,7 @@
 """Firebase Admin initialization and Firestore client singleton."""
 
 import firebase_admin
+from firebase_admin import auth as firebase_auth
 from firebase_admin import credentials, firestore
 from google.cloud.firestore import Client as FirestoreClient
 
@@ -24,3 +25,14 @@ def get_db() -> FirestoreClient:
     _initialize()
     assert _db is not None
     return _db
+
+
+def verify_firebase_id_token(id_token: str) -> dict:
+    """Verify a Firebase ID token and return its decoded claims.
+
+    Raises if the token is invalid, expired, or not issued for this project.
+    Used to authenticate the end user behind the OAuth consent callback so a
+    caller cannot bind an arbitrary UID to an authorization request.
+    """
+    _initialize()
+    return firebase_auth.verify_id_token(id_token, app=_app)

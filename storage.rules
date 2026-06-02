@@ -12,31 +12,43 @@ service firebase.storage {
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
-    
+
+    // True only if the caller is a member of the workspace (checked against the
+    // workspace doc in Firestore). Prevents any authenticated user from writing
+    // into another tenant's storage prefix.
+    function isWorkspaceMember(workspaceId) {
+      return isAuthenticated() &&
+        request.auth.uid in firestore.get(/databases/(default)/documents/workspaces/$(workspaceId)).data.members;
+    }
+
     // Workspace logos - only workspace members can upload/update
     match /workspaces/{workspaceId}/logo/{fileName} {
       // Allow public read for logos (brand assets meant to be displayed)
       allow read: if true;
-      
-      // Allow write only for workspace members
-      // Note: In production, you should verify workspace membership via Firestore
-      allow write: if isAuthenticated();
-      
-      // Allow delete only for workspace members
-      allow delete: if isAuthenticated();
+
+      // Write only for workspace members; images only, capped at 10 MB.
+      allow write: if isWorkspaceMember(workspaceId) &&
+        request.resource.contentType.matches('image/.*') &&
+        request.resource.size < 10 * 1024 * 1024;
+
+      // Delete only for workspace members.
+      allow delete: if isWorkspaceMember(workspaceId);
     }
-    
+
     // Workspace media files - only workspace members can upload/delete
     match /workspaces/{workspaceId}/media/{fileName} {
       // Allow public read for media files (logos, brand assets)
       // This allows Next.js Image optimization and public display
       allow read: if true;
-      
-      // Allow write for workspace members
-      allow write: if isAuthenticated();
-      
-      // Allow delete for workspace members
-      allow delete: if isAuthenticated();
+
+      // Write only for workspace members; images/videos only, capped at 1 GB.
+      allow write: if isWorkspaceMember(workspaceId) &&
+        (request.resource.contentType.matches('image/.*') ||
+         request.resource.contentType.matches('video/.*')) &&
+        request.resource.size < 1024 * 1024 * 1024;
+
+      // Delete only for workspace members.
+      allow delete: if isWorkspaceMember(workspaceId);
     }
     
     // User profile images
@@ -45,10 +57,10 @@ service firebase.storage {
       allow write, delete: if isOwner(userId);
     }
     
-    // Project assets
+    // Project assets — no client access (no client code reads/writes this
+    // prefix). Server uses the Admin SDK, which bypasses rules.
     match /projects/{projectId}/{allPaths=**} {
-      allow read: if isAuthenticated();
-      allow write, delete: if isAuthenticated();
+      allow read, write, delete: if false;
     }
     
     // Post media files - only post owners can upload/delete

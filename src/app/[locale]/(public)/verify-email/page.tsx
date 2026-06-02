@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from '@/i18n/routing';
-import { checkActionCode, applyActionCode, signInWithCustomToken } from 'firebase/auth';
+import { checkActionCode, applyActionCode } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,12 +38,10 @@ function VerifyEmailPageContent() {
 
   const handleVerification = async (oobCode: string) => {
     try {
-      // Step 1: Check the action code to get the email
+      // Step 1: Validate the action code (detects invalid/expired links).
       setStatusMessage(t('verifying'));
-      let email: string | null | undefined;
       try {
-        const info = await checkActionCode(auth, oobCode);
-        email = info.data.email;
+        await checkActionCode(auth, oobCode);
       } catch (checkError) {
         const errorCode = (checkError as { code?: string })?.code;
         if (errorCode === 'auth/invalid-action-code') {
@@ -78,29 +76,10 @@ function VerifyEmailPageContent() {
         return;
       }
 
-      // Step 4: Different browser - use custom token to sign in
-      if (email) {
-        setStatusMessage(t('signingIn'));
-        try {
-          const response = await fetch('/api/auth/create-custom-token', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email }),
-          });
-
-          if (response.ok) {
-            const { customToken } = await response.json();
-            await signInWithCustomToken(auth, customToken);
-            setStatusMessage(t('success'));
-            router.push('/home');
-            return;
-          }
-        } catch (tokenError) {
-          console.error('Custom token sign-in failed:', tokenError);
-        }
-      }
-
-      // Fallback: redirect to login if custom token fails
+      // Step 4: Different browser - email is verified but no active session here.
+      // We do NOT mint a custom token from the email alone (that endpoint was an
+      // account-takeover vector: anyone could exchange a known email for a session).
+      // Send the user to login, where they re-authenticate via magic link / Google.
       setStatusMessage(t('success'));
       router.push('/login');
     } catch (error) {

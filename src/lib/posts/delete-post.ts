@@ -1,5 +1,6 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 import type { ScheduledPost } from '@/types/database';
 
 const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest'] as const;
@@ -20,6 +21,12 @@ export interface DeletePostOptions {
   preserveAnalytics?: boolean;
   /** User ID to record as the deleter on soft-delete. */
   userId?: string;
+  /**
+   * When true, require `userId` to be a member of the post's workspace before
+   * deleting. Set by user-facing callers to prevent cross-tenant deletion;
+   * internal callers that already validated workspace scope leave it off.
+   */
+  requireMembership?: boolean;
 }
 
 export interface DeletePostResult {
@@ -81,6 +88,14 @@ export async function deletePostWithCascade(
   }
 
   const post = { id: postDoc.id, ...postDoc.data() } as ScheduledPost;
+
+  if (options.requireMembership) {
+    const allowed = await isWorkspaceMember(options.userId, post.workspaceId);
+    if (!allowed) {
+      throw new Error('Unauthorized');
+    }
+  }
+
   const isPublished = post.status === 'published';
   const preserveAnalytics = options.preserveAnalytics ?? isPublished;
 

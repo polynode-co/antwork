@@ -1,33 +1,14 @@
-import { headers } from 'next/headers';
+import { verifyGoogleOidcRequest } from './oidc-auth';
 
 /**
  * Verify that a request originates from Google Cloud Scheduler.
  *
- * Cloud Scheduler with OIDC auth sends:
- *   - Authorization: Bearer <oidc-token>
- *   - User-Agent: Google-Cloud-Scheduler
- *
- * App Engine Cron sends:
- *   - X-Appengine-Cron: true
+ * Cloud Scheduler is configured (terraform/app/cloud_scheduler.tf) to send a
+ * signed OIDC identity token minted by the scheduler service account. We verify
+ * that token here — presence of header values alone is NOT sufficient (any
+ * client can set arbitrary headers), so we delegate to the shared OIDC verifier.
  */
-export function verifyCloudSchedulerRequest(): boolean {
-  const headersList = headers();
-
-  // Cloud Scheduler with OIDC token auth
-  const authHeader = headersList.get('Authorization');
-  if (authHeader?.startsWith('Bearer ')) return true;
-
-  // Cloud Scheduler User-Agent
-  const userAgent = headersList.get('User-Agent');
-  if (userAgent === 'Google-Cloud-Scheduler') return true;
-
-  // App Engine Cron
-  const cronHeader = headersList.get('X-Appengine-Cron');
-  if (cronHeader) return true;
-
-  // Legacy X-CloudScheduler header
-  const schedulerHeader = headersList.get('X-CloudScheduler');
-  if (schedulerHeader) return true;
-
-  return false;
+export async function verifyCloudSchedulerRequest(): Promise<boolean> {
+  const callerEmail = await verifyGoogleOidcRequest();
+  return callerEmail !== null;
 }

@@ -20,8 +20,13 @@ service cloud.firestore {
         request.auth.uid == userId &&
         request.auth.uid == request.resource.data.uid;
       
-      // Allow users to update their own profile
-      allow update: if isOwner(userId);
+      // Allow users to update their own profile, but NEVER the billing/role
+      // fields — those are set server-side only (Stripe webhook, workspace ops).
+      // Without this guard a client could grant itself a paid plan via
+      // updateDoc(users/<uid>, {subscriptionStatus: 'active'}).
+      allow update: if isOwner(userId) &&
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['subscriptionStatus', 'stripeCustomerId', 'role']);
       
       // Allow users to delete their own profile
       allow delete: if isOwner(userId);

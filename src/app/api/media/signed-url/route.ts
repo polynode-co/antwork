@@ -1,6 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { initializeAdmin, admin, canSignUrls } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
+
+/**
+ * Authorize a storage object path for the caller. Without this, any subscribed
+ * user could mint a signed URL (or makePublic) for an arbitrary object path,
+ * including another workspace's media.
+ */
+async function canAccessStoragePath(path: string, userId: string): Promise<boolean> {
+  const wsMatch = path.match(/^workspaces\/([^/]+)\//);
+  if (wsMatch) return isWorkspaceMember(userId, wsMatch[1]);
+  const postMatch = path.match(/^posts\/([^/]+)\//);
+  if (postMatch) return postMatch[1] === userId;
+  // Public, already-public brand assets cached from each platform's CDN.
+  if (path.startsWith('social-profiles/')) return true;
+  return false;
+}
 
 /**
  * Generate signed URLs for Firebase Storage videos
@@ -47,7 +63,15 @@ export async function GET(request: NextRequest) {
     }
 
     const path = decodeURIComponent(pathMatch[1]);
-    
+
+    // Authorization: only sign paths the caller can access.
+    if (!(await canAccessStoragePath(path, authResult.userId))) {
+      return NextResponse.json(
+        { error: 'Forbidden - media is not in your workspace' },
+        { status: 403 }
+      );
+    }
+
     // Get file from Firebase Storage
     const bucket = admin.storage().bucket();
     const file = bucket.file(path);

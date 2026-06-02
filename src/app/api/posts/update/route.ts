@@ -4,6 +4,7 @@ import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -54,7 +55,16 @@ export async function PUT(request: NextRequest) {
     }
 
     const postData = postDoc.data();
-    
+
+    // Authorization: the caller must belong to the post's workspace. Without
+    // this, any authenticated user could edit/retarget/reschedule any post.
+    if (!(await isWorkspaceMember(authenticatedUserId, postData?.workspaceId))) {
+      return NextResponse.json(
+        { error: 'Forbidden - not a member of this post\'s workspace' },
+        { status: 403 }
+      );
+    }
+
     // Prevent editing of published posts
     const postStatus = postData?.status;
     if (postStatus === 'published') {

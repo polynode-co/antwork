@@ -13,7 +13,11 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-ACCESS_TOKEN_TTL = 86400  # 24 hours
+# Access tokens are short-lived by design: /revoke is a deliberate no-op for
+# stateless access tokens because they expire quickly and clients refresh via
+# the refresh-token grant. A long TTL here silently breaks that revocation
+# contract (a revoked/leaked token would stay valid for its whole lifetime).
+ACCESS_TOKEN_TTL = 300  # 5 minutes
 
 def _get_secret() -> str:
     secret = os.environ.get("OAUTH_JWT_SECRET", "")
