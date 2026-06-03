@@ -303,9 +303,13 @@
         border: 1px solid var(--border);
         max-width: 640px;
         width: 100%;
-        /* Capped so opening / closing the modal doesn't change the iframe
-           height. Picker-open is no longer an exception — the picker scrolls
-           inside the panel like any other tall content. */
+        /* FIXED height, not just a cap: calendar events carry only a 120-char
+           text snippet and no media, so the card mounts small and re-renders
+           taller ~1-2s later when get_post lands. With content-driven height
+           the panel visibly stretched at that moment. A fixed frame opens at
+           its final size on first paint; content scrolls inside. Also keeps
+           the iframe height stable across open/close. */
+        height: var(--app-max-height);
         max-height: var(--app-max-height);
         overflow: auto;
         padding: 14px;
@@ -318,6 +322,7 @@
       #detail-panel:has(.post-card-root.picker-open) {
         background: transparent;
         border: 0;
+        height: auto;
         max-height: none;
         overflow: visible;
         padding: 0;

@@ -378,6 +378,12 @@
            pagination ≈ 620px). The +32px margin the size reporter adds for
            modal content keeps max(docHeight, modalHeight+32) ≈ docHeight,
            so the iframe height doesn't twitch when the modal opens/closes. */
+        /* FIXED height, not just a cap: the card mounts optimistically from
+           slim row data and re-renders taller ~1-2s later when get_post lands
+           (full text, hashtags, publish links). With content-driven height
+           the modal visibly stretched at that moment. A fixed frame opens at
+           its final size on first paint; content scrolls inside. */
+        height: var(--app-max-height);
         max-height: var(--app-max-height);
         overflow: auto;
       }
@@ -391,6 +397,7 @@
       .detail-card:has(.post-card-root.picker-open) {
         background: transparent;
         border: 0;
+        height: auto;
         max-height: none;
         overflow: visible;
       }

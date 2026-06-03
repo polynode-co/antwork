@@ -5,6 +5,26 @@ import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
+// Defensive timestamp → Date. Post docs in the wild carry a mix of shapes:
+// real Firestore Timestamps, plain {seconds,nanoseconds} maps (docs written
+// through JSON round-trips), ISO strings, and Dates. `?.toDate()` throws a
+// 500 on the map/string shapes ("toDate is not a function"), so normalize
+// every shape here instead of assuming Timestamp.
+function toDateSafe(value: unknown): Date | undefined {
+  if (value == null) return undefined;
+  if (value instanceof Date) return value;
+  const v = value as { toDate?: () => Date; seconds?: number; _seconds?: number };
+  if (typeof v.toDate === 'function') return v.toDate();
+  const seconds = typeof v.seconds === 'number' ? v.seconds
+    : typeof v._seconds === 'number' ? v._seconds : null;
+  if (seconds !== null) return new Date(seconds * 1000);
+  if (typeof value === 'string' || typeof value === 'number') {
+    const d = new Date(value);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return undefined;
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: { postId: string } }
@@ -87,10 +107,10 @@ export async function GET(
     const post: ScheduledPost = {
       id: postDoc.id,
       ...postData,
-      scheduledFor: postData?.scheduledFor?.toDate() || new Date(),
-      createdAt: postData?.createdAt?.toDate() || new Date(),
-      updatedAt: postData?.updatedAt?.toDate() || new Date(),
-      publishedAt: postData?.publishedAt?.toDate(),
+      scheduledFor: toDateSafe(postData?.scheduledFor) || new Date(),
+      createdAt: toDateSafe(postData?.createdAt) || new Date(),
+      updatedAt: toDateSafe(postData?.updatedAt) || new Date(),
+      publishedAt: toDateSafe(postData?.publishedAt),
     } as ScheduledPost;
 
     // Single-account: return just the post's bound account. We still query the

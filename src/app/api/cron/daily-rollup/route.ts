@@ -137,22 +137,61 @@ async function runRollupForDate(targetDate: string): Promise<{
     const platformTotals: Record<string, PostMetrics> = {};
     const totals: PostMetrics = { likes: 0, comments: 0, shares: 0, impressions: 0 };
 
-    const prevDocs = await Promise.all(
-      rows.map((row: SnapshotRow) =>
-        adminDb
-          .collection('posts')
-          .doc(row.postId)
-          .collection('metrics_history')
-          .doc(prevDate)
+    // Resolve a baseline snapshot per post to diff against. The naive
+    // "yesterday's doc" breaks whenever a snapshot day is missing (refresh
+    // cron outage, per-post API failure, on-demand refresh of a post older
+    // than the cron's 30-day window): the diff base becomes {} and the post's
+    // ENTIRE cumulative lifetime metrics get re-counted as one day's
+    // engagement. That's the inflation behind platform-breakdown totals that
+    // dwarf the per-post numbers. Fallback ladder:
+    //   1. prevDate snapshot (the normal case)
+    //   2. most recent snapshot BEFORE targetDate (gap: the whole gap's
+    //      engagement lands on targetDate — late, but counted once)
+    //   3. no prior snapshot at all: count the full value only when the post
+    //      is genuinely new (published <48h before targetDate). An old post
+    //      entering tracking late would otherwise dump its lifetime totals
+    //      into a single arbitrary day.
+    const baselines: Array<Record<string, PostMetrics> | null> = await Promise.all(
+      rows.map(async (row: SnapshotRow) => {
+        const postRef = adminDb.collection('posts').doc(row.postId);
+        const historyCol = postRef.collection('metrics_history');
+
+        const prevSnap = await historyCol.doc(prevDate).get().catch(() => null);
+        if (prevSnap?.exists) {
+          return (prevSnap.data() as { platforms?: Record<string, PostMetrics> })?.platforms || {};
+        }
+
+        const prior = await historyCol
+          .where('date', '<', targetDate)
+          .orderBy('date', 'desc')
+          .limit(1)
           .get()
-          .catch(() => null)
-      )
+          .catch(() => null);
+        if (prior && !prior.empty) {
+          return (prior.docs[0].data() as { platforms?: Record<string, PostMetrics> })?.platforms || {};
+        }
+
+        // First snapshot ever for this post.
+        const postDoc = await postRef.get().catch(() => null);
+        const publishedAt: Date | null = postDoc?.exists
+          ? (postDoc.data()?.publishedAt?.toDate?.() ?? null)
+          : null;
+        const targetMs = new Date(targetDate + 'T00:00:00Z').getTime();
+        const isNewPost =
+          publishedAt != null && targetMs - publishedAt.getTime() < 48 * 60 * 60 * 1000;
+        // {} ⇒ full value counts as day-one engagement; null ⇒ skip the post.
+        return isNewPost ? {} : null;
+      })
     );
 
     rows.forEach((row: SnapshotRow, i: number) => {
-      const prevSnap = prevDocs[i];
-      const prevPlatforms: Record<string, PostMetrics> =
-        (prevSnap?.exists ? (prevSnap.data() as { platforms?: Record<string, PostMetrics> })?.platforms : null) || {};
+      const baseline = baselines[i];
+      if (baseline === null) {
+        // Old post with no tracking history — nothing attributable to this day.
+        totalPostsProcessed++;
+        return;
+      }
+      const prevPlatforms: Record<string, PostMetrics> = baseline;
 
       for (const [platform, todayMetricsRaw] of Object.entries(row.platforms)) {
         const todayMetrics: PostMetrics = todayMetricsRaw as PostMetrics;
