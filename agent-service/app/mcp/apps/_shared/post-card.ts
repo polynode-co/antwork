@@ -703,7 +703,49 @@ export function mountPostCard(
     addBtn.addEventListener("click", () => { void openMediaPicker(); });
     strip.appendChild(addBtn);
 
+    // The strip is itself a drop target, so the user can drag files straight
+    // onto the card without opening the picker first. Mirrors the picker's
+    // dragenter/over/leave/drop dance (depth counter for a stable highlight).
+    strip.addEventListener("dragenter", (e) => {
+      if (!canEdit()) return;
+      e.preventDefault();
+      stripDragDepth += 1;
+      strip.classList.add("drop-active");
+    });
+    strip.addEventListener("dragover", (e) => {
+      if (!canEdit()) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    });
+    strip.addEventListener("dragleave", () => {
+      stripDragDepth = Math.max(0, stripDragDepth - 1);
+      if (stripDragDepth === 0) strip.classList.remove("drop-active");
+    });
+    strip.addEventListener("drop", (e) => {
+      e.preventDefault();
+      stripDragDepth = 0;
+      strip.classList.remove("drop-active");
+      const dropped = e.dataTransfer?.files ? Array.from(e.dataTransfer.files) : [];
+      if (dropped.length > 0) void addFilesViaPicker(dropped);
+    });
+
     host.appendChild(strip);
+    // Discoverability: drag-drop + paste are invisible without a nudge. One
+    // quiet caption under the strip tells the user the affordance exists.
+    host.appendChild(
+      el("div", { class: "media-strip-hint" }, "Drag & drop or paste an image, video, or PDF"),
+    );
+  }
+
+  // Shared entry point for files that arrive via the card's own drag-drop or
+  // paste (i.e. outside the open picker). uploadFromLocal renders its progress
+  // queue inside the picker body, so open the picker first, then hand off —
+  // the user sees the exact same upload UI as dropping inside the picker.
+  async function addFilesViaPicker(files: File[]) {
+    const usable = uploadableFiles(files);
+    if (usable.length === 0 || !canEdit() || !postId()) return;
+    if (!pickerEl) await openMediaPicker();
+    await uploadFromLocal(usable);
   }
 
   async function detachMedia(url: string) {
@@ -1145,11 +1187,19 @@ export function mountPostCard(
   // on `document` (not the picker) because paste only fires on the focused
   // element, which the picker grid usually isn't. Removed on close.
   let pickerPasteHandler: ((e: ClipboardEvent) => void) | null = null;
+  // Document-level paste listener for the CARD itself (picker closed) so the
+  // user can Ctrl/Cmd-V an image straight onto the post without opening the
+  // picker first. Installed once at init, removed on destroy. Bails while the
+  // picker is open — its own handler owns paste then (avoids double upload).
+  let cardPasteHandler: ((e: ClipboardEvent) => void) | null = null;
   // Depth counter for dragenter/dragleave: child elements fire their own
   // leave events as the cursor crosses them, so a naive toggle flickers.
   // Counting enter/leave pairs keeps the drop-active state stable until the
   // cursor truly exits the picker.
   let pickerDragDepth = 0;
+  // Same depth-counter trick for the media strip's own drop target (the strip
+  // is a dropzone independent of the open picker).
+  let stripDragDepth = 0;
   // Accumulator across paginated `list_media` calls. The cache + initial
   // fetch fill it; "Load more" clicks append to it. Tracking the full list
   // here (rather than reading from the DOM) lets render passes redraw the
@@ -2615,8 +2665,37 @@ export function mountPostCard(
     }
   })();
 
+  // Card-level paste: let the user Ctrl/Cmd-V an image straight onto the card
+  // without opening the picker first. While the picker IS open its own handler
+  // owns paste, so bail here to avoid a double upload. Only acts on file/image
+  // clipboard content — pasting text into the editor is left untouched.
+  cardPasteHandler = (e: ClipboardEvent) => {
+    if (pickerEl) return; // picker's own paste handler owns it while open
+    if (!canEdit() || !postId()) return;
+    const dt = e.clipboardData;
+    if (!dt) return;
+    const fromFiles = dt.files && dt.files.length ? Array.from(dt.files) : [];
+    const fromItems = fromFiles.length
+      ? []
+      : Array.from(dt.items || [])
+          .filter((it) => it.kind === "file")
+          .map((it) => it.getAsFile())
+          .filter((f): f is File => f != null);
+    const files = uploadableFiles([...fromFiles, ...fromItems]);
+    if (files.length === 0) return;
+    e.preventDefault();
+    void addFilesViaPicker(files);
+  };
+  document.addEventListener("paste", cardPasteHandler);
+
   return {
     update(p) { applyData(p); },
-    destroy() { container.innerHTML = ""; },
+    destroy() {
+      if (cardPasteHandler) {
+        document.removeEventListener("paste", cardPasteHandler);
+        cardPasteHandler = null;
+      }
+      container.innerHTML = "";
+    },
   };
 }

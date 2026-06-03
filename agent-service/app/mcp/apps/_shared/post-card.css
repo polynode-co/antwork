@@ -623,6 +623,22 @@
   margin-top: 8px;
   scrollbar-width: thin;
 }
+/* Drag-over highlight when files are dragged onto the strip itself (a drop
+   target independent of the picker). Mirrors .media-picker.drop-active. */
+.post-card-root .media-strip.drop-active {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+  border-radius: 8px;
+  background: var(--accent-tint);
+}
+/* Quiet one-line affordance hint under the editable media strip. */
+.post-card-root .media-strip-hint {
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--text-mute);
+  padding: 0 2px 4px;
+  margin-top: -4px;
+}
 .post-card-root .media-strip-cell {
   position: relative;
   width: 80px;
