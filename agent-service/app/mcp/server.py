@@ -364,6 +364,16 @@ mcp = FastMCP(
         "platform is derived from the account. If the user is vague ('post "
         "this on linkedin') and they have more than one account on that "
         "platform, ASK which account before drafting — don't guess.\n"
+        "- VOICE IS MANDATORY: before you write copy for ANY account, call "
+        "get_post_context(platform, account_id) for THAT SPECIFIC account and "
+        "draft in the voice it returns. Voice is per-account — a LinkedIn org "
+        "page and a personal profile have different voices, so load it FRESH "
+        "for each target account, every drafting session. Never reuse one "
+        "account's voice for another, and never skip straight to create_post "
+        "from memory. If get_post_context returns voiceStale, run the "
+        "prepare_voice_analysis → save_voice_analysis pair first. create_post "
+        "echoes the account's voice back with a reminder — if a draft doesn't "
+        "match it, delete and redraft.\n"
         "- create_post only creates a DRAFT. It does NOT publish or schedule.\n"
         "- To schedule: call create_post, then call schedule_post with the returned postId.\n"
         "- To publish now: call create_post, then call publish_post with the returned postId.\n"
@@ -1314,25 +1324,10 @@ _VOICE_ANALYSIS_STR_FIELDS = (
 _VOICE_ANALYSIS_LIST_FIELDS = ("toneDescriptors", "contentThemes", "examplePhrases")
 
 
-def _resolve_voice_account(wid: str, platform: str, account_id: str | None) -> dict | None:
-    """Resolve the target social account for voice tools.
-
-    Used by `prepare_voice_analysis`, `save_voice_analysis`, and
-    `get_post_context`. If `account_id` is None, picks the most recently
-    connected active account for the platform in this workspace.
-    """
+def _active_platform_accounts(wid: str, platform: str) -> list[dict]:
+    """All active accounts for a platform in a workspace, newest-connected first."""
     from app.firestore.client import get_db
-    from app.firestore.social_accounts import get_social_account
     from google.cloud.firestore_v1.base_query import FieldFilter
-
-    if account_id:
-        acc = get_social_account(account_id)
-        if not acc or acc.get("workspaceId") != wid or acc.get("platform") != platform:
-            return None
-        if not acc.get("isActive"):
-            return None
-        acc["id"] = account_id
-        return acc
 
     docs = (
         get_db().collection("social_accounts")
@@ -1346,13 +1341,60 @@ def _resolve_voice_account(wid: str, platform: str, account_id: str | None) -> d
         data = doc.to_dict() or {}
         data["id"] = doc.id
         candidates.append(data)
-    if not candidates:
-        return None
     candidates.sort(
         key=lambda a: a.get("connectedAt").timestamp()
         if a.get("connectedAt") and hasattr(a.get("connectedAt"), "timestamp") else 0,
         reverse=True,
     )
+    return candidates
+
+
+def _resolve_voice_account(wid: str, platform: str, account_id: str | None) -> dict:
+    """Resolve the target social account for voice / drafting tools.
+
+    Used by `prepare_voice_analysis`, `save_voice_analysis`, and
+    `get_post_context`. Returns the account dict on success, or an error dict
+    (identified by an `"error"` key) the caller should return verbatim.
+
+    When `account_id` is None and the workspace has MORE THAN ONE active
+    account on this platform (e.g. a LinkedIn org page + a personal profile),
+    this does NOT silently pick one. It returns an ambiguous-account error with
+    the candidate list embedded so the model can ask the user which account to
+    use, then retry with an explicit `account_id` — no separate
+    `list_social_accounts` round-trip needed. With exactly one account it
+    auto-resolves to it.
+    """
+    from app.firestore.social_accounts import get_social_account
+
+    if account_id:
+        acc = get_social_account(account_id)
+        if not acc or acc.get("workspaceId") != wid or acc.get("platform") != platform:
+            return {"error": f"No active {platform} account '{account_id}' in this workspace."}
+        if not acc.get("isActive"):
+            return {"error": f"No active {platform} account '{account_id}' in this workspace."}
+        acc["id"] = account_id
+        return acc
+
+    candidates = _active_platform_accounts(wid, platform)
+    if not candidates:
+        return {"error": f"No active {platform} account in this workspace."}
+    if len(candidates) > 1:
+        return {
+            "error": (
+                f"This workspace has {len(candidates)} active {platform} accounts. "
+                "Ask the user which one before drafting — do NOT guess. Then retry "
+                "with that account's id as `account_id`."
+            ),
+            "ambiguousAccounts": [
+                {
+                    "accountId": c["id"],
+                    "accountName": c.get("accountName", ""),
+                    "accountHandle": c.get("accountHandle", ""),
+                    "accountType": c.get("accountType", "personal"),
+                }
+                for c in candidates
+            ],
+        }
     return candidates[0]
 
 
@@ -1437,8 +1479,8 @@ async def prepare_voice_analysis(
     max_posts = min(max(5, max_posts), 100)
 
     account = await asyncio.to_thread(_resolve_voice_account, wid, platform, account_id)
-    if not account:
-        return {"error": f"No active {platform} account in this workspace."}
+    if account.get("error"):
+        return account
 
     sid = account["id"]
 
@@ -1529,13 +1571,18 @@ async def prepare_voice_analysis(
         )
         if unsupported_reason:
             instruction = (
-                f"{unsupported_reason} On top of that, the user hasn't "
-                "published any posts through Antwork to this account yet, so "
-                "there's no fallback content to learn from either. SKIP "
-                "save_voice_analysis. When telling the user, lead with the "
-                "platform limitation (so they don't think their account is "
-                "broken) and then explain that the voice profile will fill in "
-                "automatically once they publish a few posts through Antwork."
+                f"{unsupported_reason} The user also hasn't published any "
+                "posts through Antwork to this account yet, so there's no "
+                "stored content to fall back on. DON'T dead-end with 'the API "
+                "doesn't provide a way' — instead, ask the user to paste 3-10 "
+                "of their recent LinkedIn posts straight into the chat, then "
+                "analyze that text yourself and call save_voice_analysis("
+                "accountId, analysis) with the result (pass THIS accountId). "
+                "Posts the user pastes are a perfectly good voice source. "
+                "Briefly mention the platform limitation first so they "
+                "understand why you're asking and don't think their account is "
+                "broken. (The profile will also fill in automatically as they "
+                "publish through Antwork.)"
             )
         else:
             instruction = (
@@ -1721,8 +1768,11 @@ async def get_post_context(
     Args:
         platform: Platform key ("linkedin", "x", "facebook", "instagram",
             "threads", "tiktok", "youtube", "pinterest").
-        account_id: Specific social account ID. Optional — if omitted, picks
-            the most recently connected active account for the platform.
+        account_id: Specific social account ID. Optional — if omitted and the
+            platform has exactly one active account, it's used. If the platform
+            has MORE THAN ONE active account (e.g. a LinkedIn org page + a
+            personal profile), this returns an `ambiguousAccounts` error instead
+            of guessing — ask the user which one, then retry with account_id.
         workspace_id: Workspace ID or name. Optional if user has only one
             workspace.
     """
@@ -1739,8 +1789,8 @@ async def get_post_context(
         return {"error": err}
 
     account = await asyncio.to_thread(_resolve_voice_account, wid, platform, account_id)
-    if not account:
-        return {"error": f"No active {platform} account in this workspace."}
+    if account.get("error"):
+        return account
 
     sid = account["id"]
     workspace = await asyncio.to_thread(get_workspace, wid)
@@ -2269,6 +2319,11 @@ async def create_post(
         — never a platform name like "linkedin". The platform is derived from
         the account. If you don't know which account the user means and there
         are multiple on the platform, ASK before drafting.
+      - PRECONDITION: call `get_post_context(platform, account_id)` for THIS
+        account first and write in the voice it returns. Voice is per-account
+        (a LinkedIn org page and a personal profile differ) — load it fresh per
+        target account. This response echoes the account's voice back under
+        `voiceProfile`; if the draft doesn't match it, delete and redraft.
 
     Brainstorming one post → make at least 3 versions: when the user wants a
     post for this account but hasn't pinned the exact copy, call this tool 3+
@@ -2290,6 +2345,7 @@ async def create_post(
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     from app.firestore.social_accounts import get_social_account
+    from app.firestore.voice_profiles import slim_voice_analysis
 
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -2368,6 +2424,33 @@ async def create_post(
                 "the user, then wait for confirmation before calling "
                 "publish_post / schedule_post — both will refuse until the "
                 "account is healthy."
+            )
+
+        # Brand-voice safety net. Every draft MUST be written in THIS account's
+        # voice — the happy path loads it via get_post_context first, but the
+        # model sometimes skips that and drafts off-voice. There's no reliable
+        # per-conversation server state to hard-block on (context is per-request;
+        # user_id spans all conversations), so instead we attach the account's
+        # voice to this response — it's then unavoidably in context at draft
+        # time — and tell the model to self-check and redraft if the copy is off.
+        voice = slim_voice_analysis(account.get("voiceAnalysis"))
+        if voice:
+            result["voiceProfile"] = voice
+            result["voiceReminder"] = (
+                "This is the saved brand voice for THIS account. The draft above "
+                "must match it — tone, style, emoji/hashtag policy, CTA pattern. "
+                "If you wrote it without loading this voice first (via "
+                "get_post_context), compare now: if it's off-voice, delete it "
+                "(delete_post) and redraft on-voice. Apply this same voice to "
+                "every other draft for this account."
+            )
+        else:
+            result["voiceReminder"] = (
+                "No brand-voice profile exists for this account yet, so this "
+                "draft isn't voice-grounded. Run prepare_voice_analysis to build "
+                "one (so future drafts stay on-voice); for now draft from the "
+                "workspace brand context and ask the user about preferred tone "
+                "if unsure."
             )
         return result
     except Exception as e:
