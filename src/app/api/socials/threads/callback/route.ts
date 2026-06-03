@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
+import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 
 export const dynamic = 'force-dynamic';
 
@@ -117,7 +118,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Save Threads account to database
-    await saveThreadsAccount(userId, workspaceId, profileResponse, tokenResponse, appScopedUserId);
+    await saveThreadsAccount(userId, workspaceId, profileResponse, tokenResponse, appScopedUserId, stateData.reauthAccountId);
 
 
     // Redirect based on onboarding flag
@@ -260,9 +261,10 @@ async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile & 
 async function saveThreadsAccount(
   userId: string,
   workspaceId: string,
-  profile: ThreadsProfile, 
+  profile: ThreadsProfile,
   tokenResponse: ThreadsTokenResponse,
-  appScopedUserId?: string | null
+  appScopedUserId?: string | null,
+  reauthAccountId?: string | null
 ) {
   const db = getAdminDb();
   
@@ -323,15 +325,25 @@ async function saveThreadsAccount(
     .limit(1)
     .get();
 
-  if (existingQuery.empty) {
+  // Re-auth target: update the exact doc being reconnected even if Threads
+  // returns a different user id, so posts bound to it don't orphan.
+  const reauthTarget = await resolveReauthTargetDoc(db, {
+    reauthAccountId,
+    workspaceId,
+    userId,
+    platform: 'threads',
+  });
+
+  const updateDocId = !existingQuery.empty ? existingQuery.docs[0].id : reauthTarget?.id ?? null;
+
+  if (!updateDocId) {
     // Check social account limit before creating new account
     const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
     await checkSocialAccountLimit(userId);
-    
+
     await db.collection('social_accounts').add(threadsAccount);
   } else {
-    const existingDoc = existingQuery.docs[0];
-    await existingDoc.ref.update({
+    await db.collection('social_accounts').doc(updateDocId).update({
       ...threadsAccount,
       connectedAt: admin.firestore.Timestamp.fromDate(new Date()), // Update to current date on reconnection
     });

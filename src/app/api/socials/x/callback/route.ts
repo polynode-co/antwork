@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminDb, admin } from '@/lib/firebase-admin'
 import { storeSocialProfileImage } from '@/lib/storage-admin'
+import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target'
 
 const adminDb = getAdminDb()
 
@@ -37,6 +38,7 @@ export async function GET(request: NextRequest) {
       userId: string
       v: string
       onboarding?: boolean
+      reauthAccountId?: string
     }
     const { workspaceId, userId, v: codeVerifier } = stateData
 
@@ -106,6 +108,7 @@ export async function GET(request: NextRequest) {
 
     const payload: Record<string, unknown> = {
       workspaceId: workspaceId,
+      accountId: me.data.id, // re-normalize stored id to the current value (matters on reauth)
       accountName: me.data.name,
       accountHandle: `@${me.data.username}`,
       isActive: true,
@@ -147,10 +150,19 @@ export async function GET(request: NextRequest) {
       payload.profileImageUrl = storedProfileImageUrl || highQualityUrl
     }
 
+    // Re-auth target: update the exact doc being reconnected even if X returns a
+    // different account id, so posts bound to it don't orphan.
+    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+      reauthAccountId: stateData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'x',
+    });
+
     let accountId: string;
-    if (!existingQuery.empty) {
+    if (!existingQuery.empty || reauthTarget) {
       // Update existing account (reconnection - update connectedAt)
-      accountId = existingQuery.docs[0].id;
+      accountId = !existingQuery.empty ? existingQuery.docs[0].id : reauthTarget!.id;
       await accountsRef.doc(accountId).update({
         ...payload,
         connectedAt: admin.firestore.Timestamp.now(),
@@ -166,13 +178,11 @@ export async function GET(request: NextRequest) {
           `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${encodeURIComponent(errorMessage)}`
         );
       }
-      
+
       // Create new account
       const newAccountRef = await accountsRef.add({
-        workspaceId: workspaceId,
         ownerId: userId,
         platform: 'x',
-        accountId: me.data.id,
         connectedAt: admin.firestore.Timestamp.now(),
         ...payload,
       });

@@ -8,6 +8,8 @@ export async function GET(request: NextRequest) {
   const workspaceId = mcpClaims ? mcpClaims.wid : searchParams.get('workspaceId');
   const userId = mcpClaims ? mcpClaims.uid : searchParams.get('userId');
   const onboarding = searchParams.get('onboarding') === 'true';
+  const reauthenticate = searchParams.get('reauthenticate') === 'true';
+  const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
 
   if (!workspaceId || !userId) {
     return NextResponse.json(
@@ -50,10 +52,11 @@ export async function GET(request: NextRequest) {
   }
 
   // Store state in query params for verification in callback
-  const state = Buffer.from(JSON.stringify({ 
-    workspaceId, 
+  const state = Buffer.from(JSON.stringify({
+    workspaceId,
     userId,
-    onboarding
+    onboarding,
+    reauthAccountId,
   })).toString('base64');
   
   // Instagram Business Login permissions (Business Login for Instagram)

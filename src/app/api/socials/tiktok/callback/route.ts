@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
+import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 
 const adminDb = getAdminDb();
 
@@ -161,6 +162,7 @@ export async function GET(request: NextRequest) {
 
     const accountData: Record<string, unknown> = {
       workspaceId: workspaceId,
+      accountId: userId_tiktok, // re-normalize stored id to current value (matters on reauth)
       accountName: username,
       accountHandle: `@${username}`,
       accountType: 'personal',
@@ -180,11 +182,20 @@ export async function GET(request: NextRequest) {
       console.warn('⚠️ TikTok did not provide a refresh token - user will need to reconnect in 24 hours');
     }
 
+    // Re-auth target: update the exact doc being reconnected even if TikTok
+    // returns a different open_id, so posts bound to it don't orphan.
+    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+      reauthAccountId: stateData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'tiktok',
+    });
+
     let accountDocId: string;
 
-    if (!existingAccounts.empty) {
+    if (!existingAccounts.empty || reauthTarget) {
       // Update existing account (reconnection - update connectedAt)
-      accountDocId = existingAccounts.docs[0].id;
+      accountDocId = !existingAccounts.empty ? existingAccounts.docs[0].id : reauthTarget!.id;
       await adminDb.collection('social_accounts').doc(accountDocId).update({
         ...accountData,
         connectedAt: admin.firestore.Timestamp.now(),
@@ -203,10 +214,8 @@ export async function GET(request: NextRequest) {
 
       // Create new account
       const newAccountRef = await adminDb.collection('social_accounts').add({
-        workspaceId: workspaceId,
         ownerId: userId,
         platform: 'tiktok',
-        accountId: userId_tiktok,
         connectedAt: admin.firestore.Timestamp.now(),
         ...accountData,
       });

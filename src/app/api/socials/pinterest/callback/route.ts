@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { getPinterestApiBaseUrl } from '@/lib/platforms';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
+import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 
 const adminDb = getAdminDb();
 
@@ -186,6 +187,7 @@ export async function GET(request: NextRequest) {
 
     const accountData: Record<string, unknown> = {
       workspaceId: workspaceId,
+      accountId: userId_pinterest, // re-normalize stored id to current value (matters on reauth)
       accountName: username,
       accountHandle: `@${username}`,
       accountType: 'personal',
@@ -211,12 +213,21 @@ export async function GET(request: NextRequest) {
     // Note: We no longer store a default board ID during connection
     // Users will select a board in the compose sidebar when creating posts
 
+    // Re-auth target: update the exact doc being reconnected even if Pinterest
+    // returns a different user id, so posts bound to it don't orphan.
+    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+      reauthAccountId: stateData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'pinterest',
+    });
+
     let accountDocId: string;
 
-    if (!existingAccounts.empty) {
+    if (!existingAccounts.empty || reauthTarget) {
       // Update existing account (reconnection - update connectedAt)
-      accountDocId = existingAccounts.docs[0].id;
-      
+      accountDocId = !existingAccounts.empty ? existingAccounts.docs[0].id : reauthTarget!.id;
+
       // Explicitly set expiresAt to ensure it's not overwritten
       const updatePayload = {
         ...accountData,

@@ -19,6 +19,8 @@ export async function GET(request: NextRequest) {
   const workspaceId = mcpClaims ? mcpClaims.wid : searchParams.get('workspaceId')
   const userId = mcpClaims ? mcpClaims.uid : searchParams.get('userId')
   const onboarding = searchParams.get('onboarding') === 'true'
+  const reauthenticate = searchParams.get('reauthenticate') === 'true'
+  const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null
 
   if (!workspaceId || !userId) {
     return NextResponse.json({ error: 'Missing workspaceId or userId' }, { status: 400 })
@@ -57,11 +59,12 @@ export async function GET(request: NextRequest) {
   const codeChallenge = await generateCodeChallenge(codeVerifier)
 
   // Pack state with workspaceId, userId, onboarding flag, and code_verifier
-  const state = Buffer.from(JSON.stringify({ 
-    workspaceId, 
-    userId, 
+  const state = Buffer.from(JSON.stringify({
+    workspaceId,
+    userId,
     v: codeVerifier,
-    onboarding
+    onboarding,
+    reauthAccountId,
   })).toString('base64url')
 
   const scope = [

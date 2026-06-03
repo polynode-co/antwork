@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 
 const adminDb = getAdminDb();
 
@@ -21,6 +22,7 @@ interface YouTubeSessionData {
     profileImageUrl?: string | null;
   }>;
   onboarding?: boolean;
+  reauthAccountId?: string;
   expiresAtTimestamp?: admin.firestore.Timestamp;
 }
 
@@ -179,6 +181,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Re-auth target: when reconnecting a specific channel, update that exact
+    // doc even if YouTube returns a different channel id (so posts don't orphan).
+    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+      reauthAccountId: sessionData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'youtube',
+    });
+    let reauthConsumed = false;
+
     // Sync selected accounts
     for (const account of selectedAccounts) {
       const accountId = account.id;
@@ -201,6 +213,7 @@ export async function POST(request: NextRequest) {
 
       const accountData: Record<string, unknown> = {
         workspaceId,
+        accountId, // re-normalize stored id to current value (matters on reauth)
         accountName: account.name,
         accountHandle: account.handle || account.id,
         accountType: 'personal',
@@ -213,19 +226,26 @@ export async function POST(request: NextRequest) {
         tokenHealthStatus: 'healthy',
       };
 
+      // Pick the doc to update: exact id match, else the reauth target (once).
+      let updateDocId: string | null = null;
       if (!existingAccounts.empty) {
+        updateDocId = existingAccounts.docs[0].id;
+      } else if (reauthTarget && !reauthConsumed) {
+        updateDocId = reauthTarget.id;
+        reauthConsumed = true;
+      }
+
+      if (updateDocId) {
         // Update existing account
-        await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
+        await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
         });
       } else {
         // Create new account
         await adminDb.collection('social_accounts').add({
-          workspaceId,
           ownerId: userId,
           platform: 'youtube',
-          accountId,
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
         });
