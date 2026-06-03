@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
 import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
+import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 
 const adminDb = getAdminDb();
 
@@ -289,6 +290,16 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Re-auth target: when reconnecting a specific page, update that exact doc
+    // even if Facebook returns a different page id (so posts don't orphan).
+    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+      reauthAccountId: stateData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'facebook',
+    });
+    let reauthConsumed = false;
+
     // Save all selected pages directly to Firestore
     for (const page of pages) {
       const pageId = String(page.id);
@@ -315,6 +326,7 @@ export async function GET(request: NextRequest) {
         .get();
 
       const accountData = {
+        accountId: pageId, // re-normalize stored id to current value (matters on reauth)
         accountName: pageName,
         accountHandle: pageName,
         accountType: 'page',
@@ -328,9 +340,19 @@ export async function GET(request: NextRequest) {
         appScopedUserId: appScopedUserId,
       };
 
+      // Pick the doc to update: exact id match, else the reauth target (once,
+      // matched by accountType so we don't grab the wrong page).
+      let updateDocId: string | null = null;
       if (!existingPageQuery.empty) {
+        updateDocId = existingPageQuery.docs[0].id;
+      } else if (reauthTarget && !reauthConsumed && reauthTarget.accountType === 'page') {
+        updateDocId = reauthTarget.id;
+        reauthConsumed = true;
+      }
+
+      if (updateDocId) {
         // Update existing page
-        await adminDb.collection('social_accounts').doc(existingPageQuery.docs[0].id).update({
+        await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
         });
@@ -340,7 +362,6 @@ export async function GET(request: NextRequest) {
           workspaceId,
           ownerId: userId,
           platform: 'facebook',
-          accountId: pageId,
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
         });

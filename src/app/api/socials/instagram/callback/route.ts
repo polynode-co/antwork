@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
+import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 
 const adminDb = getAdminDb();
 
@@ -231,6 +232,16 @@ export async function GET(request: NextRequest) {
     // Store Instagram accounts
     const currentInstagramIds = instagramAccounts.map(acc => acc.id);
 
+    // Re-auth target: when reconnecting a specific account, update that exact doc
+    // even if Instagram returns a different account id (so posts don't orphan).
+    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+      reauthAccountId: stateData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'instagram',
+    });
+    let reauthConsumed = false;
+
     for (const instagramAccount of instagramAccounts) {
       // Check if Instagram account already exists
       const existingQuery = await adminDb
@@ -253,6 +264,7 @@ export async function GET(request: NextRequest) {
 
       const accountData: Record<string, unknown> = {
         workspaceId: workspaceId,
+        accountId: instagramAccount.id, // re-normalize stored id to current value (matters on reauth)
         accountName: instagramAccount.username,
         accountHandle: `@${instagramAccount.username}`,
         accountType: instagramAccount.account_type?.toLowerCase() || 'scale',
@@ -279,10 +291,18 @@ export async function GET(request: NextRequest) {
         accountData.profileImageUrl = storedProfileImageUrl;
       }
 
+      // Pick the doc to update: exact id match, else the reauth target (once).
+      let updateDocId: string | null = null;
       if (!existingQuery.empty) {
+        updateDocId = existingQuery.docs[0].id;
+      } else if (reauthTarget && !reauthConsumed) {
+        updateDocId = reauthTarget.id;
+        reauthConsumed = true;
+      }
+
+      if (updateDocId) {
         // Update existing account (reconnection - update connectedAt)
-        const accountId = existingQuery.docs[0].id;
-        await adminDb.collection('social_accounts').doc(accountId).update({
+        await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
         });
@@ -297,13 +317,12 @@ export async function GET(request: NextRequest) {
             `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${encodeURIComponent(errorMessage)}`
           );
         }
-        
+
         // Create new account
         await adminDb.collection('social_accounts').add({
           ...accountData,
           ownerId: userId,
           platform: 'instagram',
-          accountId: instagramAccount.id,
           connectedAt: admin.firestore.Timestamp.now(),
         });
       }

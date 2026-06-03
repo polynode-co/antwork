@@ -43,6 +43,28 @@
      visible while the user scans the grid. */
   max-height: 560px;
 }
+/* Drag-over state: the whole picker becomes a drop target. The dashed ring +
+   dimming overlay mirror the upload-tile affordance so "drop here" reads the
+   same as "click to pick". Pointer-events stay off the ::after so the drop
+   event still lands on the picker. */
+.post-card-root .media-picker.drop-active {
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
+}
+.post-card-root .media-picker.drop-active::after {
+  content: "Drop files to upload";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 10;
+}
 .post-card-root .media-picker-head {
   display: flex;
   align-items: center;

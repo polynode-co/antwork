@@ -2,8 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 
 const adminDb = getAdminDb();
+
+/**
+ * Normalize a LinkedIn account id for comparison. Older accounts were stored
+ * with a URN id (`urn:li:person:ABC`) while the current callback stores the
+ * bare `/v2/me` id (`ABC`). Strip the URN prefix so dedup matches across both.
+ */
+function stripLinkedInUrn(id: unknown): string {
+  return String(id ?? '').replace(/^urn:li:(?:person|organization|organizationBrand):/, '');
+}
 
 interface LinkedInSessionData {
   platform: string;
@@ -20,6 +30,7 @@ interface LinkedInSessionData {
     profileImageUrl?: string;
   }>;
   onboarding?: boolean;
+  reauthAccountId?: string;
   expiresAtTimestamp?: admin.firestore.Timestamp;
 }
 
@@ -132,13 +143,12 @@ export async function POST(request: NextRequest) {
         .where('isActive', '==', true)
         .get();
 
-      const existingAccountIds = new Set(existingLinkedInAccounts.docs.map(doc => {
-        const data = doc.data();
-        return data.accountId;
-      }));
+      const existingAccountIds = new Set(
+        existingLinkedInAccounts.docs.map(doc => stripLinkedInUrn(doc.data().accountId))
+      );
 
-      const newAccounts = selectedAccounts.filter((acc: { id: string }) => 
-        !existingAccountIds.has(acc.id)
+      const newAccounts = selectedAccounts.filter((acc: { id: string }) =>
+        !existingAccountIds.has(stripLinkedInUrn(acc.id))
       );
 
       // Check limit for each new account (the function checks total count)
@@ -191,6 +201,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Load all existing LinkedIn accounts for this owner/workspace once so we
+    // can dedup tolerant of the URN-vs-bare accountId drift. (No isActive
+    // filter — a reconnect target is often marked inactive after its token
+    // expired, and we must still match it instead of creating a duplicate.)
+    const existingForDedup = await adminDb.collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'linkedin')
+      .get();
+
+    // Resolve the re-auth target doc when this session is a reconnect of a
+    // specific account. Lets us update that exact doc even if its stored
+    // accountId no longer matches what /v2/me returns.
+    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+      reauthAccountId: sessionData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'linkedin',
+    });
+    let reauthConsumed = false;
+
     // Sync selected accounts
     for (const account of selectedAccounts) {
       const accountId = String(account.id); // Ensure ID is always a string
@@ -199,17 +230,25 @@ export async function POST(request: NextRequest) {
       console.log(`[LinkedIn Select] Processing account: ${accountId} (${account.name}, type: ${accountType})`);
 
       try {
-        // Check if account already exists (normalize accountId to string for query)
-        const existingAccounts = await adminDb.collection('social_accounts')
-          .where('workspaceId', '==', workspaceId)
-          .where('ownerId', '==', userId)
-          .where('platform', '==', 'linkedin')
-          .where('accountId', '==', accountId)
-          .limit(1)
-          .get();
+        // Match an existing doc by accountId, tolerating URN-vs-bare drift.
+        let existingDocId: string | null = null;
+        for (const doc of existingForDedup.docs) {
+          if (stripLinkedInUrn(doc.data().accountId) === stripLinkedInUrn(accountId)) {
+            existingDocId = doc.id;
+            break;
+          }
+        }
+
+        // Re-auth fallback: if no id match, update the exact doc the user is
+        // reconnecting (matched once, by account type) rather than duplicating.
+        if (!existingDocId && reauthTarget && !reauthConsumed && reauthTarget.accountType === accountType) {
+          existingDocId = reauthTarget.id;
+          reauthConsumed = true;
+        }
 
         const accountData: Record<string, unknown> = {
           workspaceId,
+          accountId, // re-normalize the stored id to the current /v2/me value
           accountName: account.name,
           accountHandle: account.handle || account.name,
           accountType,
@@ -225,23 +264,17 @@ export async function POST(request: NextRequest) {
           accountData.refreshToken = refreshToken;
         }
 
-        if (!existingAccounts.empty) {
-          // Update existing account
-          const existingDocId = existingAccounts.docs[0].id;
+        if (existingDocId) {
           console.log(`[LinkedIn Select] Updating existing account: ${existingDocId} (${accountId})`);
           await adminDb.collection('social_accounts').doc(existingDocId).update({
             ...accountData,
             connectedAt: admin.firestore.Timestamp.now(),
           });
-          console.log(`[LinkedIn Select] Successfully updated account: ${accountId}`);
         } else {
-          // Create new account
           console.log(`[LinkedIn Select] Creating new account: ${accountId}`);
           const newAccountRef = await adminDb.collection('social_accounts').add({
-            workspaceId,
             ownerId: userId,
             platform: 'linkedin',
-            accountId, // Store as string
             ...accountData,
             connectedAt: admin.firestore.Timestamp.now(),
           });

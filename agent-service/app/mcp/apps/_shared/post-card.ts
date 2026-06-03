@@ -1140,6 +1140,16 @@ export function mountPostCard(
   // can forward its click — iframe sandboxes only let us open the OS file
   // dialog directly from a click handler on the real input element.
   let pickerFileInput: HTMLInputElement | null = null;
+  // Document-level paste listener installed while the picker is open so the
+  // user can Ctrl/Cmd-V a copied image/file straight into the library. Lives
+  // on `document` (not the picker) because paste only fires on the focused
+  // element, which the picker grid usually isn't. Removed on close.
+  let pickerPasteHandler: ((e: ClipboardEvent) => void) | null = null;
+  // Depth counter for dragenter/dragleave: child elements fire their own
+  // leave events as the cursor crosses them, so a naive toggle flickers.
+  // Counting enter/leave pairs keeps the drop-active state stable until the
+  // cursor truly exits the picker.
+  let pickerDragDepth = 0;
   // Accumulator across paginated `list_media` calls. The cache + initial
   // fetch fill it; "Load more" clicks append to it. Tracking the full list
   // here (rather than reading from the DOM) lets render passes redraw the
@@ -1158,6 +1168,11 @@ export function mountPostCard(
       pickerEl = null;
     }
     root.classList.remove("picker-open");
+    if (pickerPasteHandler) {
+      document.removeEventListener("paste", pickerPasteHandler);
+      pickerPasteHandler = null;
+    }
+    pickerDragDepth = 0;
     pickerFileInput = null;
     pickerBusy = false;
     pickerItems = [];
@@ -1177,6 +1192,18 @@ export function mountPostCard(
       return { cap: MAX_LOCAL_UPLOAD_BYTES_VIDEO_PDF, label: "100 MB" };
     }
     return { cap: MAX_LOCAL_UPLOAD_BYTES_IMAGE, label: "10 MB" };
+  }
+
+  // Keep only files whose mime matches the picker's accept set. Drag/drop and
+  // paste hand over whatever's on the clipboard/desktop — folders, text/html
+  // snippets, OS metadata — so we drop non-media before queueing. Mirrors the
+  // <input accept="image/*,video/*,application/pdf"> filter the file dialog
+  // enforces for us. Size caps are applied later in uploadFromLocal.
+  function uploadableFiles(files: File[]): File[] {
+    return files.filter((f) => {
+      const m = f.type || "";
+      return m.startsWith("image/") || m.startsWith("video/") || m === "application/pdf";
+    });
   }
 
   async function openMediaPicker() {
@@ -1221,6 +1248,54 @@ export function mountPostCard(
     // collapses out of flow — without this the iframe size reporter would
     // still account for the (now hidden behind the picker) card height.
     root.classList.add("picker-open");
+
+    // Drag-and-drop: the whole picker is a drop target. dragover must
+    // preventDefault on every move or the browser treats the drop as a
+    // navigation and opens the file instead of firing our handler. The depth
+    // counter keeps the highlight stable while the cursor crosses child tiles.
+    pickerEl.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      pickerDragDepth += 1;
+      pickerEl?.classList.add("drop-active");
+    });
+    pickerEl.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    });
+    pickerEl.addEventListener("dragleave", () => {
+      pickerDragDepth = Math.max(0, pickerDragDepth - 1);
+      if (pickerDragDepth === 0) pickerEl?.classList.remove("drop-active");
+    });
+    pickerEl.addEventListener("drop", (e) => {
+      e.preventDefault();
+      pickerDragDepth = 0;
+      pickerEl?.classList.remove("drop-active");
+      if (pickerBusy) return;
+      const dropped = e.dataTransfer?.files ? Array.from(e.dataTransfer.files) : [];
+      const files = uploadableFiles(dropped);
+      if (files.length > 0) void uploadFromLocal(files);
+    });
+
+    // Paste: Ctrl/Cmd-V a copied image or file into the open picker. Prefer
+    // clipboardData.files; fall back to items[].getAsFile() for browsers that
+    // only expose pasted images through the items list.
+    pickerPasteHandler = (e: ClipboardEvent) => {
+      if (!pickerEl || pickerBusy) return;
+      const dt = e.clipboardData;
+      if (!dt) return;
+      const fromFiles = dt.files && dt.files.length ? Array.from(dt.files) : [];
+      const fromItems = fromFiles.length
+        ? []
+        : Array.from(dt.items || [])
+            .filter((it) => it.kind === "file")
+            .map((it) => it.getAsFile())
+            .filter((f): f is File => f != null);
+      const files = uploadableFiles([...fromFiles, ...fromItems]);
+      if (files.length === 0) return;
+      e.preventDefault();
+      void uploadFromLocal(files);
+    };
+    document.addEventListener("paste", pickerPasteHandler);
 
     await refreshPickerLibrary(body);
   }
