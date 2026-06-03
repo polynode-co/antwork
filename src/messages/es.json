@@ -2308,7 +2308,10 @@
       "noPosts": "Sin posts publicados con métricas aún",
       "post": "Post",
       "platforms": "Plataformas",
-      "total": "Total"
+      "platform": "Plataforma",
+      "total": "Total",
+      "engRate": "% inter.",
+      "viewLive": "Ver en la plataforma"
     },
     "platformDistribution": {
       "title": "Posts por Plataforma",

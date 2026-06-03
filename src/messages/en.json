@@ -2308,7 +2308,10 @@
       "noPosts": "No published posts with metrics yet",
       "post": "Post",
       "platforms": "Platforms",
-      "total": "Total"
+      "platform": "Platform",
+      "total": "Total",
+      "engRate": "eng %",
+      "viewLive": "View on platform"
     },
     "platformDistribution": {
       "title": "Posts by Platform",

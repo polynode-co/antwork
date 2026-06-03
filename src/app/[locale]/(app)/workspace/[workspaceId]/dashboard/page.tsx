@@ -332,10 +332,17 @@ export default function WorkspacePage() {
           timeseries={analyticsData}
         />
 
-        {/* Top performing posts + platform breakdown (2-col) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <TopPostsTable posts={workspacePosts} dateRange={dateRangeDates} />
+        {/* Top performing posts — full-width leaderboard. Click a row to open
+            the post preview; the trailing icon links to the live post. */}
+        <TopPostsTable
+          posts={workspacePosts}
+          dateRange={dateRangeDates}
+          socialAccounts={socialAccounts}
+          onPostClick={setPreviewPost}
+        />
 
+        {/* Platform breakdown */}
+        <div>
           {Object.keys(engagementMetrics.platformTotals).length > 0 ? (() => {
             const totals = Object.values(engagementMetrics.platformTotals)
             const hasSaves = totals.some((m) => (m.saves ?? 0) > 0)
