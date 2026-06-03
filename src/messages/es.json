@@ -2279,6 +2279,8 @@
     "engagementTrend": {
       "title": "Tendencia de Interacción",
       "description": "Interacción diaria (likes + comentarios + compartidos) a lo largo del tiempo",
+      "descriptionEngagement": "Interacción (likes + comentarios + compartidos), media de 7 días",
+      "descriptionImpressions": "Impresiones (visualizaciones), media de 7 días",
       "noData": "Sin datos de interacción aún",
       "impressions": "Impresiones"
     },
