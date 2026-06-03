@@ -71,6 +71,48 @@ logger = logging.getLogger(__name__)
 VALID_PLATFORMS = {"linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"}
 VALID_STATUSES = {"draft", "scheduled"}
 
+# Per-platform post text limits (chars). Mirrors PLATFORM_TEXT_LIMITS in the
+# web app (src/lib/platforms/common/text-validations.ts) — keep them in sync.
+# Surfaced on draft tool results so the host LLM stops proposing X posts over
+# 280 chars etc. instead of guessing whether the limit applies.
+PLATFORM_CHAR_LIMITS = {
+    "x": 280,
+    "linkedin": 3000,
+    "facebook": 63206,
+    "threads": 500,
+    "instagram": 2200,
+    "youtube": 5000,
+    "tiktok": 4000,
+    "pinterest": 800,
+}
+
+
+def _char_limit_info(platform: str, text: str | None) -> dict[str, Any]:
+    """Build the character-count / limit block for a draft tool result.
+
+    Returns `{characterCount, characterLimit, charactersRemaining}` and, when
+    the text exceeds the platform's limit, an `overLimit: True` flag plus a
+    `characterLimitWarning` string the model should act on (trim before
+    publishing). Empty for unknown platforms.
+    """
+    limit = PLATFORM_CHAR_LIMITS.get(platform)
+    count = len(text or "")
+    if not limit:
+        return {"characterCount": count}
+    info: dict[str, Any] = {
+        "characterCount": count,
+        "characterLimit": limit,
+        "charactersRemaining": limit - count,
+    }
+    if count > limit:
+        info["overLimit"] = True
+        info["characterLimitWarning"] = (
+            f"This text is {count} characters — {count - limit} over {platform}'s "
+            f"{limit}-character limit. Trim it before publishing or scheduling; "
+            f"{platform} will reject it as-is."
+        )
+    return info
+
 NO_WORKSPACE_MSG = (
     "Multiple workspaces — pass `workspace_id` (the user's preferred one, "
     "or pick from the `workspaces` list in this response). After this one "
@@ -377,7 +419,13 @@ mcp = FastMCP(
         "- create_post only creates a DRAFT. It does NOT publish or schedule.\n"
         "- To schedule: call create_post, then call schedule_post with the returned postId.\n"
         "- To publish now: call create_post, then call publish_post with the returned postId.\n"
-        "- Always complete both steps when the user asks to schedule or publish.\n\n"
+        "- Always complete both steps when the user asks to schedule or publish.\n"
+        "- CHARACTER LIMITS are per-platform and HARD: X 280, Threads 500, "
+        "Pinterest 800, Instagram 2200, LinkedIn 3000, TikTok 4000, YouTube "
+        "5000, Facebook 63206. create_post / update_post / duplicate_post return "
+        "`characterCount` + `characterLimit`; if a result has `overLimit: true`, "
+        "DON'T offer to publish — trim to fit first. Never guess whether the "
+        "limit applies (it always does) or rely on 'extended length'.\n\n"
         "Rendering — DO NOT build custom UIs for posts (IMPORTANT):\n"
         "- `create_post` returns an interactive post-card iframe that is the "
         "canonical preview for any Antwork draft. The card lets the user "
@@ -2407,6 +2455,7 @@ async def create_post(
             "accountHandle": account.get("accountHandle", ""),
             "hashtags": hashtags or [],
             "status": "draft",
+            **_char_limit_info(platform, text),
         }
         if campaign_id:
             result["campaignId"] = campaign_id
@@ -2596,13 +2645,14 @@ async def update_post_tool(
         # Return the freshly persisted post so the post-card UI doesn't have
         # to do a second get_post round-trip after every save — one read on
         # the server is much cheaper than a full iframe-to-server hop.
-        fresh = await asyncio.to_thread(get_post_by_id, post_id)
+        fresh = await asyncio.to_thread(get_post_by_id, post_id) or {}
         return {
             "success": True,
             "postId": post_id,
             "updatedFields": updated_fields,
-            "post": fresh or {},
-            **(fresh or {}),
+            "post": fresh,
+            **fresh,
+            **_char_limit_info(fresh.get("platform", ""), fresh.get("text", "")),
         }
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e, exc_info=True)
@@ -2759,6 +2809,18 @@ async def publish_post(post_id: str, workspace_id: str | None = None) -> dict[st
     target_account_id = _post_account_id(post)
     target_platform = post.get("platform") or ""
 
+    # Refuse to dispatch text that exceeds the platform's hard character limit —
+    # the platform API would reject it (or it'd publish truncated). Surface the
+    # count so the model trims instead of retrying blindly.
+    char_info = _char_limit_info(target_platform, post.get("text"))
+    if char_info.get("overLimit"):
+        return {
+            "error": "over_character_limit",
+            "message": char_info["characterLimitWarning"],
+            "postId": post_id,
+            **char_info,
+        }
+
     # Refuse to dispatch when the target account is missing or unhealthy.
     # Without this guard the Next.js dispatcher silently drops unhealthy
     # accounts (publish/[platform]/route.ts) and the user thinks the post
@@ -2834,6 +2896,17 @@ async def schedule_post(
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
     wid = user_wid
+
+    # Refuse to schedule text over the platform's hard character limit — it would
+    # just fail at publish time. Same guard as publish_post.
+    char_info = _char_limit_info(post.get("platform") or "", post.get("text"))
+    if char_info.get("overLimit"):
+        return {
+            "error": "over_character_limit",
+            "message": char_info["characterLimitWarning"],
+            "postId": post_id,
+            **char_info,
+        }
 
     # Block scheduling against unhealthy/missing accounts. Same rationale as
     # publish_post — we only check current state (the token could expire again
@@ -3035,29 +3108,46 @@ async def duplicate_post(
     else:
         new_campaign_id = campaign_id or None
 
+    new_text = text or source.get("text", "")
+    # Carry the source's media over by default — a clone with no caption AND no
+    # media renders as an empty post-card, and "duplicate" implies the media
+    # comes along unless the user retargets to a platform that can't take it.
+    source_media = source.get("mediaUrls") or []
+
     try:
         new_id = await asyncio.to_thread(
             create_draft_post,
             workspace_id=wid,
             owner_id=get_user_id(),
-            text=text or source.get("text", ""),
+            text=new_text,
             account_id=target_account_id,
             platform=platform,
             campaign_id=new_campaign_id,
             hashtags=source.get("hashtags"),
             goal=source.get("goal"),
+            media_urls=source_media,
         )
-        return {
-            "success": True,
-            "postId": new_id,
-            "duplicatedFrom": post_id,
-            "accountId": target_account_id,
-            "platform": platform,
-            "campaignId": new_campaign_id,
-        }
     except Exception as e:
         logger.error("[MCP duplicate_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to duplicate post {post_id}."}
+
+    # Return the fully-populated new post (text, mediaUrls, mediaPreviews, …) so
+    # the post-card iframe renders the cloned content instead of an empty card.
+    new_post = await asyncio.to_thread(get_post_by_id, new_id) or {}
+    result: dict[str, Any] = {
+        **new_post,
+        "success": True,
+        "postId": new_id,
+        "id": new_id,
+        "duplicatedFrom": post_id,
+        "accountId": target_account_id,
+        "platform": platform,
+        "accountName": account.get("accountName", ""),
+        "accountHandle": account.get("accountHandle", ""),
+        "campaignId": new_campaign_id,
+        **_char_limit_info(platform, new_text),
+    }
+    return result
 
 
 # ---------------------------------------------------------------------------
