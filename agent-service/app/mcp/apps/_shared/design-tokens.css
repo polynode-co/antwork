@@ -32,6 +32,13 @@
   --font-mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
   --radius: 0; /* Workspace UI uses sharp edges */
 
+  /* Layout — shared MCP-app footprint. Every app's main scroll wrapper and
+     every modal panel caps to this height; taller content scrolls inside the
+     iframe instead of stretching it. Keeps all apps + modals a uniform size.
+     (overflow + max-height caps the element's box, so the size reporter's
+     body.scrollHeight reflects the cap and the host iframe stops growing.) */
+  --app-max-height: 560px;
+
   /* Surfaces — cream/paper to match the workspace UI on light hosts. */
   --bg: #FAF7F1;        /* page bg */
   --bg-2: #FDFCF9;      /* primary surface (cards, panels) */

@@ -16,7 +16,9 @@
         padding: 16px;
       }
 
-      #wrapper { display: none; max-width: 880px; margin: 0 auto; }
+      /* Capped to the shared MCP-app footprint; large media grids scroll
+         inside the iframe instead of stretching it. Few items stay short. */
+      #wrapper { display: none; max-width: 880px; margin: 0 auto; max-height: var(--app-max-height); overflow-y: auto; }
 
       .header {
         display: flex;
@@ -206,7 +208,7 @@
            visual experience consistent across MCP apps and prevents the
            feedback loop a vh-relative cap would create with the host's
            modal-aware size reporter. */
-        max-height: 560px;
+        max-height: var(--app-max-height);
         overflow: auto;
         padding: 0;
       }
