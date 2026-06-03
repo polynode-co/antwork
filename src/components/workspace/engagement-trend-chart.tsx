@@ -54,6 +54,23 @@ const mutedColors = [
   'hsl(15, 75%, 50%)',
 ]
 
+// Daily engagement over a multi-month window is too spiky to read a trend from,
+// so we plot a trailing rolling average instead of raw daily values. The window
+// expands at the start of the series (the first day averages 1 day, the seventh
+// onward average a full week) so early points aren't dragged toward zero.
+const ROLLING_WINDOW = 7
+
+function rollingAverage(values: number[], window: number): number[] {
+  const out: number[] = []
+  for (let i = 0; i < values.length; i++) {
+    const start = Math.max(0, i - window + 1)
+    let sum = 0
+    for (let j = start; j <= i; j++) sum += values[j]
+    out.push(sum / (i - start + 1))
+  }
+  return out
+}
+
 export function EngagementTrendChart({
   workspaceId,
   dateRange,
@@ -130,7 +147,13 @@ export function EngagementTrendChart({
   }, [availablePlatforms])
 
   const [visiblePlatforms, setVisiblePlatforms] = React.useState<Set<string>>(new Set(availablePlatforms))
-  const [showImpressions, setShowImpressions] = React.useState(true)
+  // Single-metric view: the chart shows EITHER engagement OR impressions on one
+  // axis, never both on a dual axis. The header button switches between them.
+  const [metric, setMetric] = React.useState<'engagement' | 'impressions'>('engagement')
+  const metricKey = React.useCallback(
+    (platform: string) => (metric === 'impressions' ? `${platform}_imp` : platform),
+    [metric]
+  )
 
   React.useEffect(() => {
     if (availablePlatforms.length > 0) setVisiblePlatforms(new Set(availablePlatforms))
@@ -162,15 +185,40 @@ export function EngagementTrendChart({
     }
 
     let anyImpressions = false
-    const data = timeseries.series.map((day) => {
-      const point: Record<string, string | number> = { date: day.date }
+
+    // 1. Collect raw daily series per platform so we can smooth each one.
+    const rawEng: Record<string, number[]> = {}
+    const rawImp: Record<string, number[]> = {}
+    availablePlatforms.forEach((p) => {
+      rawEng[p] = []
+      rawImp[p] = []
+    })
+    timeseries.series.forEach((day) => {
       availablePlatforms.forEach((platform) => {
         const m = day.platforms?.[platform]
         const engagement = (m?.likes ?? 0) + (m?.comments ?? 0) + (m?.shares ?? 0)
         const impressions = m?.impressions ?? 0
-        point[platform] = engagement
-        point[`${platform}_imp`] = impressions
+        rawEng[platform].push(engagement)
+        rawImp[platform].push(impressions)
         if (impressions > 0) anyImpressions = true
+      })
+    })
+
+    // 2. Apply the trailing rolling average per platform.
+    const smEng: Record<string, number[]> = {}
+    const smImp: Record<string, number[]> = {}
+    availablePlatforms.forEach((p) => {
+      smEng[p] = rollingAverage(rawEng[p], ROLLING_WINDOW)
+      smImp[p] = rollingAverage(rawImp[p], ROLLING_WINDOW)
+    })
+
+    // 3. Re-assemble into chart points. Engagement keeps one decimal (values are
+    //    small); impressions round to whole views.
+    const data = timeseries.series.map((day, i) => {
+      const point: Record<string, string | number> = { date: day.date }
+      availablePlatforms.forEach((platform) => {
+        point[platform] = Math.round(smEng[platform][i] * 10) / 10
+        point[`${platform}_imp`] = Math.round(smImp[platform][i])
       })
       return point
     })
@@ -178,15 +226,16 @@ export function EngagementTrendChart({
     return { chartData: data, hasImpressions: anyImpressions }
   }, [timeseries, availablePlatforms])
 
-  // For each platform, find the last data point with a non-zero engagement value
-  // so we can anchor a platform icon there. Falls back to the final index if the
-  // series is all zeros.
-  const lastEngagementIndex = React.useMemo(() => {
+  // For each platform, find the last data point with a non-zero value for the
+  // active metric so we can anchor a platform icon there. Falls back to the
+  // final index if the series is all zeros.
+  const lastPointIndex = React.useMemo(() => {
     const map: Record<string, number> = {}
     availablePlatforms.forEach((platform) => {
+      const key = metricKey(platform)
       let idx = chartData.length - 1
       for (let i = chartData.length - 1; i >= 0; i--) {
-        if (((chartData[i]?.[platform] as number) ?? 0) > 0) {
+        if (((chartData[i]?.[key] as number) ?? 0) > 0) {
           idx = i
           break
         }
@@ -194,7 +243,7 @@ export function EngagementTrendChart({
       map[platform] = idx
     })
     return map
-  }, [chartData, availablePlatforms])
+  }, [chartData, availablePlatforms, metricKey])
 
   if (isLoading) {
     return (
@@ -224,26 +273,25 @@ export function EngagementTrendChart({
     )
   }
 
-  // Custom tooltip
+  // Custom tooltip. Values shown are the 7-day rolling average for the active
+  // metric (engagement or impressions) — the same number the line plots.
   const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ dataKey: string; value: number; stroke: string }>; label?: string }) => {
     if (!active || !payload || !label) return null
 
     const dateStr = new Date(label).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
-    // Group engagement and impressions by platform
-    const engagementItems = payload.filter(p => !p.dataKey.endsWith('_imp'))
-    const impressionItems = payload.filter(p => p.dataKey.endsWith('_imp'))
-
     return (
       <div className="bg-[#FAF7F1] border border-[#E5E2DC] px-3 py-2 shadow-md text-sm min-w-[200px]">
-        <p className="font-sans text-xs font-medium text-[#1A1A1A] mb-1.5">{dateStr}</p>
-        {engagementItems.map(item => {
-          const platform = item.dataKey
-          const impItem = impressionItems.find(i => i.dataKey === `${platform}_imp`)
+        <p className="font-sans text-xs font-medium text-[#1A1A1A]">{dateStr}</p>
+        <p className="font-sans text-[10px] text-[#777777] mb-1.5">
+          {(metric === 'impressions' ? t('impressions') : (chartConfig.views.label as string))} · {ROLLING_WINDOW}d avg
+        </p>
+        {payload.map(item => {
+          const platform = item.dataKey.replace(/_imp$/, '')
           const iconInfo = platformIconMap[platform]
           const label = platform.charAt(0).toUpperCase() + platform.slice(1)
           return (
-            <div key={platform} className="flex items-center justify-between gap-4 py-0.5">
+            <div key={item.dataKey} className="flex items-center justify-between gap-4 py-0.5">
               <div className="flex items-center gap-2">
                 {iconInfo && (
                   <div
@@ -260,14 +308,10 @@ export function EngagementTrendChart({
                 )}
                 <span className="text-gray-600 dark:text-palette-cream/70">{label}</span>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="font-mono font-semibold tabular-nums text-gray-900 dark:text-palette-cream">{formatMetricNumber(item.value)}</span>
-                {showImpressions && impItem && impItem.value > 0 && (
-                  <span className="font-mono tabular-nums text-gray-400 dark:text-palette-cream/40 text-xs">
-                    <Eye className="h-3 w-3 inline mr-0.5" />{formatMetricNumber(impItem.value)}
-                  </span>
-                )}
-              </div>
+              <span className="font-mono font-semibold tabular-nums text-gray-900 dark:text-palette-cream">
+                {metric === 'impressions' && <Eye className="h-3 w-3 inline mr-1 text-gray-400" />}
+                {formatMetricNumber(item.value)}
+              </span>
             </div>
           )
         })}
@@ -280,23 +324,27 @@ export function EngagementTrendChart({
       <div className="flex flex-col items-stretch border-b border-[#E5E2DC] sm:flex-row">
         <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-5 pb-3 sm:!py-4">
           <p className="font-sans text-[13px] font-semibold text-[#1A1A1A]">{t('title')}</p>
-          <p className="font-sans text-[11px] text-[#777777]">{t('description')}</p>
+          <p className="font-sans text-[11px] text-[#777777]">
+            {metric === 'impressions' ? t('descriptionImpressions') : t('descriptionEngagement')}
+          </p>
         </div>
         <div className="flex">
-          {/* Impressions toggle */}
+          {/* Metric toggle: switches the whole chart between engagement and
+              impressions (single axis each) — they are never overlaid. */}
           {hasImpressions && (
             <button
               className={cn(
                 'relative flex flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-6 sm:py-3 transition-colors',
-                showImpressions
+                metric === 'impressions'
                   ? 'bg-[#FAF7F1] border-[#E5E2DC]'
                   : 'bg-[#FDFCF9] border-[#E5E2DC] opacity-50',
                 'hover:bg-[#1A1A1A]/[0.04]'
               )}
-              onClick={() => setShowImpressions(prev => !prev)}
+              onClick={() => setMetric(prev => (prev === 'impressions' ? 'engagement' : 'impressions'))}
+              title={metric === 'impressions' ? undefined : t('impressions')}
             >
-              <Eye className={cn('h-4 w-4', showImpressions ? 'text-[#1A1A1A]' : 'text-gray-300 dark:text-palette-cream/30')} />
-              <span className={cn('text-[10px] leading-tight', showImpressions ? 'text-[#1A1A1A]' : 'text-[#777777]')}>
+              <Eye className={cn('h-4 w-4', metric === 'impressions' ? 'text-[#1A1A1A]' : 'text-gray-300 dark:text-palette-cream/30')} />
+              <span className={cn('text-[10px] leading-tight', metric === 'impressions' ? 'text-[#1A1A1A]' : 'text-[#777777]')}>
                 {t('impressions')}
               </span>
             </button>
@@ -342,27 +390,18 @@ export function EngagementTrendChart({
         <ChartContainer config={chartConfig} className="aspect-auto h-[250px] w-full">
           <LineChart
             data={chartData}
-            margin={{ left: 0, right: showImpressions && hasImpressions ? 40 : 12, bottom: 0 }}
+            margin={{ left: 0, right: 12, bottom: 0 }}
           >
             <CartesianGrid vertical={false} stroke={isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)'} strokeDasharray="3 3" />
-            {/* Left Y axis - Engagement */}
+            {/* Single Y axis — engagement OR impressions depending on `metric`.
+                formatMetricNumber abbreviates the larger impression values (2K)
+                and leaves small engagement counts untouched. */}
             <YAxis
-              yAxisId="left"
               tickLine={false}
               axisLine={{ stroke: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
               tick={{ fill: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 8%, 80%)', fontSize: 12 }}
+              tickFormatter={(value: number) => formatMetricNumber(value)}
             />
-            {/* Right Y axis - Impressions (only when visible) */}
-            {showImpressions && hasImpressions && (
-              <YAxis
-                yAxisId="right"
-                orientation="right"
-                tickLine={false}
-                axisLine={{ stroke: isLightMode ? 'rgba(107, 114, 128, 0.4)' : 'hsla(45, 5%, 45%, 0.4)', strokeWidth: 1 }}
-                tick={{ fill: isLightMode ? 'rgba(107, 114, 128, 0.6)' : 'hsla(45, 8%, 80%, 0.6)', fontSize: 11 }}
-                tickFormatter={(value: number) => formatMetricNumber(value)}
-              />
-            )}
             <XAxis
               dataKey="date"
               tickMargin={8}
@@ -377,11 +416,12 @@ export function EngagementTrendChart({
             />
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             <Tooltip content={<CustomTooltip /> as any} />
-            {/* Engagement lines (solid) */}
+            {/* One solid line per platform for the active metric. Single axis,
+                no dashed overlay. */}
             {availablePlatforms.map((platform, index) => {
               if (!visiblePlatforms.has(platform)) return null
               const iconInfo = platformIconMap[platform]
-              const anchorIndex = lastEngagementIndex[platform]
+              const anchorIndex = lastPointIndex[platform]
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               const renderEndIcon = (props: any) => {
                 const { cx, cy, index: pointIndex } = props
@@ -420,32 +460,13 @@ export function EngagementTrendChart({
               return (
                 <Line
                   key={platform}
-                  yAxisId="left"
                   type="monotone"
-                  dataKey={platform}
+                  dataKey={metricKey(platform)}
                   stroke={mutedColors[index % mutedColors.length]}
                   strokeWidth={2}
                   dot={renderEndIcon}
                   activeDot={{ r: 4 }}
                   isAnimationActive={false}
-                />
-              )
-            })}
-            {/* Impressions lines (dashed, lighter) */}
-            {showImpressions && hasImpressions && availablePlatforms.map((platform, index) => {
-              if (!visiblePlatforms.has(platform)) return null
-              return (
-                <Line
-                  key={`${platform}_imp`}
-                  yAxisId="right"
-                  type="monotone"
-                  dataKey={`${platform}_imp`}
-                  stroke={mutedColors[index % mutedColors.length]}
-                  strokeWidth={1.5}
-                  strokeDasharray="4 3"
-                  strokeOpacity={0.4}
-                  dot={false}
-                  activeDot={{ r: 3 }}
                 />
               )
             })}

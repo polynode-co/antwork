@@ -2279,6 +2279,8 @@
     "engagementTrend": {
       "title": "Engagement Trend",
       "description": "Daily engagement (likes + comments + shares) over time",
+      "descriptionEngagement": "Engagement (likes + comments + shares), 7-day average",
+      "descriptionImpressions": "Impressions (views), 7-day average",
       "noData": "No engagement data yet",
       "impressions": "Impressions"
     },
