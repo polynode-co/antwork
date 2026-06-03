@@ -3842,7 +3842,15 @@
       "metricsReach": "Reach",
       "metricsBookmarks": "Bookmarks",
       "metricsComingSoon": "Metrics will be available soon after publishing",
-      "metricsLastUpdated": "Last updated {time}"
+      "metricsLastUpdated": "Last updated {time}",
+      "addComment": "Add comment",
+      "commentSectionTitle": "Comment",
+      "commentPlaceholder": "Write a comment to post on LinkedIn…",
+      "commentSubmit": "Comment",
+      "commenting": "Posting…",
+      "commentSuccess": "Comment posted to LinkedIn",
+      "commentError": "Failed to post comment",
+      "commentHint": "Posts a comment under this post as the connected LinkedIn account."
     },
     "metrics": {
       "likes": "Likes",
