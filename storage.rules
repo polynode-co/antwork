@@ -41,10 +41,13 @@ service firebase.storage {
       // This allows Next.js Image optimization and public display
       allow read: if true;
 
-      // Write only for workspace members; images/videos only, capped at 1 GB.
+      // Write only for workspace members; images/videos/PDFs only (the media
+      // library + compose accept application/pdf for LinkedIn documents),
+      // capped at 1 GB.
       allow write: if isWorkspaceMember(workspaceId) &&
         (request.resource.contentType.matches('image/.*') ||
-         request.resource.contentType.matches('video/.*')) &&
+         request.resource.contentType.matches('video/.*') ||
+         request.resource.contentType == 'application/pdf') &&
         request.resource.size < 1024 * 1024 * 1024;
 
       // Delete only for workspace members.
