@@ -14,7 +14,9 @@
         color: var(--text);
         padding: 16px;
       }
-      #wrapper { display: none; max-width: 880px; margin: 0 auto; }
+      /* Capped to the shared MCP-app footprint; long post lists scroll inside
+         the iframe instead of stretching it. Short lists stay short. */
+      #wrapper { display: none; max-width: 880px; margin: 0 auto; max-height: var(--app-max-height); overflow-y: auto; }
 
       .header {
         display: flex;
@@ -376,7 +378,7 @@
            pagination ≈ 620px). The +32px margin the size reporter adds for
            modal content keeps max(docHeight, modalHeight+32) ≈ docHeight,
            so the iframe height doesn't twitch when the modal opens/closes. */
-        max-height: 560px;
+        max-height: var(--app-max-height);
         overflow: auto;
       }
       .detail-body { padding: 14px; }

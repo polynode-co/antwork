@@ -15,7 +15,10 @@
         padding: 16px;
       }
 
-      #calendar-wrapper { display: none; max-width: 880px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+      /* Capped to the shared MCP-app footprint so the calendar (month grid /
+         week stack) scrolls inside the iframe instead of stretching it tall.
+         Short months stay short (max-height, not height). */
+      #calendar-wrapper { display: none; max-width: 880px; width: 100%; margin: 0 auto; box-sizing: border-box; max-height: var(--app-max-height); overflow-y: auto; }
 
       /* Toolbar — title + range, nav pills on the right (mono, terminal-style). */
       .toolbar {
@@ -303,7 +306,7 @@
         /* Capped so opening / closing the modal doesn't change the iframe
            height. Picker-open is no longer an exception — the picker scrolls
            inside the panel like any other tall content. */
-        max-height: 560px;
+        max-height: var(--app-max-height);
         overflow: auto;
         padding: 14px;
       }

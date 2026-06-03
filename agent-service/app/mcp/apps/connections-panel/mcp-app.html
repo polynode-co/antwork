@@ -15,7 +15,9 @@
         padding: 16px;
       }
 
-      #wrapper { display: none; max-width: 760px; margin: 0 auto; }
+      /* Capped to the shared MCP-app footprint; long account lists scroll
+         inside the iframe instead of stretching it. Few accounts stay short. */
+      #wrapper { display: none; max-width: 760px; margin: 0 auto; max-height: var(--app-max-height); overflow-y: auto; }
 
       .header {
         display: flex;
