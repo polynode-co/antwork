@@ -3842,7 +3842,15 @@
       "metricsReach": "Alcance",
       "metricsBookmarks": "Marcadores",
       "metricsComingSoon": "Las métricas estarán disponibles pronto después de la publicación",
-      "metricsLastUpdated": "Última actualización {time}"
+      "metricsLastUpdated": "Última actualización {time}",
+      "addComment": "Añadir comentario",
+      "commentSectionTitle": "Comentario",
+      "commentPlaceholder": "Escribe un comentario para publicar en LinkedIn…",
+      "commentSubmit": "Comentar",
+      "commenting": "Publicando…",
+      "commentSuccess": "Comentario publicado en LinkedIn",
+      "commentError": "No se pudo publicar el comentario",
+      "commentHint": "Publica un comentario en esta publicación con la cuenta de LinkedIn conectada."
     },
     "metrics": {
       "likes": "Me gusta",

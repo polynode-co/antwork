@@ -64,12 +64,15 @@ export async function GET(request: NextRequest) {
   
   // LinkedIn OAuth scopes - only request what we actually use
   const scope = [
-    'r_basicprofile',          // Profile info (/v2/me)
-    'w_member_social',         // Publish personal posts (/v2/ugcPosts, /rest/posts)
-    'r_member_postAnalytics',  // Personal post metrics (/v2/shareStatistics)
-    'rw_organization_admin',   // List org pages (/v2/organizationAcls)
-    'w_organization_social',   // Publish org posts (/v2/ugcPosts)
-    'r_organization_social',   // Org post metrics (/v2/organizationalEntityShareStatistics)
+    'r_basicprofile',            // Profile info (/v2/me)
+    'w_member_social',           // Publish personal posts (/v2/ugcPosts, /rest/posts)
+    'r_member_postAnalytics',    // Personal post metrics (/v2/shareStatistics)
+    'rw_organization_admin',     // List org pages (/v2/organizationAcls)
+    'w_organization_social',     // Publish org posts (/v2/ugcPosts)
+    'r_organization_social',     // Org post metrics (/v2/organizationalEntityShareStatistics)
+    'w_member_social_feed',      // Comment/react on posts as the member (/rest/socialActions/.../comments)
+    'w_organization_social_feed', // Comment/react on org-page posts (/rest/socialActions/.../comments)
+    'r_organization_social_feed', // Read comments/reactions on org-page posts (to reply)
   ].join(' ');
   
   const authUrl = `https://www.linkedin.com/oauth/v2/authorization?` +

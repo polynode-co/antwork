@@ -26,6 +26,7 @@ import {
   Users,
   Film,
   X,
+  Send,
 } from 'lucide-react'
 import {
   getPostPlatformAccounts,
@@ -84,6 +85,8 @@ export function PostPreviewModal({
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [commentText, setCommentText] = useState('')
+  const [isCommenting, setIsCommenting] = useState(false)
 
   const toggleError = (platform: string) => {
     setExpandedErrors(prev => {
@@ -132,6 +135,30 @@ export function PostPreviewModal({
     }
   }
 
+  const handleComment = async () => {
+    if (!post || !user?.uid || !commentText.trim()) return
+    setIsCommenting(true)
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch('/api/posts/comment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ postId: post.id, text: commentText.trim() }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (response.ok) {
+        toast.success(tDetails('commentSuccess'))
+        setCommentText('')
+      } else {
+        toast.error((data as { error?: string })?.error || tDetails('commentError'))
+      }
+    } catch {
+      toast.error(tDetails('commentError'))
+    } finally {
+      setIsCommenting(false)
+    }
+  }
+
   const platformAccounts = useMemo(() => {
     if (!post) return []
     return getPostPlatformAccounts(post, socialAccounts)
@@ -149,6 +176,15 @@ export function PostPreviewModal({
   }, [post])
 
   if (!post) return null
+
+  // Commenting is LinkedIn-only and needs a published post URN to target.
+  const linkedinStatus = post.platformStatus?.linkedin
+  const linkedinPostUrn =
+    linkedinStatus && typeof linkedinStatus === 'object' && 'postId' in linkedinStatus
+      ? (linkedinStatus as { postId?: string }).postId
+      : undefined
+  const canComment =
+    post.platform === 'linkedin' && computedStatus === 'published' && !!linkedinPostUrn
 
   const handleMediaClick = (e: React.MouseEvent, mediaUrls: string[], clickedIndex: number) => {
     e.stopPropagation()
@@ -453,6 +489,34 @@ export function PostPreviewModal({
               <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('performance')}</h3>
               <div className="bg-[#FAF7F1] p-4 border border-[#E5E2DC] text-center">
                 <p className="font-sans text-[12px] text-[#777777]">{tDetails('metricsComingSoon')}</p>
+              </div>
+            </div>
+          )}
+
+          {/* ── ADD COMMENT (LinkedIn, published) ── */}
+          {canComment && (
+            <div className="flex flex-col gap-2">
+              <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('commentSectionTitle')}</h3>
+              <div className="bg-[#FAF7F1] p-3 border border-[#E5E2DC] flex flex-col gap-2">
+                <textarea
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder={tDetails('commentPlaceholder')}
+                  rows={3}
+                  disabled={isCommenting}
+                  className="w-full resize-none bg-[#FDFCF9] border border-[#E5E2DC] p-2.5 font-sans text-[13px] text-[#1A1A1A] placeholder:text-[#999999] focus:outline-none focus:border-[#FF6D1F] disabled:opacity-60"
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-sans text-[10px] text-[#999999]">{tDetails('commentHint')}</p>
+                  <button
+                    onClick={handleComment}
+                    disabled={isCommenting || !commentText.trim()}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 font-sans text-[12px] font-medium bg-[#FF6D1F] text-white hover:bg-[#FF6D1F]/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <Send className="h-3 w-3" />
+                    {isCommenting ? tDetails('commenting') : tDetails('commentSubmit')}
+                  </button>
+                </div>
               </div>
             </div>
           )}
