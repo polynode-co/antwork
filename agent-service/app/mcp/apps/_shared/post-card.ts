@@ -693,6 +693,28 @@ export function mountPostCard(
       strip.appendChild(cell);
     });
 
+    // In-place "uploading" tiles for files added via direct drag-drop / paste.
+    // They sit right where the finished media will land, so the upload reads as
+    // happening in the carousel itself — no modal.
+    directUploads.forEach((up) => {
+      const cell = el("div", {
+        class: "media-strip-cell media-strip-pending" + (up.failed ? " failed" : ""),
+      });
+      if (up.preview) {
+        cell.appendChild(el("img", { src: up.preview, alt: "" }));
+      } else {
+        cell.appendChild(el("div", { class: "media-strip-placeholder" }, "…"));
+      }
+      const overlay = el("div", { class: "media-strip-pending-overlay" });
+      overlay.appendChild(
+        up.failed
+          ? el("div", { class: "media-strip-pending-msg", title: up.name }, "Failed")
+          : el("div", { class: "media-strip-spinner", "aria-label": "Uploading" }),
+      );
+      cell.appendChild(overlay);
+      strip.appendChild(cell);
+    });
+
     const addBtn = el(
       "button",
       { class: "media-strip-add", type: "button", title: "Add media" },
@@ -726,7 +748,7 @@ export function mountPostCard(
       stripDragDepth = 0;
       strip.classList.remove("drop-active");
       const dropped = e.dataTransfer?.files ? Array.from(e.dataTransfer.files) : [];
-      if (dropped.length > 0) void addFilesViaPicker(dropped);
+      if (dropped.length > 0) void uploadDirect(dropped);
     });
 
     host.appendChild(strip);
@@ -737,15 +759,110 @@ export function mountPostCard(
     );
   }
 
-  // Shared entry point for files that arrive via the card's own drag-drop or
-  // paste (i.e. outside the open picker). uploadFromLocal renders its progress
-  // queue inside the picker body, so open the picker first, then hand off —
-  // the user sees the exact same upload UI as dropping inside the picker.
-  async function addFilesViaPicker(files: File[]) {
+  // Direct upload for the card's OWN drag-drop / paste: upload each file and
+  // attach it straight to this post's carousel, WITHOUT opening the picker
+  // modal. Progress shows in place as "uploading" tiles in the strip. (The
+  // picker's own internal drop/paste still uses uploadFromLocal — that path is
+  // already inside the modal.)
+  async function uploadDirect(files: File[]) {
+    if (!canEdit() || !postId()) return;
     const usable = uploadableFiles(files);
-    if (usable.length === 0 || !canEdit() || !postId()) return;
-    if (!pickerEl) await openMediaPicker();
-    await uploadFromLocal(usable);
+    if (usable.length === 0) return;
+
+    const accepted: File[] = [];
+    const rejected: { file: File; reason: string }[] = [];
+    for (const f of usable) {
+      const { cap, label } = localUploadCapFor(f);
+      if (f.size > cap) rejected.push({ file: f, reason: `too large (max ${label})` });
+      else accepted.push(f);
+    }
+    if (rejected.length > 0) {
+      flashStripNotice(
+        rejected.length === 1
+          ? `${rejected[0].file.name}: ${rejected[0].reason}.`
+          : `${rejected.length} files skipped (too large).`,
+      );
+    }
+    if (accepted.length === 0) return;
+
+    // Capture previews + register pending tiles up front, then paint once so
+    // every dropped file appears in the strip immediately.
+    const entries = await Promise.all(
+      accepted.map(async (file) => {
+        const mime = file.type || "";
+        let preview: string | null = null;
+        if (mime.startsWith("video/")) preview = await videoThumbnail(file);
+        else if (mime.startsWith("image/")) preview = await imageThumbnail(file);
+        const key = `dz-${directUploadSeq++}`;
+        directUploads.push({ key, preview, name: file.name });
+        return { file, preview, key };
+      }),
+    );
+    render();
+
+    const wid = postWorkspaceId() ?? null;
+    // Sequential: base64-over-RPC is heavy enough that parallel uploads choke
+    // the channel. Each success swaps its pending tile for the real attachment.
+    for (const entry of entries) {
+      try {
+        const { url } = await inlineUploadFile(entry.file, wid, entry.preview);
+        if (entry.preview) mediaPreviewByUrl.set(url, entry.preview);
+        directUploads = directUploads.filter((d) => d.key !== entry.key);
+        // commitMediaUrls applies optimistic state synchronously (re-renders the
+        // strip with the new tile) and coalesces concurrent writes, so a plain
+        // fire-and-forget keeps the carousel instant without serializing on the
+        // attach round-trip.
+        void commitMediaUrls([...attachedMedia(), url]);
+      } catch (err) {
+        console.error("[antwork post-card] direct upload failed:", err);
+        const pending = directUploads.find((d) => d.key === entry.key);
+        if (pending) pending.failed = true;
+        render();
+        const failedKey = entry.key;
+        flashStripNotice(`Couldn't upload ${entry.file.name}.`);
+        setTimeout(() => {
+          directUploads = directUploads.filter((d) => d.key !== failedKey);
+          render();
+        }, 4000);
+      }
+    }
+  }
+
+  // Core inline upload of one file: read → upload_media_inline → return the
+  // stored URL (+ mediaId). No UI of its own — callers own the progress
+  // feedback. Throws on error.
+  async function inlineUploadFile(
+    file: File,
+    wid: string | null,
+    preview: string | null,
+  ): Promise<{ url: string; mediaId?: string }> {
+    const mime = file.type || "application/octet-stream";
+    const base64 = await readFileAsBase64(file);
+    const uploadArgs: Record<string, unknown> = {
+      image_base64: base64,
+      mime_type: mime,
+      from_ui_bridge: true,
+    };
+    if (wid) uploadArgs.workspace_id = wid;
+    if (mime.startsWith("video/") && preview) {
+      const comma = preview.indexOf(",");
+      uploadArgs.thumbnail_base64 = comma === -1 ? preview : preview.slice(comma + 1);
+    }
+    const result = await callServerTool<unknown>("upload_media_inline", uploadArgs);
+    const errMsg = describeToolError(result);
+    if (errMsg) throw new Error(errMsg);
+    const payload = readResultPayload(result);
+    const url = typeof payload.url === "string" ? payload.url : "";
+    if (!url) throw new Error("Upload returned no URL.");
+    return { url, mediaId: typeof payload.mediaId === "string" ? payload.mediaId : undefined };
+  }
+
+  // Transient toast pinned to the card root — used for direct-upload errors
+  // (oversize / failed) so we surface them without a modal.
+  function flashStripNotice(message: string) {
+    const notice = el("div", { class: "media-strip-notice" }, message);
+    root.appendChild(notice);
+    setTimeout(() => notice.remove(), 4000);
   }
 
   async function detachMedia(url: string) {
@@ -1200,6 +1317,12 @@ export function mountPostCard(
   // Same depth-counter trick for the media strip's own drop target (the strip
   // is a dropzone independent of the open picker).
   let stripDragDepth = 0;
+  // Files uploading via the card's direct drag-drop / paste (no picker modal).
+  // Rendered as in-place "uploading" tiles in the strip so the user sees the
+  // file land in the carousel and progress there — never a modal. Cleared per
+  // file as each upload finishes (attached) or fails (after a brief notice).
+  let directUploads: { key: string; preview: string | null; name: string; failed?: boolean }[] = [];
+  let directUploadSeq = 0;
   // Accumulator across paginated `list_media` calls. The cache + initial
   // fetch fill it; "Load more" clicks append to it. Tracking the full list
   // here (rather than reading from the DOM) lets render passes redraw the
@@ -2684,7 +2807,7 @@ export function mountPostCard(
     const files = uploadableFiles([...fromFiles, ...fromItems]);
     if (files.length === 0) return;
     e.preventDefault();
-    void addFilesViaPicker(files);
+    void uploadDirect(files);
   };
   document.addEventListener("paste", cardPasteHandler);
 
