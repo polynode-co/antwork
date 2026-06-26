@@ -85,7 +85,7 @@ export default async function BestTimeToPostPage({
               <p className="mb-4">{tAbout('byPlatform.intro')}</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {(['instagram', 'tiktok', 'linkedin', 'x', 'facebook'] as const).map((p) => {
-                  const href = p === 'instagram' || p === 'tiktok' ? `/tools/best-time-to-post/${p}` : null;
+                  const href = `/tools/best-time-to-post/${p}`;
                   const inner = (
                     <>
                       <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout(`byPlatform.${p}.title`)}</h3>
