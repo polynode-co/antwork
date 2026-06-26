@@ -13,7 +13,7 @@ export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePos
   return (
     <section className="mt-20 md:mt-24 flex flex-col gap-8">
       <div className="flex items-end justify-between gap-4">
-        <h2 className="font-playfair font-semibold text-[28px] md:text-[32px] tracking-[-0.02em] text-[#1A1A1A]">
+        <h2 className="font-semibold text-[28px] md:text-[32px] tracking-[-0.02em] text-[#1A1A1A]">
           {title}
         </h2>
         <Link
@@ -48,7 +48,7 @@ export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePos
                   height={40}
                   className="w-10 h-10"
                 />
-                <span className="font-playfair italic font-semibold text-[15px] text-[#777777]">vs</span>
+                <span className="font-semibold text-[15px] text-[#777777]">vs</span>
                 <div className="w-10 h-10 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
                   {post.competitorLogo ? (
                     <Image
@@ -59,7 +59,7 @@ export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePos
                       className="object-contain"
                     />
                   ) : (
-                    <span className="font-playfair font-semibold text-[15px] text-[#777777]">
+                    <span className="font-semibold text-[15px] text-[#777777]">
                       {competitorName.charAt(0)}
                     </span>
                   )}
@@ -70,7 +70,7 @@ export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePos
                 <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
                   {primaryTag ? `${primaryTag}  ·  ${post.readingTime}` : post.readingTime}
                 </span>
-                <h3 className="font-playfair text-[17px] font-semibold text-[#1A1A1A] leading-[1.2] tracking-[-0.012em] line-clamp-3 group-hover:text-[#FF6D1F] transition-colors">
+                <h3 className="text-[17px] font-semibold text-[#1A1A1A] leading-[1.2] tracking-[-0.012em] line-clamp-3 group-hover:text-[#FF6D1F] transition-colors">
                   {post.title}
                 </h3>
                 <span className="font-sans text-[11.5px] text-[#777777] mt-auto">

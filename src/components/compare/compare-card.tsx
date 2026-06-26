@@ -19,7 +19,7 @@ export function CompareCard({ post }: { post: ComparePost }) {
           height={48}
           className="w-12 h-12"
         />
-        <span className="font-playfair italic font-semibold text-[18px] text-[#777777]">vs</span>
+        <span className="font-semibold text-[18px] text-[#777777]">vs</span>
         <div className="w-12 h-12 flex items-center justify-center">
           {post.competitorLogo ? (
             <Image
@@ -30,7 +30,7 @@ export function CompareCard({ post }: { post: ComparePost }) {
               className="object-contain"
             />
           ) : (
-            <span className="font-playfair font-semibold text-[18px] text-[#777777]">
+            <span className="font-semibold text-[18px] text-[#777777]">
               {post.competitor?.charAt(0) || '?'}
             </span>
           )}
@@ -45,7 +45,7 @@ export function CompareCard({ post }: { post: ComparePost }) {
           </span>
         )}
 
-        <h3 className="font-playfair text-[20px] font-semibold tracking-[-0.012em] text-[#1A1A1A] leading-[1.2] group-hover:text-[#FF6D1F] transition-colors line-clamp-2">
+        <h3 className="text-[20px] font-semibold tracking-[-0.012em] text-[#1A1A1A] leading-[1.2] group-hover:text-[#FF6D1F] transition-colors line-clamp-2">
           {post.title}
         </h3>
 

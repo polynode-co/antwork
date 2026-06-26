@@ -126,7 +126,7 @@ export function Hero() {
       <HeroGrid />
       <HeroDecorations />
       {/* Headline */}
-      <h1 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[36px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
+      <h1 className="font-semibold text-[#1A1A1A] text-center text-[36px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
         {headlineLines.map((line, i) => (
           <React.Fragment key={i}>
             {line}

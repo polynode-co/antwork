@@ -2,7 +2,8 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale } from '@/lib/blog';
-import { siteConfig } from '@/lib/seo';
+import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData } from '@/lib/seo';
+import { StructuredData } from '@/components/seo/structured-data';
 import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import rehypeSlug from 'rehype-slug';
@@ -131,8 +132,28 @@ export default async function BlogPostPage({
   );
   const primaryTag = post.tags[0];
 
+  const localePath = locale === 'en' ? '' : `/${locale}`;
+  const canonicalUrl = `${siteConfig.url}${localePath}/blog/${slug}`;
+  const structuredData = [
+    blogPostingStructuredData({
+      title: post.title,
+      description: post.description,
+      url: canonicalUrl,
+      datePublished: post.date,
+      authorName: post.author,
+      image: post.image,
+      locale,
+    }),
+    breadcrumbStructuredData([
+      { name: locale === 'es' ? 'Inicio' : 'Home', url: `${siteConfig.url}${localePath}` },
+      { name: 'Blog', url: `${siteConfig.url}${localePath}/blog` },
+      { name: post.title, url: canonicalUrl },
+    ]),
+  ];
+
   return (
     <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <StructuredData data={structuredData} />
       <LandingHeader />
 
       <article className="pb-20">

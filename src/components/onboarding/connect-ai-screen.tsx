@@ -41,7 +41,7 @@ export function ConnectAiScreen({ continueHref, preselectedClientId, requireConn
             className="w-8 h-8"
             priority
           />
-          <span className="font-playfair text-[20px] font-bold text-[#1A1A1A]">Antwork</span>
+          <span className="text-[20px] font-bold text-[#1A1A1A]">Antwork</span>
         </div>
         <div className="flex items-center gap-5">
           {showAction ? (
@@ -66,7 +66,7 @@ export function ConnectAiScreen({ continueHref, preselectedClientId, requireConn
           >
             {hasConnected ? "YOU'RE CONNECTED  ·  ADD ANOTHER?" : 'CONNECT YOUR AI'}
           </span>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] leading-[1.05] tracking-[-0.015em]">
+          <h1 className="font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] leading-[1.05] tracking-[-0.015em]">
             {hasConnected ? (
               <>Add another AI?</>
             ) : (

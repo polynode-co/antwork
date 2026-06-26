@@ -1,4 +1,5 @@
 import { getMessages, createTranslator } from '@/lib/translations';
+import { siteConfig, faqStructuredData, breadcrumbStructuredData } from '@/lib/seo';
 import { getAudienceContent } from './solutions-data';
 
 interface BuildSolutionPropsArgs {
@@ -75,6 +76,16 @@ export function buildSolutionProps({ locale, slug, translationKey }: BuildSoluti
     pricingCta: String(tpl('pricingCta')),
   };
 
+  const localePath = locale === 'es' ? '/es' : '';
+  const pageUrl = `${siteConfig.url}${localePath}/solutions/${slug}`;
+  const schema = [
+    breadcrumbStructuredData([
+      { name: locale === 'es' ? 'Inicio' : 'Home', url: `${siteConfig.url}${localePath}` },
+      { name: audience, url: pageUrl },
+    ]),
+    ...(faqs.length > 0 ? [faqStructuredData(faqs)] : []),
+  ];
+
   return {
     audience,
     eyebrow,
@@ -87,5 +98,6 @@ export function buildSolutionProps({ locale, slug, translationKey }: BuildSoluti
     faqs,
     cta: String(t('cta')),
     labels,
+    schema,
   };
 }

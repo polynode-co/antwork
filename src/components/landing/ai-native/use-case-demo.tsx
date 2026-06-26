@@ -39,7 +39,7 @@ export function UseCaseDemo() {
             </span>
             <span className="w-7 h-px bg-[#1A1A1A]" />
           </div>
-          <h2 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[32px] md:text-[44px] lg:text-[52px] leading-[1.1] tracking-[-0.015em] max-w-[820px]">
+          <h2 className="font-semibold text-[#1A1A1A] text-center text-[32px] md:text-[44px] lg:text-[52px] leading-[1.1] tracking-[-0.015em] max-w-[820px]">
             {headlineLines.map((line, i) => (
               <React.Fragment key={i}>
                 {line}
@@ -80,7 +80,7 @@ export function UseCaseDemo() {
         {/* Subtitle for active persona */}
         <p
           key={`sub-${active}`}
-          className="font-playfair italic text-[#555555] text-[16px] md:text-[18px] leading-[1.5] text-center max-w-[760px] -mt-3"
+          className="italic text-[#555555] text-[16px] md:text-[18px] leading-[1.5] text-center max-w-[760px] -mt-3"
         >
           {t(`personas.${active}.subtitle`)}
         </p>
@@ -361,7 +361,7 @@ function MarketerCampaignCard() {
               <span className="font-sans text-[9px] font-bold tracking-[0.2em] text-[#FF6D1F]">
                 {t(`platforms.${p}.format`)}
               </span>
-              <p className="font-playfair italic text-[13px] leading-[1.45] text-[#1A1A1A]">
+              <p className="italic text-[13px] leading-[1.45] text-[#1A1A1A]">
                 &ldquo;{t(`platforms.${p}.hook`)}&rdquo;
               </p>
             </div>
@@ -399,7 +399,7 @@ function MarketerScheduledCard() {
         <span className="font-sans text-[10px] font-bold tracking-[0.28em] text-[#777777] uppercase">
           {t('dayLabel')}
         </span>
-        <span className="font-playfair text-[40px] font-semibold text-[#FF6D1F] leading-none tracking-[-0.02em]">
+        <span className="text-[40px] font-semibold text-[#FF6D1F] leading-none tracking-[-0.02em]">
           09:00 ET
         </span>
       </div>
@@ -528,7 +528,7 @@ function SMMRecoveredCard() {
                 {t(`days.${d}.label`)}
               </span>
               <span
-                className="font-playfair text-[20px] font-semibold"
+                className="text-[20px] font-semibold"
                 style={{ color: isTarget ? '#FF6D1F' : '#1A1A1A' }}
               >
                 {t(`days.${d}.date`)}
@@ -586,7 +586,7 @@ function FounderSeriesCard() {
                 <span className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#777777]">
                   {t(`${d}.day`)}
                 </span>
-                <span className="font-playfair text-[20px] font-semibold text-[#FF6D1F] leading-none">
+                <span className="text-[20px] font-semibold text-[#FF6D1F] leading-none">
                   {t(`${d}.date`)}
                 </span>
                 <span className="font-mono text-[9px] text-[#777777] uppercase">
@@ -597,7 +597,7 @@ function FounderSeriesCard() {
                 <span className="font-sans text-[9px] font-bold tracking-[0.2em] text-[#1A1A1A] uppercase">
                   {t(`${d}.angle`)}
                 </span>
-                <p className="font-playfair italic text-[14px] leading-[1.4] text-[#1A1A1A]">
+                <p className="italic text-[14px] leading-[1.4] text-[#1A1A1A]">
                   &ldquo;{t(`${d}.hook`)}&rdquo;
                 </p>
               </div>
@@ -638,7 +638,7 @@ function FounderScheduledCard() {
             <span className="font-mono text-[10px] font-bold tracking-[0.15em] text-[#777777] uppercase">
               {t(`days.${d}.label`)}
             </span>
-            <span className="font-playfair text-[22px] font-semibold text-[#1A1A1A] leading-none">
+            <span className="text-[22px] font-semibold text-[#1A1A1A] leading-none">
               {t(`days.${d}.date`)}
             </span>
             <span className="font-mono text-[10px] font-semibold text-[#FF6D1F]">

@@ -134,14 +134,7 @@ export default function PricingPage() {
       <main>
         {/* Hero */}
         <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-24 pb-16 md:pb-20">
-          <div className="flex items-center gap-2.5">
-            <span className="w-7 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
-              {tNew('eyebrow')}
-            </span>
-            <span className="w-7 h-px bg-[#FF6D1F]" />
-          </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1100px]">
+          <h1 className="font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1100px]">
             {headlineLines.map((line, i) => (
               <React.Fragment key={i}>
                 {line}
@@ -203,7 +196,7 @@ export default function PricingPage() {
                     {t('freeTier.name').toUpperCase()}
                   </span>
                   <div className="flex items-end gap-1.5">
-                    <span className="font-playfair text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
+                    <span className="text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
                       {t('freeTier.price')}
                     </span>
                     <span className="font-sans text-[13px] text-[#777777] mb-1.5">
@@ -275,7 +268,7 @@ export default function PricingPage() {
                       <div className="flex items-end gap-1.5">
                         {billingCycle === 'yearly' ? (
                           <>
-                            <span className="font-playfair text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
+                            <span className="text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
                               ${Math.floor(plan.yearlyPrice / 12)}
                             </span>
                             <span className="font-sans text-[13px] text-[#777777] mb-1.5">
@@ -284,7 +277,7 @@ export default function PricingPage() {
                           </>
                         ) : (
                           <>
-                            <span className="font-playfair text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
+                            <span className="text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
                               ${plan.monthlyPrice}
                             </span>
                             <span className="font-sans text-[13px] text-[#777777] mb-1.5">
@@ -332,14 +325,7 @@ export default function PricingPage() {
         <section className="bg-[#FAF7F1] px-6 md:px-12 lg:px-[72px] py-24 md:py-28">
           <div className="max-w-[860px] mx-auto flex flex-col gap-14">
             <div className="flex flex-col items-center gap-5 text-center">
-              <div className="flex items-center gap-2.5">
-                <span className="w-7 h-px bg-[#FF6D1F]" />
-                <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
-                  {tNew('faqEyebrow')}
-                </span>
-                <span className="w-7 h-px bg-[#FF6D1F]" />
-              </div>
-              <h2 className="font-playfair font-semibold text-[#1A1A1A] text-[36px] md:text-[48px] lg:text-[54px] leading-[1.05] tracking-[-0.02em]">
+              <h2 className="font-semibold text-[#1A1A1A] text-[36px] md:text-[48px] lg:text-[54px] leading-[1.05] tracking-[-0.02em]">
                 {faqHeadlineLines.map((line, i) => (
                   <React.Fragment key={i}>
                     {line}
@@ -356,7 +342,7 @@ export default function PricingPage() {
                     i === FAQS.length - 1 ? 'border-b' : ''
                   }`}
                 >
-                  <h3 className="font-playfair font-semibold text-[20px] md:text-[22px] tracking-[-0.012em] text-[#1A1A1A]">
+                  <h3 className="font-semibold text-[20px] md:text-[22px] tracking-[-0.012em] text-[#1A1A1A]">
                     {faq.q}
                   </h3>
                   <p className="font-sans text-[15px] text-[#555555] leading-[1.65]">

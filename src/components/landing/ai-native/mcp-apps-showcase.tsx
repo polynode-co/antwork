@@ -25,16 +25,9 @@ export function McpAppsShowcase() {
   return (
     <section className="px-6 md:px-12 lg:px-[72px] py-20 md:py-28 bg-[#FAF7F1]">
       <div className="max-w-[1100px] mx-auto flex flex-col items-center gap-10 md:gap-14">
-        {/* Eyebrow + title + subhead */}
+        {/* Title + subhead */}
         <div className="flex flex-col items-center gap-5">
-          <div className="flex items-center gap-2.5">
-            <span className="w-7 h-px bg-[#1A1A1A]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#1A1A1A]">
-              {t('eyebrow')}
-            </span>
-            <span className="w-7 h-px bg-[#1A1A1A]" />
-          </div>
-          <h2 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[32px] md:text-[44px] lg:text-[52px] leading-[1.1] tracking-[-0.015em] max-w-[820px]">
+          <h2 className="font-semibold text-[#1A1A1A] text-center text-[32px] md:text-[44px] lg:text-[52px] leading-[1.1] tracking-[-0.015em] max-w-[820px]">
             {t('title')}
           </h2>
           <p className="font-sans text-[#555555] text-center text-[15px] md:text-[16px] leading-[1.55] max-w-[620px]">

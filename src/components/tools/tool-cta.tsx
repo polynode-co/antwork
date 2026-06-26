@@ -73,13 +73,7 @@ export default function ToolCTA({
     <section className="bg-[#FAF7F1] border-t border-[#E5E2DC]">
       <div className="container mx-auto px-4">
         <div className="max-w-3xl mx-auto text-center py-16 md:py-24 flex flex-col items-center gap-5">
-          <div className="flex items-center gap-2.5">
-            <span className="w-6 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-              Get started
-            </span>
-          </div>
-          <h2 className="font-playfair text-3xl md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+          <h2 className="text-3xl md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
             {title}
           </h2>
           <p className="font-sans text-[15px] text-[#555555] max-w-lg leading-[1.6]">

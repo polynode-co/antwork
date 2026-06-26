@@ -153,7 +153,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[1040px] w-[92vw] max-h-[85vh] p-0 gap-0 bg-[#FDFCF9] border-[#E5E2DC] rounded-none overflow-hidden">
         <DialogHeader className="px-6 pt-5 pb-3 border-b border-[#E5E2DC]">
-          <DialogTitle className="font-playfair text-[20px] font-bold text-[#1A1A1A] tracking-tight">
+          <DialogTitle className="text-[20px] font-bold text-[#1A1A1A] tracking-tight">
             {t('title')}
           </DialogTitle>
         </DialogHeader>

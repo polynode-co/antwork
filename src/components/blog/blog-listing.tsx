@@ -52,13 +52,6 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages }: B
       <main>
         {/* Hero */}
         <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
-          <div className="flex items-center gap-2.5">
-            <span className="w-7 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
-              {t('label')}
-            </span>
-            <span className="w-7 h-px bg-[#FF6D1F]" />
-          </div>
           <h1 className="font-sans font-bold text-[#1A1A1A] text-center text-[34px] sm:text-[44px] md:text-[54px] lg:text-[60px] leading-[1.08] tracking-[-0.035em] max-w-[1100px] whitespace-pre-line">
             {t('title')}
           </h1>
@@ -190,13 +183,6 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages }: B
             {/* Closing CTA — pulls the journal back to product */}
             <section className="bg-[#17151B] px-6 md:px-12 lg:px-[72px] py-24 md:py-28">
               <div className="max-w-[1100px] mx-auto flex flex-col items-center gap-6 text-center">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-7 h-px bg-[#FF6D1F]" />
-                  <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
-                    {tCta('eyebrow')}
-                  </span>
-                  <span className="w-7 h-px bg-[#FF6D1F]" />
-                </div>
                 <h2 className="font-sans font-bold text-[#FDFCF9] text-[30px] md:text-[42px] lg:text-[48px] leading-[1.1] tracking-[-0.03em] max-w-[900px]">
                   {ctaHeadlineLines.map((line, i) => (
                     <React.Fragment key={i}>

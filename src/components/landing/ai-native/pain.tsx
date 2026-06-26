@@ -24,7 +24,7 @@ export function Pain() {
               {t('eyebrow')}
             </span>
           </div>
-          <h2 className="font-playfair font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] lg:text-[64px] leading-[1.05] tracking-[-0.02em]">
+          <h2 className="font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] lg:text-[64px] leading-[1.05] tracking-[-0.02em]">
             {headline1Lines.map((line, i) => (
               <React.Fragment key={i}>
                 {line}
@@ -32,7 +32,7 @@ export function Pain() {
               </React.Fragment>
             ))}
           </h2>
-          <h2 className="font-playfair font-semibold text-[#FF6D1F] text-[40px] md:text-[56px] lg:text-[64px] leading-[1.05] tracking-[-0.02em]">
+          <h2 className="font-semibold text-[#FF6D1F] text-[40px] md:text-[56px] lg:text-[64px] leading-[1.05] tracking-[-0.02em]">
             {t('headline2')}
           </h2>
         </div>
@@ -50,10 +50,10 @@ export function Pain() {
               i < items.length - 1 ? 'md:pr-9 md:border-r md:border-[#E5E2DC]' : ''
             } ${i > 0 ? 'md:pl-9 pt-9' : ''}`}
           >
-            <span className="font-playfair font-semibold text-[40px] text-[#FF6D1F] leading-none">
+            <span className="font-semibold text-[40px] text-[#FF6D1F] leading-none">
               {item.n}
             </span>
-            <h3 className="font-playfair font-bold text-[#1A1A1A] text-[22px] md:text-[24px] leading-[1.25]">
+            <h3 className="font-bold text-[#1A1A1A] text-[22px] md:text-[24px] leading-[1.25]">
               {item.title}
             </h3>
             <p className="font-sans text-[#555555] text-[14px] leading-[1.65]">

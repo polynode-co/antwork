@@ -107,7 +107,7 @@ export function LandingFooter() {
               height={44}
               className="w-11 h-11"
             />
-            <span className="font-playfair text-[26px] font-bold text-[#1A1A1A] tracking-tight">
+            <span className="text-[26px] font-bold text-[#1A1A1A] tracking-tight">
               Antwork
             </span>
           </Link>
@@ -159,11 +159,6 @@ export function LandingFooter() {
               </span>
             </span>
           </a>
-          <span className="text-[#CCCCCC]">·</span>
-          <span className="inline-flex items-center gap-2 font-sans text-[12px] text-[#16A34A]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
-            {t('systemStatus')}
-          </span>
         </div>
         {/* Tiny sign-in entry — tucked away so it doesn't compete with the
             install-first CTA on the landing, but discoverable for returning

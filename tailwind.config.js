@@ -27,7 +27,6 @@ module.exports = {
   		fontFamily: {
   			'jetbrains': ['var(--font-inter)', 'sans-serif'],
   			'ibm-plex': ['var(--font-ibm-plex-sans)', 'sans-serif'],
-  			'playfair': ['var(--font-playfair)', 'Georgia', 'serif'],
   		},
   		height: {
   			'30': '120px', // Custom height for calendar hour slots (120px = 4 drags of 30px each)

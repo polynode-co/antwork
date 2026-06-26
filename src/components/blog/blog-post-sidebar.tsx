@@ -69,12 +69,6 @@ export function CtaSidebar() {
   const t = useTranslations('blogPost');
   return (
     <div className="bg-[#FAF7F1] border border-[#FFD9C2] rounded-[10px] p-5 flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <span className="w-4 h-px bg-[#FF6D1F]" />
-        <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-[#FF6D1F] uppercase">
-          Try Antwork
-        </span>
-      </div>
       <h3 className="font-sans font-bold text-[16px] text-[#1A1A1A] leading-[1.3] tracking-[-0.01em]">
         {t('sidebarTitle')}
       </h3>

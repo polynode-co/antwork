@@ -378,7 +378,7 @@ export function UploadMediaModal({
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#E5E2DC]">
           <div>
             <DialogHeader className="!space-y-1">
-              <DialogTitle className="font-playfair text-[22px] font-semibold text-[#1A1A1A] tracking-tight">{t('title')}</DialogTitle>
+              <DialogTitle className="text-[22px] font-semibold text-[#1A1A1A] tracking-tight">{t('title')}</DialogTitle>
               <DialogDescription className="font-sans text-sm text-[#777777]">
                 {t('description')}
               </DialogDescription>

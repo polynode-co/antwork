@@ -42,16 +42,6 @@ interface SocialPageProps {
   otherPlatforms: OtherPlatform[]
 }
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="w-6 h-px bg-[#FF6D1F]" />
-      <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-        {children}
-      </span>
-    </div>
-  )
-}
 
 export function SocialPageTemplate({
   platformName,
@@ -98,10 +88,9 @@ export function SocialPageTemplate({
                 unoptimized={platformLogoUnoptimized}
               />
             </div>
-            <Eyebrow>{eyebrow}</Eyebrow>
           </div>
 
-          <h1 className="font-playfair text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
+          <h1 className="text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
             {title}
           </h1>
           <p className="font-sans text-[16px] md:text-[17px] text-[#555555] leading-[1.65] max-w-2xl">
@@ -130,8 +119,7 @@ export function SocialPageTemplate({
       <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-24 bg-[#FAF7F1] border-y border-[#E5E2DC]">
         <div className="max-w-5xl mx-auto flex flex-col gap-12">
           <div className="flex flex-col gap-4 max-w-2xl">
-            <Eyebrow>{t('useCasesEyebrow')}</Eyebrow>
-            <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+            <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
               {t('useCasesHeadline', { platform: platformName })}
             </h2>
             <p className="font-sans text-[15px] text-[#555555] leading-[1.65]">
@@ -149,12 +137,12 @@ export function SocialPageTemplate({
                   <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase">
                     {String(i + 1).padStart(2, '0')}
                   </span>
-                  <span className="font-playfair italic text-[18px] text-[#1A1A1A]">
+                  <span className="text-[18px] text-[#1A1A1A]">
                     {uc.tag}
                   </span>
                 </div>
                 <div className="flex flex-col gap-4">
-                  <p className="font-playfair italic text-[18px] md:text-[20px] text-[#1A1A1A] leading-[1.4]">
+                  <p className="text-[18px] md:text-[20px] text-[#1A1A1A] leading-[1.4]">
                     {uc.prompt}
                   </p>
                   <div className="flex items-start gap-2.5">
@@ -174,8 +162,7 @@ export function SocialPageTemplate({
       <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20">
         <div className="max-w-5xl mx-auto flex flex-col gap-8">
           <div className="flex flex-col gap-3">
-            <Eyebrow>{t('specsEyebrow')}</Eyebrow>
-            <h2 className="font-playfair text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+            <h2 className="text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
               {t('specsHeadline', { platform: platformName })}
             </h2>
           </div>
@@ -188,7 +175,7 @@ export function SocialPageTemplate({
                 <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase">
                   {spec.label}
                 </span>
-                <span className="font-playfair text-[28px] font-semibold text-[#1A1A1A] leading-none tracking-[-0.03em]">
+                <span className="text-[28px] font-semibold text-[#1A1A1A] leading-none tracking-[-0.03em]">
                   {spec.value}
                 </span>
               </div>
@@ -201,8 +188,7 @@ export function SocialPageTemplate({
       <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
         <div className="max-w-5xl mx-auto flex flex-col gap-8">
           <div className="flex flex-col gap-3 max-w-xl">
-            <Eyebrow>{t('otherEyebrow')}</Eyebrow>
-            <h2 className="font-playfair text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+            <h2 className="text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
               {t('otherHeadline')}
             </h2>
             <p className="font-sans text-[14px] text-[#555555]">
@@ -236,8 +222,7 @@ export function SocialPageTemplate({
       {/* Final CTA */}
       <section className="px-6 md:px-12 lg:px-[72px] py-20 md:py-24">
         <div className="max-w-3xl mx-auto flex flex-col gap-5 items-center text-center">
-          <Eyebrow>{t('finalEyebrow')}</Eyebrow>
-          <h2 className="font-playfair text-[32px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
+          <h2 className="text-[32px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
             {t('finalHeadline', { platform: platformName })}
           </h2>
           <p className="font-sans text-[15px] md:text-[16px] text-[#555555] leading-[1.6] max-w-xl">

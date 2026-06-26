@@ -226,7 +226,7 @@ export default function OAuthConsentPage() {
                 <p className="font-sans text-[10px] font-bold tracking-[0.28em] uppercase text-[#22C55E]">
                   Authorized
                 </p>
-                <h1 className="font-playfair text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+                <h1 className="text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
                   Connection live.
                 </h1>
               </div>
@@ -286,7 +286,7 @@ export default function OAuthConsentPage() {
                     />
                   </div>
                 ) : (
-                  <div className="relative w-14 h-14 bg-[#1A1A1A] text-[#FDFCF9] flex items-center justify-center font-playfair text-[22px] font-semibold">
+                  <div className="relative w-14 h-14 bg-[#1A1A1A] text-[#FDFCF9] flex items-center justify-center text-[22px] font-semibold">
                     {clientInitial}
                   </div>
                 )}
@@ -296,8 +296,8 @@ export default function OAuthConsentPage() {
             <p className="font-sans text-[10px] font-bold tracking-[0.28em] uppercase text-[#FF6D1F] mb-2">
               Authorization request
             </p>
-            <h1 className="font-playfair text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-tight">
-              Authorize <span className="italic">{clientName}</span>
+            <h1 className="text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-tight">
+              Authorize <span>{clientName}</span>
             </h1>
             <p className="font-sans text-[13.5px] text-[#555555] mt-3 leading-relaxed max-w-[360px] mx-auto">
               This application is asking to act on behalf of your Antwork workspace.
@@ -360,7 +360,7 @@ export default function OAuthConsentPage() {
                 </div>
                 <div className="flex items-center gap-3 p-3 bg-[#FDFCF9] border border-[#E5E2DC]">
                   <div className="w-9 h-9 flex-shrink-0 bg-[#FF6D1F]/15 border border-[#FF6D1F]/30 flex items-center justify-center">
-                    <span className="font-playfair text-[15px] font-semibold text-[#FF6D1F]">
+                    <span className="text-[15px] font-semibold text-[#FF6D1F]">
                       {(user.displayName || user.email || '?')[0].toUpperCase()}
                     </span>
                   </div>
