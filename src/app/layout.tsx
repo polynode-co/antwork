@@ -2,7 +2,7 @@ import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
-import { jetbrainsMono, ibmPlexSans, playfairDisplay } from '@/lib/fonts'
+import { jetbrainsMono, ibmPlexSans } from '@/lib/fonts'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -61,7 +61,7 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />
       </head>
       <body
-        className={`${inter.className} ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${playfairDisplay.variable} bg-[#FDFCF9] text-[#1A1A1A]`}
+        className={`${inter.className} ${jetbrainsMono.variable} ${ibmPlexSans.variable} bg-[#FDFCF9] text-[#1A1A1A]`}
       >
         {children}
       </body>

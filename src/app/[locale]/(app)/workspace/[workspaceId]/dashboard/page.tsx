@@ -231,12 +231,12 @@ export default function WorkspacePage() {
                 unoptimized
               />
             ) : (
-              <div className="w-12 h-12 flex items-center justify-center bg-[#FF6D1F]/10 text-[#FF6D1F] font-playfair text-[20px] font-bold shrink-0">
+              <div className="w-12 h-12 flex items-center justify-center bg-[#FF6D1F]/10 text-[#FF6D1F] text-[20px] font-bold shrink-0">
                 {currentWorkspace.name.charAt(0).toUpperCase()}
               </div>
             )}
             <div className="flex items-baseline gap-3 flex-wrap min-w-0">
-              <h1 className="font-playfair font-semibold text-[28px] leading-[1.05] tracking-[-0.02em]">
+              <h1 className="font-semibold text-[28px] leading-[1.05] tracking-[-0.02em]">
                 {currentWorkspace.name}
               </h1>
               <button

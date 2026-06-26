@@ -219,7 +219,7 @@ export function InstallInstructions({ client }: { client: McpClientMeta }) {
         {stepKeys.map((stepKey, i) => (
           <li key={i} className="flex flex-col gap-3">
             <div className="flex gap-3">
-              <span className="font-playfair font-semibold text-[#FF6D1F] text-[16px] leading-none mt-0.5">
+              <span className="font-semibold text-[#FF6D1F] text-[16px] leading-none mt-0.5">
                 {(i + 1).toString().padStart(2, '0')}
               </span>
               <span className="font-sans text-[14px] leading-[1.6] text-[#1A1A1A]">

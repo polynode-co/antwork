@@ -73,7 +73,7 @@ export function LandingHeader() {
             className="w-11 h-11"
             priority
           />
-          <span className="font-playfair text-[22px] font-bold text-[#1A1A1A] tracking-tight">
+          <span className="text-[22px] font-bold text-[#1A1A1A] tracking-tight">
             Antwork
           </span>
         </Link>
@@ -146,7 +146,7 @@ export function LandingHeader() {
                           </AvatarFallback>
                         </Avatar>
                         <div className="grid flex-1 text-left leading-tight min-w-0">
-                          <span className="truncate font-playfair text-[15px] font-semibold text-[#1A1A1A] tracking-[-0.012em]">
+                          <span className="truncate text-[15px] font-semibold text-[#1A1A1A] tracking-[-0.012em]">
                             {displayName}
                           </span>
                           {userEmail && (

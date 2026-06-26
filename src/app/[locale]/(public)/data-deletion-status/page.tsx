@@ -41,20 +41,6 @@ export async function generateMetadata({
   });
 }
 
-function Eyebrow({ children, color = '#FF6D1F' }: { children: React.ReactNode; color?: string }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="w-6 h-px" style={{ backgroundColor: color }} />
-      <span
-        className="font-sans text-[11px] font-bold tracking-[0.25em] uppercase"
-        style={{ color }}
-      >
-        {children}
-      </span>
-    </div>
-  );
-}
-
 function Page({ children }: { children: React.ReactNode }) {
   return (
     <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
@@ -83,8 +69,7 @@ export default async function DataDeletionStatusPage({
       <Page>
         <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-20">
           <div className="max-w-2xl mx-auto flex flex-col gap-5 items-start">
-            <Eyebrow color="#B91C1C">{String(t('invalidCode'))}</Eyebrow>
-            <h1 className="font-playfair text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
+            <h1 className="text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
               {String(t('title'))}
             </h1>
             <p className="font-sans text-[15px] md:text-[16px] text-[#555555] leading-[1.65]">
@@ -123,8 +108,7 @@ export default async function DataDeletionStatusPage({
       <Page>
         <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-20">
           <div className="max-w-2xl mx-auto flex flex-col gap-6">
-            <Eyebrow color="#B91C1C">{String(t('errorLoadingStatus'))}</Eyebrow>
-            <h1 className="font-playfair text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
+            <h1 className="text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
               {String(t('errorLoadingStatus'))}
             </h1>
             <p className="font-sans text-[15px] md:text-[16px] text-[#555555] leading-[1.65]">
@@ -238,7 +222,6 @@ export default async function DataDeletionStatusPage({
       <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-20">
         <div className="max-w-2xl mx-auto flex flex-col gap-6">
           {/* Editorial header */}
-          <Eyebrow color={config.eyebrowColor}>{config.label}</Eyebrow>
           <div className="flex items-start gap-4">
             <span
               className="shrink-0 w-12 h-12 flex items-center justify-center"
@@ -250,7 +233,7 @@ export default async function DataDeletionStatusPage({
               />
             </span>
             <div className="flex flex-col gap-2">
-              <h1 className="font-playfair text-[32px] md:text-[40px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
+              <h1 className="text-[32px] md:text-[40px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
                 {config.title}
               </h1>
               <p className="font-sans text-[15px] text-[#555555] leading-[1.6]">
@@ -306,7 +289,6 @@ export default async function DataDeletionStatusPage({
               className="p-6 flex flex-col gap-3"
               style={{ backgroundColor: '#F1F8F4', border: '1px solid #BBE3C9' }}
             >
-              <Eyebrow color="#16A34A">{String(t('whatWasDeleted'))}</Eyebrow>
               <ul className="flex flex-col gap-2.5">
                 {[
                   String(t('whatWasDeletedItems.allData', { platform: platformName })),
@@ -357,7 +339,6 @@ export default async function DataDeletionStatusPage({
 
           {/* Important note */}
           <div className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 flex flex-col gap-2">
-            <Eyebrow>{String(t('importantNote'))}</Eyebrow>
             <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
               {String(t('importantNoteContent'))}
             </p>

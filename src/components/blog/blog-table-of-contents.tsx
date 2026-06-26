@@ -57,12 +57,6 @@ export function BlogTableOfContents() {
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-3 px-3">
-        <span className="w-4 h-px bg-[#FF6D1F]" />
-        <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-[#999999] uppercase">
-          {t('tableOfContents')}
-        </span>
-      </div>
       <nav>
         <ul className="flex flex-col gap-0.5">
           {headings.map((heading) => (

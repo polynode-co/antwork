@@ -26,7 +26,7 @@ export function AntworkLogo({ size = 'md', className }: AntworkLogoProps) {
       />
       <span
         className={cn(
-          'font-playfair font-bold text-[#1A1A1A] tracking-tight',
+          'font-bold text-[#1A1A1A] tracking-tight',
           s.text
         )}
       >

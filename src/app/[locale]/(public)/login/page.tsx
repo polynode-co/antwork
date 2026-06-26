@@ -256,7 +256,7 @@ function AuthForm() {
             <AntworkLogo size="lg" />
           </Link>
           <div className="flex flex-col items-center gap-3 text-center">
-            <h1 className="font-playfair text-[32px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
+            <h1 className="text-[32px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
               {tMagic('title')}
             </h1>
             <p className="font-sans text-[13px] text-[#777777] leading-[1.55]">

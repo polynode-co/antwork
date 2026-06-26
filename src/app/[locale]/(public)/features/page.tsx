@@ -88,14 +88,7 @@ export default async function FeaturesPage({
       <main>
         {/* Editorial hero */}
         <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
-          <div className="flex items-center gap-2.5">
-            <span className="w-7 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
-              FEATURES
-            </span>
-            <span className="w-7 h-px bg-[#FF6D1F]" />
-          </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1000px]">
+          <h1 className="font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1000px]">
             {String(t('hero.title'))}
           </h1>
           <p className="font-sans text-[#555555] text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[640px]">
@@ -117,7 +110,7 @@ export default async function FeaturesPage({
                   <div className="w-11 h-11 bg-[#FF6D1F]/10 flex items-center justify-center">
                     <Icon className="w-[22px] h-[22px] text-[#FF6D1F]" />
                   </div>
-                  <h3 className="font-playfair font-semibold text-[24px] md:text-[26px] tracking-[-0.012em] text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
+                  <h3 className="font-semibold text-[24px] md:text-[26px] tracking-[-0.012em] text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
                     {feature.title}
                   </h3>
                   <p className="font-sans text-[14.5px] text-[#555555] leading-[1.65]">

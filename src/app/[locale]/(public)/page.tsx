@@ -12,7 +12,7 @@ import { HowItWorks } from '@/components/landing/ai-native/how-it-works';
 import { FeatureGrid } from '@/components/landing/ai-native/feature-grid';
 import { UseCases } from '@/components/landing/ai-native/use-cases';
 import { Pricing } from '@/components/landing/ai-native/pricing';
-import { FinalCta } from '@/components/landing/ai-native/final-cta';
+import { Faq } from '@/components/landing/ai-native/faq';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
 export const revalidate = 3600;
@@ -53,7 +53,7 @@ export default async function LandingPage({
         <FeatureGrid />
         <UseCases />
         <Pricing />
-        <FinalCta />
+        <Faq />
       </main>
       <LandingFooter />
 

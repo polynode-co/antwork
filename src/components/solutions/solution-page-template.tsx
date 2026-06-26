@@ -6,6 +6,7 @@ import { useAuth } from '@/components/auth/auth-context';
 import { ArrowRight } from 'lucide-react';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
+import { StructuredData } from '@/components/seo/structured-data';
 
 interface Feature {
   title: string;
@@ -65,18 +66,9 @@ interface SolutionPageProps {
   faqs: Faq[];
   cta: string;
   labels: TemplateLabels;
+  schema?: Record<string, unknown>[];
 }
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="w-6 h-px bg-[#FF6D1F]" />
-      <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-        {children}
-      </span>
-    </div>
-  );
-}
 
 export function SolutionPageTemplate({
   eyebrow,
@@ -89,6 +81,7 @@ export function SolutionPageTemplate({
   faqs,
   cta,
   labels,
+  schema,
 }: SolutionPageProps) {
   const router = useRouter();
   const { user } = useAuth();
@@ -99,13 +92,13 @@ export function SolutionPageTemplate({
 
   return (
     <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      {schema && schema.length > 0 && <StructuredData data={schema} />}
       <LandingHeader />
 
       {/* Hero */}
       <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-16 md:pb-20">
         <div className="max-w-4xl mx-auto flex flex-col gap-6 items-start">
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="font-playfair text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
+          <h1 className="text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
             {tagline}
           </h1>
           <p className="font-sans text-[16px] md:text-[17px] text-[#555555] leading-[1.65] max-w-2xl">
@@ -134,8 +127,7 @@ export function SolutionPageTemplate({
         <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
           <div className="max-w-5xl mx-auto flex flex-col gap-10">
             <div className="flex flex-col gap-4 max-w-2xl">
-              <Eyebrow>{labels.challengesEyebrow}</Eyebrow>
-              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+              <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
                 {labels.challengesHeadline}
               </h2>
             </div>
@@ -173,8 +165,7 @@ export function SolutionPageTemplate({
         <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-24">
           <div className="max-w-5xl mx-auto flex flex-col gap-10">
             <div className="flex flex-col gap-4 max-w-2xl">
-              <Eyebrow>{labels.useCasesEyebrow}</Eyebrow>
-              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+              <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
                 {labels.useCasesHeadline}
               </h2>
               <p className="font-sans text-[15px] text-[#555555] leading-[1.65]">
@@ -192,12 +183,12 @@ export function SolutionPageTemplate({
                     <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase">
                       {String(i + 1).padStart(2, '0')}
                     </span>
-                    <span className="font-playfair italic text-[18px] text-[#1A1A1A]">
+                    <span className="text-[18px] text-[#1A1A1A]">
                       {uc.tag}
                     </span>
                   </div>
                   <div className="flex flex-col gap-4">
-                    <p className="font-playfair italic text-[18px] md:text-[20px] text-[#1A1A1A] leading-[1.4]">
+                    <p className="text-[18px] md:text-[20px] text-[#1A1A1A] leading-[1.4]">
                       {uc.prompt}
                     </p>
                     <div className="flex items-start gap-2.5">
@@ -219,8 +210,7 @@ export function SolutionPageTemplate({
         <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
           <div className="max-w-6xl mx-auto flex flex-col gap-10">
             <div className="flex flex-col gap-4 max-w-2xl">
-              <Eyebrow>{labels.featuresEyebrow}</Eyebrow>
-              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+              <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
                 {labels.featuresHeadline}
               </h2>
             </div>
@@ -233,7 +223,7 @@ export function SolutionPageTemplate({
                   <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
                     {String(i + 1).padStart(2, '0')}
                   </span>
-                  <h3 className="font-playfair text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] leading-[1.2]">
+                  <h3 className="text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] leading-[1.2]">
                     {f.title}
                   </h3>
                   <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
@@ -251,8 +241,7 @@ export function SolutionPageTemplate({
         <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20">
           <div className="max-w-5xl mx-auto flex flex-col gap-10">
             <div className="flex flex-col gap-4 max-w-2xl">
-              <Eyebrow>{labels.benefitsEyebrow}</Eyebrow>
-              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+              <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
                 {labels.benefitsHeadline}
               </h2>
             </div>
@@ -262,7 +251,7 @@ export function SolutionPageTemplate({
                   key={i}
                   className="flex flex-col gap-2 p-6 bg-[#FAF7F1] border border-[#E5E2DC]"
                 >
-                  <h3 className="font-playfair text-[19px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                  <h3 className="text-[19px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
                     {b.title}
                   </h3>
                   <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
@@ -280,8 +269,7 @@ export function SolutionPageTemplate({
         <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
           <div className="max-w-3xl mx-auto flex flex-col gap-10">
             <div className="flex flex-col gap-4">
-              <Eyebrow>{labels.faqEyebrow}</Eyebrow>
-              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+              <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
                 {labels.faqHeadline}
               </h2>
             </div>
@@ -292,7 +280,7 @@ export function SolutionPageTemplate({
                   className="group border-b border-[#E5E2DC] last:border-b-0"
                 >
                   <summary className="flex items-start justify-between gap-4 py-5 cursor-pointer list-none">
-                    <span className="font-playfair text-[18px] md:text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                    <span className="text-[18px] md:text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
                       {f.question}
                     </span>
                     <span
@@ -315,8 +303,7 @@ export function SolutionPageTemplate({
       {/* Final CTA */}
       <section className="px-6 md:px-12 lg:px-[72px] py-20 md:py-24">
         <div className="max-w-3xl mx-auto flex flex-col gap-5 items-center text-center">
-          <Eyebrow>{labels.finalEyebrow}</Eyebrow>
-          <h2 className="font-playfair text-[32px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
+          <h2 className="text-[32px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
             {labels.finalHeadline}
           </h2>
           <p className="font-sans text-[15px] md:text-[16px] text-[#555555] leading-[1.6] max-w-xl">

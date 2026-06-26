@@ -37,14 +37,7 @@ export function Pricing() {
     <section id="pricing" className="px-6 md:px-12 lg:px-[72px] py-24 md:py-28 border-t border-[#E5E2DC]">
       {/* Heading */}
       <div className="flex flex-col items-center gap-5 mb-12 md:mb-16 text-center">
-        <div className="flex items-center gap-2.5">
-          <span className="w-7 h-px bg-[#FF6D1F]" />
-          <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
-            {t('eyebrow')}
-          </span>
-          <span className="w-7 h-px bg-[#FF6D1F]" />
-        </div>
-        <h2 className="font-playfair font-semibold text-[#1A1A1A] text-[36px] md:text-[48px] lg:text-[54px] leading-[1.05] tracking-[-0.02em]">
+        <h2 className="font-semibold text-[#1A1A1A] text-[36px] md:text-[48px] lg:text-[54px] leading-[1.05] tracking-[-0.02em]">
           {headlineLines.map((line, i) => (
             <React.Fragment key={i}>
               {line}
@@ -76,7 +69,7 @@ export function Pricing() {
                 {t(`${tier.id}.name`).toUpperCase()}
               </span>
               <div className="flex items-end gap-1.5">
-                <span className="font-playfair text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
+                <span className="text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
                   ${tier.price}
                 </span>
                 <span className="font-sans text-[13px] text-[#777777] mb-1.5">

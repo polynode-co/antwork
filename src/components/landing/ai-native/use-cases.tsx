@@ -32,13 +32,7 @@ export function UseCases() {
       {/* Heading */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 lg:gap-16 mb-12 md:mb-16">
         <div className="flex flex-col gap-5 flex-1">
-          <div className="flex items-center gap-2.5">
-            <span className="w-7 h-px bg-[#1A1A1A]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#1A1A1A]">
-              {t('eyebrow')}
-            </span>
-          </div>
-          <h2 className="font-playfair font-semibold text-[#1A1A1A] text-[36px] md:text-[48px] lg:text-[56px] leading-[1.1] tracking-[-0.015em]">
+          <h2 className="font-semibold text-[#1A1A1A] text-[36px] md:text-[48px] lg:text-[56px] leading-[1.1] tracking-[-0.015em]">
             {headlineLines.map((line, i) => (
               <React.Fragment key={i}>
                 {line}
@@ -68,7 +62,7 @@ export function UseCases() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <h3 className="font-playfair font-semibold text-[#1A1A1A] text-[28px] md:text-[32px] leading-[1.1] tracking-[-0.015em]">
+                <h3 className="font-semibold text-[#1A1A1A] text-[28px] md:text-[32px] leading-[1.1] tracking-[-0.015em]">
                   {t(`personas.${key}.label`)}
                 </h3>
                 <p className="font-sans text-[14px] leading-[1.5] text-[#555555]">
@@ -102,10 +96,7 @@ export function UseCases() {
           className="group flex flex-col justify-between gap-5 p-7 md:p-8 bg-[#1A1A1A] border border-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] hover:border-[#FF6D1F] transition-colors"
         >
           <div className="flex flex-col gap-4">
-            <span className="font-sans text-[10px] font-bold tracking-[0.25em] uppercase text-[#FDFCF9]/70 group-hover:text-[#1A1A1A]/70 transition-colors">
-              {t('contact.eyebrow')}
-            </span>
-            <h3 className="font-playfair font-semibold text-[26px] md:text-[28px] leading-[1.15] tracking-[-0.012em] text-[#FDFCF9] group-hover:text-[#1A1A1A] transition-colors">
+            <h3 className="font-semibold text-[26px] md:text-[28px] leading-[1.15] tracking-[-0.012em] text-[#FDFCF9] group-hover:text-[#1A1A1A] transition-colors">
               {t('contact.headline')}
             </h3>
             <p className="font-sans text-[13.5px] leading-[1.6] text-[#FDFCF9]/80 group-hover:text-[#1A1A1A]/80 transition-colors">
