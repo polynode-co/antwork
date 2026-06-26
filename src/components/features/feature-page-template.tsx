@@ -83,16 +83,6 @@ export interface FeaturePageProps {
   ctaButton: string;
 }
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="w-6 h-px bg-[#FF6D1F]" />
-      <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-        {children}
-      </span>
-    </div>
-  );
-}
 
 export function FeaturePageTemplate({
   heroIcon,
@@ -140,9 +130,8 @@ export function FeaturePageTemplate({
               <div className="w-12 h-12 bg-[#FAF7F1] border border-[#E5E2DC] flex items-center justify-center">
                 <HeroIcon className="w-6 h-6 text-[#FF6D1F]" />
               </div>
-              <Eyebrow>{heroEyebrow}</Eyebrow>
             </div>
-            <h1 className="font-playfair text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
+            <h1 className="text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
               {heroTitle}
             </h1>
             <p className="font-sans text-[16px] md:text-[17px] text-[#555555] leading-[1.65] max-w-2xl">
@@ -172,9 +161,8 @@ export function FeaturePageTemplate({
             <div className="max-w-5xl mx-auto flex flex-col gap-8">
               {(installEyebrow || installTitle || installSubtitle) && (
                 <div className="flex flex-col gap-4 max-w-2xl">
-                  {installEyebrow && <Eyebrow>{installEyebrow}</Eyebrow>}
                   {installTitle && (
-                    <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                    <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
                       {installTitle}
                     </h2>
                   )}
@@ -195,8 +183,7 @@ export function FeaturePageTemplate({
           <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
             <div className="max-w-5xl mx-auto flex flex-col gap-10">
               <div className="flex flex-col gap-4 max-w-2xl">
-                <Eyebrow>How it works</Eyebrow>
-                <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
                   {howItWorksTitle}
                 </h2>
               </div>
@@ -214,7 +201,7 @@ export function FeaturePageTemplate({
                         </span>
                         <Icon className="w-5 h-5 text-[#FF6D1F]" />
                       </div>
-                      <h3 className="font-playfair text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] leading-[1.2]">
+                      <h3 className="text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] leading-[1.2]">
                         {step.title}
                       </h3>
                       <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
@@ -233,8 +220,7 @@ export function FeaturePageTemplate({
           <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-24">
             <div className="max-w-6xl mx-auto flex flex-col gap-10">
               <div className="flex flex-col gap-4 max-w-2xl">
-                <Eyebrow>What you get</Eyebrow>
-                <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
                   {highlightsTitle}
                 </h2>
                 {highlightsSubtitle && (
@@ -252,7 +238,7 @@ export function FeaturePageTemplate({
                       className="flex flex-col gap-3 p-6 bg-[#FAF7F1] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
                     >
                       <Icon className="w-5 h-5 text-[#FF6D1F]" />
-                      <h3 className="font-playfair text-[19px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                      <h3 className="text-[19px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
                         {h.title}
                       </h3>
                       <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
@@ -271,9 +257,8 @@ export function FeaturePageTemplate({
           <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
             <div className="max-w-5xl mx-auto flex flex-col gap-10">
               <div className="flex flex-col gap-4 max-w-2xl">
-                <Eyebrow>Real workflows</Eyebrow>
                 {useCasesTitle && (
-                  <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                  <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
                     {useCasesTitle}
                   </h2>
                 )}
@@ -292,7 +277,7 @@ export function FeaturePageTemplate({
                       className="flex flex-col gap-3 p-6 bg-[#FDFCF9] border border-[#E5E2DC]"
                     >
                       <Icon className="w-5 h-5 text-[#FF6D1F]" />
-                      <h3 className="font-playfair text-[19px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                      <h3 className="text-[19px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
                         {uc.title}
                       </h3>
                       {uc.description && (
@@ -329,9 +314,8 @@ export function FeaturePageTemplate({
           <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20">
             <div className="max-w-3xl mx-auto flex flex-col gap-10">
               <div className="flex flex-col gap-3">
-                <Eyebrow>FAQ</Eyebrow>
                 {faqTitle && (
-                  <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+                  <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
                     {faqTitle}
                   </h2>
                 )}
@@ -340,7 +324,7 @@ export function FeaturePageTemplate({
                 {faqItems.map((f, i) => (
                   <details key={i} className="group border-b border-[#E5E2DC] last:border-b-0">
                     <summary className="flex items-start justify-between gap-4 py-5 cursor-pointer list-none">
-                      <span className="font-playfair text-[18px] md:text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                      <span className="text-[18px] md:text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
                         {f.question}
                       </span>
                       <span
@@ -365,8 +349,7 @@ export function FeaturePageTemplate({
           <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">
             <div className="max-w-5xl mx-auto flex flex-col gap-8">
               <div className="flex flex-col gap-3">
-                <Eyebrow>More features</Eyebrow>
-                <h2 className="font-playfair text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+                <h2 className="text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
                   {relatedFeaturesTitle}
                 </h2>
               </div>
@@ -380,7 +363,7 @@ export function FeaturePageTemplate({
                       className="group flex flex-col gap-3 p-6 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
                     >
                       <Icon className="w-5 h-5 text-[#FF6D1F]" />
-                      <h3 className="font-playfair text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">
+                      <h3 className="text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">
                         {rf.title}
                       </h3>
                       <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
@@ -401,8 +384,7 @@ export function FeaturePageTemplate({
         {/* Final CTA */}
         <section className="px-6 md:px-12 lg:px-[72px] py-20 md:py-24">
           <div className="max-w-3xl mx-auto flex flex-col gap-5 items-center text-center">
-            <Eyebrow>Ready</Eyebrow>
-            <h2 className="font-playfair text-[32px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
+            <h2 className="text-[32px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
               {ctaTitle}
             </h2>
             <p className="font-sans text-[15px] md:text-[16px] text-[#555555] leading-[1.6] max-w-xl">

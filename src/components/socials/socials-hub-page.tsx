@@ -21,16 +21,6 @@ const platforms = [
   { name: 'Pinterest', slug: 'pinterest', logo: '/pinterest-logo.svg', descKey: 'list.pinterest' as const },
 ]
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="w-6 h-px bg-[#FF6D1F]" />
-      <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-        {children}
-      </span>
-    </div>
-  )
-}
 
 export function SocialsHubPage() {
   const router = useRouter()
@@ -48,8 +38,7 @@ export function SocialsHubPage() {
       {/* Hero */}
       <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-16 md:pb-20">
         <div className="max-w-4xl mx-auto flex flex-col gap-6 items-start">
-          <Eyebrow>{t('hub.label')}</Eyebrow>
-          <h1 className="font-playfair text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05]">
+          <h1 className="text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05]">
             {t('hub.title')}
           </h1>
           <p className="font-sans text-[16px] md:text-[17px] text-[#555555] leading-[1.65] max-w-2xl whitespace-pre-line">
@@ -63,8 +52,7 @@ export function SocialsHubPage() {
         <div className="max-w-6xl mx-auto flex flex-col gap-10">
           <div className="flex items-end justify-between flex-wrap gap-4">
             <div className="flex flex-col gap-3">
-              <Eyebrow>{t('hub.allLabel')}</Eyebrow>
-              <h2 className="font-playfair text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+              <h2 className="text-[28px] md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
                 {t('hub.allHeadline')}
               </h2>
             </div>
@@ -91,7 +79,7 @@ export function SocialsHubPage() {
                   />
                   <ArrowRight className="w-4 h-4 text-[#777777] group-hover:text-[#FF6D1F] group-hover:translate-x-0.5 transition-all" />
                 </div>
-                <h3 className="font-playfair text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">
+                <h3 className="text-[20px] font-semibold text-[#1A1A1A] tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">
                   {p.name}
                 </h3>
                 <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
@@ -106,8 +94,7 @@ export function SocialsHubPage() {
       {/* Final CTA */}
       <section className="px-6 md:px-12 lg:px-[72px] py-20 md:py-24">
         <div className="max-w-3xl mx-auto flex flex-col gap-5 items-center text-center">
-          <Eyebrow>{t('hub.ctaLabel')}</Eyebrow>
-          <h2 className="font-playfair text-[32px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
+          <h2 className="text-[32px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
             {t('hub.ctaTitle')}
           </h2>
           <p className="font-sans text-[15px] md:text-[16px] text-[#555555] leading-[1.6] max-w-xl">

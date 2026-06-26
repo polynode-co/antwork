@@ -138,11 +138,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               unoptimized
             />
           ) : (
-            <div className="flex items-center justify-center w-9 h-9 rounded bg-[#FF6D1F] font-playfair text-[16px] font-bold text-[#1A1A1A]">
+            <div className="flex items-center justify-center w-9 h-9 rounded bg-[#FF6D1F] text-[16px] font-bold text-[#1A1A1A]">
               {workspaceInitial}
             </div>
           )}
-          <span className="font-playfair text-[18px] font-bold text-[#1A1A1A] tracking-tight truncate">
+          <span className="text-[18px] font-bold text-[#1A1A1A] tracking-tight truncate">
             {currentWorkspace.name}
           </span>
         </div>

@@ -6,16 +6,6 @@ import { Link } from '@/i18n/routing';
 import { toast } from 'sonner';
 import { Check, Loader2, Mail, ArrowRight } from 'lucide-react';
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="w-6 h-px bg-[#FF6D1F]" />
-      <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-        {children}
-      </span>
-    </div>
-  );
-}
 
 export function ContactForm() {
   const t = useTranslations('contact');
@@ -63,8 +53,7 @@ export function ContactForm() {
       {/* Hero */}
       <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-12 md:pb-16">
         <div className="max-w-4xl mx-auto flex flex-col gap-5 items-start">
-          <Eyebrow>{t('hero.label') || 'Contact'}</Eyebrow>
-          <h1 className="font-playfair text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
+          <h1 className="text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
             {t('hero.title')}
           </h1>
           <p className="font-sans text-[16px] md:text-[17px] text-[#555555] leading-[1.65] max-w-2xl">
@@ -83,7 +72,7 @@ export function ContactForm() {
                 <div className="w-12 h-12 bg-[#FF6D1F]/10 flex items-center justify-center">
                   <Check className="w-6 h-6 text-[#FF6D1F]" />
                 </div>
-                <h3 className="font-playfair text-[22px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
+                <h3 className="text-[22px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
                   {t('form.successTitle')}
                 </h3>
                 <p className="font-sans text-[14px] text-[#555555] max-w-sm leading-[1.6]">
@@ -93,8 +82,7 @@ export function ContactForm() {
             ) : (
               <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                 <div className="flex flex-col gap-3 mb-2">
-                  <Eyebrow>{t('form.label') || 'Send a message'}</Eyebrow>
-                  <h2 className="font-playfair text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+                  <h2 className="text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
                     {t('form.headline') || t('hero.title')}
                   </h2>
                 </div>
@@ -198,7 +186,6 @@ export function ContactForm() {
           <div className="flex flex-col gap-6">
             {/* Direct contact */}
             <div className="flex flex-col gap-4 p-6 bg-[#FDFCF9] border border-[#E5E2DC]">
-              <Eyebrow>{t('info.title')}</Eyebrow>
               <a
                 href="mailto:iker.gonzalez@antwork.io"
                 className="group flex items-center gap-3 -mx-1 px-3 py-3 hover:bg-[#FAF7F1] transition-colors"
@@ -249,7 +236,6 @@ export function ContactForm() {
 
             {/* Response times */}
             <div className="flex flex-col gap-4 p-6 bg-[#FDFCF9] border border-[#E5E2DC]">
-              <Eyebrow>{t('response.title')}</Eyebrow>
               <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
                 {t('response.description')}
               </p>
@@ -265,7 +251,6 @@ export function ContactForm() {
 
             {/* Quick links */}
             <div className="flex flex-col gap-3 p-6 bg-[#FDFCF9] border border-[#E5E2DC]">
-              <Eyebrow>{t('quickLinks.label')}</Eyebrow>
               {[
                 { href: '/pricing', label: t('quickLinks.pricing') },
                 { href: '/features', label: t('quickLinks.features') },

@@ -17,7 +17,7 @@ export default function ToolHero({ title, description, badge, icon }: ToolHeroPr
         </span>
       )}
 
-      <h1 className="font-playfair text-4xl sm:text-5xl md:text-[52px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.08] mb-4">
+      <h1 className="text-4xl sm:text-5xl md:text-[52px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.08] mb-4">
         {title}
       </h1>
 

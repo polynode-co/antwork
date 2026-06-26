@@ -60,14 +60,7 @@ export default async function ComparePage({
       <main>
         {/* Editorial hero */}
         <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
-          <div className="flex items-center gap-2.5">
-            <span className="w-7 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F]">
-              {locale === 'es' ? 'COMPARATIVAS' : 'COMPARISONS'}
-            </span>
-            <span className="w-7 h-px bg-[#FF6D1F]" />
-          </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1000px]">
+          <h1 className="font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1000px]">
             {heroTitle}
           </h1>
           <p className="font-sans text-[#555555] text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[600px]">
@@ -79,7 +72,7 @@ export default async function ComparePage({
         <section className="px-6 md:px-12 lg:px-[72px] pb-24 md:pb-28">
           <div className="max-w-[1280px] mx-auto flex flex-col gap-8">
             <div className="flex items-end justify-between">
-              <h2 className="font-playfair font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.02em]">
+              <h2 className="font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.02em]">
                 {sectionLabel}
               </h2>
               <span className="font-sans text-[12px] text-[#777777]">{countLabel}</span>
@@ -87,7 +80,7 @@ export default async function ComparePage({
 
             {posts.length === 0 ? (
               <div className="text-center py-20">
-                <p className="font-playfair italic text-[18px] text-[#777777]">{noPosts}</p>
+                <p className="text-[18px] text-[#777777]">{noPosts}</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

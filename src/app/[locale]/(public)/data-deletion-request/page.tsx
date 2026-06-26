@@ -14,22 +14,6 @@ import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
  * Cream/editorial design matching the new public site pattern.
  */
 
-function Eyebrow({ children, tone = 'orange' }: { children: React.ReactNode; tone?: 'orange' | 'muted' }) {
-  const colors =
-    tone === 'orange'
-      ? 'bg-[#FF6D1F] text-[#FF6D1F]'
-      : 'bg-[#777777] text-[#777777]'
-  const [bg, text] = colors.split(' ')
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className={`w-6 h-px ${bg}`} />
-      <span className={`font-sans text-[11px] font-bold tracking-[0.25em] ${text} uppercase`}>
-        {children}
-      </span>
-    </div>
-  )
-}
-
 const labelClass =
   'block font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase mb-2'
 const inputClass =
@@ -140,8 +124,7 @@ export default function DataDeletionRequestPage() {
       <Page>
         <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-20">
           <div className="max-w-2xl mx-auto flex flex-col gap-6">
-            <Eyebrow>{t('verificationEmailSent')}</Eyebrow>
-            <h1 className="font-playfair text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
+            <h1 className="text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
               {t('verificationEmailSent')}
             </h1>
             <p className="font-sans text-[15px] md:text-[16px] text-[#555555] leading-[1.65]">
@@ -156,7 +139,6 @@ export default function DataDeletionRequestPage() {
             )}
 
             <div className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 flex flex-col gap-3">
-              <Eyebrow>{t('nextSteps')}</Eyebrow>
               <p className="font-sans text-[14px] text-[#1A1A1A] leading-[1.6]">
                 {t('verificationEmailContent', { email: user?.email || email })}
               </p>
@@ -207,9 +189,8 @@ export default function DataDeletionRequestPage() {
           <div className="max-w-2xl mx-auto flex flex-col gap-6">
             <div className="flex items-center gap-2.5">
               <CheckCircle className="w-5 h-5 text-[#16A34A]" />
-              <Eyebrow>{t('deletionRequestSubmitted')}</Eyebrow>
             </div>
-            <h1 className="font-playfair text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
+            <h1 className="text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
               {t('deletionRequestSubmitted')}
             </h1>
             <p className="font-sans text-[15px] md:text-[16px] text-[#555555] leading-[1.65]">
@@ -259,8 +240,7 @@ export default function DataDeletionRequestPage() {
       {/* Hero */}
       <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-12 md:pb-16">
         <div className="max-w-4xl mx-auto flex flex-col gap-5 items-start">
-          <Eyebrow>{t('eyebrow') || 'Data Deletion'}</Eyebrow>
-          <h1 className="font-playfair text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
+          <h1 className="text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
             {t('title')}
           </h1>
           <p className="font-sans text-[16px] md:text-[17px] text-[#555555] leading-[1.65] max-w-2xl">
@@ -274,7 +254,6 @@ export default function DataDeletionRequestPage() {
         <div className="max-w-3xl mx-auto flex flex-col gap-8">
           {/* What will be deleted */}
           <div className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 sm:p-8 flex flex-col gap-4">
-            <Eyebrow>{t('whatWillBeDeleted')}</Eyebrow>
             <ul className="flex flex-col gap-2.5">
               {[
                 t('whatWillBeDeletedItems.connections'),
@@ -298,8 +277,7 @@ export default function DataDeletionRequestPage() {
             className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 sm:p-10 flex flex-col gap-5"
           >
             <div className="flex flex-col gap-3 mb-2">
-              <Eyebrow>{t('formLabel') || 'Submit your request'}</Eyebrow>
-              <h2 className="font-playfair text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+              <h2 className="text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
                 {t('formHeadline') || t('title')}
               </h2>
             </div>
@@ -354,7 +332,6 @@ export default function DataDeletionRequestPage() {
 
           {/* Important */}
           <div className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 sm:p-8 flex flex-col gap-4">
-            <Eyebrow>{t('importantTitle')}</Eyebrow>
             <ul className="flex flex-col gap-2.5">
               {[
                 t('importantItems.permanent'),

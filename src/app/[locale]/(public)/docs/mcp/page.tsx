@@ -199,7 +199,7 @@ function ClientInstallBlock({
           height={24}
           className={`w-6 h-6 object-contain ${client.invert ? 'brightness-0' : ''}`}
         />
-        <h3 className="font-playfair font-semibold text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
+        <h3 className="font-semibold text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
           {client.name}
         </h3>
       </div>

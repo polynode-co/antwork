@@ -8036,6 +8036,201 @@
         }
       },
       "backLink": "All platforms"
+    },
+    "bestTimeToPostLinkedin": {
+      "title": "Best Time to Post on LinkedIn",
+      "description": "Find the best days and hours to post on LinkedIn, converted to your timezone.",
+      "meta": {
+        "title": "Best Time to Post on LinkedIn in 2026 (Free Calculator) | Antwork",
+        "description": "Find the best time to post on LinkedIn for reach and engagement, converted to your timezone. Free calculator with peak days and hours. No signup."
+      },
+      "hero": {
+        "badge": "Free Tool",
+        "title": "Best Time to Post on LinkedIn",
+        "description": "See LinkedIn's peak engagement days and hours, automatically converted to your timezone. Built for reaching professionals while they're active."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Schedule your LinkedIn posts",
+          "description": "Found your window? Let Antwork schedule and post to LinkedIn automatically through your AI.",
+          "ctaText": "Start Free"
+        },
+        "bottom": {
+          "title": "Post to LinkedIn at the perfect time, automatically",
+          "description": "Antwork schedules your LinkedIn posts for peak engagement windows and publishes them for you, straight from your AI assistant.",
+          "ctaText": "Start Free"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "When is the best time to post on LinkedIn?",
+          "paragraph1": "LinkedIn engagement is highest on weekday mornings, roughly 8 to 10 am, with a second bump around midday. Tuesday, Wednesday, and Thursday are the strongest days, while weekends are very quiet as most people are off the platform.",
+          "paragraph2": "These are aggregate B2B benchmarks. Your audience may differ by industry and region, so use the calculator above to convert peak hours to your timezone, then confirm with your own LinkedIn analytics once you have a few weeks of data."
+        },
+        "tips": {
+          "title": "Tips for posting on LinkedIn",
+          "items": [
+            "Post in the early morning so your content is in the feed before the commute and first-coffee scroll.",
+            "Mid-week (Tuesday to Thursday) consistently beats Mondays and Fridays for reach.",
+            "Avoid weekends for business content unless your audience is unusually active then.",
+            "The first hour of engagement signals the algorithm, so reply to early comments quickly.",
+            "Native documents, carousels, and text posts tend to outreach link posts.",
+            "Stay consistent. Two to four quality posts a week keeps you in the feed without fatigue."
+          ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the best time to post on LinkedIn?",
+              "answer": "For most accounts, weekday mornings between 8 and 10 am drive the most engagement, with a smaller midday peak. The calculator above converts these windows to your timezone."
+            },
+            {
+              "question": "What is the best day to post on LinkedIn?",
+              "answer": "Tuesday, Wednesday, and Thursday tend to see the highest engagement. Weekends are the slowest because most professionals are off the platform."
+            },
+            {
+              "question": "Is it worth posting on LinkedIn on weekends?",
+              "answer": "Usually not for business content. Reach drops sharply on Saturday and Sunday. If you must, treat it as low-priority and save your best posts for mid-week mornings."
+            },
+            {
+              "question": "How do I find the best time to post for my own LinkedIn audience?",
+              "answer": "Use your LinkedIn analytics to see when your followers are active, combine that with the benchmarks here, then schedule for those windows. Antwork can publish them automatically."
+            }
+          ]
+        }
+      },
+      "backLink": "All platforms"
+    },
+    "bestTimeToPostX": {
+      "title": "Best Time to Post on X (Twitter)",
+      "description": "Find the best days and hours to post on X, converted to your timezone.",
+      "meta": {
+        "title": "Best Time to Post on X (Twitter) in 2026 (Free Calculator) | Antwork",
+        "description": "Find the best time to post on X (Twitter) for impressions and engagement, converted to your timezone. Free calculator with peak days and hours. No signup."
+      },
+      "hero": {
+        "badge": "Free Tool",
+        "title": "Best Time to Post on X (Twitter)",
+        "description": "See X's peak engagement days and hours, automatically converted to your timezone. Built for posts and threads that catch the timeline at the right moment."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Schedule your X posts",
+          "description": "Found your window? Let Antwork schedule and post to X automatically through your AI.",
+          "ctaText": "Start Free"
+        },
+        "bottom": {
+          "title": "Post to X at the perfect time, automatically",
+          "description": "Antwork schedules your posts and threads for peak engagement windows and publishes them for you, straight from your AI assistant.",
+          "ctaText": "Start Free"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "When is the best time to post on X (Twitter)?",
+          "paragraph1": "X stays active throughout the day, but engagement peaks around late morning and again near midday, roughly 9 am to 1 pm. Weekdays outperform weekends, with Tuesday through Thursday the strongest, though X holds up better on weekends than most platforms.",
+          "paragraph2": "These are aggregate benchmarks. Your audience may differ, so use the calculator above to convert peak hours to your timezone, then confirm with your X analytics once you have a few weeks of data."
+        },
+        "tips": {
+          "title": "Tips for posting on X",
+          "items": [
+            "Post around late morning and lunch when the timeline is busiest.",
+            "Threads keep people on a single tweet longer, so lead with a strong hook.",
+            "X moves fast. Reposting your best content later in the day catches a different audience.",
+            "Reply quickly to early replies and quote-tweets to feed the algorithm.",
+            "Weekdays beat weekends, but X stays more active on Saturday and Sunday than LinkedIn or Facebook.",
+            "Consistency matters more here than on slower platforms. Several posts a day is normal."
+          ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the best time to post on X (Twitter)?",
+              "answer": "Across most accounts, late morning to early afternoon (around 9 am to 1 pm) drives the most engagement. The calculator above converts these windows to your timezone."
+            },
+            {
+              "question": "What is the best day to post on X?",
+              "answer": "Tuesday through Thursday tend to be strongest, but X holds engagement across the week better than most platforms, including weekends."
+            },
+            {
+              "question": "How often should I post on X?",
+              "answer": "X rewards frequency. Several posts a day is normal, and reposting strong content later catches a different slice of the timeline."
+            },
+            {
+              "question": "How do I find the best time to post for my own X audience?",
+              "answer": "Check your X analytics to see when your followers engage, combine that with the benchmarks here, then schedule for those windows. Antwork can publish them automatically."
+            }
+          ]
+        }
+      },
+      "backLink": "All platforms"
+    },
+    "bestTimeToPostFacebook": {
+      "title": "Best Time to Post on Facebook",
+      "description": "Find the best days and hours to post on Facebook, converted to your timezone.",
+      "meta": {
+        "title": "Best Time to Post on Facebook in 2026 (Free Calculator) | Antwork",
+        "description": "Find the best time to post on Facebook for reach and engagement, converted to your timezone. Free calculator with peak days and hours. No signup."
+      },
+      "hero": {
+        "badge": "Free Tool",
+        "title": "Best Time to Post on Facebook",
+        "description": "See Facebook's peak engagement days and hours, automatically converted to your timezone. Built for reaching your audience when they're scrolling."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Schedule your Facebook posts",
+          "description": "Found your window? Let Antwork schedule and post to Facebook automatically through your AI.",
+          "ctaText": "Start Free"
+        },
+        "bottom": {
+          "title": "Post to Facebook at the perfect time, automatically",
+          "description": "Antwork schedules your Facebook posts for peak engagement windows and publishes them for you, straight from your AI assistant.",
+          "ctaText": "Start Free"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "When is the best time to post on Facebook?",
+          "paragraph1": "Facebook engagement peaks midday, roughly 11 am to 2 pm, when people check in over lunch. Friday and mid-week days are the strongest, and weekday afternoons generally outperform mornings and late evenings.",
+          "paragraph2": "These are aggregate benchmarks. Your audience may differ by age and region, so use the calculator above to convert peak hours to your timezone, then confirm with Facebook Page Insights once you have a few weeks of data."
+        },
+        "tips": {
+          "title": "Tips for posting on Facebook",
+          "items": [
+            "Aim for the midday window when people check Facebook over lunch.",
+            "Friday and mid-week tend to beat Mondays and weekends for reach.",
+            "Video and native photo posts usually outreach plain link posts.",
+            "Ask a question or prompt a reaction. Early engagement widens distribution.",
+            "Use Facebook Page Insights to see exactly when your fans are online.",
+            "Stay consistent. A few quality posts a week beats sporadic bursts."
+          ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the best time to post on Facebook?",
+              "answer": "For most Pages, the midday window (around 11 am to 2 pm) drives the most engagement. The calculator above converts these windows to your timezone."
+            },
+            {
+              "question": "What is the best day to post on Facebook?",
+              "answer": "Friday and mid-week days tend to perform best, while weekends are usually quieter for Page content."
+            },
+            {
+              "question": "Do videos perform better on Facebook?",
+              "answer": "Generally yes. Native video and photo posts tend to reach further than plain link posts, especially when posted in a peak window."
+            },
+            {
+              "question": "How do I find the best time to post for my own Facebook Page?",
+              "answer": "Open Facebook Page Insights to see when your fans are online, combine that with the benchmarks here, then schedule for those windows. Antwork can publish them automatically."
+            }
+          ]
+        }
+      },
+      "backLink": "All platforms"
     }
   },
   "blogListing": {
@@ -8143,8 +8338,7 @@
         }
       },
       "tagline": "Social media, inside your AI.",
-      "copyright": "© 2026 Antwork Labs, S.L.",
-      "systemStatus": "All systems normal"
+      "copyright": "© 2026 Antwork Labs, S.L."
     },
     "hero": {
       "eyebrow": "SOCIAL MEDIA, INSIDE YOUR AI",
@@ -8160,7 +8354,6 @@
       "decoDrafted": "Drafted by your AI"
     },
     "pricing": {
-      "eyebrow": "PRICING",
       "headline": "Simple pricing.\nStart free.",
       "description": "No credit card to start. Upgrade when you outgrow the free tier.",
       "perMonth": "/ month",
@@ -8175,7 +8368,7 @@
       },
       "pro": {
         "name": "Pro",
-        "desc": "Everything, no limits.",
+        "desc": "For teams and power users.",
         "cta": "Go Pro",
         "f1": "Unlimited social accounts",
         "f2": "Unlimited posts",
@@ -8183,11 +8376,9 @@
       }
     },
     "videoShowcase": {
-      "eyebrow": "SEE IT IN ACTION",
       "title": "From a message to a published post."
     },
     "mcpApps": {
-      "eyebrow": "REAL APPS, NOT SCREENSHOTS",
       "title": "Your AI renders the actual product.",
       "subhead": "When you ask Antwork to do something, these interactive panels appear right inside your chat.",
       "items": {
@@ -8199,7 +8390,6 @@
       }
     },
     "featureGrid": {
-      "eyebrow": "WHAT'S UNDER THE HOOD",
       "title": "More than a posting button.",
       "items": {
         "workspaces": {
@@ -8465,7 +8655,6 @@
       }
     },
     "howItWorks": {
-      "eyebrow": "HOW IT WORKS",
       "headline": "Three steps.",
       "steps": {
         "connectAi": {
@@ -8483,9 +8672,8 @@
       }
     },
     "useCases": {
-      "eyebrow": "WHO IT'S FOR",
       "headline": "Different jobs.\nSame conversation.",
-      "description": "Antwork works the way you already work — through your AI. Pick the chair you sit in and see what changes on Monday.",
+      "description": "Antwork works the way you already work, through your AI.",
       "whatYouAsk": "WHAT YOU'D ASK",
       "seeMore": "See full breakdown",
       "personas": {
@@ -8531,9 +8719,8 @@
         }
       },
       "contact": {
-        "eyebrow": "DON'T SEE YOURS?",
         "headline": "Tell us what your day looks like.",
-        "description": "Most workflows fit within an hour of setup. Some take a conversation first.",
+        "description": "Most workflows fit within an hour of setup.",
         "cta": "Talk to us"
       }
     },
@@ -8560,11 +8747,41 @@
       }
     },
     "finalCta": {
-      "eyebrow": "ONE SENTENCE FROM NOW",
       "headline": "Your AI.\nNow your social\nmedia manager.",
       "description": "Connect Antwork to the AI you already use. First five posts are on us.",
       "ctaConnect": "Connect your AI — free",
       "ctaDemo": "See it in action (90s)"
+    },
+    "faq": {
+      "headline": "Questions, answered.",
+      "items": [
+        {
+          "question": "What exactly is Antwork?",
+          "answer": "Antwork connects the AI you already use, like ChatGPT or Claude, to your social accounts. You draft, schedule, and publish by chatting with your AI. There's no new dashboard to learn."
+        },
+        {
+          "question": "Which AI tools can I connect?",
+          "answer": "ChatGPT, Claude, Cursor, VS Code, and other AI assistants you already work in. If your AI can use tools, it can talk to Antwork."
+        },
+        {
+          "question": "Which social platforms can I publish to?",
+          "answer": "LinkedIn, X, Instagram, Facebook, TikTok, Threads, YouTube, and Pinterest. Antwork adapts each post to the platform you're sending it to."
+        },
+        {
+          "question": "Will the posts sound like me?",
+          "answer": "Yes. Antwork studies each account's posting history and drafts in that voice, so nothing reads like generic AI. You can edit anything before it goes out."
+        },
+        {
+          "question": "Can it schedule and publish automatically?",
+          "answer": "Yes. Queue posts per account and Antwork publishes them at the time you choose. You stay in control and can review before anything goes live."
+        },
+        {
+          "question": "Is there a free plan?",
+          "answer": "Yes. The free plan includes 2 social accounts and 20 posts per month, no credit card required. Your first posts are on us."
+        }
+      ],
+      "ctaText": "Still have a question? Connect your AI and see for yourself.",
+      "cta": "Connect your AI — free"
     },
     "chatDemo": {
       "connectedBadge": "ANTWORK CONNECTED",

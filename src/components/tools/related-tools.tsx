@@ -93,13 +93,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
     <section className="border-t border-[#E5E2DC]">
       <div className="container mx-auto px-4">
         <div className="max-w-6xl mx-auto py-16 md:py-24 flex flex-col items-center gap-8">
-          <div className="flex items-center gap-2.5">
-            <span className="w-6 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-              {t('title')}
-            </span>
-          </div>
-          <h2 className="font-playfair text-2xl md:text-[32px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+          <h2 className="text-2xl md:text-[32px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
             {t('subtitle')}
           </h2>
 

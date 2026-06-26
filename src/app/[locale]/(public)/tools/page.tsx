@@ -99,13 +99,7 @@ export default async function ToolsPage({
     <ToolLayout>
       {/* Hero */}
       <section className="flex flex-col items-center text-center pt-32 md:pt-40 pb-16 px-4">
-        <div className="flex items-center gap-2.5 mb-5">
-          <span className="w-6 h-px bg-[#FF6D1F]" />
-          <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-            {heroLabel}
-          </span>
-        </div>
-        <h1 className="font-playfair text-4xl sm:text-5xl md:text-[56px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.05] mb-5 max-w-3xl">
+        <h1 className="text-4xl sm:text-5xl md:text-[56px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.05] mb-5 max-w-3xl">
           {t('hero.title')}
         </h1>
         <p className="font-sans text-base text-[#555555] max-w-xl leading-[1.65]">
@@ -117,12 +111,6 @@ export default async function ToolsPage({
       <section className="pb-20 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-2.5">
-              <span className="w-6 h-px bg-[#FF6D1F]" />
-              <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-                {gridLabel}
-              </span>
-            </div>
             <span className="font-sans text-[11px] text-[#777777]">
               {toolCount}
             </span>
@@ -170,13 +158,7 @@ export default async function ToolsPage({
       <section className="border-t border-[#E5E2DC] bg-[#FAF7F1]">
         <div className="max-w-6xl mx-auto px-4 py-16 md:py-24 flex flex-col items-center gap-10">
           <div className="text-center flex flex-col items-center gap-4">
-            <div className="flex items-center gap-2.5">
-              <span className="w-6 h-px bg-[#FF6D1F]" />
-              <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-                {whyLabel}
-              </span>
-            </div>
-            <h2 className="font-playfair text-2xl md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+            <h2 className="text-2xl md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
               {tWhyUse('title')}
             </h2>
             <p className="font-sans text-[15px] text-[#555555] max-w-lg leading-[1.6]">

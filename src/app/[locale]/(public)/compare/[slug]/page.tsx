@@ -2,7 +2,8 @@ import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { getAllComparePosts, getComparePostBySlug, comparePostExistsInLocale } from '@/lib/compare';
-import { siteConfig } from '@/lib/seo';
+import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData } from '@/lib/seo';
+import { StructuredData } from '@/components/seo/structured-data';
 import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import rehypeSlug from 'rehype-slug';
@@ -127,8 +128,28 @@ export default async function ComparePostPage({
   );
   const competitorName = post.competitor || 'Competitor';
 
+  const localePath = locale === 'en' ? '' : `/${locale}`;
+  const canonicalUrl = `${siteConfig.url}${localePath}/compare/${slug}`;
+  const structuredData = [
+    blogPostingStructuredData({
+      title: post.title,
+      description: post.description,
+      url: canonicalUrl,
+      datePublished: post.date,
+      authorName: post.author,
+      image: post.image,
+      locale,
+    }),
+    breadcrumbStructuredData([
+      { name: locale === 'es' ? 'Inicio' : 'Home', url: `${siteConfig.url}${localePath}` },
+      { name: locale === 'es' ? 'Comparativas' : 'Compare', url: `${siteConfig.url}${localePath}/compare` },
+      { name: post.title, url: canonicalUrl },
+    ]),
+  ];
+
   return (
     <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <StructuredData data={structuredData} />
       <LandingHeader />
 
       <article className="pb-20">
@@ -146,19 +167,12 @@ export default async function ComparePostPage({
 
           {/* Editorial header */}
           <header className="flex flex-col gap-5 pt-10 md:pt-14 pb-10 md:pb-12 max-w-[860px]">
-            <div className="flex items-center gap-2.5">
-              <span className="w-6 h-px bg-[#FF6D1F]" />
-              <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-                {eyebrow}  ·  {post.readingTime}
-              </span>
-            </div>
-
-            <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[40px] sm:text-[52px] md:text-[64px] leading-[1.04] tracking-[-0.025em]">
+            <h1 className="font-semibold text-[#1A1A1A] text-[40px] sm:text-[52px] md:text-[64px] leading-[1.04] tracking-[-0.025em]">
               {post.title}
             </h1>
 
             {post.description && (
-              <p className="font-playfair italic text-[#555555] text-[19px] md:text-[22px] leading-[1.5]">
+              <p className="text-[#555555] text-[19px] md:text-[22px] leading-[1.5]">
                 {post.description}
               </p>
             )}
@@ -194,11 +208,11 @@ export default async function ComparePostPage({
                 height={64}
                 className="w-14 h-14 md:w-16 md:h-16"
               />
-              <span className="font-playfair font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
+              <span className="font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
                 Antwork
               </span>
             </div>
-            <span className="font-playfair italic font-semibold text-[20px] md:text-[24px] text-[#777777]">vs</span>
+            <span className="font-semibold text-[20px] md:text-[24px] text-[#777777]">vs</span>
             <div className="flex items-center gap-3 md:gap-4">
               <div className="w-14 h-14 md:w-16 md:h-16 flex items-center justify-center">
                 {post.competitorLogo ? (
@@ -210,12 +224,12 @@ export default async function ComparePostPage({
                     className="object-contain"
                   />
                 ) : (
-                  <span className="font-playfair font-semibold text-[24px] md:text-[26px] text-[#777777]">
+                  <span className="font-semibold text-[24px] md:text-[26px] text-[#777777]">
                     {competitorName.charAt(0)}
                   </span>
                 )}
               </div>
-              <span className="font-playfair font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
+              <span className="font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
                 {competitorName}
               </span>
             </div>

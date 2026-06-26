@@ -65,13 +65,7 @@ export function DocsPageLayout({
       {/* Editorial hero */}
       <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24 pb-12 md:pb-16">
         <div className="max-w-[1200px] mx-auto flex flex-col gap-5">
-          <div className="flex items-center gap-2.5">
-            <span className="w-6 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-              {eyebrow}
-            </span>
-          </div>
-          <h1 className="font-playfair font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] lg:text-[64px] leading-[1.04] tracking-[-0.025em] max-w-[900px]">
+          <h1 className="font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] lg:text-[64px] leading-[1.04] tracking-[-0.025em] max-w-[900px]">
             {title}
           </h1>
           <p className="font-sans text-[#555555] text-[15px] md:text-[17px] leading-[1.6] max-w-[680px]">
@@ -102,7 +96,7 @@ export function DocsPageLayout({
             <React.Fragment key={section.id}>
               {idx > 0 && <hr className="my-14 border-[#E5E2DC]" />}
               <section id={section.id} className="scroll-mt-[120px]">
-                <h2 className="font-playfair font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.018em] leading-[1.15] mb-5">
+                <h2 className="font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.018em] leading-[1.15] mb-5">
                   {section.title}
                 </h2>
                 <div className="flex flex-col gap-4">{section.content}</div>
@@ -113,7 +107,7 @@ export function DocsPageLayout({
           {/* Contact block */}
           <hr className="my-14 border-[#E5E2DC]" />
           <section id="contact" className="scroll-mt-[120px]">
-            <h2 className="font-playfair font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.018em] leading-[1.15] mb-5">
+            <h2 className="font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.018em] leading-[1.15] mb-5">
               {contactTitle}
             </h2>
             <p className="font-sans text-[15px] text-[#555555] leading-[1.65] mb-5">
@@ -165,7 +159,7 @@ export function P({ children }: { children: React.ReactNode }) {
 /** Subsection heading */
 export function Sub({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="font-playfair font-semibold text-[20px] text-[#1A1A1A] tracking-[-0.012em] pt-4">
+    <h3 className="font-semibold text-[20px] text-[#1A1A1A] tracking-[-0.012em] pt-4">
       {children}
     </h3>
   )

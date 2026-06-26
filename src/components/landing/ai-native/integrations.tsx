@@ -54,7 +54,7 @@ export function Integrations() {
               {t('eyebrow')}
             </span>
           </div>
-          <h2 className="font-playfair font-semibold text-[#1A1A1A] text-[32px] md:text-[44px] lg:text-[52px] leading-[1.1] tracking-[-0.015em]">
+          <h2 className="font-semibold text-[#1A1A1A] text-[32px] md:text-[44px] lg:text-[52px] leading-[1.1] tracking-[-0.015em]">
             {headlineLines.map((line, i) => (
               <React.Fragment key={i}>
                 {line}

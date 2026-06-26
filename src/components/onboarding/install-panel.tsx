@@ -254,7 +254,7 @@ export function InstallModal({
               className={`object-contain ${client.invert ? 'brightness-0' : ''}`}
               unoptimized
             />
-            <h3 className="font-playfair font-semibold text-[22px] md:text-[24px] text-[#1A1A1A]">
+            <h3 className="font-semibold text-[22px] md:text-[24px] text-[#1A1A1A]">
               {t('modalTitle', { name: client.name })}
             </h3>
           </div>

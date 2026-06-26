@@ -443,7 +443,7 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
       ) : (
         <div className="border border-[#E5E2DC] bg-[#FAF7F1] py-16 text-center">
           <Share2 className="w-8 h-8 text-[#999999] mx-auto mb-4" />
-          <h3 className="font-playfair text-[18px] font-semibold text-[#1A1A1A] mb-1.5">
+          <h3 className="text-[18px] font-semibold text-[#1A1A1A] mb-1.5">
             {tEmpty('title')}
           </h3>
           <p className="font-sans text-[13px] text-[#777777] max-w-md mx-auto leading-[1.55]">

@@ -220,7 +220,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
               Workspace identity
             </span>
           </div>
-          <DialogTitle className="font-playfair text-[26px] font-semibold text-[#1A1A1A] tracking-[-0.01em] leading-[1.1]">
+          <DialogTitle className="text-[26px] font-semibold text-[#1A1A1A] tracking-[-0.01em] leading-[1.1]">
             {currentWorkspace?.name || t('title')}
           </DialogTitle>
           <p className="font-sans text-[13px] text-[#555555] leading-[1.55] max-w-[440px]">
@@ -428,7 +428,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
         <AlertDialog open={deleteOpen} onOpenChange={(v) => !deleting && setDeleteOpen(v)}>
           <AlertDialogContent className="rounded-none bg-[#FDFCF9] border border-[#E5E2DC]">
             <AlertDialogHeader>
-              <AlertDialogTitle className="font-playfair text-[20px] font-semibold text-[#1A1A1A]">
+              <AlertDialogTitle className="text-[20px] font-semibold text-[#1A1A1A]">
                 {t('deleteDialogTitle')}
               </AlertDialogTitle>
               <AlertDialogDescription className="font-sans text-[13px] text-[#555555] leading-[1.55]">

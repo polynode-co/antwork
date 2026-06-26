@@ -19,7 +19,7 @@ export function AhaMoment() {
       </div>
 
       {/* Headline */}
-      <h2 className="font-playfair font-semibold text-[#FDFCF9] text-center text-[40px] sm:text-[56px] md:text-[72px] lg:text-[84px] leading-[1.05] tracking-[-0.02em] max-w-[1200px]">
+      <h2 className="font-semibold text-[#FDFCF9] text-center text-[40px] sm:text-[56px] md:text-[72px] lg:text-[84px] leading-[1.05] tracking-[-0.02em] max-w-[1200px]">
         {headlineLines.map((line, i) => (
           <React.Fragment key={i}>
             {line}
