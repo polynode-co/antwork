@@ -210,6 +210,48 @@ export const faqStructuredData = (faqs: { question: string; answer: string }[]) 
   })),
 })
 
+export const breadcrumbStructuredData = (items: { name: string; url: string }[]) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": items.map((item, i) => ({
+    "@type": "ListItem",
+    "position": i + 1,
+    "name": item.name,
+    "item": item.url,
+  })),
+})
+
+export const blogPostingStructuredData = (options: {
+  title: string
+  description: string
+  url: string
+  datePublished: string
+  authorName: string
+  image?: string
+  dateModified?: string
+  locale?: string
+}) => {
+  const { title, description, url, datePublished, authorName, image, dateModified, locale = 'en' } = options
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": title,
+    "description": description,
+    "url": url,
+    "mainEntityOfPage": { "@type": "WebPage", "@id": url },
+    "datePublished": datePublished,
+    "dateModified": dateModified || datePublished,
+    "inLanguage": locale === 'es' ? 'es' : 'en',
+    "author": { "@type": "Person", "name": authorName },
+    "publisher": {
+      "@type": "Organization",
+      "name": siteConfig.name,
+      "logo": { "@type": "ImageObject", "url": siteConfig.ogImage },
+    },
+    ...(image ? { "image": image } : {}),
+  }
+}
+
 export const featureStructuredData = (options: {
   name: string
   description: string
