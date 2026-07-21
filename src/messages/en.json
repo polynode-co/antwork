@@ -5097,7 +5097,9 @@
         "noAccountsTitle": "No Channels Found",
         "noAccountsMessage": "We couldn't find any YouTube channels associated with your account.",
         "selectAtLeastOne": "Please select at least one channel to connect",
-        "successMessage": "Successfully connected {count} YouTube channel{plural}"
+        "successMessage": "Successfully connected {count} YouTube channel{plural}",
+      "successMessageSingular": "Successfully connected 1 YouTube channel",
+      "successMessagePlural": "Successfully connected {count} YouTube channels"
       },
       "facebook": {
         "accountLabel": "Page",
@@ -5105,7 +5107,9 @@
         "noAccountsTitle": "No Pages Found",
         "noAccountsMessage": "We couldn't find any Facebook pages associated with your account.",
         "selectAtLeastOne": "Please select at least one page to connect",
-        "successMessage": "Successfully connected {count} Facebook page{plural}"
+        "successMessage": "Successfully connected {count} Facebook page{plural}",
+      "successMessageSingular": "Successfully connected 1 Facebook page",
+      "successMessagePlural": "Successfully connected {count} Facebook pages"
       },
       "linkedin": {
         "accountLabel": "Account",
@@ -5113,7 +5117,9 @@
         "noAccountsTitle": "No Accounts Found",
         "noAccountsMessage": "We couldn't find any LinkedIn accounts associated with your email.",
         "selectAtLeastOne": "Please select at least one account to connect",
-        "successMessage": "Successfully connected {count} LinkedIn account{plural}"
+        "successMessage": "Successfully connected {count} LinkedIn account{plural}",
+      "successMessageSingular": "Successfully connected 1 LinkedIn account",
+      "successMessagePlural": "Successfully connected {count} LinkedIn accounts"
       }
     },
     "sections": {
