@@ -21,29 +21,26 @@ interface SocialAccount {
   isConnected?: boolean;
 }
 
-interface PlatformConfig {
+interface StaticPlatformConfig {
   name: string;
-  accountLabel: string;
-  accountLabelPlural: string;
-  noAccountsTitle: string;
-  noAccountsMessage: string;
-  selectAtLeastOne: string;
-  successMessage: (count: number) => string;
   dotColor: string;
   avatarBg: string;
   avatarContent: React.ReactNode;
   supportsAccountTypes: boolean;
 }
 
-const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
+interface PlatformConfig extends StaticPlatformConfig {
+  accountLabel: string;
+  accountLabelPlural: string;
+  noAccountsTitle: string;
+  noAccountsMessage: string;
+  selectAtLeastOne: string;
+  successMessage: (count: number) => string;
+}
+
+const PLATFORM_CONFIGS: Record<Platform, StaticPlatformConfig> = {
   youtube: {
     name: 'YouTube',
-    accountLabel: 'Channel',
-    accountLabelPlural: 'Channels',
-    noAccountsTitle: 'No Channels Found',
-    noAccountsMessage: "We couldn't find any YouTube channels associated with your account.",
-    selectAtLeastOne: 'Please select at least one channel to connect',
-    successMessage: (count) => `Successfully connected ${count} YouTube channel${count === 1 ? '' : 's'}`,
     dotColor: '#FF0000',
     avatarBg: 'bg-[#FF0000]',
     avatarContent: (
@@ -55,12 +52,6 @@ const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
   },
   facebook: {
     name: 'Facebook',
-    accountLabel: 'Page',
-    accountLabelPlural: 'Pages',
-    noAccountsTitle: 'No Pages Found',
-    noAccountsMessage: "We couldn't find any Facebook pages associated with your account.",
-    selectAtLeastOne: 'Please select at least one page to connect',
-    successMessage: (count) => `Successfully connected ${count} Facebook page${count === 1 ? '' : 's'}`,
     dotColor: '#1877F2',
     avatarBg: 'bg-[#1877F2]',
     avatarContent: <span className="text-white font-bold text-base">f</span>,
@@ -68,12 +59,6 @@ const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
   },
   linkedin: {
     name: 'LinkedIn',
-    accountLabel: 'Account',
-    accountLabelPlural: 'Accounts',
-    noAccountsTitle: 'No Accounts Found',
-    noAccountsMessage: "We couldn't find any LinkedIn accounts associated with your email.",
-    selectAtLeastOne: 'Please select at least one account to connect',
-    successMessage: (count) => `Successfully connected ${count} LinkedIn account${count === 1 ? '' : 's'}`,
     dotColor: '#0A66C2',
     avatarBg: 'bg-[#0A66C2]',
     avatarContent: (
@@ -202,7 +187,24 @@ export default function SocialAccountSelectPage() {
   const isOnboardingRef = useRef(false);
 
   const isValidPlatform = platform && ['youtube', 'facebook', 'linkedin'].includes(platform);
-  const config = isValidPlatform ? PLATFORM_CONFIGS[platform as Platform] : null;
+  const staticConfig = isValidPlatform ? PLATFORM_CONFIGS[platform as Platform] : null;
+  const tPlatform = useTranslations(
+    `onboardingSocials.platforms.${isValidPlatform ? platform : 'youtube'}`
+  );
+  const config: PlatformConfig | null = staticConfig
+    ? {
+        ...staticConfig,
+        accountLabel: tPlatform('accountLabel'),
+        accountLabelPlural: tPlatform('accountLabelPlural'),
+        noAccountsTitle: tPlatform('noAccountsTitle'),
+        noAccountsMessage: tPlatform('noAccountsMessage'),
+        selectAtLeastOne: tPlatform('selectAtLeastOne'),
+        successMessage: (count: number) =>
+          count === 1
+            ? tPlatform('successMessageSingular')
+            : tPlatform('successMessagePlural', { count }),
+      }
+    : null;
 
   useEffect(() => {
     isOnboardingRef.current = isOnboarding;
@@ -324,6 +326,7 @@ export default function SocialAccountSelectPage() {
       }
 
       const responseData = await response.json();
+      toast.success(config.successMessage(selectedAccounts.size));
       if (responseData.onboarding) {
         router.push(`/workspace/${workspaceId}/dashboard?success=${platform}_connected`);
       } else {
