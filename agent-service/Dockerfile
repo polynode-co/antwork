@@ -1,3 +1,38 @@
+# ---------------------------------------------------------------------------
+# Stage 1 — MCP App iframes
+#
+# Each app under app/mcp/apps/<name>/ (calendar, posts-table, post-preview,
+# media-gallery, connections-panel) is a Vite project that builds to a single
+# dist/mcp-app.html, which server.py serves as a ui://antwork/...html resource.
+# Directories prefixed with _ (e.g. _shared) are shared modules imported via
+# ../../_shared/, not deployable apps.
+#
+# This used to be a `build-mcp-apps` Cloud Build step running the five
+# `npm ci` + `vite build` pairs sequentially, on every agent build — including
+# Python-only changes, which are most of them. As a Docker stage it depends
+# only on the apps directory, so a Python change now restores it from cache.
+# The five builds also run concurrently rather than one after another.
+# ---------------------------------------------------------------------------
+FROM node:20-alpine AS mcp-apps
+
+WORKDIR /build
+
+COPY app/mcp/apps/ ./apps/
+
+RUN set -e; \
+    ls -d ./apps/*/ | grep -v '/_[^/]*/$' \
+      | xargs -P 5 -I{} sh -c 'cd "$0" && npm ci --prefer-offline --no-audit --fund=false && npm run build' {}; \
+    mkdir -p /out; \
+    for dir in ./apps/*/; do \
+      name="$(basename "$dir")"; \
+      [ -d "$dir/dist" ] || continue; \
+      mkdir -p "/out/$name"; \
+      cp -r "$dir/dist" "/out/$name/dist"; \
+    done
+
+# ---------------------------------------------------------------------------
+# Stage 2 — runtime
+# ---------------------------------------------------------------------------
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -19,6 +54,11 @@ RUN mkdir -p app && touch app/__init__.py && \
 
 # Copy application code
 COPY app/ ./app/
+
+# Overlay the built iframes. .dockerignore excludes app/mcp/apps/*/dist from
+# the context above, so these come only from the mcp-apps stage — a stale
+# local dist/ can never end up in the image.
+COPY --from=mcp-apps /out/ ./app/mcp/apps/
 
 ENV PORT=8080
 

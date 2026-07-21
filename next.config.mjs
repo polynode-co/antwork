@@ -38,7 +38,14 @@ const withMDX = createMDX({
 const nextConfig = {
   // Enable standalone output for Docker builds
   output: 'standalone',
-  
+
+  // Type-checking and linting run as a dedicated parallel `verify` step in Cloud Build
+  // (terraform/app/build.tf), which gates the Cloud Run deploy. Running them again here
+  // would repeat ~69s of work serially inside the image build for no extra safety.
+  // Locally, use `npm run type-check` / `npm run lint`.
+  typescript: { ignoreBuildErrors: true },
+  eslint: { ignoreDuringBuilds: true },
+
   // Optimize performance
   swcMinify: true,
   compress: true,

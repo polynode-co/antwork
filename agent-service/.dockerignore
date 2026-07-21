@@ -1,0 +1,25 @@
+# The build context for this image is agent-service/. Without this file the
+# MCP apps' node_modules (~205MB across the five apps) and their local dist/
+# output get uploaded on every build.
+
+# MCP App iframe deps and build output — rebuilt in the mcp-apps stage
+**/node_modules
+**/dist
+
+# Python bytecode and tool caches
+**/__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# TypeScript incremental build info
+tsconfig.tsbuildinfo
+
+# Local env / editor
+.env
+.env.*
+.venv
+venv
+.DS_Store
