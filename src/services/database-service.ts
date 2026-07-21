@@ -4,6 +4,7 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   getDoc as firestoreGetDoc,
   getDocs,
   query,
@@ -262,10 +263,19 @@ export class DatabaseService {
   }
 
   // Update operations
-  static async updateWorkspace(workspaceId: string, data: Partial<Workspace>): Promise<void> {
+  //
+  // `undefined` values in `data` are dropped rather than sent to Firestore:
+  // updateDoc() throws "Unsupported field value: undefined" if any field is
+  // undefined, which used to surface as a generic save failure for e.g. a
+  // brand-new workspace with no logoUrl yet. Pass `deleteFields` to actually
+  // clear a field (e.g. removing the logo) via Firestore's deleteField().
+  static async updateWorkspace(
+    workspaceId: string,
+    data: Partial<Workspace>,
+    deleteFields: (keyof Workspace)[] = []
+  ): Promise<void> {
     const docRef = doc(db, 'workspaces', workspaceId);
     const updateData: Record<string, unknown> = {
-      ...data,
       updatedAt: Timestamp.now(),
       // Bump the brand-version counter so host-memory caches (keyed on
       // `brandVersion`) invalidate after any meaningful workspace edit.
@@ -273,6 +283,12 @@ export class DatabaseService {
       // server-side and skip this bump on purpose.
       brandVersion: increment(1),
     };
+    for (const [key, value] of Object.entries(data)) {
+      if (value !== undefined) updateData[key] = value;
+    }
+    for (const field of deleteFields) {
+      updateData[field as string] = deleteField();
+    }
 
     await updateDoc(docRef, updateData);
   }
