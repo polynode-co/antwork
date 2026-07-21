@@ -1,20 +1,86 @@
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { storage } from '@/lib/firebase';
+import { storage, auth } from '@/lib/firebase';
 
+/**
+ * Client-side storage access.
+ *
+ * Workspace-scoped objects (`workspaces/<id>/media`, `workspaces/<id>/logo`)
+ * are NOT written directly with the Firebase SDK. Storage Security Rules can
+ * only authorize those writes by reading the workspace doc out of Firestore
+ * via `firestore.get()`, and that cross-service lookup fails closed: uploads
+ * can break with storage/unauthorized while the rules themselves look
+ * correct. Authorization now happens server-side
+ * (`/api/media/upload-url`, `/api/media/object`) and `storage.rules` denies
+ * client writes under `workspaces/**`.
+ *
+ * User-scoped prefixes (`posts/<uid>`, `users/<uid>`) still go direct — those
+ * rules match on `request.auth.uid` alone and never touch Firestore.
+ */
 export class StorageService {
+  private static async authHeader(): Promise<Record<string, string>> {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Must be signed in to upload media');
+    return { Authorization: `Bearer ${await user.getIdToken()}` };
+  }
+
   /**
    * Upload a file to Firebase Storage
    * @param file The file to upload
-   * @param path The path in storage (e.g., 'workspaces/workspace-id/logo.jpg')
+   * @param path The path in storage (e.g., 'posts/user-id/photo.jpg')
    * @returns The download URL of the uploaded file
    */
   static async uploadFile(file: File, path: string): Promise<string> {
     const storageRef = ref(storage, path);
-    
+
     await uploadBytes(storageRef, file);
     const downloadURL = await getDownloadURL(storageRef);
-    
+
     return downloadURL;
+  }
+
+  /**
+   * Upload into a workspace prefix via a server-issued signed URL. The bytes go
+   * straight from the browser to GCS, so large videos bypass Cloud Run's 32 MB
+   * request cap.
+   */
+  private static async uploadViaSignedUrl(
+    workspaceId: string,
+    file: File,
+    kind: 'media' | 'logo'
+  ): Promise<string> {
+    const contentType = file.type || 'application/octet-stream';
+
+    const res = await fetch('/api/media/upload-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(await this.authHeader()) },
+      body: JSON.stringify({
+        workspaceId,
+        fileName: file.name,
+        contentType,
+        size: file.size,
+        kind,
+      }),
+    });
+
+    if (!res.ok) {
+      const detail = await res.json().catch(() => ({}));
+      throw new Error(detail.error || `Failed to authorize upload (${res.status})`);
+    }
+
+    const { uploadUrl, publicUrl } = await res.json();
+
+    // Content-Type is bound into the v4 signature — it must match exactly.
+    const put = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': contentType },
+      body: file,
+    });
+
+    if (!put.ok) {
+      throw new Error(`Upload failed (${put.status})`);
+    }
+
+    return publicUrl;
   }
 
   /**
@@ -23,13 +89,24 @@ export class StorageService {
    */
   static async deleteFile(url: string): Promise<void> {
     try {
-      // Extract the path from the download URL
-      const pathMatch = url.match(/\/o\/(.+?)\?/);
-      if (pathMatch && pathMatch[1]) {
-        const path = decodeURIComponent(pathMatch[1]);
-        const storageRef = ref(storage, path);
-        await deleteObject(storageRef);
+      const pathMatch = url.match(/\/o\/(.+?)(\?|$)/);
+      if (!pathMatch || !pathMatch[1]) return;
+      const path = decodeURIComponent(pathMatch[1]);
+
+      // Workspace objects are server-authorized; user-scoped ones go direct.
+      if (path.startsWith('workspaces/')) {
+        const res = await fetch(`/api/media/object?url=${encodeURIComponent(url)}`, {
+          method: 'DELETE',
+          headers: await this.authHeader(),
+        });
+        if (!res.ok) {
+          const detail = await res.json().catch(() => ({}));
+          throw new Error(detail.error || `Failed to delete media (${res.status})`);
+        }
+        return;
       }
+
+      await deleteObject(ref(storage, path));
     } catch (error) {
       console.error('Error deleting file:', error);
       // Don't throw error if file doesn't exist
@@ -43,9 +120,7 @@ export class StorageService {
    * @returns The download URL of the uploaded logo
    */
   static async uploadWorkspaceLogo(workspaceId: string, file: File): Promise<string> {
-    const fileName = `${Date.now()}-${file.name}`;
-    const path = `workspaces/${workspaceId}/logo/${fileName}`;
-    return this.uploadFile(file, path);
+    return this.uploadViaSignedUrl(workspaceId, file, 'logo');
   }
 
   /**
@@ -83,9 +158,6 @@ export class StorageService {
    * @returns The download URL of the uploaded file
    */
   static async uploadWorkspaceMedia(workspaceId: string, file: File): Promise<string> {
-    const fileName = `${Date.now()}-${file.name}`;
-    const path = `workspaces/${workspaceId}/media/${fileName}`;
-    return this.uploadFile(file, path);
+    return this.uploadViaSignedUrl(workspaceId, file, 'media');
   }
 }
-

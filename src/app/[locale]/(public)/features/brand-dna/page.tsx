@@ -83,14 +83,15 @@ export default async function BrandDnaFeaturePage({
   const faqItems = t.raw('faq.items') as Array<{ question: string; answer: string }>;
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
-  const structuredData = featureStructuredData({
-    name: String(t('hero.title')),
-    description: String(t('meta.description')),
-    url: `${siteConfig.url}${localePath}/features/brand-dna`,
-    locale,
-  });
-
-  const faqSchema = faqStructuredData(faqItems);
+  const structuredData = [
+    featureStructuredData({
+      name: String(t('hero.title')),
+      description: String(t('meta.description')),
+      url: `${siteConfig.url}${localePath}/features/brand-dna`,
+      locale,
+    }),
+    faqStructuredData(faqItems),
+  ];
 
   return (
     <>
@@ -120,7 +121,6 @@ export default async function BrandDnaFeaturePage({
         ctaButton={String(t('cta.button'))}
       />
       <StructuredData data={structuredData} />
-      <StructuredData data={faqSchema} />
     </>
   );
 }

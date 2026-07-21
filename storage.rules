@@ -13,51 +13,30 @@ service firebase.storage {
       return request.auth.uid == userId;
     }
 
-    // True only if the caller is the owner or a member of the workspace
-    // (checked against the workspace doc in Firestore). Prevents any
-    // authenticated user from writing into another tenant's storage prefix.
-    // Mirrors src/lib/workspace-access.ts — the owner must always retain
-    // access even if a workspace doc's `members[]` doesn't include the
-    // owner's uid; checking `members` alone caused legitimate uploads to
-    // fail with storage/unauthorized (#607).
-    function isWorkspaceMember(workspaceId) {
-      let workspace = firestore.get(/databases/(default)/documents/workspaces/$(workspaceId)).data;
-      return isAuthenticated() &&
-        (workspace.ownerId == request.auth.uid ||
-         (workspace.members is list && request.auth.uid in workspace.members));
-    }
+    // NOTE: there is deliberately no isWorkspaceMember() helper here.
+    //
+    // Membership lives in Firestore, and the only way Storage Rules can read it
+    // is `firestore.get()`. That cross-service call fails closed: it can
+    // silently break workspace uploads with storage/unauthorized, with
+    // correct-looking rules and no server-side error to go on. Workspace writes are therefore authorized
+    // server-side instead (src/app/api/media/upload-url + /api/media/object,
+    // both via src/lib/workspace-access.ts) and denied outright below.
+    //
+    // Do NOT reintroduce firestore.get() here to "allow client uploads again".
 
-    // Workspace logos - only workspace members can upload/update
+    // Workspace logos and media.
+    // Public read — brand assets and post media are rendered by Next.js Image
+    // and by each social platform's crawler, both unauthenticated.
+    // Writes/deletes are server-only: the client gets a signed URL from
+    // /api/media/upload-url, which enforces membership, content type and size.
     match /workspaces/{workspaceId}/logo/{fileName} {
-      // Allow public read for logos (brand assets meant to be displayed)
       allow read: if true;
-
-      // Write only for workspace members; images only, capped at 10 MB.
-      allow write: if isWorkspaceMember(workspaceId) &&
-        request.resource.contentType.matches('image/.*') &&
-        request.resource.size < 10 * 1024 * 1024;
-
-      // Delete only for workspace members.
-      allow delete: if isWorkspaceMember(workspaceId);
+      allow write, delete: if false;
     }
 
-    // Workspace media files - only workspace members can upload/delete
     match /workspaces/{workspaceId}/media/{fileName} {
-      // Allow public read for media files (logos, brand assets)
-      // This allows Next.js Image optimization and public display
       allow read: if true;
-
-      // Write only for workspace members; images/videos/PDFs only (the media
-      // library + compose accept application/pdf for LinkedIn documents),
-      // capped at 1 GB.
-      allow write: if isWorkspaceMember(workspaceId) &&
-        (request.resource.contentType.matches('image/.*') ||
-         request.resource.contentType.matches('video/.*') ||
-         request.resource.contentType == 'application/pdf') &&
-        request.resource.size < 1024 * 1024 * 1024;
-
-      // Delete only for workspace members.
-      allow delete: if isWorkspaceMember(workspaceId);
+      allow write, delete: if false;
     }
     
     // User profile images
@@ -99,4 +78,5 @@ service firebase.storage {
     }
   }
 }
+
 
