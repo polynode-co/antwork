@@ -2777,6 +2777,7 @@
       "saving": "Saving…",
       "saveSuccess": "Workspace updated",
       "saveError": "Failed to update workspace. Please try again.",
+      "savePermissionError": "You don't have permission to update this workspace.",
       "dangerZone": "Danger zone",
       "deleteCta": "Delete workspace",
       "deleteHelp": "Removes this workspace from your account along with its posts, media, social connections, and topics. Scheduled posts will be cancelled.",
