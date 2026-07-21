@@ -2777,6 +2777,7 @@
       "saving": "Guardando…",
       "saveSuccess": "Espacio actualizado",
       "saveError": "No se pudo actualizar el espacio. Inténtalo de nuevo.",
+      "savePermissionError": "No tienes permiso para actualizar este espacio de trabajo.",
       "dangerZone": "Zona de peligro",
       "deleteCta": "Eliminar espacio",
       "deleteHelp": "Elimina este espacio de tu cuenta junto con sus publicaciones, medios, conexiones sociales y temas. Las publicaciones programadas se cancelarán.",

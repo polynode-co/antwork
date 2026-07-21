@@ -160,11 +160,16 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       const wid = currentWorkspace.id
 
       let nextLogoUrl = logoUrl
+      // Only the explicit-removal case needs a Firestore field delete; the
+      // "never had a logo, not touching it" case must not send `logoUrl` at
+      // all (DatabaseService.updateWorkspace drops plain `undefined`s).
+      const deleteFields: 'logoUrl'[] = []
       if (shouldDelete && logoUrl) {
         try { await StorageService.deleteWorkspaceLogo(logoUrl) } catch (err) {
           console.warn('[WorkspaceIdentityModal] Failed to delete old logo:', err)
         }
         nextLogoUrl = undefined
+        deleteFields.push('logoUrl')
       } else if (pendingFile) {
         if (logoUrl) {
           try { await StorageService.deleteWorkspaceLogo(logoUrl) } catch (err) {
@@ -175,11 +180,15 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       }
 
       const normalizedWebsite = stripProtocol(form.website)
-      await DatabaseService.updateWorkspace(wid, {
-        name: trimmedName,
-        website: normalizedWebsite,
-        logoUrl: nextLogoUrl,
-      })
+      await DatabaseService.updateWorkspace(
+        wid,
+        {
+          name: trimmedName,
+          website: normalizedWebsite,
+          logoUrl: nextLogoUrl,
+        },
+        deleteFields
+      )
 
       setLogoUrl(nextLogoUrl)
       setLogoPreview(nextLogoUrl || null)
@@ -193,7 +202,10 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       onOpenChange(false)
     } catch (error) {
       console.error('[WorkspaceIdentityModal] Save failed:', error)
-      toast.error(t('saveError'))
+      const isPermissionError =
+        typeof error === 'object' && error !== null && 'code' in error &&
+        (error as { code?: string }).code === 'permission-denied'
+      toast.error(isPermissionError ? t('savePermissionError') : t('saveError'))
     } finally {
       setSaving(false)
     }
