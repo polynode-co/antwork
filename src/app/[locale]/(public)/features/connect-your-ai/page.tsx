@@ -155,13 +155,15 @@ export default async function ConnectYourAIFeaturePage({
   const ctaButton = isEs ? 'Empieza gratis' : 'Start free';
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
-  const structuredData = featureStructuredData({
-    name: heroTitle,
-    description: meta.description,
-    url: `${siteConfig.url}${localePath}/features/connect-your-ai`,
-    locale,
-  });
-  const faqSchema = faqStructuredData(faqItems);
+  const structuredData = [
+    featureStructuredData({
+      name: heroTitle,
+      description: meta.description,
+      url: `${siteConfig.url}${localePath}/features/connect-your-ai`,
+      locale,
+    }),
+    faqStructuredData(faqItems),
+  ];
 
   return (
     <>
@@ -190,7 +192,6 @@ export default async function ConnectYourAIFeaturePage({
         ctaButton={ctaButton}
       />
       <StructuredData data={structuredData} />
-      <StructuredData data={faqSchema} />
     </>
   );
 }
