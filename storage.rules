@@ -13,12 +13,18 @@ service firebase.storage {
       return request.auth.uid == userId;
     }
 
-    // True only if the caller is a member of the workspace (checked against the
-    // workspace doc in Firestore). Prevents any authenticated user from writing
-    // into another tenant's storage prefix.
+    // True only if the caller is the owner or a member of the workspace
+    // (checked against the workspace doc in Firestore). Prevents any
+    // authenticated user from writing into another tenant's storage prefix.
+    // Mirrors src/lib/workspace-access.ts — the owner must always retain
+    // access even if a workspace doc's `members[]` doesn't include the
+    // owner's uid; checking `members` alone caused legitimate uploads to
+    // fail with storage/unauthorized (#607).
     function isWorkspaceMember(workspaceId) {
+      let workspace = firestore.get(/databases/(default)/documents/workspaces/$(workspaceId)).data;
       return isAuthenticated() &&
-        request.auth.uid in firestore.get(/databases/(default)/documents/workspaces/$(workspaceId)).data.members;
+        (workspace.ownerId == request.auth.uid ||
+         (workspace.members is list && request.auth.uid in workspace.members));
     }
 
     // Workspace logos - only workspace members can upload/update
