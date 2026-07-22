@@ -26,6 +26,7 @@ export async function generateMetadata({
     locale,
     title: String(t('meta.title')),
     description: String(t('meta.description')),
+    type: 'feature',
     path: '/features/ai-content',
     noIndex: isDev,
   });
