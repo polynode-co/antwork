@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
-import { organizationStructuredData, softwareApplicationStructuredData } from '@/lib/seo';
+import { organizationStructuredData, softwareApplicationStructuredData, webSiteStructuredData } from '@/lib/seo';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { Hero } from '@/components/landing/ai-native/hero';
 import { VideoShowcase } from '@/components/landing/ai-native/video-showcase';
@@ -60,6 +60,7 @@ export default async function LandingPage({
       <StructuredData data={[
         organizationStructuredData(locale),
         softwareApplicationStructuredData(locale),
+        webSiteStructuredData(locale),
       ]} />
     </div>
   );

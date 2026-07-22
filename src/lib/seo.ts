@@ -11,7 +11,6 @@ export const siteConfig = {
   creator: "@antwork_io",
   links: {
     twitter: "https://twitter.com/antwork_io",
-    github: "https://github.com/antwork"
   },
   en: {
     title: "Antwork | Generate, Schedule & Publish Social Media Content with AI",
@@ -186,6 +185,7 @@ export const organizationStructuredData = (locale: string = 'en') => {
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": siteConfig.name,
+    "alternateName": "Antwork.io",
     "url": siteConfig.url,
     "logo": siteConfig.ogImage,
     "description": localeConfig.description,
@@ -201,6 +201,15 @@ export const organizationStructuredData = (locale: string = 'en') => {
   }
 }
 
+export const webSiteStructuredData = (locale: string = 'en') => ({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": siteConfig.name,
+  "alternateName": "Antwork.io",
+  "url": siteConfig.url,
+  "inLanguage": locale === 'es' ? 'es' : 'en',
+})
+
 export const softwareApplicationStructuredData = (locale: string = 'en') => {
   const localeConfig = siteConfig[locale as 'en' | 'es'] || siteConfig.en
   return {
@@ -214,11 +223,6 @@ export const softwareApplicationStructuredData = (locale: string = 'en') => {
       "@type": "Offer",
       "price": "0",
       "priceCurrency": "USD",
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.8",
-      "ratingCount": "150",
     },
     "description": localeConfig.description,
     "inLanguage": locale === 'es' ? 'es' : 'en',
