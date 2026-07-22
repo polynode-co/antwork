@@ -15,6 +15,7 @@ export interface ComparePost {
   competitor?: string;
   competitorLogo?: string;
   tldr?: string[];
+  faqs?: { question: string; answer: string }[];
   published: boolean;
   readingTime: string;
   content: string;
@@ -78,6 +79,7 @@ export function getComparePostBySlug(slug: string, locale: string = 'en'): Compa
     competitor: data.competitor,
     competitorLogo: data.competitorLogo,
     tldr: data.tldr || [],
+    faqs: data.faqs || [],
     published: data.published ?? true,
     readingTime: stats.text,
     content,

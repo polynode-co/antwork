@@ -30,6 +30,7 @@ export async function generateMetadata({
     locale,
     title: t('title'),
     description: t('description'),
+    type: 'tool',
     path: '/tools/best-time-to-post/x',
     noIndex: isDev,
   });

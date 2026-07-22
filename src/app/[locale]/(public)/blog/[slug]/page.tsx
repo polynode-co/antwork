@@ -1,8 +1,8 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
-import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale } from '@/lib/blog';
-import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData } from '@/lib/seo';
+import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale, slugifyTag } from '@/lib/blog';
+import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
@@ -74,6 +74,8 @@ export async function generateMetadata({
   const metaTitle = post.seoTitle || post.title;
   const fullMetaTitle = `${metaTitle} - Antwork Blog`;
 
+  const ogImage = ogImageUrl({ title: post.title, type: 'blog', locale, image: post.image });
+
   return {
     title: fullMetaTitle,
     description: post.description,
@@ -92,20 +94,20 @@ export async function generateMetadata({
       siteName: siteConfig.name,
       publishedTime: post.date,
       authors: [post.author],
-      images: post.image ? [
+      images: [
         {
-          url: post.image,
+          url: ogImage,
           width: 1200,
           height: 630,
           alt: post.title,
         },
-      ] : [],
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title: fullMetaTitle,
       description: post.description,
-      images: post.image ? [post.image] : [],
+      images: [ogImage],
       creator: siteConfig.creator,
     },
   };
@@ -169,7 +171,13 @@ export default async function BlogPostPage({
               <div className="flex items-center gap-2.5">
                 <span className="w-6 h-px bg-[#FF6D1F]" />
                 <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-                  {primaryTag}  ·  {post.readingTime}
+                  <Link
+                    href={`/blog/tags/${slugifyTag(primaryTag)}` as never}
+                    className="hover:underline underline-offset-2"
+                  >
+                    {primaryTag}
+                  </Link>
+                  {'  ·  '}{post.readingTime}
                 </span>
               </div>
             )}

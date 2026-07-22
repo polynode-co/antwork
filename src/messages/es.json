@@ -5852,6 +5852,16 @@
       "description": "Ya seas una agencia gestionando múltiples clientes, una empresa SaaS con múltiples productos, o una marca escalando tu presencia - te tenemos cubierto."
     },
     "learnMore": "Más información",
+    "index": {
+      "meta": {
+        "title": "Soluciones | Antwork",
+        "description": "Encuentra la solución de Antwork pensada para cómo trabaja tu equipo: agencias, empresas, startups, creadores de contenido y community managers."
+      },
+      "hero": {
+        "title": "Una solución para cómo trabajas",
+        "description": "Ya sea que gestiones clientes, construyas una startup o hagas crecer una marca, conecta tu IA y deja que Antwork se encargue de las redes sociales."
+      }
+    },
     "list": {
       "agencies": {
         "title": "Para Agencias",
@@ -8269,6 +8279,11 @@
     "next": "Siguiente",
     "goToPage": "Ir a la página {page}",
     "paginationLabel": "Paginación del blog"
+  },
+  "blogTagArchive": {
+    "title": "Artículos sobre {tag}",
+    "subtitle": "Publicaciones del diario de Antwork etiquetadas con {tag}.",
+    "backToBlog": "Todas las publicaciones"
   },
   "blogPost": {
     "backToBlog": "Volver al diario",

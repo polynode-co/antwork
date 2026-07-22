@@ -32,6 +32,7 @@ export async function generateMetadata({
     locale,
     title: meta.title,
     description: meta.description,
+    type: 'feature',
     path: '/features/connect-your-ai',
     noIndex: isDev,
   });
