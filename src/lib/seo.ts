@@ -215,11 +215,6 @@ export const softwareApplicationStructuredData = (locale: string = 'en') => {
       "price": "0",
       "priceCurrency": "USD",
     },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.8",
-      "ratingCount": "150",
-    },
     "description": localeConfig.description,
     "inLanguage": locale === 'es' ? 'es' : 'en',
   }
