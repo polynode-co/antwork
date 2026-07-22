@@ -5852,6 +5852,16 @@
       "description": "Whether you're an agency managing multiple clients, a SaaS company with multiple products, or a brand scaling your presence - we have you covered."
     },
     "learnMore": "Learn more",
+    "index": {
+      "meta": {
+        "title": "Solutions | Antwork",
+        "description": "Find the Antwork solution built for how your team works: agencies, businesses, startups, content creators, and community managers."
+      },
+      "hero": {
+        "title": "A solution for how you work",
+        "description": "Whether you're juggling clients, building a startup, or growing a brand, connect your AI and let Antwork handle the social media grind."
+      }
+    },
     "list": {
       "agencies": {
         "title": "For Agencies",

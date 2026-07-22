@@ -56,11 +56,35 @@ export const siteConfig = {
   }
 }
 
+// Page-type hint used to label the dynamically generated OG card.
+export type OgImageType = 'blog' | 'feature' | 'tool' | 'compare' | 'solution' | 'docs'
+
+// Build the URL for a per-page branded OG card (rendered by /api/og). When an
+// explicit `image` is supplied (e.g. a post's frontmatter image) it wins.
+export const ogImageUrl = (options: {
+  title?: string
+  type?: OgImageType
+  locale?: string
+  image?: string
+}) => {
+  const { title, type, locale = 'en', image } = options
+  if (image) return image
+
+  const params = new URLSearchParams()
+  if (title) params.set('title', title)
+  if (type) params.set('type', type)
+  if (locale === 'es') params.set('locale', 'es')
+
+  const query = params.toString()
+  return `${siteConfig.url}/api/og${query ? `?${query}` : ''}`
+}
+
 export const generatePageMetadata = (options: {
   locale?: string
   title?: string
   description?: string
   image?: string
+  type?: OgImageType
   path?: string
   keywords?: string[]
   noIndex?: boolean
@@ -69,7 +93,8 @@ export const generatePageMetadata = (options: {
     locale = 'en',
     title,
     description,
-    image = siteConfig.ogImage,
+    image,
+    type,
     path = "",
     keywords,
     noIndex = false
@@ -80,6 +105,9 @@ export const generatePageMetadata = (options: {
   const finalTitle = title || localeConfig.title
   const finalDescription = description || localeConfig.description
   const finalKeywords = keywords || localeConfig.keywords
+
+  // Per-page branded OG card, unless the caller passed an explicit image.
+  const ogImage = ogImageUrl({ title: finalTitle, type, locale, image })
 
   // Build URL with locale prefix
   const localePath = locale === 'en' ? '' : `/${locale}`
@@ -123,7 +151,7 @@ export const generatePageMetadata = (options: {
       siteName: siteConfig.name,
       images: [
         {
-          url: image,
+          url: ogImage,
           width: 1200,
           height: 630,
           alt: finalTitle,
@@ -134,7 +162,7 @@ export const generatePageMetadata = (options: {
       card: "summary_large_image",
       title: finalTitle,
       description: finalDescription,
-      images: [image],
+      images: [ogImage],
       creator: siteConfig.creator,
     },
     robots: {
@@ -214,9 +242,10 @@ export const collectionPageStructuredData = (options: {
   name: string
   description: string
   url: string
+  items?: { name: string; url: string }[]
   locale?: string
 }) => {
-  const { name, description, url, locale = 'en' } = options
+  const { name, description, url, items, locale = 'en' } = options
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -229,6 +258,19 @@ export const collectionPageStructuredData = (options: {
       "name": siteConfig.name,
       "url": siteConfig.url,
     },
+    ...(items
+      ? {
+          "mainEntity": {
+            "@type": "ItemList",
+            "itemListElement": items.map((item, i) => ({
+              "@type": "ListItem",
+              "position": i + 1,
+              "name": item.name,
+              "url": item.url,
+            })),
+          },
+        }
+      : {}),
   }
 }
 

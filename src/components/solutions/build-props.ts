@@ -81,6 +81,7 @@ export function buildSolutionProps({ locale, slug, translationKey }: BuildSoluti
   const schema = [
     breadcrumbStructuredData([
       { name: locale === 'es' ? 'Inicio' : 'Home', url: `${siteConfig.url}${localePath}` },
+      { name: locale === 'es' ? 'Soluciones' : 'Solutions', url: `${siteConfig.url}${localePath}/solutions` },
       { name: audience, url: pageUrl },
     ]),
     ...(faqs.length > 0 ? [faqStructuredData(faqs)] : []),

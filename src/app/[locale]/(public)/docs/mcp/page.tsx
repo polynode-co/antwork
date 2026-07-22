@@ -56,6 +56,7 @@ export async function generateMetadata({
     locale,
     title: t('title'),
     description: t('description'),
+    type: 'docs',
     path: '/docs/mcp',
     noIndex: isDev,
   })

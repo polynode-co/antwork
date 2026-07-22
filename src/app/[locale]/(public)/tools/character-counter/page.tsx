@@ -28,6 +28,7 @@ export async function generateMetadata({
     locale,
     title: t('title'),
     description: t('description'),
+    type: 'tool',
     path: '/tools/character-counter',
     noIndex: isDev,
   });

@@ -28,6 +28,7 @@ export async function generateMetadata({
     locale,
     title: t('title'),
     description: t('description'),
+    type: 'tool',
     path: '/tools/image-size-guide',
     noIndex: isDev,
   });

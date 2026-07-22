@@ -31,6 +31,7 @@ export async function generateMetadata({
     locale,
     title: meta.title,
     description: meta.description,
+    type: 'feature',
     path: '/features/voice-profiles',
     noIndex: isDev,
   });
