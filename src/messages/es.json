@@ -8280,6 +8280,11 @@
     "goToPage": "Ir a la página {page}",
     "paginationLabel": "Paginación del blog"
   },
+  "blogTagArchive": {
+    "title": "Artículos sobre {tag}",
+    "subtitle": "Publicaciones del diario de Antwork etiquetadas con {tag}.",
+    "backToBlog": "Todas las publicaciones"
+  },
   "blogPost": {
     "backToBlog": "Volver al diario",
     "relatedPosts": "Sigue leyendo",

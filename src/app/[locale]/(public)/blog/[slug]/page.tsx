@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
-import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale } from '@/lib/blog';
+import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale, slugifyTag } from '@/lib/blog';
 import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { mdxComponents } from '@/components/blog/mdx-components';
@@ -171,7 +171,13 @@ export default async function BlogPostPage({
               <div className="flex items-center gap-2.5">
                 <span className="w-6 h-px bg-[#FF6D1F]" />
                 <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-                  {primaryTag}  ·  {post.readingTime}
+                  <Link
+                    href={`/blog/tags/${slugifyTag(primaryTag)}` as never}
+                    className="hover:underline underline-offset-2"
+                  >
+                    {primaryTag}
+                  </Link>
+                  {'  ·  '}{post.readingTime}
                 </span>
               </div>
             )}

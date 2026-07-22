@@ -238,6 +238,36 @@ module.exports = {
           }
         }
 
+        // Add blog tag archives dynamically (/blog/tags/[tag])
+        for (const locale of locales) {
+          const blogDir = path.join(process.cwd(), 'content', 'blog', locale);
+          if (fs.existsSync(blogDir)) {
+            const matter = require('gray-matter');
+            const tagSlugs = new Set();
+            const files = fs.readdirSync(blogDir).filter(file => file.endsWith('.mdx'));
+            for (const file of files) {
+              const { data } = matter(fs.readFileSync(path.join(blogDir, file), 'utf8'));
+              if (data.published === false) continue;
+              // Mirrors slugifyTag() in src/lib/blog.ts — duplicated because this
+              // script runs standalone via the next-sitemap CLI, outside the Next
+              // build, so it can't import path-aliased TS modules.
+              for (const tag of data.tags || []) {
+                const slug = tag.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                if (slug) tagSlugs.add(slug);
+              }
+            }
+            for (const slug of tagSlugs) {
+              const urlPath = locale === 'en' ? `/blog/tags/${slug}` : `/${locale}/blog/tags/${slug}`;
+              paths.push({
+                loc: urlPath,
+                lastmod: new Date().toISOString(),
+                changefreq: 'weekly',
+                priority: 0.6,
+              });
+            }
+          }
+        }
+
         // Add comparison articles dynamically (/compare/[slug])
         for (const locale of locales) {
           const compareDir = path.join(process.cwd(), 'content', 'compare', locale);

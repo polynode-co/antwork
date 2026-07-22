@@ -242,24 +242,35 @@ export const collectionPageStructuredData = (options: {
   name: string
   description: string
   url: string
-  items: { name: string; url: string }[]
+  items?: { name: string; url: string }[]
+  locale?: string
 }) => {
-  const { name, description, url, items } = options
+  const { name, description, url, items, locale = 'en' } = options
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     "name": name,
     "description": description,
     "url": url,
-    "mainEntity": {
-      "@type": "ItemList",
-      "itemListElement": items.map((item, i) => ({
-        "@type": "ListItem",
-        "position": i + 1,
-        "name": item.name,
-        "url": item.url,
-      })),
+    "inLanguage": locale === 'es' ? 'es' : 'en',
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": siteConfig.name,
+      "url": siteConfig.url,
     },
+    ...(items
+      ? {
+          "mainEntity": {
+            "@type": "ItemList",
+            "itemListElement": items.map((item, i) => ({
+              "@type": "ListItem",
+              "position": i + 1,
+              "name": item.name,
+              "url": item.url,
+            })),
+          },
+        }
+      : {}),
   }
 }
 
