@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { getAllComparePosts, getComparePostBySlug, comparePostExistsInLocale } from '@/lib/compare';
-import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData } from '@/lib/seo';
+import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
@@ -66,6 +66,8 @@ export async function generateMetadata({
   const metaTitle = post.seoTitle || post.title;
   const fullMetaTitle = `${metaTitle} - Antwork`;
 
+  const ogImage = ogImageUrl({ title: post.title, type: 'compare', locale, image: post.image });
+
   return {
     title: fullMetaTitle,
     description: post.description,
@@ -87,13 +89,13 @@ export async function generateMetadata({
       siteName: siteConfig.name,
       publishedTime: post.date,
       authors: [post.author],
-      images: post.image ? [{ url: post.image, width: 1200, height: 630, alt: post.title }] : [],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: post.title }],
     },
     twitter: {
       card: 'summary_large_image',
       title: fullMetaTitle,
       description: post.description,
-      images: post.image ? [post.image] : [],
+      images: [ogImage],
       creator: siteConfig.creator,
     },
   };
