@@ -16,6 +16,11 @@ interface BlogListingProps {
   totalPosts: number;
   page: number;
   totalPages: number;
+  /** Overrides the default hero title/subtitle — used by tag archive pages. */
+  title?: string;
+  subtitle?: string;
+  /** Optional link back above the hero (e.g. tag archives linking to /blog). */
+  backLink?: { href: string; label: string };
 }
 
 /** Compact pagination model: 1 … N-1 N N+1 … last (with ellipses where needed). */
@@ -33,7 +38,7 @@ function buildPageItems(current: number, total: number): (number | 'ellipsis')[]
   return items;
 }
 
-export function BlogListing({ featured, posts, totalPosts, page, totalPages }: BlogListingProps) {
+export function BlogListing({ featured, posts, totalPosts, page, totalPages, title, subtitle, backLink }: BlogListingProps) {
   const t = useTranslations('blogListing');
   const tCta = useTranslations('aiNative.blogListingCta');
   const ctaHeadlineLines = tCta('headline').split('\n');
@@ -52,11 +57,19 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages }: B
       <main>
         {/* Hero */}
         <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
+          {backLink && (
+            <Link
+              href={backLink.href as never}
+              className="font-sans text-[13px] font-semibold text-[#FF6D1F] hover:text-[#FF6D1F]/80"
+            >
+              ← {backLink.label}
+            </Link>
+          )}
           <h1 className="font-sans font-bold text-[#1A1A1A] text-center text-[34px] sm:text-[44px] md:text-[54px] lg:text-[60px] leading-[1.08] tracking-[-0.035em] max-w-[1100px] whitespace-pre-line">
-            {t('title')}
+            {title ?? t('title')}
           </h1>
           <p className="font-sans text-[#555555] text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[640px]">
-            {t('subtitle')}
+            {subtitle ?? t('subtitle')}
           </p>
         </section>
 

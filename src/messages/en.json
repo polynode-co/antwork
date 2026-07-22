@@ -8254,6 +8254,11 @@
     "goToPage": "Go to page {page}",
     "paginationLabel": "Blog pagination"
   },
+  "blogTagArchive": {
+    "title": "{tag} Articles",
+    "subtitle": "Antwork journal posts tagged with {tag}.",
+    "backToBlog": "All posts"
+  },
   "blogPost": {
     "backToBlog": "Back to the journal",
     "relatedPosts": "Keep reading",

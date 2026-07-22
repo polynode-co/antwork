@@ -210,6 +210,28 @@ export const faqStructuredData = (faqs: { question: string; answer: string }[]) 
   })),
 })
 
+export const collectionPageStructuredData = (options: {
+  name: string
+  description: string
+  url: string
+  locale?: string
+}) => {
+  const { name, description, url, locale = 'en' } = options
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": name,
+    "description": description,
+    "url": url,
+    "inLanguage": locale === 'es' ? 'es' : 'en',
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": siteConfig.name,
+      "url": siteConfig.url,
+    },
+  }
+}
+
 export const breadcrumbStructuredData = (items: { name: string; url: string }[]) => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",

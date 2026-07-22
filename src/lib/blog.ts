@@ -58,6 +58,49 @@ export async function getAllPosts(locale: string = 'en'): Promise<BlogPost[]> {
   return posts;
 }
 
+export interface TagInfo {
+  slug: string;
+  label: string;
+  count: number;
+}
+
+export function slugifyTag(tag: string): string {
+  return tag
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+// All tags across a locale's posts, deduped case-insensitively. `label` takes
+// the casing from the most recent post carrying that tag (posts come in
+// newest-first from getAllPosts), so display casing improves over time
+// without needing a canonical taxonomy file.
+export async function getAllTags(locale: string = 'en'): Promise<TagInfo[]> {
+  const posts = await getAllPosts(locale);
+  const bySlug = new Map<string, TagInfo>();
+
+  for (const post of posts) {
+    for (const tag of post.tags) {
+      const slug = slugifyTag(tag);
+      if (!slug) continue;
+      const existing = bySlug.get(slug);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        bySlug.set(slug, { slug, label: tag, count: 1 });
+      }
+    }
+  }
+
+  return Array.from(bySlug.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+export async function getPostsByTag(tagSlug: string, locale: string = 'en'): Promise<BlogPost[]> {
+  const posts = await getAllPosts(locale);
+  return posts.filter(post => post.tags.some(tag => slugifyTag(tag) === tagSlug));
+}
+
 // Check if a post exists in a specific locale
 export function postExistsInLocale(slug: string, locale: string = 'en'): boolean {
   const fullPath = path.join(
