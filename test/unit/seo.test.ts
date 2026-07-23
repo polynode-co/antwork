@@ -1,0 +1,240 @@
+import {
+  faqStructuredData,
+  organizationStructuredData,
+  webSiteStructuredData,
+  softwareApplicationStructuredData,
+  collectionPageStructuredData,
+  breadcrumbStructuredData,
+  blogPostingStructuredData,
+  featureStructuredData,
+  generatePageMetadata,
+  siteConfig,
+} from '@/lib/seo';
+
+describe('seo structured-data builders', () => {
+  describe('faqStructuredData', () => {
+    it('builds a valid FAQPage schema from a list of Q&A pairs', () => {
+      const faqs = [
+        { question: 'What is Antwork?', answer: 'A social scheduler.' },
+        { question: 'Is there a free plan?', answer: 'Yes.' },
+      ];
+      const result = faqStructuredData(faqs);
+
+      expect(result['@context']).toBe('https://schema.org');
+      expect(result['@type']).toBe('FAQPage');
+      expect(result.mainEntity).toHaveLength(2);
+      expect(result.mainEntity[0]).toEqual({
+        '@type': 'Question',
+        name: 'What is Antwork?',
+        acceptedAnswer: { '@type': 'Answer', text: 'A social scheduler.' },
+      });
+      expect(result.mainEntity[1].name).toBe('Is there a free plan?');
+      expect(result.mainEntity[1].acceptedAnswer.text).toBe('Yes.');
+    });
+
+    it('produces an empty mainEntity array for no faqs', () => {
+      const result = faqStructuredData([]);
+      expect(result.mainEntity).toEqual([]);
+    });
+  });
+
+  describe('organizationStructuredData', () => {
+    it('defaults to English and reflects the locale in inLanguage', () => {
+      expect(organizationStructuredData()['inLanguage']).toBe('en');
+      expect(organizationStructuredData('es')['inLanguage']).toBe('es');
+    });
+
+    it('carries the org identity fields', () => {
+      const org = organizationStructuredData('en');
+      expect(org['@type']).toBe('Organization');
+      expect(org.name).toBe(siteConfig.name);
+      expect(org.url).toBe(siteConfig.url);
+      expect(org.sameAs).toContain(siteConfig.links.twitter);
+    });
+  });
+
+  describe('webSiteStructuredData', () => {
+    it('is a WebSite node with locale-aware language', () => {
+      expect(webSiteStructuredData()['@type']).toBe('WebSite');
+      expect(webSiteStructuredData('es')['inLanguage']).toBe('es');
+      expect(webSiteStructuredData('en')['inLanguage']).toBe('en');
+    });
+  });
+
+  describe('softwareApplicationStructuredData', () => {
+    it('is a SoftwareApplication with a zero-price offer', () => {
+      const app = softwareApplicationStructuredData('en');
+      expect(app['@type']).toBe('SoftwareApplication');
+      expect(app.offers.price).toBe('0');
+      expect(app.offers.priceCurrency).toBe('USD');
+      expect(app['inLanguage']).toBe('en');
+    });
+  });
+
+  describe('collectionPageStructuredData', () => {
+    it('omits mainEntity when no items are provided', () => {
+      const page = collectionPageStructuredData({
+        name: 'Blog',
+        description: 'Posts',
+        url: 'https://antwork.io/blog',
+      });
+      expect(page['@type']).toBe('CollectionPage');
+      expect(page).not.toHaveProperty('mainEntity');
+      expect(page['inLanguage']).toBe('en');
+    });
+
+    it('builds an ItemList when items are provided', () => {
+      const page = collectionPageStructuredData({
+        name: 'Blog',
+        description: 'Posts',
+        url: 'https://antwork.io/blog',
+        items: [
+          { name: 'A', url: 'https://antwork.io/blog/a' },
+          { name: 'B', url: 'https://antwork.io/blog/b' },
+        ],
+        locale: 'es',
+      });
+      expect(page['inLanguage']).toBe('es');
+      const list = (page as { mainEntity: { '@type': string; itemListElement: Array<Record<string, unknown>> } }).mainEntity;
+      expect(list['@type']).toBe('ItemList');
+      expect(list.itemListElement).toHaveLength(2);
+      expect(list.itemListElement[0]).toEqual({
+        '@type': 'ListItem',
+        position: 1,
+        name: 'A',
+        url: 'https://antwork.io/blog/a',
+      });
+      expect(list.itemListElement[1].position).toBe(2);
+    });
+  });
+
+  describe('breadcrumbStructuredData', () => {
+    it('numbers breadcrumb items from 1 and uses `item` for the URL', () => {
+      const crumbs = breadcrumbStructuredData([
+        { name: 'Home', url: 'https://antwork.io' },
+        { name: 'Blog', url: 'https://antwork.io/blog' },
+      ]);
+      expect(crumbs['@type']).toBe('BreadcrumbList');
+      expect(crumbs.itemListElement[0]).toEqual({
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: 'https://antwork.io',
+      });
+      expect(crumbs.itemListElement[1].position).toBe(2);
+    });
+  });
+
+  describe('blogPostingStructuredData', () => {
+    it('falls back dateModified to datePublished and omits image when absent', () => {
+      const post = blogPostingStructuredData({
+        title: 'Hello',
+        description: 'World',
+        url: 'https://antwork.io/blog/hello',
+        datePublished: '2026-01-01',
+        authorName: 'Iker',
+      });
+      expect(post['@type']).toBe('BlogPosting');
+      expect(post.headline).toBe('Hello');
+      expect(post.dateModified).toBe('2026-01-01');
+      expect(post).not.toHaveProperty('image');
+      expect(post.author).toEqual({ '@type': 'Person', name: 'Iker' });
+    });
+
+    it('includes image and explicit dateModified when provided', () => {
+      const post = blogPostingStructuredData({
+        title: 'Hello',
+        description: 'World',
+        url: 'https://antwork.io/blog/hello',
+        datePublished: '2026-01-01',
+        dateModified: '2026-02-02',
+        authorName: 'Iker',
+        image: 'https://antwork.io/img.png',
+        locale: 'es',
+      });
+      expect(post.dateModified).toBe('2026-02-02');
+      expect(post.image).toBe('https://antwork.io/img.png');
+      expect(post['inLanguage']).toBe('es');
+    });
+  });
+
+  describe('featureStructuredData', () => {
+    it('is a SoftwareFeature that is part of the app', () => {
+      const feature = featureStructuredData({
+        name: 'Scheduling',
+        description: 'Plan posts',
+        url: 'https://antwork.io/features/scheduling',
+      });
+      expect(feature['@type']).toBe('SoftwareFeature');
+      expect(feature.isPartOf['@type']).toBe('SoftwareApplication');
+      expect(feature['inLanguage']).toBe('en');
+    });
+  });
+});
+
+describe('generatePageMetadata', () => {
+  it('builds English canonical, hreflang and OG locale for the en locale', () => {
+    const meta = generatePageMetadata({ locale: 'en', path: '/pricing' });
+
+    expect(meta.title).toBe(siteConfig.en.title);
+    expect(meta.description).toBe(siteConfig.en.description);
+    expect(meta.alternates.canonical).toBe('https://antwork.io/pricing');
+    expect(meta.alternates.languages).toEqual({
+      en: 'https://antwork.io/pricing',
+      es: 'https://antwork.io/es/pricing',
+      'x-default': 'https://antwork.io/pricing',
+    });
+    expect(meta.openGraph.locale).toBe('en_US');
+    expect(meta.openGraph.alternateLocale).toBe('es_ES');
+    expect(meta.openGraph.url).toBe('https://antwork.io/pricing');
+  });
+
+  it('prefixes the canonical URL with /es and flips OG locale for the es locale', () => {
+    const meta = generatePageMetadata({ locale: 'es', path: '/pricing' });
+
+    expect(meta.title).toBe(siteConfig.es.title);
+    expect(meta.alternates.canonical).toBe('https://antwork.io/es/pricing');
+    // hreflang alternates always point at the unprefixed en / /es variants
+    expect(meta.alternates.languages.en).toBe('https://antwork.io/pricing');
+    expect(meta.alternates.languages.es).toBe('https://antwork.io/es/pricing');
+    expect(meta.openGraph.locale).toBe('es_ES');
+    expect(meta.openGraph.alternateLocale).toBe('en_US');
+  });
+
+  it('honors overrides for title, description and keywords', () => {
+    const meta = generatePageMetadata({
+      locale: 'en',
+      title: 'Custom Title',
+      description: 'Custom Desc',
+      keywords: ['a', 'b'],
+    });
+    expect(meta.title).toBe('Custom Title');
+    expect(meta.description).toBe('Custom Desc');
+    expect(meta.keywords).toBe('a, b');
+  });
+
+  it('uses an explicit image when provided instead of the generated OG card', () => {
+    const meta = generatePageMetadata({
+      locale: 'en',
+      image: 'https://cdn.example.com/custom.png',
+    });
+    expect(meta.openGraph.images[0].url).toBe('https://cdn.example.com/custom.png');
+    expect(meta.twitter.images[0]).toBe('https://cdn.example.com/custom.png');
+  });
+
+  it('toggles robots indexing via noIndex', () => {
+    expect(generatePageMetadata({ noIndex: true }).robots.index).toBe(false);
+    expect(generatePageMetadata({ noIndex: true }).robots.follow).toBe(false);
+    expect(generatePageMetadata({}).robots.index).toBe(true);
+  });
+
+  it('falls back to English copy for an unknown locale but keeps its path prefix', () => {
+    const meta = generatePageMetadata({ locale: 'fr', path: '/x' });
+    // Copy falls back to the English config...
+    expect(meta.title).toBe(siteConfig.en.title);
+    // ...OG locale is en_US (only 'es' flips it)...
+    expect(meta.openGraph.locale).toBe('en_US');
+    // ...but the canonical still carries the raw non-en locale prefix.
+    expect(meta.alternates.canonical).toBe('https://antwork.io/fr/x');
+  });
+});

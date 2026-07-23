@@ -13,19 +13,18 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from app.firestore.client import verify_firebase_id_token
-
+from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token
 from app.oauth.storage import (
-    create_client,
-    get_client,
-    create_auth_request,
-    get_auth_request,
-    set_auth_request_user,
     consume_auth_request,
+    create_auth_request,
+    create_client,
+    get_auth_request,
+    get_client,
+    revoke_refresh_token,
+    set_auth_request_user,
     store_refresh_token,
     verify_refresh_token,
-    revoke_refresh_token,
 )
-from app.oauth.jwt_utils import create_access_token, ACCESS_TOKEN_TTL
 
 logger = logging.getLogger(__name__)
 

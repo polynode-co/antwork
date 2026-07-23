@@ -18,16 +18,12 @@ from pathlib import Path
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
-
-from mcp.types import TextContent, ToolAnnotations
-
-from app.mcp.auth import require_scope
+from mcp.types import ToolAnnotations
 
 from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
     delete_media_item,
-    delete_post,
     get_media_by_id,
     get_post_by_id,
     get_post_metrics_history,
@@ -41,13 +37,19 @@ from app.firestore.posts import (
 from app.firestore.social_accounts import get_workspace_social_accounts
 from app.firestore.workspace import (
     bump_connections_modified_at,
-    create_workspace as _create_workspace,
     get_connections_modified_at,
     get_workspace,
     get_workspace_daily_metrics,
     get_workspace_settings,
+)
+from app.firestore.workspace import (
+    create_workspace as _create_workspace,
+)
+from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
+from app.mcp import nextjs_client
+from app.mcp.auth import require_scope
 from app.mcp.context import (
     get_client_name,
     get_default_workspace_switched_at,
@@ -57,7 +59,6 @@ from app.mcp.context import (
     host_supports_ui,
     resolve_workspace_id,
 )
-from app.mcp import nextjs_client
 from app.storage.firebase_storage import (
     finalize_signed_upload,
     mint_signed_upload_url,
@@ -235,8 +236,9 @@ def _build_reauth_url(
     """Per-account OAuth reauth URL, or None if the token can't be minted or
     the platform doesn't support refresh-via-OAuth (Threads).
     """
-    from app.config import NEXTJS_PUBLIC_URL
     from urllib.parse import urlencode
+
+    from app.config import NEXTJS_PUBLIC_URL
 
     if not mcp_token or not platform or not account_id or platform == "threads":
         return None
@@ -567,7 +569,7 @@ mcp = FastMCP(
 # Tool metadata helpers
 # ---------------------------------------------------------------------------
 
-import functools
+import functools  # noqa: E402  (deliberate late import, grouped with the section below)
 
 
 def _annot(
@@ -636,6 +638,7 @@ def _serve_app_html(path: Path) -> str:
     allowlist, so the rewrite is a no-op there.
     """
     from urllib.parse import urlparse
+
     from app.config import NEXTJS_PUBLIC_URL
 
     html = path.read_text()
@@ -829,8 +832,9 @@ async def list_workspaces() -> dict[str, Any]:
     logo_targets = [w["logoUrl"] for w in workspaces if w.get("logoUrl")]
     logo_data_by_url: dict[str, str] = {}
     if logo_targets:
-        from app.storage.firebase_storage import to_inline_data_url
         from concurrent.futures import ThreadPoolExecutor
+
+        from app.storage.firebase_storage import to_inline_data_url
 
         def _inline(url: str) -> tuple[str, str | None]:
             return url, to_inline_data_url(url)
@@ -886,8 +890,9 @@ async def set_default_workspace(workspace_id: str | None = None) -> dict[str, An
             null or an empty string to clear the persisted default.
     """
     user_id = get_user_id()
-    from app.firestore.client import get_db
     from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP
+
+    from app.firestore.client import get_db
 
     # Clear path
     if workspace_id is None or (isinstance(workspace_id, str) and not workspace_id.strip()):
@@ -973,7 +978,6 @@ async def create_workspace(
         "success": True,
         "workspaceId": workspace_id,
         "name": trimmed,
-        "description": description or "",
     }
 
 
@@ -1093,8 +1097,10 @@ async def disconnect_social_account(account_id: str, workspace_id: str | None = 
         account_id: The social account document ID (from `list_social_accounts`).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    from datetime import datetime
+    from datetime import timezone as _tz
+
     from app.firestore.social_accounts import get_social_account, update_social_account
-    from datetime import datetime, timezone as _tz
 
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -1157,9 +1163,10 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    from urllib.parse import urlencode
+
     from app.config import NEXTJS_PUBLIC_URL
     from app.mcp.connect_token import mint_connect_token
-    from urllib.parse import urlencode
 
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -1374,8 +1381,9 @@ _VOICE_ANALYSIS_LIST_FIELDS = ("toneDescriptors", "contentThemes", "examplePhras
 
 def _active_platform_accounts(wid: str, platform: str) -> list[dict]:
     """All active accounts for a platform in a workspace, newest-connected first."""
-    from app.firestore.client import get_db
     from google.cloud.firestore_v1.base_query import FieldFilter
+
+    from app.firestore.client import get_db
 
     docs = (
         get_db().collection("social_accounts")
@@ -2656,7 +2664,7 @@ async def update_post_tool(
         }
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to update post."}
+        return {"error": "Failed to update post."}
 
 
 @mcp.tool(name="delete_post", annotations=_annot("Delete post", destructive=True, open_world=True))
@@ -2722,8 +2730,9 @@ async def _wait_for_publish_completion(
     Times out gracefully so the agent gets at least a partial answer when a
     publish is genuinely slow — the caller surfaces a `pending` flag.
     """
-    from app.firestore.client import get_db
     from time import monotonic
+
+    from app.firestore.client import get_db
 
     deadline = monotonic() + timeout_seconds
     db = get_db()
@@ -3918,7 +3927,7 @@ async def update_workspace_identity(
         return {"success": True, "updatedFields": updated_fields}
     except Exception as e:
         logger.error("[MCP update_workspace_identity] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to update workspace identity."}
+        return {"error": "Failed to update workspace identity."}
 
 
 @mcp.tool(annotations=_annot("Update workspace settings", destructive=True))
@@ -3966,7 +3975,7 @@ async def update_workspace_settings(
         return {"success": True, "workspaceId": wid, "updatedFields": updated_fields}
     except Exception as e:
         logger.error("[MCP update_workspace_settings] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to update workspace settings."}
+        return {"error": "Failed to update workspace settings."}
 
 
 
