@@ -25,6 +25,10 @@ jest.mock('stripe', () => {
   return jest.fn().mockImplementation(() => mockStripeInstance);
 });
 
+// Route gates on verifyAuthOrRespond — supply a verified user so requests
+// don't short-circuit to 401.
+jest.mock('@/lib/api-auth', () => require('../utils/auth-mock').apiAuthMockFactory());
+
 // Mock SubscriptionService
 jest.mock('@/services/subscription-service', () => ({
   SubscriptionService: {

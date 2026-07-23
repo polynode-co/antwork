@@ -25,6 +25,10 @@ jest.mock('stripe', () => {
   return jest.fn().mockImplementation(() => mockStripeInstance);
 });
 
+// Route gates on verifyAuthOrRespond — supply a verified user so requests
+// don't short-circuit to 401.
+jest.mock('@/lib/api-auth', () => require('../utils/auth-mock').apiAuthMockFactory());
+
 // Mock SubscriptionService
 jest.mock('@/services/subscription-service', () => ({
   SubscriptionService: {
@@ -128,11 +132,12 @@ describe('POST /api/stripe/create-checkout-session', () => {
     expect(data.sessionId).toBe('cs_test_123');
     expect(data.url).toBe('https://checkout.stripe.com/test');
 
-    // Verify trial period was applied (no previous subscription)
+    // Trials were removed from checkout — free plan is permanent and paid plans
+    // start billing immediately, so subscription_data carries no trial_period_days.
     expect(mockStripeInstance.checkout.sessions.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        subscription_data: expect.objectContaining({
-          trial_period_days: 7,
+        subscription_data: expect.not.objectContaining({
+          trial_period_days: expect.anything(),
         }),
       })
     );
@@ -223,11 +228,11 @@ describe('POST /api/stripe/create-checkout-session', () => {
     expect(data.existingSubscription).toBeDefined();
   });
 
-  it('should allow upgrade from starter to pro', async () => {
+  it('should redirect a plan change to the billing portal instead of a new checkout', async () => {
     const { SubscriptionService } = require('@/services/subscription-service');
     const { StripeCustomerService } = require('@/services/stripe-customer-service');
 
-    // Mock: User has active starter subscription
+    // Mock: User already has an active subscription on a different plan
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
       plan: 'pro',
@@ -246,7 +251,7 @@ describe('POST /api/stripe/create-checkout-session', () => {
     });
 
     const requestBody = {
-      priceId: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // Pro monthly (upgrade)
+      priceId: 'price_1ScObhAwwjzkYRxR4DT2Lmgk', // maps to a different plan than current
       customerId: 'test_user_123',
       userEmail: 'test@example.com',
     };
@@ -260,10 +265,13 @@ describe('POST /api/stripe/create-checkout-session', () => {
     });
 
     const response = await POST(request);
+    const data = await response.json();
 
-    expect(response.status).toBe(200);
-    // Verify checkout session was created (upgrade allowed)
-    expect(mockStripeInstance.checkout.sessions.create).toHaveBeenCalled();
+    // Plan changes for an active subscriber now go through the Customer Portal,
+    // not a fresh checkout session.
+    expect(response.status).toBe(400);
+    expect(data.redirectToPortal).toBe(true);
+    expect(mockStripeInstance.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
   it('should verify tax configuration is enabled', async () => {
@@ -308,11 +316,11 @@ describe('POST /api/stripe/create-checkout-session', () => {
     );
   });
 
-  it('should allow downgrade from pro to starter', async () => {
+  it('should redirect a different-plan change for an active Stripe subscriber to the portal', async () => {
     const { SubscriptionService } = require('@/services/subscription-service');
     const { StripeCustomerService } = require('@/services/stripe-customer-service');
 
-    // Mock: User has active pro subscription
+    // Mock: User has an active subscription on a different plan
     SubscriptionService.getUserSubscription.mockResolvedValue({
       userId: 'test_user_123',
       plan: 'grow',
@@ -331,7 +339,7 @@ describe('POST /api/stripe/create-checkout-session', () => {
     });
 
     const requestBody = {
-      priceId: 'price_1ScObhAwwjzkYRxRAqvtCZG7', // Starter monthly (downgrade)
+      priceId: 'price_1ScObhAwwjzkYRxRAqvtCZG7', // maps to a different plan than current
       customerId: 'test_user_123',
       userEmail: 'test@example.com',
     };
@@ -345,23 +353,19 @@ describe('POST /api/stripe/create-checkout-session', () => {
     });
 
     const response = await POST(request);
+    const data = await response.json();
 
-    expect(response.status).toBe(200);
-    // Verify checkout session was created (downgrade allowed)
-    expect(mockStripeInstance.checkout.sessions.create).toHaveBeenCalled();
-    // Verify NO trial applied (user has previous subscription)
-    expect(mockStripeInstance.checkout.sessions.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        subscription_data: expect.not.objectContaining({
-          trial_period_days: expect.anything(),
-        }),
-      })
-    );
+    // A plan change on an active subscription is routed to the billing portal.
+    expect(response.status).toBe(400);
+    expect(data.redirectToPortal).toBe(true);
+    expect(mockStripeInstance.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
   it('should verify tax ID collection is enabled', async () => {
+    const { SubscriptionService } = require('@/services/subscription-service');
     const { StripeCustomerService } = require('@/services/stripe-customer-service');
 
+    SubscriptionService.getUserSubscription.mockResolvedValue(null); // No existing subscription
     StripeCustomerService.getOrCreateStripeCustomer.mockResolvedValue('cus_new_123');
     (mockStripeInstance.subscriptions.list as jest.Mock).mockResolvedValue({ data: [] });
 

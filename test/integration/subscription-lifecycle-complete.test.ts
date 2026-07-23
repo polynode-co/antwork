@@ -28,6 +28,7 @@ const mockStripeInstance = {
     retrieve: jest.fn(),
     cancel: jest.fn(),
     update: jest.fn(),
+    list: jest.fn(),
   },
 };
 
@@ -56,13 +57,7 @@ jest.mock('@/services/subscription-service', () => ({
     saveSubscription: jest.fn(),
     updateSubscriptionStatus: jest.fn(),
     clearSubscriptionData: jest.fn(),
-  },
-}));
-
-// Mock DatastoreLimitService
-jest.mock('@/services/datastore-limit-service', () => ({
-  DatastoreLimitService: {
-    updatePageLimitsForUser: jest.fn(),
+    downgradeToFreePlan: jest.fn(),
   },
 }));
 
@@ -181,7 +176,6 @@ describe('Complete Subscription Lifecycle', () => {
   describe('Plan Upgrade Flow', () => {
     it('should handle upgrade: starter → pro with proration', async () => {
       const { SubscriptionService } = require('@/services/subscription-service');
-      const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
       const customer = createMockCustomer({
         id: 'cus_test_123',
@@ -233,13 +227,11 @@ describe('Complete Subscription Lifecycle', () => {
 
       await WebhookPOST(request);
 
-      // Verify plan updated
-      expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalled();
-      // Verify workspace limits updated
-      expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
+      // Plan change is persisted through updateSubscriptionStatus with the mapped plan.
+      expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalledWith(
         'test_user_123',
-        'grow',
-        false
+        'active',
+        expect.objectContaining({ plan: 'grow' })
       );
     });
   });
@@ -247,7 +239,6 @@ describe('Complete Subscription Lifecycle', () => {
   describe('Plan Downgrade Flow', () => {
     it('should handle downgrade: pro → starter with scheduled change', async () => {
       const { SubscriptionService } = require('@/services/subscription-service');
-      const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
       const customer = createMockCustomer({
         id: 'cus_test_123',
@@ -300,13 +291,11 @@ describe('Complete Subscription Lifecycle', () => {
 
       await WebhookPOST(request);
 
-      // Verify plan updated to starter
-      expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalled();
-      // Verify workspace limits updated
-      expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
+      // Plan change is persisted through updateSubscriptionStatus with the mapped plan.
+      expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalledWith(
         'test_user_123',
-        'pro',
-        false
+        'active',
+        expect.objectContaining({ plan: 'pro' })
       );
     });
 
@@ -399,6 +388,12 @@ describe('Complete Subscription Lifecycle', () => {
       (mockStripeInstance.subscriptions.retrieve as jest.Mock).mockResolvedValue(pastDueSubscription);
       (mockStripeInstance.customers.retrieve as jest.Mock).mockResolvedValue(customer);
 
+      // Already past_due in Firestore → status-only update (userId, status).
+      SubscriptionService.getUserSubscription.mockResolvedValue({
+        userId: 'test_user_123',
+        subscriptionStatus: 'past_due',
+      });
+
       const failureBody = JSON.stringify(failureEvent);
       const failureRequest = new NextRequest('http://localhost:3000/api/stripe/webhook', {
         method: 'POST',
@@ -433,6 +428,13 @@ describe('Complete Subscription Lifecycle', () => {
       (mockStripeInstance.webhooks.constructEvent as jest.Mock).mockReturnValue(successEvent);
       (mockStripeInstance.subscriptions.retrieve as jest.Mock).mockResolvedValue(activeSubscription);
       (mockStripeInstance.customers.retrieve as jest.Mock).mockResolvedValue(customer);
+
+      // Firestore already reflects an active subscription (grace-period timestamp
+      // cleared) → plain status update (userId, status).
+      SubscriptionService.getUserSubscription.mockResolvedValue({
+        userId: 'test_user_123',
+        subscriptionStatus: 'active',
+      });
 
       const successBody = JSON.stringify(successEvent);
       const successRequest = new NextRequest('http://localhost:3000/api/stripe/webhook', {
@@ -470,6 +472,14 @@ describe('Complete Subscription Lifecycle', () => {
       (mockStripeInstance.webhooks.constructEvent as jest.Mock).mockReturnValue(deleteEvent);
       (mockStripeInstance.customers.retrieve as jest.Mock).mockResolvedValue(customer);
 
+      // Deleted sub matches Firestore + no other active sub → downgrade to free.
+      SubscriptionService.getUserSubscription.mockResolvedValue({
+        userId: 'test_user_123',
+        subscriptionId: 'sub_test_123',
+        subscriptionStatus: 'active',
+      });
+      (mockStripeInstance.subscriptions.list as jest.Mock).mockResolvedValue({ data: [] });
+
       const body = JSON.stringify(deleteEvent);
       const request = new NextRequest('http://localhost:3000/api/stripe/webhook', {
         method: 'POST',
@@ -481,10 +491,7 @@ describe('Complete Subscription Lifecycle', () => {
       });
 
       await WebhookPOST(request);
-      expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalledWith(
-        'test_user_123',
-        'canceled'
-      );
+      expect(SubscriptionService.downgradeToFreePlan).toHaveBeenCalledWith('test_user_123');
     });
   });
 
@@ -508,6 +515,14 @@ describe('Complete Subscription Lifecycle', () => {
       (mockStripeInstance.webhooks.constructEvent as jest.Mock).mockReturnValue(deleteEvent);
       (mockStripeInstance.customers.retrieve as jest.Mock).mockResolvedValue(customer);
 
+      // Deleted sub matches Firestore + no other active sub → downgrade to free.
+      SubscriptionService.getUserSubscription.mockResolvedValue({
+        userId: 'test_user_123',
+        subscriptionId: 'sub_test_123',
+        subscriptionStatus: 'active',
+      });
+      (mockStripeInstance.subscriptions.list as jest.Mock).mockResolvedValue({ data: [] });
+
       const body = JSON.stringify(deleteEvent);
       const request = new NextRequest('http://localhost:3000/api/stripe/webhook', {
         method: 'POST',
@@ -519,10 +534,7 @@ describe('Complete Subscription Lifecycle', () => {
       });
 
       await WebhookPOST(request);
-      expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalledWith(
-        'test_user_123',
-        'canceled'
-      );
+      expect(SubscriptionService.downgradeToFreePlan).toHaveBeenCalledWith('test_user_123');
     });
 
     it('should handle end-of-period cancellation', async () => {

@@ -87,41 +87,28 @@ describe('SubscriptionService', () => {
   });
 
   describe('mapStripePriceToPlan', () => {
-    it('should map starter monthly price ID to starter plan', () => {
-      const priceId = 'price_1ScObhAwwjzkYRxRAqvtCZG7'; // Starter monthly from config
-      const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('pro');
-    });
-
-    it('should map starter yearly price ID to starter plan', () => {
-      const priceId = 'price_1ScObhAwwjzkYRxRlF1P7QzS'; // Starter yearly from config
-      const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('pro');
-    });
-
+    // Single-tier pricing: only the two `pro` dev price IDs map to a plan.
     it('should map pro monthly price ID to pro plan', () => {
-      const priceId = 'price_1ScObhAwwjzkYRxR4DT2Lmgk'; // Pro monthly from config
+      const priceId = 'price_1TFCJUAwwjzkYRxRJPZIH1U6'; // pro.monthly (dev)
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('grow');
+      expect(plan).toBe('pro');
     });
 
     it('should map pro yearly price ID to pro plan', () => {
-      const priceId = 'price_1ScObhAwwjzkYRxRFXGJyJK9'; // Pro yearly from config
-      const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('grow');
-    });
-
-    it('should map business monthly price ID to business plan', () => {
-      const priceId = 'price_1ScObhAwwjzkYRxRdWNZSWNl'; // Business monthly from config
-      const plan = SubscriptionService.mapStripePriceToPlan(priceId);
-      expect(plan).toBe('scale');
-    });
-
-
-    it('should default to starter for unknown price ID', () => {
-      const priceId = 'price_unknown';
+      const priceId = 'price_1TFXZzAwwjzkYRxRL61Ok352'; // pro.yearly (dev)
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
       expect(plan).toBe('pro');
+    });
+
+    it('should return null for an unknown price ID', () => {
+      const plan = SubscriptionService.mapStripePriceToPlan('price_unknown');
+      expect(plan).toBeNull();
+    });
+
+    it('should return null for a legacy multi-tier price ID', () => {
+      // Old starter/grow/scale IDs are no longer in config.
+      const plan = SubscriptionService.mapStripePriceToPlan('price_1ScObhAwwjzkYRxRAqvtCZG7');
+      expect(plan).toBeNull();
     });
   });
 

@@ -20,6 +20,7 @@ const mockStripeInstance = {
   subscriptions: {
     retrieve: jest.fn(),
     cancel: jest.fn(),
+    list: jest.fn(),
   },
 };
 
@@ -48,13 +49,7 @@ jest.mock('@/services/subscription-service', () => ({
     saveSubscription: jest.fn(),
     updateSubscriptionStatus: jest.fn(),
     clearSubscriptionData: jest.fn(),
-  },
-}));
-
-// Mock DatastoreLimitService
-jest.mock('@/services/datastore-limit-service', () => ({
-  DatastoreLimitService: {
-    updatePageLimitsForUser: jest.fn(),
+    downgradeToFreePlan: jest.fn(),
   },
 }));
 
@@ -256,7 +251,6 @@ describe('POST /api/stripe/webhook', () => {
   describe('customer.subscription.updated', () => {
     it('should process customer.subscription.updated event', async () => {
       const { SubscriptionService } = require('@/services/subscription-service');
-      const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
       const customer = createMockCustomer({
         id: 'cus_test_123',
@@ -306,8 +300,6 @@ describe('POST /api/stripe/webhook', () => {
       await POST(request);
 
       expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalled();
-      // Verify page limits updated when plan changes
-      expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalled();
     });
 
     it('should reset AI credits on billing period change', async () => {
@@ -386,6 +378,15 @@ describe('POST /api/stripe/webhook', () => {
       (mockStripeInstance.webhooks.constructEvent as jest.Mock).mockReturnValue(event);
       (mockStripeInstance.customers.retrieve as jest.Mock).mockResolvedValue(customer);
 
+      // The deleted subscription is the one tracked in Firestore, and the
+      // customer has no other active subscription → user is downgraded to free.
+      SubscriptionService.getUserSubscription.mockResolvedValue({
+        userId: 'test_user_123',
+        subscriptionId: 'sub_test_123',
+        subscriptionStatus: 'active',
+      });
+      (mockStripeInstance.subscriptions.list as jest.Mock).mockResolvedValue({ data: [] });
+
       const body = JSON.stringify(event);
       const request = new NextRequest('http://localhost:3000/api/stripe/webhook', {
         method: 'POST',
@@ -398,10 +399,7 @@ describe('POST /api/stripe/webhook', () => {
 
       await POST(request);
 
-      expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalledWith(
-        'test_user_123',
-        'canceled'
-      );
+      expect(SubscriptionService.downgradeToFreePlan).toHaveBeenCalledWith('test_user_123');
     });
   });
 
@@ -472,6 +470,14 @@ describe('POST /api/stripe/webhook', () => {
       (mockStripeInstance.webhooks.constructEvent as jest.Mock).mockReturnValue(event);
       (mockStripeInstance.subscriptions.retrieve as jest.Mock).mockResolvedValue(subscription);
       (mockStripeInstance.customers.retrieve as jest.Mock).mockResolvedValue(customer);
+
+      // Already past_due in Firestore → handler takes the plain status-update
+      // path (no new grace-period timestamp), so updateSubscriptionStatus is
+      // called with just (userId, status).
+      SubscriptionService.getUserSubscription.mockResolvedValue({
+        userId: 'test_user_123',
+        subscriptionStatus: 'past_due',
+      });
 
       const body = JSON.stringify(event);
       const request = new NextRequest('http://localhost:3000/api/stripe/webhook', {

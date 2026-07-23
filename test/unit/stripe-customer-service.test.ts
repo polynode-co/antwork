@@ -98,6 +98,20 @@ describe('StripeCustomerService', () => {
         } as unknown as Stripe.Customer)
       );
 
+      // Source verifies the freshly-created customer isn't a deleted
+      // idempotency echo by retrieving it — mock a live (non-deleted) customer.
+      jest.spyOn(mockStripe.customers, 'retrieve').mockResolvedValue(
+        createStripeResponse({
+          id: 'cus_new_123',
+          object: 'customer',
+          deleted: false,
+          email: 'test@example.com',
+          metadata: {
+            firebase_uid: 'test_user_123',
+          },
+        } as unknown as Stripe.Customer)
+      );
+
       const result = await StripeCustomerService.getOrCreateStripeCustomer(mockStripe, {
         userId: 'test_user_123',
         userEmail: 'test@example.com',

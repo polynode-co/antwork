@@ -43,6 +43,10 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
+# E501 (line-too-long) is cosmetic and pervasive in the existing prose-heavy MCP
+# tool docstrings/instructions; enforcing it would mean a large low-value churn.
+# Real-bug rules (F), import order (I), and warnings (W) stay on.
+ignore = ["E501"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
