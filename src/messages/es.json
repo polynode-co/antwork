@@ -8944,7 +8944,7 @@
   },
   "oauthConsent": {
     "firstPromptLabel": "Prueba esto primero",
-    "firstPromptExample": "Redacta una publicación de LinkedIn sobre el lanzamiento de mi producto",
+    "firstPromptExample": "Redacta una publicación de LinkedIn sobre el proyecto en el que estoy trabajando ahora mismo",
     "copyPrompt": "Copiar prompt",
     "copiedPrompt": "Copiado"
   }
