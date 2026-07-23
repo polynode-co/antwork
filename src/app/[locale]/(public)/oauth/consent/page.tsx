@@ -3,10 +3,11 @@
 import React, { useState } from 'react'
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { matchMcpClient } from '@/lib/mcp-install'
-import { Check, X, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2 } from 'lucide-react'
+import { Check, X, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy } from 'lucide-react'
 
 interface ScopeInfo {
   label: string
@@ -22,12 +23,14 @@ const SCOPE_LABELS: Record<string, ScopeInfo> = {
 }
 
 export default function OAuthConsentPage() {
+  const t = useTranslations('oauthConsent')
   const searchParams = useSearchParams()
   const { user, loading: authLoading, sendSignInLink, signInWithGoogle, logout } = useAuth()
   const [submitting, setSubmitting] = useState(false)
   const [authorized, setAuthorized] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [switching, setSwitching] = useState(false)
+  const [promptCopied, setPromptCopied] = useState(false)
 
   // Inline sign-in state. We send a passwordless magic link whose continue URL
   // is this exact consent page (code/client_id preserved), so clicking it
@@ -143,6 +146,17 @@ export default function OAuthConsentPage() {
     }
   }
 
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(t('firstPromptExample'))
+      setPromptCopied(true)
+      setTimeout(() => setPromptCopied(false), 2000)
+    } catch {
+      // Clipboard access can be denied by the browser — the prompt text is
+      // still visible and selectable, so this is a silent no-op.
+    }
+  }
+
   const handleSendLink = async (e: React.FormEvent) => {
     e.preventDefault()
     setSignInError(null)
@@ -234,6 +248,33 @@ export default function OAuthConsentPage() {
                 <span className="font-medium text-[#1A1A1A]">{clientName}</span> can now talk to your
                 Antwork workspace. You can close this tab and head back to the app.
               </p>
+              <div className="text-left border border-[#E5E2DC] bg-[#FDFCF9] px-4 py-3">
+                <p className="font-sans text-[10px] font-bold tracking-[0.2em] uppercase text-[#999999] mb-1.5">
+                  {t('firstPromptLabel')}
+                </p>
+                <div className="flex items-center gap-2">
+                  <p className="flex-1 text-[13px] text-[#1A1A1A] font-mono leading-snug">
+                    &ldquo;{t('firstPromptExample')}&rdquo;
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCopyPrompt}
+                    className="flex-shrink-0 flex items-center gap-1.5 h-7 px-2.5 border border-[#E5E2DC] text-[#555555] font-sans text-[10.5px] font-semibold tracking-[0.08em] uppercase hover:text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
+                  >
+                    {promptCopied ? (
+                      <>
+                        <Check className="w-3 h-3 text-[#16A34A]" strokeWidth={2.5} />
+                        {t('copiedPrompt')}
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        {t('copyPrompt')}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

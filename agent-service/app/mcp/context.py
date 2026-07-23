@@ -45,9 +45,20 @@ def set_user_context(user_id: str, scopes: list[str] | None = None) -> None:
 # drift across releases doesn't silently break iframe-internal tool gating.
 # Observed in the wild: `claude.ai`, `claude-ai`, `anthropic-claude-web`,
 # `Anthropic/ClaudeAI` — all normalize to contain "claudeai".
+#
+# ChatGPT is also UI-capable: every MCP-App resource ships Apps SDK widget
+# metadata (`openai/widgetDomain` + `openai/widgetCSP`, see `_widget_meta` in
+# server.py) alongside the claude.ai iframe metadata, so ChatGPT already
+# renders these tools' widgets today — it was just misclassified as no-UI
+# here, which meant tool responses fell back to CLI-oriented text instead of
+# the UI-appropriate copy. `clientInfo.name` values observed: `openai-mcp`,
+# `ChatGPT`, `openai/chatgpt-connectors` → all normalize to contain "openai"
+# or "chatgpt".
 _UI_CAPABLE_NORMALIZED_SUBSTRINGS = (
     "claudeai",   # claude.ai, claude-ai, Anthropic/ClaudeAI → all contain this
     "claudeweb",  # anthropic-claude-web (historical) → "anthropicclaudeweb"
+    "openai",     # openai-mcp, openai/chatgpt-connectors, etc.
+    "chatgpt",    # ChatGPT, chatgpt-desktop, etc.
 )
 
 

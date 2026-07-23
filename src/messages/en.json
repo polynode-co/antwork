@@ -8925,5 +8925,11 @@
       "description": "Antwork installs into ChatGPT, Claude, Cursor, and any MCP client in one click.",
       "button": "Connect your AI"
     }
+  },
+  "oauthConsent": {
+    "firstPromptLabel": "Try this first",
+    "firstPromptExample": "Draft a LinkedIn post about my product launch",
+    "copyPrompt": "Copy prompt",
+    "copiedPrompt": "Copied"
   }
 }
