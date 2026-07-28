@@ -55,8 +55,8 @@ export function trackPageView(url: string, title?: string) {
 // Common event tracking functions
 export const analytics = {
   // Track user sign up
-  trackSignUp: (method: string) => {
-    trackEvent('sign_up', { method })
+  trackSignUp: (method: string, properties?: Record<string, unknown>) => {
+    trackEvent('sign_up', { method, ...properties })
   },
   
   // Track user login

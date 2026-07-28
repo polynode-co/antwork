@@ -10,6 +10,7 @@ import { ErrorSuppression } from '@/components/common/error-suppression'
 import { Toaster } from '@/components/ui/sonner'
 import { GoogleAnalytics } from '@/components/analytics/google-analytics'
 import { PostHog, PostHogPageView } from '@/components/analytics/posthog-provider'
+import { AttributionCapture } from '@/components/analytics/attribution-capture'
 import { LocaleRedirect } from '@/components/locale/locale-redirect'
 import { Suspense } from 'react'
 import enMessages from '@/messages/en.json'
@@ -47,6 +48,7 @@ export default async function LocaleLayout({
             <ThemeProvider>
               <Suspense fallback={null}>
                 <PostHogPageView />
+                <AttributionCapture />
               </Suspense>
               <LocaleRedirect />
               {children}

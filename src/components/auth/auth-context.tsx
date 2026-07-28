@@ -16,7 +16,12 @@ import {
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, googleProvider, githubProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
-import { posthogAnalytics } from '@/lib/analytics';
+import { analytics, posthogAnalytics } from '@/lib/analytics';
+import {
+  encodeAttrParam,
+  readAttributionForSignup,
+  restoreAttributionFromParam,
+} from '@/lib/attribution';
 import { getConfig } from '@/lib/config';
 
 // localStorage key holding the email a magic link was sent to, so the
@@ -92,6 +97,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (needsProfileWrite) {
       const { displayName, email, photoURL, uid } = user;
       const createdAt = new Date();
+      // Only stamp acquisition on a genuinely new doc. A skeleton doc means
+      // the user first arrived over MCP, so this browser session isn't where
+      // they came from — leave it unattributed rather than record a fiction.
+      const attribution = isBrandNewProfile ? readAttributionForSignup() : null;
 
       try {
         // Use merge to preserve any fields already written by the Stripe
@@ -107,8 +116,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
           // clobber the plan/subscription of a pre-existing (possibly paying)
           // skeleton doc we're just backfilling an email into.
           ...(isBrandNewProfile ? { plan: 'free', subscriptionStatus: 'active' } : {}),
+          ...(attribution ? { attribution } : {}),
           ...additionalData,
         }, { merge: true });
+
+        // Give PostHog/GA an explicit conversion event so the anonymous
+        // visitor -> signup funnel can be broken down by the same channel
+        // that just landed on the user doc.
+        if (isBrandNewProfile) {
+          analytics.trackSignUp(user.providerData[0]?.providerId ?? 'unknown', {
+            channel: attribution?.first.channel ?? 'unknown',
+            source: attribution?.first.source ?? null,
+            campaign: attribution?.first.campaign ?? null,
+            landing_path: attribution?.first.landingPath ?? null,
+          });
+          if (attribution) {
+            posthogAnalytics.setPersonProperties({
+              signup_channel: attribution.first.channel,
+              signup_source: attribution.first.source,
+              signup_campaign: attribution.first.campaign,
+              signup_landing_path: attribution.first.landingPath,
+            });
+          }
+        }
 
         // Send welcome email only for genuinely new users (fire-and-forget).
         // Skip it when backfilling email into a pre-existing skeleton doc so
@@ -177,6 +207,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
     }
 
+    // Carry first-touch attribution through the email so it survives the link
+    // being opened in a different browser, where localStorage is empty.
+    const attr = encodeAttrParam();
+    if (attr) finishUrl.searchParams.set('attr', attr);
+
     await sendSignInLinkToEmail(auth, email, {
       url: finishUrl.toString(),
       handleCodeInApp: true,
@@ -208,6 +243,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     if (!isAllowedUser(email)) {
       throw new Error('Access is restricted to allowed users only');
+    }
+
+    // Seed attribution from the link before sign-in, so it's in place by the
+    // time onAuthStateChanged runs createUserProfile. No-op when this browser
+    // already has its own (richer) copy.
+    if (typeof window !== 'undefined') {
+      restoreAttributionFromParam(new URLSearchParams(window.location.search).get('attr'));
     }
 
     const result = await signInWithEmailLink(auth, email, href);
