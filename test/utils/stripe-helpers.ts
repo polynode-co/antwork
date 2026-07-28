@@ -124,7 +124,7 @@ export function createMockSubscription(
           created: now,
           metadata: {},
           price: {
-            id: 'price_test_starter_monthly',
+            id: 'price_1TFCJUAwwjzkYRxRJPZIH1U6',
             object: 'price',
             active: true,
             billing_scheme: 'per_unit',
@@ -135,7 +135,7 @@ export function createMockSubscription(
             lookup_key: null,
             metadata: {},
             nickname: null,
-            product: 'prod_test_starter',
+            product: 'prod_UDdaRSg0Rw7Lvp',
             recurring: {
               aggregate_usage: null,
               interval: 'month',
@@ -385,20 +385,20 @@ export function createMockInvoice(
 }
 
 /**
- * Get staging price IDs for testing
+ * Real single-tier (`pro`) dev price IDs for testing.
+ * The app was refactored from multi-tier to a single `pro` plan; these are the
+ * only price IDs `getPlanFromPriceId` maps to a plan (everything else → null).
+ */
+export const PRICE_IDS: Record<string, string> = {
+  pro_monthly: 'price_1TFCJUAwwjzkYRxRJPZIH1U6',
+  pro_yearly: 'price_1TFXZzAwwjzkYRxRL61Ok352',
+};
+
+/**
+ * Backwards-compatible accessor used by older tests.
  */
 export function getStagingPriceIds(): Record<string, string> {
-  // These should match your staging price IDs
-  return {
-    starter_monthly: 'price_1ScObhAwwjzkYRxRAqvtCZG7',
-    starter_yearly: 'price_1ScObhAwwjzkYRxRlF1P7QzS',
-    growth_monthly: 'price_1ScObhAwwjzkYRxR4DT2Lmgk',
-    growth_yearly: 'price_1ScObhAwwjzkYRxRFXGJyJK9',
-    business_monthly: 'price_1ScObhAwwjzkYRxRdWNZSWNl',
-    business_yearly: 'price_1ScObhAwwjzkYRxRbU9rpVXN',
-    agency_monthly: 'price_1ScObhAwwjzkYRxRN1CWV6U0',
-    agency_yearly: 'price_1ScObhAwwjzkYRxRIIi80iCr',
-  };
+  return { ...PRICE_IDS };
 }
 
 /**

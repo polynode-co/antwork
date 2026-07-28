@@ -207,7 +207,7 @@ def get_workspace_posts(
 
 def get_post_by_id(post_id: str) -> dict[str, Any] | None:
     """Retrieve a single post by ID."""
-    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+    from app.storage.firebase_storage import ensure_firebase_token
 
     doc = get_db().collection("posts").document(post_id).get()
     if not doc.exists:
@@ -760,7 +760,8 @@ def get_post_metrics_history(
 
     history_q = post_ref.collection("metrics_history").order_by("date")
     if days is not None:
-        from datetime import date as _date, timedelta as _timedelta
+        from datetime import date as _date
+        from datetime import timedelta as _timedelta
         cutoff = (_date.today() - _timedelta(days=max(1, int(days)) - 1)).strftime("%Y-%m-%d")
         history_q = history_q.where(filter=FieldFilter("date", ">=", cutoff))
 

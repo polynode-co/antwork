@@ -74,6 +74,7 @@ def _encode_image_bytes(raw: bytes, source_label: str) -> str | None:
     """
     try:
         from io import BytesIO
+
         from PIL import Image
 
         img = Image.open(BytesIO(raw))

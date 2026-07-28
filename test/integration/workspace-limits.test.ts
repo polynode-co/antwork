@@ -1,7 +1,10 @@
 /**
- * Workspace Limits Integration Tests
- * 
- * Tests that workspace limits are updated correctly when subscription changes.
+ * Subscription-update webhook integration tests.
+ *
+ * The old per-plan page-limit side effect (DatastoreLimitService) was removed,
+ * so these assert the current observable effect of a
+ * `customer.subscription.updated` webhook: the user's subscription status and
+ * mapped plan are persisted via SubscriptionService.updateSubscriptionStatus.
  */
 
 import { POST } from '@/app/api/stripe/webhook/route';
@@ -53,13 +56,6 @@ jest.mock('@/services/subscription-service', () => ({
   },
 }));
 
-// Mock DatastoreLimitService
-jest.mock('@/services/datastore-limit-service', () => ({
-  DatastoreLimitService: {
-    updatePageLimitsForUser: jest.fn(),
-  },
-}));
-
 // Mock stripe-price-ids
 jest.mock('@/lib/stripe-price-ids', () => ({
   getPlanFromPriceId: jest.fn((priceId: string) => {
@@ -87,9 +83,8 @@ describe('Workspace Limits Updates', () => {
     jest.clearAllMocks();
   });
 
-  it('should update limits when upgrading from starter to pro', async () => {
+  it('should persist the mapped plan when the subscription price changes', async () => {
     const { SubscriptionService } = require('@/services/subscription-service');
-    const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
     const customer = createMockCustomer({
       id: 'cus_test_123',
@@ -140,17 +135,16 @@ describe('Workspace Limits Updates', () => {
 
     await POST(request);
 
-    // Verify limits updated for Pro plan
-    expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
+    // The mapped plan ('grow' per the price map) is written through with the status.
+    expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalledWith(
       'test_user_123',
-      'grow',
-      false // Not trialing
+      'active',
+      expect.objectContaining({ plan: 'grow' })
     );
   });
 
-  it('should update limits when downgrading from pro to starter', async () => {
+  it('should persist the mapped plan on a downgrade price change', async () => {
     const { SubscriptionService } = require('@/services/subscription-service');
-    const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
     const customer = createMockCustomer({
       id: 'cus_test_123',
@@ -201,17 +195,16 @@ describe('Workspace Limits Updates', () => {
 
     await POST(request);
 
-    // Verify limits updated for Starter plan
-    expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
+    // The mapped plan ('pro' per the price map) is written through with the status.
+    expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalledWith(
       'test_user_123',
-      'pro',
-      false
+      'active',
+      expect.objectContaining({ plan: 'pro' })
     );
   });
 
-  it('should update limits when entering trial period', async () => {
+  it('should persist a trialing status with the mapped plan', async () => {
     const { SubscriptionService } = require('@/services/subscription-service');
-    const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
     const customer = createMockCustomer({
       id: 'cus_test_123',
@@ -258,17 +251,16 @@ describe('Workspace Limits Updates', () => {
 
     await POST(request);
 
-    // Verify limits updated for Starter plan with trial
-    expect(DatastoreLimitService.updatePageLimitsForUser).toHaveBeenCalledWith(
+    // Trialing status is persisted with the mapped plan.
+    expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalledWith(
       'test_user_123',
-      'pro',
-      true // Trialing
+      'trialing',
+      expect.objectContaining({ plan: 'pro' })
     );
   });
 
-  it('should NOT update limits when plan unchanged', async () => {
+  it('should still persist the status when the plan is unchanged', async () => {
     const { SubscriptionService } = require('@/services/subscription-service');
-    const { DatastoreLimitService } = require('@/services/datastore-limit-service');
 
     const customer = createMockCustomer({
       id: 'cus_test_123',
@@ -319,7 +311,12 @@ describe('Workspace Limits Updates', () => {
 
     await POST(request);
 
-    // Verify limits NOT updated (plan unchanged)
-    expect(DatastoreLimitService.updatePageLimitsForUser).not.toHaveBeenCalled();
+    // The webhook always persists the current status (with the unchanged plan);
+    // there is no longer a separate "skip when plan unchanged" branch.
+    expect(SubscriptionService.updateSubscriptionStatus).toHaveBeenCalledWith(
+      'test_user_123',
+      'active',
+      expect.objectContaining({ plan: 'pro' })
+    );
   });
 });
