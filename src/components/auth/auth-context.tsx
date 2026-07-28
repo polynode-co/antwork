@@ -84,14 +84,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const userRef = doc(db, 'users', user.uid);
     const userSnap = await getDoc(userRef);
 
-    const isNewProfile = !userSnap.exists() || !userSnap.data()?.email;
+    const isBrandNewProfile = !userSnap.exists();
+    // Also (re)write when a doc exists but has no email — e.g. a skeleton doc
+    // minted by an agent-service (MCP) merge-write before the web app ran.
+    const needsProfileWrite = isBrandNewProfile || !userSnap.data()?.email;
 
-    if (isNewProfile) {
+    if (needsProfileWrite) {
       const { displayName, email, photoURL, uid } = user;
       const createdAt = new Date();
 
       try {
-        // Use merge to preserve any fields already written by Stripe webhook
+        // Use merge to preserve any fields already written by the Stripe
+        // webhook or by an agent-service skeleton write.
         await setDoc(userRef, {
           uid,
           displayName,
@@ -99,14 +103,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
           photoURL,
           createdAt,
           updatedAt: createdAt,
-          // Default to free plan for new users
-          plan: 'free',
-          subscriptionStatus: 'active',
+          // Seed the free-plan defaults only for a genuinely new doc — never
+          // clobber the plan/subscription of a pre-existing (possibly paying)
+          // skeleton doc we're just backfilling an email into.
+          ...(isBrandNewProfile ? { plan: 'free', subscriptionStatus: 'active' } : {}),
           ...additionalData,
         }, { merge: true });
 
-        // Send welcome email to new user (fire-and-forget)
-        if (email) {
+        // Send welcome email only for genuinely new users (fire-and-forget).
+        // Skip it when backfilling email into a pre-existing skeleton doc so
+        // we don't re-welcome users who signed up via MCP earlier.
+        if (isBrandNewProfile && email) {
           const token = await user.getIdToken();
           // Detect locale from URL path (e.g. /es/... or /en/...)
           const pathLocale = typeof window !== 'undefined'
@@ -322,8 +329,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         if (firebaseUser) {
           let profile = await fetchUserProfile(firebaseUser.uid);
-          if (!profile) {
-            console.log('✅ Creating user profile for', firebaseUser.email);
+          // Create OR backfill: a skeleton doc (e.g. minted by an agent-service
+          // MCP write) returns a truthy-but-emailless profile — still needs the
+          // profile write to recover email/displayName/createdAt.
+          if (!profile || !profile.email) {
+            console.log('✅ Creating/backfilling user profile for', firebaseUser.email);
             profile = await createUserProfile(firebaseUser);
           }
 

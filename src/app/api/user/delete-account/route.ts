@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminAuth } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
@@ -40,6 +40,11 @@ export async function POST(request: NextRequest) {
 
     // Delete user data from all collections
     await deleteAllUserData(userId);
+
+    // Delete the Firebase Auth user LAST — after all data is gone. Otherwise
+    // the account stays signable-in and would regenerate a profile on next
+    // login. Non-fatal: the user may already be absent from Auth.
+    await deleteFirebaseAuthUser(userId);
 
     // Update deletion status
     await db.collection('dataDeletionRequests').doc(confirmationCode).update({
@@ -141,6 +146,22 @@ async function deleteStripeCustomerData(userId: string): Promise<void> {
 }
 
 /**
+ * Delete the Firebase Auth user record.
+ *
+ * Without this, account deletion leaves the login intact — the user could sign
+ * back in and regenerate a profile. Non-fatal: if the Auth user is already gone
+ * (e.g. deleted out-of-band), we log and continue.
+ */
+async function deleteFirebaseAuthUser(userId: string): Promise<void> {
+  try {
+    await getAdminAuth().deleteUser(userId);
+    console.log(`[User Account Delete] Deleted Firebase Auth user: ${userId}`);
+  } catch (error) {
+    console.warn(`[User Account Delete] Error deleting Firebase Auth user ${userId}:`, error);
+  }
+}
+
+/**
  * Delete all user data from all collections
  */
 async function deleteAllUserData(userId: string): Promise<void> {
@@ -149,24 +170,30 @@ async function deleteAllUserData(userId: string): Promise<void> {
   try {
     // Delete user account data
     await deleteUserAccountData(userId, db);
-    
-    // Delete user posts
-    await deleteCollection(db, 'posts', 'userId', userId);
-    
+
+    // Delete user posts. NOTE: posts key on `ownerId`, not `userId` — the old
+    // 'userId' query matched nothing and left posts behind. Workspace hard-delete
+    // also sweeps posts by workspaceId; this is the direct safety net.
+    await deleteCollection(db, 'posts', 'ownerId', userId);
+
     // Delete user workspaces
     await deleteUserWorkspaces(userId, db);
-    
+
     // Delete legacy campaigns (deprecated but may exist in old accounts)
     await deleteCollection(db, 'campaigns', 'userId', userId);
-    
+
     // Delete user feedback
     await deleteCollection(db, 'feedback', 'userId', userId);
-    
+
     // Delete user subscriptions
     await deleteCollection(db, 'subscriptions', 'userId', userId);
-    
+
     // Delete social accounts
     await deleteCollection(db, 'social_accounts', 'ownerId', userId);
+
+    // Delete MCP OAuth grants (agent-service `oauth_refresh_tokens`, keyed by
+    // `user_id`) so the user's AI connection is revoked on account deletion.
+    await deleteCollection(db, 'oauth_refresh_tokens', 'user_id', userId);
 
     console.log(`Successfully deleted all data for user: ${userId}`);
   } catch (error) {
