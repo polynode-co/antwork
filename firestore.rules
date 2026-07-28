@@ -24,9 +24,14 @@ service cloud.firestore {
       // fields — those are set server-side only (Stripe webhook, workspace ops).
       // Without this guard a client could grant itself a paid plan via
       // updateDoc(users/<uid>, {subscriptionStatus: 'active'}).
+      // Acquisition attribution is write-once: settable while absent (the
+      // signup write is a merge, which is an *update* when a skeleton doc
+      // already exists), never rewritable afterwards.
       allow update: if isOwner(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['subscriptionStatus', 'stripeCustomerId', 'role']);
+          .hasAny(['subscriptionStatus', 'stripeCustomerId', 'role']) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['attribution'])
+         || !('attribution' in resource.data));
       
       // Allow users to delete their own profile
       allow delete: if isOwner(userId);
