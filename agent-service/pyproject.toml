@@ -16,7 +16,7 @@ dependencies = [
     "beautifulsoup4>=4.12.0",
     "lxml>=5.0.0",
     "requests>=2.31.0",
-    "mcp>=1.13.0",
+    "mcp>=1.13.0,<2.0.0",
     "Pillow>=10.0.0",
     # First-page rendering for PDF media-library tiles. Pure-pip — ships its
     # own pdfium binary so no apt-get poppler/mutool is needed in the image.
