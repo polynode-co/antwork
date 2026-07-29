@@ -3,7 +3,7 @@ import Stripe from 'stripe';
 import { getPlanFromPriceId, getPlanFromProductId } from '@/lib/stripe-price-ids';
 import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } from '@/lib/subscription-limits';
 import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
-import { normalizePlan } from '@/lib/plan-limits';
+import { resolveEntitledPlan } from '@/lib/plan-limits';
 
 const adminDb = getAdminDb();
 
@@ -485,11 +485,7 @@ export class SubscriptionService {
         return 'free'; // Default to free plan
       }
 
-      const entitled =
-        subscription.subscriptionStatus === 'active' ||
-        subscription.subscriptionStatus === 'trialing';
-
-      return entitled ? normalizePlan(subscription.plan) : 'free';
+      return resolveEntitledPlan(subscription.plan, subscription.subscriptionStatus);
     } catch (error) {
       console.error('❌ Error getting effective plan:', error);
       return 'free'; // Default to free plan

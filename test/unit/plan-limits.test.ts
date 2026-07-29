@@ -1,4 +1,9 @@
-import { normalizePlan, getPlanLimits, PLAN_LIMITS } from '@/lib/plan-limits';
+import {
+  normalizePlan,
+  getPlanLimits,
+  resolveEntitledPlan,
+  PLAN_LIMITS,
+} from '@/lib/plan-limits';
 
 // Plan strings observed on live production documents. `starter`, `growth` and
 // `business` predate the current two-tier pricing and are the ones that used to be
@@ -58,5 +63,46 @@ describe('getPlanLimits', () => {
     expect(getPlanLimits('nonsense')).toEqual(PLAN_LIMITS.free);
     expect(getPlanLimits(undefined)).toEqual(PLAN_LIMITS.free);
     expect(getPlanLimits(null)).toEqual(PLAN_LIMITS.free);
+  });
+});
+
+describe('resolveEntitledPlan', () => {
+  it('keeps paid limits for a live subscription on a legacy plan name', () => {
+    // Regression guard for an internal test account, which is plan `solo` /
+    // status `active` and must keep unlimited usage so the tool stays testable.
+    // Before this change it got unlimited only because `solo` was unrecognised and
+    // the old fallback happened to be pro. Now it is an explicit alias, and this
+    // test is what stops a future refactor from silently downgrading it.
+    expect(resolveEntitledPlan('solo', 'active')).toBe('pro');
+    expect(getPlanLimits(resolveEntitledPlan('solo', 'active')).socialAccounts).toBeNull();
+    expect(getPlanLimits(resolveEntitledPlan('solo', 'active')).scheduledPosts).toBeNull();
+
+    // The founder account, same shape on a different legacy name.
+    expect(resolveEntitledPlan('grow', 'active')).toBe('pro');
+  });
+
+  it('entitles trial users to their chosen plan', () => {
+    expect(resolveEntitledPlan('pro', 'trialing')).toBe('pro');
+    expect(resolveEntitledPlan('business', 'trialing')).toBe('pro');
+  });
+
+  it('drops to free once the subscription is no longer live', () => {
+    // Accounts that cancelled during trial: the plan field
+    // survives cancellation, so status is the only thing that distinguishes them
+    // from a paying customer.
+    for (const status of ['canceled', 'past_due', 'unpaid', 'incomplete', 'incomplete_expired']) {
+      expect(resolveEntitledPlan('business', status)).toBe('free');
+      expect(resolveEntitledPlan('pro', status)).toBe('free');
+    }
+  });
+
+  it('treats a missing status as unentitled', () => {
+    expect(resolveEntitledPlan('pro', undefined)).toBe('free');
+    expect(resolveEntitledPlan('pro', null)).toBe('free');
+    expect(resolveEntitledPlan('pro', '')).toBe('free');
+  });
+
+  it('never grants paid limits for an unknown plan, even when active', () => {
+    expect(resolveEntitledPlan('enterprise', 'active')).toBe('free');
   });
 });

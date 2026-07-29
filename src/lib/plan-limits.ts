@@ -60,3 +60,31 @@ export function normalizePlan(plan: string | null | undefined): PlanType {
 export function getPlanLimits(plan: PlanType | string | null | undefined): PlanLimits {
   return PLAN_LIMITS[normalizePlan(plan)];
 }
+
+/**
+ * Subscription statuses that entitle a user to their plan's limits.
+ *
+ * `trialing` is included deliberately: trial users get their chosen plan's limits.
+ * Everything else (canceled, past_due, unpaid, incomplete, incomplete_expired) does
+ * not, because the subscription document keeps its `plan` field after cancellation.
+ */
+const ENTITLED_STATUSES = ['active', 'trialing'] as const;
+
+/**
+ * Resolve what a user is actually entitled to, from their stored plan and
+ * subscription status together.
+ *
+ * Pure on purpose: this is the single rule deciding whether someone gets paid limits,
+ * so it is worth being testable without a Firestore mock. Both
+ * SubscriptionService.getEffectivePlan and quota enforcement resolve through here.
+ */
+export function resolveEntitledPlan(
+  plan: string | null | undefined,
+  subscriptionStatus: string | null | undefined
+): PlanType {
+  if (!subscriptionStatus) return 'free';
+  if (!ENTITLED_STATUSES.includes(subscriptionStatus as (typeof ENTITLED_STATUSES)[number])) {
+    return 'free';
+  }
+  return normalizePlan(plan);
+}
