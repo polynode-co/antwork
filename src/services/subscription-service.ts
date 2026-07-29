@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { getPlanFromPriceId, getPlanFromProductId } from '@/lib/stripe-price-ids';
 import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } from '@/lib/subscription-limits';
 import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
+import { resolveEntitledPlan } from '@/lib/plan-limits';
 
 const adminDb = getAdminDb();
 
@@ -464,18 +465,27 @@ export class SubscriptionService {
 
   /**
    * Get user's effective plan
-   * Returns the user's actual chosen plan regardless of trial status
-   * (Trial users now get their chosen plan's limits, except AI credits which use TRIAL_AI_CREDITS)
+   *
+   * Trial users get their chosen plan's limits, so `trialing` counts as entitled
+   * alongside `active`. Any other status (canceled, past_due, unpaid, incomplete)
+   * resolves to free: the subscription record survives cancellation, so returning
+   * subscription.plan unconditionally reported a cancelled user as still being on
+   * their old paid tier. That is what made the usage screen show unlimited quotas
+   * to users whom checkMonthlyPostLimit was correctly capping at the free
+   * allowance.
+   *
+   * Legacy plan names are normalised here rather than left to a fallback, so this
+   * agrees with quota-helpers for every stored value.
    */
   static async getEffectivePlan(userId: string): Promise<UserSubscription['plan']> {
     try {
       const subscription = await this.getUserSubscription(userId);
-      
+
       if (!subscription) {
         return 'free'; // Default to free plan
       }
 
-      return subscription.plan;
+      return resolveEntitledPlan(subscription.plan, subscription.subscriptionStatus);
     } catch (error) {
       console.error('❌ Error getting effective plan:', error);
       return 'free'; // Default to free plan
