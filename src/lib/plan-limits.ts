@@ -24,8 +24,39 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
 };
 
 /**
- * Get plan limits for a specific plan
+ * Plan names from earlier pricing generations, still stored on live user documents.
+ * Every one of them was a paid tier, so they map to `pro` rather than being treated
+ * as unknown. Enumerating them is what lets the unknown-plan fallback below be `free`
+ * without downgrading anyone who is genuinely on a legacy paid subscription.
  */
-export function getPlanLimits(plan: PlanType): PlanLimits {
-  return PLAN_LIMITS[plan] || PLAN_LIMITS.pro;
+const LEGACY_PLAN_ALIASES: Record<string, PlanType> = {
+  starter: 'pro',
+  solo: 'pro',
+  grow: 'pro',
+  growth: 'pro',
+  business: 'pro',
+};
+
+/**
+ * Normalise any stored plan string to a known PlanType.
+ *
+ * Returns `free` for anything unrecognised. Entitlement checks must fail closed:
+ * granting unlimited usage to an unknown value is strictly worse than granting the
+ * free allowance, because the former is invisible until it costs money.
+ */
+export function normalizePlan(plan: string | null | undefined): PlanType {
+  if (!plan) return 'free';
+  const key = plan.toLowerCase();
+  if (key === 'free' || key === 'pro') return key;
+  return LEGACY_PLAN_ALIASES[key] ?? 'free';
+}
+
+/**
+ * Get plan limits for a specific plan.
+ *
+ * Accepts arbitrary strings because live documents carry legacy plan names; they are
+ * normalised rather than falling through to an unlimited default.
+ */
+export function getPlanLimits(plan: PlanType | string | null | undefined): PlanLimits {
+  return PLAN_LIMITS[normalizePlan(plan)];
 }

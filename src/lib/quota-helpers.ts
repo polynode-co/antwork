@@ -6,28 +6,25 @@
  */
 
 import { getAdminDb } from './firebase-admin';
-import { type PlanType, getPlanLimits } from './plan-limits';
+import { type PlanType, getPlanLimits, normalizePlan } from './plan-limits';
 
 /**
- * Get effective plan for a user
- * Returns the user's actual plan (trial users now get their chosen plan's limits)
+ * Get effective plan for a user.
+ *
+ * Delegates legacy-name handling to normalizePlan so there is exactly one mapping in
+ * the codebase. This previously kept its own list (solo / grow / scale) which had
+ * drifted in both directions: it named `scale`, which is not a plan, and
+ * `starter`, `growth` and `business` were
+ * mapped to free here but to pro by getPlanLimits' fallback. The two paths disagreed
+ * about the same user, so the usage screen and the quota check could contradict
+ * each other.
  */
-const VALID_PLANS: PlanType[] = ['free', 'pro'];
-
 async function getEffectivePlan(userId: string): Promise<PlanType> {
   const adminDb = getAdminDb();
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
 
-  const rawPlan = userData?.plan as string | undefined;
-  if (rawPlan && VALID_PLANS.includes(rawPlan as PlanType)) {
-    return rawPlan as PlanType;
-  }
-  // Legacy plan names (solo / grow / scale) all map to the single paid tier.
-  if (rawPlan === 'solo' || rawPlan === 'grow' || rawPlan === 'scale') {
-    return 'pro';
-  }
-  return 'free';
+  return normalizePlan(userData?.plan as string | undefined);
 }
 
 /**
