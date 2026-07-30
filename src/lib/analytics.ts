@@ -3,6 +3,7 @@
 
 import { getConfig } from '@/lib/config'
 import posthog from 'posthog-js'
+import { whenPostHogReady } from '@/lib/posthog-ready'
 
 declare global {
   interface Window {
@@ -20,15 +21,17 @@ declare module 'posthog-js' {
 
 export function trackEvent(eventName: string, parameters?: Record<string, unknown>) {
   const config = getConfig()
-  
+
   // Track to GA4 if configured
   if (config.analytics.ga4MeasurementId && typeof window !== 'undefined' && window.gtag) {
     window.gtag('event', eventName, parameters)
   }
 
-  // Track to PostHog if configured and initialized
-  if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
-    posthog.capture(eventName, parameters)
+  // Track to PostHog if configured. Queue rather than drop when the SDK has not
+  // finished initializing — events fired during auth resolution and app startup
+  // were racing init and being lost.
+  if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
+    whenPostHogReady(() => posthog.capture(eventName, parameters))
   }
 }
 
@@ -43,12 +46,15 @@ export function trackPageView(url: string, title?: string) {
     })
   }
 
-  // Track to PostHog if configured and initialized (PostHogProvider handles automatic pageviews, but this allows manual tracking)
-  if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
-    posthog.capture('$pageview', {
-      $current_url: url,
-      page_title: title || document.title,
-    })
+  // Track to PostHog if configured (PostHogPageView handles route-change pageviews, but this allows manual tracking)
+  if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
+    const pageTitle = title || document.title
+    whenPostHogReady(() =>
+      posthog.capture('$pageview', {
+        $current_url: url,
+        page_title: pageTitle,
+      })
+    )
   }
 }
 
@@ -85,44 +91,56 @@ export const analytics = {
 }
 
 // PostHog-specific utilities
+/**
+ * Every call here queues until the SDK is up rather than dropping.
+ *
+ * Identity calls happen while auth resolves, which is before the provider's
+ * init effect has finished more often than not. Dropping `identify` breaks the
+ * anonymous-to-known link for that session: fewer `$identify` people than
+ * logins.
+ * Queued tasks run in the order they were registered, so a reset that precedes
+ * an identify still precedes it when they fire.
+ */
 export const posthogAnalytics = {
   // Identify a user in PostHog
   identify: (userId: string, properties?: Record<string, unknown>) => {
     const config = getConfig()
-    if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
-      posthog.identify(userId, properties)
+    if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
+      whenPostHogReady(() => posthog.identify(userId, properties))
     }
   },
 
   // Reset user identification (on logout)
   reset: () => {
     const config = getConfig()
-    if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
-      posthog.reset()
+    if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
+      whenPostHogReady(() => posthog.reset())
     }
   },
 
   // Set user properties
   setPersonProperties: (properties: Record<string, unknown>) => {
     const config = getConfig()
-    if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
-      posthog.setPersonProperties(properties)
+    if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
+      whenPostHogReady(() => posthog.setPersonProperties(properties))
     }
   },
 
   // Group users (for multi-tenant/organization tracking)
   group: (groupType: string, groupKey: string, properties?: Record<string, unknown>) => {
     const config = getConfig()
-    if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
-      posthog.group(groupType, groupKey, properties)
+    if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
+      whenPostHogReady(() => posthog.group(groupType, groupKey, properties))
     }
   },
 
-  // Report a caught exception to PostHog Error Tracking
+  // Report a caught exception to PostHog Error Tracking.
+  // Queues until the SDK is up: auth and startup failures are exactly the ones
+  // that happen before init, and dropping them is why Error Tracking sat empty.
   captureException: (error: unknown, properties?: Record<string, unknown>) => {
     const config = getConfig()
-    if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
-      posthog.captureException(error, properties)
+    if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
+      whenPostHogReady(() => posthog.captureException(error, properties))
     }
   }
 }
