@@ -50,6 +50,13 @@ const nextConfig = {
   swcMinify: true,
   compress: true,
   poweredByHeader: false,
+
+  // Browser source maps, needed for de-minified stack traces in PostHog Error Tracking.
+  // Opt-in rather than always-on: enabling this emits .next/static/**/*.js.map, which Next
+  // then serves publicly, and it grows the standalone image. Turn it on in Cloud Build
+  // (terraform/app/build.tf) together with a `posthog-cli sourcemap upload` + delete step so
+  // the maps reach PostHog without shipping in the image.
+  productionBrowserSourceMaps: process.env.ENABLE_SOURCE_MAPS === 'true',
   
   // Optimize React for production
   reactStrictMode: true,

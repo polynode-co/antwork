@@ -1,0 +1,57 @@
+'use client'
+
+import { posthogAnalytics } from '@/lib/analytics'
+
+/**
+ * Next.js internal frames. Used to confirm a context error really originated
+ * inside Next's own code rather than in our components.
+ */
+const NEXT_INTERNAL_FRAME = /next[/\\]dist[/\\]/
+
+/**
+ * Matches ONLY the known Next.js false positive: Next calling `usePathname` /
+ * `useContext` from inside an error boundary, where React context isn't available.
+ *
+ * This predicate deliberately requires the message to name one of those hooks.
+ * It used to also match a bare "Cannot read properties of null", which matches
+ * any ordinary null dereference — that swallowed real bugs app-wide and kept them
+ * out of PostHog entirely. Never widen this back to a bare null-deref match.
+ */
+export function isNextInternalContextError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+
+  const namesContextHook =
+    message.includes('useContext') || message.includes('usePathname')
+  if (!namesContextHook) {
+    return false
+  }
+
+  // When a stack is available, require it to point at Next's own code.
+  const stack = error instanceof Error ? error.stack ?? '' : ''
+  return stack === '' || NEXT_INTERNAL_FRAME.test(stack)
+}
+
+/**
+ * Report an error caught by an error boundary.
+ *
+ * Returns false when the error was the known Next.js false positive and was
+ * intentionally ignored, true when it was a real error and got reported. Callers
+ * use the return value to decide whether to render their fallback UI.
+ */
+export function reportBoundaryError(
+  error: unknown,
+  boundary: string,
+  componentStack?: string | null
+): boolean {
+  if (isNextInternalContextError(error)) {
+    return false
+  }
+
+  console.error(`[${boundary}] caught an error:`, error)
+  posthogAnalytics.captureException(error, {
+    boundary,
+    ...(componentStack ? { componentStack } : {}),
+  })
+
+  return true
+}
