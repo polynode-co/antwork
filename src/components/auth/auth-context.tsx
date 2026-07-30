@@ -17,6 +17,7 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, googleProvider, githubProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
 import { analytics, posthogAnalytics } from '@/lib/analytics';
+import { reportHandledError } from '@/lib/error-reporting';
 import {
   encodeAttrParam,
   readAttributionForSignup,
@@ -79,7 +80,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       return null;
     } catch (error) {
-      console.error('Error fetching user profile:', error);
+      reportHandledError(error, 'auth.fetch_user_profile');
       return null;
     }
   }, []);
@@ -157,10 +158,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
               'Authorization': `Bearer ${token}`,
             },
             body: JSON.stringify({ email, displayName: displayName || '', locale: emailLocale }),
-          }).catch((err) => console.error('Failed to send welcome email:', err));
+          }).catch((err) => reportHandledError(err, 'auth.welcome_email'));
         }
       } catch (error) {
-        console.error('Error creating user profile:', error);
+        // The signup-blocking one: a new session can hit "Missing or
+        // insufficient permissions" here, seconds before its user is created.
+        reportHandledError(error, 'auth.create_user_profile', {
+          is_brand_new_profile: isBrandNewProfile,
+          provider: user.providerData[0]?.providerId ?? 'unknown',
+        });
         throw error;
       }
     }
@@ -317,7 +323,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Then sign out from Firebase
       await signOut(auth);
     } catch (error) {
-      console.error('Error during logout:', error);
+      reportHandledError(error, 'auth.logout');
       // Even if Firebase logout fails, clear local state
       setUserProfile(null);
       setUser(null);
@@ -349,7 +355,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Refresh the profile state
       await refreshUserProfile();
     } catch (error) {
-      console.error('Error updating user profile:', error);
+      reportHandledError(error, 'auth.update_user_profile');
       throw error;
     }
   }, [user, refreshUserProfile]);
@@ -405,7 +411,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           posthogAnalytics.reset();
         }
       } catch (error) {
-        console.error('Error in auth state handler:', error);
+        reportHandledError(error, 'auth.state_handler');
         // Ensure we don't leave the app in a loading state
         setUser(null);
         setUserProfile(null);

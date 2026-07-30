@@ -32,6 +32,31 @@ export function isNextInternalContextError(error: unknown): boolean {
 }
 
 /**
+ * Report an error that was caught and handled, rather than one that reached an
+ * error boundary.
+ *
+ * Most real failures in this app never throw past a `catch` — they log to the
+ * console and show a toast. Those were invisible to Error Tracking while being
+ * plainly visible in replay console logs (`createUserProfile` failing with
+ * "Missing or insufficient permissions", for one).
+ *
+ * `scope` is the grouping key, so keep it stable and dotted (`auth.create_user_profile`).
+ * Do not interpolate ids or messages into it.
+ */
+export function reportHandledError(
+  error: unknown,
+  scope: string,
+  properties?: Record<string, unknown>
+): void {
+  console.error(`[${scope}]`, error)
+  posthogAnalytics.captureException(error, {
+    scope,
+    handled: true,
+    ...properties,
+  })
+}
+
+/**
  * Report an error caught by an error boundary.
  *
  * Returns false when the error was the known Next.js false positive and was

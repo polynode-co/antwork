@@ -5,39 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import posthog from 'posthog-js'
 import { getConfig } from '@/lib/config'
 import { surfaceFor } from '@/lib/surface'
-
-/**
- * Readiness gate between <PostHog> (which initializes the SDK) and
- * <PostHogPageView> (which captures pageviews).
- *
- * These are separate components and <PostHogPageView> sits inside a Suspense
- * boundary, so their effects can run in either order. PostHogPageView used to
- * check `posthog.__loaded` once and silently drop the pageview when init hadn't
- * happened yet. That produced persons carrying $web_vitals but no $pageview —
- * which made
- * every person-based count untrustworthy.
- *
- * Module-level rather than context because the SDK it guards is a module
- * singleton too, and a missed pageview must not depend on render order.
- */
-let posthogReady = false
-const readyWaiters = new Set<() => void>()
-
-function markPostHogReady() {
-  posthogReady = true
-  readyWaiters.forEach((notify) => notify())
-  readyWaiters.clear()
-}
-
-/** Calls back immediately if the SDK is already up, otherwise once it is. */
-function onPostHogReady(notify: () => void): () => void {
-  if (posthogReady) {
-    notify()
-    return () => {}
-  }
-  readyWaiters.add(notify)
-  return () => readyWaiters.delete(notify)
-}
+import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/posthog-ready'
 
 // Initialize PostHog component
 export function PostHog() {
@@ -93,14 +61,14 @@ export function PostHogPageView() {
   const config = getConfig()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const [ready, setReady] = useState(posthogReady)
+  const [ready, setReady] = useState(isPostHogReady)
 
   // Wait for init rather than dropping the pageview when it hasn't happened yet
   useEffect(() => {
     if (!config.analytics.posthog.apiKey || typeof window === 'undefined') {
       return
     }
-    return onPostHogReady(() => setReady(true))
+    return whenPostHogReady(() => setReady(true))
   }, [config.analytics.posthog.apiKey])
 
   useEffect(() => {
