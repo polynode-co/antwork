@@ -128,6 +128,32 @@ export const posthogAnalytics = {
 }
 
 /**
+ * Activation milestones.
+ *
+ * signup -> connect an account -> create a post -> publish it is the path a
+ * trial user has to walk before Antwork is worth anything to them. Until these
+ * fired there was no way to see where people fall out of it: the funnel had to
+ * be inferred from pathnames, which cannot distinguish "opened compose" from
+ * "actually posted".
+ *
+ * Names are deliberately past-tense and product-level, not UI-level, so they
+ * survive a redesign of the screens that emit them.
+ */
+export const activation = {
+  socialAccountConnected: (platform: string, properties?: Record<string, unknown>) => {
+    trackEvent('social_account_connected', { platform, ...properties })
+  },
+
+  postCreated: (properties?: Record<string, unknown>) => {
+    trackEvent('post_created', properties)
+  },
+
+  postPublished: (properties?: Record<string, unknown>) => {
+    trackEvent('post_published', properties)
+  },
+}
+
+/**
  * Report a user-facing flow that failed or hung.
  *
  * Silent hangs (a spinner that never resolves, a fetch that never returns) throw
