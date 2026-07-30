@@ -116,5 +116,28 @@ export const posthogAnalytics = {
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
       posthog.group(groupType, groupKey, properties)
     }
+  },
+
+  // Report a caught exception to PostHog Error Tracking
+  captureException: (error: unknown, properties?: Record<string, unknown>) => {
+    const config = getConfig()
+    if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
+      posthog.captureException(error, properties)
+    }
   }
+}
+
+/**
+ * Report a user-facing flow that failed or hung.
+ *
+ * Silent hangs (a spinner that never resolves, a fetch that never returns) throw
+ * nothing, so Error Tracking will never see them. This gives those failures a
+ * named, queryable event so they can be found without watching a replay.
+ */
+export function trackFlowFailure(
+  flow: string,
+  reason: string,
+  properties?: Record<string, unknown>
+) {
+  trackEvent('client_flow_failed', { flow, reason, ...properties })
 }

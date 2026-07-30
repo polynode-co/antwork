@@ -34,6 +34,13 @@ export function PostHog() {
         maskTextSelector: '[data-ph-mask]', // Allow selective masking
         recordCrossOriginIframes: false,
       },
+      // Record console output into the replay. Individual logs truncate at 2000 chars.
+      enable_recording_console_log: true,
+      // Record network timing so a hung request is visible without watching the replay
+      capture_performance: {
+        network_timing: true,
+        web_vitals: true,
+      },
       // Capture pageviews automatically
       capture_pageview: false, // We'll handle pageviews manually for Next.js App Router
       capture_pageleave: true,
