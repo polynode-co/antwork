@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from 'next-intl'
+import { activation } from '@/lib/analytics'
 
 export default function ComposePage() {
   const params = useParams()
@@ -1016,6 +1017,11 @@ export default function ComposePage() {
       // Clear persisted state
       clearPersistedState()
 
+      activation.postCreated({
+        status: 'draft',
+        platform: socialAccounts.find(a => a.id === selectedPlatforms[0])?.platform ?? 'unknown',
+      })
+
       toast.success(tToasts('draftSavedSuccessfully'))
     } catch (error) {
       console.error('Error saving draft:', error)
@@ -1392,6 +1398,19 @@ export default function ComposePage() {
         throw new Error(result.error || 'Failed to create post')
       }
 
+      // Publishing counts as both, so post_created -> post_published is a funnel
+      const publishedPlatform =
+        socialAccounts.find(a => a.id === selectedPlatforms[0])?.platform ?? 'unknown'
+      activation.postCreated({
+        status: 'published',
+        platform: publishedPlatform,
+        media_count: finalMediaUrls.length,
+      })
+      activation.postPublished({
+        platform: publishedPlatform,
+        media_count: finalMediaUrls.length,
+      })
+
       await handleSuccess(false)
     } catch (error) {
       console.error('Error posting:', error)
@@ -1538,6 +1557,12 @@ export default function ComposePage() {
       if (!result.success) {
         throw new Error(result.error || 'Failed to schedule post')
       }
+
+      activation.postCreated({
+        status: 'scheduled',
+        platform: socialAccounts.find(a => a.id === selectedPlatforms[0])?.platform ?? 'unknown',
+        media_count: finalMediaUrls.length,
+      })
 
       await handleSuccess(true)
     } catch (error) {

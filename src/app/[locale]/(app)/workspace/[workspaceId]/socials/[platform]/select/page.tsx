@@ -8,7 +8,7 @@ import { Check, Plus, Info, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { useTranslations } from 'next-intl';
-import { trackFlowFailure } from '@/lib/analytics';
+import { activation, trackFlowFailure } from '@/lib/analytics';
 
 type Platform = 'youtube' | 'facebook' | 'linkedin';
 type AccountType = 'personal' | 'organization' | 'page';
@@ -366,6 +366,15 @@ export default function SocialAccountSelectPage() {
       }
 
       const responseData = await response.json();
+
+      // Multi-account platforms land here rather than on /home, so this is the
+      // only place their connection completes.
+      activation.socialAccountConnected(platform as string, {
+        account_count: selectedAccounts.size,
+        via: 'account_select',
+        onboarding: Boolean(responseData.onboarding),
+      });
+
       toast.success(config.successMessage(selectedAccounts.size));
       if (responseData.onboarding) {
         router.push(`/workspace/${workspaceId}/dashboard?success=${platform}_connected`);
