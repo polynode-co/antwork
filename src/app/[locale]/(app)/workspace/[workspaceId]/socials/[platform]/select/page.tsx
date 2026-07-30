@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import { Check, Plus, Info, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { useTranslations } from 'next-intl';
+import { trackFlowFailure } from '@/lib/analytics';
 
 type Platform = 'youtube' | 'facebook' | 'linkedin';
 type AccountType = 'personal' | 'organization' | 'page';
@@ -37,6 +38,8 @@ interface PlatformConfig extends StaticPlatformConfig {
   selectAtLeastOne: string;
   successMessage: (count: number) => string;
 }
+
+const ACCOUNTS_FETCH_TIMEOUT_MS = 20_000;
 
 const PLATFORM_CONFIGS: Record<Platform, StaticPlatformConfig> = {
   youtube: {
@@ -185,26 +188,35 @@ export default function SocialAccountSelectPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [isOnboarding, setIsOnboarding] = useState(false);
   const isOnboardingRef = useRef(false);
+  const fetchedSessionRef = useRef<string | null>(null);
 
   const isValidPlatform = platform && ['youtube', 'facebook', 'linkedin'].includes(platform);
   const staticConfig = isValidPlatform ? PLATFORM_CONFIGS[platform as Platform] : null;
   const tPlatform = useTranslations(
     `onboardingSocials.platforms.${isValidPlatform ? platform : 'youtube'}`
   );
-  const config: PlatformConfig | null = staticConfig
-    ? {
-        ...staticConfig,
-        accountLabel: tPlatform('accountLabel'),
-        accountLabelPlural: tPlatform('accountLabelPlural'),
-        noAccountsTitle: tPlatform('noAccountsTitle'),
-        noAccountsMessage: tPlatform('noAccountsMessage'),
-        selectAtLeastOne: tPlatform('selectAtLeastOne'),
-        successMessage: (count: number) =>
-          count === 1
-            ? tPlatform('successMessageSingular')
-            : tPlatform('successMessagePlural', { count }),
-      }
-    : null;
+  // Must be memoized: this object is a dependency of fetchAccountData and of the fetch
+  // effect below. Rebuilding it every render gave the callback a new identity every render,
+  // which re-fired the effect, which refetched and re-set state — an endless fetch loop that
+  // held `loading` true forever and pinned the page on the "Loading channels..." screen.
+  const config: PlatformConfig | null = useMemo(
+    () =>
+      staticConfig
+        ? {
+            ...staticConfig,
+            accountLabel: tPlatform('accountLabel'),
+            accountLabelPlural: tPlatform('accountLabelPlural'),
+            noAccountsTitle: tPlatform('noAccountsTitle'),
+            noAccountsMessage: tPlatform('noAccountsMessage'),
+            selectAtLeastOne: tPlatform('selectAtLeastOne'),
+            successMessage: (count: number) =>
+              count === 1
+                ? tPlatform('successMessageSingular')
+                : tPlatform('successMessagePlural', { count }),
+          }
+        : null,
+    [staticConfig, tPlatform]
+  );
 
   useEffect(() => {
     isOnboardingRef.current = isOnboarding;
@@ -218,14 +230,20 @@ export default function SocialAccountSelectPage() {
       return;
     }
 
+    // Without a deadline a hung request leaves the page on the loading screen with no
+    // error and no way out. Abort, tell the user, and emit a queryable failure event.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), ACCOUNTS_FETCH_TIMEOUT_MS);
+
     try {
       setLoading(true);
       const token = await user.getIdToken();
       const response = await fetch(`/api/socials/${platform}/accounts?sessionId=${sessionId}`, {
         headers: { 'Authorization': `Bearer ${token}` },
+        signal: controller.signal,
       });
 
-      if (!response.ok) throw new Error('Failed to fetch account data');
+      if (!response.ok) throw new Error(`Failed to fetch account data (${response.status})`);
 
       const data = await response.json();
       const connectedIds = new Set(
@@ -247,10 +265,16 @@ export default function SocialAccountSelectPage() {
       );
       setSelectedAccounts(nonConnectedIds);
     } catch (error) {
+      const timedOut = error instanceof Error && error.name === 'AbortError';
       console.error('Error fetching account data:', error);
+      trackFlowFailure('social_connect', timedOut ? 'accounts_fetch_timeout' : 'accounts_fetch_failed', {
+        platform,
+        sessionId,
+      });
       toast.error(`Failed to load ${config.accountLabelPlural.toLowerCase()}. Please try connecting again.`);
       router.push(`/workspace/${workspaceId}/dashboard`);
     } finally {
+      clearTimeout(timeout);
       setLoading(false);
     }
   }, [router, workspaceId, platform, config, user]);
@@ -264,7 +288,8 @@ export default function SocialAccountSelectPage() {
 
   useEffect(() => {
     if (!config) return;
-    if (!user) return;
+    // Wait for auth to resolve before deciding there's no user
+    if (authLoading) return;
 
     const sessionIdParam = searchParams.get('sessionId');
     if (!sessionIdParam) {
@@ -272,9 +297,24 @@ export default function SocialAccountSelectPage() {
       router.push(`/workspace/${workspaceId}/dashboard`);
       return;
     }
+
+    // Auth resolved with no user. Previously this returned early without clearing
+    // `loading`, leaving the page spinning indefinitely with no error shown.
+    if (!user) {
+      setLoading(false);
+      trackFlowFailure('social_connect', 'unauthenticated_on_select', { platform });
+      toast.error('Authentication required. Please log in again.');
+      router.push('/login');
+      return;
+    }
+
+    // Fetch exactly once per session, independent of how often this effect re-runs
+    if (fetchedSessionRef.current === sessionIdParam) return;
+    fetchedSessionRef.current = sessionIdParam;
+
     setSessionId(sessionIdParam);
     fetchAccountData(sessionIdParam);
-  }, [searchParams, workspaceId, router, fetchAccountData, config, user]);
+  }, [searchParams, workspaceId, router, fetchAccountData, config, user, authLoading, platform]);
 
   if (!isValidPlatform || !config) {
     return <BrandedLoading message={t('redirecting')} />;
@@ -334,6 +374,11 @@ export default function SocialAccountSelectPage() {
       }
     } catch (error) {
       console.error('Error saving selected accounts:', error);
+      trackFlowFailure('social_connect', 'select_save_failed', {
+        platform,
+        sessionId,
+        selectedCount: selectedAccounts.size,
+      });
       toast.error(error instanceof Error ? error.message : 'Failed to connect accounts');
     } finally {
       setSaving(false);
