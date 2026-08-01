@@ -13,10 +13,8 @@ const adminDb = getAdminDb();
  *
  * Body: { postId: string, scheduledFor: string (ISO 8601) }
  */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { workspaceId: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const params = await props.params;
   if (!(await verifyGoogleOidcRequest())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

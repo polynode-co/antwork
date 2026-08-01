@@ -55,8 +55,9 @@ function verifyAdminAuth(request: NextRequest): boolean {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { confirmationCode: string } }
+  props: { params: Promise<{ confirmationCode: string }> }
 ) {
+  const params = await props.params;
   // Verify admin authentication
   if (!verifyAdminAuth(request)) {
     const adminToken = process.env.ADMIN_API_TOKEN;

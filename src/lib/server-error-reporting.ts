@@ -11,6 +11,16 @@ import { PostHog } from 'posthog-node'
  * an opaque `digest` before it reaches the browser, so the client boundary only
  * ever sees "an error occurred" plus a hash. The real message and stack are only
  * available here.
+ *
+ * Most code should NOT call this. `onRequestError` in `src/instrumentation.ts`
+ * reports everything Next catches, which covers every route handler and server
+ * component that lets an error propagate.
+ *
+ * Call it directly only where a handler swallows its own error and returns a
+ * response — Next never sees those, so the hook never fires. The Stripe webhook
+ * and the two cron routes are exactly that shape: they return a response on
+ * every path by design, because Stripe's retry behaviour and the cron contract
+ * both key off the status code.
  */
 
 let client: PostHog | null = null
@@ -76,31 +86,5 @@ export async function reportServerError(
   } catch (reportingError) {
     // Never let reporting failure mask the error being reported.
     console.error('[server-error-reporting] failed to report', reportingError)
-  }
-}
-
-/**
- * Wrap a route handler so anything it throws is reported before Next turns it
- * into an opaque 500.
- *
- * Next catches route handler errors itself, so they never reach the process-level
- * handlers in `instrumentation.ts` — a handler that throws is invisible unless it
- * is wrapped here or has its own try/catch. Rethrows, so response behaviour is
- * unchanged.
- *
- * @example
- *   export const POST = withErrorReporting('api.stripe_webhook', async (req) => { ... })
- */
-export function withErrorReporting<TArgs extends unknown[], TResult>(
-  scope: string,
-  handler: (...args: TArgs) => Promise<TResult>
-): (...args: TArgs) => Promise<TResult> {
-  return async (...args: TArgs): Promise<TResult> => {
-    try {
-      return await handler(...args)
-    } catch (error) {
-      await reportServerError(error, scope)
-      throw error
-    }
   }
 }

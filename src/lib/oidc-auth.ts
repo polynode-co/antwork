@@ -34,7 +34,7 @@ function allowedServiceAccounts(): string[] {
  * @returns the verified caller SA email, or null if the request is not authorized.
  */
 export async function verifyGoogleOidcRequest(): Promise<string | null> {
-  const authHeader = headers().get('authorization');
+  const authHeader = (await headers()).get('authorization');
   if (!authHeader?.startsWith('Bearer ')) return null;
   const token = authHeader.slice('Bearer '.length).trim();
 

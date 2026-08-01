@@ -6,10 +6,8 @@ import { Timestamp } from 'firebase-admin/firestore';
 
 const PURGE_AFTER_DAYS = 30;
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { workspaceId: string } }
-) {
+export async function DELETE(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const params = await props.params;
   let userId: string;
   try {
     ({ userId } = await verifyAuth(request));

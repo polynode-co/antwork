@@ -26,10 +26,8 @@ function isPlatformSuccess(value: unknown): value is PlatformSuccess {
  * Cloud Tasks handler: delete a post from a single social platform.
  * One task per platform, mirroring /api/posts/publish/[platform].
  */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { platform: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ platform: string }> }) {
+  const params = await props.params;
   try {
     if (!(await verifyGoogleOidcRequest())) {
       return NextResponse.json(

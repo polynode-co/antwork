@@ -126,7 +126,11 @@ export const mdxComponents = {
         width={800}
         height={400}
         alt={props.alt || 'Blog image'}
-        src={props.src || ''}
+        // React 19's types widened an <img> `src` to `string | Blob`, which
+        // next/image does not accept. MDX only ever produces a string path
+        // here, so narrow rather than cast — a Blob arriving would be a real
+        // bug, and rendering nothing is the honest response to it.
+        src={typeof props.src === 'string' ? props.src : ''}
       />
     );
   },

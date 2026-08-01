@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { Link } from '@/i18n/routing';
-import { Linkedin, LinkIcon, Check, ArrowRight } from 'lucide-react';
+import { LinkIcon, Check, ArrowRight } from 'lucide-react';
+import { LinkedinLogo } from '@/components/socials/platform-logos';
 import { useTranslations } from 'next-intl';
 
 export function ShareSidebar({ title }: { title: string }) {
@@ -51,7 +52,7 @@ export function ShareSidebar({ title }: { title: string }) {
         className="p-2 text-[#777777] hover:text-[#FF6D1F] hover:bg-[#FAF7F1] transition-colors"
         aria-label="Share on LinkedIn"
       >
-        <Linkedin className="w-4 h-4" />
+        <LinkedinLogo className="w-4 h-4" />
       </button>
       <button
         onClick={copyLink}

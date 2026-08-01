@@ -10,7 +10,7 @@ import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
 interface DataDeletionStatusPageProps {
-  searchParams: { id?: string };
+  searchParams: Promise<{ id?: string }>;
   params: Promise<{ locale: string }>;
 }
 
@@ -51,11 +51,9 @@ function Page({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default async function DataDeletionStatusPage({
-  searchParams,
-  params,
-}: DataDeletionStatusPageProps) {
-  const { locale } = await params;
+export default async function DataDeletionStatusPage(props: DataDeletionStatusPageProps) {
+  const searchParams = await props.searchParams;
+  const { locale } = await props.params;
   setRequestLocale(locale);
 
   const messages = getMessages(locale);

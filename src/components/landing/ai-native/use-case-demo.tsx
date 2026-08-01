@@ -3,9 +3,6 @@
 import React, { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
-  Linkedin,
-  Twitter,
-  Instagram,
   AtSign,
   Sparkles,
   Check,
@@ -17,6 +14,7 @@ import {
   CheckCircle2,
   ArrowRight,
 } from 'lucide-react'
+import { LinkedinLogo, XLogo, InstagramLogo } from '@/components/socials/platform-logos'
 import { Link } from '@/i18n/routing'
 
 const PERSONAS = ['marketers', 'socialManagers', 'founders'] as const
@@ -317,9 +315,9 @@ function FoundersFlow() {
 // ── Persona cards ─────────────────────────────────────────────────────
 
 const PLATFORM_META = {
-  linkedin: { Icon: Linkedin, color: '#0A66C2' },
-  x: { Icon: Twitter, color: '#1A1A1A' },
-  instagram: { Icon: Instagram, color: '#E1306C' },
+  linkedin: { Icon: LinkedinLogo, color: '#0A66C2' },
+  x: { Icon: XLogo, color: '#1A1A1A' },
+  instagram: { Icon: InstagramLogo, color: '#E1306C' },
   threads: { Icon: AtSign, color: '#1A1A1A' },
 } as const
 
@@ -448,7 +446,7 @@ function SMMQueueHealthCard() {
             <span className="font-sans text-[9px] font-bold tracking-[0.2em] text-[#FF6D1F]">
               {t('failed.label')}
             </span>
-            <Linkedin className="w-3 h-3 text-[#0A66C2]" />
+            <LinkedinLogo className="w-3 h-3 text-[#0A66C2]" />
             <span className="font-mono text-[10px] text-[#777777]">
               {t('failed.meta')}
             </span>
@@ -477,9 +475,9 @@ function SMMQueueHealthCard() {
           </span>
           <span className="flex items-center justify-center w-3.5 h-3.5">
             {k === 'scheduled2' ? (
-              <Twitter className="w-3.5 h-3.5 text-[#1A1A1A]" />
+              <XLogo className="w-3.5 h-3.5 text-[#1A1A1A]" />
             ) : (
-              <Linkedin className="w-3.5 h-3.5 text-[#0A66C2]" />
+              <LinkedinLogo className="w-3.5 h-3.5 text-[#0A66C2]" />
             )}
           </span>
           <p className="flex-1 font-sans text-[13px] text-[#1A1A1A] truncate">
@@ -602,8 +600,8 @@ function FounderSeriesCard() {
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0 self-center">
-                <Linkedin className="w-3.5 h-3.5 text-[#0A66C2]" />
-                <Twitter className="w-3.5 h-3.5 text-[#1A1A1A]" />
+                <LinkedinLogo className="w-3.5 h-3.5 text-[#0A66C2]" />
+                <XLogo className="w-3.5 h-3.5 text-[#1A1A1A]" />
               </div>
             </div>
           )
@@ -645,8 +643,8 @@ function FounderScheduledCard() {
               09:00 ET
             </span>
             <div className="flex items-center gap-1 mt-1">
-              <Linkedin className="w-3 h-3 text-[#0A66C2]" />
-              <Twitter className="w-3 h-3 text-[#1A1A1A]" />
+              <LinkedinLogo className="w-3 h-3 text-[#0A66C2]" />
+              <XLogo className="w-3 h-3 text-[#1A1A1A]" />
             </div>
             <span className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#16A34A]">
               ✓

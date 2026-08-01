@@ -25,10 +25,8 @@ function toDateSafe(value: unknown): Date | undefined {
   return undefined;
 }
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { postId: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ postId: string }> }) {
+  const params = await props.params;
   try {
     // Verify authentication
     const authResult = await verifyAuthAndSubscription(request);

@@ -48,7 +48,8 @@ const nextConfig = {
   eslint: { ignoreDuringBuilds: true },
 
   // Optimize performance
-  swcMinify: true,
+  // NOTE: `swcMinify` was removed here — SWC minification is unconditional from
+  // 15 onward and the option is no longer recognised.
   compress: true,
   poweredByHeader: false,
 
@@ -66,12 +67,15 @@ const nextConfig = {
   // Optimize React for production
   reactStrictMode: true,
   
+  // Packages kept out of the server bundle and required at runtime instead.
+  // Was `experimental.serverComponentsExternalPackages` on 14.x — stable and
+  // renamed in 15.
+  serverExternalPackages: ['firebase-admin', '@google-cloud/tasks', 'sharp', 'pdf-to-png-converter', '@napi-rs/canvas', 'pdfjs-dist'],
+
   experimental: {
-    // Required on 14.x for src/instrumentation.ts to run at all (stable in 15).
-    // Without it the process-level exception handlers are silently never installed.
-    instrumentationHook: true,
-    // Enable server components directory
-    serverComponentsExternalPackages: ['firebase-admin', '@google-cloud/tasks', 'sharp', 'pdf-to-png-converter', '@napi-rs/canvas', 'pdfjs-dist'],
+    // NOTE: `instrumentationHook` was removed from here. From 15 onward
+    // src/instrumentation.ts is picked up automatically and the flag is no
+    // longer recognised — leaving it in produces an unknown-option warning.
     // Optimize package imports for faster builds and smaller bundles
     optimizePackageImports: [
       'lucide-react',

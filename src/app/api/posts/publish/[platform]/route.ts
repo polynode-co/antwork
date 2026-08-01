@@ -65,10 +65,8 @@ async function publishWithPlatform(
  *   - 410: requires user action — reconnect (no retry)
  *   - 500: transient (Cloud Tasks retries)
  */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { platform: string } },
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ platform: string }> }) {
+  const params = await props.params;
   try {
     if (!(await verifyGoogleOidcRequest())) {
       return NextResponse.json(
