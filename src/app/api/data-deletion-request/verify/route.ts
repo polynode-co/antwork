@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
-import crypto from 'crypto';
+import { generateDeletionConfirmationCode } from '@/lib/deletion-confirmation-code';
 
 /**
  * Data Deletion Request Verification API
@@ -105,7 +105,7 @@ export async function GET(request: NextRequest) {
         .get();
     } else {
       // No user found - still create a deletion request for audit purposes
-      const confirmationCode = generateConfirmationCode(email);
+      const confirmationCode = generateDeletionConfirmationCode(email);
       await db.collection('dataDeletionRequests').doc(confirmationCode).set({
         email,
         confirmationCode,
@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
 
     if (socialAccountsQuery.empty) {
       // No accounts found - still create a deletion request for audit
-      const confirmationCode = generateConfirmationCode(targetUserId);
+      const confirmationCode = generateDeletionConfirmationCode(targetUserId);
       await db.collection('dataDeletionRequests').doc(confirmationCode).set({
         userId: targetUserId,
         email,
@@ -143,7 +143,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Generate confirmation code
-    const confirmationCode = generateConfirmationCode(targetUserId);
+    const confirmationCode = generateDeletionConfirmationCode(targetUserId);
 
     // Prepare account information for email notification
     const accounts = socialAccountsQuery.docs.map(doc => {
@@ -216,9 +216,4 @@ export async function GET(request: NextRequest) {
 /**
  * Generate a unique confirmation code
  */
-function generateConfirmationCode(identifier: string): string {
-  const timestamp = Date.now();
-  const random = crypto.randomBytes(8).toString('hex');
-  return `user_${identifier}_${timestamp}_${random}`;
-}
 

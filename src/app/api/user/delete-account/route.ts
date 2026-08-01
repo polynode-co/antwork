@@ -6,6 +6,7 @@ import { SubscriptionService } from '@/services/subscription-service';
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { hardDeleteWorkspace } from '@/lib/workspace-hard-delete';
+import { generateDeletionConfirmationCode } from '@/lib/deletion-confirmation-code';
 
 /**
  * User-initiated account deletion endpoint
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
     const userId = authResult.userId;
 
     const db = getAdminDb();
-    const confirmationCode = generateConfirmationCode(userId);
+    const confirmationCode = generateDeletionConfirmationCode(userId);
 
     // Log the deletion request
     await db.collection('dataDeletionRequests').doc(confirmationCode).set({
@@ -70,11 +71,6 @@ export async function POST(request: NextRequest) {
 /**
  * Generate unique confirmation code for tracking deletion requests
  */
-function generateConfirmationCode(userId: string): string {
-  const timestamp = Date.now().toString(36);
-  const random = Math.random().toString(36).substring(2, 8);
-  return `user_${userId}_${timestamp}_${random}`;
-}
 
 /**
  * Delete Stripe customer and all associated subscriptions
