@@ -20,8 +20,6 @@ _log_level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), loggi
 logging.basicConfig(level=_log_level, format="%(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-logging.getLogger("google.genai").setLevel(_log_level)
-
 
 def _setup_cloud_trace() -> None:
     """Configure OpenTelemetry with Cloud Trace exporter."""

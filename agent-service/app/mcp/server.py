@@ -207,16 +207,6 @@ async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
     return payload
 
 
-async def _verify_post_ownership(post_id: str, wid: str) -> dict | None:
-    """Verify a post exists and belongs to the workspace. Returns error dict or None."""
-    post = await asyncio.to_thread(get_post_by_id, post_id)
-    if not post:
-        return {"error": "Post not found."}
-    if post.get("workspaceId") != wid:
-        return {"error": "Post not found."}
-    return None
-
-
 def _validate_platforms(platforms: list[str] | None) -> str | None:
     if not platforms:
         return None
@@ -264,9 +254,9 @@ async def _check_account_health(wid: str, account_id: str | None) -> list[dict]:
         where `issue` is "needs_reconnect" or "account_not_connected". The LLM
         surfaces `message` + `reauthUrl` to the user.
 
-    Single-account model: every post binds to exactly one account (post.accountId
-    on new docs; post.platforms[0] for any legacy dev data). Callers extract
-    that ID and pass it here; we don't peek at the post.
+    Single-account model: every post binds to exactly one account via
+    post.accountId. Callers extract that ID and pass it here; we don't peek
+    at the post.
     """
     if not account_id:
         return [{
@@ -2563,7 +2553,7 @@ async def update_post_tool(
         return {"error": f"Invalid status. Must be one of: {sorted(VALID_STATUSES)}"}
 
     # Re-bind to a new social account if requested. Resolve here so we can
-    # also stash the platform for the legacy `platforms[]` mirror in update_post.
+    # also stash the platform alongside the accountId in update_post.
     new_platform: str | None = None
     if account_id is not None:
         account = await asyncio.to_thread(get_social_account, account_id)
