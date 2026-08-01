@@ -5,6 +5,7 @@ import rehypePrettyCode from 'rehype-pretty-code';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import remarkGfm from 'remark-gfm';
+import { withPostHogConfig } from '@posthog/nextjs-config';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
@@ -52,16 +53,23 @@ const nextConfig = {
   poweredByHeader: false,
 
   // Browser source maps, needed for de-minified stack traces in PostHog Error Tracking.
-  // Opt-in rather than always-on: enabling this emits .next/static/**/*.js.map, which Next
-  // then serves publicly, and it grows the standalone image. Turn it on in Cloud Build
-  // (terraform/app/build.tf) together with a `posthog-cli sourcemap upload` + delete step so
-  // the maps reach PostHog without shipping in the image.
-  productionBrowserSourceMaps: process.env.ENABLE_SOURCE_MAPS === 'true',
+  //
+  // Driven by the same signal as the upload below (see `withSourceMaps`) so the two can
+  // never disagree — generating maps nobody uploads just grows the image, and asking for
+  // an upload with no maps generated fails the build.
+  //
+  // Emitting them is safe here only because `deleteAfterUpload` removes them once PostHog
+  // has them. Next serves .next/static/**/*.js.map publicly, so leaving them in place would
+  // ship the app's source to every visitor.
+  productionBrowserSourceMaps: Boolean(process.env.POSTHOG_CLI_API_KEY),
   
   // Optimize React for production
   reactStrictMode: true,
   
   experimental: {
+    // Required on 14.x for src/instrumentation.ts to run at all (stable in 15).
+    // Without it the process-level exception handlers are silently never installed.
+    instrumentationHook: true,
     // Enable server components directory
     serverComponentsExternalPackages: ['firebase-admin', '@google-cloud/tasks', 'sharp', 'pdf-to-png-converter', '@napi-rs/canvas', 'pdfjs-dist'],
     // Optimize package imports for faster builds and smaller bundles
@@ -474,4 +482,40 @@ const nextConfig = {
   },
 }
 
-export default withNextIntl(withMDX(nextConfig)) 
+// Source maps for PostHog Error Tracking.
+//
+// Without them a captured exception points at `chunk-8fa2c1.js:1:284471`, which
+// is useless to a human and equally useless to the routine that reads Error
+// Tracking and opens PRs — it cannot name a file, so it correctly declines to
+// build anything. De-minified frames are what make a captured error a fixable one.
+//
+// `withPostHogConfig` generates, uploads and then deletes the maps as part of
+// `next build`. Deleting matters: `productionBrowserSourceMaps` makes Next serve
+// them publicly, and the app's own source should not ship to every visitor.
+//
+// Gated on the API key rather than on env, so a build without the secret (local,
+// or any environment where the key is absent) is a normal build rather than a
+// failure. In practice that means prd only — see terraform/app/build.tf.
+const withSourceMaps = (config) => {
+  if (!process.env.POSTHOG_CLI_API_KEY) {
+    return config
+  }
+
+  return withPostHogConfig(config, {
+    personalApiKey: process.env.POSTHOG_CLI_API_KEY,
+    projectId: process.env.POSTHOG_CLI_PROJECT_ID,
+    host: process.env.POSTHOG_CLI_HOST || 'https://eu.posthog.com',
+    sourcemaps: {
+      enabled: true,
+      releaseName: 'antwork.io',
+      // Defaults to the current git commit, and there is no .git inside the
+      // Docker build context — so Cloud Build passes $COMMIT_SHA explicitly.
+      // This is the handle that ties an exception back to the deploy that
+      // introduced it, and tells the routine which commit to read.
+      releaseVersion: process.env.COMMIT_SHA,
+      deleteAfterUpload: true,
+    },
+  })
+}
+
+export default withSourceMaps(withNextIntl(withMDX(nextConfig))) 

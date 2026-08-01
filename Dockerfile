@@ -42,7 +42,26 @@ ENV NEXT_PUBLIC_POSTHOG_HOST=$NEXT_PUBLIC_POSTHOG_HOST
 ENV NEXT_PUBLIC_SKIP_PAYMENT_STEP=$NEXT_PUBLIC_SKIP_PAYMENT_STEP
 ENV NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID
 
-RUN npm run build
+# PostHog source map upload. Not NEXT_PUBLIC_ — these are build-time only and the
+# API key is a real secret, so it arrives as a BuildKit secret rather than an ARG:
+# an ARG is readable forever in `docker history`.
+ARG POSTHOG_CLI_PROJECT_ID
+ARG POSTHOG_CLI_HOST
+ARG COMMIT_SHA
+ENV POSTHOG_CLI_PROJECT_ID=$POSTHOG_CLI_PROJECT_ID
+ENV POSTHOG_CLI_HOST=$POSTHOG_CLI_HOST
+# next.config.mjs stamps this as the release version. Without it the plugin falls
+# back to the current git commit, and there is no .git in the build context.
+ENV COMMIT_SHA=$COMMIT_SHA
+
+# The secret is mounted only for this layer, so the key never lands in the image.
+# When it is absent — local builds, and any environment without the secret —
+# next.config.mjs skips the plugin entirely and this is an ordinary build.
+RUN --mount=type=secret,id=posthog_cli_api_key \
+    if [ -f /run/secrets/posthog_cli_api_key ]; then \
+      export POSTHOG_CLI_API_KEY="$(cat /run/secrets/posthog_cli_api_key)"; \
+    fi; \
+    npm run build
 
 # Production image, copy all the files and run next
 FROM base AS runner

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { refreshExpiringTokens } from '@/lib/services/token-refresh-service';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,10 @@ export async function GET(request: NextRequest) {
       ...result,
     });
   } catch (error) {
-    console.error('Error in background token refresh:', error);
+    // Reported, not just logged: a silent failure here quietly expires users'
+    // social connections, and the symptom only surfaces later as posts failing
+    // to publish — by which point the cause is days back in Cloud Logging.
+    await reportServerError(error, 'cron.refresh_tokens');
     return NextResponse.json(
       {
         error: 'Failed to refresh tokens',

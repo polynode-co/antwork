@@ -1,0 +1,74 @@
+'use client'
+
+import { useEffect } from 'react'
+
+import { reportBoundaryError } from '@/lib/error-reporting'
+
+/**
+ * Last-resort error boundary.
+ *
+ * Next only reaches this when the failure happened somewhere no other boundary
+ * could catch it: the root layout, the locale layout, or a `error.tsx` that
+ * threw while rendering its own fallback. Before this file existed those errors
+ * rendered Next's default screen and reported nothing at all — the worst class
+ * of bug was also the only one that was completely invisible.
+ *
+ * A `global-error.tsx` REPLACES the root layout, so it has to render its own
+ * <html> and <body>. That also means no providers: no next-intl, no theme, no
+ * fonts, no design system. Everything here is deliberately inline-styled and
+ * English-only, because reaching for any of those is exactly what would throw
+ * again and leave the user on a blank page.
+ */
+export default function GlobalError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string }
+  reset: () => void
+}) {
+  useEffect(() => {
+    reportBoundaryError(error, 'GlobalError', null, { fatal: true })
+  }, [error])
+
+  return (
+    <html lang="en">
+      <body
+        style={{
+          margin: 0,
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: '#0A0A0A',
+          color: '#FAFAFA',
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+          padding: '1rem',
+        }}
+      >
+        <div style={{ textAlign: 'center', maxWidth: '28rem' }}>
+          <h1 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 0.75rem' }}>
+            {'// something went wrong'}
+          </h1>
+          <p style={{ fontSize: '0.75rem', color: '#6B7280', margin: '0 0 1.5rem' }}>
+            an unexpected error occurred. it has been reported.
+          </p>
+          <button
+            type="button"
+            onClick={reset}
+            style={{
+              fontFamily: 'inherit',
+              fontSize: '0.75rem',
+              color: '#0A0A0A',
+              backgroundColor: '#FF6B35',
+              border: 'none',
+              padding: '0.5rem 1rem',
+              cursor: 'pointer',
+            }}
+          >
+            try again
+          </button>
+        </div>
+      </body>
+    </html>
+  )
+}

@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react'
 
+import { isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting'
+
 export default function AppError({
   error,
   reset,
@@ -10,13 +12,18 @@ export default function AppError({
   reset: () => void
 }) {
   useEffect(() => {
-    // Suppress known Next.js internal usePathname/useContext SSR errors
-    if (error?.message?.includes('useContext')) return
-    console.error('App error:', error)
+    // This used to only console.error, which meant every error reaching this
+    // boundary — including server component failures — was invisible to Error
+    // Tracking. `reportBoundaryError` filters the known Next.js false positive
+    // itself, so the check that used to live here is no longer duplicated.
+    //
+    // `digest` is the only handle tying a server-thrown error to its
+    // server-side counterpart; without it the two cannot be correlated.
+    reportBoundaryError(error, 'AppRouteError', null)
   }, [error])
 
   // For useContext/usePathname SSR errors, just retry — they resolve on hydration
-  if (error?.message?.includes('useContext')) {
+  if (isNextInternalContextError(error)) {
     return (
       <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center">
         <div className="text-center space-y-4">
