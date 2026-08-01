@@ -7,6 +7,7 @@ import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getImageUrl } from '@/lib/image-utils'
 import { cn } from '@/lib/utils'
+import { getPlatformIconAsset } from '@/lib/platform-utils'
 
 interface MentionAutocompleteProps {
   textareaRef: React.RefObject<HTMLTextAreaElement | null>
@@ -65,28 +66,6 @@ function getCaretCoordinates(textarea: HTMLTextAreaElement, position: number): {
   }
 }
 
-const getPlatformIcon = (platform: string): { src: string; invert?: boolean; unoptimized?: boolean } => {
-  switch (platform) {
-    case 'linkedin':
-      return { src: '/linkedin-logo.svg' }
-    case 'x':
-      return { src: '/x-logo.svg', invert: true }
-    case 'facebook':
-      return { src: '/facebook-logo.svg' }
-    case 'threads':
-      return { src: '/threads-white-icon.webp', unoptimized: true }
-    case 'youtube':
-      return { src: '/youtube-logo.svg' }
-    case 'instagram':
-      return { src: '/Instagram_logo_2022.svg.webp', unoptimized: true }
-    case 'tiktok':
-      return { src: '/tiktok-logo.svg', invert: true }
-    case 'pinterest':
-      return { src: '/pinterest-logo.svg' }
-    default:
-      return { src: '' }
-  }
-}
 
 export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect }: MentionAutocompleteProps) {
   const [query, setQuery] = useState<string | null>(null)
@@ -164,7 +143,7 @@ export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect }: M
           {filtered.length > 0 && (
             <CommandGroup>
               {filtered.slice(0, 8).map(account => {
-                const platformIcon = getPlatformIcon(account.platform)
+                const platformIcon = getPlatformIconAsset(account.platform)
                 const profileImageUrl = account.profileImageUrl
                   ? getImageUrl(account.profileImageUrl) || account.profileImageUrl
                   : null

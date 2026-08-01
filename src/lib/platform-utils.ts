@@ -61,3 +61,38 @@ export function getPlatformDisplayName(platform: string): string {
   }
 }
 
+
+/**
+ * Icon asset for a platform, for rendering next to an account.
+ *
+ * `invert` means the asset is black and needs `brightness-0 invert` on dark
+ * surfaces; `unoptimized` means it must bypass next/image optimisation.
+ *
+ * Note this uses the white Threads mark. `getPlatformLogo` above returns the
+ * full-colour `threads-logo.webp` instead — the two are deliberately different
+ * assets, so pick the helper that matches the surface you are rendering on.
+ */
+export function getPlatformIconAsset(
+  platform: string
+): { src: string; invert?: boolean; unoptimized?: boolean } {
+  switch (platform) {
+    case 'linkedin':
+      return { src: '/linkedin-logo.svg' }
+    case 'x':
+      return { src: '/x-logo.svg', invert: true }
+    case 'facebook':
+      return { src: '/facebook-logo.svg' }
+    case 'threads':
+      return { src: '/threads-white-icon.webp', unoptimized: true }
+    case 'youtube':
+      return { src: '/youtube-logo.svg' }
+    case 'instagram':
+      return { src: '/Instagram_logo_2022.svg.webp', unoptimized: true }
+    case 'tiktok':
+      return { src: '/tiktok-logo.svg', invert: true }
+    case 'pinterest':
+      return { src: '/pinterest-logo.svg' }
+    default:
+      return { src: '' }
+  }
+}

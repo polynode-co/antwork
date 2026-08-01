@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { Link, useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { Menu, X, ArrowRight, LogOut, CreditCard } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
@@ -20,13 +20,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-const getInitials = (name: string) =>
-  name
-    .split(' ')
-    .map((word) => word.charAt(0))
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
 
 export function LandingHeader() {
   const t = useTranslations('aiNative.header')

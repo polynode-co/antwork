@@ -1,6 +1,6 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
+import { sleep } from '@/lib/utils';
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function fetchHistoricalPosts(
   account: SocialAccount,

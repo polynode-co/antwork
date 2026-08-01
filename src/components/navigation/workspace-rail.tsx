@@ -36,20 +36,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { cn } from "@/lib/utils"
+import { cn, getInitials } from "@/lib/utils"
 import { useAuth } from "@/components/auth/auth-context"
 import { useTranslations } from "next-intl"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { getImageUrl } from "@/lib/image-utils"
 import { UserSettingsModal } from "@/components/settings/user-settings-modal"
 
-const getInitials = (name: string) =>
-  name
-    .split(" ")
-    .map((word) => word.charAt(0))
-    .join("")
-    .toUpperCase()
-    .slice(0, 2)
 
 function UserAvatarMenu() {
   const { user, userProfile, logout } = useAuth()

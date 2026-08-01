@@ -114,3 +114,21 @@ export function canEditOrDeletePost(post: { status: string; platformStatus?: Rec
 export function canDeletePost(_post: { status: string }): boolean {
   return true
 }
+
+/**
+ * Two-letter initials from a display name, e.g. "Ada Lovelace" -> "AL".
+ * Was copy-pasted into four components with identical behaviour.
+ */
+export function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .map((word) => word.charAt(0))
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
+}
+
+/** Resolve after `ms`. Used by the platform fetchers for backoff between retries. */
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}

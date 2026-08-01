@@ -9,7 +9,7 @@ import { DayButton, getDefaultClassNames } from "react-day-picker"
 import { DayPicker } from "react-day-picker"
 import { enUS, es } from "date-fns/locale"
 
-import { cn } from "./utils"
+import { cn } from "@/lib/utils"
 import { Button, buttonVariants } from "./button"
 
 const localeMap = {

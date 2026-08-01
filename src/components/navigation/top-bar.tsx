@@ -15,20 +15,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
+import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { UserSettingsModal } from '@/components/settings/user-settings-modal'
 import { useConnectedClientsPolling, InstallModal } from '@/components/onboarding/install-panel'
 import { MCP_CLIENTS, McpClientMeta, matchMcpClient } from '@/lib/mcp-install'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-const getInitials = (name: string) =>
-  name
-    .split(' ')
-    .map((w) => w.charAt(0))
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
 
 export function UserMenu() {
   const router = useRouter()
