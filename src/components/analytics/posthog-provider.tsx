@@ -40,6 +40,20 @@ export function PostHog() {
         maskTextSelector: '[data-ph-mask]', // Allow selective masking
         recordCrossOriginIframes: false,
       },
+      // Send uncaught errors and unhandled promise rejections to Error Tracking.
+      //
+      // Without this, the ONLY exceptions PostHog ever saw were the handful of
+      // explicit `reportHandledError` / `reportBoundaryError` calls — so a bug
+      // nobody had already written a `catch` for was invisible.
+      capture_exceptions: {
+        capture_unhandled_errors: true,
+        capture_unhandled_rejections: true,
+        // Deliberately off. `reportHandledError` does console.error() AND
+        // captureException() for the same failure, so capturing console errors
+        // too would file every one of them twice under two fingerprints —
+        // splitting the issue and breaking dedup for anything reading the inbox.
+        capture_console_errors: false,
+      },
       // Record console output into the replay. Individual logs truncate at 2000 chars.
       enable_recording_console_log: true,
       // Record network timing so a hung request is visible without watching the replay

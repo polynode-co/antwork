@@ -5,6 +5,7 @@ import { notifyConnectionLost } from '@/lib/services/notification-service';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 export const dynamic = 'force-dynamic';
 
@@ -174,7 +175,12 @@ export async function GET() {
             console.log(`Notified user about connection loss for ${account.accountName} (${account.platform}) [accountId: ${account.id}]: ${reason}`);
           }
         } catch (error) {
-          console.error(`Error processing unhealthy account ${healthResult.accountId}:`, error);
+          // The account id is a property, not part of the scope: interpolating
+          // it would give every account its own issue fingerprint and scatter
+          // one recurring bug across one issue per account.
+          await reportServerError(error, 'cron.health_check.account', {
+            accountId: healthResult.accountId,
+          });
           // Continue with other accounts even if one fails
         }
       }
@@ -199,7 +205,7 @@ export async function GET() {
       ...result,
     });
   } catch (error) {
-    console.error('Error in connection health check:', error);
+    await reportServerError(error, 'cron.health_check');
     return NextResponse.json(
       {
         error: 'Failed to check connection health',

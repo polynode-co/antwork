@@ -66,16 +66,28 @@ export function reportHandledError(
 export function reportBoundaryError(
   error: unknown,
   boundary: string,
-  componentStack?: string | null
+  componentStack?: string | null,
+  properties?: Record<string, unknown>
 ): boolean {
   if (isNextInternalContextError(error)) {
     return false
   }
 
+  // Next replaces a server-thrown error's message with an opaque `digest` in
+  // production. Carrying it through is what lets a client-side $exception be
+  // matched to the server-side error that actually caused it — without it the
+  // two are unrelatable and the client event says only "an error occurred".
+  const digest =
+    error instanceof Error && 'digest' in error
+      ? (error as Error & { digest?: string }).digest
+      : undefined
+
   console.error(`[${boundary}] caught an error:`, error)
   posthogAnalytics.captureException(error, {
     boundary,
     ...(componentStack ? { componentStack } : {}),
+    ...(digest ? { digest } : {}),
+    ...properties,
   })
 
   return true
