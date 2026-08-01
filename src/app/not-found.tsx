@@ -1,8 +1,27 @@
 import Link from 'next/link'
+import { headers } from 'next/headers'
 import { ArrowRight } from 'lucide-react'
 import { raisedClass } from '@/components/ui/raised-button'
+import enMessages from '@/messages/en.json'
+import esMessages from '@/messages/es.json'
 
-export default function NotFound() {
+/**
+ * Root 404. This is the boundary Next actually renders for a programmatic
+ * `notFound()` — a nested `[locale]/not-found.tsx` is not reliably triggered for
+ * `notFound()` thrown under a dynamic segment + route groups, so localizing here
+ * is what guarantees a Spanish visitor (e.g. an unknown `/es/blog/tags/...`
+ * slug) gets a Spanish 404 instead of the black English `global-error` screen.
+ *
+ * Renders in the root layout, which has no `NextIntlClientProvider`, so it can't
+ * use next-intl hooks. Locale comes from the middleware-set `x-locale` header
+ * (same source the root layout uses) and copy is read straight from the shared
+ * message catalog — no separate translation source to drift.
+ */
+export default async function NotFound() {
+  const headersList = await headers()
+  const locale = headersList.get('x-locale') === 'es' ? 'es' : 'en'
+  const t = (locale === 'es' ? esMessages : enMessages).notFound
+
   return (
     <div className="min-h-screen bg-[#FDFCF9] text-[#1A1A1A] flex flex-col items-center justify-center px-6 py-12">
       <div className="flex flex-col items-center text-center max-w-[560px] w-full">
@@ -11,17 +30,17 @@ export default function NotFound() {
           className="font-semibold leading-none select-none text-[140px] sm:text-[180px] md:text-[200px] text-[#1A1A1A] tracking-[-0.04em]"
           aria-hidden="true"
         >
-          404
+          {t.code}
         </div>
 
         {/* Title */}
         <h1 className="font-semibold text-[#1A1A1A] text-[28px] sm:text-[34px] md:text-[40px] leading-[1.1] tracking-[-0.025em] mt-4">
-          Page not found
+          {t.title}
         </h1>
 
         {/* Description */}
         <p className="font-sans text-[#555555] text-[15px] md:text-[16px] leading-[1.55] mt-4 max-w-[440px]">
-          The route you requested doesn&apos;t exist. Check the URL, or head back to safety.
+          {t.description}
         </p>
 
         {/* CTAs */}
@@ -33,7 +52,7 @@ export default function NotFound() {
               'gap-2 px-6 py-3 font-sans text-[14px] font-semibold'
             )}
           >
-            Go home
+            {t.goHome}
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
           <Link
@@ -43,7 +62,7 @@ export default function NotFound() {
               'gap-2 px-6 py-3 font-sans text-[14px] font-semibold'
             )}
           >
-            Read the journal
+            {t.readJournal}
           </Link>
         </div>
 
@@ -54,21 +73,21 @@ export default function NotFound() {
             href="/pricing"
             className="font-sans text-[12px] text-[#777777] hover:text-[#1A1A1A] transition-colors"
           >
-            Pricing
+            {t.pricing}
           </Link>
           <span className="text-[#CCCCCC]">·</span>
           <Link
             href="/contact"
             className="font-sans text-[12px] text-[#777777] hover:text-[#1A1A1A] transition-colors"
           >
-            Contact
+            {t.contact}
           </Link>
           <span className="text-[#CCCCCC]">·</span>
           <Link
             href="/features"
             className="font-sans text-[12px] text-[#777777] hover:text-[#1A1A1A] transition-colors"
           >
-            Features
+            {t.features}
           </Link>
         </div>
       </div>
