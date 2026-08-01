@@ -1,0 +1,55 @@
+name: verify
+
+# The only automated gate on a pull request. Cloud Build triggers are push-only on
+# dev/main (terraform/app/build.tf), so without this nothing checks a PR before merge.
+# Verify-only: this must never deploy.
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Next.js
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20 # matches Dockerfile (node:20-alpine)
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run type-check
+
+      - run: npm run lint
+
+      # E2E is excluded unless RUN_E2E_TESTS=true (jest.config.js), so this hits
+      # no real APIs and needs no secrets.
+      - run: npm test
+
+  agent:
+    name: agent-service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent-service
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v9.0.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: agent-service/uv.lock
+
+      - run: uv sync --extra dev
+
+      - run: uv run ruff check .
+
+      - run: uv run pytest -q
