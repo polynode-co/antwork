@@ -64,6 +64,20 @@ export function PostHog() {
       // Capture pageviews automatically
       capture_pageview: false, // We'll handle pageviews manually for Next.js App Router
       capture_pageleave: true,
+      // It also produced most of the [GSI_LOGGER] FedCM errors, because Lighthouse
+      // has no Google session, which is what made One Tap look far more broken
+      // than it was.
+      //
+      // Ahrefs' own crawler never appears here — it runs with Execute JavaScript
+      // off, so posthog-js never loads for it.
+      //
+      // Matched case-insensitively as a substring of the user agent, so this is
+      // Lighthouse's mobile emulation device ("moto g power (2022)", 412px wide).
+      // Trade-off accepted: a real visitor on that phone would also be dropped.
+      // Blocking at capture rather than filtering in PostHog is deliberate —
+      // project-level filters do not apply to raw HogQL, which is what the
+      // signal scouts read.
+      custom_blocked_useragents: ['moto g power'],
     })
   }, [config.analytics.posthog.apiKey, config.analytics.posthog.host])
 
