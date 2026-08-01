@@ -20,14 +20,10 @@ interface ValidationBarProps {
   mediaUrls: string[]
   selectedPlatforms: string[] // Account IDs
   socialAccounts: SocialAccount[]
-  platformTexts?: Record<string, string> // Platform-specific texts (key is platform name lowercase)
   onValidationChange?: (hasErrors: boolean) => void // Callback to report validation status
   onPlatformValidationsChange?: (validations: Record<string, boolean>) => void // Callback to report per-platform validation (accountId -> isValid)
   className?: string
   reelsPlatforms?: string[] // Account IDs of platforms selected in reels/shorts section
-  // Platform optimization mode props
-  isPlatformOptimized?: boolean // When true, use optimizedPlatformTexts keyed by platform name (lowercase)
-  optimizedPlatformTexts?: Record<string, string> // Platform-name-keyed texts (e.g., "twitter", "threads") when isPlatformOptimized is true
   // Pinterest board validation
   pinterestBoardIds?: Record<string, string> // accountId -> boardId
 }
@@ -82,13 +78,10 @@ export function ValidationBar({
   mediaUrls,
   selectedPlatforms,
   socialAccounts,
-  platformTexts,
   onValidationChange,
   onPlatformValidationsChange,
   className,
   reelsPlatforms = STABLE_EMPTY_ARRAY,
-  isPlatformOptimized = false,
-  optimizedPlatformTexts = STABLE_EMPTY_RECORD,
   pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
@@ -170,15 +163,7 @@ export function ValidationBar({
       const specs = getPlatformSpecs(platformName)
       const displayName = specs?.displayName || account.accountName || account.platform
 
-      // Get platform-specific text if available, otherwise use base text
-      let platformText: string
-      if (isPlatformOptimized && platformName in optimizedPlatformTexts) {
-        platformText = optimizedPlatformTexts[platformName]
-      } else if (platformTexts && platformName in platformTexts) {
-        platformText = platformTexts[platformName]
-      } else {
-        platformText = textToValidate
-      }
+      const platformText = textToValidate
 
       // Check if text is empty (required for all platforms)
       const textIsEmpty = !platformText || platformText.trim().length === 0
@@ -265,7 +250,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, reelsPlatforms, t, isPlatformOptimized, optimizedPlatformTexts, pinterestBoardIds])
+  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, hasImageMedia, hasVideoMedia, reelsPlatforms, t, pinterestBoardIds])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 

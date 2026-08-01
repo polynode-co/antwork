@@ -3694,21 +3694,6 @@
         "requiresMedia": "{platform} requires media to be attached. Add an image or video to complete your post."
       }
     },
-    "platformOptimization": {
-      "toggle": "Optimize for each platform",
-      "toggleDescription": "Customize content for each platform",
-      "generateWithAI": "Generate with AI",
-      "optimizing": "Optimizing content...",
-      "placeholder": "Write optimized content for this platform...",
-      "basePlaceholder": "Write your post here.",
-      "customized": "Customized",
-      "overLimit": "Over character limit",
-      "textRequired": "Text required",
-      "baseTab": "Post",
-      "baseTabTooltip": "Post content",
-      "addPlatform": "Add Platform",
-      "selectPlatformToCustomize": "Select a platform to customize"
-    },
     "postIdea": {
       "title": "Post Idea",
       "subtitle": "Get AI-generated post ideas based on your brand",
@@ -3759,44 +3744,8 @@
       "viewUsage": "View Usage"
     },
     "editor": {
-      "composeTitle": "Compose",
-      "saveDraft": "Save draft",
-      "publish": "Publish",
-      "schedule": "Schedule",
-      "postContent": {
-        "title": "Post Content",
-        "subtitle": "Write your post or use AI to generate content",
-        "placeholder": "What would you like to share? Or use AI to generate content above.",
-        "refiningContent": "Generating content..."
-      },
-      "media": {
-        "title": "Media",
-        "subtitle": "Add images or videos to your post",
-        "addMedia": "Add Media",
-        "pasteHint": "or ⌘V to paste",
-        "scheduledReadOnly": "This post is scheduled. Unschedule it to make changes.",
-        "unscheduleToEdit": "Unschedule to Edit"
-      },
-      "refinementPrompts": {
-        "moreEngaging": "Make this more engaging and professional...",
-        "friendlyCasual": "Rewrite with a friendly, casual tone...",
-        "concise": "Create a more concise version...",
-        "addDetails": "Add more details and context...",
-        "persuasive": "Make this more persuasive and action-oriented...",
-        "questionFormat": "Transform this into a question format...",
-        "addCTA": "Add a call-to-action at the end...",
-        "conversational": "Make it more conversational and relatable...",
-        "withEmojis": "Create a version with emojis...",
-        "youngerAudience": "Rewrite for a younger audience...",
-        "formalCorporate": "Make it more formal and corporate...",
-        "storytelling": "Add storytelling elements..."
-      },
-      "tooltips": {
-        "textMode": "Text mode",
-        "imageMode": "Image mode",
-        "dragDropMedia": "Drag media from the carousel below to insert its URL into your text at the cursor position.",
-        "characterCounter": "Character count including spaces and special characters. Each platform has different limits."
-      }
+      "placeholder": "Write your post here.",
+      "generating": "Optimizing content..."
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",

@@ -84,8 +84,6 @@ export default function ComposePage() {
     instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
     instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
     youtubeConfigs?: Record<string, { privacyStatus?: string }>
-    platformTexts?: Record<string, string>
-    activeTab?: string
   }, currentDraftId?: string | null) => {
     if (typeof window === 'undefined') return
     try {
@@ -159,8 +157,6 @@ export default function ComposePage() {
     userId: user?.uid,
     socialAccounts,
     initialContent: content,
-    initialPlatformTexts: persistedState?.platformTexts || {},
-    initialActiveTab: persistedState?.activeTab || 'base',
     initialPlatformConfigs: {
       pinterestBoardIds: persistedState?.pinterestBoardIds || {},
       pinterestPinTitles: persistedState?.pinterestPinTitles || {},
@@ -189,8 +185,6 @@ export default function ComposePage() {
 
   // Destructure commonly used values from editor
   const {
-    platformTexts, setPlatformTexts, activeTab, setActiveTab,
-    isOptimizingPlatforms, handleAddPlatformTab, handleRemovePlatformTab,
     pinterestBoardIds, handlePinterestBoardChange,
     pinterestPinTitles, handlePinterestPinTitleChange,
     tiktokConfigs, handleTiktokConfigChange,
@@ -199,9 +193,6 @@ export default function ComposePage() {
     youtubeConfigs, handleYoutubeConfigChange,
     xCommunityConfigs, handleXCommunityConfigChange,
   } = editor
-
-  // Derive isPlatformOptimized from platformTexts
-  const isPlatformOptimized = Object.keys(platformTexts).length > 0
 
   // Track if we've already loaded a post from URL to prevent reloading
   const loadedPostIdRef = React.useRef<string | null>(null)
@@ -499,8 +490,6 @@ export default function ComposePage() {
         setPublishMode(persistedState.publishMode || 'now')
         setScheduledDate(persistedState.scheduledDate || '')
         setScheduledTime(persistedState.scheduledTime || '')
-        setPlatformTexts(persistedState.platformTexts || {})
-        setActiveTab(persistedState.activeTab || 'base')
       } else {
         // Load from draft as normal
         setContent(draftPost.content.text || '')
@@ -547,10 +536,6 @@ export default function ComposePage() {
           setScheduledTime('')
         }
 
-        // Single-account: no per-platform variants. Always base tab.
-        setPlatformTexts({})
-        setActiveTab('base')
-
         // Clear persisted state when loading a saved draft (only if not using localStorage content)
         clearPersistedState()
       }
@@ -563,7 +548,7 @@ export default function ComposePage() {
       console.error('Error loading post:', error)
       toast.error(tToasts('failedToLoadPost'))
     }
-  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, tToasts, setActiveTab, setPlatformTexts])
+  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, tToasts])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
@@ -771,14 +756,12 @@ export default function ComposePage() {
         tiktokConfigs,
         instagramReelConfigs,
         instagramFacebookPostConfigs,
-        youtubeConfigs,
-        platformTexts,
-        activeTab
+        youtubeConfigs
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, platformTexts, activeTab, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -1425,7 +1408,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
+  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -1578,7 +1561,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
+  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
 
   // Wrappers that mark the post as dirty when the user actively changes sidebar settings
   const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => { isDirtyRef.current = true; setPublishMode(mode) }, [])
@@ -1664,14 +1647,6 @@ export default function ComposePage() {
               onYoutubeConfigChange={handleYoutubeConfigChange}
               xCommunityConfigs={xCommunityConfigs}
               onXCommunityConfigChange={handleXCommunityConfigChange}
-              // Platform optimization props
-              platformTexts={platformTexts}
-              onPlatformTextsChange={setPlatformTexts}
-              activeTab={activeTab}
-              onActiveTabChange={setActiveTab}
-              onAddPlatformTab={handleAddPlatformTab}
-              onRemovePlatformTab={handleRemovePlatformTab}
-              isOptimizingPlatforms={isOptimizingPlatforms}
               leftSidebarCollapsed={!showPostsSidebar}
               forceReadOnly={loadedPostStatus === 'scheduled'}
               onUnschedule={handleUnschedule}

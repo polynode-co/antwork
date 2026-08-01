@@ -82,8 +82,6 @@ interface ComposeSidebarProps {
   showAvailablePlatforms?: boolean
   onToggleAvailablePlatforms?: () => void
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
-  hasPlatformTexts?: boolean
-  platformTexts?: Record<string, string>
   isContentValid?: boolean
   platformValidations?: Record<string, boolean> // Per-platform validation status (accountId -> isValid)
   // Review mode props
@@ -92,10 +90,6 @@ interface ComposeSidebarProps {
   onMarkAsDraft?: () => void
   onDiscard?: () => void
   onClearDecision?: () => void
-  // Platform optimization context
-  isPlatformOptimized?: boolean
-  optimizedPlatformTexts?: Record<string, string>
-  activePlatformTab?: string | null
   // Pinterest board selection props
   pinterestBoardIds?: Record<string, string>
   onPinterestBoardChange?: (accountId: string, boardId: string) => void
@@ -169,10 +163,6 @@ export function ComposeSidebar({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onToggleAvailablePlatforms: _onToggleAvailablePlatforms,
   canSelectPlatform,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  hasPlatformTexts: _hasPlatformTexts = false,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  platformTexts: _platformTexts,
   isContentValid = true,
   platformValidations = {},
   // Review mode props
@@ -181,10 +171,6 @@ export function ComposeSidebar({
   onMarkAsDraft,
   onDiscard,
   onClearDecision,
-  // Platform optimization context
-  isPlatformOptimized = false,
-  optimizedPlatformTexts = {},
-  activePlatformTab,
   pinterestBoardIds,
   onPinterestBoardChange,
   pinterestPinTitles,
@@ -237,20 +223,7 @@ export function ComposeSidebar({
   const postId = post?.id || draftPost?.id || 'draft-preview'
   const suggestions = textSuggestions.get(postId)
 
-  // Convert activePlatformTab (account ID) to platform name for optimizedPlatformTexts lookup
-  const activePlatformKey = React.useMemo(() => {
-    if (!activePlatformTab) return undefined
-    const account = socialAccounts.find(acc => acc.id === activePlatformTab)
-    return account?.platform.toLowerCase()
-  }, [activePlatformTab, socialAccounts])
-
-  // Determine base text: use platform-specific text when optimization is enabled
-  let basePreviewText = editContent
-  if (isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts) {
-    basePreviewText = optimizedPlatformTexts[activePlatformKey]
-  }
-
-  let previewText = basePreviewText
+  let previewText = editContent
   if (suggestions && suggestions.chunks.length > 0) {
     previewText = rebuildTextFromChunks(suggestions.chunks)
   }
@@ -444,17 +417,7 @@ export function ComposeSidebar({
                       return acc
                     }, new Map<string, SocialAccount>())
 
-                    // When platform optimization is enabled:
-                    // - If a specific platform tab is active, show only that platform's preview
-                    // - If the base tab is active (activePlatformTab is null), show only platforms
-                    //   that don't have their own optimization tab (i.e., still using base text)
-                    const accountsToPreview = isPlatformOptimized
-                      ? activePlatformTab
-                        ? selectedAccounts.filter(acc => acc.id === activePlatformTab)
-                        : Array.from(uniquePlatformAccounts.values()).filter(acc =>
-                            !(acc.platform.toLowerCase() in optimizedPlatformTexts)
-                          )
-                      : Array.from(uniquePlatformAccounts.values())
+                    const accountsToPreview = Array.from(uniquePlatformAccounts.values())
 
                     return accountsToPreview.map((account, index) => {
                     const iconInfo = getPlatformIconInfo(account.platform)

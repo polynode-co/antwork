@@ -109,13 +109,7 @@ interface ComposeCanvasProps {
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
   // Platform optimization props
-  platformTexts?: Record<string, string>
   onPlatformTextsChange?: (texts: Record<string, string>) => void
-  activeTab?: string  // 'base' or platform name (lowercase)
-  onActiveTabChange?: (tab: string) => void
-  onAddPlatformTab?: (platformKey: string) => void
-  onRemovePlatformTab?: (platformKey: string) => void
-  isOptimizingPlatforms?: boolean
   // Content change callback (used by review page to sync autosave)
   onContentChange?: (content: string) => void
   // Validation change callback (used by review page to track validation state)
@@ -197,13 +191,7 @@ export function ComposeCanvas({
   xCommunityConfigs = EMPTY_X_COMMUNITY_CONFIGS,
   onXCommunityConfigChange,
   // Platform optimization props
-  platformTexts = EMPTY_RECORD_STRING,
   onPlatformTextsChange,
-  activeTab = 'base',
-  onActiveTabChange,
-  onAddPlatformTab,
-  onRemovePlatformTab,
-  isOptimizingPlatforms = false,
   onContentChange,
   onValidationChange,
   onPlatformsChange,
@@ -217,8 +205,6 @@ export function ComposeCanvas({
   const tCompose = useTranslations('compose.editor')
   const isSidebarCollapsed = true // Sidebar removed - always use expanded layout
 
-  // Derive isPlatformOptimized from platformTexts
-  const isPlatformOptimized = Object.keys(platformTexts).length > 0
 
   // Derive read-only state from review decision or forced (scheduled posts)
   const isReadOnly = reviewDecision != null || forceReadOnly
@@ -298,23 +284,6 @@ export function ComposeCanvas({
       setEditPlatformsLocal(value)
     }
   }, [mode, onPlatformsChange])
-
-  // Convert activeTab to activePlatformTab (account ID) for backward compatibility with internal logic
-  // activeTab is 'base' or platform name (lowercase), but some internal logic expects account ID
-  const activePlatformTab = React.useMemo(() => {
-    if (activeTab === 'base') return null
-    // Prefer accounts that are already in editPlatforms (the selected platforms for this post)
-    // This ensures we pick the same account the sidebar uses in selectedAccounts
-    const editPlatformSet = new Set(editPlatforms)
-    const accountInPost = socialAccounts.find(acc =>
-      acc.platform.toLowerCase() === activeTab && editPlatformSet.has(acc.id)
-    )
-    if (accountInPost) return accountInPost.id
-    // Fallback: find any matching account
-    const account = socialAccounts.find(acc => acc.platform.toLowerCase() === activeTab && acc.isActive)
-      || socialAccounts.find(acc => acc.platform.toLowerCase() === activeTab)
-    return account?.id || null
-  }, [activeTab, socialAccounts, editPlatforms])
 
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>(displayPost?.content?.mediaUrls || [])
   // Refs to access current values in useEffect without causing dependency issues
@@ -438,20 +407,10 @@ export function ComposeCanvas({
 
   // Compute validation context for AI chat tab
   const aiChatValidationContext = React.useMemo(() => {
-    // Determine which text to validate based on platform optimization mode
-    let textToValidate = editContent
+    const textToValidate = editContent
     let platformName: Platform | null = null
 
-    if (isPlatformOptimized && activePlatformTab) {
-      // Find the account to get the platform name
-      const account = socialAccounts.find(acc => acc.id === activePlatformTab)
-      if (account) {
-        platformName = account.platform.toLowerCase() as Platform
-        // Use platform-specific text if available, otherwise fall back to base content
-        // platformTexts is keyed by platform name (lowercase), not account ID
-        textToValidate = platformTexts[platformName] || editContent
-      }
-    } else if (editPlatforms.length > 0) {
+    if (editPlatforms.length > 0) {
       // In non-optimized mode, validate against the most restrictive platform
       // Find the platform with the smallest character limit
       let smallestLimit = Infinity
@@ -483,7 +442,7 @@ export function ComposeCanvas({
       errors,
       characterLimit: validation.maxLength,
     }
-  }, [editContent, isPlatformOptimized, activePlatformTab, platformTexts, editPlatforms, socialAccounts])
+  }, [editContent, editPlatforms, socialAccounts])
 
   // Helper function to check if video media is present
   const hasVideoMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
@@ -742,20 +701,6 @@ export function ComposeCanvas({
     const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
     if (!suggestions) return
 
-    // Get platform context - prefer from suggestion, but fall back to current state
-    const platformContext = suggestions.platformOptimizationContext
-    // Get current active platform key for fallback - try activePlatformTab first, then first selected platform
-    let currentPlatformKey: string | undefined
-    if (activePlatformTab) {
-      const activeAccount = socialAccounts.find(acc => acc.id === activePlatformTab)
-      currentPlatformKey = activeAccount?.platform.toLowerCase()
-    }
-    // Fallback to first selected platform if no active tab
-    if (!currentPlatformKey && editPlatforms.length > 0) {
-      const firstPlatformAccount = socialAccounts.find(acc => acc.id === editPlatforms[0])
-      currentPlatformKey = firstPlatformAccount?.platform.toLowerCase()
-    }
-
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
       const current = prev.get(postId)
@@ -830,24 +775,7 @@ export function ComposeCanvas({
       // Update editContent for display
       setEditContent(rebuiltEditableText)
 
-      // Determine the platform key to use - prefer from suggestion, fall back to current state
-      const platformKeyToUpdate = platformContext?.activePlatformTab || currentPlatformKey
-      const shouldUpdatePlatformTexts = (platformContext?.isPlatformOptimized || isPlatformOptimized) && platformKeyToUpdate && onPlatformTextsChange
-
-      // Handle platform-optimized suggestions
-      if (shouldUpdatePlatformTexts) {
-        // Update the platform-specific text instead of base content
-        const updatedPlatformTexts = {
-          ...platformTexts,
-          [platformKeyToUpdate]: rebuiltEditableText.trim()
-        }
-        onPlatformTextsChange(updatedPlatformTexts)
-
-        // If all accepted, clear suggestions immediately
-        if (allAccepted) {
-          newMap.delete(postId)
-        }
-      } else if (mode === 'compose' && onDraftUpdate && draftPost) {
+      if (mode === 'compose' && onDraftUpdate && draftPost) {
         // Update draft with current text (base content, not platform-optimized)
         onDraftUpdate({
           content: { ...draftPost.content, text: rebuiltEditableText.trim() }
@@ -901,26 +829,12 @@ export function ComposeCanvas({
 
       return newMap
     })
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, onPlatformTextsChange, platformTexts, isPlatformOptimized, activePlatformTab, socialAccounts, editPlatforms])
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, socialAccounts, editPlatforms])
 
   // Handle chunk acceptance
   const handleAcceptChunk = React.useCallback(async (postId: string, chunkId: string) => {
     const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
     if (!suggestions) return
-
-    // Get platform context - prefer from suggestion, but fall back to current state
-    const platformContext = suggestions.platformOptimizationContext
-    // Get current active platform key for fallback - try activePlatformTab first, then first selected platform
-    let currentPlatformKey: string | undefined
-    if (activePlatformTab) {
-      const activeAccount = socialAccounts.find(acc => acc.id === activePlatformTab)
-      currentPlatformKey = activeAccount?.platform.toLowerCase()
-    }
-    // Fallback to first selected platform if no active tab
-    if (!currentPlatformKey && editPlatforms.length > 0) {
-      const firstPlatformAccount = socialAccounts.find(acc => acc.id === editPlatforms[0])
-      currentPlatformKey = firstPlatformAccount?.platform.toLowerCase()
-    }
 
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
@@ -992,19 +906,7 @@ export function ComposeCanvas({
         // Clear suggestions from the map immediately
         newMap.delete(postId)
 
-        // Determine the platform key to use - prefer from suggestion, fall back to current state
-        const platformKeyToUpdate = platformContext?.activePlatformTab || currentPlatformKey
-        const shouldUpdatePlatformTexts = (platformContext?.isPlatformOptimized || isPlatformOptimized) && platformKeyToUpdate && onPlatformTextsChange
-
-        // Handle platform-optimized suggestions
-        if (shouldUpdatePlatformTexts) {
-          // Update the platform-specific text instead of base content
-          const updatedPlatformTexts = {
-            ...platformTexts,
-            [platformKeyToUpdate]: rebuiltEditableText.trim()
-          }
-          onPlatformTextsChange(updatedPlatformTexts)
-        } else if (mode === 'compose' && onDraftUpdate && draftPost) {
+        if (mode === 'compose' && onDraftUpdate && draftPost) {
           // Update draft with final text (base content, not platform-optimized)
           onDraftUpdate({
             content: { ...draftPost.content, text: rebuiltEditableText.trim() }
@@ -1017,7 +919,7 @@ export function ComposeCanvas({
 
       return newMap
     })
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, onPlatformTextsChange, platformTexts, isPlatformOptimized, activePlatformTab, socialAccounts, editPlatforms])
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, socialAccounts, editPlatforms])
 
   // Handle date/time update
   const handleDateTimeUpdate = async (postId: string, date: string, time: string) => {
@@ -1267,22 +1169,8 @@ export function ComposeCanvas({
                         content={editContent}
                         isReadOnly={true}
                         onChange={() => {}}
-                        // Platform optimization - maintain tabs and validation
-                        platformTexts={platformTexts}
-                        onPlatformTextsChange={onPlatformTextsChange}
-                        activeTab={activeTab}
-                        onActiveTabChange={onActiveTabChange}
-                        onAddPlatformTab={undefined}
-                        onRemovePlatformTab={undefined}
                         selectedPlatforms={editPlatforms}
                         socialAccounts={socialAccounts}
-                        // Validation props - keep validation bar visible
-                        mediaUrls={currentMediaUrls}
-                        onValidationChange={handleValidationChange}
-                        onPlatformValidationsChange={setPlatformValidations}
-                        reelsPlatforms={reelsPlatforms}
-                        isPlatformOptimized={isPlatformOptimized}
-                        optimizedPlatformTexts={platformTexts}
                         // Replace textarea with TextSuggestionsView
                         contentOverride={
                           <TextSuggestionsView
@@ -1293,8 +1181,6 @@ export function ComposeCanvas({
                             isReadOnly={isReadOnly}
                           />
                         }
-                        hideActionsBar
-                        pinterestBoardIds={pinterestBoardIds}
                       />
                     </div>
                   )
@@ -1323,32 +1209,10 @@ export function ComposeCanvas({
                         })
                       }
                     }}
-                    maxLength={3000}
-                    placeholder="Post content..."
                     // Show loading overlay when refining text (NOT when refining images)
                     isGenerating={isRefiningText && !isRefiningImage}
-                    refinementMode={refinementMode}
-                    // Draft actions - only show in compose mode
-                    onSaveDraft={mode === 'compose' ? onSaveDraft : undefined}
-                    isSavingDraft={mode === 'compose' ? isSavingDraft : false}
-                    // Platform optimization - show in compose and review modes
-                    platformTexts={platformTexts}
-                    onPlatformTextsChange={onPlatformTextsChange}
-                    activeTab={activeTab}
-                    onActiveTabChange={onActiveTabChange}
-                    onAddPlatformTab={isReadOnly ? undefined : onAddPlatformTab}
-                    onRemovePlatformTab={isReadOnly ? undefined : onRemovePlatformTab}
                     selectedPlatforms={editPlatforms}
                     socialAccounts={socialAccounts}
-                    isOptimizingPlatforms={isOptimizingPlatforms}
-                    // Validation props
-                    mediaUrls={currentMediaUrls}
-                    onValidationChange={handleValidationChange}
-                    onPlatformValidationsChange={setPlatformValidations}
-                    reelsPlatforms={reelsPlatforms}
-                    isPlatformOptimized={isPlatformOptimized}
-                    optimizedPlatformTexts={platformTexts}
-                    pinterestBoardIds={pinterestBoardIds}
                     userTags={editUserTags}
                     onUserTagsChange={setEditUserTags}
                   />
@@ -1470,12 +1334,9 @@ export function ComposeCanvas({
                   mediaUrls={currentMediaUrls}
                   selectedPlatforms={editPlatforms}
                   socialAccounts={socialAccounts}
-                  platformTexts={platformTexts}
                   onValidationChange={handleValidationChange}
                   onPlatformValidationsChange={setPlatformValidations}
                   reelsPlatforms={reelsPlatforms}
-                  isPlatformOptimized={isPlatformOptimized}
-                  optimizedPlatformTexts={platformTexts}
                   pinterestBoardIds={pinterestBoardIds}
                 />
               )}
@@ -1526,9 +1387,6 @@ export function ComposeCanvas({
           }}
           post={post}
           onDateTimeUpdateForPost={handleDateTimeUpdate}
-          isPlatformOptimized={isPlatformOptimized}
-          optimizedPlatformTexts={platformTexts}
-          activePlatformTab={activePlatformTab}
           validationErrors={aiChatValidationContext.errors}
           platformCharacterLimit={aiChatValidationContext.characterLimit}
           pinterestBoardIds={pinterestBoardIds}
@@ -1586,8 +1444,6 @@ export function ComposeCanvas({
           showAvailablePlatforms={showAvailablePlatforms}
           onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
           canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-          hasPlatformTexts={false}
-          platformTexts={undefined}
           isContentValid={mode === 'compose' ? isContentValid : true}
           platformValidations={platformValidations}
           reviewDecision={reviewDecision}
@@ -1644,9 +1500,6 @@ export function ComposeCanvas({
                   }}
                   post={post}
                   onDateTimeUpdateForPost={handleDateTimeUpdate}
-                  isPlatformOptimized={isPlatformOptimized}
-                  optimizedPlatformTexts={platformTexts}
-                  activePlatformTab={activePlatformTab}
                   validationErrors={aiChatValidationContext.errors}
                   platformCharacterLimit={aiChatValidationContext.characterLimit}
                   pinterestBoardIds={pinterestBoardIds}
@@ -1683,8 +1536,6 @@ export function ComposeCanvas({
                   showAvailablePlatforms={showAvailablePlatforms}
                   onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
                   canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-                  hasPlatformTexts={false}
-                  platformTexts={undefined}
                   isContentValid={mode === 'compose' ? isContentValid : true}
                   platformValidations={platformValidations}
                   reviewDecision={reviewDecision}

@@ -14,8 +14,6 @@ export interface UsePostEditorOptions {
   userId: string | undefined
   socialAccounts: SocialAccount[]
   initialContent?: string
-  initialPlatformTexts?: Record<string, string>
-  initialActiveTab?: string
   initialPlatformConfigs?: {
     pinterestBoardIds?: Record<string, string>
     pinterestPinTitles?: Record<string, string>
@@ -31,15 +29,6 @@ export interface UsePostEditorReturn {
   // Content
   content: string
   setContent: (content: string) => void
-
-  // Platform text optimization
-  platformTexts: Record<string, string>
-  setPlatformTexts: Dispatch<SetStateAction<Record<string, string>>>
-  activeTab: string
-  setActiveTab: (tab: string) => void
-  isOptimizingPlatforms: boolean
-  handleAddPlatformTab: (platformKey: string) => void
-  handleRemovePlatformTab: (platformKey: string) => void
 
   // Platform-specific configs
   pinterestBoardIds: Record<string, string>
@@ -67,44 +56,12 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const {
     socialAccounts,
     initialContent = '',
-    initialPlatformTexts = {},
-    initialActiveTab = 'base',
     initialPlatformConfigs,
   } = options
 
   // ── Content ──────────────────────────────────────────────────────────
   const [content, setContent] = useState(initialContent)
 
-  // ── Platform text optimization ───────────────────────────────────────
-  const [platformTexts, setPlatformTexts] = useState<Record<string, string>>(initialPlatformTexts)
-  const [activeTab, setActiveTab] = useState<string>(initialActiveTab)
-  const [isOptimizingPlatforms] = useState(false)
-  const removedPlatformTextsRef = useRef<Record<string, string>>({})
-
-  const handleAddPlatformTab = useCallback((platformKey: string) => {
-    const cachedText = removedPlatformTextsRef.current[platformKey]
-    setPlatformTexts(prev => ({
-      ...prev,
-      [platformKey]: cachedText ?? content
-    }))
-    if (cachedText !== undefined) {
-      delete removedPlatformTextsRef.current[platformKey]
-    }
-    setActiveTab(platformKey)
-  }, [content])
-
-  const handleRemovePlatformTab = useCallback((platformKey: string) => {
-    setPlatformTexts(prev => {
-      if (prev[platformKey] !== undefined) {
-        removedPlatformTextsRef.current[platformKey] = prev[platformKey]
-      }
-      const rest = Object.fromEntries(Object.entries(prev).filter(([k]) => k !== platformKey))
-      return rest
-    })
-    if (activeTab === platformKey) {
-      setActiveTab('base')
-    }
-  }, [activeTab])
 
   // ── Platform-specific configs ────────────────────────────────────────
   const [pinterestBoardIds, setPinterestBoardIds] = useState<Record<string, string>>(
@@ -257,8 +214,6 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   // ── resetAllState ────────────────────────────────────────────────────
   const resetAllState = useCallback(() => {
     setContent('')
-    setPlatformTexts({})
-    setActiveTab('base')
     setPinterestBoardIds({})
     setPinterestPinTitles({})
     setTiktokConfigs({})
@@ -266,22 +221,12 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setInstagramFacebookPostConfigs({})
     setYoutubeConfigs({})
     setXCommunityConfigs({})
-    removedPlatformTextsRef.current = {}
   }, [])
 
   return {
     // Content
     content,
     setContent,
-
-    // Platform text optimization
-    platformTexts,
-    setPlatformTexts,
-    activeTab,
-    setActiveTab,
-    isOptimizingPlatforms,
-    handleAddPlatformTab,
-    handleRemovePlatformTab,
 
     // Platform-specific configs
     pinterestBoardIds,

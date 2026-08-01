@@ -3710,21 +3710,6 @@
         "requiresMedia": "{platform} requiere que se adjunte un archivo multimedia. Agrega una imagen o video para completar tu post."
       }
     },
-    "platformOptimization": {
-      "toggle": "Optimizar para cada plataforma",
-      "toggleDescription": "Personalizar contenido para cada plataforma",
-      "generateWithAI": "Generar con IA",
-      "optimizing": "Optimizando contenido...",
-      "placeholder": "Escribe contenido optimizado para esta plataforma...",
-      "basePlaceholder": "Escribe tu publicación aquí.",
-      "customized": "Personalizado",
-      "overLimit": "Excede el límite de caracteres",
-      "textRequired": "Texto requerido",
-      "baseTab": "Publicación",
-      "baseTabTooltip": "Contenido de la publicación",
-      "addPlatform": "Añadir Plataforma",
-      "selectPlatformToCustomize": "Selecciona una plataforma para personalizar"
-    },
     "postIdea": {
       "title": "Idea de Post",
       "subtitle": "Obtén ideas de posts generadas por IA basadas en tu marca",
@@ -3775,44 +3760,8 @@
       "viewUsage": "Ver Uso"
     },
     "editor": {
-      "composeTitle": "Componer",
-      "saveDraft": "Guardar borrador",
-      "publish": "Publicar",
-      "schedule": "Programar",
-      "postContent": {
-        "title": "Contenido del post",
-        "subtitle": "Escribe tu post o usa IA para generar contenido",
-        "placeholder": "¿Qué te gustaría compartir? O usa IA para generar contenido arriba.",
-        "refiningContent": "Generando contenido..."
-      },
-      "media": {
-        "title": "Medios",
-        "subtitle": "Añade imágenes o vídeos a tu post",
-        "addMedia": "Añadir medios",
-        "pasteHint": "o ⌘V para pegar",
-        "scheduledReadOnly": "Este post está programado. Desprograma para hacer cambios.",
-        "unscheduleToEdit": "Desprogramar para editar"
-      },
-      "refinementPrompts": {
-        "moreEngaging": "Haz esto más atractivo y profesional...",
-        "friendlyCasual": "Reescribe con un tono amigable y casual...",
-        "concise": "Crea una versión más concisa...",
-        "addDetails": "Añade más detalles y contexto...",
-        "persuasive": "Haz esto más persuasivo y orientado a la acción...",
-        "questionFormat": "Transforma esto en formato de pregunta...",
-        "addCTA": "Añade una llamada a la acción al final...",
-        "conversational": "Hazlo más conversacional y cercano...",
-        "withEmojis": "Crea una versión con emojis...",
-        "youngerAudience": "Reescribir para una audiencia más joven...",
-        "formalCorporate": "Hazlo más formal y corporativo...",
-        "storytelling": "Añade elementos narrativos..."
-      },
-      "tooltips": {
-        "textMode": "Modo texto",
-        "imageMode": "Modo imagen",
-        "dragDropMedia": "Arrastra medios desde el carrusel de abajo para insertar su URL en tu texto en la posición del cursor.",
-        "characterCounter": "Conteo de caracteres incluyendo espacios y caracteres especiales. Cada plataforma tiene diferentes límites."
-      }
+      "placeholder": "Escribe tu publicación aquí.",
+      "generating": "Optimizando contenido..."
     }
   },
   "dataDeletion": {
