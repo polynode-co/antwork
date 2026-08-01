@@ -124,31 +124,3 @@ export async function storeSocialProfileImage(
 
   return storedUrl;
 }
-
-/**
- * Delete a social profile image from storage
- *
- * @param workspaceId - The workspace ID
- * @param platform - The social platform
- * @param accountId - The social account ID
- */
-export async function deleteSocialProfileImage(
-  workspaceId: string,
-  platform: string,
-  accountId: string
-): Promise<void> {
-  try {
-    initializeAdmin();
-    const storagePath = getSocialProfileImagePath(workspaceId, platform, accountId);
-    const bucket = admin.storage().bucket();
-    const file = bucket.file(storagePath);
-
-    const [exists] = await file.exists();
-    if (exists) {
-      await file.delete();
-    }
-  } catch (error) {
-    console.error('Error deleting social profile image:', error);
-    // Don't throw - deletion failure shouldn't break the flow
-  }
-}

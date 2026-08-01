@@ -37,11 +37,3 @@ export const CRITICAL_WEBHOOK_EVENTS = [
   'invoice.payment_succeeded',
   'invoice.payment_failed',
 ] as const;
-
-/**
- * Proration behavior configuration
- */
-export const PRORATION_BEHAVIOR = {
-  DEFAULT: 'always_invoice' as const,
-  // Other options: 'create_prorations', 'none'
-} as const;

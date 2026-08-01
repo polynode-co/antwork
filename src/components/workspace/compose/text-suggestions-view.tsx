@@ -241,25 +241,3 @@ export function TextSuggestionsView({
     </div>
   )
 }
-
-export function TextSuggestionsSkeleton() {
-  return (
-    <div className="post-textarea-scrollbar min-h-[500px] max-h-[500px] overflow-y-auto pr-6 space-y-3 py-2">
-      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-5/6 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-4/5 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-3/4 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-5/6 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-4/5 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-3/4 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-      <div className="h-4 w-5/6 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
-    </div>
-  )
-}

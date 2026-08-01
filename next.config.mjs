@@ -77,23 +77,19 @@ const nextConfig = {
     // src/instrumentation.ts is picked up automatically and the flag is no
     // longer recognised — leaving it in produces an unknown-option warning.
     // Optimize package imports for faster builds and smaller bundles
+    // Only list packages that are (a) real and (b) actually imported — entries
+    // for absent packages are silently ignored, which hides typos.
     optimizePackageImports: [
       'lucide-react',
-      '@radix-ui/react-icons',
       '@radix-ui/react-avatar',
-      '@radix-ui/react-button',
       '@radix-ui/react-dialog',
       '@radix-ui/react-dropdown-menu',
       '@radix-ui/react-select',
-      '@radix-ui/react-textarea',
-      '@radix-ui/react-accordion',
       '@radix-ui/react-tabs',
       '@radix-ui/react-tooltip',
       'framer-motion',
       'recharts',
       'date-fns',
-      'react-markdown',
-      '@tanstack/react-table',
     ],
     // Optimize CSS loading
     optimizeCss: true,

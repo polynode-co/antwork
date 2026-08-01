@@ -12,13 +12,6 @@ export interface StripeSubscription {
   };
 }
 
-export interface StripeCustomer {
-  id: string;
-  email: string;
-  name?: string;
-  subscription?: StripeSubscription;
-}
-
 export interface PricingTier {
   id: string;
   name: string;

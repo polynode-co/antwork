@@ -162,28 +162,3 @@ export async function checkMonthlyPostLimit(userId: string): Promise<void> {
   }
 }
 
-/**
- * Get current monthly post usage for a user.
- * Returns { current, limit } where limit is null for unlimited.
- */
-export async function getMonthlyPostUsage(userId: string): Promise<{ current: number; limit: number | null }> {
-  const adminDb = getAdminDb();
-
-  const plan = await getEffectivePlan(userId);
-  const limit = getPlanLimits(plan).scheduledPosts;
-
-  // Get billing cycle start
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  const cycleStart = resolveBillingCycleStart(userData);
-
-  const postsSnapshot = await adminDb
-    .collection('posts')
-    .where('ownerId', '==', userId)
-    .where('status', '==', 'published')
-    .where('createdAt', '>=', cycleStart)
-    .get();
-
-  return { current: postsSnapshot.size, limit };
-}
-

@@ -53,13 +53,6 @@ export type ActivePlan = 'pro';
 export const STRIPE_PRICE_IDS: Record<ActivePlan, PriceTier> = rawPriceIds;
 
 /**
- * Get all price IDs for a specific plan
- */
-export function getPriceIds(plan: ActivePlan): PriceTier {
-  return STRIPE_PRICE_IDS[plan];
-}
-
-/**
  * Get monthly price ID for a plan
  */
 export function getMonthlyPriceId(plan: ActivePlan): string {
@@ -71,13 +64,6 @@ export function getMonthlyPriceId(plan: ActivePlan): string {
  */
 export function getYearlyPriceId(plan: ActivePlan): string {
   return STRIPE_PRICE_IDS[plan].yearly;
-}
-
-/**
- * Get all price IDs (monthly + yearly) for a plan as an array
- */
-export function getAllPriceIdsForPlan(plan: ActivePlan): string[] {
-  return [STRIPE_PRICE_IDS[plan].monthly, STRIPE_PRICE_IDS[plan].yearly];
 }
 
 // Map any historical plan id (`solo` / `grow` / `scale` / `pro`) coming from
