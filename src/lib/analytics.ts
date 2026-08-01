@@ -90,6 +90,37 @@ export const analytics = {
   }
 }
 
+/**
+ * Accounts whose activity is ours, not a customer's.
+ *
+ *
+ * PostHog's project-level `test_account_filters` covers the same addresses, but
+ * only for insights and dashboards. It does NOT apply to raw HogQL, which is
+ * exactly what the signal scouts and the self-hosted Signal Bridge routine
+ * query. Not capturing at all is the only thing that reaches those.
+ *
+ * Keep this list in step with the PostHog project filter — they are two halves
+ * of one rule and drift between them is silent.
+ */
+const INTERNAL_EMAIL_DOMAINS = ['@polynode.co'] as const
+
+const INTERNAL_EMAIL_ADDRESSES = [
+  'iker.gonzalez@antwork.io',
+  'internal-2@example.com',
+  'internal-3@example.com',
+] as const
+
+export function isInternalEmail(email: unknown): boolean {
+  if (typeof email !== 'string') {
+    return false
+  }
+  const normalised = email.trim().toLowerCase()
+  return (
+    INTERNAL_EMAIL_DOMAINS.some((domain) => normalised.endsWith(domain)) ||
+    INTERNAL_EMAIL_ADDRESSES.includes(normalised as (typeof INTERNAL_EMAIL_ADDRESSES)[number])
+  )
+}
+
 // PostHog-specific utilities
 /**
  * Every call here queues until the SDK is up rather than dropping.
@@ -106,7 +137,27 @@ export const posthogAnalytics = {
   identify: (userId: string, properties?: Record<string, unknown>) => {
     const config = getConfig()
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-      whenPostHogReady(() => posthog.identify(userId, properties))
+      whenPostHogReady(() => {
+        if (isInternalEmail(properties?.email)) {
+          // Opt out rather than merely skipping identify: skipping would still
+          // leave the session captured anonymously, which is what pollutes the
+          // raw event tables the scouts read. This also stops session replay.
+          //
+          // Note the limitation — anything captured *before* sign-in this
+          // session is already sent and cannot be recalled. The project-level
+          // filter is what covers that half.
+          posthog.opt_out_capturing()
+          return
+        }
+
+        // A real user on a browser an internal account used earlier must not
+        // inherit that opt-out, or their whole session goes missing silently.
+        if (posthog.has_opted_out_capturing()) {
+          posthog.opt_in_capturing()
+        }
+
+        posthog.identify(userId, properties)
+      })
     }
   },
 
@@ -114,7 +165,17 @@ export const posthogAnalytics = {
   reset: () => {
     const config = getConfig()
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-      whenPostHogReady(() => posthog.reset())
+      whenPostHogReady(() => {
+        posthog.reset()
+        // Deliberately re-enabling on logout. The alternative — staying opted
+        // out — silently drops every later visitor on a shared or demo machine,
+        // and losing real data is the worse failure. An internal user browsing
+        // anonymously after logout is indistinguishable from any visitor, and
+        // gets filtered by nothing; that is the accepted cost.
+        if (posthog.has_opted_out_capturing()) {
+          posthog.opt_in_capturing()
+        }
+      })
     }
   },
 
