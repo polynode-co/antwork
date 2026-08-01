@@ -9,6 +9,7 @@ import { useSubscription } from '@/hooks/use-subscription';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+import { activation } from '@/lib/analytics';
 
 /**
  * /home is a redirect-only route that always navigates users to their workspace.
@@ -90,6 +91,16 @@ function HomeRedirectContent() {
         } else if (success === 'pinterest_connected') {
           successMessage = 'Pinterest account connected successfully!';
         }
+
+        // Platforms that need no account-picker finish their OAuth here. The
+        // multi-account ones (youtube/facebook/linkedin) redirect to the select
+        // page instead and emit this from there, so there is no double count.
+        // toastShownRef already guards against re-entry.
+        const connectedPlatform = /^([a-z]+)_connected$/.exec(success)?.[1];
+        if (connectedPlatform) {
+          activation.socialAccountConnected(connectedPlatform, { via: 'oauth_callback' });
+        }
+
         toast.success(successMessage);
 
         // If we have a workspaceId from OAuth, switch to that workspace

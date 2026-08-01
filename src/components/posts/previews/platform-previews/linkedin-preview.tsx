@@ -9,6 +9,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useVideoHandling } from './use-video-handling'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 import { getImageUrl } from '@/lib/image-utils'
+import { extractUrls, getDomain, getSiteName } from './link-utils'
 
 interface LinkMetadata {
   title?: string
@@ -22,32 +23,6 @@ interface LinkedInPreviewProps {
   post: ScheduledPost
   account: SocialAccount
   mediaTypes?: Map<string, 'image' | 'video' | 'pdf' | 'other'> // Optional mapping of URL to media type
-}
-
-// Extract URLs from text content
-function extractUrls(text: string): string[] {
-  const urlRegex = /(https?:\/\/[^\s]+)/g
-  const matches = text.match(urlRegex)
-  return matches || []
-}
-
-// Get domain from URL
-function getDomain(url: string): string {
-  try {
-    const urlObj = new URL(url)
-    return urlObj.hostname.replace('www.', '')
-  } catch {
-    return url
-  }
-}
-
-// Get site name from domain
-function getSiteName(domain: string): string {
-  const parts = domain.split('.')
-  if (parts.length >= 2) {
-    return parts[parts.length - 2].charAt(0).toUpperCase() + parts[parts.length - 2].slice(1)
-  }
-  return domain
 }
 
 // Render text with hashtags and URLs styled

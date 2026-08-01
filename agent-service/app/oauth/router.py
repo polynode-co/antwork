@@ -13,19 +13,19 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from app.firestore.client import verify_firebase_id_token
-
+from app.firestore.users import ensure_user_profile
+from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token
 from app.oauth.storage import (
-    create_client,
-    get_client,
-    create_auth_request,
-    get_auth_request,
-    set_auth_request_user,
     consume_auth_request,
+    create_auth_request,
+    create_client,
+    get_auth_request,
+    get_client,
+    revoke_refresh_token,
+    set_auth_request_user,
     store_refresh_token,
     verify_refresh_token,
-    revoke_refresh_token,
 )
-from app.oauth.jwt_utils import create_access_token, ACCESS_TOKEN_TTL
 
 logger = logging.getLogger(__name__)
 
@@ -309,6 +309,12 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
 
     user_id = auth_req["user_id"]
     scope = auth_req["scope"]
+
+    # Ensure the user has a real profile (email/displayName) before they start
+    # issuing MCP tool calls. Otherwise the first tool-side merge-write (e.g.
+    # persisting a default workspace) can mint an emailless skeleton doc that
+    # the web app never backfills. Best-effort; never blocks token issuance.
+    ensure_user_profile(user_id)
 
     # Create access token (JWT)
     access_token = create_access_token(user_id, scope, body.client_id)

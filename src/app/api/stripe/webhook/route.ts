@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { processWebhookEvent } from '@/lib/webhook-processing';
 import { WEBHOOK_CONFIG, CRITICAL_WEBHOOK_EVENTS } from '@/lib/stripe-config';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 // Disable body parsing for webhook route to preserve raw body for signature verification
 export const runtime = 'nodejs';
@@ -44,6 +45,11 @@ export async function POST(request: NextRequest) {
   try {
     event = stripe.webhooks.constructEvent(body, sig!, endpointSecret);
   } catch (err) {
+    // Kept as a plain log, not reported. Signature failures are overwhelmingly
+    // unauthenticated internet noise hitting a public endpoint, and filing them
+    // as exceptions would bury real defects under scanner traffic. If Stripe's
+    // own deliveries start failing here it shows up as billing breakage, not as
+    // an error-tracking issue.
     console.error('Webhook signature verification failed:', err);
     return NextResponse.json({ error: 'Webhook signature verification failed' }, { status: 400 });
   }
@@ -81,10 +87,19 @@ export async function POST(request: NextRequest) {
     
     return NextResponse.json({ received: true });
   } catch (error) {
-    console.error('Error processing webhook:', error);
-
     const isTimeout = error instanceof Error && error.message.includes('timeout');
     const isCritical = (CRITICAL_WEBHOOK_EVENTS as readonly string[]).includes(event.type);
+
+    // Reported rather than only logged: this handler returns a response on every
+    // path, so nothing here ever throws far enough for a wrapper or the
+    // process-level handlers to see it. A failed billing webhook was previously
+    // visible only in Cloud Logging.
+    await reportServerError(error, 'api.stripe_webhook', {
+      eventType: event.type,
+      eventId: event.id,
+      isTimeout,
+      isCritical,
+    });
 
     // Timeout errors always return 200 to avoid Stripe seeing a gateway timeout
     if (isTimeout) {

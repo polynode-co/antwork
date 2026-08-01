@@ -49,21 +49,6 @@
       "posts": "posts"
     }
   },
-  "commandPalette": {
-    "campaigns": "Campaigns",
-    "posts": "Posts",
-    "noDescription": "No description",
-    "noContent": "No content",
-    "noResults": "No results found.",
-    "startTyping": "Start typing to search...",
-    "scheduledFor": "Scheduled for {date}",
-    "status": {
-      "draft": "Draft",
-      "scheduled": "Scheduled",
-      "published": "Published",
-      "failed": "Failed"
-    }
-  },
   "errors": {
     "missing_fields": "Missing required fields",
     "not_found": "Not found",
@@ -167,172 +152,6 @@
     "deleteError": "Failed to delete workspace",
     "deleting": "Deleting...",
     "cancel": "Cancel"
-  },
-  "workspaceSetupForm": {
-    "workspaceName": "workspace name",
-    "workspaceNamePlaceholder": "my awesome brand",
-    "websiteUrl": "website",
-    "websitePlaceholder": "example.com",
-    "optional": "optional",
-    "language": "content language",
-    "brandExtractHint": "we'll extract your brand logo, colors, and typography",
-    "continue": "continue",
-    "creating": "creating...",
-    "validating": "validating...",
-    "validation": {
-      "invalidUrl": "please enter a valid url",
-      "domainNotFound": "domain not found — check the url and try again",
-      "websiteTimeout": "website took too long to respond, but we'll try to extract your brand",
-      "sslError": "ssl certificate issue detected, but we'll try to extract your brand",
-      "websiteUnreachable": "website is unreachable, but we'll try to extract your brand",
-      "tooShort": "url is too short",
-      "noTld": "please include a valid domain (e.g., example.com)",
-      "invalidCharacters": "url contains invalid characters",
-      "ipAddress": "please use a domain name instead of an ip address",
-      "localhost": "please use a public website url"
-    }
-  },
-  "workspaceNew": {
-    "title": "create a new workspace",
-    "subtitle": "set up a workspace for a brand or project",
-    "create": "create workspace",
-    "back": "← back",
-    "created": "workspace created",
-    "createError": "failed to create workspace"
-  },
-  "workspaceForm": {
-    "createDialog": {
-      "title": "Create New Workspace",
-      "description": "Create a new workspace to organize your campaigns and content. Add your website to automatically extract brand information.",
-      "websiteUrl": "Website URL",
-      "placeholder": "example.com",
-      "noWebsite": "I do not have a website",
-      "brandInfoExtract": "Brand information will be automatically extracted from your website",
-      "workspaceName": "Workspace Name",
-      "workspaceNamePlaceholder": "Enter workspace name",
-      "workspaceNameRequired": "Workspace Name *",
-      "characters": "characters",
-      "cancel": "Cancel",
-      "create": "Create Workspace",
-      "creating": "Creating...",
-      "validating": "Validating...",
-      "errors": {
-        "invalidUrl": "Please enter a valid website URL (e.g., example.com or www.example.com)",
-        "invalidDomain": "Please enter a valid domain with a proper extension (e.g., .com, .org, .io)",
-        "invalidUrlWithExtension": "Please enter a valid website URL with a domain and extension",
-        "domainNotFound": "This domain does not exist. Please check the URL and try again.",
-        "websiteTimeout": "The website is taking too long to respond. You can still proceed, but brand extraction may not work.",
-        "sslError": "The website has an SSL certificate issue. You can still proceed, but brand extraction may not work.",
-        "websiteUnreachable": "The website is currently unreachable. You can still proceed, but brand extraction may not work."
-      }
-    }
-  },
-  "brandSetup": {
-    "loading": {
-      "title": "Analyzing your brand",
-      "progress": "Progress",
-      "loadingWorkspace": "Loading workspace",
-      "extractingBrandIdentity": "Extracting logo, colors & typography",
-      "extractingMainGoals": "Extracting main goals",
-      "extractingToneAndAudience": "Extracting tone of voice and target audience",
-      "extractingContentGuidelines": "Goals, tone & audience",
-      "hint": "This usually takes 30-40 seconds",
-      "retrying": "Taking longer than expected, retrying...",
-      "takingLonger": "This is taking longer than expected.",
-      "skipAndEnterManually": "Skip and enter manually",
-      "skippedExtraction": "You can add brand information manually. Extraction continues in background."
-    },
-    "sidebar": {
-      "title": "Brand Setup",
-      "subtitle": "Let's configure your brand identity and knowledge base",
-      "aiExtractedNote": "The data shown was automatically extracted from your website by AI. You can review and edit it.",
-      "setupProgress": "Setup Progress",
-      "progress": "Progress",
-      "of": "of"
-    },
-    "common": {
-      "back": "Back",
-      "continue": "Continue",
-      "next": "Next",
-      "completeSetup": "Complete Setup"
-    },
-    "steps": {
-      "reviewBrand": "🎨 Review Your Brand",
-      "mainGoals": "🎯 Main Goals",
-      "toneOfVoice": "💬 Tone of Voice",
-      "targetAudience": "👥 Target Audience",
-      "contentGuidelines": "📝 Additional Guidance",
-      "language": "🌐 Content Language"
-    },
-    "review": {
-      "title": "Review Your Brand",
-      "descriptionExtracted": "We've extracted information from your website. Review and edit as needed.",
-      "descriptionManual": "We couldn't extract all details automatically. Please fill in your brand information below.",
-      "continue": "Continue to Content Guidelines",
-      "subSteps": {
-        "basicInfo": "🎨 Brand Identity",
-        "colors": "🎨 Color Palette",
-        "typography": "✍️ Typography",
-        "basicInfoDescription": "Review your brand logo, name, and color palette",
-        "colorsDescription": "Review and adjust your brand color palette",
-        "typographyDescription": "Review and adjust your brand typography"
-      }
-    },
-    "contentSteps": {
-      "goals": {
-        "title": "🎯 Main Goals",
-        "description": "What are your main goals for creating social media content?",
-        "aiExtractedNote": "Suggestions extracted by AI from your website",
-        "addGoalPrompt": "Add custom goals using the input field below",
-        "placeholder": "Add custom goal and press Enter",
-        "required": "Please select at least one main goal",
-        "hint": "Press Enter to add • Click ✕ to remove"
-      },
-      "tone": {
-        "title": "💬 Tone of Voice",
-        "description": "How should your brand sound? Select the tone that best represents your communication style.",
-        "aiExtractedNote": "Suggestions extracted by AI from your website",
-        "suggestedBanner": "Suggested based on your brand research:",
-        "suggestedEdit": "You can edit, add, or remove these suggestions",
-        "addTonePrompt": "Add tone options using the input field below",
-        "required": "Please select at least one tone of voice",
-        "hint": "Press Enter to add • Click ✕ to remove"
-      },
-      "audience": {
-        "title": "👥 Target Audience",
-        "description": "Who are you creating content for? Define your target audience.",
-        "aiExtractedNote": "Suggestions extracted by AI from your website",
-        "fieldTitle": "Target Audience",
-        "fieldDescription": "Define who your content is for",
-        "suggestedBanner": "Suggested based on your brand research:",
-        "suggestedEdit": "You can edit, add, or remove these suggestions",
-        "addAudiencePrompt": "Add target audience options using the input field below",
-        "placeholder": "Add custom target audience and press Enter",
-        "required": "Please select at least one target audience",
-        "hint": "Press Enter to add • Click ✕ to remove"
-      },
-      "guidelines": {
-        "title": "📝 Additional Brand Guidance",
-        "description": "Add any brand-specific nuances, topics to avoid, communication preferences, or other important guidance not already captured in the previous steps.",
-        "aiExtractedNote": "Suggestions extracted by AI from your website",
-        "fieldDescription": "Catch-all field for any additional brand guidance",
-        "suggestedBanner": "Suggested based on your brand research:",
-        "suggestedEdit": "You can edit or remove this suggestion",
-        "optional": "This step is optional. You can skip it if you don't have any additional guidance."
-      },
-      "language": {
-        "title": "🌐 Default Content Language",
-        "description": "Select the default language for AI-generated content. This can be overridden per campaign.",
-        "aiExtractedNote": "Detected from your browser language preference",
-        "fieldTitle": "Default Language"
-      }
-    },
-    "navigation": {
-      "back": "Back",
-      "next": "Next",
-      "finish": "Finish Brand Setup"
-    },
-    "step": "Step"
   },
   "landing": {
     "hero": {
@@ -2904,76 +2723,6 @@
       "unableToDelete": "Unable to delete account. Please try again."
     }
   },
-  "usage": {
-    "title": "Usage & Quotas",
-    "subtitle": "Monitor your account usage and plan limits",
-    "dashboardTitle": "// dashboard",
-    "connectSocials": "// connect socials",
-    "connectAi": "// connect ai",
-    "mcpDescription": "click on a client to learn how to connect it to antwork via mcp",
-    "back": "Back to Workspace",
-    "plan": "Plan",
-    "status": "Status",
-    "failedToLoad": "Failed to load usage data. Please try again later.",
-    "socialAccounts": {
-      "title": "Social Accounts",
-      "description": "Connected social media accounts across all workspaces (per account limit)",
-      "accounts": "accounts",
-      "limitReached": "You've reached your social accounts limit. Upgrade to connect more accounts."
-    },
-    "scheduledPosts": {
-      "title": "Scheduled Posts",
-      "description": "Currently scheduled posts",
-      "posts": "posts",
-      "limitReached": "You've reached your scheduled posts limit. Upgrade for more capacity.",
-      "unlimited": "Unlimited scheduled posts on your plan"
-    },
-    "monthlyPosts": {
-      "title": "Posts This Month",
-      "unlimited": "Unlimited",
-      "resetsOn": "Resets {date}"
-    },
-    "workspaces": {
-      "title": "Workspaces",
-      "description": "Active workspaces you own",
-      "workspaces": "workspaces",
-      "limitReached": "You've reached your workspace limit. Upgrade to create more workspaces."
-    },
-    "trialBanner": {
-      "title": "Trial Period - {plan} Plan:",
-      "description": "During your trial, you have access to your {plan} plan limits shown below. After your trial ends and payment is confirmed, you'll get the full feature set for your {plan} plan.",
-      "daysLeft": "You still have {days} days left in your trial."
-    },
-    "pagination": {
-      "showing": "Showing {start} to {end} of {total} {record}",
-      "record": "record",
-      "records": "records",
-      "rowsPerPage": "Rows per page:"
-    },
-    "tooltips": {
-      "socialAccountsLimit": "Your plan allows {limit} connected social media accounts. Upgrade to connect more platforms.",
-      "scheduledPostsUnlimited": "Schedule as many posts as you need without restrictions on your current plan.",
-      "scheduledPostsLimit": "Your plan allows {limit} scheduled posts. Upgrade for more capacity."
-    },
-    "upgrade": {
-      "title": "Need More?",
-      "description": "Upgrade your plan to get higher limits and unlock more features",
-      "viewPlans": "View Plans"
-    },
-    "plans": {
-      "pro": "Pro",
-      "free": "Free"
-    },
-    "statuses": {
-      "active": "active",
-      "trialing": "trial",
-      "canceled": "canceled",
-      "past_due": "past due",
-      "unpaid": "unpaid",
-      "incomplete": "incomplete",
-      "incomplete_expired": "expired"
-    }
-  },
   "billing": {
     "redirecting": "Redirecting...",
     "signInRequired": "Please sign in to view billing information.",
@@ -3580,134 +3329,6 @@
       }
     }
   },
-  "topics": {
-    "title": "Topics",
-    "subtitle": "Content ideas and topic planning",
-    "empty": {
-      "title": "No topics yet",
-      "description": "Create your first topic or brainstorm ideas with AI to start planning content"
-    },
-    "actions": {
-      "newTopic": "New Topic",
-      "brainstorm": "AI Brainstorm"
-    },
-    "status": {
-      "idea": "Idea",
-      "ready": "Ready",
-      "used": "Used",
-      "archived": "Archived"
-    },
-    "table": {
-      "tabs": {
-        "all": "All"
-      },
-      "headers": {
-        "status": "Status",
-        "title": "Title",
-        "topic": "Topic",
-        "description": "Description",
-        "goal": "Goal",
-        "metadata": "Details",
-        "platforms": "Platforms",
-        "source": "Source",
-        "created": "Created",
-        "actions": "Actions"
-      },
-      "filter": {
-        "platform": "Platform",
-        "allPlatforms": "All Platforms"
-      },
-      "source": {
-        "campaign": "Campaign",
-        "manual": "Manual",
-        "ai": "AI Brainstorm"
-      },
-      "actions": {
-        "compose": "Compose Post",
-        "archive": "Archive",
-        "delete": "Delete"
-      },
-      "contentType": {
-        "educational": "Educational",
-        "storytelling": "Storytelling",
-        "engagement": "Engagement",
-        "promotional": "Promotional",
-        "thought-leadership": "Thought Leadership"
-      },
-      "noResults": "No topics match your filters",
-      "noResultsHint": "Try adjusting your filters or create a new topic",
-      "refresh": "Refresh",
-      "rowsPerPage": "Rows per page"
-    },
-    "toasts": {
-      "archived": "Topic archived",
-      "archiveError": "Failed to archive topic",
-      "deleted": "Topic deleted",
-      "deleteError": "Failed to delete topic",
-      "generating": "Generating post content...",
-      "generateError": "Failed to generate post"
-    },
-    "batch": {
-      "generate": "Generate Posts",
-      "generating": "Generating...",
-      "generated": "Posts generated successfully!",
-      "selectedCount": "{count} topics selected",
-      "maxReached": "Maximum 10 topics per batch",
-      "error": "Failed to generate posts",
-      "clear": "Clear",
-      "platforms": "Platforms",
-      "selectPlatforms": "Select platforms",
-      "noPlatforms": "Select at least one platform",
-      "editPlaceholder": "Edit with AI...",
-      "editSuccess": "{count} topics updated by AI",
-      "editError": "Failed to edit topics"
-    },
-    "createModal": {
-      "title": "New Topic",
-      "description": "Create a new content topic idea",
-      "fields": {
-        "title": "Title",
-        "titlePlaceholder": "Enter topic title...",
-        "description": "Description",
-        "descriptionPlaceholder": "Describe the topic...",
-        "contentType": "Content Type",
-        "contentTypePlaceholder": "Select content type",
-        "platforms": "Platforms",
-        "goal": "Goal",
-        "goalPlaceholder": "e.g. Engagement",
-        "voice": "Voice",
-        "voicePlaceholder": "e.g. Professional",
-        "tags": "Tags",
-        "tagsPlaceholder": "Comma-separated tags"
-      },
-      "cancel": "Cancel",
-      "submit": "Create Topic",
-      "success": "Topic created",
-      "error": "Failed to create topic"
-    },
-    "brainstormModal": {
-      "title": "AI Brainstorm",
-      "description": "Generate content topic ideas with AI",
-      "fields": {
-        "prompt": "Brief / Prompt",
-        "promptPlaceholder": "Describe the kind of content topics you want...",
-        "platforms": "Target Platforms",
-        "count": "Number of Topics"
-      },
-      "cancel": "Cancel",
-      "generate": "Generate Ideas",
-      "generating": "Generating...",
-      "generateError": "Failed to generate suggestions",
-      "regenerate": "Try Again",
-      "saveSelected": "Save {count} Selected",
-      "saveSuccess": "Saved {count} topics",
-      "saveError": "Failed to save topics",
-      "resultsCount": "{count} suggestions generated",
-      "selectAll": "Select All",
-      "deselectAll": "Deselect All",
-      "noPlatformsConnected": "No social accounts connected. Connect accounts in the Socials page."
-    }
-  },
   "posts": {
     "title": "Posts",
     "subtitle": "Manage all content pieces across {workspace}",
@@ -4073,21 +3694,6 @@
         "requiresMedia": "{platform} requires media to be attached. Add an image or video to complete your post."
       }
     },
-    "platformOptimization": {
-      "toggle": "Optimize for each platform",
-      "toggleDescription": "Customize content for each platform",
-      "generateWithAI": "Generate with AI",
-      "optimizing": "Optimizing content...",
-      "placeholder": "Write optimized content for this platform...",
-      "basePlaceholder": "Write your post here.",
-      "customized": "Customized",
-      "overLimit": "Over character limit",
-      "textRequired": "Text required",
-      "baseTab": "Post",
-      "baseTabTooltip": "Post content",
-      "addPlatform": "Add Platform",
-      "selectPlatformToCustomize": "Select a platform to customize"
-    },
     "postIdea": {
       "title": "Post Idea",
       "subtitle": "Get AI-generated post ideas based on your brand",
@@ -4138,44 +3744,8 @@
       "viewUsage": "View Usage"
     },
     "editor": {
-      "composeTitle": "Compose",
-      "saveDraft": "Save draft",
-      "publish": "Publish",
-      "schedule": "Schedule",
-      "postContent": {
-        "title": "Post Content",
-        "subtitle": "Write your post or use AI to generate content",
-        "placeholder": "What would you like to share? Or use AI to generate content above.",
-        "refiningContent": "Generating content..."
-      },
-      "media": {
-        "title": "Media",
-        "subtitle": "Add images or videos to your post",
-        "addMedia": "Add Media",
-        "pasteHint": "or ⌘V to paste",
-        "scheduledReadOnly": "This post is scheduled. Unschedule it to make changes.",
-        "unscheduleToEdit": "Unschedule to Edit"
-      },
-      "refinementPrompts": {
-        "moreEngaging": "Make this more engaging and professional...",
-        "friendlyCasual": "Rewrite with a friendly, casual tone...",
-        "concise": "Create a more concise version...",
-        "addDetails": "Add more details and context...",
-        "persuasive": "Make this more persuasive and action-oriented...",
-        "questionFormat": "Transform this into a question format...",
-        "addCTA": "Add a call-to-action at the end...",
-        "conversational": "Make it more conversational and relatable...",
-        "withEmojis": "Create a version with emojis...",
-        "youngerAudience": "Rewrite for a younger audience...",
-        "formalCorporate": "Make it more formal and corporate...",
-        "storytelling": "Add storytelling elements..."
-      },
-      "tooltips": {
-        "textMode": "Text mode",
-        "imageMode": "Image mode",
-        "dragDropMedia": "Drag media from the carousel below to insert its URL into your text at the cursor position.",
-        "characterCounter": "Character count including spaces and special characters. Each platform has different limits."
-      }
+      "placeholder": "Write your post here.",
+      "generating": "Optimizing content..."
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",
@@ -4599,102 +4169,6 @@
       }
     }
   },
-  "team": {
-    "title": "Team Members",
-    "subtitle": "Manage team members and invitations for {workspace}",
-    "loading": "Loading...",
-    "tabs": {
-      "members": "Members",
-      "pendingInvitations": "Pending Invitations"
-    },
-    "table": {
-      "member": "Member",
-      "role": "Role",
-      "joined": "Joined",
-      "actions": "Actions",
-      "you": "You"
-    },
-    "roles": {
-      "owner": "Owner",
-      "admin": "Admin",
-      "member": "Member"
-    },
-    "empty": {
-      "noMembers": "No team members",
-      "noMembersDescription": "Get started by inviting your first team member.",
-      "noInvitations": "No pending invitations",
-      "noInvitationsDescription": "All invitations have been accepted or declined."
-    },
-    "loadingMessages": {
-      "members": "Loading team members...",
-      "invitations": "Loading pending invitations..."
-    },
-    "invitations": {
-      "email": "Email",
-      "invitedBy": "Invited By",
-      "status": "Status",
-      "expired": "Expired",
-      "expiresToday": "Expires today",
-      "expiresTomorrow": "Expires tomorrow",
-      "expiresInDays": "Expires in {count} days",
-      "bannerTitle": "Workspace Invitation",
-      "invitedToJoin": "{inviter} invited you to join {workspace}",
-      "accept": "Accept",
-      "accepting": "Accepting...",
-      "dismiss": "Dismiss",
-      "joinedSuccess": "You have joined the workspace! Redirecting...",
-      "acceptError": "Failed to accept invitation"
-    },
-    "actions": {
-      "promoteToAdmin": "Promote to Admin",
-      "changeToMember": "Change to Member",
-      "leaveWorkspace": "Leave Workspace",
-      "removeMember": "Remove Member"
-    },
-    "dialog": {
-      "inviteButton": "Invite Member",
-      "inviteTitle": "Invite Team Member",
-      "inviteDescription": "Send an invitation to collaborate on this workspace. They'll receive an email with instructions.",
-      "emailLabel": "Email Address",
-      "emailPlaceholder": "colleague@example.com",
-      "roleLabel": "Role",
-      "roleDescriptionAdmin": "Admins can invite members and manage workspace settings",
-      "roleDescriptionMember": "Members can create and manage content",
-      "cancel": "Cancel",
-      "sending": "Sending...",
-      "sendInvitation": "Send Invitation",
-      "leaveTitle": "Leave Workspace",
-      "removeTitle": "Remove Team Member",
-      "leaveDescription": "Are you sure you want to leave this workspace? You will lose access to all campaigns and content.",
-      "removeDescription": "Are you sure you want to remove {memberName} from this workspace? They will lose access to all campaigns and content.",
-      "removing": "Removing...",
-      "leave": "Leave",
-      "remove": "Remove"
-    },
-    "toasts": {
-      "loadError": "Failed to load team members",
-      "inviteSuccess": "Invitation sent successfully",
-      "inviteError": "Failed to send invitation",
-      "emailRequired": "Please enter an email address",
-      "emailInvalid": "Please enter a valid email address",
-      "removeSuccess": "You have left the workspace",
-      "removeSuccessOther": "{memberName} has been removed from the workspace",
-      "removeError": "Failed to remove member",
-      "roleUpdateSuccess": "{memberName}'s role has been updated to {role}",
-      "roleUpdateError": "Failed to update role"
-    }
-  },
-  "loaders": {
-    "loading": "Loading...",
-    "generatingCampaignPosts": "Generating Campaign Posts",
-    "generatingCampaignPlan": "Generating Campaign Plan",
-    "generatingCampaignPlanMessage": "Creating your campaign strategy and post schedule...",
-    "creatingPosts": "Creating {current} of {total} post...",
-    "creatingPostsPlural": "Creating {current} of {total} posts...",
-    "generatingPost": "Generating post {current} of {total}...",
-    "pleaseWait": "Please wait until generation is complete before reviewing posts.",
-    "cancel": "Cancel"
-  },
   "calendarPage": {
     "months": {
       "january": "January",
@@ -4770,135 +4244,6 @@
       "status": "Status",
       "dotColorExplanation": "Dot color represents the campaign/platform. Ring color indicates status.",
       "borderColorExplanation": "Border color indicates publication status."
-    }
-  },
-  "supportTicket": {
-    "title": "Submit Support Ticket",
-    "subtitle": "Describe your issue and we'll help you resolve it",
-    "form": {
-      "subject": {
-        "label": "Subject",
-        "placeholder": "What do you need help with?"
-      },
-      "category": {
-        "label": "Category",
-        "placeholder": "Select category",
-        "options": {
-          "account": "Account",
-          "technical": "Technical",
-          "features": "Features",
-          "billing": "Billing",
-          "general": "General"
-        }
-      },
-      "priority": {
-        "label": "Priority",
-        "placeholder": "Select priority",
-        "options": {
-          "low": "Low",
-          "medium": "Medium",
-          "high": "High",
-          "urgent": "Urgent"
-        }
-      },
-      "description": {
-        "label": "Description",
-        "placeholder": "Please describe your issue in detail...",
-        "characterCount": "{current}/{max} characters"
-      },
-      "submitButton": "Submit Support Request"
-    },
-    "responseTime": {
-      "title": "Response Time",
-      "description": "We typically respond to support tickets within **24-48 hours** during business days."
-    },
-    "tips": {
-      "title": "Tips for Better Support",
-      "beSpecific": "Be specific about your issue",
-      "includeErrors": "Include error messages if any",
-      "mentionSteps": "Mention steps to reproduce the issue",
-      "chooseCategory": "Choose the correct category"
-    },
-    "commonCategories": {
-      "title": "Common Categories",
-      "account": {
-        "label": "Account:",
-        "description": "Login, profile, settings"
-      },
-      "technical": {
-        "label": "Technical:",
-        "description": "Bugs, errors, performance"
-      },
-      "features": {
-        "label": "Features:",
-        "description": "How-to, functionality questions"
-      },
-      "billing": {
-        "label": "Billing:",
-        "description": "Payments, subscriptions, invoices"
-      }
-    },
-    "toasts": {
-      "mustBeLoggedIn": "You must be logged in to submit a support request.",
-      "submitSuccess": "Support request sent. We'll get back to you soon.",
-      "submitError": "Failed to submit support request. Please try again.",
-      "submitting": "Submitting..."
-    }
-  },
-  "brandExtraction": {
-    "loader": {
-      "heading": "Discovering Your Brand Identity",
-      "task1": "Extracting logo and colors",
-      "task2": "Analyzing brand personality",
-      "task3": "Extracting products & services",
-      "task4": "Identifying target audience",
-      "timeEstimate": "This usually takes 30-60 seconds"
-    },
-    "review": {
-      "title": "Your Brand Identity",
-      "step1": {
-        "title": "Visual Identity",
-        "description": "Logo, colors & fonts"
-      },
-      "step2": {
-        "title": "Brand Profile",
-        "description": "Brand identity"
-      },
-      "step3": {
-        "title": "Target Audience",
-        "description": "Demographics & insights"
-      },
-      "aiInsights": "AI Insights",
-      "logoSection": "Brand Logo",
-      "noLogoExtracted": "No logo extracted",
-      "colorPalette": "Color Palette",
-      "typography": "Typography",
-      "noFontsExtracted": "No fonts extracted",
-      "brandName": "Brand Name",
-      "industry": "Industry",
-      "tagline": "Tagline",
-      "missionStatement": "Mission Statement",
-      "tone": "Tone",
-      "energy": "Energy",
-      "coreValues": "Core Values",
-      "addValue": "Add Value",
-      "removeValue": "Remove",
-      "competitiveDifferentiators": "Competitive Differentiators",
-      "demographics": "Demographics",
-      "ageRange": "Age Range",
-      "gender": "Gender",
-      "location": "Location",
-      "occupation": "Occupation",
-      "psychographics": "Psychographics",
-      "lifestyle": "Lifestyle",
-      "interests": "Interests (comma-separated)",
-      "painPoints": "Pain Points (comma-separated)",
-      "goalsMotivations": "Goals & Motivations",
-      "skipManual": "Skip & Enter Manually",
-      "back": "Back",
-      "next": "Next",
-      "saveContinue": "Save & Continue",
-      "saving": "Saving..."
     }
   },
   "onboarding": {
@@ -5098,8 +4443,8 @@
         "noAccountsMessage": "We couldn't find any YouTube channels associated with your account.",
         "selectAtLeastOne": "Please select at least one channel to connect",
         "successMessage": "Successfully connected {count} YouTube channel{plural}",
-      "successMessageSingular": "Successfully connected 1 YouTube channel",
-      "successMessagePlural": "Successfully connected {count} YouTube channels"
+        "successMessageSingular": "Successfully connected 1 YouTube channel",
+        "successMessagePlural": "Successfully connected {count} YouTube channels"
       },
       "facebook": {
         "accountLabel": "Page",
@@ -5108,8 +4453,8 @@
         "noAccountsMessage": "We couldn't find any Facebook pages associated with your account.",
         "selectAtLeastOne": "Please select at least one page to connect",
         "successMessage": "Successfully connected {count} Facebook page{plural}",
-      "successMessageSingular": "Successfully connected 1 Facebook page",
-      "successMessagePlural": "Successfully connected {count} Facebook pages"
+        "successMessageSingular": "Successfully connected 1 Facebook page",
+        "successMessagePlural": "Successfully connected {count} Facebook pages"
       },
       "linkedin": {
         "accountLabel": "Account",
@@ -5118,8 +4463,8 @@
         "noAccountsMessage": "We couldn't find any LinkedIn accounts associated with your email.",
         "selectAtLeastOne": "Please select at least one account to connect",
         "successMessage": "Successfully connected {count} LinkedIn account{plural}",
-      "successMessageSingular": "Successfully connected 1 LinkedIn account",
-      "successMessagePlural": "Successfully connected {count} LinkedIn accounts"
+        "successMessageSingular": "Successfully connected 1 LinkedIn account",
+        "successMessagePlural": "Successfully connected {count} LinkedIn accounts"
       }
     },
     "sections": {
@@ -5150,13 +4495,6 @@
       "failedLoadAccounts": "Failed to load {accountLabelPlural}. Please try connecting again.",
       "failedConnect": "Failed to connect accounts"
     }
-  },
-  "onboardingTour": {
-    "previous": "Previous",
-    "next": "Next",
-    "finish": "Finish",
-    "skipTour": "Skip tour",
-    "stepProgress": "Step {current} of {total}"
   },
   "payment": {
     "form": {
@@ -5694,68 +5032,6 @@
       "ctaPricing": "See pricing"
     }
   },
-  "about": {
-    "meta": {
-      "title": "About Iker & Antwork | Built by a Founder for Founders",
-      "description": "Hi, I'm Iker. I built Antwork because I was tired of AI content that sounds like everyone else. Learn why I made this and how it works."
-    },
-    "hero": {
-      "title": "Hi, I'm Iker",
-      "description": "I built this because generic AI content was driving me nuts. Here's the real story."
-    },
-    "mission": {
-      "title": "Why I Built This",
-      "paragraph1": "Look, social media is a pain. You need to post consistently, sound like yourself, and be on every platform. Most people either spend hours writing or use ChatGPT and end up sounding like everyone else.",
-      "paragraph2": "I'm a cloud architect. I saw founders struggling with this exact problem. So I built something that actually learns YOUR voice from YOUR website and creates content that sounds like YOU. Not generic. Not corporate. Just you."
-    },
-    "founder": {
-      "title": "About Me",
-      "name": "Iker",
-      "role": "Founder",
-      "bio1": "I'm a cloud architect. I have Google Cloud certifications and I've built systems that need to scale. That's my day job, making tech work for businesses.",
-      "bio2": "But I kept seeing founders and teams put out terrible AI content. Everyone's using the same tools, getting the same generic output. It all sounds the same. So I built something different.",
-      "bio3": "I used Google Cloud and Gemini AI because they're actually good. This isn't some weekend project, it's built properly, scales well, and your data is secure. That's non-negotiable."
-    },
-    "values": {
-      "title": "What I Believe",
-      "value1": {
-        "title": "No BS",
-        "description": "AI isn't magic. It's a tool. I show you where content comes from, what it's doing, and give you full control. No black boxes."
-      },
-      "value2": {
-        "title": "You're In Charge",
-        "description": "The AI works for you, not the other way around. Edit anything. Reject anything. Your brand, your rules."
-      },
-      "value3": {
-        "title": "Build It Right",
-        "description": "I'm a cloud architect. This is built on Google Cloud with proper security, using Terraform for infrastructure and Firebase for auth. It's not amateur hour."
-      },
-      "value4": {
-        "title": "Keep It Simple",
-        "description": "No feature bloat. One dashboard. Clear workflows. Just what you need, nothing you don't."
-      }
-    },
-    "tech": {
-      "title": "Tech Stack",
-      "description": "Built on stuff that actually works and scales",
-      "stack": {
-        "googleCloud": "Infrastructure",
-        "gemini": "AI Generation",
-        "firebase": "Auth & Data",
-        "nextjs": "Frontend",
-        "firestore": "Database",
-        "cloudrun": "Deployment",
-        "terraform": "IaC",
-        "typescript": "Development"
-      }
-    },
-    "cta": {
-      "title": "Want to Try It?",
-      "description": "Free plan. See if it actually sounds like you. No credit card needed to start.",
-      "button": "Try It Free",
-      "contact": "Questions? Hit Me Up"
-    }
-  },
   "contact": {
     "meta": {
       "title": "Contact Iker | Questions About Antwork",
@@ -6269,76 +5545,6 @@
           "description": "Scale your social media presence across all platforms without hiring a social media manager. AI-powered social media management for small business that grows with you."
         }
       }
-    }
-  },
-  "alternatives": {
-    "meta": {
-      "title": "Antwork Alternatives - Compare to Buffer, Hootsuite & More",
-      "description": "Compare Antwork to Buffer, Hootsuite, Later, and Sprout Social. See why teams are switching to AI-powered social media management."
-    },
-    "hero": {
-      "title": "Better Alternative to Traditional Social Media Tools",
-      "description": "See how Antwork compares to other social media management platforms and why teams are making the switch."
-    },
-    "competitors": {
-      "title": "How We Compare",
-      "limitations": "What they're missing:",
-      "buffer": {
-        "description": "Popular scheduling tool focused on simplicity and analytics.",
-        "limitation1": "No AI content generation",
-        "limitation2": "Manual brand voice management",
-        "limitation3": "Limited to 6 platforms"
-      },
-      "hootsuite": {
-        "description": "Enterprise social media management with comprehensive features.",
-        "limitation1": "Complex interface, steep learning curve",
-        "limitation2": "Expensive enterprise pricing",
-        "limitation3": "No automatic brand extraction"
-      },
-      "later": {
-        "description": "Visual content planner, primarily for Instagram and Pinterest.",
-        "limitation1": "Limited platform support",
-        "limitation2": "No AI assistance",
-        "limitation3": "Instagram-centric features"
-      },
-      "sprout": {
-        "description": "All-in-one social media and customer care platform.",
-        "limitation1": "Very expensive for small teams",
-        "limitation2": "Overwhelming feature set",
-        "limitation3": "Manual content creation"
-      }
-    },
-    "advantages": {
-      "title": "Why Choose Antwork",
-      "advantage1": {
-        "title": "AI Brand Learning",
-        "description": "Automatically extracts brand voice from your website - no manual setup required"
-      },
-      "advantage2": {
-        "title": "8 Platform Support",
-        "description": "Post to LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest, and Threads"
-      },
-      "advantage3": {
-        "title": "Multi-Brand Management",
-        "description": "Unlimited workspaces for agencies or multi-product SaaS companies"
-      },
-      "advantage4": {
-        "title": "AI Content Generation",
-        "description": "Generate on-brand content using your brand DNA in seconds, not hours"
-      },
-      "advantage5": {
-        "title": "Transparent Pricing",
-        "description": "Simple, predictable pricing without hidden enterprise costs"
-      },
-      "advantage6": {
-        "title": "Fast Setup",
-        "description": "Start posting in minutes, not days of configuration"
-      }
-    },
-    "cta": {
-      "title": "Ready to Switch?",
-      "description": "Start free and see why teams are choosing Antwork",
-      "button": "Try Antwork Free"
     }
   },
   "features": {
@@ -7217,34 +6423,6 @@
         "title": "Ready to Chat with Your Brand's AI Agent?",
         "description": "Start a conversation and let the agent handle content creation, analytics, and strategy — all in your brand voice.",
         "button": "Start Free"
-      }
-    }
-  },
-  "help": {
-    "meta": {
-      "title": "Help Center - Guides & Resources | Antwork",
-      "description": "Find guides, tutorials, and documentation to get the most out of Antwork. Get help with setup, features, and best practices."
-    },
-    "hero": {
-      "title": "How Can We Help?",
-      "description": "Find answers, guides, and resources to make the most of Antwork."
-    },
-    "resources": {
-      "guides": {
-        "title": "Getting Started Guides",
-        "description": "Step-by-step guides to help you set up and start using Antwork effectively."
-      },
-      "docs": {
-        "title": "Documentation",
-        "description": "Detailed documentation covering all features and best practices."
-      },
-      "tutorials": {
-        "title": "Video Tutorials",
-        "description": "Watch video walkthroughs of key features and workflows."
-      },
-      "support": {
-        "title": "Contact Support",
-        "description": "Can't find what you're looking for? Our support team is here to help."
       }
     }
   },

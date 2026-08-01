@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { Copy, Scissors } from 'lucide-react';
 import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
 
 type Platform = 'x' | 'instagram' | 'linkedin' | 'facebook';
 
@@ -14,11 +15,13 @@ interface PlatformLimit {
   color: string;
 }
 
+// Limits come from the publisher's source of truth so this public tool can't
+// drift from what the app will actually accept. Colours are presentation-only.
 const platformLimitsConfig: Record<Platform, PlatformLimit> = {
-  x: { limit: 280, color: 'text-blue-500' },
-  instagram: { limit: 2200, color: 'text-pink-500' },
-  linkedin: { limit: 3000, color: 'text-blue-600' },
-  facebook: { limit: 63206, color: 'text-blue-700' },
+  x: { limit: PLATFORM_TEXT_LIMITS.x, color: 'text-blue-500' },
+  instagram: { limit: PLATFORM_TEXT_LIMITS.instagram, color: 'text-pink-500' },
+  linkedin: { limit: PLATFORM_TEXT_LIMITS.linkedin, color: 'text-blue-600' },
+  facebook: { limit: PLATFORM_TEXT_LIMITS.facebook, color: 'text-blue-700' },
 };
 
 export default function CharacterCounter() {

@@ -36,3 +36,14 @@ def verify_firebase_id_token(id_token: str) -> dict:
     """
     _initialize()
     return firebase_auth.verify_id_token(id_token, app=_app)
+
+
+def get_firebase_user(uid: str) -> firebase_auth.UserRecord:
+    """Fetch a Firebase Auth user record by UID.
+
+    Firebase Auth is the source of truth for a user's email/displayName, which
+    the Firestore user doc can miss when it was first created by a server-side
+    merge-write. Raises `UserNotFoundError` if no such user exists.
+    """
+    _initialize()
+    return firebase_auth.get_user(uid, app=_app)

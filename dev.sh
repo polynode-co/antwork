@@ -179,9 +179,7 @@ echo "Starting agent service on :8081..."
     export AGENT_SERVICE_URL="https://${NGROK_AGENT_DOMAIN}"
     export NEXTJS_PUBLIC_URL="https://${NGROK_FRONTEND_DOMAIN}"
   fi
-  export GOOGLE_GENAI_USE_VERTEXAI=True
   export GOOGLE_CLOUD_PROJECT="${NEXT_PUBLIC_PROJECT_ID:-antwork-app-dev-01}"
-  export GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION:-global}"
   uvicorn app.main:app --host 0.0.0.0 --port 8081 --reload
 ) &
 PIDS+=($!)

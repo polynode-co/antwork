@@ -12,15 +12,13 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
-from app.oauth.storage import update_client_last_active, log_tool_call, get_client_name
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
+from app.oauth.storage import get_client_name, log_tool_call, update_client_last_active
 
 _log_level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
 logging.basicConfig(level=_log_level, format="%(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
-
-logging.getLogger("google.genai").setLevel(_log_level)
 
 
 def _setup_cloud_trace() -> None:
@@ -289,7 +287,8 @@ class MCPRoutingMiddleware:
 app = FastAPI(title="Antwork Agent Service", version="0.1.0", lifespan=lifespan)
 
 # CORS — allow consent page (Next.js) to call OAuth endpoints
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402  (deliberate late import, after app init)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

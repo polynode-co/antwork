@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import posthog from 'posthog-js'
 import { getConfig } from '@/lib/config'
+import { surfaceFor } from '@/lib/surface'
+import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/posthog-ready'
 
 // Initialize PostHog component
 export function PostHog() {
@@ -17,6 +19,8 @@ export function PostHog() {
 
     // Check if PostHog is already initialized
     if (posthog.__loaded) {
+      // Remount without a fresh init means `loaded` will not fire again
+      markPostHogReady()
       return
     }
 
@@ -27,12 +31,35 @@ export function PostHog() {
         if (process.env.NODE_ENV === 'development') {
           posthog.debug() // Enable debug mode in development
         }
+        // Release any pageview that was queued before init finished
+        markPostHogReady()
       },
       // Enable session replay
       session_recording: {
         maskAllInputs: true, // Mask all input fields for privacy
         maskTextSelector: '[data-ph-mask]', // Allow selective masking
         recordCrossOriginIframes: false,
+      },
+      // Send uncaught errors and unhandled promise rejections to Error Tracking.
+      //
+      // Without this, the ONLY exceptions PostHog ever saw were the handful of
+      // explicit `reportHandledError` / `reportBoundaryError` calls — so a bug
+      // nobody had already written a `catch` for was invisible.
+      capture_exceptions: {
+        capture_unhandled_errors: true,
+        capture_unhandled_rejections: true,
+        // Deliberately off. `reportHandledError` does console.error() AND
+        // captureException() for the same failure, so capturing console errors
+        // too would file every one of them twice under two fingerprints —
+        // splitting the issue and breaking dedup for anything reading the inbox.
+        capture_console_errors: false,
+      },
+      // Record console output into the replay. Individual logs truncate at 2000 chars.
+      enable_recording_console_log: true,
+      // Record network timing so a hung request is visible without watching the replay
+      capture_performance: {
+        network_timing: true,
+        web_vitals: true,
       },
       // Capture pageviews automatically
       capture_pageview: false, // We'll handle pageviews manually for Next.js App Router
@@ -48,19 +75,29 @@ export function PostHogPageView() {
   const config = getConfig()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const [ready, setReady] = useState(isPostHogReady)
 
+  // Wait for init rather than dropping the pageview when it hasn't happened yet
   useEffect(() => {
     if (!config.analytics.posthog.apiKey || typeof window === 'undefined') {
       return
     }
+    return whenPostHogReady(() => setReady(true))
+  }, [config.analytics.posthog.apiKey])
 
-    // Only track if PostHog is loaded
-    if (posthog.__loaded) {
-      posthog.capture('$pageview', {
-        $current_url: window.location.href,
-      })
+  useEffect(() => {
+    if (!ready || typeof window === 'undefined') {
+      return
     }
-  }, [pathname, searchParams, config.analytics.posthog.apiKey])
+
+    // Register before capturing so this pageview, and every event after it,
+    // carries the surface it happened on.
+    posthog.register({ surface: surfaceFor(pathname) })
+
+    posthog.capture('$pageview', {
+      $current_url: window.location.href,
+    })
+  }, [ready, pathname, searchParams])
 
   return null
 }

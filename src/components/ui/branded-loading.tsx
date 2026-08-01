@@ -132,7 +132,3 @@ export function BrandedLoading({
     </div>
   )
 }
-
-export function InlineLoading(props: BrandedLoadingProps) {
-  return <BrandedLoading {...props} variant="inline" />
-}

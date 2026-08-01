@@ -19,7 +19,7 @@ import {
   Eye,
 } from 'lucide-react'
 import type { SocialAccount, ScheduledPost, PlatformMetrics } from '@/types/database'
-import { cn } from '@/lib/utils'
+import { cn, getInitials } from '@/lib/utils'
 import { getImageUrl } from '@/lib/image-utils'
 
 interface AccountStats {
@@ -70,9 +70,6 @@ const getAccountTypeLabel = (type?: string) => {
   }
 }
 
-const getInitials = (name: string) => {
-  return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
-}
 
 function HealthBadge({ status }: { status?: string }) {
   switch (status) {

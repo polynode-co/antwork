@@ -81,17 +81,6 @@ export function trackCTAClick(toolName: ToolName, ctaType: 'top_banner' | 'botto
 }
 
 /**
- * Track when user clicks sign up from a tool
- */
-export function trackToolSignupInitiated(toolName: ToolName, ctaLocation: string) {
-  trackToolEvent({
-    tool_name: toolName,
-    action: 'signup_initiated',
-    cta_location: ctaLocation,
-  })
-}
-
-/**
  * Track related tool navigation
  */
 export function trackRelatedToolClick(fromTool: ToolName, toTool: ToolName) {
@@ -99,19 +88,5 @@ export function trackRelatedToolClick(fromTool: ToolName, toTool: ToolName) {
     tool_name: fromTool,
     action: 'related_tool_clicked',
     to_tool: toTool,
-  })
-}
-
-/**
- * Track conversion funnel steps
- */
-export function trackConversionStep(
-  toolName: ToolName,
-  step: 'tool_discovered' | 'tool_used' | 'result_generated' | 'cta_viewed' | 'cta_clicked' | 'signup_started'
-) {
-  trackEvent('tool_conversion_funnel', {
-    tool_name: toolName,
-    funnel_step: step,
-    timestamp: Date.now(),
   })
 }

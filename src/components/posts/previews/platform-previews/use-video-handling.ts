@@ -3,10 +3,6 @@
 import { useState, useEffect } from 'react'
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
-export interface MediaTypes {
-  [url: string]: 'image' | 'video' | 'pdf' | 'other'
-}
-
 /**
  * Hook to handle video detection and signed URL fetching for media previews
  */

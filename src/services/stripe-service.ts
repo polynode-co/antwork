@@ -1,5 +1,3 @@
-import { PricingTier } from '@/types/stripe';
-import { STRIPE_PRICE_IDS } from '@/lib/stripe-price-ids';
 
 export interface CreateCheckoutSessionParams {
   priceId: string;
@@ -64,22 +62,3 @@ export class StripeService {
   }
 }
 
-// Pricing tiers configuration with Stripe price IDs
-export const PRICING_TIERS: PricingTier[] = [
-  {
-    id: 'pro',
-    name: 'Pro',
-    price: {
-      monthly: 19,
-      yearly: 182,
-    },
-    features: [
-      'Unlimited social accounts',
-      'Unlimited posts',
-    ],
-    stripePriceId: {
-      monthly: STRIPE_PRICE_IDS.pro.monthly,
-      yearly: STRIPE_PRICE_IDS.pro.yearly,
-    },
-  },
-];

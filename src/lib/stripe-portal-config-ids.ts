@@ -59,8 +59,6 @@ const portalConfigIds = (portalConfigIdsFromJson || FALLBACK_PORTAL_CONFIG_ID) a
   readonly main: string;
 };
 
-export const STRIPE_PORTAL_CONFIG_ID = portalConfigIds.main;
-
 /**
  * Get portal configuration ID
  * @returns Portal configuration ID, or undefined to use Stripe's default

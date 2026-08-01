@@ -50,12 +50,6 @@ npm run test:watch
 npm run test:coverage
 ```
 
-### Run Tests for Staging Environment
-
-```bash
-npm run test:staging
-```
-
 ### Run Optional E2E Tests (Requires Stripe Test Account)
 
 ```bash
@@ -131,7 +125,7 @@ While automated tests provide 100% coverage, manual testing scripts are availabl
 - Testing with real Stripe test accounts
 - Verifying webhook delivery in production-like environment
 
-See `test/staging/TESTING_GUIDE.md` for manual testing instructions.
+See `docs/STAGING_TESTING_GUIDE.md` for manual testing instructions.
 
 ## Continuous Integration
 

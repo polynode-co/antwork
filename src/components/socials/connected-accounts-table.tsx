@@ -25,6 +25,7 @@ import { ArrowUp, ArrowDown, ArrowUpDown, MoreVertical, RefreshCw, KeyRound, Unl
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { getImageUrl } from '@/lib/image-utils';
+import { getPlatformIconAsset } from '@/lib/platform-utils'
 
 interface ConnectedAccountsTableProps {
   accounts: SocialAccount[];
@@ -37,28 +38,6 @@ interface ConnectedAccountsTableProps {
 type SortColumn = 'platform' | 'name' | 'connectedDate' | 'lastSync';
 type SortOrder = 'asc' | 'desc';
 
-const getPlatformIcon = (platform: string): { src: string; invert?: boolean; unoptimized?: boolean } => {
-  switch (platform) {
-    case 'linkedin':
-      return { src: '/linkedin-logo.svg' };
-    case 'x':
-      return { src: '/x-logo.svg', invert: true };
-    case 'facebook':
-      return { src: '/facebook-logo.svg' };
-    case 'threads':
-      return { src: '/threads-white-icon.webp', unoptimized: true };
-    case 'youtube':
-      return { src: '/youtube-logo.svg' };
-    case 'instagram':
-      return { src: '/Instagram_logo_2022.svg.webp', unoptimized: true };
-    case 'tiktok':
-      return { src: '/tiktok-logo.svg', invert: true };
-    case 'pinterest':
-      return { src: '/pinterest-logo.svg' };
-    default:
-      return { src: '' };
-  }
-};
 
 const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTranslations<'socials.healthStatus'>>) => {
   if (!tHealth) {
@@ -336,7 +315,7 @@ export function ConnectedAccountsTable({
             </TableRow>
           ) : (
             sortedAccounts.map((account) => {
-              const platformIcon = getPlatformIcon(account.platform);
+              const platformIcon = getPlatformIconAsset(account.platform);
               const hasActions =
                 (onRefresh && account.refreshToken && account.platform !== 'facebook' && account.platform !== 'threads') ||
                 onReauthenticate ||

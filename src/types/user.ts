@@ -1,3 +1,7 @@
+import type { UserAttribution } from '@/lib/attribution';
+
+export type { AttributionTouch, UserAttribution } from '@/lib/attribution';
+
 export interface UserProfile {
   // Firebase Auth fields
   uid: string;
@@ -14,8 +18,11 @@ export interface UserProfile {
   
   // Onboarding information
   industry?: string;
-  referralSource?: string;
-  
+
+  // Acquisition attribution — first/last touch captured in the browser and
+  // stamped once at signup. Write-once: never updated for a returning user.
+  attribution?: UserAttribution;
+
   // Trial information
   trialStartDate?: Date;
   trialEndDate?: Date;
@@ -37,6 +44,3 @@ export interface UserProfile {
 
 // Type for creating/updating user profiles (without required Firebase fields)
 export type UserProfileUpdate = Omit<UserProfile, 'uid' | 'email' | 'createdAt' | 'updatedAt'>;
-
-// Type for new user profile creation
-export type NewUserProfile = Pick<UserProfile, 'uid' | 'email' | 'displayName' | 'photoURL'> & Partial<UserProfileUpdate>;

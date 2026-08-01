@@ -103,25 +103,6 @@ export interface Workspace {
   };
 }
 
-export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'expired';
-
-export interface WorkspaceInvitation {
-  id: string;
-  workspaceId: string;
-  workspaceName: string;
-  invitedEmail: string;
-  invitedBy: string; // User ID who sent the invitation
-  invitedByName: string;
-  invitedByEmail: string;
-  role: WorkspaceRole;
-  status: InvitationStatus;
-  createdAt: Date;
-  updatedAt: Date;
-  expiresAt: Date;
-  acceptedAt?: Date;
-  declinedAt?: Date;
-}
-
 /** Structured mention/tag for platform-specific tagging */
 export interface UserTag {
   /** Username or display name (e.g. "johndoe", "Acme Corp") */
@@ -292,12 +273,6 @@ export type VoiceProfile = Pick<SocialAccount,
 export interface CreateWorkspaceData {
   name: string;
   settings?: Partial<Workspace['settings']>;
-}
-
-export interface CreateInvitationData {
-  workspaceId: string;
-  invitedEmail: string;
-  role: WorkspaceRole;
 }
 
 export interface CreateScheduledPostData {

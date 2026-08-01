@@ -1,4 +1,4 @@
-import { Instagram, Linkedin, Facebook, Youtube } from 'lucide-react';
+import { InstagramLogo, LinkedinLogo, FacebookLogo, YoutubeLogo } from '@/components/socials/platform-logos';
 
 export type Platform = 'instagram' | 'linkedin' | 'x' | 'facebook' | 'tiktok' | 'youtube' | 'pinterest';
 
@@ -18,12 +18,12 @@ export interface PlatformData {
 }
 
 export const platformIcons: Record<Platform, React.ReactNode> = {
-  instagram: <Instagram className="w-6 h-6" />,
-  linkedin: <Linkedin className="w-6 h-6" />,
+  instagram: <InstagramLogo className="w-6 h-6" />,
+  linkedin: <LinkedinLogo className="w-6 h-6" />,
   x: <div className="w-6 h-6 font-bold flex items-center justify-center">𝕏</div>,
-  facebook: <Facebook className="w-6 h-6" />,
+  facebook: <FacebookLogo className="w-6 h-6" />,
   tiktok: <div className="w-6 h-6 font-bold flex items-center justify-center text-lg">♪</div>,
-  youtube: <Youtube className="w-6 h-6" />,
+  youtube: <YoutubeLogo className="w-6 h-6" />,
   pinterest: <div className="w-6 h-6 font-bold flex items-center justify-center text-lg">℗</div>,
 };
 

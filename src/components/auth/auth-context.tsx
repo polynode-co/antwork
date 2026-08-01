@@ -16,7 +16,13 @@ import {
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, googleProvider, githubProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
-import { posthogAnalytics } from '@/lib/analytics';
+import { analytics, posthogAnalytics } from '@/lib/analytics';
+import { reportHandledError } from '@/lib/error-reporting';
+import {
+  encodeAttrParam,
+  readAttributionForSignup,
+  restoreAttributionFromParam,
+} from '@/lib/attribution';
 import { getConfig } from '@/lib/config';
 
 // localStorage key holding the email a magic link was sent to, so the
@@ -74,7 +80,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       return null;
     } catch (error) {
-      console.error('Error fetching user profile:', error);
+      reportHandledError(error, 'auth.fetch_user_profile');
       return null;
     }
   }, []);
@@ -84,14 +90,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const userRef = doc(db, 'users', user.uid);
     const userSnap = await getDoc(userRef);
 
-    const isNewProfile = !userSnap.exists() || !userSnap.data()?.email;
+    const isBrandNewProfile = !userSnap.exists();
+    // Also (re)write when a doc exists but has no email — e.g. a skeleton doc
+    // minted by an agent-service (MCP) merge-write before the web app ran.
+    const needsProfileWrite = isBrandNewProfile || !userSnap.data()?.email;
 
-    if (isNewProfile) {
+    if (needsProfileWrite) {
       const { displayName, email, photoURL, uid } = user;
       const createdAt = new Date();
+      // Only stamp acquisition on a genuinely new doc. A skeleton doc means
+      // the user first arrived over MCP, so this browser session isn't where
+      // they came from — leave it unattributed rather than record a fiction.
+      const attribution = isBrandNewProfile ? readAttributionForSignup() : null;
 
       try {
-        // Use merge to preserve any fields already written by Stripe webhook
+        // Use merge to preserve any fields already written by the Stripe
+        // webhook or by an agent-service skeleton write.
         await setDoc(userRef, {
           uid,
           displayName,
@@ -99,14 +113,38 @@ export function AuthProvider({ children }: AuthProviderProps) {
           photoURL,
           createdAt,
           updatedAt: createdAt,
-          // Default to free plan for new users
-          plan: 'free',
-          subscriptionStatus: 'active',
+          // Seed the free-plan defaults only for a genuinely new doc — never
+          // clobber the plan/subscription of a pre-existing (possibly paying)
+          // skeleton doc we're just backfilling an email into.
+          ...(isBrandNewProfile ? { plan: 'free', subscriptionStatus: 'active' } : {}),
+          ...(attribution ? { attribution } : {}),
           ...additionalData,
         }, { merge: true });
 
-        // Send welcome email to new user (fire-and-forget)
-        if (email) {
+        // Give PostHog/GA an explicit conversion event so the anonymous
+        // visitor -> signup funnel can be broken down by the same channel
+        // that just landed on the user doc.
+        if (isBrandNewProfile) {
+          analytics.trackSignUp(user.providerData[0]?.providerId ?? 'unknown', {
+            channel: attribution?.first.channel ?? 'unknown',
+            source: attribution?.first.source ?? null,
+            campaign: attribution?.first.campaign ?? null,
+            landing_path: attribution?.first.landingPath ?? null,
+          });
+          if (attribution) {
+            posthogAnalytics.setPersonProperties({
+              signup_channel: attribution.first.channel,
+              signup_source: attribution.first.source,
+              signup_campaign: attribution.first.campaign,
+              signup_landing_path: attribution.first.landingPath,
+            });
+          }
+        }
+
+        // Send welcome email only for genuinely new users (fire-and-forget).
+        // Skip it when backfilling email into a pre-existing skeleton doc so
+        // we don't re-welcome users who signed up via MCP earlier.
+        if (isBrandNewProfile && email) {
           const token = await user.getIdToken();
           // Detect locale from URL path (e.g. /es/... or /en/...)
           const pathLocale = typeof window !== 'undefined'
@@ -120,10 +158,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
               'Authorization': `Bearer ${token}`,
             },
             body: JSON.stringify({ email, displayName: displayName || '', locale: emailLocale }),
-          }).catch((err) => console.error('Failed to send welcome email:', err));
+          }).catch((err) => reportHandledError(err, 'auth.welcome_email'));
         }
       } catch (error) {
-        console.error('Error creating user profile:', error);
+        // The signup-blocking one: a new session can hit "Missing or
+        // insufficient permissions" here, seconds before its user is created.
+        reportHandledError(error, 'auth.create_user_profile', {
+          is_brand_new_profile: isBrandNewProfile,
+          provider: user.providerData[0]?.providerId ?? 'unknown',
+        });
         throw error;
       }
     }
@@ -170,6 +213,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
     }
 
+    // Carry first-touch attribution through the email so it survives the link
+    // being opened in a different browser, where localStorage is empty.
+    const attr = encodeAttrParam();
+    if (attr) finishUrl.searchParams.set('attr', attr);
+
     await sendSignInLinkToEmail(auth, email, {
       url: finishUrl.toString(),
       handleCodeInApp: true,
@@ -201,6 +249,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     if (!isAllowedUser(email)) {
       throw new Error('Access is restricted to allowed users only');
+    }
+
+    // Seed attribution from the link before sign-in, so it's in place by the
+    // time onAuthStateChanged runs createUserProfile. No-op when this browser
+    // already has its own (richer) copy.
+    if (typeof window !== 'undefined') {
+      restoreAttributionFromParam(new URLSearchParams(window.location.search).get('attr'));
     }
 
     const result = await signInWithEmailLink(auth, email, href);
@@ -268,7 +323,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Then sign out from Firebase
       await signOut(auth);
     } catch (error) {
-      console.error('Error during logout:', error);
+      reportHandledError(error, 'auth.logout');
       // Even if Firebase logout fails, clear local state
       setUserProfile(null);
       setUser(null);
@@ -300,7 +355,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Refresh the profile state
       await refreshUserProfile();
     } catch (error) {
-      console.error('Error updating user profile:', error);
+      reportHandledError(error, 'auth.update_user_profile');
       throw error;
     }
   }, [user, refreshUserProfile]);
@@ -322,8 +377,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         if (firebaseUser) {
           let profile = await fetchUserProfile(firebaseUser.uid);
-          if (!profile) {
-            console.log('✅ Creating user profile for', firebaseUser.email);
+          // Create OR backfill: a skeleton doc (e.g. minted by an agent-service
+          // MCP write) returns a truthy-but-emailless profile — still needs the
+          // profile write to recover email/displayName/createdAt.
+          if (!profile || !profile.email) {
+            console.log('✅ Creating/backfilling user profile for', firebaseUser.email);
             profile = await createUserProfile(firebaseUser);
           }
 
@@ -353,7 +411,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           posthogAnalytics.reset();
         }
       } catch (error) {
-        console.error('Error in auth state handler:', error);
+        reportHandledError(error, 'auth.state_handler');
         // Ensure we don't leave the app in a loading state
         setUser(null);
         setUserProfile(null);

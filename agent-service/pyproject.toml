@@ -13,10 +13,7 @@ dependencies = [
     "opentelemetry-api>=1.25.0",
     "opentelemetry-sdk>=1.25.0",
     "opentelemetry-exporter-gcp-trace>=1.7.0",
-    "beautifulsoup4>=4.12.0",
-    "lxml>=5.0.0",
-    "requests>=2.31.0",
-    "mcp>=1.13.0",
+    "mcp>=1.13.0,<2.0.0",
     "Pillow>=10.0.0",
     # First-page rendering for PDF media-library tiles. Pure-pip — ships its
     # own pdfium binary so no apt-get poppler/mutool is needed in the image.
@@ -43,6 +40,10 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
+# E501 (line-too-long) is cosmetic and pervasive in the existing prose-heavy MCP
+# tool docstrings/instructions; enforcing it would mean a large low-value churn.
+# Real-bug rules (F), import order (I), and warnings (W) stay on.
+ignore = ["E501"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

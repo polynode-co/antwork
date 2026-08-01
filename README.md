@@ -1,28 +1,41 @@
 # 🚀 Antwork - Social Media Management Platform
 
-**Schedule and publish content to LinkedIn, X, and YouTube from one unified dashboard. Manage multiple accounts, company pages, and personal profiles with ease.**
+**Draft, schedule and publish social content without leaving your AI assistant. Antwork exposes your whole social presence over MCP, so Claude (or any MCP client) can plan a week of posts, attach media and publish — while the web app stays available for calendar, library and analytics work.**
 
 ## ✨ Key Features
 
-- **📅 Visual Calendar**: Schedule posts across all platforms with an intuitive calendar interface
-- **🔗 Multiple Accounts**: Connect personal profiles and company pages (LinkedIn, X, YouTube)
-- **🏢 Organization Ready**: Team/Project/Campaign hierarchy for structured content management
-- **✅ Account Selection**: Choose which accounts to post from per project
-- **📊 Post Management**: Create, edit, and schedule posts with platform-specific content
-- **🔐 OAuth Integration**: Secure authentication with social media platforms
+- **🤖 MCP-Native**: A full MCP server (`agent-service/`) with 44 tools — draft, schedule, publish, analyse — plus embedded MCP-App iframes (post card, calendar, media gallery) that render inside the AI client
+- **📅 Visual Calendar**: Schedule posts across all connected accounts from the web dashboard
+- **🔗 9 Platforms**: LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, Pinterest
+- **🗣 Per-Account Voice**: Voice profiles extracted from each account's own post history, so drafts sound like the account
+- **🏢 Workspaces**: Multi-workspace with per-workspace accounts, media library and settings
+- **🔐 OAuth Everywhere**: Platform OAuth for publishing, plus an MCP OAuth provider (dynamic client registration + PKCE) for AI clients
 - **💳 Subscription Plans**: Stripe-powered billing with free trials
-- **☁️ Cloud-Native**: Deployed on GCP Cloud Run with Terraform IaC
+- **📈 Product Analytics**: PostHog for events, session replay and error tracking
+- **☁️ Cloud-Native**: Two Cloud Run services on GCP, Terraform IaC
 
 ## 🛠 Tech Stack
 
-- **Frontend**: Next.js 14 (App Router), TypeScript, Tailwind CSS, shadcn/ui
-- **Backend**: Next.js API Routes, OAuth integrations
+- **Frontend**: Next.js 15 (App Router), TypeScript, Tailwind CSS, shadcn/ui, next-intl (en/es)
+- **Agent service**: Python FastAPI on Cloud Run — hosts the MCP server and the MCP OAuth provider
 - **Database**: Firestore with security rules
-- **Authentication**: Firebase Authentication
+- **Authentication**: Firebase Authentication (magic links + Google One Tap)
 - **Payments**: Stripe (subscriptions, webhooks, customer portal)
-- **Social APIs**: LinkedIn OAuth 2.0, X API (coming soon), YouTube API (coming soon)
-- **Infrastructure**: Google Cloud Platform (Cloud Run, Cloud Build)
-- **IaC**: Terraform for infrastructure management
+- **Social APIs**: LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, Pinterest
+- **Observability**: PostHog (analytics, replays, error tracking), Cloud Trace
+- **Infrastructure**: Google Cloud Platform (Cloud Run, Cloud Build, Cloud Tasks, Cloud Scheduler)
+- **IaC**: Terraform
+
+## 🧭 Repository Layout
+
+| Path | What it is |
+|---|---|
+| `src/` | Next.js app — UI plus the API routes used by the browser, OAuth callbacks and the agent service |
+| `agent-service/` | Python FastAPI service: MCP server (`app/mcp/server.py`), MCP OAuth provider (`app/oauth/`) |
+| `agent-service/app/mcp/apps/` | TypeScript MCP-App iframes, built per-app with Vite |
+| `terraform/` | `app/` module plus `dev/` and `prd/` environments |
+| `test/` | Jest unit + integration; `test/e2e/` hits real APIs and costs money |
+| `docs/` | Runbooks and setup guides |
 
 ## ⚡️ Quick Start
 
@@ -34,10 +47,10 @@ npm install
 
 # 2. Set up environment
 cp .env.example .env
-# Edit .env with your Firebase, Stripe, and LinkedIn credentials
+# Edit .env with your Firebase, Stripe and social-platform credentials
 
 # 3. Create Stripe products (via Terraform)
-cd deployment/terraform/dev && terraform apply
+cd terraform/dev && terraform apply
 
 # 4. Start development with ngrok (includes Stripe webhook listener)
 npm run dev:ngrok
@@ -63,15 +76,19 @@ npm run dev:ngrok
 
 **Note**: Company page access requires LinkedIn's Community Management API approval (1-2 days). See `LINKEDIN_SETUP_GUIDE.md` for details.
 
-### X & YouTube (Coming Soon)
-OAuth integrations ready, implementation in progress.
+### Other platforms
+X, Facebook, Instagram, Threads, TikTok, YouTube and Pinterest each follow the
+same shape: a developer app, a redirect URI of
+`/api/socials/<platform>/callback`, and a `<PLATFORM>_CLIENT_ID` /
+`<PLATFORM>_CLIENT_SECRET` pair in `.env`. The publish and fetch clients live in
+`src/lib/platforms/<platform>/`.
 
 ## 📋 Prerequisites
 
 - **Node.js 18+** and npm
 - **Firebase Project** with Firestore enabled
 - **Stripe Account** (for subscriptions)
-- **LinkedIn Developer App** (for social media posting)
+- **A developer app for each social platform you want to connect**
 - **Stripe CLI** (for local webhook testing)
 - **Google Cloud CLI** (for deployment - optional)
 - **Terraform** (for infrastructure - optional)
@@ -158,7 +175,7 @@ npm install
 
 3. **Create products and prices via Terraform:**
    ```bash
-   cd deployment/terraform/dev
+   cd terraform/dev
    terraform apply
    ```
    
@@ -196,7 +213,7 @@ npm install
    # Set APP_URL in your terraform.tfvars:
    # app_url = "https://dev.antwork.io"  # or https://antwork.io for prd
    
-   cd deployment/terraform/dev  # or stg/prd
+   cd terraform/dev  # or stg/prd
    terraform apply
    ```
    
@@ -253,75 +270,66 @@ This will automatically:
 ```
 antwork/
 ├── src/
-│   ├── app/                      # Next.js app router pages
-│   │   ├── api/                  # API routes
-│   │   │   ├── auth/linkedin/    # LinkedIn OAuth flow
-│   │   │   └── stripe/           # Stripe webhooks & checkout
-│   │   ├── home/                 # Calendar dashboard
-│   │   ├── auth/                 # Authentication page
-│   │   └── billing/              # Subscription management
-│   ├── components/
-│   │   ├── auth/                 # Auth context & components
-│   │   ├── forms/                # Create/update dialogs
-│   │   │   ├── create-forms.tsx  # Team/Project/Campaign forms
-│   │   │   └── social-connections-settings.tsx
-│   │   ├── navigation/           # Sidebar navigation
-│   │   └── ui/                   # shadcn/ui components
-│   ├── contexts/                 # React contexts
-│   ├── hooks/                    # Custom React hooks
-│   ├── services/                 # Business logic
-│   │   ├── database-service.ts   # Firestore operations
-│   │   └── stripe-service.ts     # Stripe integration
-│   └── types/                    # TypeScript types
-│       └── database.ts           # Firestore schema types
-├── deployment/terraform/         # Infrastructure as code
-└── scripts/                      # Setup & utility scripts
+│   ├── app/
+│   │   ├── [locale]/(app)/workspace/[workspaceId]/   # Authenticated app
+│   │   │   ├── calendar/    compose/    dashboard/
+│   │   │   ├── media/       posts/      socials/     support/
+│   │   ├── [locale]/(public)/                        # Marketing, blog, legal, tools
+│   │   └── api/                                      # Route handlers
+│   │       ├── internal/    # Called by agent-service over the shared VPC
+│   │       ├── cron/        # Cloud Scheduler targets
+│   │       ├── socials/     # Per-platform OAuth connect/callback
+│   │       └── stripe/      # Checkout + webhooks
+│   ├── components/          # workspace/, posts/, socials/, landing/, ui/, …
+│   ├── contexts/  hooks/  services/  types/
+│   ├── lib/platforms/       # Per-platform publish + fetch clients (9 platforms)
+│   └── messages/{en,es}.json  # next-intl — both locales required
+├── agent-service/
+│   ├── app/mcp/server.py    # MCP server: every tool the host LLM calls
+│   ├── app/mcp/apps/        # MCP-App iframes (Vite, one bundle per app)
+│   ├── app/oauth/           # MCP OAuth provider (DCR + PKCE)
+│   └── app/firestore/       # Firestore access from the Python side
+├── terraform/{app,dev,prd}/
+├── test/{unit,integration,e2e}/
+└── scripts/                 # Local dev + ops helpers
 ```
 
-## 🗂️ Data Hierarchy
+## 🗂️ Data Model
 
 ```
 User
- └── Team (Business/Organization)
-      └── Project (Product/Brand)
-           └── Campaign (Marketing initiative)
-                └── Scheduled Posts
+ └── Workspace (brand / client / project)
+      ├── Social Accounts        # one OAuth connection each, 9 platforms
+      ├── Media Library
+      └── Posts                  # single-account: accountId + platform
+           └── optional campaignId   # groups related posts
 
-Social Accounts (connected per user)
- ├── Personal Profiles (LinkedIn, X, YouTube)
- └── Company Pages (LinkedIn organizations)
-
-Project Settings
- └── Selected Accounts (which accounts to post from)
+Voice profile           # per social account, extracted from its own history
 ```
 
-## 🎨 Key Features Explained
+A post targets **exactly one account**. Cross-account variants are separate
+posts sharing a `campaignId` — there is no per-platform text on a single post.
 
-### Calendar View
-- **File**: `src/app/home/page.tsx`
-- Visual monthly calendar showing all scheduled posts
-- Click any day to view post details
-- Color-coded posts by time
+## 🎨 How the pieces fit
 
-### Social Connections
-- **File**: `src/components/forms/social-connections-settings.tsx`
-- Connect multiple accounts per platform
-- Select which accounts to use per project
-- Support for personal profiles and company pages
-- Easy disconnect with confirmation
+### MCP server (`agent-service/app/mcp/server.py`)
+The primary interface. Tools cover drafting (`get_post_context` → `create_post`
+→ `schedule_post`/`publish_post`), media, analytics and account management.
+Several tools attach an MCP-App iframe so the AI client renders a real UI.
 
-### Post Scheduling
-- **File**: `src/components/forms/create-forms.tsx`
-- Schedule posts with date/time picker
-- Multi-platform selection
-- Hashtag and mention support
-- Content preview
+### Compose (`src/app/[locale]/(app)/workspace/[workspaceId]/compose/`)
+The web editor: one body of text per post, account picker, media carousel,
+platform validation and a live preview per platform.
 
-### Account Management
-- Personal profiles and company pages stored separately
-- Each project can select specific accounts
-- OAuth tokens securely stored (encrypt in production)
-- Automatic organization page sync for LinkedIn
+### Publishing
+`schedule_post` writes a Cloud Task; the task calls back into
+`src/app/api/internal/.../publish-post`, which dispatches to the matching
+client in `src/lib/platforms/<platform>/`.
+
+### Voice profiles
+`prepare_voice_analysis` returns an account's recent posts; the host LLM
+analyses them and `save_voice_analysis` stores the result on the account.
+Antwork does not run its own model for this.
 
 ## 🚀 Deployment
 
@@ -417,28 +425,8 @@ Voice profiles are generated by analyzing a user's historical posts on each plat
 
 ## 🚧 Roadmap
 
-### ✅ Completed
-- LinkedIn OAuth integration
-- Multiple account support (personal + company pages)
-- Calendar view for scheduled posts
-- Team/Project/Campaign hierarchy
-- Stripe subscription management
-- Account selection per project
-
-### 🔄 In Progress
-- X OAuth integration
-- YouTube OAuth integration
-- Actual post publishing (currently scheduling only)
-- Cloud Tasks for scheduled execution
-
-### 📋 Planned
-- Post analytics and insights
-- Content templates
-- Bulk scheduling
-- AI-powered content suggestions
-- Media library for images/videos
-- Team collaboration features
-- Post approval workflows
+Tracked in GitHub issues rather than here — a README roadmap goes stale the moment
+something ships, and this one had shipped features still listed as "in progress".
 
 ## 📚 Additional Documentation
 
@@ -446,7 +434,7 @@ Voice profiles are generated by analyzing a user's historical posts on each plat
 - **LINKEDIN_SETUP_GUIDE.md** - Detailed LinkedIn OAuth setup with company page access
 - **IMPLEMENTATION_SUMMARY.md** - Technical implementation details
 - **firestore.rules** - Database security rules
-- **deployment/terraform/** - Infrastructure as code
+- **terraform/** - Infrastructure as code
 
 ## 🔒 Security Notes
 

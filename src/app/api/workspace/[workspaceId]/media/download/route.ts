@@ -3,10 +3,8 @@ import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { workspaceId: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const params = await props.params;
   try {
     // Verify authentication only — downloading your own media should not be
     // gated on subscription status (otherwise users with stale plan data are

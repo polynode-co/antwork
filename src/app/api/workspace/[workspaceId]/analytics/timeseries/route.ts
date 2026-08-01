@@ -17,10 +17,8 @@ const adminDb = getAdminDb();
  * Query params:
  *   - days  (number, default 30, max 365) — how many trailing days to return
  */
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { workspaceId: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const params = await props.params;
   try {
     const authResult = await verifyAuthOrRespond(request);
     if (authResult instanceof NextResponse) return authResult;

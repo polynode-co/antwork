@@ -33,7 +33,6 @@ from datetime import datetime, timedelta, timezone
 
 from app.firestore.client import get_db
 
-
 DEFAULT_PLATFORMS = ["linkedin", "x", "instagram"]
 DEFAULT_DAYS = 60
 

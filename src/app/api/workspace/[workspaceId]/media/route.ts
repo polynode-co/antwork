@@ -4,10 +4,8 @@ import type { DocumentSnapshot } from 'firebase-admin/firestore';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { workspaceId: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const params = await props.params;
   try {
     // Verify authentication
     const authResult = await verifyAuthAndSubscription(request);
@@ -52,10 +50,8 @@ export async function GET(
   }
 }
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { workspaceId: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const params = await props.params;
   try {
     // Verify authentication
     const authResult = await verifyAuthAndSubscription(request);
@@ -116,10 +112,8 @@ export async function POST(
   }
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { workspaceId: string } }
-) {
+export async function DELETE(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const params = await props.params;
   try {
     // Verify authentication
     const authResult = await verifyAuthAndSubscription(request);

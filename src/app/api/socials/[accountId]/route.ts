@@ -5,10 +5,8 @@ import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { accountId: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ accountId: string }> }) {
+  const params = await props.params;
   try {
     // Verify authentication
     const authResult = await verifyAuthAndSubscription(request);

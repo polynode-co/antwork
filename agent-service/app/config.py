@@ -1,6 +1,5 @@
 import os
 
-
 GOOGLE_CLOUD_PROJECT = os.environ.get(
     "GOOGLE_CLOUD_PROJECT",
     os.environ.get("NEXT_PUBLIC_PROJECT_ID", "antwork-app-dev-01"),
