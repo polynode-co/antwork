@@ -50,12 +50,6 @@ npm run test:watch
 npm run test:coverage
 ```
 
-### Run Tests for Staging Environment
-
-```bash
-npm run test:staging
-```
-
 ### Run Optional E2E Tests (Requires Stripe Test Account)
 
 ```bash

@@ -169,8 +169,6 @@ package-lock.json.backup
 # Build outputs and caches
 .next/
 .next/*
-dist/
-build/
 .cache/
 .vite/
 .temp/
@@ -210,7 +208,6 @@ testem.log
 /typings
 
 # System files
-.DS_Store
 .DS_Store?
 ._*
 .Spotlight-V100
@@ -237,9 +234,9 @@ locust_env
 my_env.tfvars
 .streamlit_chats
 .saved_chats
-.env
 .requirements.txt
-.ruff_cachestripe-price-ids.json
+.ruff_cache
+stripe-price-ids.json
 
 # Test account credentials (sensitive)
 scripts/review-test-accounts-credentials.json
@@ -248,6 +245,12 @@ scripts/review-test-accounts-credentials.json
 *-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
 
 assets/*
+
+# Design source files (Pencil) — large binaries, not consumed by any build
+*.pen
+
+# Marketing/infographic source assets — large binaries, hosted externally
+infographic-assets/
 
 # AI assistant configs — track shared project config, ignore per-user state.
 # Whitelist the few files we actually want committed; everything else under
