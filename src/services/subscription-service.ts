@@ -28,6 +28,29 @@ export class SubscriptionService {
   private static COLLECTION_NAME = 'users';
 
   /**
+   * Best-effort throttle stamp, recording that we just checked Stripe.
+   *
+   * Deliberately `update`, never `set(..., { merge: true })`. Set-with-merge
+   * CREATES the document when it is absent, and a `users/{uid}` doc containing
+   * nothing but `lastStripeCheckAt` was enough to make `createUserProfile`
+   * believe the user already existed — which silently skipped the acquisition
+   * attribution write and the `sign_up` event on every web signup. On
+   * 2026-08-01 this write beat the auth handler by 449ms and cost a signup its attribution.
+   *
+   * If there is no user document yet there is nothing to throttle, so a
+   * NOT_FOUND here is the correct outcome and is swallowed.
+   */
+  private static async stampStripeCheck(
+    userRef: admin.firestore.DocumentReference
+  ): Promise<void> {
+    try {
+      await userRef.update({ lastStripeCheckAt: admin.firestore.Timestamp.now() });
+    } catch {
+      // No document yet, or a lost race. Both are fine — this is only a throttle.
+    }
+  }
+
+  /**
    * Save or update subscription data in Firestore
    * Uses Admin SDK for server-side operations (bypasses security rules)
    * Uses set with merge to create document if it doesn't exist (handles race condition during signup)
@@ -243,7 +266,7 @@ export class SubscriptionService {
 
       // No customer found at all — record the check time and bail
       if (!stripeCustomerId) {
-        await userRef.set({ lastStripeCheckAt: admin.firestore.Timestamp.now() }, { merge: true });
+        await this.stampStripeCheck(userRef);
         return null;
       }
 
@@ -257,7 +280,7 @@ export class SubscriptionService {
 
       if (allSubscriptions.length === 0) {
         // No active subscriptions — record check time
-        await userRef.set({ lastStripeCheckAt: admin.firestore.Timestamp.now() }, { merge: true });
+        await this.stampStripeCheck(userRef);
         return null;
       }
 
@@ -268,7 +291,7 @@ export class SubscriptionService {
       // Step 5: Retrieve the full customer object for convertStripeSubscription
       const stripeCustomer = await stripe.customers.retrieve(stripeCustomerId);
       if (stripeCustomer.deleted) {
-        await userRef.set({ lastStripeCheckAt: admin.firestore.Timestamp.now() }, { merge: true });
+        await this.stampStripeCheck(userRef);
         return null;
       }
 
@@ -281,12 +304,8 @@ export class SubscriptionService {
     } catch (error) {
       console.error(`[syncSubscriptionFromStripe] Error syncing subscription for user ${userId}:`, error);
       // Record check time even on error to avoid rapid retries
-      try {
-        const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
-        await userRef.set({ lastStripeCheckAt: admin.firestore.Timestamp.now() }, { merge: true });
-      } catch {
-        // Ignore — best-effort throttle update
-      }
+      // stampStripeCheck swallows its own failures
+      await this.stampStripeCheck(adminDb.collection(this.COLLECTION_NAME).doc(userId));
       return null;
     }
   }
