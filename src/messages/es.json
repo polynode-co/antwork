@@ -73,6 +73,22 @@
       "viewBuildLogs": "Ver Logs de Compilación"
     }
   },
+  "notFound": {
+    "code": "404",
+    "title": "Página no encontrada",
+    "description": "La ruta que solicitaste no existe. Revisa la URL o vuelve a un lugar seguro.",
+    "goHome": "Ir al inicio",
+    "readJournal": "Leer el diario",
+    "pricing": "Precios",
+    "contact": "Contacto",
+    "features": "Funciones"
+  },
+  "publicError": {
+    "title": "Algo salió mal",
+    "description": "Un error inesperado impidió cargar esta página. Inténtalo de nuevo o vuelve al inicio.",
+    "tryAgain": "Intentar de nuevo",
+    "goHome": "Ir al inicio"
+  },
   "navigation": {
     "home": "Inicio",
     "dashboard": "Dashboard",
