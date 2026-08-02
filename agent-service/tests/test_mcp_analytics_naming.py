@@ -19,6 +19,51 @@ from __future__ import annotations
 import pytest
 
 from app import main
+from app.analytics import events
+
+
+class TestEventNames:
+    """PostHog owns a chunk of the `mcp_*` namespace; we have to stay out of it.
+
+    `mcp_tool_called` was silently absorbed into PostHog's built-in MCP taxonomy
+    (they ship `$mcp_tool_call` as "the canonical replacement for the legacy
+    `mcp_tool_call`"). Our events kept arriving and stayed queryable, but the UI
+    filed them under PostHog's schema and labelled them "MCP tool called —
+    in-tree (legacy)". Nothing errored; the event just stopped being ours.
+    """
+
+    # Names PostHog defines itself, canonical and legacy. Colliding with any of
+    # these hands our event to their taxonomy.
+    POSTHOG_RESERVED = {
+        "mcp_tool_call",
+        "mcp_tool_called",
+        "mcp_initialize",
+        "mcp_tools_list",
+        "mcp_prompts_list",
+        "mcp_resources_list",
+    }
+
+    def test_no_event_collides_with_posthog_mcp_taxonomy(self):
+        ours = {
+            v for k, v in vars(events).items()
+            if k.isupper() and isinstance(v, str)
+        }
+        assert ours & self.POSTHOG_RESERVED == set()
+
+    def test_no_event_uses_a_reserved_dollar_prefix(self):
+        """`$`-prefixed names are PostHog's own namespace, always."""
+        for k, v in vars(events).items():
+            if k.isupper() and isinstance(v, str):
+                assert not v.startswith("$"), f"{k} would shadow a PostHog internal event"
+
+    def test_tool_usage_is_one_event_not_one_per_tool(self):
+        """The tool name is a property. 39 tools must not mean 39 event names.
+
+        A name per tool means every tool added later is silently absent from
+        every existing insight, and "total tool calls" becomes an enumeration
+        that goes stale on the next release.
+        """
+        assert events.MCP_TOOL_INVOKED == "mcp_tool_invoked"
 
 
 @pytest.fixture(autouse=True)

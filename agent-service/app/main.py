@@ -321,7 +321,7 @@ class MCPRoutingMiddleware:
                     _CLIENT_NAME_CACHE[client_id] = name
                 # One event per MCP session, which is what "is this user still
                 # using Antwork through their AI?" actually means. Tool-level
-                # volume is a separate event (`mcp_tool_called`, below) so that
+                # volume is a separate event (`mcp_tool_invoked`, below) so that
                 # read-only tools cannot swamp the activation funnel.
                 #
                 # Deduped: a single connection handshakes once per client
@@ -333,7 +333,7 @@ class MCPRoutingMiddleware:
                         properties={
                             "client_id": client_id,
                             # OAuth registration name, so this groups with
-                            # `ai_client_connected` and `mcp_tool_called`.
+                            # `ai_client_connected` and `mcp_tool_invoked`.
                             "client_name": _canonical_client_name(client_id),
                             # The handshake name, kept separately for debugging
                             # — it varies per subsystem and must never be the
@@ -366,7 +366,7 @@ class MCPRoutingMiddleware:
         #
         # Deliberately NOT part of the activation funnel — read-only tools
         # (list_posts, whoami, get_calendar) dominate the volume. Exclude
-        # `mcp_tool_called` from funnel queries; use it for tool-level adoption.
+        # `mcp_tool_invoked` from funnel queries; use it for tool-level adoption.
         #
         # `client_name` is the OAuth registration name, memoized per pod, so it
         # matches every other event. Reporting `_CLIENT_NAME_CACHE` here was a
@@ -378,7 +378,7 @@ class MCPRoutingMiddleware:
                     tool_name = (parsed_body.get("params") or {}).get("name", "unknown")
                     await analytics.capture_async(
                         distinct_id=token_data["userId"],
-                        event=events.MCP_TOOL_CALLED,
+                        event=events.MCP_TOOL_INVOKED,
                         properties={
                             "tool_name": tool_name,
                             "client_id": client_id,

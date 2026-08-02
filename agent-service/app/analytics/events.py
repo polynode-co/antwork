@@ -18,6 +18,20 @@ MCP_SESSION_STARTED = "mcp_session_started"
 #
 # One per tool call, read-only tools included, so keep it OUT of activation
 # funnels — it answers "which tools get traction", not "did this user activate".
-MCP_TOOL_CALLED = "mcp_tool_called"
+#
+# `_invoked`, not `_called`: `mcp_tool_called` collides with PostHog's built-in
+# MCP taxonomy (they ship `$mcp_tool_call` as "the canonical replacement for the
+# legacy `mcp_tool_call`"). PostHog filed our events under its own schema and
+# rendered them as "MCP tool called — in-tree (legacy)" — a name and a
+# deprecation marker we neither chose nor control. The tell was that
+# `mcp_tool_called` did not appear in this project's event list while our other
+# custom events did.
+#
+# ONE event for all 39 tools, with the tool as a `tool_name` PROPERTY. Never
+# split this per tool: a new event name per tool means every new tool is
+# silently missing from every existing insight, and "total tool calls" becomes
+# an enumeration that goes stale on the next release. The same reasoning killed
+# the computed `tool_${action}` names on the web side.
+MCP_TOOL_INVOKED = "mcp_tool_invoked"
 POST_CREATED = "post_created"
 POST_PUBLISHED = "post_published"
