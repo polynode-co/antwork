@@ -291,6 +291,18 @@
       "fieldPath": "expiresAtTimestamp",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "oauth_refresh_tokens",
+      "fieldPath": "expires_at",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "oauth_auth_requests",
+      "fieldPath": "expires_at",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }
