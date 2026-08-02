@@ -12,6 +12,36 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 const ONE_TAP_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID;
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
+/**
+ * Public routes that render their own signed-in state and must NOT be
+ * navigated away from after a One Tap sign-in.
+ *
+ * `/oauth/consent` is the case that exposed this. A user arriving from a Claude
+ * connector signed up through One Tap and was thrown to `/home`, losing the
+ * `code` and `client_id` in the URL — so the authorization they came to grant
+ * silently died and they had to restart the whole flow from the connector.
+ *
+ * The page already handles this correctly for its inline magic-link sign-in,
+ * whose continue URL is the consent page itself. One Tap was the odd one out:
+ * it hardcoded a destination written when every public page really did need
+ * one.
+ *
+ * Locale-prefixed forms (`/es/oauth/consent`) match too.
+ */
+const SELF_HANDLING_ROUTES = ['/oauth/consent', '/auth/finish'];
+const LOCALES = ['en', 'es'];
+
+function handlesSignedInStateItself(pathname: string): boolean {
+  const segments = pathname.split('/').filter(Boolean);
+  if (segments.length > 0 && LOCALES.includes(segments[0])) {
+    segments.shift();
+  }
+  const normalised = `/${segments.join('/')}`;
+  return SELF_HANDLING_ROUTES.some(
+    (route) => normalised === route || normalised.startsWith(`${route}/`)
+  );
+}
+
 interface CredentialResponse {
   credential?: string;
 }
@@ -63,8 +93,17 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
           try {
             await signInWithGoogleOneTap(response.credential);
             window.localStorage.setItem('antwork_last_auth_provider', 'google');
-            // Unlike /login, public pages have no redirect effect of their own,
-            // so drive it here. Preserve `website` for the onboarding pre-fill.
+
+            // Most public pages have no redirect effect of their own, so drive
+            // it here. The exception is a page that renders its own signed-in
+            // state — navigating away from one of those destroys the very
+            // context the user came for. See SELF_HANDLING_ROUTES.
+            if (handlesSignedInStateItself(window.location.pathname)) {
+              setRedirecting(false);
+              return;
+            }
+
+            // Preserve `website` for the onboarding pre-fill.
             const website = new URLSearchParams(window.location.search).get('website');
             router.push(website ? `/home?website=${encodeURIComponent(website)}` : '/home');
           } catch (err) {
