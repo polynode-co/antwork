@@ -150,6 +150,12 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
     script.src = GSI_SRC;
     script.async = true;
     script.defer = true;
+    // Without this, any throw inside Google's cross-origin GSI script reaches
+    // window.onerror as the opaque, stackless "Script error." — the browser
+    // refuses to expose details for a script from another origin unless it opts
+    // into CORS. GSI serves the right headers, so tagging the element de-
+    // anonymises those errors into a real message + stack in Error Tracking.
+    script.crossOrigin = 'anonymous';
     script.onload = init;
     document.head.appendChild(script);
 

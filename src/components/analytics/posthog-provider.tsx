@@ -28,6 +28,31 @@ export function PostHog() {
     // Initialize PostHog
     posthog.init(config.analytics.posthog.apiKey, {
       api_host: config.analytics.posthog.host,
+      // Drop the browser's opaque cross-origin "Script error." at capture time.
+      // When a script from another origin throws without CORS opt-in, the
+      // browser hands window.onerror a synthetic error carrying no message,
+      // file, line, or stack — so it can never be debugged, yet
+      // capture_unhandled_errors (below) files each one as a first-class issue
+      // that pollutes the inbox the signal scouts read. We now set
+      // crossOrigin="anonymous" on the GSI and gtag loaders so a real
+      // third-party failure arrives de-anonymised with a stack; anything still
+      // reaching here as "Script error." is by definition unactionable.
+      //
+      // Filtered in the SDK, not in a PostHog project filter, on purpose:
+      // project-level filters do not apply to raw HogQL. Same reasoning as the
+      // Lighthouse user-agent block above.
+      before_send: (event) => {
+        if (event?.event === '$exception') {
+          const list = (event.properties?.$exception_list ?? []) as Array<{
+            value?: string
+          }>
+          const isOpaque = list.some(
+            (e) => (e?.value ?? '').trim().replace(/\.$/, '') === 'Script error'
+          )
+          if (isOpaque) return null
+        }
+        return event
+      },
       loaded: (posthog) => {
         if (process.env.NODE_ENV === 'development') {
           posthog.debug() // Enable debug mode in development

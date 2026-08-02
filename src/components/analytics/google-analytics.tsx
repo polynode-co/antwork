@@ -16,6 +16,10 @@ export function GoogleAnalytics() {
       <Script
         src={`https://www.googletagmanager.com/gtag/js?id=${config.analytics.ga4MeasurementId}`}
         strategy="afterInteractive"
+        // De-anonymise errors thrown by Google's cross-origin gtag script.
+        // Without CORS opt-in they surface as the opaque, stackless "Script
+        // error."; gtag serves the right headers, so this yields a real stack.
+        crossOrigin="anonymous"
       />
       <Script id="google-analytics" strategy="afterInteractive">
         {`
