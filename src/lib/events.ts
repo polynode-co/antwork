@@ -19,7 +19,13 @@ export const EVENTS = {
   // Acquisition
   SIGN_UP: 'sign_up',
 
-  // Activation
+  // Activation.
+  //
+  // `mcp_consent_decided` is the browser's last look at the MCP funnel; the
+  // approval that follows it is emitted by agent-service as
+  // `ai_client_connected` (see agent-service/app/analytics/events.py). Both
+  // key on the Firebase UID, so they join into one funnel.
+  MCP_CONSENT_DECIDED: 'mcp_consent_decided',
   SOCIAL_ACCOUNT_CONNECTED: 'social_account_connected',
   POST_CREATED: 'post_created',
   POST_PUBLISHED: 'post_published',

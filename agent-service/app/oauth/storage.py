@@ -182,6 +182,42 @@ def store_refresh_token(
     })
 
 
+def has_live_grant(user_id: str, *, exclude_client_id: str | None = None) -> bool:
+    """Whether this user already has a live refresh token for some AI client.
+
+    Used to mark the *first* connection in analytics, which is the activation
+    moment worth counting — a user adding a second client is a different event
+    from a user connecting at all.
+
+    Caveat inherited from the collection: refresh tokens are live grants only
+    (30-day TTL, deleted on expiry or revoke), not a permanent ever-connected
+    log. A user who connected months ago and let it lapse reads as first-time
+    again. That is the right trade for an activation signal and the wrong one
+    for lifetime counts.
+
+    Never raises — this sits on the token-exchange path.
+    """
+    try:
+        query = (
+            get_db()
+            .collection(REFRESH_TOKENS_COLLECTION)
+            .where("user_id", "==", user_id)
+            .limit(5)
+        )
+        for doc in query.stream():
+            data = doc.to_dict() or {}
+            if exclude_client_id and data.get("client_id") == exclude_client_id:
+                continue
+            expires_at = data.get("expires_at")
+            if expires_at and datetime.fromisoformat(expires_at) < datetime.now(timezone.utc):
+                continue
+            return True
+        return False
+    except Exception as e:
+        logger.warning("[has_live_grant] lookup failed for uid=%s: %s", user_id, e)
+        return False
+
+
 def verify_refresh_token(token: str) -> dict[str, Any] | None:
     """Verify a refresh token. Returns metadata or None.
 

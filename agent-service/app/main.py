@@ -10,6 +10,8 @@ from fastapi import FastAPI
 from starlette.responses import JSONResponse as StarletteJSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app import analytics
+from app.analytics import events
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
 from app.mcp.server import mcp as mcp_server
@@ -253,6 +255,19 @@ class MCPRoutingMiddleware:
                 name = client_info.get("name") if isinstance(client_info, dict) else None
                 if isinstance(name, str) and name:
                     _CLIENT_NAME_CACHE[client_id] = name
+                # One event per MCP session, which is what "is this user still
+                # using Antwork through their AI?" actually means. Per-tool-call
+                # events are deliberately NOT sent here: every call already
+                # lands in Firestore `mcp_tool_calls` and is modelled in the
+                # datalake, and read-only tools would swamp the funnel.
+                await analytics.capture_async(
+                    distinct_id=token_data["userId"],
+                    event=events.MCP_SESSION_STARTED,
+                    properties={
+                        "client_id": client_id,
+                        "client_name": _CLIENT_NAME_CACHE.get(client_id) or "Unknown",
+                    },
+                )
             set_client_name(_CLIENT_NAME_CACHE.get(client_id))
 
         # Replay body to the MCP handler. Single-shot: yield the buffered

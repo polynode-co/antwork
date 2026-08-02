@@ -18,6 +18,11 @@ dependencies = [
     # First-page rendering for PDF media-library tiles. Pure-pip — ships its
     # own pdfium binary so no apt-get poppler/mutool is needed in the image.
     "pypdfium2>=4.30.0",
+    # Product analytics. The MCP surface is where the product happens, and it
+    # reported nothing until app/analytics existed. Major-bounded: the client
+    # constructor and `capture()` signature both changed across majors, and
+    # `$set`/`$set_once` moving into `properties` is a 7.x contract.
+    "posthog>=7.0.0,<8.0.0",
 ]
 
 [project.optional-dependencies]

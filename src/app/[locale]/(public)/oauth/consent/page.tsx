@@ -6,6 +6,8 @@ import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { matchMcpClient } from '@/lib/mcp-install'
+import { trackEvent } from '@/lib/analytics'
+import { EVENTS } from '@/lib/events'
 import { Check, X, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2 } from 'lucide-react'
 
 interface ScopeInfo {
@@ -85,6 +87,16 @@ export default function OAuthConsentPage() {
     if (!user) return
     setSubmitting(true)
     setError(null)
+
+    // Capture the decision here, before the network call. This is the last
+    // step of the MCP funnel the browser can see — everything after it happens
+    // in agent-service, so a user who reaches this screen and backs out is
+    // otherwise indistinguishable from one who never arrived. Deny is the
+    // interesting half: `ai_client_connected` counts approvals already.
+    trackEvent(EVENTS.MCP_CONSENT_DECIDED, {
+      decision: action,
+      client_name: clientName,
+    })
 
     try {
       const idToken = await user.getIdToken()

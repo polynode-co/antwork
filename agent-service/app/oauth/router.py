@@ -6,12 +6,15 @@ import hashlib
 import logging
 import os
 import secrets
+from datetime import datetime, timezone
 from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
+from app import analytics
+from app.analytics import events
 from app.firestore.client import verify_firebase_id_token
 from app.firestore.users import ensure_user_profile
 from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token
@@ -21,6 +24,8 @@ from app.oauth.storage import (
     create_client,
     get_auth_request,
     get_client,
+    get_client_name,
+    has_live_grant,
     revoke_refresh_token,
     set_auth_request_user,
     store_refresh_token,
@@ -30,6 +35,10 @@ from app.oauth.storage import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _utcnow_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 def _get_base_url() -> str:
@@ -314,14 +323,42 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     # issuing MCP tool calls. Otherwise the first tool-side merge-write (e.g.
     # persisting a default workspace) can mint an emailless skeleton doc that
     # the web app never backfills. Best-effort; never blocks token issuance.
-    ensure_user_profile(user_id)
+    profile_status = ensure_user_profile(user_id)
 
     # Create access token (JWT)
     access_token = create_access_token(user_id, scope, body.client_id)
 
     # Create refresh token (opaque)
     refresh_token = secrets.token_urlsafe(48)
+    # Read before storing, or the grant we are about to write counts itself.
+    is_first_client = not has_live_grant(user_id, exclude_client_id=body.client_id)
     store_refresh_token(refresh_token, user_id, body.client_id, scope)
+
+    client_name = get_client_name(body.client_id)
+
+    # Step 1 of activation, and the single event this product most needed.
+    # Everything before it (consent screen, OAuth redirect) is measurable from
+    # the browser; this is the point where an AI client is actually connected,
+    # and nothing observed it. `profile_status == "backfilled"` additionally
+    # identifies an MCP-first user — one whose account came into existence here
+    # rather than in the web app, and who therefore never fires `sign_up`
+    # (auth-context.tsx deliberately suppresses it for them).
+    analytics.capture(
+        distinct_id=user_id,
+        event=events.AI_CLIENT_CONNECTED,
+        properties={
+            "client_id": body.client_id,
+            "client_name": client_name,
+            "is_first_client": is_first_client,
+            "profile_status": profile_status,
+            "scope": scope,
+        },
+        set_properties={
+            "mcp_connected": True,
+            "mcp_client_name": client_name,
+        },
+        set_once_properties={"mcp_first_connected_at": _utcnow_iso()},
+    )
 
     return {
         "access_token": access_token,

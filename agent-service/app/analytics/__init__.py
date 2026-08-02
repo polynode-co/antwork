@@ -1,0 +1,119 @@
+"""PostHog capture for the agent service.
+
+Until this existed the agent service reported nothing to PostHog — no
+dependency, no capture, no identify. Antwork is MCP-first, so the surface where
+users actually connect an AI client and draft posts was the one surface with no
+analytics at all: an LLM-authored post and a newly connected Claude client were
+both invisible, and every funnel stopped at the browser.
+
+Two deliberate choices, both about Cloud Run:
+
+* ``sync_mode=True`` makes ``capture()`` a blocking HTTP call. The default
+  background flusher batches and sends later, but Cloud Run reclaims CPU from
+  an instance the moment its response is written, so "later" frequently never
+  arrives.
+* Callers invoke this inline and let it block, rather than copying the
+  ``threading.Thread(daemon=True)`` pattern used for ``log_tool_call``. A
+  daemon thread on a throttled instance is precisely how an event is lost.
+  That pattern is fine for a Firestore write nobody reads; it is not fine here.
+
+Everything degrades to silence. No API key configured means every function is a
+no-op, and no failure in here may ever propagate to the caller — analytics must
+not be able to break a token exchange or a tool call.
+"""
+
+import asyncio
+import functools
+import logging
+import os
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+_client: Any = None
+_initialized = False
+
+
+def _get_client() -> Any:
+    """Lazily build the PostHog client. Returns None when unconfigured."""
+    global _client, _initialized
+    if _initialized:
+        return _client
+
+    _initialized = True
+    api_key = os.environ.get("POSTHOG_API_KEY")
+    if not api_key:
+        logger.info("[analytics] POSTHOG_API_KEY not set — analytics disabled")
+        return None
+
+    try:
+        from posthog import Posthog
+
+        _client = Posthog(
+            project_api_key=api_key,
+            host=os.environ.get("POSTHOG_HOST", "https://eu.i.posthog.com"),
+            # Blocking send; see module docstring.
+            sync_mode=True,
+        )
+    except Exception as e:  # pragma: no cover - import/config failure
+        logger.error("[analytics] failed to initialize PostHog: %s", e)
+        _client = None
+
+    return _client
+
+
+def capture(
+    distinct_id: str,
+    event: str,
+    properties: dict | None = None,
+    set_properties: dict | None = None,
+    set_once_properties: dict | None = None,
+) -> None:
+    """Send one event. Never raises.
+
+    ``distinct_id`` must be the Firebase UID. The web app identifies against
+    the same value (``auth-context.tsx`` -> ``identify(firebaseUser.uid)``), so
+    PostHog stitches the two surfaces onto one person with no ``alias`` call.
+
+    ``set_properties`` / ``set_once_properties`` become ``$set`` / ``$set_once``
+    on the person. The server is authoritative for facts the browser cannot see
+    — whether an AI client is connected, and when it first was.
+    """
+    client = _get_client()
+    if client is None or not distinct_id:
+        return
+
+    props = dict(properties or {})
+    props["app_env"] = os.environ.get("APP_ENV", "unknown")
+    # The MCP server is not a "surface" the browser knows about, but every
+    # funnel query splits on this dimension, so it has to be present.
+    props.setdefault("surface", "mcp")
+    if set_properties:
+        props["$set"] = set_properties
+    if set_once_properties:
+        props["$set_once"] = set_once_properties
+
+    try:
+        client.capture(distinct_id=distinct_id, event=event, properties=props)
+    except Exception as e:
+        # Analytics must never break the request that triggered it.
+        logger.warning("[analytics] capture failed for %s: %s", event, e)
+
+
+async def capture_async(*args: Any, **kwargs: Any) -> None:
+    """``capture`` for async callers.
+
+    ``capture`` is a blocking HTTP call by design (see module docstring), so
+    calling it directly from a coroutine would stall the event loop for the
+    duration of the round-trip. Awaited rather than fire-and-forget: an
+    un-awaited task on Cloud Run is not guaranteed to run before the instance
+    loses CPU.
+    """
+    await asyncio.to_thread(functools.partial(capture, *args, **kwargs))
+
+
+def reset_for_tests() -> None:
+    """Drop the memoized client so tests can re-read the environment."""
+    global _client, _initialized
+    _client = None
+    _initialized = False
