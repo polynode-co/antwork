@@ -101,6 +101,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // src/lib/auth-metadata.ts.
     const isBrandNewProfile = isNewlyCreatedAuthUser(user.metadata);
 
+    // `isNewlyCreatedAuthUser` compares creationTime to lastSignInTime, so it
+    // stays TRUE for the whole of a user's first session — it identifies a new
+    // account, not a first-and-only run of this function. The old
+    // `!userSnap.exists()` check self-disarmed after the first write; this one
+    // does not, and `onAuthStateChanged` fires repeatedly during an OAuth
+    // signup. Measured in dev on 2026-08-02: one signup produced THREE
+    // `sign_up` events and three `$identify` calls inside 300ms.
+    //
+    // `signupTrackedAt` is the durable latch. It is a field nothing else
+    // writes, so unlike document existence it cannot be won by
+    // SubscriptionService's throttle stamp, and it survives a page reload
+    // mid-session in a way an in-memory guard would not.
+    const alreadyTrackedSignup = Boolean(userSnap.data()?.signupTrackedAt);
+    const shouldTrackSignup = isBrandNewProfile && !alreadyTrackedSignup;
+
     // Also (re)write when a doc exists but has no email — e.g. a skeleton doc
     // minted by an agent-service (MCP) merge-write before the web app ran.
     const needsProfileWrite = !docExists || !userSnap.data()?.email;
@@ -131,13 +146,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
           // (possibly paying) doc we are only backfilling an email into.
           ...(!docExists ? { plan: 'free', subscriptionStatus: 'active' } : {}),
           ...(attribution ? { attribution } : {}),
+          // Latch the signup BEFORE emitting, in the same write that creates
+          // the profile. A later auth-state pass reads it and skips.
+          ...(shouldTrackSignup ? { signupTrackedAt: createdAt } : {}),
           ...additionalData,
         }, { merge: true });
 
         // Give PostHog/GA an explicit conversion event so the anonymous
         // visitor -> signup funnel can be broken down by the same channel
         // that just landed on the user doc.
-        if (isBrandNewProfile) {
+        if (shouldTrackSignup) {
           analytics.trackSignUp(user.providerData[0]?.providerId ?? 'unknown', {
             channel: attribution?.first.channel ?? 'unknown',
             source: attribution?.first.source ?? null,

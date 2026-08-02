@@ -199,6 +199,32 @@ describe('users', () => {
     );
   });
 
+  // `signupTrackedAt` is the latch that keeps the `sign_up` conversion event to
+  // one per account. It has to be settable on the signup write (a merge, so an
+  // update when a skeleton doc already exists) and immutable afterwards — a
+  // client that could clear it could re-fire the conversion event at will.
+  it('allows setting signupTrackedAt when it is absent', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
+        signupTrackedAt: new Date(),
+      })
+    );
+  });
+
+  it('denies clearing or rewriting signupTrackedAt once present', async () => {
+    await seed(env, async (db) => {
+      await updateDoc(doc(db, `users/${OWNER}`), { signupTrackedAt: new Date() });
+    });
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
+        signupTrackedAt: new Date('2030-01-01'),
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), { signupTrackedAt: null })
+    );
+  });
+
   it('lets a user delete their own profile but not another', async () => {
     await assertFails(deleteDoc(doc(asUser(env, OUTSIDER), `users/${OWNER}`)));
     await assertSucceeds(deleteDoc(doc(asUser(env, OWNER), `users/${OWNER}`)));

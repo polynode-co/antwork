@@ -27,11 +27,17 @@ service cloud.firestore {
       // Acquisition attribution is write-once: settable while absent (the
       // signup write is a merge, which is an *update* when a skeleton doc
       // already exists), never rewritable afterwards.
+      //
+      // `signupTrackedAt` is write-once for the same reason: it is the latch
+      // that keeps the `sign_up` analytics event to one per account. If a
+      // client could clear it, it could re-fire the conversion event at will.
       allow update: if isOwner(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['subscriptionStatus', 'stripeCustomerId', 'role']) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['attribution'])
-         || !('attribution' in resource.data));
+         || !('attribution' in resource.data)) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
+         || !('signupTrackedAt' in resource.data));
       
       // Allow users to delete their own profile
       allow delete: if isOwner(userId);
