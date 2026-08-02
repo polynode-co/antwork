@@ -1002,6 +1002,7 @@ export default function ComposePage() {
 
       activation.postCreated({
         status: 'draft',
+        via: 'web',
         platform: socialAccounts.find(a => a.id === selectedPlatforms[0])?.platform ?? 'unknown',
       })
 
@@ -1384,12 +1385,15 @@ export default function ComposePage() {
       // Publishing counts as both, so post_created -> post_published is a funnel
       const publishedPlatform =
         socialAccounts.find(a => a.id === selectedPlatforms[0])?.platform ?? 'unknown'
+      // Only `post_created` here. "Post now" queues a Cloud Task exactly like a
+      // scheduled post does — nothing has actually been published at this
+      // point, and firing post_published from the browser meant the event
+      // recorded an intent to publish rather than a publish, while every
+      // genuinely scheduled post produced no event at all. The publish worker
+      // (src/app/api/posts/publish/[platform]/route.ts) owns it now.
       activation.postCreated({
         status: 'published',
-        platform: publishedPlatform,
-        media_count: finalMediaUrls.length,
-      })
-      activation.postPublished({
+        via: 'web',
         platform: publishedPlatform,
         media_count: finalMediaUrls.length,
       })
@@ -1543,6 +1547,7 @@ export default function ComposePage() {
 
       activation.postCreated({
         status: 'scheduled',
+        via: 'web',
         platform: socialAccounts.find(a => a.id === selectedPlatforms[0])?.platform ?? 'unknown',
         media_count: finalMediaUrls.length,
       })

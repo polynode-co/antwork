@@ -141,6 +141,19 @@ export interface ScheduledPost {
   /** Optional opaque grouping ID for related drafts (cross-account variants of one idea). */
   campaignId?: string;
   status: 'draft' | 'scheduled' | 'published' | 'failed';
+  /**
+   * Which surface authored this post. Read by the publish worker, which runs
+   * later from a Cloud Task with only the document to go on and otherwise
+   * cannot attribute a publish to the composer vs. the user's LLM.
+   * Absent on posts created before this shipped.
+   */
+  createdVia?: 'web' | 'mcp';
+  /**
+   * Whether the user asked to publish immediately or at a future time. Both
+   * paths write `status: 'scheduled'` and go through Cloud Tasks, so they are
+   * otherwise indistinguishable once the request is over.
+   */
+  publishTrigger?: 'now' | 'scheduled';
   /** Cloud Tasks task name for cancellation. Single task per post (single-account). */
   cloudTaskName?: string;
   createdAt: Date;

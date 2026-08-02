@@ -180,9 +180,11 @@ export const activation = {
     trackEvent(EVENTS.POST_CREATED, properties)
   },
 
-  postPublished: (properties?: Record<string, unknown>) => {
-    trackEvent(EVENTS.POST_PUBLISHED, properties)
-  },
+  // Deliberately no `postPublished`. Publishing is asynchronous — even "post
+  // now" only queues a Cloud Task — so the browser can assert an intent to
+  // publish but never a publish. `post_published` is emitted by the worker in
+  // src/app/api/posts/publish/[platform]/route.ts, which is the only code that
+  // knows whether the post actually reached the platform.
 }
 
 /**

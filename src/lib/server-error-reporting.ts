@@ -1,4 +1,4 @@
-import { PostHog } from 'posthog-node'
+import { getPostHogServerClient } from '@/lib/posthog-server-client'
 
 /**
  * Server-side error reporting into the same PostHog project as the browser.
@@ -23,34 +23,6 @@ import { PostHog } from 'posthog-node'
  * both key off the status code.
  */
 
-let client: PostHog | null = null
-
-/**
- * Lazily constructed so importing this module in a build or a test never opens a
- * connection. Returns null when no key is configured — which is every
- * environment except prd, by design (see terraform/app/run.tf).
- */
-function getClient(): PostHog | null {
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY
-  if (!key) {
-    return null
-  }
-
-  if (!client) {
-    client = new PostHog(key, {
-      host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
-      // Cloud Run can freeze or reclaim an instance the moment a response is
-      // sent, so a queue waiting for a batch to fill loses whatever is still in
-      // it. The volume here is exceptions, not analytics — send each one on its
-      // own rather than optimising for throughput we do not have.
-      flushAt: 1,
-      flushInterval: 0,
-    })
-  }
-
-  return client
-}
-
 /**
  * Report a server-side error.
  *
@@ -72,7 +44,7 @@ export async function reportServerError(
 ): Promise<void> {
   console.error(`[${scope}]`, error)
 
-  const posthog = getClient()
+  const posthog = getPostHogServerClient()
   if (!posthog) {
     return
   }

@@ -28,9 +28,12 @@ export const EVENTS = {
   MCP_CONSENT_DECIDED: 'mcp_consent_decided',
   SOCIAL_ACCOUNT_CONNECTED: 'social_account_connected',
   POST_CREATED: 'post_created',
+  // Emitted by the Cloud Tasks publish worker, NOT the browser. It is the only
+  // place a post genuinely goes out, and it runs long after any page is open.
   POST_PUBLISHED: 'post_published',
 
   // Breakage
+  POST_PUBLISH_FAILED: 'post_publish_failed',
   CLIENT_FLOW_FAILED: 'client_flow_failed',
 
   // Marketing free tools
