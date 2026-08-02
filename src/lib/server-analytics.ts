@@ -1,4 +1,6 @@
 import { getPostHogServerClient } from '@/lib/posthog-server-client'
+import { getAdminDb } from '@/lib/firebase-admin'
+import { isInternalEmail } from '@/lib/internal-accounts'
 import type { EventName } from '@/lib/events'
 
 /**
@@ -14,6 +16,43 @@ import type { EventName } from '@/lib/events'
  * The client half is `src/lib/analytics.ts`. Both key on the Firebase UID, so
  * events join onto one person regardless of which side emitted them.
  */
+
+/**
+ * Per-pod cache of "is this uid an internal account".
+ *
+ * Server events bypass the browser's opt-out entirely — `opt_out_capturing()`
+ * sets a flag in the visitor's own SDK, and posthog-node is a different client
+ * that never sees it. Measured 2026-08-02, hours after the server capture
+ * shipped: prd already held `mcp_session_started` and tool-call events
+ * attributed to `tester-1@example.com` with no marking of any kind. That
+ * is the same pollution the opt-out was built to remove, on the surface that
+ * will carry the most volume.
+ *
+ * Resolved by email rather than a configured UID list: the email rule is one
+ * domain plus a few addresses, while the equivalent UID list grows with every
+ * internal account created.
+ *
+ * One Firestore read per uid per pod lifetime, then memoized. Unbounded only in
+ * the number of distinct users a pod serves, which is bounded by the user base.
+ */
+const internalByUid = new Map<string, boolean>()
+
+async function isInternalUser(distinctId: string): Promise<boolean> {
+  const cached = internalByUid.get(distinctId)
+  if (cached !== undefined) {
+    return cached
+  }
+  try {
+    const snap = await getAdminDb().collection('users').doc(distinctId).get()
+    const result = isInternalEmail(snap.data()?.email)
+    internalByUid.set(distinctId, result)
+    return result
+  } catch {
+    // Don't cache a lookup failure — a transient Firestore error must not pin
+    // a user as external for the pod's lifetime.
+    return false
+  }
+}
 
 /**
  * Send one event. Never throws.
@@ -37,6 +76,13 @@ export async function captureServer(
   }
 
   try {
+    // Tagged, not dropped. Dropping server events would make prd unverifiable
+    // for the only person who can verify it — the exact trap the browser-side
+    // opt-out fell into. NOTE: do NOT add `is_internal` to the DEV project's
+    // test-account filter; dev is where instrumentation gets proven, and the
+    // founder is its only user.
+    const isInternal = await isInternalUser(distinctId)
+
     posthog.capture({
       distinctId,
       event,
@@ -47,6 +93,7 @@ export async function captureServer(
         surface: 'app',
         app_env: process.env.NEXT_PUBLIC_ENV ?? 'unknown',
         server: true,
+        is_internal: isInternal,
       },
     })
     // `flushAt: 1` queues the send immediately, but the HTTP request is still

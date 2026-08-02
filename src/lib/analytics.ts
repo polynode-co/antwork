@@ -47,35 +47,18 @@ export const analytics = {
 }
 
 /**
- * Accounts whose activity is ours, not a customer's.
+ * The internal-account rule now lives in `internal-accounts.ts` so the server
+ * can apply it too — this module is `'use client'` and an API route cannot
+ * import it. Re-exported here because every existing call site and test
+ * imports it from `@/lib/analytics`.
  *
- *
- * PostHog's project-level `test_account_filters` covers the same addresses, but
- * only for insights and dashboards. It does NOT apply to raw HogQL, which is
- * exactly what the signal scouts and the self-hosted Signal Bridge routine
- * query. Not capturing at all is the only thing that reaches those.
- *
- * Keep this list in step with the PostHog project filter — they are two halves
- * of one rule and drift between them is silent.
+ * The browser half OPTS OUT entirely (below); the server half TAGS
+ * `is_internal: true` instead, because dropping server events is what made prd
+ * unverifiable for the only person who can verify it.
  */
-const INTERNAL_EMAIL_DOMAINS = ['@polynode.co'] as const
+import { isInternalEmail } from '@/lib/internal-accounts'
 
-const INTERNAL_EMAIL_ADDRESSES = [
-  'iker.gonzalez@antwork.io',
-  'internal-2@example.com',
-  'internal-3@example.com',
-] as const
-
-export function isInternalEmail(email: unknown): boolean {
-  if (typeof email !== 'string') {
-    return false
-  }
-  const normalised = email.trim().toLowerCase()
-  return (
-    INTERNAL_EMAIL_DOMAINS.some((domain) => normalised.endsWith(domain)) ||
-    INTERNAL_EMAIL_ADDRESSES.includes(normalised as (typeof INTERNAL_EMAIL_ADDRESSES)[number])
-  )
-}
+export { isInternalEmail }
 
 // PostHog-specific utilities
 /**

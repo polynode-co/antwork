@@ -16,6 +16,7 @@ import asyncio
 import pytest
 
 from app import analytics
+from app.analytics import internal
 
 
 @pytest.fixture(autouse=True)
@@ -102,3 +103,75 @@ def test_capture_async_does_not_block_the_event_loop(monkeypatch):
     asyncio.run(analytics.capture_async("uid-1", "post_created", {"via": "mcp"}))
     assert len(sent) == 1
     assert sent[0]["event"] == "post_created"
+
+
+class TestInternalTagging:
+    """Server events bypass the browser opt-out entirely, so they must self-tag.
+
+    `posthog.opt_out_capturing()` flips a flag inside the visitor's own SDK.
+    This service runs a different client that never sees it, which is how prd
+    accrued `mcp_session_started` events attributed to an internal account
+    within hours of MCP capture shipping.
+    """
+
+    def test_tags_internal_accounts_rather_than_dropping(self, monkeypatch):
+        monkeypatch.setenv("POSTHOG_API_KEY", "phc_test")
+        sent: list = []
+        monkeypatch.setattr(
+            analytics,
+            "_get_client",
+            lambda: type("C", (), {"capture": lambda self, **kw: sent.append(kw)})(),
+        )
+        monkeypatch.setattr(analytics, "is_internal_user", lambda uid: True)
+
+        analytics.capture("uid-internal", "mcp_session_started")
+
+        # Dropping would make prd unverifiable for the only person who can
+        # verify it. The event must still arrive, marked.
+        assert len(sent) == 1
+        assert sent[0]["properties"]["is_internal"] is True
+
+    def test_external_users_are_tagged_false_not_left_absent(self, monkeypatch):
+        """Absent != false. A missing property cannot be filtered on."""
+        monkeypatch.setenv("POSTHOG_API_KEY", "phc_test")
+        sent: list = []
+        monkeypatch.setattr(
+            analytics,
+            "_get_client",
+            lambda: type("C", (), {"capture": lambda self, **kw: sent.append(kw)})(),
+        )
+        monkeypatch.setattr(analytics, "is_internal_user", lambda uid: False)
+
+        analytics.capture("uid-customer", "post_created")
+        assert sent[0]["properties"]["is_internal"] is False
+
+
+class TestInternalEmailRule:
+    """Mirrors src/lib/internal-accounts.ts. Drift between them is silent."""
+
+    def test_matches_the_company_domain(self):
+        assert internal.is_internal_email("tester-1@example.com")
+        assert internal.is_internal_email("reviewer@polynode.co")
+
+    def test_matches_the_listed_personal_addresses(self):
+        assert internal.is_internal_email("iker.gonzalez@antwork.io")
+        assert internal.is_internal_email("internal-3@example.com")
+
+    def test_is_case_and_whitespace_insensitive(self):
+        assert internal.is_internal_email("  tester-1@example.com ")
+
+    def test_rejects_customers_and_non_strings(self):
+        assert not internal.is_internal_email("someone@gmail.com")
+        assert not internal.is_internal_email(None)
+        assert not internal.is_internal_email("")
+        # A lookalike domain must not match.
+        assert not internal.is_internal_email("me@notpolynode.com")
+
+    def test_lookup_failure_is_not_cached(self, monkeypatch):
+        """A transient Firestore error must not pin a user as external."""
+        internal.reset_for_tests()
+        monkeypatch.setattr(
+            internal, "is_internal_email", lambda e: (_ for _ in ()).throw(RuntimeError("boom"))
+        )
+        assert internal.is_internal_user("uid-1") is False
+        assert "uid-1" not in internal._INTERNAL_BY_UID
