@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from './auth-context';
+import { toast } from 'sonner';
+import { trackFlowFailure } from '@/lib/analytics';
 import { getInAppBrowser } from '@/lib/in-app-browser';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 
@@ -109,6 +111,25 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
           } catch (err) {
             console.error('Google One Tap sign-in failed:', err);
             setRedirecting(false);
+
+            // Previously this was `console.error` and nothing else, so a One
+            // Tap failure was invisible three ways over: the prompt vanished,
+            // the page did not change, and PostHog recorded nothing, so there
+            // was no way to tell from the data whether the credential,
+            // Firebase, or the allowlist had refused.
+            //
+            // The page's own "Continue with Google" button already surfaces
+            // its failures through `setSignInError`. One Tap was the only
+            // sign-in path that could fail in total silence.
+            const message = err instanceof Error ? err.message : 'Sign in failed';
+            // The commonest real cause in dev: `isAllowedUser` rejects any
+            // account outside `config.allowedUsers` and signs it straight back
+            // out, which looks identical to nothing happening.
+            const restricted = message.includes('Access is restricted');
+            toast.error(restricted ? t('oneTapRestricted') : t('oneTapFailed'));
+            trackFlowFailure('one_tap_sign_in', restricted ? 'not_allowed_user' : 'sign_in_failed', {
+              path: window.location.pathname,
+            });
           }
         },
         auto_select: false,
@@ -136,7 +157,7 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
       // Dismiss any open prompt when leaving the page.
       window.google?.accounts?.id?.cancel();
     };
-  }, [disabled, loading, user, signInWithGoogleOneTap, router]);
+  }, [disabled, loading, user, signInWithGoogleOneTap, router, t]);
 
   if (redirecting) {
     return <BrandedLoading variant="overlay" message={t('redirecting')} />;

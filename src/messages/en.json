@@ -1988,7 +1988,9 @@
       "invalidLink": "This sign-in link is invalid or has expired. Request a new one to continue.",
       "enterEmailPrompt": "Confirm the email address this link was sent to.",
       "confirmEmail": "Confirm & sign in",
-      "backToLogin": "Back to sign in"
+      "backToLogin": "Back to sign in",
+      "oneTapFailed": "Google sign-in didn't complete. Try the email link instead.",
+      "oneTapRestricted": "That Google account isn't allowed on this environment."
     },
     "resetPassword": {
       "title": "Reset Password",
