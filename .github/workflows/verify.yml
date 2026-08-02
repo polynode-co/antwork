@@ -13,6 +13,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Releases go through .github/workflows/promote.yml, which fast-forwards main
+  # to dev. A pull request from dev into main instead leaves a merge commit on
+  # main that dev never has, so main diverges and every later fast-forward push
+  # is rejected, and each case needs a
+  # reconciliation merge to recover.
+  #
+  # Branch protection would block this outright, but it is unavailable on private
+  # repos on the free plan, so this check is the guard: a red X and instructions.
+  promotion-shape:
+    name: promotion shape
+    runs-on: ubuntu-latest
+    if: github.base_ref == 'main' && github.head_ref == 'dev'
+    steps:
+      - name: Reject dev -> main pull requests
+        run: |
+          echo "::error::Do not promote with a pull request from dev into main."
+          echo "It puts a merge commit on main that dev does not have, which"
+          echo "permanently blocks fast-forward promotion."
+          echo ""
+          echo "Close this PR and run the 'promote' workflow instead:"
+          echo "  Actions -> promote -> Run workflow (type 'promote' to confirm)"
+          echo ""
+          echo "Or from a terminal:"
+          echo "  git push origin origin/dev:refs/heads/main"
+          exit 1
+
   web:
     name: Next.js
     runs-on: ubuntu-latest
