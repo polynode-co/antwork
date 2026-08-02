@@ -25,6 +25,13 @@ export const EVENTS = {
   // approval that follows it is emitted by agent-service as
   // `ai_client_connected` (see agent-service/app/analytics/events.py). Both
   // key on the Firebase UID, so they join into one funnel.
+  // Fires when the consent screen is shown, whether or not the visitor is
+  // signed in yet. Without it, `mcp_consent_decided` only ever reports people
+  // who reached a decision — someone who arrives from a connector, gets stuck
+  // signing in, and never returns is invisible. That is exactly what happened
+  // on 2026-08-02 when One Tap navigated a signing-up user away from the page,
+  // and it was only found by hitting it in person.
+  MCP_CONSENT_VIEWED: 'mcp_consent_viewed',
   MCP_CONSENT_DECIDED: 'mcp_consent_decided',
   // Emitted by the OAuth callback that writes the account, NOT the browser.
   // It used to fire from whichever page the browser happened to land on, and

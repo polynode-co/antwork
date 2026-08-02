@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/auth/auth-context'
@@ -60,6 +60,26 @@ export default function OAuthConsentPage() {
   // Magic-link, Google, and GitHub sign-ins all yield verified identities, so
   // any signed-in user is ready to authorize.
   const isAuthenticated = Boolean(user)
+
+  // Fire once per mount, as soon as auth has resolved. `mcp_consent_decided`
+  // alone only ever describes people who reached a decision, so a visitor who
+  // arrives from a connector and gets stuck signing in is invisible — which is
+  // how the One Tap redirect bug survived: it could only be found by hitting
+  // it in person. Paired with `mcp_consent_decided`, the gap between the two
+  // IS the abandonment rate.
+  //
+  // `was_signed_in` splits the two populations that behave completely
+  // differently here: an existing user just clicks approve, while a new one has
+  // to get through a signup first.
+  const consentViewTracked = useRef(false)
+  useEffect(() => {
+    if (authLoading || consentViewTracked.current) return
+    consentViewTracked.current = true
+    trackEvent(EVENTS.MCP_CONSENT_VIEWED, {
+      client_name: clientName,
+      was_signed_in: isAuthenticated,
+    })
+  }, [authLoading, isAuthenticated, clientName])
 
   // Validate URL params first — no point making the user wait on auth state
   // for a malformed link.
