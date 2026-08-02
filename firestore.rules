@@ -58,12 +58,26 @@ service cloud.firestore {
       
       // Posts can be deleted by:
       // 1. The original author (ownerId)
-      // 2. Members of the campaign the post belongs to (if campaignId exists)
-      // 3. Members of the workspace the post belongs to
+      // 2. Members of the workspace the post belongs to
+      //
+      // A third clause used to sit between these, granting delete to members of
+      // the post's campaign via get() on a `campaigns` document. That collection
+      // no longer exists — campaigns became a plain `campaignId` grouping field
+      // on the post, with no document of their own.
+      //
+      // Removing it is behaviour-neutral, verified against the emulator: a
+      // workspace member deleting a post that carries a campaignId is allowed
+      // both before and after, and outsiders and unauthenticated callers stay
+      // denied in both. A failed get() on the missing document did not poison
+      // the surrounding `||`. What the clause did cost was a wasted document
+      // read against a collection that cannot exist, on every non-author delete
+      // of a campaign post.
+      //
+      // It is also permissive-neutral by construction: campaigns belonged to
+      // workspaces and shared their members, so anyone that clause could have
+      // covered is already covered by clause 2.
       allow delete: if isAuthenticated() && (
         isOwner(resource.data.ownerId) ||
-        (resource.data.campaignId != null && 
-         request.auth.uid in get(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)).data.members) ||
         request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members
       );
 
