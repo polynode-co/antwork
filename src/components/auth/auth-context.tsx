@@ -18,6 +18,7 @@ import { auth, googleProvider, githubProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
 import { analytics, posthogAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
+import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
 import {
   encodeAttrParam,
   readAttributionForSignup,
@@ -90,10 +91,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const userRef = doc(db, 'users', user.uid);
     const userSnap = await getDoc(userRef);
 
-    const isBrandNewProfile = !userSnap.exists();
+    const docExists = userSnap.exists();
+
+    // "Brand new" comes from Firebase Auth, NOT from whether the document
+    // exists. SubscriptionService's throttle stamp and /api/user/activate-free-plan
+    // both create users/{uid} with set-merge before this runs; on 2026-08-01 the
+    // Stripe stamp won by 449ms, so a real signup looked pre-existing and both
+    // the attribution write and the sign_up event were skipped. See
+    // src/lib/auth-metadata.ts.
+    const isBrandNewProfile = isNewlyCreatedAuthUser(user.metadata);
+
     // Also (re)write when a doc exists but has no email — e.g. a skeleton doc
     // minted by an agent-service (MCP) merge-write before the web app ran.
-    const needsProfileWrite = isBrandNewProfile || !userSnap.data()?.email;
+    const needsProfileWrite = !docExists || !userSnap.data()?.email;
 
     if (needsProfileWrite) {
       const { displayName, email, photoURL, uid } = user;
@@ -113,10 +123,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
           photoURL,
           createdAt,
           updatedAt: createdAt,
-          // Seed the free-plan defaults only for a genuinely new doc — never
-          // clobber the plan/subscription of a pre-existing (possibly paying)
-          // skeleton doc we're just backfilling an email into.
-          ...(isBrandNewProfile ? { plan: 'free', subscriptionStatus: 'active' } : {}),
+          // Seed the free-plan defaults ONLY when we are creating the document.
+          // This must key off `docExists`, not `isBrandNewProfile`: the Firestore
+          // rules forbid `subscriptionStatus` in an update's affectedKeys (so a
+          // client cannot grant itself a paid plan), and writing it against an
+          // existing doc is denied outright (#641). Never clobber the plan of a pre-existing
+          // (possibly paying) doc we are only backfilling an email into.
+          ...(!docExists ? { plan: 'free', subscriptionStatus: 'active' } : {}),
           ...(attribution ? { attribution } : {}),
           ...additionalData,
         }, { merge: true });
