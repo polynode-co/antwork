@@ -150,12 +150,23 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
     script.src = GSI_SRC;
     script.async = true;
     script.defer = true;
-    // Without this, any throw inside Google's cross-origin GSI script reaches
-    // window.onerror as the opaque, stackless "Script error." — the browser
-    // refuses to expose details for a script from another origin unless it opts
-    // into CORS. GSI serves the right headers, so tagging the element de-
-    // anonymises those errors into a real message + stack in Error Tracking.
-    script.crossOrigin = 'anonymous';
+    // Deliberately NOT `script.crossOrigin = 'anonymous'`, tempting as it is:
+    // it would de-anonymise GSI's "Script error." the same way it does for
+    // gtag, but this endpoint does not support CORS. Verified 2026-08-02, with
+    // Origin and Sec-Fetch-Mode: cors set:
+    //
+    //   GET https://accounts.google.com/gsi/client
+    //   cross-origin-resource-policy: cross-origin   <- present
+    //   access-control-allow-origin:                 <- ABSENT
+    //
+    // CORP permits embedding; it does not satisfy a CORS request. Setting
+    // crossOrigin puts the browser in CORS mode, and with no
+    // Access-Control-Allow-Origin the script is blocked outright — `init`
+    // never runs, `prompt()` never fires, and One Tap vanishes from every
+    // public page with nothing in the console but a load failure.
+    //
+    // gtag is different and DOES send the header, which is why
+    // google-analytics.tsx opts in and this does not.
     script.onload = init;
     document.head.appendChild(script);
 
