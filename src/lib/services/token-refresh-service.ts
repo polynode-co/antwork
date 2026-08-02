@@ -12,7 +12,6 @@ import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { isYouTubeTokenExpired } from '@/lib/platforms/youtube/token';
 import { isInstagramTokenExpired } from '@/lib/platforms/instagram/token';
 import { isThreadsTokenExpired } from '@/lib/platforms/threads/token';
-import { notifyTokenRefreshFailed } from './notification-service';
 
 const adminDb = getAdminDb();
 
@@ -202,14 +201,6 @@ export async function refreshAccountToken(account: SocialAccount): Promise<{ suc
     }
     
     await accountRef.update(updateData);
-    
-    // Notify user about failed refresh
-    try {
-      await notifyTokenRefreshFailed(account, errorMessage);
-    } catch (notifyError) {
-      console.error('Failed to send notification:', notifyError);
-      // Don't fail the refresh operation if notification fails
-    }
     
     return {
       success: false,

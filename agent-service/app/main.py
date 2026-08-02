@@ -14,7 +14,7 @@ from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
-from app.oauth.storage import get_client_name, log_tool_call, update_client_last_active
+from app.oauth.storage import update_client_last_active
 
 _log_level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
 logging.basicConfig(level=_log_level, format="%(levelname)s %(name)s: %(message)s")
@@ -267,21 +267,6 @@ class MCPRoutingMiddleware:
             return {"type": "http.disconnect"}
 
         await mcp_server.session_manager.handle_request(scope, replay_receive, send)
-
-        # After request is handled, check if it was a tool call and log it
-        if client_id and isinstance(parsed_body, dict):
-            try:
-                if parsed_body.get("method") == "tools/call":
-                    tool_name = (parsed_body.get("params") or {}).get("name", "unknown")
-                    user_id = token_data["userId"]
-                    client_name = get_client_name(client_id)
-                    threading.Thread(
-                        target=log_tool_call,
-                        args=(user_id, client_id, client_name, tool_name),
-                        daemon=True,
-                    ).start()
-            except Exception:
-                pass  # Don't break request handling for logging
 
 
 app = FastAPI(title="Antwork Agent Service", version="0.1.0", lifespan=lifespan)

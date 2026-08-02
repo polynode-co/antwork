@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { checkAllAccountsHealth } from '@/lib/services/connection-health-service';
 import { refreshAccountToken } from '@/lib/services/token-refresh-service';
-import { notifyConnectionLost } from '@/lib/services/notification-service';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
@@ -59,12 +58,13 @@ export async function GET() {
         unhealthyAccounts.map(a => `${a.accountName} (${a.platform}) [accountId: ${a.accountId}]: ${a.error || 'Unknown error'}`)
       );
       
-      // Process unhealthy accounts: attempt refresh and notify
+      // Process unhealthy accounts: attempt refresh, then flag the ones
+      // the user has to reconnect themselves (surfaced via tokenHealthStatus).
       const refreshResults = {
         attempted: 0,
         refreshed: 0,
         failed: 0,
-        notified: 0,
+        flaggedForReconnect: 0,
       };
       
       for (const healthResult of unhealthyAccounts) {
@@ -159,9 +159,7 @@ export async function GET() {
               refreshResults.failed++;
               console.warn(`✗ Failed to refresh token for ${account.accountName} (${account.platform}) [accountId: ${account.id}]: ${refreshResult.error}`);
               
-              // Notify user about connection loss if refresh failed
-              await notifyConnectionLost(account, refreshResult.error || 'Token validation failed');
-              refreshResults.notified++;
+              refreshResults.flaggedForReconnect++;
             }
           } else {
             // Cannot refresh - notify user that reconnection is needed
@@ -170,8 +168,7 @@ export async function GET() {
                            ? 'Connection needs to be re-established' 
                            : 'Token validation failed');
             
-            await notifyConnectionLost(account, reason);
-            refreshResults.notified++;
+            refreshResults.flaggedForReconnect++;
             console.log(`Notified user about connection loss for ${account.accountName} (${account.platform}) [accountId: ${account.id}]: ${reason}`);
           }
         } catch (error) {
@@ -195,7 +192,7 @@ export async function GET() {
           refreshAttempted: refreshResults.attempted,
           refreshSucceeded: refreshResults.refreshed,
           refreshFailed: refreshResults.failed,
-          usersNotified: refreshResults.notified,
+          flaggedForReconnect: refreshResults.flaggedForReconnect,
         },
       });
     }

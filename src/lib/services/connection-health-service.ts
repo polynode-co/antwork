@@ -217,7 +217,7 @@ export async function checkAccountHealth(account: SocialAccount): Promise<Health
     }
 
     // For other platforms, determine status based on expiration date
-    if (daysUntilExpiry <= 7) {
+    if (daysUntilExpiry <= expiringSoonThresholdDays(account.platform)) {
       result.tokenHealthStatus = 'expiring_soon';
     } else {
       result.tokenHealthStatus = 'healthy';
@@ -231,7 +231,7 @@ export async function checkAccountHealth(account: SocialAccount): Promise<Health
     result.tokenHealthStatus = 'expired';
     result.error = 'Token has expired';
     return result;
-  } else if (daysUntilExpiry <= 7) {
+  } else if (daysUntilExpiry <= expiringSoonThresholdDays(account.platform)) {
     result.tokenHealthStatus = 'expiring_soon';
   } else {
     result.tokenHealthStatus = 'healthy';
@@ -241,6 +241,23 @@ export async function checkAccountHealth(account: SocialAccount): Promise<Health
   result.lastSuccessfulCall = new Date();
   
   return result;
+}
+
+/**
+ * Days before expiry at which a connection is flagged `expiring_soon`.
+ *
+ * Platforms whose tokens we can refresh unattended get a long runway: the
+ * refresher has weeks to succeed, and the badge is the user's only warning if
+ * it keeps failing. Platforms that cannot refresh need the user to act
+ * personally, so a shorter, more urgent window is appropriate.
+ *
+ * These thresholds came from the deleted notify-expiring cron, which computed
+ * them and then wrote them to a Firestore collection nothing read. They now
+ * drive `tokenHealthStatus`, which the connections table and account detail
+ * view actually render.
+ */
+function expiringSoonThresholdDays(platform: string): number {
+  return platform === 'threads' || platform === 'facebook' ? 7 : 30;
 }
 
 /**

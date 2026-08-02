@@ -18,7 +18,6 @@ logger = logging.getLogger(__name__)
 CLIENTS_COLLECTION = "oauth_clients"
 AUTH_REQUESTS_COLLECTION = "oauth_auth_requests"
 REFRESH_TOKENS_COLLECTION = "oauth_refresh_tokens"
-TOOL_CALLS_COLLECTION = "mcp_tool_calls"
 
 # TTLs
 AUTH_CODE_TTL = timedelta(minutes=10)
@@ -28,6 +27,24 @@ REFRESH_ROTATION_GRACE = timedelta(seconds=30)  # Grace period for concurrent re
 
 def _hash(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+def _as_datetime(value: Any) -> datetime:
+    """Coerce a stored expiry/revocation value to an aware datetime.
+
+    Expiries are written as real datetimes so Firestore stores them as
+    Timestamps, which is what a native TTL policy requires — a TTL pointed at a
+    string field is accepted and then silently never deletes anything.
+
+    Documents written before that change still carry ISO strings, so reads must
+    accept both. This can be simplified to a plain cast once no string-valued
+    `expires_at` remains (the TTL policy will clear them out on its own).
+    """
+    if isinstance(value, str):
+        parsed = datetime.fromisoformat(value)
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    # Firestore returns DatetimeWithNanoseconds, a datetime subclass.
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
 # --- Clients ---
@@ -73,31 +90,6 @@ def get_client(client_id: str) -> dict[str, Any] | None:
     return data
 
 
-def log_tool_call(user_id: str, client_id: str, client_name: str, tool_name: str) -> None:
-    """Log an MCP tool call to Firestore (fire-and-forget)."""
-    try:
-        get_db().collection(TOOL_CALLS_COLLECTION).add({
-            "userId": user_id,
-            "clientId": client_id,
-            "clientName": client_name,
-            "toolName": tool_name,
-            "calledAt": SERVER_TIMESTAMP,
-        })
-    except Exception:
-        pass  # Non-critical
-
-
-def get_client_name(client_id: str) -> str:
-    """Look up client name by ID. Returns 'Unknown' if not found."""
-    try:
-        doc = get_db().collection(CLIENTS_COLLECTION).document(client_id).get()
-        if doc.exists:
-            return (doc.to_dict() or {}).get("client_name", "Unknown")
-    except Exception:
-        pass
-    return "Unknown"
-
-
 def update_client_last_active(client_id: str, user_id: str) -> None:
     """Update last_active_at timestamp and user_id on an OAuth client (fire-and-forget)."""
     try:
@@ -130,8 +122,8 @@ def create_auth_request(
         "code_challenge_method": code_challenge_method,
         "redirect_uri": redirect_uri,
         "state": state,
-        "created_at": now.isoformat(),
-        "expires_at": (now + AUTH_CODE_TTL).isoformat(),
+        "created_at": now,
+        "expires_at": now + AUTH_CODE_TTL,
     })
 
 
@@ -142,7 +134,7 @@ def get_auth_request(code: str) -> dict[str, Any] | None:
         return None
     data = doc.to_dict() or {}
     # Check expiry
-    expires_at = datetime.fromisoformat(data["expires_at"])
+    expires_at = _as_datetime(data["expires_at"])
     if datetime.now(timezone.utc) > expires_at:
         # Clean up expired code
         get_db().collection(AUTH_REQUESTS_COLLECTION).document(code).delete()
@@ -185,8 +177,8 @@ def store_refresh_token(
         "user_id": user_id,
         "client_id": client_id,
         "scope": scope,
-        "created_at": now.isoformat(),
-        "expires_at": (now + REFRESH_TOKEN_TTL).isoformat(),
+        "created_at": now,
+        "expires_at": now + REFRESH_TOKEN_TTL,
     })
 
 
@@ -203,14 +195,14 @@ def verify_refresh_token(token: str) -> dict[str, Any] | None:
         return None
     data = doc.to_dict() or {}
     now = datetime.now(timezone.utc)
-    expires_at = datetime.fromisoformat(data["expires_at"])
+    expires_at = _as_datetime(data["expires_at"])
     if now > expires_at:
         get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).delete()
         return None
     # Check if token was soft-revoked (rotated) but still within grace period
     revoked_at = data.get("revoked_at")
     if revoked_at:
-        revoked_time = datetime.fromisoformat(revoked_at)
+        revoked_time = _as_datetime(revoked_at)
         if now > revoked_time + REFRESH_ROTATION_GRACE:
             get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).delete()
             return None
@@ -238,7 +230,7 @@ def revoke_refresh_token(token: str, *, disconnect_client: bool = False) -> bool
     data = doc.to_dict() or {}
     if data.get("revoked_at"):
         return True  # Already revoked, skip update
-    doc_ref.update({"revoked_at": datetime.now(timezone.utc).isoformat()})
+    doc_ref.update({"revoked_at": datetime.now(timezone.utc)})
 
     if disconnect_client:
         client_id = data.get("client_id")

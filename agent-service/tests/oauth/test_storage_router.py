@@ -1,8 +1,9 @@
-"""Unit tests for OAuth token hashing and consent-screen logo sanitization."""
+"""Unit tests for OAuth token hashing, expiry coercion and logo sanitization."""
 
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime, timezone
 
 import pytest
 
@@ -42,3 +43,35 @@ class TestSanitizeLogoUri:
     def test_none_and_empty(self):
         assert router._sanitize_logo_uri(None) is None
         assert router._sanitize_logo_uri("") is None
+
+
+class TestAsDatetime:
+    """Expiries moved from ISO strings to real Firestore Timestamps so that a
+    native TTL policy can act on them — TTL silently ignores string fields.
+    Documents written before that change still carry strings, so reads must
+    handle both until the TTL sweeps the last of them.
+    """
+
+    def test_naive_iso_string_is_treated_as_utc(self):
+        got = storage._as_datetime("2026-07-08T15:00:24.699146")
+        assert got == datetime(2026, 7, 8, 15, 0, 24, 699146, tzinfo=timezone.utc)
+        assert got.tzinfo is not None
+
+    def test_tz_aware_iso_string_keeps_its_offset(self):
+        got = storage._as_datetime("2026-07-08T15:00:24+00:00")
+        assert got == datetime(2026, 7, 8, 15, 0, 24, tzinfo=timezone.utc)
+
+    def test_aware_datetime_passes_through(self):
+        dt = datetime(2026, 7, 8, 15, 0, 24, tzinfo=timezone.utc)
+        assert storage._as_datetime(dt) is dt
+
+    def test_naive_datetime_is_assumed_utc(self):
+        got = storage._as_datetime(datetime(2026, 7, 8, 15, 0, 24))
+        assert got.tzinfo is timezone.utc
+
+    def test_both_shapes_compare_against_now_identically(self):
+        """The comparison in verify_refresh_token must not blow up on either."""
+        now = datetime.now(timezone.utc)
+        as_str = storage._as_datetime(now.isoformat())
+        as_dt = storage._as_datetime(now)
+        assert (now > as_str) == (now > as_dt)
