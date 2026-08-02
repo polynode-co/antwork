@@ -1,0 +1,451 @@
+import {
+  assertFails,
+  assertSucceeds,
+  RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { createTestEnv, asUser, asAnon, seed } from './setup';
+
+/**
+ * Security-rules suite for firestore.rules.
+ *
+ * Structured around the one question that matters per collection: who is
+ * allowed, and who must stay out. Every match block gets at least one allow
+ * case and one deny case, because a rule that only has allow coverage will not
+ * fail when it is accidentally widened.
+ */
+
+const OWNER = 'user_owner';
+const MEMBER = 'user_member';
+const OUTSIDER = 'user_outsider';
+const WS = 'ws_1';
+
+let env: RulesTestEnvironment;
+
+beforeAll(async () => {
+  env = await createTestEnv();
+});
+
+afterAll(async () => {
+  if (env) await env.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await seed(env, async (db) => {
+    await setDoc(doc(db, `workspaces/${WS}`), {
+      ownerId: OWNER,
+      members: [OWNER, MEMBER],
+      name: 'Test workspace',
+    });
+    await setDoc(doc(db, `users/${OWNER}`), {
+      uid: OWNER,
+      email: 'owner@example.com',
+      // Seeded as a free user on purpose. `affectedKeys()` only reports fields
+      // whose value actually changes, so seeding 'active' here would make the
+      // escalation tests below pass vacuously — writing the same value is a
+      // no-op diff and is allowed. The attack we care about is a free user
+      // flipping themselves to active.
+      subscriptionStatus: 'inactive',
+      stripeCustomerId: 'cus_123',
+      role: 'user',
+      displayName: 'Owner',
+    });
+    await setDoc(doc(db, 'posts/post_1'), {
+      ownerId: OWNER,
+      workspaceId: WS,
+      content: { text: 'hello' },
+    });
+    await setDoc(doc(db, 'posts/post_campaign'), {
+      ownerId: OWNER,
+      workspaceId: WS,
+      campaignId: 'campaign_1',
+      content: { text: 'grouped' },
+    });
+    await setDoc(doc(db, 'social_accounts/acct_1'), {
+      ownerId: OWNER,
+      workspaceId: WS,
+      platform: 'linkedin',
+      isActive: true,
+    });
+    await setDoc(doc(db, 'media/media_1'), {
+      workspaceId: WS,
+      ownerId: OWNER,
+      url: 'https://example.com/a.png',
+    });
+  });
+});
+
+describe('users', () => {
+  it('lets a user read their own profile', async () => {
+    await assertSucceeds(getDoc(doc(asUser(env, OWNER), `users/${OWNER}`)));
+  });
+
+  it('denies reading another user profile', async () => {
+    await assertFails(getDoc(doc(asUser(env, OUTSIDER), `users/${OWNER}`)));
+  });
+
+  it('denies an anonymous read', async () => {
+    await assertFails(getDoc(doc(asAnon(env), `users/${OWNER}`)));
+  });
+
+  it('lets a user create their own profile with a matching uid', async () => {
+    await assertSucceeds(
+      setDoc(doc(asUser(env, OUTSIDER), `users/${OUTSIDER}`), {
+        uid: OUTSIDER,
+        email: 'new@example.com',
+      })
+    );
+  });
+
+  it('denies creating a profile whose uid does not match the caller', async () => {
+    await assertFails(
+      setDoc(doc(asUser(env, OUTSIDER), `users/${OUTSIDER}`), {
+        uid: OWNER,
+        email: 'spoof@example.com',
+      })
+    );
+  });
+
+  it('denies creating a profile at another user id', async () => {
+    await assertFails(
+      setDoc(doc(asUser(env, OUTSIDER), 'users/somebody_else'), {
+        uid: OUTSIDER,
+      })
+    );
+  });
+
+  it('lets a user update a non-billing field', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
+        displayName: 'Renamed',
+      })
+    );
+  });
+
+  // The reason this guard exists: without it a client could grant itself a paid
+  // plan with a single updateDoc. These three are the highest-value assertions
+  // in the suite.
+  it('denies a client granting itself a subscription', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
+        subscriptionStatus: 'active',
+      })
+    );
+  });
+
+  it('denies a client rewriting its stripeCustomerId', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
+        stripeCustomerId: 'cus_attacker',
+      })
+    );
+  });
+
+  it('denies a client escalating its role', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), { role: 'admin' })
+    );
+  });
+
+  it('denies smuggling a billing field alongside a legitimate one', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
+        displayName: 'Legit',
+        subscriptionStatus: 'active',
+      })
+    );
+  });
+
+  it('allows a no-op write of an unchanged billing field', async () => {
+    // Not a hole: affectedKeys() reports changed fields only, so rewriting the
+    // current value grants nothing. Pinned so the distinction stays understood.
+    await assertSucceeds(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
+        subscriptionStatus: 'inactive',
+      })
+    );
+  });
+
+  it('denies updating another user profile', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OUTSIDER), `users/${OWNER}`), {
+        displayName: 'Hacked',
+      })
+    );
+  });
+
+  // Attribution is write-once: settable while absent, never rewritable. The
+  // signup write is a merge, which is an *update* when a skeleton doc already
+  // exists, so this path has to stay open for first write.
+  it('allows setting attribution when it is absent', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
+        attribution: { first: 'google', last: 'google' },
+      })
+    );
+  });
+
+  it('denies overwriting attribution once present', async () => {
+    await seed(env, async (db) => {
+      await updateDoc(doc(db, `users/${OWNER}`), {
+        attribution: { first: 'google', last: 'google' },
+      });
+    });
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
+        attribution: { first: 'forged', last: 'forged' },
+      })
+    );
+  });
+
+  it('lets a user delete their own profile but not another', async () => {
+    await assertFails(deleteDoc(doc(asUser(env, OUTSIDER), `users/${OWNER}`)));
+    await assertSucceeds(deleteDoc(doc(asUser(env, OWNER), `users/${OWNER}`)));
+  });
+});
+
+describe('workspaces', () => {
+  it('lets a member read and write', async () => {
+    await assertSucceeds(getDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`)));
+    await assertSucceeds(
+      updateDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`), { name: 'Renamed' })
+    );
+  });
+
+  it('denies a non-member reading or writing', async () => {
+    await assertFails(getDoc(doc(asUser(env, OUTSIDER), `workspaces/${WS}`)));
+    await assertFails(
+      updateDoc(doc(asUser(env, OUTSIDER), `workspaces/${WS}`), { name: 'Hijacked' })
+    );
+  });
+
+  it('denies an anonymous read', async () => {
+    await assertFails(getDoc(doc(asAnon(env), `workspaces/${WS}`)));
+  });
+
+  it('lets a user create a workspace they own and belong to', async () => {
+    await assertSucceeds(
+      setDoc(doc(asUser(env, OUTSIDER), 'workspaces/ws_new'), {
+        ownerId: OUTSIDER,
+        members: [OUTSIDER],
+        name: 'Mine',
+      })
+    );
+  });
+
+  it('denies creating a workspace owned by someone else', async () => {
+    await assertFails(
+      setDoc(doc(asUser(env, OUTSIDER), 'workspaces/ws_bad'), {
+        ownerId: OWNER,
+        members: [OWNER, OUTSIDER],
+      })
+    );
+  });
+
+  it('denies creating a workspace the creator is not a member of', async () => {
+    await assertFails(
+      setDoc(doc(asUser(env, OUTSIDER), 'workspaces/ws_bad2'), {
+        ownerId: OUTSIDER,
+        members: [OWNER],
+      })
+    );
+  });
+});
+
+describe('posts', () => {
+  it('lets any workspace member read a post', async () => {
+    await assertSucceeds(getDoc(doc(asUser(env, MEMBER), 'posts/post_1')));
+  });
+
+  it('denies a non-member reading a post', async () => {
+    await assertFails(getDoc(doc(asUser(env, OUTSIDER), 'posts/post_1')));
+  });
+
+  it('lets the author update their post', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
+        content: { text: 'edited' },
+      })
+    );
+  });
+
+  it('denies a workspace member updating someone else post', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, MEMBER), 'posts/post_1'), {
+        content: { text: 'edited by other' },
+      })
+    );
+  });
+
+  it('lets a workspace member create a post they own', async () => {
+    await assertSucceeds(
+      setDoc(doc(asUser(env, MEMBER), 'posts/post_new'), {
+        ownerId: MEMBER,
+        workspaceId: WS,
+        content: { text: 'new' },
+      })
+    );
+  });
+
+  it('denies creating a post in a workspace the caller is not in', async () => {
+    await assertFails(
+      setDoc(doc(asUser(env, OUTSIDER), 'posts/post_bad'), {
+        ownerId: OUTSIDER,
+        workspaceId: WS,
+        content: { text: 'intruder' },
+      })
+    );
+  });
+
+  it('denies creating a post attributed to another owner', async () => {
+    await assertFails(
+      setDoc(doc(asUser(env, MEMBER), 'posts/post_bad2'), {
+        ownerId: OWNER,
+        workspaceId: WS,
+        content: { text: 'spoofed' },
+      })
+    );
+  });
+
+  it('lets the author delete their post', async () => {
+    await assertSucceeds(deleteDoc(doc(asUser(env, OWNER), 'posts/post_1')));
+  });
+
+  it('lets a workspace member delete a post they did not author', async () => {
+    await assertSucceeds(deleteDoc(doc(asUser(env, MEMBER), 'posts/post_1')));
+  });
+
+  // Guards the campaigns cleanup. `campaignId` is a plain grouping field with
+  // no document behind it; a post carrying one must delete exactly like any
+  // other. This is the case that would break if a lookup against a
+  // non-existent `campaigns` collection were reintroduced.
+  it('deletes a post carrying a campaignId exactly like a plain post', async () => {
+    await assertSucceeds(
+      deleteDoc(doc(asUser(env, MEMBER), 'posts/post_campaign'))
+    );
+  });
+
+  it('denies a non-member deleting a post, with or without a campaignId', async () => {
+    await assertFails(deleteDoc(doc(asUser(env, OUTSIDER), 'posts/post_1')));
+    await assertFails(
+      deleteDoc(doc(asUser(env, OUTSIDER), 'posts/post_campaign'))
+    );
+  });
+});
+
+describe('social_accounts', () => {
+  it('lets the owner read and write their account', async () => {
+    await assertSucceeds(
+      getDoc(doc(asUser(env, OWNER), 'social_accounts/acct_1'))
+    );
+    await assertSucceeds(
+      updateDoc(doc(asUser(env, OWNER), 'social_accounts/acct_1'), {
+        isActive: false,
+      })
+    );
+  });
+
+  // Deliberate and worth stating: access is by ownerId, NOT workspace
+  // membership. A colleague in the same workspace cannot read another member's
+  // OAuth tokens.
+  it('denies a workspace member reading an account they do not own', async () => {
+    await assertFails(
+      getDoc(doc(asUser(env, MEMBER), 'social_accounts/acct_1'))
+    );
+  });
+
+  it('denies an outsider reading or writing', async () => {
+    await assertFails(
+      getDoc(doc(asUser(env, OUTSIDER), 'social_accounts/acct_1'))
+    );
+    await assertFails(
+      updateDoc(doc(asUser(env, OUTSIDER), 'social_accounts/acct_1'), {
+        isActive: false,
+      })
+    );
+  });
+
+  it('lets a user create an account they own, but not one for someone else', async () => {
+    await assertSucceeds(
+      setDoc(doc(asUser(env, MEMBER), 'social_accounts/acct_mine'), {
+        ownerId: MEMBER,
+        workspaceId: WS,
+        platform: 'x',
+      })
+    );
+    await assertFails(
+      setDoc(doc(asUser(env, MEMBER), 'social_accounts/acct_theirs'), {
+        ownerId: OWNER,
+        workspaceId: WS,
+        platform: 'x',
+      })
+    );
+  });
+});
+
+describe('media', () => {
+  it('lets a workspace member read media', async () => {
+    await assertSucceeds(getDoc(doc(asUser(env, MEMBER), 'media/media_1')));
+  });
+
+  it('denies a non-member reading media', async () => {
+    await assertFails(getDoc(doc(asUser(env, OUTSIDER), 'media/media_1')));
+  });
+
+  // Media is server-written only, via the Admin SDK. No client may write,
+  // including the workspace owner.
+  it('denies every client write, even from the owner', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), 'media/media_1'), { url: 'https://evil' })
+    );
+    await assertFails(
+      setDoc(doc(asUser(env, OWNER), 'media/media_new'), { workspaceId: WS })
+    );
+    await assertFails(deleteDoc(doc(asUser(env, OWNER), 'media/media_1')));
+  });
+});
+
+describe('default deny', () => {
+  // Collections removed during the Firestore cleanup. If any of these is ever
+  // reintroduced without an explicit match block, the catch-all must keep
+  // denying rather than silently exposing it.
+  const removed = [
+    'brand_dna',
+    'campaigns',
+    'workspace_invitations',
+    'feature_requests',
+    'bug_reports',
+    'support_requests',
+    'campaign_plans',
+    'post_generation_jobs',
+  ];
+
+  it.each(removed)('denies client access to %s', async (collection) => {
+    await assertFails(getDoc(doc(asUser(env, OWNER), `${collection}/any_id`)));
+    await assertFails(
+      setDoc(doc(asUser(env, OWNER), `${collection}/any_id`), { x: 1 })
+    );
+  });
+
+  // Server-only collections. These hold OAuth grants and platform tokens; a
+  // client must never reach them.
+  const serverOnly = [
+    'oauth_clients',
+    'oauth_refresh_tokens',
+    'oauth_auth_requests',
+    'oauth_sessions',
+    'dataDeletionRequests',
+  ];
+
+  it.each(serverOnly)('denies client access to %s', async (collection) => {
+    await assertFails(getDoc(doc(asUser(env, OWNER), `${collection}/any_id`)));
+    await assertFails(
+      setDoc(doc(asUser(env, OWNER), `${collection}/any_id`), { x: 1 })
+    );
+  });
+
+  it('denies an entirely unknown collection', async () => {
+    await assertFails(getDoc(doc(asUser(env, OWNER), 'not_a_collection/x')));
+  });
+});

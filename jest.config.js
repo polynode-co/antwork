@@ -21,6 +21,9 @@ const customJestConfig = {
     '/.next/',
     // E2E tests are only run when RUN_E2E_TESTS=true
     ...(process.env.RUN_E2E_TESTS === 'true' ? [] : ['/test/e2e/']),
+    // Rules tests need the Firestore emulator. `npm run test:rules` starts it
+    // and sets RUN_RULES_TESTS=true; a bare `npm test` skips them.
+    ...(process.env.RUN_RULES_TESTS === 'true' ? [] : ['/test/rules/']),
   ],
   collectCoverageFrom: [
     'src/services/**/*.{ts,tsx}',
