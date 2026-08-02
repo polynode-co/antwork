@@ -24,7 +24,6 @@ from app.oauth.storage import (
     create_client,
     get_auth_request,
     get_client,
-    get_client_name,
     has_live_grant,
     revoke_refresh_token,
     set_auth_request_user,
@@ -334,7 +333,9 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     is_first_client = not has_live_grant(user_id, exclude_client_id=body.client_id)
     store_refresh_token(refresh_token, user_id, body.client_id, scope)
 
-    client_name = get_client_name(body.client_id)
+    # `get_client_name` was deleted in #681 along with the tool-call logger
+    # that was its only caller; `get_client` carries the same field.
+    client_name = (get_client(body.client_id) or {}).get("client_name", "Unknown")
 
     # Step 1 of activation, and the single event this product most needed.
     # Everything before it (consent screen, OAuth redirect) is measurable from

@@ -209,7 +209,11 @@ def has_live_grant(user_id: str, *, exclude_client_id: str | None = None) -> boo
             if exclude_client_id and data.get("client_id") == exclude_client_id:
                 continue
             expires_at = data.get("expires_at")
-            if expires_at and datetime.fromisoformat(expires_at) < datetime.now(timezone.utc):
+            # `_as_datetime`, not `fromisoformat`: #681 changed these to real
+            # Timestamps so a native TTL policy can act on them. Parsing a
+            # Timestamp as a string raises, and the except below would swallow
+            # it and report every user as first-time.
+            if expires_at and _as_datetime(expires_at) < datetime.now(timezone.utc):
                 continue
             return True
         return False

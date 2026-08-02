@@ -13,7 +13,7 @@ Two deliberate choices, both about Cloud Run:
   an instance the moment its response is written, so "later" frequently never
   arrives.
 * Callers invoke this inline and let it block, rather than copying the
-  ``threading.Thread(daemon=True)`` pattern used for ``log_tool_call``. A
+  ``threading.Thread(daemon=True)`` fire-and-forget pattern. A
   daemon thread on a throttled instance is precisely how an event is lost.
   That pattern is fine for a Firestore write nobody reads; it is not fine here.
 

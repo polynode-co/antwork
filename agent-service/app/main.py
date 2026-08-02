@@ -256,10 +256,9 @@ class MCPRoutingMiddleware:
                 if isinstance(name, str) and name:
                     _CLIENT_NAME_CACHE[client_id] = name
                 # One event per MCP session, which is what "is this user still
-                # using Antwork through their AI?" actually means. Per-tool-call
-                # events are deliberately NOT sent here: every call already
-                # lands in Firestore `mcp_tool_calls` and is modelled in the
-                # datalake, and read-only tools would swamp the funnel.
+                # using Antwork through their AI?" actually means. Tool-level
+                # volume is a separate event (`mcp_tool_called`, below) so that
+                # read-only tools cannot swamp the activation funnel.
                 await analytics.capture_async(
                     distinct_id=token_data["userId"],
                     event=events.MCP_SESSION_STARTED,
@@ -282,6 +281,36 @@ class MCPRoutingMiddleware:
             return {"type": "http.disconnect"}
 
         await mcp_server.session_manager.handle_request(scope, replay_receive, send)
+
+        # After the request is handled, report the tool call.
+        #
+        # #681 removed the Firestore `mcp_tool_calls` write on the grounds that
+        # "PostHog already covers tool-usage analytics". It did not — the agent
+        # service had no PostHog at all until this branch. This is the capture
+        # that makes that statement true, so tool-level usage survives the
+        # collection's retirement instead of going dark with it.
+        #
+        # Deliberately NOT part of the activation funnel — read-only tools
+        # (list_posts, whoami, get_calendar) dominate the volume. Exclude
+        # `mcp_tool_called` from funnel queries; use it for tool-level adoption.
+        #
+        # Client name comes from the process cache, not Firestore: this is the
+        # hot path, and `initialize` has already populated it for this session.
+        if client_id and isinstance(parsed_body, dict):
+            try:
+                if parsed_body.get("method") == "tools/call":
+                    tool_name = (parsed_body.get("params") or {}).get("name", "unknown")
+                    await analytics.capture_async(
+                        distinct_id=token_data["userId"],
+                        event=events.MCP_TOOL_CALLED,
+                        properties={
+                            "tool_name": tool_name,
+                            "client_id": client_id,
+                            "client_name": _CLIENT_NAME_CACHE.get(client_id) or "Unknown",
+                        },
+                    )
+            except Exception:
+                pass  # Don't break request handling for telemetry
 
 
 app = FastAPI(title="Antwork Agent Service", version="0.1.0", lifespan=lifespan)
