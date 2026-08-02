@@ -125,9 +125,14 @@ export function PostHogPageView() {
 
     // Re-register on every route change: `surface` flips when a visitor moves
     // between the marketing site and the product, and both are served from the
-    // same host. The seed value is set at init (see `loaded`); this keeps it
-    // current. `register` merges, so `app_env` survives.
-    posthog.register({ surface: surfaceFor(pathname) })
+    // same host. The seed value is set at init (see `loaded`).
+    //
+    // `app_env` is repeated here on purpose, even though it never changes.
+    // `posthog.reset()` clears ALL super properties, and `loaded` does not run
+    // again on an already-loaded SDK — so without this, any reset stripped
+    // `app_env` until the next full page load. `surface` was silently immune
+    // only because it happened to be re-registered here.
+    posthog.register({ surface: surfaceFor(pathname), app_env: config.environment })
 
     posthog.capture('$pageview', {
       $current_url: window.location.href,

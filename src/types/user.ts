@@ -36,7 +36,19 @@ export interface UserProfile {
 
   // Guided tour
   tourCompleted?: boolean;
-  
+
+  /**
+   * Latch so the `sign_up` analytics event fires exactly once per account.
+   *
+   * `isNewlyCreatedAuthUser` stays true for a user's whole first session, and
+   * `onAuthStateChanged` fires repeatedly during an OAuth signup, so without a
+   * durable marker one signup emits several events. Deliberately a field
+   * nothing else writes: document existence is racy (SubscriptionService's
+   * throttle stamp creates the doc first), and an in-memory guard would not
+   * survive a reload mid-session.
+   */
+  signupTrackedAt?: Date;
+
   // Metadata
   createdAt?: Date;
   updatedAt?: Date;
