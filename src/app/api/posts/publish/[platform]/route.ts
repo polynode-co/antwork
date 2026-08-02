@@ -13,8 +13,64 @@ import {
   publishToPinterest,
   parsePlatformError,
 } from '@/lib/platforms';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 
 const adminDb = getAdminDb();
+
+/**
+ * Why publish analytics live here and not in the browser.
+ *
+ * This route is the only place a post genuinely becomes published or failed —
+ * it is the Cloud Tasks worker, and it runs for BOTH "post now" and scheduled
+ * posts. The composer used to fire `post_published` itself, which meant a post
+ * scheduled for next Tuesday produced no publish event at all when it actually
+ * went out, and a failure produced nothing ever. Neither is recoverable from
+ * the client: there is no page open.
+ *
+ * Every capture is awaited. Cloud Run reclaims CPU the moment the response is
+ * written, so an un-awaited send is routinely lost.
+ */
+
+/**
+ * `ScheduledPost.scheduledFor` is typed `Date` but the Admin SDK hands back a
+ * Firestore `Timestamp`, and older docs can carry either. Never throws — a
+ * missing lateness reading must not fail a publish that succeeded.
+ */
+function toMillis(value: unknown): number | null {
+  if (value instanceof Date) return value.getTime();
+  if (value && typeof (value as { toMillis?: unknown }).toMillis === 'function') {
+    return (value as { toMillis: () => number }).toMillis();
+  }
+  return null;
+}
+
+/** Coarse, queryable failure classes. Deliberately few — a `reason` with a
+ *  hundred values is a message field, and cannot be grouped in a funnel. */
+type PublishFailureReason =
+  | 'no_text'
+  | 'no_account'
+  | 'account_unhealthy'
+  | 'platform_rejected'
+  | 'transient';
+
+async function capturePublishFailure(
+  post: ScheduledPost,
+  platform: SupportedPlatform,
+  postId: string,
+  reason: PublishFailureReason,
+  extra?: Record<string, unknown>,
+): Promise<void> {
+  await captureServer(post.ownerId, EVENTS.POST_PUBLISH_FAILED, {
+    platform,
+    post_id: postId,
+    workspace_id: post.workspaceId,
+    reason,
+    created_via: post.createdVia ?? 'unknown',
+    trigger: post.publishTrigger ?? 'scheduled',
+    ...extra,
+  });
+}
 
 const SUPPORTED_PLATFORMS = [
   'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest',
@@ -121,6 +177,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         [`platformStatus.${platform}`]: platformError,
         updatedAt: admin.firestore.Timestamp.now(),
       });
+      await capturePublishFailure(post, platform, postId, 'no_text', { retryable: false });
       return NextResponse.json({
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
@@ -144,6 +201,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         [`platformStatus.${platform}`]: platformError,
         updatedAt: admin.firestore.Timestamp.now(),
       });
+      await capturePublishFailure(post, platform, postId, 'no_account', { retryable: false });
       return NextResponse.json({
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
@@ -167,6 +225,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       await postRef.update({
         [`platformStatus.${platform}`]: platformError,
         updatedAt: admin.firestore.Timestamp.now(),
+      });
+      // The churn case worth watching: the post was fine, the connection rotted.
+      await capturePublishFailure(post, platform, postId, 'account_unhealthy', {
+        retryable: false,
+        token_health: account?.tokenHealthStatus ?? 'missing',
       });
       return NextResponse.json({
         message: platformError.errorMessage, postId, platform,
@@ -223,6 +286,21 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         statusCode = 500; // retryable
       }
 
+      // 500 means Cloud Tasks will try again, so this is not necessarily a
+      // terminal failure for the post — `retryable` is what separates "this
+      // post is dead" from "this attempt failed".
+      await capturePublishFailure(
+        post,
+        platform,
+        postId,
+        statusCode === 500 ? 'transient' : 'platform_rejected',
+        {
+          retryable: statusCode === 500,
+          status_code: parsed.statusCode ?? null,
+          response_status: statusCode,
+        },
+      );
+
       return NextResponse.json({
         message: `Failed to publish to ${platform}`, postId, platform,
         status: 'failed', error: cleaned,
@@ -242,6 +320,22 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       status: 'published',
       publishedAt: admin.firestore.Timestamp.now(),
       updatedAt: admin.firestore.Timestamp.now(),
+    });
+
+    // The real one. Everything that reaches here actually went out to a
+    // platform, including posts scheduled days ago and posts drafted by an LLM
+    // — neither of which any browser-side emitter could ever have seen.
+    const scheduledForMs = toMillis(post.scheduledFor);
+    await captureServer(post.ownerId, EVENTS.POST_PUBLISHED, {
+      platform,
+      post_id: postId,
+      workspace_id: workspaceId,
+      created_via: post.createdVia ?? 'unknown',
+      trigger: post.publishTrigger ?? 'scheduled',
+      has_media: (post.content?.mediaUrls?.length ?? 0) > 0,
+      // How far past its slot the post actually went out. A slow drift here is
+      // invisible in the UI and is exactly the kind of thing users notice first.
+      lateness_seconds: scheduledForMs ? Math.round((Date.now() - scheduledForMs) / 1000) : null,
     });
 
     return NextResponse.json({

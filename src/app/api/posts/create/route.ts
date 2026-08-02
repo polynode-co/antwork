@@ -383,6 +383,14 @@ export async function POST(request: NextRequest) {
       updatedAt: admin.firestore.Timestamp.now(),
       createdBy: userId,
       updatedBy: userId,
+      // Provenance, for the publish worker. It runs hours later from a Cloud
+      // Task with only the doc to go on, so it cannot otherwise say whether a
+      // published post was drafted in the composer or by the user's LLM — the
+      // question the MCP-first thesis rests on. `publishNow` is a request flag
+      // that isn't persisted anywhere else, so "post now" and "schedule" are
+      // indistinguishable after the fact without this.
+      createdVia: 'web',
+      publishTrigger: publishNow ? 'now' : 'scheduled',
     };
 
     if (platformMetadata && typeof platformMetadata === 'object') {

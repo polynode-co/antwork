@@ -4,6 +4,7 @@
 import { getConfig } from '@/lib/config'
 import posthog from 'posthog-js'
 import { whenPostHogReady } from '@/lib/posthog-ready'
+import { EVENTS, type EventName } from '@/lib/events'
 
 declare global {
   interface Window {
@@ -19,7 +20,9 @@ declare module 'posthog-js' {
   }
 }
 
-export function trackEvent(eventName: string, parameters?: Record<string, unknown>) {
+// `EventName`, not `string`: an event name that isn't in EVENTS can't be
+// grepped, reviewed, or trusted in a funnel. This makes that a compile error.
+export function trackEvent(eventName: EventName, parameters?: Record<string, unknown>) {
   const config = getConfig()
 
   // Track to GA4 if configured
@@ -35,59 +38,12 @@ export function trackEvent(eventName: string, parameters?: Record<string, unknow
   }
 }
 
-export function trackPageView(url: string, title?: string) {
-  const config = getConfig()
-  
-  // Track to GA4 if configured
-  if (config.analytics.ga4MeasurementId && typeof window !== 'undefined' && window.gtag) {
-    window.gtag('config', config.analytics.ga4MeasurementId, {
-      page_title: title || document.title,
-      page_location: url,
-    })
-  }
-
-  // Track to PostHog if configured (PostHogPageView handles route-change pageviews, but this allows manual tracking)
-  if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-    const pageTitle = title || document.title
-    whenPostHogReady(() =>
-      posthog.capture('$pageview', {
-        $current_url: url,
-        page_title: pageTitle,
-      })
-    )
-  }
-}
-
 // Common event tracking functions
 export const analytics = {
   // Track user sign up
   trackSignUp: (method: string, properties?: Record<string, unknown>) => {
-    trackEvent('sign_up', { method, ...properties })
+    trackEvent(EVENTS.SIGN_UP, { method, ...properties })
   },
-  
-  // Track user login
-  trackLogin: (method: string) => {
-    trackEvent('login', { method })
-  },
-  
-  // Track purchase
-  trackPurchase: (value: number, currency: string = 'USD', transactionId: string) => {
-    trackEvent('purchase', {
-      value,
-      currency,
-      transaction_id: transactionId,
-    })
-  },
-  
-  // Track custom business events
-  trackCustomEvent: (eventName: string, parameters?: Record<string, unknown>) => {
-    trackEvent(eventName, parameters)
-  },
-  
-  // Track page views manually (useful for SPA navigation)
-  trackPageView: (url: string, title?: string) => {
-    trackPageView(url, title)
-  }
 }
 
 /**
@@ -138,7 +94,12 @@ export const posthogAnalytics = {
     const config = getConfig()
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
       whenPostHogReady(() => {
-        if (isInternalEmail(properties?.email)) {
+        // Only in prd. Applying this everywhere meant the one person who can
+        // check whether instrumentation works was excluded from every
+        // environment, so nothing could be verified before it shipped — which
+        // is how three events reached production and stayed at zero unnoticed.
+        // In dev he IS the test user.
+        if (config.environment === 'prd' && isInternalEmail(properties?.email)) {
           // Opt out rather than merely skipping identify: skipping would still
           // leave the session captured anonymously, which is what pollutes the
           // raw event tables the scouts read. This also stops session replay.
@@ -187,14 +148,6 @@ export const posthogAnalytics = {
     }
   },
 
-  // Group users (for multi-tenant/organization tracking)
-  group: (groupType: string, groupKey: string, properties?: Record<string, unknown>) => {
-    const config = getConfig()
-    if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-      whenPostHogReady(() => posthog.group(groupType, groupKey, properties))
-    }
-  },
-
   // Report a caught exception to PostHog Error Tracking.
   // Queues until the SDK is up: auth and startup failures are exactly the ones
   // that happen before init, and dropping them is why Error Tracking sat empty.
@@ -220,16 +173,18 @@ export const posthogAnalytics = {
  */
 export const activation = {
   socialAccountConnected: (platform: string, properties?: Record<string, unknown>) => {
-    trackEvent('social_account_connected', { platform, ...properties })
+    trackEvent(EVENTS.SOCIAL_ACCOUNT_CONNECTED, { platform, ...properties })
   },
 
   postCreated: (properties?: Record<string, unknown>) => {
-    trackEvent('post_created', properties)
+    trackEvent(EVENTS.POST_CREATED, properties)
   },
 
-  postPublished: (properties?: Record<string, unknown>) => {
-    trackEvent('post_published', properties)
-  },
+  // Deliberately no `postPublished`. Publishing is asynchronous — even "post
+  // now" only queues a Cloud Task — so the browser can assert an intent to
+  // publish but never a publish. `post_published` is emitted by the worker in
+  // src/app/api/posts/publish/[platform]/route.ts, which is the only code that
+  // knows whether the post actually reached the platform.
 }
 
 /**
@@ -244,5 +199,5 @@ export function trackFlowFailure(
   reason: string,
   properties?: Record<string, unknown>
 ) {
-  trackEvent('client_flow_failed', { flow, reason, ...properties })
+  trackEvent(EVENTS.CLIENT_FLOW_FAILED, { flow, reason, ...properties })
 }

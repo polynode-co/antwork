@@ -441,6 +441,11 @@ def create_draft_post(
         "scheduledFor": scheduled_for or datetime.now(timezone.utc),
         "createdAt": SERVER_TIMESTAMP,
         "updatedAt": SERVER_TIMESTAMP,
+        # Provenance for the Next.js publish worker, which runs later from a
+        # Cloud Task with only this document to go on and otherwise cannot tell
+        # an LLM-authored post from a composer one. Mirrors `createdVia` in
+        # src/app/api/posts/create/route.ts.
+        "createdVia": "mcp",
     }
 
     if campaign_id:

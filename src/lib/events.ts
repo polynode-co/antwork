@@ -1,0 +1,47 @@
+/**
+ * Every PostHog event name the app emits, in one place.
+ *
+ * Names used to be built inline, and two were built by string
+ * interpolation. Both went wrong in production:
+ *
+ * - `tool-analytics.ts` emitted `` `tool_${action}` `` over actions that were
+ *   themselves already named `tool_viewed` / `tool_used`, so prd carries
+ *   `tool_tool_viewed` events under a name nobody wrote.
+ * - The same helper spread caller-supplied props over its own `action`, so any
+ *   call site passing `action` in its details minted a brand-new event name.
+ *   prd carries `tool_split_thread` and `tool_platform_selected` as a result —
+ *   two events that exist only because of a spread order.
+ *
+ * A computed event name is a schema you cannot grep for and cannot review.
+ * Add names here and reference them; never interpolate one at a call site.
+ */
+export const EVENTS = {
+  // Acquisition
+  SIGN_UP: 'sign_up',
+
+  // Activation.
+  //
+  // `mcp_consent_decided` is the browser's last look at the MCP funnel; the
+  // approval that follows it is emitted by agent-service as
+  // `ai_client_connected` (see agent-service/app/analytics/events.py). Both
+  // key on the Firebase UID, so they join into one funnel.
+  MCP_CONSENT_DECIDED: 'mcp_consent_decided',
+  SOCIAL_ACCOUNT_CONNECTED: 'social_account_connected',
+  POST_CREATED: 'post_created',
+  // Emitted by the Cloud Tasks publish worker, NOT the browser. It is the only
+  // place a post genuinely goes out, and it runs long after any page is open.
+  POST_PUBLISHED: 'post_published',
+
+  // Breakage
+  POST_PUBLISH_FAILED: 'post_publish_failed',
+  CLIENT_FLOW_FAILED: 'client_flow_failed',
+
+  // Marketing free tools
+  TOOL_VIEWED: 'tool_viewed',
+  TOOL_USED: 'tool_used',
+  TOOL_RESULT_COPIED: 'tool_result_copied',
+  TOOL_CTA_CLICKED: 'tool_cta_clicked',
+  TOOL_RELATED_TOOL_CLICKED: 'tool_related_tool_clicked',
+} as const
+
+export type EventName = (typeof EVENTS)[keyof typeof EVENTS]

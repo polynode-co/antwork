@@ -89,7 +89,9 @@ export default function CharacterCounter() {
 
     // Track thread splitting usage
     trackToolUsage('character-counter', {
-      action: 'split_thread',
+      // A property, not part of the event name. Passing `action` used to
+      // override the helper's own and mint a `tool_split_thread` event.
+      tool_action: 'split_thread',
       platform,
       thread_count: numberedTweets.length,
       original_length: text.length,

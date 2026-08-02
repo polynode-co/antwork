@@ -20,6 +20,8 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
+from app import analytics
+from app.analytics import events
 from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
@@ -2441,6 +2443,23 @@ async def create_post(
             scheduled_for=parsed_schedule,
             user_tags=user_tags,
         )
+
+        await analytics.capture_async(
+            distinct_id=get_user_id(),
+            event=events.POST_CREATED,
+            properties={
+                "via": "mcp",
+                "platform": platform,
+                "workspace_id": wid,
+                "post_id": post_id,
+                "status": "scheduled" if parsed_schedule else "draft",
+                "scheduled": bool(parsed_schedule),
+                "char_count": len(text or ""),
+                "has_campaign": bool(campaign_id),
+            },
+            set_once_properties={"first_post_at": datetime.now(timezone.utc).isoformat()},
+        )
+
         result: dict[str, Any] = {
             "success": True,
             "postId": post_id,
