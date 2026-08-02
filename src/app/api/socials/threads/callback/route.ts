@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
+import { captureSocialConnected } from '@/lib/social-connect-analytics'
 
 export const dynamic = 'force-dynamic';
 
@@ -120,6 +121,14 @@ export async function GET(request: NextRequest) {
     // Save Threads account to database
     await saveThreadsAccount(userId, workspaceId, profileResponse, tokenResponse, appScopedUserId, stateData.reauthAccountId);
 
+
+    await captureSocialConnected({
+      userId,
+      workspaceId,
+      platform: 'threads',
+      isReconnect: !!stateData.reauthAccountId,
+      via: 'oauth_callback',
+    })
 
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding

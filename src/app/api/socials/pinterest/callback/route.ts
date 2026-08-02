@@ -3,6 +3,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { getPinterestApiBaseUrl } from '@/lib/platforms';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
+import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 
 const adminDb = getAdminDb();
 
@@ -259,6 +260,12 @@ export async function GET(request: NextRequest) {
         await checkSocialAccountLimit(userId);
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
+        await captureSocialConnectFailed({
+          userId,
+          workspaceId,
+          platform: 'pinterest',
+          reason: 'account_limit_reached',
+        });
         return NextResponse.redirect(
           `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${encodeURIComponent(errorMessage)}`
         );
@@ -287,6 +294,14 @@ export async function GET(request: NextRequest) {
     });
 
     // Redirect based on onboarding flag
+    await captureSocialConnected({
+      userId,
+      workspaceId,
+      platform: 'pinterest',
+      isReconnect: !!stateData.reauthAccountId,
+      via: 'oauth_callback',
+    })
+
     const redirectPath = onboarding
       ? `/workspace/${workspaceId}/dashboard?success=pinterest_connected`
       : `/workspace/${workspaceId}/socials?success=pinterest_connected`;
