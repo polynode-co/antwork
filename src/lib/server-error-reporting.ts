@@ -59,11 +59,16 @@ function getClient(): PostHog | null {
  *
  * Awaiting matters. Cloud Run stops giving an instance CPU once the response is
  * sent, so an un-awaited send is routinely lost.
+ *
+ * Pass `distinctId` (the Firebase UID) whenever the caller knows whose request
+ * failed. Without it PostHog files the exception against no person at all, so
+ * it cannot be joined to the user, the session, or the replay that produced it
+ * — which was true of every server-side exception until now.
  */
 export async function reportServerError(
   error: unknown,
   scope: string,
-  properties?: Record<string, unknown>
+  properties?: Record<string, unknown> & { distinctId?: string }
 ): Promise<void> {
   console.error(`[${scope}]`, error)
 
@@ -73,15 +78,16 @@ export async function reportServerError(
   }
 
   const err = error instanceof Error ? error : new Error(String(error))
+  const { distinctId, ...rest } = properties ?? {}
 
   try {
     // `captureExceptionImmediate`, not `captureException`. The latter returns
     // void and only queues — on Cloud Run the instance loses CPU as soon as the
     // response is sent, so a queued event is routinely never delivered.
-    await posthog.captureExceptionImmediate(err, undefined, {
+    await posthog.captureExceptionImmediate(err, distinctId, {
       scope,
       server: true,
-      ...properties,
+      ...rest,
     })
   } catch (reportingError) {
     // Never let reporting failure mask the error being reported.

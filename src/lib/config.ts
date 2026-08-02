@@ -19,7 +19,7 @@ export interface AppConfig {
     ga4MeasurementId: string | null;
     posthog: {
       apiKey: string | null;
-      host: string; // Default: 'https://us.i.posthog.com' or 'https://eu.i.posthog.com'
+      host: string; // Ingest host. EU-hosted org, so 'https://eu.i.posthog.com'
     };
   };
 }
@@ -68,7 +68,10 @@ export function getConfig(): AppConfig {
         ga4MeasurementId: null, // No GA4 tracking in dev environment
         posthog: {
           apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
-          host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com'
+          // The organization is EU-hosted. The US default was only ever
+          // harmless because the env var is always set in deployed
+          // environments; unset locally it silently pointed at the wrong region.
+          host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com'
         }
       }
     };
@@ -102,8 +105,8 @@ export function getConfig(): AppConfig {
       ga4MeasurementId: 'G-B2213CVP3E', // GA4 tracking for production
       posthog: {
         apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
-        host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com'
+        host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com'
       }
     }
   };
-} 
+}

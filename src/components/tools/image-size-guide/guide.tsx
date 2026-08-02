@@ -22,7 +22,7 @@ export default function ImageSizeGuide() {
   const handlePlatformChange = (platform: Platform) => {
     setSelectedPlatform(platform);
     trackToolUsage('image-size-guide', {
-      action: 'platform_selected',
+      tool_action: 'platform_selected',
       platform,
     });
   };

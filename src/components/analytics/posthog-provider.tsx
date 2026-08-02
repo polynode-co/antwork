@@ -10,6 +10,7 @@ import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/postho
 // Initialize PostHog component
 export function PostHog() {
   const config = getConfig()
+  const appEnv = config.environment
 
   useEffect(() => {
     // Only initialize PostHog if API key is configured
@@ -31,6 +32,14 @@ export function PostHog() {
         if (process.env.NODE_ENV === 'development') {
           posthog.debug() // Enable debug mode in development
         }
+        // Register the dimensions here, not in PostHogPageView. Registering
+        // them alongside the pageview capture meant everything the SDK sends
+        // on its own — autocapture, $pageleave, $web_vitals, $identify — fired
+        // before the first route effect ran and carried neither. Measured over
+        posthog.register({
+          surface: surfaceFor(window.location.pathname),
+          app_env: appEnv,
+        })
         // Release any pageview that was queued before init finished
         markPostHogReady()
       },
@@ -59,8 +68,18 @@ export function PostHog() {
       // Record network timing so a hung request is visible without watching the replay
       capture_performance: {
         network_timing: true,
-        web_vitals: true,
+        // Off. By volume this was the second-largest stream in
+        // the project, behind only $pageview, and it answers none of the
+        // questions the funnel exists to answer. Core Web Vitals are already
+        // available from Search Console and PageSpeed.
+        web_vitals: false,
       },
+      // Only create person profiles for identified users. Left unset, the SDK
+      // defaults to `always` and mints one for every anonymous marketing
+      // pageview — which is why crawler pageviews showed as "users".
+      // Anonymous events are still captured, and still stitch to the person on
+      // identify, so funnels are unaffected.
+      person_profiles: 'identified_only',
       // Capture pageviews automatically
       capture_pageview: false, // We'll handle pageviews manually for Next.js App Router
       capture_pageleave: true,
@@ -79,7 +98,7 @@ export function PostHog() {
       // signal scouts read.
       custom_blocked_useragents: ['moto g power'],
     })
-  }, [config.analytics.posthog.apiKey, config.analytics.posthog.host])
+  }, [config.analytics.posthog.apiKey, config.analytics.posthog.host, appEnv])
 
   return null
 }
@@ -104,8 +123,10 @@ export function PostHogPageView() {
       return
     }
 
-    // Register before capturing so this pageview, and every event after it,
-    // carries the surface it happened on.
+    // Re-register on every route change: `surface` flips when a visitor moves
+    // between the marketing site and the product, and both are served from the
+    // same host. The seed value is set at init (see `loaded`); this keeps it
+    // current. `register` merges, so `app_env` survives.
     posthog.register({ surface: surfaceFor(pathname) })
 
     posthog.capture('$pageview', {
