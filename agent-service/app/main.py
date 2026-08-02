@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -16,7 +17,7 @@ from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
-from app.oauth.storage import update_client_last_active
+from app.oauth.storage import get_client, update_client_last_active
 
 _log_level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
 logging.basicConfig(level=_log_level, format="%(levelname)s %(name)s: %(message)s")
@@ -100,6 +101,69 @@ def _origin_is_allowed(origin: str) -> bool:
 # — one entry per registered MCP client integration (Claude.ai connector,
 # Claude Code, custom integrations) per pod lifetime.
 _CLIENT_NAME_CACHE: dict[str, str] = {}
+
+# Canonical client name for ANALYTICS, from the OAuth registration — a different
+# thing from `_CLIENT_NAME_CACHE` above, which holds the MCP handshake name and
+# drives `host_supports_ui()`.
+#
+# They must not be conflated. Observed in dev on 2026-08-02, one Claude.ai
+# connection produced three `initialize` handshakes 4 seconds apart carrying
+# "Anthropic/Toolbox", "Anthropic/ClaudeAI" and "claude-ai", while its OAuth
+# registration was "Claude". Reporting the handshake name meant one connection
+# fragmented into four client names across the funnel, and which one landed on
+# a given tool call was a last-write-wins race against the cache above.
+_OAUTH_CLIENT_NAME_CACHE: dict[str, str] = {}
+
+# Emitted `mcp_session_started` keyed by (user_id, client_id) -> monotonic time.
+# See `_should_emit_session_started`.
+_SESSION_STARTED_SEEN: dict[tuple[str, str], float] = {}
+_SESSION_DEDUP_WINDOW_SECONDS = 30 * 60
+
+
+def _canonical_client_name(client_id: str) -> str:
+    """The OAuth-registered client name, memoized per pod.
+
+    This is the name every analytics event reports, so a breakdown by
+    `client_name` groups one connection as one client. Memoized because the
+    tool-call path is hot and this would otherwise be a Firestore read per call.
+    """
+    cached = _OAUTH_CLIENT_NAME_CACHE.get(client_id)
+    if cached:
+        return cached
+    try:
+        name = (get_client(client_id) or {}).get("client_name") or "Unknown"
+    except Exception:
+        return "Unknown"  # don't cache a lookup failure
+    _OAUTH_CLIENT_NAME_CACHE[client_id] = name
+    return name
+
+
+def _should_emit_session_started(user_id: str, client_id: str) -> bool:
+    """Collapse a burst of `initialize` handshakes into one session event.
+
+    A single Claude.ai connection handshakes several times in a few seconds
+    (one per client subsystem), so emitting per handshake inflated the session
+    count roughly threefold — and by a multiplier that varies per client, which
+    is worse than a constant one because it cannot be corrected for.
+
+    Deliberately in-process and approximate: a pod restart or a second pod can
+    still let a duplicate through. Trading exactness for a dedup that costs no
+    round-trip, since the number this feeds is "is this user still using their
+    AI", where a rare double-count is tolerable and a 3x one is not.
+    """
+    key = (user_id, client_id)
+    now = time.monotonic()
+    last = _SESSION_STARTED_SEEN.get(key)
+    if last is not None and (now - last) < _SESSION_DEDUP_WINDOW_SECONDS:
+        return False
+    _SESSION_STARTED_SEEN[key] = now
+    # Bound growth: entries are only useful inside the window.
+    if len(_SESSION_STARTED_SEEN) > 1000:
+        cutoff = now - _SESSION_DEDUP_WINDOW_SECONDS
+        for k, ts in list(_SESSION_STARTED_SEEN.items()):
+            if ts < cutoff:
+                del _SESSION_STARTED_SEEN[k]
+    return True
 
 
 async def _read_request_body(receive: Receive) -> bytes:
@@ -257,16 +321,26 @@ class MCPRoutingMiddleware:
                     _CLIENT_NAME_CACHE[client_id] = name
                 # One event per MCP session, which is what "is this user still
                 # using Antwork through their AI?" actually means. Tool-level
-                # volume is a separate event (`mcp_tool_called`, below) so that
+                # volume is a separate event (`mcp_tool_invoked`, below) so that
                 # read-only tools cannot swamp the activation funnel.
-                await analytics.capture_async(
-                    distinct_id=token_data["userId"],
-                    event=events.MCP_SESSION_STARTED,
-                    properties={
-                        "client_id": client_id,
-                        "client_name": _CLIENT_NAME_CACHE.get(client_id) or "Unknown",
-                    },
-                )
+                #
+                # Deduped: a single connection handshakes once per client
+                # subsystem, so one event per handshake counted ~3x.
+                if _should_emit_session_started(token_data["userId"], client_id):
+                    await analytics.capture_async(
+                        distinct_id=token_data["userId"],
+                        event=events.MCP_SESSION_STARTED,
+                        properties={
+                            "client_id": client_id,
+                            # OAuth registration name, so this groups with
+                            # `ai_client_connected` and `mcp_tool_invoked`.
+                            "client_name": _canonical_client_name(client_id),
+                            # The handshake name, kept separately for debugging
+                            # — it varies per subsystem and must never be the
+                            # thing a per-client breakdown groups on.
+                            "mcp_client_info_name": _CLIENT_NAME_CACHE.get(client_id) or "Unknown",
+                        },
+                    )
             set_client_name(_CLIENT_NAME_CACHE.get(client_id))
 
         # Replay body to the MCP handler. Single-shot: yield the buffered
@@ -292,21 +366,23 @@ class MCPRoutingMiddleware:
         #
         # Deliberately NOT part of the activation funnel — read-only tools
         # (list_posts, whoami, get_calendar) dominate the volume. Exclude
-        # `mcp_tool_called` from funnel queries; use it for tool-level adoption.
+        # `mcp_tool_invoked` from funnel queries; use it for tool-level adoption.
         #
-        # Client name comes from the process cache, not Firestore: this is the
-        # hot path, and `initialize` has already populated it for this session.
+        # `client_name` is the OAuth registration name, memoized per pod, so it
+        # matches every other event. Reporting `_CLIENT_NAME_CACHE` here was a
+        # bug: that holds the MCP handshake name, which differs per subsystem
+        # and is last-write-wins, so which name a tool call carried was a race.
         if client_id and isinstance(parsed_body, dict):
             try:
                 if parsed_body.get("method") == "tools/call":
                     tool_name = (parsed_body.get("params") or {}).get("name", "unknown")
                     await analytics.capture_async(
                         distinct_id=token_data["userId"],
-                        event=events.MCP_TOOL_CALLED,
+                        event=events.MCP_TOOL_INVOKED,
                         properties={
                             "tool_name": tool_name,
                             "client_id": client_id,
-                            "client_name": _CLIENT_NAME_CACHE.get(client_id) or "Unknown",
+                            "client_name": _canonical_client_name(client_id),
                         },
                     )
             except Exception:
