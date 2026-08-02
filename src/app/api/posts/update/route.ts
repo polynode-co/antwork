@@ -5,6 +5,8 @@ import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platform
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 
 const adminDb = getAdminDb();
 
@@ -288,6 +290,14 @@ export async function PUT(request: NextRequest) {
             updatedAt: admin.firestore.Timestamp.now(),
             updatedBy: userId,
           });
+          // Same class as posts/create: the post is now dead and the user
+          // believes it is scheduled.
+          await captureServer(userId, EVENTS.POST_PUBLISH_FAILED, {
+            post_id: postId,
+            reason: 'reschedule_failed',
+            retryable: false,
+          });
+
           return NextResponse.json(
             {
               error: 'Failed to update task schedule',
