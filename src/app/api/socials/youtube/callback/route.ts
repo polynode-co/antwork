@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
+import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 
 const adminDb = getAdminDb();
 
@@ -224,10 +225,25 @@ export async function GET(request: NextRequest) {
         // Clean up session data
         await adminDb.collection('oauth_sessions').doc(sessionId).delete();
 
+        await captureSocialConnected({
+          userId,
+          workspaceId,
+          platform: 'youtube',
+          isReconnect: !!stateData.reauthAccountId,
+          via: 'oauth_callback',
+        })
+
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=youtube_connected`);
       } catch (autoConnectError) {
         console.error('Error auto-connecting YouTube account during onboarding:', autoConnectError);
+        await captureSocialConnectFailed({
+          userId,
+          workspaceId,
+          platform: 'youtube',
+          reason: 'youtube_connection_failed',
+        })
+
         // Redirect back to onboarding with error if auto-connect fails
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=youtube_connection_failed`);
       }

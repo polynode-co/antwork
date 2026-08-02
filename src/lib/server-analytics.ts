@@ -68,7 +68,8 @@ async function isInternalUser(distinctId: string): Promise<boolean> {
 export async function captureServer(
   distinctId: string | undefined | null,
   event: EventName,
-  properties?: Record<string, unknown>
+  properties?: Record<string, unknown>,
+  person?: { set?: Record<string, unknown>; setOnce?: Record<string, unknown> }
 ): Promise<void> {
   const posthog = getPostHogServerClient()
   if (!posthog || !distinctId) {
@@ -94,6 +95,11 @@ export async function captureServer(
         app_env: process.env.NEXT_PUBLIC_ENV ?? 'unknown',
         server: true,
         is_internal: isInternal,
+        // The server is authoritative for facts the browser cannot see —
+        // whether an account is connected, what plan someone is on — and it
+        // does not need the user to open a page for the value to be correct.
+        ...(person?.set ? { $set: person.set } : {}),
+        ...(person?.setOnce ? { $set_once: person.setOnce } : {}),
       },
     })
     // `flushAt: 1` queues the send immediately, but the HTTP request is still

@@ -4,6 +4,7 @@ import * as admin from 'firebase-admin';
 import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
+import { captureSocialConnected } from '@/lib/social-connect-analytics'
 
 const adminDb = getAdminDb();
 
@@ -376,6 +377,14 @@ export async function GET(request: NextRequest) {
     });
 
     // Redirect directly to success page (no selection page needed)
+    await captureSocialConnected({
+      userId,
+      workspaceId,
+      platform: 'facebook',
+      isReconnect: !!stateData.reauthAccountId,
+      via: 'oauth_callback',
+    })
+
     const redirectUrl = isOnboarding
       ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=facebook_connected`
       : `${process.env.APP_URL}/workspace/${workspaceId}/socials?success=facebook_connected`;

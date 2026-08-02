@@ -9,7 +9,6 @@ import { useSubscription } from '@/hooks/use-subscription';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
-import { activation } from '@/lib/analytics';
 
 /**
  * /home is a redirect-only route that always navigates users to their workspace.
@@ -92,15 +91,13 @@ function HomeRedirectContent() {
           successMessage = 'Pinterest account connected successfully!';
         }
 
-        // Platforms that need no account-picker finish their OAuth here. The
-        // multi-account ones (youtube/facebook/linkedin) redirect to the select
-        // page instead and emit this from there, so there is no double count.
-        // toastShownRef already guards against re-entry.
-        const connectedPlatform = /^([a-z]+)_connected$/.exec(success)?.[1];
-        if (connectedPlatform) {
-          activation.socialAccountConnected(connectedPlatform, { via: 'oauth_callback' });
-        }
-
+        // No analytics here. This claimed that platforms without an account
+        // picker "finish their OAuth here" — they do not, and never did: every
+        // callback redirects to /workspace/{id}/dashboard or
+        // /workspace/{id}/socials, so nothing ever reached this branch with a
+        // `_connected` param and `social_account_connected` could not fire
+        // from here. The event now comes from the callback that writes the
+        // account (src/lib/social-connect-analytics.ts).
         toast.success(successMessage);
 
         // If we have a workspaceId from OAuth, switch to that workspace

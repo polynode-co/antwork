@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { captureSocialConnected } from '@/lib/social-connect-analytics';
 
 const adminDb = getAdminDb();
 
@@ -282,6 +283,17 @@ export async function POST(request: NextRequest) {
 
     // Clean up session data
     await adminDb.collection('oauth_sessions').doc(sessionId).delete();
+
+    await captureSocialConnected({
+      userId: authenticatedUserId,
+      workspaceId: sessionData.workspaceId,
+      platform: 'facebook',
+      // The picker is only reachable from a fresh connect, never from
+      // the reconnect button, which auto-connects in the callback.
+      isReconnect: false,
+      via: 'account_select',
+      accountCount: selectedAccounts.length,
+    });
 
     return NextResponse.json({
       success: true,

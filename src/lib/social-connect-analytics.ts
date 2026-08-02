@@ -1,0 +1,116 @@
+import { getAdminDb } from '@/lib/firebase-admin'
+import { captureServer } from '@/lib/server-analytics'
+import { EVENTS } from '@/lib/events'
+
+/**
+ * Activation step 2, emitted where the truth is.
+ *
+ * This used to fire from the browser, on whichever page the OAuth callback
+ * happened to redirect to. The eight callbacks redirect to three different
+ * destinations, and only one of them captured, so:
+ *
+ *   - x, threads, tiktok, instagram, pinterest, facebook emitted nothing
+ *   - linkedin and youtube emitted only via the multi-account select page;
+ *     their single-account onboarding auto-connect was dark
+ *   - the `/home` emitter was unreachable — no callback redirects there with
+ *     `?success=<platform>_connected`
+ *   - every reconnect was dark, on every platform
+ *
+ * The account write is server-side and unambiguous, so the event belongs next
+ * to it. Same reasoning that moved `post_published` into the publish worker: a
+ * browser that happens to be on the right page is not a reliable observer of a
+ * server-side write.
+ */
+
+type SocialConnectContext = {
+  userId: string
+  workspaceId: string
+  platform: string
+  /**
+   * Whether the user arrived here to repair a connection rather than make one.
+   *
+   * Derived from `stateData.reauthAccountId`, which the reconnect button sets
+   * and which is present identically in all eight callbacks. The alternative —
+   * inferring update-vs-create from each callback's own bookkeeping — is
+   * expressed differently in every file (`existingQuery.empty`, `updateDocId`,
+   * a per-page loop in facebook), and a wrong `is_reconnect` is worse than an
+   * absent one because it makes token expiry look like growth.
+   *
+   * It does mean re-running a plain connect on an already-connected account
+   * reads as a fresh connect. That is accepted: the intent signal is the one
+   * the funnel actually needs.
+   */
+  isReconnect: boolean
+  /** `oauth_callback` for direct connects, `account_select` for the picker. */
+  via: 'oauth_callback' | 'account_select'
+  /** Only set by the picker, where the user connects several at once. */
+  accountCount?: number
+}
+
+/**
+ * Count active accounts in the workspace so the person carries a live
+ * `social_count`. Best-effort: a failed count must not cost us the event.
+ */
+async function countActiveAccounts(workspaceId: string): Promise<number | null> {
+  try {
+    const snap = await getAdminDb()
+      .collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
+      .where('isActive', '==', true)
+      .count()
+      .get()
+    return snap.data().count
+  } catch {
+    return null
+  }
+}
+
+/** Never throws. A failed capture must not break an OAuth callback. */
+export async function captureSocialConnected(ctx: SocialConnectContext): Promise<void> {
+  try {
+    const socialCount = await countActiveAccounts(ctx.workspaceId)
+    await captureServer(
+      ctx.userId,
+      EVENTS.SOCIAL_ACCOUNT_CONNECTED,
+      {
+        platform: ctx.platform,
+        workspace_id: ctx.workspaceId,
+        via: ctx.via,
+        // A reconnect is not activation. Counting the two together makes a
+        // user fixing an expired token look like a new connection.
+        is_reconnect: ctx.isReconnect,
+        ...(ctx.accountCount !== undefined ? { account_count: ctx.accountCount } : {}),
+        ...(socialCount !== null ? { social_count_after: socialCount } : {}),
+      },
+      socialCount !== null ? { set: { social_count: socialCount } } : undefined
+    )
+  } catch (error) {
+    console.error('[social-connect-analytics] capture failed', error)
+  }
+}
+
+/**
+ * A named connect failure.
+ *
+ * `reason` is the error code already in the redirect URL, so these stay in
+ * step with what the user actually sees. Deliberately NOT emitted from the
+ * pre-state branches (`missing_parameters`, bad state): there is no user id
+ * there, and an event that cannot be joined to a person inflates counts
+ * without answering anything.
+ */
+export async function captureSocialConnectFailed(args: {
+  userId: string | undefined | null
+  workspaceId?: string
+  platform: string
+  reason: string
+}): Promise<void> {
+  try {
+    await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_FAILED, {
+      platform: args.platform,
+      workspace_id: args.workspaceId ?? null,
+      reason: args.reason,
+    })
+  } catch (error) {
+    console.error('[social-connect-analytics] failure capture failed', error)
+  }
+}

@@ -26,7 +26,13 @@ export const EVENTS = {
   // `ai_client_connected` (see agent-service/app/analytics/events.py). Both
   // key on the Firebase UID, so they join into one funnel.
   MCP_CONSENT_DECIDED: 'mcp_consent_decided',
+  // Emitted by the OAuth callback that writes the account, NOT the browser.
+  // It used to fire from whichever page the browser happened to land on, and
+  // the eight callbacks redirect to three different destinations — so six of
+  // eight platforms emitted nothing at all, and the `/home` emitter was
+  // unreachable because no callback ever redirected there.
   SOCIAL_ACCOUNT_CONNECTED: 'social_account_connected',
+  SOCIAL_CONNECT_FAILED: 'social_connect_failed',
   POST_CREATED: 'post_created',
   // Emitted by the Cloud Tasks publish worker, NOT the browser. It is the only
   // place a post genuinely goes out, and it runs long after any page is open.

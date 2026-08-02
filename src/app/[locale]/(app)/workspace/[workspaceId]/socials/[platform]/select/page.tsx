@@ -8,7 +8,7 @@ import { Check, Plus, Info, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { useTranslations } from 'next-intl';
-import { activation, trackFlowFailure } from '@/lib/analytics';
+import { trackFlowFailure } from '@/lib/analytics';
 
 type Platform = 'youtube' | 'facebook' | 'linkedin';
 type AccountType = 'personal' | 'organization' | 'page';
@@ -367,14 +367,10 @@ export default function SocialAccountSelectPage() {
 
       const responseData = await response.json();
 
-      // Multi-account platforms land here rather than on /home, so this is the
-      // only place their connection completes.
-      activation.socialAccountConnected(platform as string, {
-        account_count: selectedAccounts.size,
-        via: 'account_select',
-        onboarding: Boolean(responseData.onboarding),
-      });
-
+      // `social_account_connected` is emitted by /api/socials/{platform}/select,
+      // which is the request that actually writes the accounts. Firing it here
+      // as well would double-count, and a browser that happens to still be on
+      // this page is not a reliable observer of a server-side write.
       toast.success(config.successMessage(selectedAccounts.size));
       if (responseData.onboarding) {
         router.push(`/workspace/${workspaceId}/dashboard?success=${platform}_connected`);
