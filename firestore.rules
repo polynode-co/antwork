@@ -47,37 +47,6 @@ service cloud.firestore {
         request.auth.uid in request.resource.data.members;
     }
 
-    // Brand DNA collection (standalone)
-    // Document ID = workspace ID (no workspaceId field in the data)
-    match /brand_dna/{workspaceId} {
-      // Allow read if user is a member of the workspace
-      allow read: if isAuthenticated() &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.members;
-
-      // Allow create if user is a member of the workspace
-      allow create: if isAuthenticated() &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.members;
-
-      // Allow update/delete if user is a member of the workspace
-      allow update, delete: if isAuthenticated() &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.members;
-    }
-
-    // Campaigns collection
-    // Campaigns now belong directly to workspaces
-    match /campaigns/{campaignId} {
-      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
-      allow update: if isAuthenticated() && request.auth.uid in resource.data.members;
-      allow delete: if isAuthenticated() && 
-        (request.auth.uid in resource.data.members || 
-         request.auth.uid == resource.data.ownerId ||
-         request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members);
-      allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.ownerId &&
-        request.auth.uid in request.resource.data.members &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
-    }
-
     // Posts collection
     match /posts/{postId} {
       // Any member of a workspace can read the posts within it.
@@ -121,43 +90,6 @@ service cloud.firestore {
         request.auth.uid == request.resource.data.ownerId;
     }
 
-    // Feedback collections
-    match /feature_requests/{requestId} {
-      allow read: if isAuthenticated() && isOwner(resource.data.userId);
-      allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.userId;
-      allow update: if isAuthenticated() && isOwner(resource.data.userId);
-    }
-
-    match /bug_reports/{reportId} {
-      allow read: if isAuthenticated() && isOwner(resource.data.userId);
-      allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.userId;
-      allow update: if isAuthenticated() && isOwner(resource.data.userId);
-    }
-
-    match /support_requests/{requestId} {
-      allow read: if isAuthenticated() && isOwner(resource.data.userId);
-      allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.userId;
-      allow update: if isAuthenticated() && isOwner(resource.data.userId);
-    }
-
-    // Workspace invitations collection
-    match /workspace_invitations/{invitationId} {
-      // Users can read invitations sent to their email
-      allow read: if isAuthenticated() && 
-        request.auth.token.email.lower() == resource.data.invitedEmail;
-      
-      // Workspace members can read all invitations for their workspace
-      allow read: if isAuthenticated() && 
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
-      
-      // Only server (via Admin SDK) can create, update, or delete invitations
-      // This prevents users from manipulating invitations directly
-      allow write: if false;
-    }
-
     // Media collection
     match /media/{mediaId} {
       // Workspace members can read media
@@ -166,30 +98,6 @@ service cloud.firestore {
       
       // Only server (via Admin SDK) can create, update, or delete media
       // This ensures proper validation and storage management
-      allow write: if false;
-    }
-
-    // Post Generation Jobs collection
-    // Used for tracking background post generation jobs
-    match /post_generation_jobs/{jobId} {
-      // Allow read if user is a member of the campaign
-      allow read: if isAuthenticated() &&
-        request.auth.uid in get(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)).data.members;
-
-      // Only server (via Admin SDK) can create, update, or delete jobs
-      // This ensures proper job management and prevents users from manipulating jobs directly
-      allow write: if false;
-    }
-
-    // Campaign Plans collection
-    // Stores AI-generated campaign plans
-    match /campaign_plans/{campaignId} {
-      // Allow read if user is a member of the campaign
-      allow read: if isAuthenticated() &&
-        request.auth.uid in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.members;
-
-      // Only server (via Admin SDK) can create, update, or delete plans
-      // This ensures proper validation and prevents users from manipulating plans directly
       allow write: if false;
     }
 
