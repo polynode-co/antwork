@@ -28,6 +28,8 @@ import logging
 import os
 from typing import Any
 
+from app.analytics.internal import is_internal_user
+
 logger = logging.getLogger(__name__)
 
 _client: Any = None
@@ -88,6 +90,12 @@ def capture(
     # The MCP server is not a "surface" the browser knows about, but every
     # funnel query splits on this dimension, so it has to be present.
     props.setdefault("surface", "mcp")
+    # Tagged, not dropped — see internal.py. Dropping would make prd
+    # unverifiable for the only person able to verify it, which is the trap the
+    # browser-side opt-out fell into. Do NOT add `is_internal` to the DEV
+    # project's test-account filter: dev is where instrumentation is proven and
+    # he is its only user.
+    props["is_internal"] = is_internal_user(distinct_id)
     if set_properties:
         props["$set"] = set_properties
     if set_once_properties:
