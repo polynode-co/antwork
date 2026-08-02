@@ -34,4 +34,9 @@ MCP_SESSION_STARTED = "mcp_session_started"
 # the computed `tool_${action}` names on the web side.
 MCP_TOOL_INVOKED = "mcp_tool_invoked"
 POST_CREATED = "post_created"
-POST_PUBLISHED = "post_published"
+
+# NOTE: there is deliberately no POST_PUBLISHED here. Publishing is owned by the
+# Next.js Cloud Tasks worker, which is the only code that knows a post actually
+# reached the platform — this service only ever queues one. A constant with no
+# emitter is an invitation to add a second, and two emitters for one event is a
+# double count nobody notices until the numbers are already wrong.

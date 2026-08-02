@@ -8,6 +8,13 @@ import Stripe from 'stripe';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
 import { SUBSCRIPTION_LIMITS } from './stripe-config';
 import { getPlanFromProductId } from '@/lib/stripe-price-ids';
+import {
+  captureSubscriptionStarted,
+  captureSubscriptionChanged,
+  captureSubscriptionCancelled,
+  capturePaymentFailed,
+  syncPlanToPerson,
+} from '@/lib/billing-analytics';
 
 /**
  * Process a webhook event
@@ -236,6 +243,14 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
       
       await SubscriptionService.saveSubscription(userId, subscriptionData);
       console.log(`[Webhook] ✅ Saved subscription ${subscription.id} for user ${userId}`);
+
+      await captureSubscriptionStarted({
+        userId,
+        plan: subscriptionData.plan,
+        subscriptionStatus: subscription.status,
+        isTrial: subscription.status === 'trialing',
+        interval: subscription.items?.data?.[0]?.price?.recurring?.interval ?? null,
+      });
     } else {
       // FIX: Log warning when userId is missing - this indicates a metadata configuration issue
       console.error(`❌ [Webhook] CRITICAL: No userId found in customer metadata for customer ${customer.id}`);
@@ -357,7 +372,27 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
       const trialEnded = previousTrialing && !isTrialing && subscription.status === 'active';
 
       if (plan && (previousPlan !== plan || previousTrialing !== isTrialing || trialEnded)) {
-        // Plan or trial status changed — no credit reset needed (credit system removed)
+        // Separate the movements: a trial converting and a downgrade are
+        // different signals, and they must not be summed together as one
+        // "changed" count.
+        const reason = trialEnded
+          ? 'trial_converted'
+          : isPastDue && !wasPastDue
+            ? 'past_due'
+            : wasPastDue && !isPastDue
+              ? 'recovered'
+              : previousPlan && previousPlan !== plan
+                ? 'changed'
+                : 'changed';
+
+        await captureSubscriptionChanged({
+          userId,
+          plan,
+          subscriptionStatus: subscription.status,
+          fromPlan: previousPlan ?? null,
+          fromStatus: previousSubscription?.subscriptionStatus ?? null,
+          reason,
+        });
       }
       // with billing_reason='subscription_cycle' (basil API 2025+)
     } else {
@@ -429,6 +464,11 @@ async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Su
             console.log(`[Webhook] 💾 No other active subscriptions found, downgrading user ${userId} to free plan`);
             await SubscriptionService.downgradeToFreePlan(userId);
             console.log(`[Webhook] ✅ Downgraded user to free plan`);
+
+            await captureSubscriptionCancelled({
+              userId,
+              previousPlan: existingSubscription?.plan ?? null,
+            });
           }
         } catch (checkError) {
           console.error(`[Webhook] ❌ Error checking for other active subscriptions:`, checkError);
@@ -600,6 +640,16 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
         const billingReason = (invoice as unknown as { billing_reason?: string }).billing_reason;
         console.log(`[Webhook] Invoice billing_reason: ${billingReason}`);
 
+        // Person only, NO event. A renewal is the card being charged, not
+        // something the user did; putting it in the event stream would drop
+        // "user absent, payment taken" into every activity funnel. The tier
+        // still has to stay current, which is what this does.
+        await syncPlanToPerson({
+          userId,
+          plan: previousSubscription?.plan ?? null,
+          subscriptionStatus: subscription.status,
+        });
+
         console.log(`✅ [Webhook] Payment succeeded for user ${userId}, subscription status: ${subscription.status}`);
       } else {
         console.warn(`⚠️ [Webhook] Payment succeeded but no userId found in customer metadata for customer ${customer.id}`);
@@ -653,6 +703,15 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
         } else {
           await SubscriptionService.updateSubscriptionStatus(userId, subscription.status as UserSubscription['subscriptionStatus']);
         }
+
+        await capturePaymentFailed({
+          userId,
+          plan: previousSubscription?.plan ?? null,
+          subscriptionStatus: subscription.status,
+          // Involuntary churn only starts when the grace period does. A retry
+          // that fails while already past_due is not a new churn event.
+          becamePastDue: isPastDue && !wasPastDue,
+        });
 
         console.log(`⚠️ [Webhook] Payment failed for user ${userId}, subscription status: ${subscription.status}`);
       } else {

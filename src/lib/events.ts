@@ -38,6 +38,17 @@ export const EVENTS = {
   // place a post genuinely goes out, and it runs long after any page is open.
   POST_PUBLISHED: 'post_published',
 
+  // Revenue. All emitted by the Stripe webhook, which is the only place these
+  // are true and does not need the user to have a browser open.
+  //
+  // No event for `invoice.payment_succeeded`: recurring revenue lives in
+  // Stripe, and duplicating every renewal here would inflate active-user counts
+  // with people who did nothing. That handler updates the person instead.
+  SUBSCRIPTION_STARTED: 'subscription_started',
+  SUBSCRIPTION_CHANGED: 'subscription_changed',
+  SUBSCRIPTION_CANCELLED: 'subscription_cancelled',
+  PAYMENT_FAILED: 'payment_failed',
+
   // Breakage
   POST_PUBLISH_FAILED: 'post_publish_failed',
   CLIENT_FLOW_FAILED: 'client_flow_failed',

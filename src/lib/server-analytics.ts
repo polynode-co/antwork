@@ -65,6 +65,33 @@ async function isInternalUser(distinctId: string): Promise<boolean> {
  * event without one cannot be joined to a person and is close to worthless, so
  * a missing id is a no-op rather than an anonymous event.
  */
+/**
+ * Update a person's properties without emitting a product event.
+ *
+ * `$set` normally rides on an event, which is wrong for facts that change with
+ * no user action behind them — a subscription renewing, for instance. Attaching
+ * those to an event would put "did nothing, card was charged" into the same
+ * funnels as real activity. `identify` is the primitive for person-only writes.
+ *
+ * Never throws. Must be awaited, for the same Cloud Run reason as below.
+ */
+export async function identifyServer(
+  distinctId: string | undefined | null,
+  properties: Record<string, unknown>
+): Promise<void> {
+  const posthog = getPostHogServerClient()
+  if (!posthog || !distinctId || Object.keys(properties).length === 0) {
+    return
+  }
+
+  try {
+    posthog.identify({ distinctId, properties })
+    await posthog.flush()
+  } catch (error) {
+    console.error('[server-analytics] failed to identify', error)
+  }
+}
+
 export async function captureServer(
   distinctId: string | undefined | null,
   event: EventName,

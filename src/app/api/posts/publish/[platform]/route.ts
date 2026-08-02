@@ -15,6 +15,7 @@ import {
 } from '@/lib/platforms';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 const adminDb = getAdminDb();
 
@@ -52,7 +53,16 @@ type PublishFailureReason =
   | 'no_account'
   | 'account_unhealthy'
   | 'platform_rejected'
-  | 'transient';
+  | 'transient'
+  // Reached its slot already marked failed — dead on arrival, usually because
+  // the Cloud Task write failed back in posts/create.
+  | 'already_failed'
+  // Loaded but unpublishable: no workspace binding.
+  | 'no_workspace'
+  // Anything the route did not anticipate, including a failure of the status
+  // write AFTER a successful publish — which is the nastiest case, because the
+  // post really did go out and nothing records it.
+  | 'unexpected';
 
 async function capturePublishFailure(
   post: ScheduledPost,
@@ -123,6 +133,10 @@ async function publishWithPlatform(
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ platform: string }> }) {
   const params = await props.params;
+  // Hoisted so the outer catch can name the post. Without it, an unexpected
+  // failure was `console.error` only — not even reported to Error Tracking —
+  // and there was no way to find which post died.
+  let failedPostId: string | undefined;
   try {
     if (!(await verifyGoogleOidcRequest())) {
       return NextResponse.json(
@@ -132,6 +146,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     }
 
     const { postId } = await request.json();
+    failedPostId = postId;
     const platform = params.platform as SupportedPlatform;
 
     if (!postId) return NextResponse.json({ error: 'Post ID is required' }, { status: 400 });
@@ -159,6 +174,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     }
 
     if (post.status !== 'scheduled') {
+      // Returns 200 so Cloud Tasks stops retrying, which is right — but a post
+      // that reaches its slot already marked `failed` (e.g. by
+      // posts/create when the task write blew up) dies here permanently, and
+      // used to do so in total silence.
+      if (post.status === 'failed') {
+        await capturePublishFailure(post, platform, postId, 'already_failed', {
+          retryable: false,
+        });
+      }
       return NextResponse.json(
         { message: 'Post is not in scheduled state', status: post.status },
         { status: 200 },
@@ -186,6 +210,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
 
     const workspaceId = post.workspaceId;
     if (!workspaceId) {
+      // The post is loaded and `ownerId` is known, so this IS attributable —
+      // and the post will never publish. It previously wrote no
+      // `platformStatus` and emitted nothing, so it vanished twice over.
+      await capturePublishFailure(post, platform, postId, 'no_workspace', {
+        retryable: false,
+      });
       return NextResponse.json({ error: 'Workspace ID not found in post' }, { status: 404 });
     }
 
@@ -345,7 +375,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       publishedUrl: result?.publishedUrl,
     });
   } catch (outerError) {
-    console.error(`Unexpected error publishing to ${params.platform}:`, outerError);
+    // Includes the worst case in this route: a publish that SUCCEEDED and then
+    // failed its status write. The post is live on the platform and nothing
+    // here records it, so the only trace is this report.
+    await reportServerError(outerError, 'api.publish_post', {
+      platform: params.platform,
+      postId: failedPostId,
+    });
     return NextResponse.json(
       {
         error: 'Internal server error',

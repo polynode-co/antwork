@@ -6,6 +6,8 @@ import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/t
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { checkMonthlyPostLimit } from '@/lib/quota-helpers';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 
 const adminDb = getAdminDb();
 
@@ -447,6 +449,18 @@ export async function POST(request: NextRequest) {
           errorMessage: 'Failed to schedule task',
           updatedAt: admin.firestore.Timestamp.now(),
           updatedBy: userId,
+        });
+
+        // "We accepted your post and then lost it." The post exists, is
+        // permanently dead, and the user was told it was scheduled. This is the
+        // highest-signal churn event in the product and it emitted nothing.
+        await captureServer(userId, EVENTS.POST_PUBLISH_FAILED, {
+          post_id: postId,
+          workspace_id: workspaceId,
+          platform: postData.platform ?? null,
+          reason: 'scheduling_failed',
+          retryable: false,
+          created_via: 'web',
         });
 
         return NextResponse.json(
