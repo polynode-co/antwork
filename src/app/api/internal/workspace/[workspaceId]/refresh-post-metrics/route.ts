@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { refreshPostsByIds } from '@/lib/services/metrics-refresh-service';
+import { serverErrorResponse } from '@/lib/api-error';
 
 /**
  * POST /api/internal/workspace/[workspaceId]/refresh-post-metrics
@@ -47,10 +48,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const result = await refreshPostsByIds(params.workspaceId, postIds);
     return NextResponse.json(result);
   } catch (error) {
-    console.error('[internal/refresh-post-metrics] Error:', error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to refresh metrics' },
-      { status: 500 },
-    );
+    return serverErrorResponse(error, 'api.internal.refresh_post_metrics', {
+      body: { error: error instanceof Error ? error.message : 'Failed to refresh metrics' },
+      workspaceId: params.workspaceId,
+    });
   }
 }

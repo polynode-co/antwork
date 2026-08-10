@@ -15,6 +15,7 @@ import {
   capturePaymentFailed,
   syncPlanToPerson,
 } from '@/lib/billing-analytics';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 /**
  * Process a webhook event
@@ -91,7 +92,14 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
       }
       customer = customerResponse as Stripe.Customer;
       userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
-    } catch {
+    } catch (error) {
+      // The worst of the swallows: a paying customer whose subscription is
+      // never applied, indistinguishable from one who never subscribed.
+      await reportServerError(error, 'stripe.customer_lookup', {
+        $exception_fingerprint: 'stripe:customer_lookup',
+        subscriptionId: subscription.id,
+        phase: 'subscription_created',
+      });
       return;
     }
     
@@ -272,7 +280,14 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
       }
     }
   } catch (error) {
-    console.error('❌ Error handling subscription created:', error);
+    // Reported, still swallowed: Stripe must keep getting its 200, or it
+    // retries a webhook whose handler is broken rather than absent. The route's
+    // own catch never sees this, which is why a subscription silently failing
+    // to apply has always looked exactly like one that applied fine.
+    await reportServerError(error, 'stripe.subscription_created', {
+      $exception_fingerprint: 'stripe:subscription_created',
+      subscriptionId: subscription.id,
+    });
   }
 }
 
@@ -286,7 +301,12 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
         return;
       }
       customer = customerResponse as Stripe.Customer;
-    } catch {
+    } catch (error) {
+      await reportServerError(error, 'stripe.customer_lookup', {
+        $exception_fingerprint: 'stripe:customer_lookup',
+        subscriptionId: subscription.id,
+        phase: 'subscription_updated',
+      });
       return;
     }
 
@@ -401,7 +421,10 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
       console.warn(`⚠️ [Webhook] Customer ${customer.id} metadata:`, customer.metadata);
     }
   } catch (error) {
-    console.error('❌ Error handling subscription updated:', error);
+    await reportServerError(error, 'stripe.subscription_updated', {
+      $exception_fingerprint: 'stripe:subscription_updated',
+      subscriptionId: subscription.id,
+    });
   }
 }
 
@@ -502,7 +525,10 @@ async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Su
       console.log(`[Webhook] ⚠️ No userId found in customer metadata, skipping Firestore update`);
     }
   } catch (error) {
-    console.error('❌ Error handling subscription deleted:', error);
+    await reportServerError(error, 'stripe.subscription_deleted', {
+      $exception_fingerprint: 'stripe:subscription_deleted',
+      subscriptionId: subscription.id,
+    });
   }
 }
 

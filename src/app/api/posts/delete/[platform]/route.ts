@@ -12,6 +12,7 @@ import {
   deleteFromTikTok,
   deleteFromPinterest,
 } from '@/lib/platforms';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -112,6 +113,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       }
       allSucceeded = true;
     } catch (error) {
+      // error-reporting: log-only — the platform refused the delete (expired
+      // token, post already gone on their side). It is surfaced to the user in
+      // `platformDeletionError` and returned as a 400; classifying which of
+      // these are our defects is the same problem the publish path has, and is
+      // solved there rather than duplicated here.
       const message = error instanceof Error ? error.message : String(error);
       errors.push(message);
       console.error(`Failed to delete ${platform} post ${platformPostId}:`, error);
@@ -170,13 +176,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       failureCount,
     });
   } catch (error) {
-    console.error(`Unexpected error deleting from ${params.platform}:`, error);
-    return NextResponse.json(
-      {
+    return serverErrorResponse(error, 'api.posts.delete_platform', {
+      body: {
         error: 'Internal server error',
         details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+      platform: params.platform,
+    });
   }
 }

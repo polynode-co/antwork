@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -155,10 +156,9 @@ export async function POST(
       postCount: serializedPosts.length,
     });
   } catch (error) {
-    console.error('[fetch-posts] Error:', error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal error' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.internal.fetch_posts', {
+      body: { error: error instanceof Error ? error.message : 'Internal error' },
+      workspaceId,
+    });
   }
 }

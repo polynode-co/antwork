@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -84,7 +85,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       message: 'Post rescheduled for retry',
     });
   } catch (error) {
-    console.error('[internal/retry-post] Error:', error);
-    return NextResponse.json({ error: 'Failed to retry post' }, { status: 500 });
+    return serverErrorResponse(error, 'api.internal.retry_post', {
+      body: { error: 'Failed to retry post' },
+      workspaceId: params.workspaceId,
+    });
   }
 }
