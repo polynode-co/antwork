@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import posthog from 'posthog-js'
 import { getConfig } from '@/lib/config'
 import { surfaceFor } from '@/lib/surface'
+import { detectAutomation } from '@/lib/automation-detection'
 import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/posthog-ready'
 
 // Initialize PostHog component
@@ -50,6 +51,31 @@ export function PostHog() {
             (e) => (e?.value ?? '').trim().replace(/\.$/, '') === 'Script error'
           )
           if (isOpaque) return null
+        }
+
+        // Tag automated traffic, do NOT drop it. See automation-detection.ts for
+        // why, and for what this replaces.
+        //
+        // Stamped here rather than via posthog.register() on purpose. A super
+        // property is cleared by posthog.reset() and `loaded` does not run again
+        // on an already-loaded SDK, which is exactly how `app_env` went missing
+        // for whole sessions (analytics.ts:115-124). before_send runs on every
+        // event unconditionally, including the ones the SDK sends itself before
+        // any effect of ours has fired.
+        //
+        // Both properties are stamped on every event, never just on bots. If
+        // only bots carried them, a null would mean "human OR captured before
+        // this shipped", and this project has already been burned twice by a
+        // filter whose rollout boundary was invisible in the data. It also puts
+        // both into the project taxonomy on day one — `$virt_is_bot` is absent
+        // from it, and every query against that property warns as a result.
+        if (event) {
+          const automation = detectAutomation()
+          event.properties = {
+            ...event.properties,
+            is_automated: automation.isAutomated,
+            automation_reason: automation.reason,
+          }
         }
         return event
       },
@@ -108,20 +134,10 @@ export function PostHog() {
       // Capture pageviews automatically
       capture_pageview: false, // We'll handle pageviews manually for Next.js App Router
       capture_pageleave: true,
-      // It also produced most of the [GSI_LOGGER] FedCM errors, because Lighthouse
-      // has no Google session, which is what made One Tap look far more broken
-      // than it was.
-      //
-      // Ahrefs' own crawler never appears here — it runs with Execute JavaScript
-      // off, so posthog-js never loads for it.
-      //
-      // Matched case-insensitively as a substring of the user agent, so this is
-      // Lighthouse's mobile emulation device ("moto g power (2022)", 412px wide).
-      // Trade-off accepted: a real visitor on that phone would also be dropped.
-      // Blocking at capture rather than filtering in PostHog is deliberate —
-      // project-level filters do not apply to raw HogQL, which is what the
-      // signal scouts read.
-      custom_blocked_useragents: ['moto g power'],
+      // No `custom_blocked_useragents`. The Lighthouse/Ahrefs block that used to
+      // live here silenced that traffic at capture, which also made it
+      // impossible to check afterwards, and would have silenced a real visitor
+      // on the same phone. It is now a tag — see automation-detection.ts.
     })
   }, [config.analytics.posthog.apiKey, config.analytics.posthog.host, appEnv])
 
