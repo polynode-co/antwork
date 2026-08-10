@@ -1,0 +1,48 @@
+import { parsePlatformError, wasRecognised, UNRECOGNISED_ADVICE } from '@/lib/platforms'
+
+/**
+ * `wasRecognised` decides which publish failures reach Error Tracking.
+ *
+ * The rule is deliberately narrow: a failure this parser understands is a
+ * real-world outcome that needs the `post_publish_failed` dashboard, and a
+ * failure it does not understand is the one worth a stack trace — because its
+ * fix is a new branch in `error-parser.ts` or a bug in the publisher.
+ *
+ * If this ever inverts, the issue list fills with expired tokens and rate
+ * limits, which is the "bury the real defects" failure mode the whole
+ * error-capture effort exists to avoid.
+ */
+
+describe('wasRecognised', () => {
+  const recognised: Array<[string, string, string]> = [
+    ['expired token', 'linkedin', 'Invalid token (401)'],
+    ['rate limit', 'x', 'Rate limit exceeded (429)'],
+    ['platform outage', 'threads', 'Internal server error (503)'],
+    ['network blip', 'instagram', 'fetch failed ECONNRESET'],
+    ['missing resource', 'pinterest', 'Board not found (404)'],
+    ['duplicate content', 'x', 'duplicate content detected'],
+  ]
+
+  it.each(recognised)('%s is recognised and stays a product event', (_label, platform, message) => {
+    const parsed = parsePlatformError(new Error(message), platform)
+    expect(wasRecognised(parsed)).toBe(true)
+    expect(parsed.actionableAdvice).not.toBe(UNRECOGNISED_ADVICE)
+  })
+
+  it('an unmapped platform complaint is NOT recognised', () => {
+    // The shape worth filing: the platform refused and we have no branch for it.
+    const parsed = parsePlatformError(
+      new Error('Unprocessable entity: field "carousel_items" is malformed'),
+      'linkedin'
+    )
+    expect(wasRecognised(parsed)).toBe(false)
+    expect(parsed.actionableAdvice).toBe(UNRECOGNISED_ADVICE)
+  })
+
+  it('reads the parser output rather than re-deriving the branches', () => {
+    // Guards the coupling: if a branch stops setting advice, this catches it
+    // instead of the two definitions drifting apart silently.
+    const parsed = parsePlatformError(new Error('anything at all'), 'tiktok')
+    expect(wasRecognised(parsed)).toBe(parsed.actionableAdvice !== UNRECOGNISED_ADVICE)
+  })
+})

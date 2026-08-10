@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
+import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 
 const adminDb = getAdminDb();
 
@@ -255,6 +256,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in YouTube OAuth callback:', error);
+    await reportSocialCallbackError({ error: error, platform: 'youtube', stage: 'callback' });
     let workspaceId = '';
     try {
       if (state) {

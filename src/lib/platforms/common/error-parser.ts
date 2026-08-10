@@ -1,6 +1,30 @@
 import type { PlatformError } from '@/types/database';
 
 /**
+ * The advice returned when none of the branches below matched — i.e. when this
+ * parser has no idea what the platform is complaining about.
+ *
+ * Exported and compared against by name rather than duplicated as a literal,
+ * because "did we recognise this failure?" is now a decision and not just a
+ * string: an unrecognised platform error is the one shape worth filing to
+ * Error Tracking, since the fix is a new branch in this file or a bug in the
+ * publisher. Everything the parser DOES recognise (expired token, rate limit,
+ * duplicate, media too large) is a real-world outcome that needs a dashboard,
+ * not a pull request.
+ */
+export const UNRECOGNISED_ADVICE = 'Please contact support if this issue persists.';
+
+/**
+ * Whether `parsePlatformError` understood this failure.
+ *
+ * Reads the parser's own output rather than re-deriving the branches, so the
+ * two cannot drift.
+ */
+export function wasRecognised(parsed: PlatformError): boolean {
+  return parsed.actionableAdvice !== UNRECOGNISED_ADVICE;
+}
+
+/**
  * Parse error and generate actionable advice based on platform and error type
  */
 export function parsePlatformError(
@@ -11,7 +35,7 @@ export function parsePlatformError(
 ): PlatformError {
   const errorMessage = error instanceof Error ? error.message : String(error);
   let statusCode: number | undefined;
-  let actionableAdvice = 'Please contact support if this issue persists.';
+  let actionableAdvice: string = UNRECOGNISED_ADVICE;
 
   // Try to extract status code from error message
   const statusCodeMatch = errorMessage.match(/\((\d{3})\)/);

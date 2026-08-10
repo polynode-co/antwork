@@ -3,6 +3,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin'
 import { storeSocialProfileImage } from '@/lib/storage-admin'
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target'
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
+import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 
 const adminDb = getAdminDb()
 
@@ -220,6 +221,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`)
   } catch (e) {
     console.error('Error in X OAuth callback:', e)
+    await reportSocialCallbackError({ error: e, platform: 'x', stage: 'callback' });
     // Try to extract workspaceId from state for better error redirect
     let workspaceId = '';
     try {

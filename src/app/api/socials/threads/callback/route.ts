@@ -3,6 +3,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics'
+import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 
 export const dynamic = 'force-dynamic';
 
@@ -138,6 +139,7 @@ export async function GET(request: NextRequest) {
 
   } catch (error) {
     console.error('Threads OAuth callback error:', error);
+    await reportSocialCallbackError({ error: error, platform: 'threads', stage: 'callback' });
     // Try to extract workspaceId from state for better error redirect
     let workspaceId = '';
     try {

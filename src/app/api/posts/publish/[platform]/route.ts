@@ -12,6 +12,7 @@ import {
   publishToTikTok,
   publishToPinterest,
   parsePlatformError,
+  wasRecognised,
 } from '@/lib/platforms';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
@@ -314,6 +315,35 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         statusCode = 400;
       } else {
         statusCode = 500; // retryable
+      }
+
+      // File an $exception ONLY for a failure this codebase has no branch for.
+      //
+      // The 92 catches across `src/lib/platforms/` are deliberately left alone:
+      // every publish failure already funnels through here, so this is the one
+      // place that needs to decide. A recognised failure (expired token, rate
+      // limit, duplicate, media too large) is a real-world outcome — it needs
+      // the `post_publish_failed` dashboard below, not a pull request. A
+      // platform being down (retryable 5xx) is not our defect either.
+      //
+      // What is left is "the platform refused and we do not know why", whose
+      // fix is a new branch in `error-parser.ts` or a bug in the publisher.
+      // That is small, scoped and reviewable — which is exactly what should
+      // reach an issue tracker.
+      const unclassified =
+        !wasRecognised(parsed) && !(statusCode === 500 && (parsed.statusCode ?? 0) >= 500);
+      if (unclassified) {
+        await reportServerError(publishError, 'publish.unclassified', {
+          distinctId: post.ownerId,
+          // Per (platform, unclassified). No postId, no userId, no message —
+          // everyone hitting the same broken LinkedIn path lands in one issue
+          // that accumulates, with the ids readable in properties.
+          $exception_fingerprint: `publish:${platform}:unclassified`,
+          platform,
+          postId,
+          workspaceId: post.workspaceId,
+          statusCode: parsed.statusCode ?? null,
+        });
       }
 
       // 500 means Cloud Tasks will try again, so this is not necessarily a

@@ -7,7 +7,7 @@
 
 // Common utilities
 export { constructPlatformUrl } from './common/url-constructor';
-export { parsePlatformError } from './common/error-parser';
+export { parsePlatformError, wasRecognised, UNRECOGNISED_ADVICE } from './common/error-parser';
 
 // Text validations
 export {

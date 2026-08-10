@@ -87,3 +87,18 @@ describe('social connect instrumentation coverage', () => {
     )
   })
 })
+
+/**
+ * Every callback must also report the failures it swallows.
+ *
+ * The same absence-shaped bug as above, one layer down: these handlers catch,
+ * log and redirect, so they never throw and `onRequestError` never sees them.
+ * All eight were invisible to Error Tracking until 2026-08-10, and the only
+ * signal was `social_connect_failed` — which counts the outcome but carries no
+ * stack and cannot say what broke.
+ */
+describe('social callback error-reporting coverage', () => {
+  it.each(PLATFORMS)('%s callback reports unhandled failures', (platform) => {
+    expect(callbackSource(platform)).toContain('reportSocialCallbackError(')
+  })
+})
