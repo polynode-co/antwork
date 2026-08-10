@@ -900,7 +900,7 @@ async def set_default_workspace(workspace_id: str | None = None) -> dict[str, An
                 )
             )
         except Exception as e:
-            logger.error("[MCP set_default_workspace clear] write failed: %s", e)
+            logger.error("[MCP set_default_workspace clear] write failed: %s", e, exc_info=True)
             return {"error": "Couldn't clear default workspace. Please try again."}
         return {"success": True, "cleared": True}
 
@@ -924,7 +924,7 @@ async def set_default_workspace(workspace_id: str | None = None) -> dict[str, An
             )
         )
     except Exception as e:
-        logger.error("[MCP set_default_workspace] write failed: %s", e)
+        logger.error("[MCP set_default_workspace] write failed: %s", e, exc_info=True)
         return {"error": "Couldn't save default workspace. Please try again."}
 
     name = next((w["name"] for w in await get_user_workspaces() if w["id"] == wid), "")
@@ -1116,7 +1116,7 @@ async def disconnect_social_account(account_id: str, workspace_id: str | None = 
             {"isActive": False, "updatedAt": datetime.now(_tz.utc)},
         )
     except Exception as e:
-        logger.error("[MCP disconnect_social_account] %s", e)
+        logger.error("[MCP disconnect_social_account] %s", e, exc_info=True)
         return {"error": "Failed to disconnect."}
 
     # Bump the workspace's connectionsModifiedAt so account-dependent tools
@@ -1173,7 +1173,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     try:
         mcp_token = mint_connect_token(user_id, wid)
     except RuntimeError as e:
-        logger.error("[MCP get_connection_urls] %s", e)
+        logger.error("[MCP get_connection_urls] %s", e, exc_info=True)
         return {"error": str(e)}
 
     platforms = ["linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"]
@@ -2644,7 +2644,7 @@ async def update_post_tool(
                     nextjs_client.schedule_post, wid, post_id, scheduled_for
                 )
             except Exception as task_err:
-                logger.error("[MCP update_post] Reschedule failed: %s", task_err)
+                logger.error("[MCP update_post] Reschedule failed: %s", task_err, exc_info=True)
                 return {
                     "error": (
                         f"Updated other fields but failed to reschedule: {task_err}"
@@ -3312,6 +3312,10 @@ async def upload_media(
             if not url:
                 return {"error": "Failed to download file from URL. Check the URL is valid, accessible, and within size limits (100MB for PDFs/videos, 10MB for images)."}
         except asyncio.TimeoutError:
+            # error-reporting: log-only, deliberately. No `exc_info`, so the
+            # bridge in `analytics/errors.py` leaves it alone — a 60s timeout
+            # fetching a user-supplied URL is a slow remote host, not a line of
+            # our code anyone would change.
             logger.error("[MCP upload_media] upload timed out after 60s")
             return {"error": "Upload timed out after 60 seconds."}
         logger.info("[MCP upload_media] Uploaded to: %s", url)
@@ -3408,6 +3412,7 @@ async def upload_media_inline(
                 timeout=60,
             )
         except asyncio.TimeoutError:
+            # error-reporting: log-only — see `upload_media` above.
             logger.error("[MCP upload_media_inline] upload timed out after 60s")
             return {"error": "Upload timed out after 60 seconds."}
         logger.info("[MCP upload_media_inline] Uploaded to: %s", url)

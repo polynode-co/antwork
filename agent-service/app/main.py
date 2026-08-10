@@ -7,12 +7,12 @@ import os
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from starlette.responses import JSONResponse as StarletteJSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
-from app.analytics import events, mcp_results
+from app.analytics import errors, events, mcp_results
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
 from app.mcp.server import mcp as mcp_server
@@ -50,6 +50,9 @@ _ = mcp_server.streamable_http_app()
 async def lifespan(app: FastAPI):
     """Application startup/shutdown lifecycle."""
     _setup_cloud_trace()
+    # Installed here rather than at import so that importing `app.*` in a test
+    # does not start reporting to PostHog as a side effect.
+    errors.install()
     async with mcp_server.session_manager.run():
         yield
 
@@ -291,6 +294,33 @@ class MCPRoutingMiddleware:
             await response(scope, receive, send)
             return
 
+        # Everything past the auth check runs inside a reporting boundary.
+        #
+        # `add_middleware` mounts this middleware OUTSIDE Starlette's
+        # `ExceptionMiddleware`, so the `@app.exception_handler(Exception)`
+        # registered below does NOT fire for a failure raised in here. And
+        # "in here" is the newest code on the hottest path — the body pre-read,
+        # the response buffering, the outcome classification. Without this,
+        # those fail into a bare 500 with nothing recorded anywhere.
+        #
+        # Re-raised, not swallowed: the client still gets its 500. This only
+        # ensures the failure is not silent.
+        try:
+            await self._handle_authenticated(scope, receive, send, token_data)
+        except Exception as exc:
+            errors.report_error(
+                exc,
+                "mcp.middleware",
+                distinct_id=token_data.get("userId"),
+                fingerprint=f"mcp_middleware:{type(exc).__name__}",
+                path=scope.get("path", ""),
+            )
+            raise
+
+    async def _handle_authenticated(
+        self, scope: Scope, receive: Receive, send: Send, token_data: dict
+    ) -> None:
+        """The MCP request path proper, once the bearer token has verified."""
         # Set user context for MCP tools (via contextvars). Scopes are
         # checked per-tool by `require_scope()` in the tool body.
         set_user_context(token_data["userId"], token_data.get("scopes") or [])
@@ -482,6 +512,41 @@ app.include_router(oauth_router)
 
 # Add MCP middleware (runs before FastAPI routing)
 app.add_middleware(MCPRoutingMiddleware)
+
+
+@app.exception_handler(Exception)
+async def report_unhandled_exception(request: Request, exc: Exception) -> StarletteJSONResponse:
+    """File an `$exception` for anything a FastAPI route lets escape.
+
+    There was no handler here at all, and `enable_exception_autocapture` does
+    not help: it hooks `sys.excepthook`, which Starlette's own error middleware
+    preempts on every request path. So an unhandled failure in `/oauth/token`
+    or `/oauth/register` produced a bare 500 and a stderr traceback that nothing
+    read.
+
+    Deliberately NOT registered for `HTTPException`. The 400s and 401s in the
+    OAuth router are the protocol working as specified — a client sending a bad
+    `redirect_uri` is not a defect in this service, and filing it would bury
+    the ones that are.
+    """
+    route = request.scope.get("route")
+    # The route *template*, never `request.url.path`: fingerprinting on the
+    # live path would give `/oauth/callback?code=abc` its own issue per request.
+    route_path = getattr(route, "path", None) or "unmatched"
+    errors.report_error(
+        exc,
+        "fastapi.unhandled",
+        fingerprint=f"fastapi:{route_path}:{type(exc).__name__}",
+        path=route_path,
+        method=request.method,
+    )
+    # `logger.error`, NOT `logger.exception`: a record carrying `exc_info` under
+    # the `app.` tree is exactly what the bridge in `analytics/errors.py` turns
+    # into an `$exception`, so logging the traceback here would file the same
+    # failure twice under two different fingerprints. PostHog gets the frames
+    # off the exception object above; this line is just the Cloud Logging trail.
+    logger.error("[fastapi] unhandled exception on %s: %s", route_path, exc)
+    return StarletteJSONResponse({"error": "internal_error"}, status_code=500)
 
 
 # ---------------------------------------------------------------------------
