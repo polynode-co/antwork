@@ -2033,14 +2033,13 @@
       "emailRequired": "Se requiere la dirección de correo electrónico. Por favor ingresa tu dirección de correo para continuar.",
       "notAuthorized": "Este correo electrónico no está autorizado para acceso beta. Por favor contacta al soporte si crees que esto es un error.",
       "failedToSendVerification": "Error al enviar el correo electrónico de verificación. Por favor verifica tu conexión e intenta de nuevo.",
-      "accountExistsWithDifferentCredential": "Ya existe una cuenta con el mismo correo pero con un método de inicio de sesión diferente. Inicia sesión con el proveedor que usaste originalmente (Google, GitHub o correo)."
+      "accountExistsWithDifferentCredential": "Ya existe una cuenta con el mismo correo pero con un método de inicio de sesión diferente. Inicia sesión con el proveedor que usaste originalmente (Google o correo)."
     },
     "hardcoded": {
       "accountCreated": "¡Cuenta creada! Revisa tu email para verificar tu cuenta.",
       "verificationSent": "¡Email de Verificación Enviado!",
       "verificationDesc": "Hemos enviado un nuevo email de verificación a",
-      "verificationResend": "Para reenviar, inicia sesión con tu email y contraseña.",
-      "continueWithGithub": "Continuar con GitHub"
+      "verificationResend": "Para reenviar, inicia sesión con tu email y contraseña."
     },
     "lastUsed": "último usado"
   },
