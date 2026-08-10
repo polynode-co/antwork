@@ -21,7 +21,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from app import analytics
-from app.analytics import events
+from app.analytics import errors, events
 from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
@@ -3994,3 +3994,57 @@ async def update_workspace_settings(
 
 
 
+
+# ---------------------------------------------------------------------------
+# Instrumentation
+# ---------------------------------------------------------------------------
+
+
+def _instrument_registered_tools(server) -> int:
+    """Wrap every registered tool so an escaping exception is reported.
+
+    This covers the *other* failure mode. Tools signal expected failures by
+    returning ``{"error": ...}``, and those are logged at the `except` site and
+    picked up by the bridge in `app/analytics/errors.py`. What is left is an
+    exception that escapes a tool body entirely — no `except` ran, so nothing
+    logged it, and FastMCP turns it into ``isError: true`` several layers away
+    where the traceback is already gone.
+
+    Done here, once, rather than by editing 39 decorator lines: a wrapper on
+    each definition is 39 chances to forget the 40th. Safe because
+    `Tool.from_function` computes `fn_metadata`, `parameters` and
+    `output_schema` at registration time and `Tool.run` looks up `self.fn` at
+    call time, so replacing `fn` afterwards cannot change the advertised
+    schema. `tests/mcp/test_tool_instrumentation.py` fails loudly if a future
+    SDK version breaks either assumption.
+
+    The exception is re-raised: FastMCP still builds the same `isError` result
+    the client was getting before.
+    """
+    count = 0
+    for tool in server._tool_manager.list_tools():
+        tool.fn = _reporting_wrapper(tool.name, tool.fn)
+        count += 1
+    return count
+
+
+def _reporting_wrapper(tool_name: str, fn):
+    @functools.wraps(fn)
+    async def wrapped(*args, **kwargs):
+        try:
+            return await fn(*args, **kwargs)
+        except Exception as exc:
+            # Grouped per (tool, exception type). Not per user, not per message
+            # — one broken tool is one issue however many people hit it.
+            errors.report_error(
+                exc,
+                f"mcp.tool.{tool_name}",
+                fingerprint=f"mcp_tool_raised:{tool_name}:{type(exc).__name__}",
+                tool_name=tool_name,
+            )
+            raise
+
+    return wrapped
+
+
+_INSTRUMENTED_TOOL_COUNT = _instrument_registered_tools(mcp)
