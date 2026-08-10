@@ -6,6 +6,7 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
 from starlette.responses import JSONResponse as StarletteJSONResponse
@@ -476,6 +477,16 @@ class MCPRoutingMiddleware:
                                 else ("expected" if outcome.expected else "unexpected")
                             ),
                             "duration_ms": duration_ms,
+                        },
+                        # Stall detection for the MCP surface, which is where
+                        # this product is actually used. "Connected an AI months
+                        # ago, has not called a tool since" is a churn signal, and
+                        # it cannot be read off an event in a rolling window —
+                        # the absence of an event looks identical to never having
+                        # connected at all. Last-write-wins is exactly right here.
+                        set_properties={
+                            "mcp_last_tool_at": datetime.now(timezone.utc).isoformat(),
+                            "mcp_last_tool_name": tool_name,
                         },
                     )
                     # `tool_reported` is excluded on purpose. That failure was

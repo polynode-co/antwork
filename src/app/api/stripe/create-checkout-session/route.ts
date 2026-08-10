@@ -143,6 +143,14 @@ export async function POST(request: NextRequest) {
                   ...(customer.metadata?.user_id && { user_id: customer.metadata.user_id }),
                   // Preserve other existing metadata
                   ...customer.metadata,
+                  // Backfill PostHog's join key onto customers created before it
+                  // existed, so revenue attribution repairs itself on the next
+                  // checkout instead of needing a migration. Only derivable when
+                  // the customer already carries a Firebase UID: this branch has
+                  // a Stripe customer id in hand, not a UID.
+                  ...(customer.metadata?.firebase_uid && {
+                    posthog_person_distinct_id: customer.metadata.firebase_uid,
+                  }),
                   // Override with new metadata
                   is_business: isBusiness ? 'true' : 'false',
                   ...metadata

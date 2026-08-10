@@ -14,7 +14,7 @@ import {
   signInWithEmailLink,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { auth, googleProvider, githubProvider, db } from '@/lib/firebase';
+import { auth, googleProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
 import { analytics, posthogAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
@@ -47,7 +47,6 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<UserCredential>;
   /** Complete sign-in from a Google One Tap credential (an ID token JWT). */
   signInWithGoogleOneTap: (idToken: string) => Promise<UserCredential>;
-  signInWithGithub: () => Promise<UserCredential>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   refreshUserProfile: () => Promise<void>;
@@ -327,22 +326,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return result;
   };
 
-  // Sign in with GitHub
-  const signInWithGithub = async (): Promise<UserCredential> => {
-    const result = await signInWithPopup(auth, githubProvider);
-
-    // GitHub may not return an email if user's email is private
-    // In that case, allow sign-in (email allowlist only applies when email is available)
-    if (result.user?.email) {
-      if (!isAllowedUser(result.user.email)) {
-        await signOut(auth);
-        throw new Error('Access is restricted to allowed users only');
-      }
-    }
-
-    return result;
-  };
-
   // Logout
   const logout = async (): Promise<void> => {
     try {
@@ -463,7 +446,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     completeSignInWithEmailLink,
     signInWithGoogle,
     signInWithGoogleOneTap,
-    signInWithGithub,
     logout,
     updateUserProfile,
     refreshUserProfile,

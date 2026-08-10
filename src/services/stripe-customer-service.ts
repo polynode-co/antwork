@@ -241,6 +241,12 @@ export class StripeCustomerService {
             metadata: {
               firebase_uid: userId,
               user_id: userId,
+              // PostHog's Stripe warehouse source joins a customer to a person
+              // on this exact key and no other. `firebase_uid` already holds the
+              // same value, but PostHog does not look at it — so without this
+              // the connected source lists customers it cannot attribute, and
+              // no cohort can be split by what someone actually pays.
+              posthog_person_distinct_id: userId,
               ...metadata
             }
           },
@@ -265,6 +271,7 @@ export class StripeCustomerService {
             metadata: {
               firebase_uid: userId,
               user_id: userId,
+              posthog_person_distinct_id: userId,
               ...metadata
             }
           });
@@ -467,6 +474,7 @@ export class StripeCustomerService {
               metadata: {
                 firebase_uid: userId,
                 user_id: userId,
+                posthog_person_distinct_id: userId,
                 ...metadata
               }
             });
