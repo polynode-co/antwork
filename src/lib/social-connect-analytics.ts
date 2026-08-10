@@ -1,6 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
+import { reportServerError } from '@/lib/server-error-reporting'
 
 /**
  * Activation step 2, emitted where the truth is.
@@ -113,4 +114,38 @@ export async function captureSocialConnectFailed(args: {
   } catch (error) {
     console.error('[social-connect-analytics] failure capture failed', error)
   }
+}
+
+/**
+ * An unhandled failure inside an OAuth callback.
+ *
+ * These handlers catch, log, and redirect the user to an error page — so they
+ * never throw, `onRequestError` never fires, and every one of the eight was
+ * invisible to Error Tracking. The only trace was `social_connect_failed`,
+ * which counts the outcome but carries no stack and cannot say what broke.
+ *
+ * The complement of `captureSocialConnectFailed`, not a replacement: that
+ * records "the connection did not happen", this records "our code threw while
+ * trying". A user clicking Deny produces the first and must not produce the
+ * second.
+ *
+ * `stage` is what makes an issue actionable without opening it — "threads
+ * failed at token_exchange" names the file and the function. It is also why
+ * the fingerprint is per (platform, stage) and nothing else: at most 8 x 4
+ * issues, each accumulating across every user who hits it.
+ */
+export async function reportSocialCallbackError(args: {
+  error: unknown
+  platform: string
+  stage: 'token_exchange' | 'profile_fetch' | 'persist' | 'callback'
+  userId?: string | null
+  workspaceId?: string | null
+}): Promise<void> {
+  await reportServerError(args.error, 'socials.callback', {
+    distinctId: args.userId ?? undefined,
+    $exception_fingerprint: `socials.callback:${args.platform}:${args.stage}`,
+    platform: args.platform,
+    stage: args.stage,
+    workspaceId: args.workspaceId ?? null,
+  })
 }

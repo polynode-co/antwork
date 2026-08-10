@@ -40,7 +40,12 @@ def _call(url: str, payload: dict[str, Any]) -> dict[str, Any]:
     try:
         data = resp.json()
     except Exception:
-        logger.error("[nextjs_client] Non-JSON response (%s): %s", resp.status_code, resp.text[:200])
+        logger.error(
+            "[nextjs_client] Non-JSON response (%s): %s",
+            resp.status_code,
+            resp.text[:200],
+            exc_info=True,
+        )
         raise RuntimeError(f"Internal service returned status {resp.status_code}")
     if resp.status_code >= 400:
         error_msg = data.get("error", f"Status {resp.status_code}")
@@ -153,7 +158,12 @@ def refresh_post_metrics(workspace_id: str, post_ids: list[str]) -> dict[str, An
     try:
         data = resp.json()
     except Exception:
-        logger.error("[nextjs_client] refresh_post_metrics non-JSON response (%s): %s", resp.status_code, resp.text[:200])
+        logger.error(
+            "[nextjs_client] refresh_post_metrics non-JSON response (%s): %s",
+            resp.status_code,
+            resp.text[:200],
+            exc_info=True,
+        )
         raise RuntimeError(f"Internal service returned status {resp.status_code}")
     if resp.status_code >= 400:
         raise RuntimeError(data.get("error", f"Status {resp.status_code}"))

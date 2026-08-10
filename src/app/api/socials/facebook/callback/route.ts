@@ -5,6 +5,7 @@ import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics'
+import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 
 const adminDb = getAdminDb();
 
@@ -391,6 +392,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
+    await reportSocialCallbackError({ error: error, platform: 'facebook', stage: 'callback' });
     // Try to extract workspaceId from state for better error redirect
     let workspaceId = '';
     try {

@@ -98,7 +98,10 @@ def update_client_last_active(client_id: str, user_id: str) -> None:
             "last_active_user_id": user_id,
         })
     except Exception:
-        pass  # Non-critical, don't block request
+        # Runs on a fire-and-forget daemon thread, so there is no caller to
+        # observe a failure. `logger.exception` is what gives it an observer:
+        # the bridge in `app/analytics/errors.py` turns it into an issue.
+        logger.exception("[oauth] failed to stamp last_active for client")
 
 
 # --- Authorization Requests (auth codes) ---
@@ -217,8 +220,11 @@ def has_live_grant(user_id: str, *, exclude_client_id: str | None = None) -> boo
                 continue
             return True
         return False
-    except Exception as e:
-        logger.warning("[has_live_grant] lookup failed for uid=%s: %s", user_id, e)
+    except Exception:
+        # Not just missing data — a failure here silently flips `is_first_client`
+        # on `ai_client_connected`, so it produces WRONG analytics rather than
+        # absent analytics. That is worth an issue.
+        logger.exception("[has_live_grant] lookup failed for uid=%s", user_id)
         return False
 
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
+import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 
 const adminDb = getAdminDb();
 
@@ -404,6 +405,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in LinkedIn OAuth callback:', error);
+    await reportSocialCallbackError({ error: error, platform: 'linkedin', stage: 'callback' });
     console.error('Error details:', {
       message: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
