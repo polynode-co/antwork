@@ -59,6 +59,11 @@ export async function reportServerError(
     await posthog.captureExceptionImmediate(err, distinctId, {
       scope,
       server: true,
+      // The deploy this came from. Browser exceptions already carry a release
+      // (the source-map upload stamps `COMMIT_SHA` at build time), but the
+      // server half had none, so an issue could not be tied to the commit that
+      // introduced it. Undefined outside Cloud Run, which PostHog just omits.
+      $release: process.env.COMMIT_SHA,
       ...rest,
     })
   } catch (reportingError) {

@@ -56,6 +56,27 @@ def _get_client() -> Any:
             host=os.environ.get("POSTHOG_HOST", "https://eu.i.posthog.com"),
             # Blocking send; see module docstring.
             sync_mode=True,
+            # Covers `sys.excepthook` and `threading.excepthook` — nothing else.
+            # Concretely that is interpreter-level crashes and the daemon thread
+            # `main.py` spawns for `update_client_last_active`, whose failures
+            # had no observer at all. It does NOT cover FastAPI request
+            # handlers: Starlette catches those long before the excepthook, so
+            # the `@app.exception_handler` in `main.py` is not redundant with
+            # this and must not be deleted on the assumption that it is.
+            enable_exception_autocapture=True,
+            # Which frames are ours. Without these, PostHog cannot tell this
+            # service's code from `site-packages`, and an issue's title and
+            # preview end up naming a library rather than the file to fix.
+            project_root="/app",
+            in_app_modules=["app"],
+            # Merged into every event, `$exception` included. `$release` is the
+            # handle that ties an issue back to the deploy that introduced it —
+            # the Python half had no equivalent of the frontend's source-map
+            # release until now.
+            super_properties={
+                "service": "agent",
+                "$release": os.environ.get("COMMIT_SHA") or "unknown",
+            },
         )
     except Exception as e:  # pragma: no cover - import/config failure
         logger.error("[analytics] failed to initialize PostHog: %s", e)

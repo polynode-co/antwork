@@ -37,6 +37,12 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
+# The deploy this image came from. `app/analytics` puts it on every event as
+# `$release`, which is what ties a PostHog issue back to the commit that
+# introduced it. Absent locally, where it degrades to "unknown".
+ARG COMMIT_SHA
+ENV COMMIT_SHA=$COMMIT_SHA
+
 # ffmpeg is used to extract first-frame thumbnails from videos in the
 # workspace media library — see extract_video_thumbnail_data_url. Without
 # it, the picker iframe falls back to a "VIDEO" placeholder for any video

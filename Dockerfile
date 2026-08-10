@@ -71,6 +71,14 @@ ENV NODE_ENV production
 # Uncomment the following line in case you want to disable telemetry during runtime.
 # ENV NEXT_TELEMETRY_DISABLED 1
 
+# Re-declared here on purpose. An ARG/ENV dies with the stage that declared it,
+# so the builder's copy above does not survive into the running server, and
+# `process.env.COMMIT_SHA` was undefined at runtime — meaning no server-side
+# `$exception` carried the commit that produced it, while browser exceptions
+# did (the source-map release is stamped at build time). Both halves now agree.
+ARG COMMIT_SHA
+ENV COMMIT_SHA=$COMMIT_SHA
+
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
