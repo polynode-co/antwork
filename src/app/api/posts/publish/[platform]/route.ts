@@ -47,6 +47,34 @@ function toMillis(value: unknown): number | null {
   return null;
 }
 
+/**
+ * Lifetime published count for the owner, so the person carries a live
+ * `posts_published_total`.
+ *
+ * A person property rather than a count of events, because the segments that
+ * matter — "paying and never published", "trial ending, still at zero" — ask
+ * about a user's whole history. An event count only ever answers for the window
+ * it is queried over, and a person who published once a year ago is not the same
+ * as one who never has.
+ *
+ * Runs after the status write above, so the post being published is included.
+ * Best-effort: a failed count must not cost us the event.
+ */
+async function countPublishedPosts(ownerId: string | undefined | null): Promise<number | null> {
+  if (!ownerId) return null;
+  try {
+    const snap = await adminDb
+      .collection('posts')
+      .where('ownerId', '==', ownerId)
+      .where('status', '==', 'published')
+      .count()
+      .get();
+    return snap.data().count;
+  } catch {
+    return null;
+  }
+}
+
 /** Coarse, queryable failure classes. Deliberately few — a `reason` with a
  *  hundred values is a message field, and cannot be grouped in a funnel. */
 type PublishFailureReason =
@@ -386,17 +414,31 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // platform, including posts scheduled days ago and posts drafted by an LLM
     // — neither of which any browser-side emitter could ever have seen.
     const scheduledForMs = toMillis(post.scheduledFor);
-    await captureServer(post.ownerId, EVENTS.POST_PUBLISHED, {
-      platform,
-      post_id: postId,
-      workspace_id: workspaceId,
-      created_via: post.createdVia ?? 'unknown',
-      trigger: post.publishTrigger ?? 'scheduled',
-      has_media: (post.content?.mediaUrls?.length ?? 0) > 0,
-      // How far past its slot the post actually went out. A slow drift here is
-      // invisible in the UI and is exactly the kind of thing users notice first.
-      lateness_seconds: scheduledForMs ? Math.round((Date.now() - scheduledForMs) / 1000) : null,
-    });
+    const publishedTotal = await countPublishedPosts(post.ownerId);
+    await captureServer(
+      post.ownerId,
+      EVENTS.POST_PUBLISHED,
+      {
+        platform,
+        post_id: postId,
+        workspace_id: workspaceId,
+        created_via: post.createdVia ?? 'unknown',
+        trigger: post.publishTrigger ?? 'scheduled',
+        has_media: (post.content?.mediaUrls?.length ?? 0) > 0,
+        // How far past its slot the post actually went out. A slow drift here is
+        // invisible in the UI and is exactly the kind of thing users notice first.
+        lateness_seconds: scheduledForMs ? Math.round((Date.now() - scheduledForMs) / 1000) : null,
+      },
+      {
+        set: {
+          // Stall detection reads this. "Was publishing, then stopped" is the
+          // churn signal worth acting on, and it is a property of the person
+          // rather than of any one post.
+          last_published_at: new Date().toISOString(),
+          ...(publishedTotal !== null ? { posts_published_total: publishedTotal } : {}),
+        },
+      }
+    );
 
     return NextResponse.json({
       message: `Successfully published to ${platform}`,
