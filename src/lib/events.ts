@@ -19,6 +19,18 @@ export const EVENTS = {
   // Acquisition
   SIGN_UP: 'sign_up',
 
+  // Sign-in funnel. The one gate to the product had no instrumentation at all:
+  // both failure handlers in login/page.tsx discarded the Firebase error into a
+  // toast, so a drop between /login and /home could not be attributed.
+  // `sign_in_attempted` fires when the user submits; `magic_link_sent` marks the
+  // email path reaching the inbox; `sign_in_completed` fires once a session is
+  // established (Google in login/page.tsx, magic link in auth/finish); and
+  // `sign_in_failed` carries the Firebase `reason` (or `allowlist_rejected`).
+  SIGN_IN_ATTEMPTED: 'sign_in_attempted',
+  MAGIC_LINK_SENT: 'magic_link_sent',
+  SIGN_IN_COMPLETED: 'sign_in_completed',
+  SIGN_IN_FAILED: 'sign_in_failed',
+
   // Activation.
   //
   // `mcp_consent_decided` is the browser's last look at the MCP funnel; the

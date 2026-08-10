@@ -14,10 +14,15 @@ import { getInAppBrowser, getDefaultBrowser } from '@/lib/in-app-browser';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { authAnalytics } from '@/lib/analytics';
+import { reportHandledError } from '@/lib/error-reporting';
+import { ALLOWLIST_REJECTED_CODE, classifyAuthFailure, extractAuthErrorCode } from '@/lib/auth-error';
 
 // Convert Firebase OAuth error codes to user-friendly messages.
 function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslations<'login.errors'>>): string {
   switch (errorCode) {
+    case ALLOWLIST_REJECTED_CODE:
+      return t('notAuthorized');
     case 'auth/user-disabled':
       return t('userDisabled');
     case 'auth/invalid-email':
@@ -42,16 +47,12 @@ function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslat
 }
 
 function resolveAuthError(error: unknown, tErrors: ReturnType<typeof useTranslations<'login.errors'>>): string {
-  const firebaseError = error as { code?: string; message?: string };
-  if (firebaseError.code) {
-    return getAuthErrorMessage(firebaseError.code, tErrors);
+  const code = extractAuthErrorCode(error);
+  if (code) {
+    return getAuthErrorMessage(code, tErrors);
   }
   if (error instanceof Error && error.message) {
-    const codeMatch = error.message.match(/\(auth\/([^)]+)\)/);
-    if (codeMatch) {
-      return getAuthErrorMessage(`auth/${codeMatch[1]}`, tErrors);
-    }
-    return error.message; // custom messages (e.g. allowlist rejection)
+    return error.message; // last-resort fallback for an uncoded Error
   }
   return getAuthErrorMessage('unknown-error', tErrors);
 }
@@ -201,6 +202,18 @@ function AuthForm() {
     return { returnUrl, website: websiteParam };
   };
 
+  // Surface a caught sign-in failure: translate it for the toast, count it as a
+  // product event tagged with the reason, and escalate genuine network/config
+  // failures to Error Tracking.
+  const handleAuthFailure = (method: 'email' | 'google', error: unknown) => {
+    toast.error(resolveAuthError(error, tErrors));
+    const { reason, report } = classifyAuthFailure(error);
+    authAnalytics.failed(method, reason);
+    if (report) {
+      reportHandledError(error, `auth.sign_in.${method}`, { reason });
+    }
+  };
+
   const handleSendLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) {
@@ -209,11 +222,13 @@ function AuthForm() {
     }
     try {
       setSending(true);
+      authAnalytics.attempted('email');
       await sendSignInLink(email, continueParams());
+      authAnalytics.magicLinkSent();
       localStorage.setItem('antwork_last_auth_provider', 'email');
       setLinkSent(true);
     } catch (error) {
-      toast.error(resolveAuthError(error, tErrors));
+      handleAuthFailure('email', error);
     } finally {
       setSending(false);
     }
@@ -222,10 +237,12 @@ function AuthForm() {
   const handleGoogleAuth = async () => {
     try {
       setOauthLoading(true);
+      authAnalytics.attempted('google');
       await signInWithGoogle();
+      authAnalytics.completed('google');
       localStorage.setItem('antwork_last_auth_provider', 'google');
     } catch (error) {
-      toast.error(resolveAuthError(error, tErrors));
+      handleAuthFailure('google', error);
     } finally {
       setOauthLoading(false);
     }
