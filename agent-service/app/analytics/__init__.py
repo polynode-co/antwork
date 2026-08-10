@@ -64,6 +64,28 @@ def _get_client() -> Any:
     return _client
 
 
+def _standard_properties(distinct_id: str, properties: dict | None) -> dict:
+    """The dimensions every event from this service carries.
+
+    Shared by ``capture`` and ``capture_exception`` on purpose: an exception
+    that lacks ``is_internal`` or ``app_env`` cannot be filtered out of the same
+    charts as the event that describes the same tool call, so the two would
+    disagree about how many failures a real user saw.
+    """
+    props = dict(properties or {})
+    props["app_env"] = os.environ.get("APP_ENV", "unknown")
+    # The MCP server is not a "surface" the browser knows about, but every
+    # funnel query splits on this dimension, so it has to be present.
+    props.setdefault("surface", "mcp")
+    # Tagged, not dropped — see internal.py. Dropping would make prd
+    # unverifiable for the only person able to verify it, which is the trap the
+    # browser-side opt-out fell into. Do NOT add `is_internal` to the DEV
+    # project's test-account filter: dev is where instrumentation is proven and
+    # he is its only user.
+    props["is_internal"] = is_internal_user(distinct_id)
+    return props
+
+
 def capture(
     distinct_id: str,
     event: str,
@@ -85,17 +107,7 @@ def capture(
     if client is None or not distinct_id:
         return
 
-    props = dict(properties or {})
-    props["app_env"] = os.environ.get("APP_ENV", "unknown")
-    # The MCP server is not a "surface" the browser knows about, but every
-    # funnel query splits on this dimension, so it has to be present.
-    props.setdefault("surface", "mcp")
-    # Tagged, not dropped — see internal.py. Dropping would make prd
-    # unverifiable for the only person able to verify it, which is the trap the
-    # browser-side opt-out fell into. Do NOT add `is_internal` to the DEV
-    # project's test-account filter: dev is where instrumentation is proven and
-    # he is its only user.
-    props["is_internal"] = is_internal_user(distinct_id)
+    props = _standard_properties(distinct_id, properties)
     if set_properties:
         props["$set"] = set_properties
     if set_once_properties:
@@ -118,6 +130,43 @@ async def capture_async(*args: Any, **kwargs: Any) -> None:
     loses CPU.
     """
     await asyncio.to_thread(functools.partial(capture, *args, **kwargs))
+
+
+def capture_exception(
+    distinct_id: str,
+    exception: BaseException,
+    properties: dict | None = None,
+) -> None:
+    """Send one ``$exception`` for error tracking. Never raises.
+
+    Separate from ``capture`` because PostHog treats ``$exception`` as its own
+    kind of event: it feeds Error Tracking, which groups exceptions into issues,
+    and issues are what Self-driving reads when it decides whether there is a
+    fix worth opening a pull request for. A tool failure recorded only as a
+    property on ``mcp_tool_invoked`` is queryable but invisible to all of that.
+
+    These exceptions are synthesized from a response payload rather than caught
+    off a raised error, so they arrive with no stack trace. Grouping therefore
+    rests entirely on the type, the message, and the explicit
+    ``$exception_fingerprint`` the caller sets — which is why the fingerprint
+    has to be stable per (tool, failure) and must not include anything
+    per-user or per-request.
+    """
+    client = _get_client()
+    if client is None or not distinct_id:
+        return
+
+    props = _standard_properties(distinct_id, properties)
+    try:
+        client.capture_exception(exception, distinct_id=distinct_id, properties=props)
+    except Exception as e:
+        # Analytics must never break the request that triggered it.
+        logger.warning("[analytics] capture_exception failed: %s", e)
+
+
+async def capture_exception_async(*args: Any, **kwargs: Any) -> None:
+    """``capture_exception`` for async callers. See ``capture_async``."""
+    await asyncio.to_thread(functools.partial(capture_exception, *args, **kwargs))
 
 
 def reset_for_tests() -> None:

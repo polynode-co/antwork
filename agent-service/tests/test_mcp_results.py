@@ -1,0 +1,158 @@
+"""Guards the tool-call success/failure classification.
+
+Every case here is a shape a real client produced. The `isError: true` case is
+the important one: MCP returns tool failures as a *successful* JSON-RPC result,
+so HTTP is 200, the JSON-RPC envelope has no `error`, and every layer below this
+one reports success. Reading only the status code — the obvious implementation —
+scores those as working, which is precisely the failure mode the instrumentation
+exists to catch.
+"""
+
+from __future__ import annotations
+
+import json
+
+from app.analytics import mcp_results
+from app.analytics.mcp_results import (
+    MCPProtocolError,
+    MCPToolError,
+    MCPTransportError,
+)
+
+SSE = "text/event-stream"
+JSONCT = "application/json"
+
+
+def _sse(payload: dict) -> bytes:
+    return f"event: message\ndata: {json.dumps(payload)}\n\n".encode()
+
+
+class TestSuccess:
+    def test_plain_json_result(self):
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"content": []}}).encode()
+        assert mcp_results.read_tool_outcome(200, JSONCT, body).ok
+
+    def test_sse_result(self):
+        body = _sse({"jsonrpc": "2.0", "id": 1, "result": {"content": []}})
+        assert mcp_results.read_tool_outcome(200, SSE, body).ok
+
+    def test_is_error_false_is_success(self):
+        body = _sse({"jsonrpc": "2.0", "id": 1, "result": {"isError": False, "content": []}})
+        assert mcp_results.read_tool_outcome(200, SSE, body).ok
+
+    def test_unparseable_body_is_not_reported_as_a_failure(self):
+        """Inventing a failure files a phantom issue, and a phantom pull request."""
+        assert mcp_results.read_tool_outcome(200, JSONCT, b"<html>nope</html>").ok
+        assert mcp_results.read_tool_outcome(200, JSONCT, b"").ok
+
+
+class TestToolError:
+    """MCP's in-band failure: HTTP 200, JSON-RPC result, `isError: true`."""
+
+    def _outcome(self):
+        body = _sse({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {
+                "isError": True,
+                "content": [{"type": "text", "text": "Workspace not found"}],
+            },
+        })
+        return mcp_results.read_tool_outcome(200, SSE, body)
+
+    def test_is_a_failure_despite_http_200(self):
+        assert self._outcome().ok is False
+
+    def test_reports_the_tool_kind(self):
+        assert self._outcome().kind == "tool"
+
+    def test_keeps_the_message(self):
+        assert self._outcome().message == "Workspace not found"
+
+    def test_message_survives_an_empty_content_list(self):
+        body = _sse({"jsonrpc": "2.0", "id": 1, "result": {"isError": True, "content": []}})
+        outcome = mcp_results.read_tool_outcome(200, SSE, body)
+        assert outcome.ok is False
+        assert outcome.message  # never blank, or the issue has no title
+
+
+class TestProtocolError:
+    def test_json_rpc_error_is_a_protocol_failure(self):
+        body = _sse({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "error": {"code": -32602, "message": "Unknown tool: create_psot"},
+        })
+        outcome = mcp_results.read_tool_outcome(200, SSE, body)
+        assert (outcome.ok, outcome.kind, outcome.code) == (False, "protocol", "-32602")
+
+
+class TestTransportError:
+    def test_5xx_without_a_body(self):
+        outcome = mcp_results.read_tool_outcome(503, "", b"")
+        assert (outcome.ok, outcome.kind, outcome.code) == (False, "transport", "503")
+
+
+class TestMessageClipping:
+    def test_multi_line_messages_collapse_to_the_first_line(self):
+        body = _sse({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {
+                "isError": True,
+                "content": [{"type": "text", "text": "Boom\n  File x.py line 3\n  File y.py"}],
+            },
+        })
+        assert mcp_results.read_tool_outcome(200, SSE, body).message == "Boom"
+
+    def test_very_long_messages_are_truncated(self):
+        body = _sse({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {"isError": True, "content": [{"type": "text", "text": "x" * 5000}]},
+        })
+        assert len(mcp_results.read_tool_outcome(200, SSE, body).message) < 400
+
+
+class TestFingerprint:
+    """Grouping is what makes an issue actionable rather than noise."""
+
+    def test_same_tool_and_failure_group_together(self):
+        a = mcp_results.ToolOutcome(False, "tool", "is_error", "field title missing")
+        b = mcp_results.ToolOutcome(False, "tool", "is_error", "field body missing")
+        assert mcp_results.fingerprint(a, "create_post") == mcp_results.fingerprint(b, "create_post")
+
+    def test_different_tools_do_not_group_together(self):
+        o = mcp_results.ToolOutcome(False, "tool", "is_error", "nope")
+        assert mcp_results.fingerprint(o, "create_post") != mcp_results.fingerprint(o, "list_posts")
+
+    def test_different_failure_kinds_do_not_group_together(self):
+        tool = mcp_results.ToolOutcome(False, "tool", "is_error", "nope")
+        proto = mcp_results.ToolOutcome(False, "protocol", "-32602", "nope")
+        assert mcp_results.fingerprint(tool, "create_post") != mcp_results.fingerprint(proto, "create_post")
+
+    def test_carries_no_per_request_detail(self):
+        """A fingerprint containing a user or post id files a new issue per call."""
+        o = mcp_results.ToolOutcome(False, "tool", "is_error", "post abc123 not found for user uid-9")
+        fp = mcp_results.fingerprint(o, "get_post")
+        assert "abc123" not in fp and "uid-9" not in fp
+
+
+class TestExceptionForOutcome:
+    def test_type_reflects_the_failure_kind(self):
+        cases = {
+            "tool": MCPToolError,
+            "protocol": MCPProtocolError,
+            "transport": MCPTransportError,
+        }
+        for kind, expected in cases.items():
+            outcome = mcp_results.ToolOutcome(False, kind, "x", "boom")
+            assert isinstance(mcp_results.exception_for(outcome, "create_post"), expected)
+
+    def test_message_leads_with_the_tool_name(self):
+        outcome = mcp_results.ToolOutcome(False, "tool", "is_error", "Workspace not found")
+        assert str(mcp_results.exception_for(outcome, "create_post")).startswith("create_post: ")
+
+    def test_a_missing_message_still_produces_a_readable_issue(self):
+        outcome = mcp_results.ToolOutcome(False, "tool", "is_error", None)
+        assert "create_post" in str(mcp_results.exception_for(outcome, "create_post"))

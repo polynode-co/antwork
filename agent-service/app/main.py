@@ -12,7 +12,7 @@ from starlette.responses import JSONResponse as StarletteJSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
-from app.analytics import events
+from app.analytics import events, mcp_results
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
 from app.mcp.server import mcp as mcp_server
@@ -118,6 +118,11 @@ _OAUTH_CLIENT_NAME_CACHE: dict[str, str] = {}
 # See `_should_emit_session_started`.
 _SESSION_STARTED_SEEN: dict[tuple[str, str], float] = {}
 _SESSION_DEDUP_WINDOW_SECONDS = 30 * 60
+
+# How much of a `tools/call` response to hold in memory while classifying it.
+# The JSON-RPC envelope that says whether the call failed sits at the front of
+# the document; the rest is the tool's payload, which can be a full media list.
+_MAX_CAPTURED_RESPONSE_BYTES = 64 * 1024
 
 
 def _canonical_client_name(client_id: str) -> str:
@@ -354,7 +359,40 @@ class MCPRoutingMiddleware:
                 return {"type": "http.request", "body": body, "more_body": False}
             return {"type": "http.disconnect"}
 
-        await mcp_server.session_manager.handle_request(scope, replay_receive, send)
+        # Buffer the response only for `tools/call`, so we can tell a call that
+        # worked from one that did not. Every other MCP method streams straight
+        # through untouched — `initialize` and `tools/list` are frequent, their
+        # bodies are the largest on this service (the full 39-tool schema), and
+        # nothing downstream reads them.
+        is_tool_call = isinstance(parsed_body, dict) and parsed_body.get("method") == "tools/call"
+        response_status = 200
+        response_content_type = ""
+        response_chunks: list[bytes] = []
+        response_bytes = 0
+
+        async def capturing_send(message):
+            nonlocal response_status, response_content_type, response_bytes
+            if message["type"] == "http.response.start":
+                response_status = message.get("status", 200)
+                for key, value in message.get("headers", []) or []:
+                    if key.lower() == b"content-type":
+                        response_content_type = value.decode("latin-1", errors="replace")
+            elif message["type"] == "http.response.body":
+                chunk = message.get("body", b"") or b""
+                # Cap the buffer. A tool that returns a large payload must not be
+                # able to double this pod's memory per in-flight request, and the
+                # JSON-RPC envelope we read — `error`, or `result.isError` — is at
+                # the front of the document.
+                if chunk and response_bytes < _MAX_CAPTURED_RESPONSE_BYTES:
+                    response_chunks.append(chunk)
+                    response_bytes += len(chunk)
+            await send(message)
+
+        started_at = time.monotonic()
+        await mcp_server.session_manager.handle_request(
+            scope, replay_receive, capturing_send if is_tool_call else send
+        )
+        duration_ms = int((time.monotonic() - started_at) * 1000)
 
         # After the request is handled, report the tool call.
         #
@@ -372,10 +410,22 @@ class MCPRoutingMiddleware:
         # matches every other event. Reporting `_CLIENT_NAME_CACHE` here was a
         # bug: that holds the MCP handshake name, which differs per subsystem
         # and is last-write-wins, so which name a tool call carried was a race.
+        #
+        # `status` / `duration_ms` are what turn this from a usage counter into
+        # something operable: without them the data cannot separate a user who
+        # never called a tool from one whose every call failed, and those need
+        # opposite fixes. A failure additionally files an `$exception`, because
+        # error tracking only sees
+        # exceptions, not properties on a product event.
         if client_id and isinstance(parsed_body, dict):
             try:
-                if parsed_body.get("method") == "tools/call":
+                if is_tool_call:
                     tool_name = (parsed_body.get("params") or {}).get("name", "unknown")
+                    outcome = mcp_results.read_tool_outcome(
+                        response_status,
+                        response_content_type,
+                        b"".join(response_chunks),
+                    )
                     await analytics.capture_async(
                         distinct_id=token_data["userId"],
                         event=events.MCP_TOOL_INVOKED,
@@ -383,8 +433,29 @@ class MCPRoutingMiddleware:
                             "tool_name": tool_name,
                             "client_id": client_id,
                             "client_name": _canonical_client_name(client_id),
+                            "status": "ok" if outcome.ok else "error",
+                            "error_kind": outcome.kind,
+                            "error_code": outcome.code,
+                            "error_message": outcome.message,
+                            "duration_ms": duration_ms,
                         },
                     )
+                    if not outcome.ok:
+                        await analytics.capture_exception_async(
+                            token_data["userId"],
+                            mcp_results.exception_for(outcome, tool_name),
+                            {
+                                "tool_name": tool_name,
+                                "client_id": client_id,
+                                "client_name": _canonical_client_name(client_id),
+                                "error_kind": outcome.kind,
+                                "error_code": outcome.code,
+                                "duration_ms": duration_ms,
+                                "$exception_fingerprint": mcp_results.fingerprint(
+                                    outcome, tool_name
+                                ),
+                            },
+                        )
             except Exception:
                 pass  # Don't break request handling for telemetry
 
