@@ -3,6 +3,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -114,14 +115,12 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error disapproving posts:', error);
-    return NextResponse.json(
-      { 
+    return serverErrorResponse(error, 'api.posts.disapprove', {
+      body: {
         error: 'Failed to disapprove posts',
-        details: error instanceof Error ? error.message : 'Unknown error'
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }
 

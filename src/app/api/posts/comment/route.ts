@@ -4,6 +4,7 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { commentOnLinkedIn } from '@/lib/platforms/linkedin/commenter';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -87,8 +88,9 @@ export async function POST(request: NextRequest) {
     const result = await commentOnLinkedIn(account, postUrn, text, { parentCommentUrn });
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    console.error('[posts/comment] Error:', error);
     const message = error instanceof Error ? error.message : 'Failed to create comment';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return serverErrorResponse(error, 'api.posts.comment', {
+      body: { error: message },
+    });
   }
 }

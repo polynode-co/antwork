@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -80,10 +81,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       platform,
     });
   } catch (error) {
-    console.error('[internal/schedule-post] Error:', error);
-    return NextResponse.json(
-      { error: 'Failed to schedule post' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.internal.schedule_post', {
+      body: { error: 'Failed to schedule post' },
+      workspaceId: params.workspaceId,
+    });
   }
 }

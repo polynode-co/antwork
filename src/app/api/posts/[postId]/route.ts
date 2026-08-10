@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -137,14 +138,12 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
     });
 
   } catch (error) {
-    console.error('Error fetching post:', error);
-    return NextResponse.json(
-      { 
+    return serverErrorResponse(error, 'api.posts.get', {
+      body: {
         error: 'Failed to fetch post',
-        details: error instanceof Error ? error.message : 'Unknown error'
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }
 

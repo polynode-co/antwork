@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -58,12 +59,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
 
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    console.error('[internal/delete-post] Error:', error);
     const message = error instanceof Error ? error.message : 'Unknown error';
-    const status = message === 'Post not found' ? 404 : 500;
-    return NextResponse.json(
-      { error: message === 'Post not found' ? 'Post not found' : 'Failed to delete post' },
-      { status }
-    );
+    if (message === 'Post not found') {
+      // Not a defect: the model asked to delete something that is not there.
+      // Reporting it would file an issue whose only fix is "the user was wrong".
+      console.error('[internal/delete-post] Post not found');
+      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+    }
+    return serverErrorResponse(error, 'api.internal.delete_post', {
+      body: { error: 'Failed to delete post' },
+      workspaceId: params.workspaceId,
+    });
   }
 }

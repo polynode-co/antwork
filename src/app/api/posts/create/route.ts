@@ -8,6 +8,7 @@ import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { checkMonthlyPostLimit } from '@/lib/quota-helpers';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -488,14 +489,12 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error creating scheduled post:', error);
-    return NextResponse.json(
-      { 
+    return serverErrorResponse(error, 'api.posts.create', {
+      body: {
         error: 'Failed to create post',
-        details: error instanceof Error ? error.message : 'Unknown error'
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }
 

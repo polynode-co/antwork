@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
+import { serverErrorResponse } from '@/lib/api-error';
 
 export async function DELETE(request: NextRequest) {
   try {
@@ -26,19 +27,21 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    console.error('Error deleting post:', error);
     const message = error instanceof Error ? error.message : 'Unknown error';
-    const status =
-      message === 'Post not found' ? 404 : message === 'Unauthorized' ? 403 : 500;
-    const errorLabel =
-      message === 'Post not found'
-        ? 'Post not found'
-        : message === 'Unauthorized'
-          ? 'Forbidden'
-          : 'Failed to delete post';
-    return NextResponse.json(
-      { error: errorLabel, details: message },
-      { status }
-    );
+    // 404 and 403 are outcomes, not defects: the post is gone, or it is not
+    // yours. Only the 500 branch names a line of our code anyone would change.
+    if (message === 'Post not found' || message === 'Unauthorized') {
+      console.error('Error deleting post:', message);
+      return NextResponse.json(
+        {
+          error: message === 'Post not found' ? 'Post not found' : 'Forbidden',
+          details: message,
+        },
+        { status: message === 'Post not found' ? 404 : 403 }
+      );
+    }
+    return serverErrorResponse(error, 'api.posts.delete', {
+      body: { error: 'Failed to delete post', details: message },
+    });
   }
 }

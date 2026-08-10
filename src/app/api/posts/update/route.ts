@@ -7,6 +7,7 @@ import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -321,14 +322,12 @@ export async function PUT(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error updating post:', error);
-    return NextResponse.json(
-      { 
+    return serverErrorResponse(error, 'api.posts.update', {
+      body: {
         error: 'Failed to update post',
-        details: error instanceof Error ? error.message : 'Unknown error'
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }
 

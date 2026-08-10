@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import type { PostMetrics } from '@/types/database';
+import { serverErrorResponse } from '@/lib/api-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,14 +67,12 @@ export async function GET(request: NextRequest) {
     const result = await runRollupForDate(targetDate);
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    console.error('[daily-rollup] Error:', error);
-    return NextResponse.json(
-      {
+    return serverErrorResponse(error, 'api.cron.daily_rollup', {
+      body: {
         error: 'Failed to compute daily rollup',
         details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }
 

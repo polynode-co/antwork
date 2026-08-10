@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchAllPostMetrics } from '@/lib/services/metrics-refresh-service';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
+import { serverErrorResponse } from '@/lib/api-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,13 +38,11 @@ export async function GET(request: NextRequest) {
       ...result,
     });
   } catch (error) {
-    console.error('Error in metrics refresh:', error);
-    return NextResponse.json(
-      {
+    return serverErrorResponse(error, 'api.cron.refresh_metrics', {
+      body: {
         error: 'Failed to refresh metrics',
         details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }

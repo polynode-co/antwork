@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { commentOnLinkedIn } from '@/lib/platforms/linkedin/commenter';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -96,8 +97,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
 
     return NextResponse.json({ success: true, ...result, postUrn: resolvedUrn });
   } catch (error) {
-    console.error('[internal/comment-post] Error:', error);
     const message = error instanceof Error ? error.message : 'Failed to create comment';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return serverErrorResponse(error, 'api.internal.comment_post', {
+      body: { error: message },
+      workspaceId: params.workspaceId,
+    });
   }
 }

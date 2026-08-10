@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
+import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
@@ -67,10 +68,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       message: 'Post queued for immediate publishing',
     });
   } catch (error) {
-    console.error('[internal/publish-post] Error:', error);
-    return NextResponse.json(
-      { error: 'Failed to publish post' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.internal.publish_post', {
+      body: { error: 'Failed to publish post' },
+      workspaceId: params.workspaceId,
+    });
   }
 }
