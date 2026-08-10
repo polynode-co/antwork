@@ -467,10 +467,24 @@ class MCPRoutingMiddleware:
                             "error_kind": outcome.kind,
                             "error_code": outcome.code,
                             "error_message": outcome.message,
+                            # Separates "the model asked for a post that does
+                            # not exist" from "create_post is broken". Both are
+                            # `status: error`; only one is worth a chart alert.
+                            "failure_class": (
+                                None
+                                if outcome.ok
+                                else ("expected" if outcome.expected else "unexpected")
+                            ),
                             "duration_ms": duration_ms,
                         },
                     )
-                    if not outcome.ok:
+                    # `tool_reported` is excluded on purpose. That failure was
+                    # raised, caught and logged inside the tool, so the bridge in
+                    # `analytics/errors.py` has already filed it — with real stack
+                    # frames, which a payload-synthesized exception cannot have.
+                    # Filing here as well would give one defect two issues under
+                    # two fingerprints, and split its occurrence count in half.
+                    if not outcome.ok and outcome.kind != "tool_reported":
                         await analytics.capture_exception_async(
                             token_data["userId"],
                             mcp_results.exception_for(outcome, tool_name),

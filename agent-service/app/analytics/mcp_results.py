@@ -15,6 +15,17 @@ A tool call can fail three ways, and all three are the same thing to the user
   ran and reported failure. This is the MCP spec's way of returning an error to
   the *model* rather than the transport, so it looks like success at every
   layer below this one.
+* ``tool_reported`` — a successful-looking ``result`` whose payload is
+  ``{"error": "..."}``. Without this it scores ``ok``: `server.py` returns
+  that shape and never raises, because returning a dict is how every tool in this codebase
+  signals failure. The SDK only sets ``isError`` from its own catch-all, so a
+  `create_post` that failed completely arrived as HTTP 200, JSON-RPC ``result``,
+  no ``isError`` — indistinguishable from a post that was created.
+
+Reading that shape is safe because every tool is annotated ``-> dict[str, Any]``,
+which makes the SDK set ``wrap_output=False`` and put the returned dict verbatim
+into ``result.structuredContent``. So there is a typed, top-level place to look,
+and this never has to guess by string-matching the human-readable text.
 
 Kept pure and separate from `main.py` so the shapes can be tested against
 recorded payloads without standing up an ASGI stack.
@@ -23,6 +34,7 @@ recorded payloads without standing up an ASGI stack.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from typing import Iterator
 
@@ -31,15 +43,49 @@ from typing import Iterator
 # better — the first line is the part that identifies the failure.
 _MAX_MESSAGE_CHARS = 300
 
+# A tool's `error` value is either a machine code (`over_character_limit`) or a
+# sentence for the model to read ("Post not found."). Only the former belongs in
+# `error_code`, which is a breakdown dimension: putting free prose there gives
+# every distinct sentence its own bucket and makes the chart unreadable.
+_MACHINE_CODE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+
+# Codes the product emits on purpose. Everything else is `unexpected`.
+_EXPECTED_CODES = frozenset({"over_character_limit", "account_needs_reconnect"})
+
+# Prose refusals that are equally deliberate — the model asked for something
+# that is not there, or left out a required argument.
+#
+# A heuristic, and allowed to be one: this feeds `failure_class`, a property on
+# a product event. It never decides whether an issue is filed, so getting it
+# wrong costs a mislabelled row on a chart, not a phantom pull request.
+_EXPECTED_MESSAGE = re.compile(
+    r"(not found|is required|no fields to update|invalid |must be|"
+    r"do not have permission|cannot be empty|access denied)",
+    re.IGNORECASE,
+)
+
 
 @dataclass(frozen=True)
 class ToolOutcome:
     """What happened to one `tools/call`."""
 
     ok: bool
-    kind: str | None = None      # "transport" | "protocol" | "tool"
+    kind: str | None = None  # transport | protocol | tool | tool_reported
     code: str | None = None
     message: str | None = None
+
+    @property
+    def expected(self) -> bool:
+        """Whether this is a refusal the product means to make.
+
+        "You are over LinkedIn's character limit" and "create_post threw" are
+        both `ok=False`, but only one of them is a defect. Without the split, a
+        chart of the error rate is dominated by the product working correctly
+        and nobody looks at it twice.
+        """
+        if self.code in _EXPECTED_CODES:
+            return True
+        return bool(self.message and _EXPECTED_MESSAGE.search(self.message))
 
 
 OK = ToolOutcome(ok=True)
@@ -170,6 +216,40 @@ def read_tool_outcome(status: int, content_type: str, body: bytes) -> ToolOutcom
                     code="is_error",
                     message=_clip(_result_text(result)) or "Tool reported an error",
                 )
+            reported = _reported_error(result)
+            if reported is not None:
+                return reported
             return OK
 
     return OK
+
+
+def _reported_error(result: dict) -> ToolOutcome | None:
+    """The `{"error": "..."}` a tool returned, if it returned one.
+
+    Three restrictions, each closing a specific false positive:
+
+    * **`structuredContent` only**, never the text blocks. A post whose body
+      mentions the word "error" is not a failure.
+    * **Top level only**, never recursive. `refresh_post_metrics` answers
+      ``{"results": [{"postId": ..., "error": ...}]}`` for a partial refresh
+      that otherwise succeeded, and `_format_publish_results` does the same —
+      those are per-item outcomes inside a successful call.
+    * **A truthy `str` only.** ``{"error": None}`` and ``{"error": ""}`` are not
+      failures, and a future nested ``{"error": {...}}`` is left alone rather
+      than guessed at.
+
+    ``whoami`` returning ``{"userId": ..., "error": "User profile not found."}``
+    is intentionally caught: it has other keys, but it genuinely did fail.
+    """
+    structured = result.get("structuredContent")
+    if not isinstance(structured, dict):
+        return None
+
+    error = structured.get("error")
+    if not isinstance(error, str) or not error.strip():
+        return None
+
+    message = _clip(error)
+    code = message if _MACHINE_CODE.match(message) else "message"
+    return ToolOutcome(ok=False, kind="tool_reported", code=code, message=message)

@@ -156,3 +156,138 @@ class TestExceptionForOutcome:
     def test_a_missing_message_still_produces_a_readable_issue(self):
         outcome = mcp_results.ToolOutcome(False, "tool", "is_error", None)
         assert "create_post" in str(mcp_results.exception_for(outcome, "create_post"))
+
+
+def _result(structured: dict, text: str = "") -> bytes:
+    """A `tools/call` response in the shape this server actually produces.
+
+    Every tool is annotated `-> dict[str, Any]`, so the SDK sets
+    `wrap_output=False` and the returned dict appears verbatim in
+    `structuredContent`, with its JSON serialization mirrored into `content`.
+    """
+    return json.dumps(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {
+                "content": [{"type": "text", "text": text or json.dumps(structured)}],
+                "structuredContent": structured,
+            },
+        }
+    ).encode()
+
+
+class TestToolReportedError:
+    """The shape 107 returns in server.py actually emit — and which scored `ok`
+    until this branch existed. There is no `raise` anywhere in that file."""
+
+    def test_a_returned_error_dict_is_a_failure(self):
+        outcome = mcp_results.read_tool_outcome(
+            200, "application/json", _result({"error": "Failed to create post."})
+        )
+        assert outcome.ok is False
+        assert outcome.kind == "tool_reported"
+        assert outcome.message == "Failed to create post."
+
+    def test_machine_codes_become_the_error_code(self):
+        outcome = mcp_results.read_tool_outcome(
+            200, "application/json", _result({"error": "over_character_limit"})
+        )
+        # A breakdown dimension, so it has to stay low-cardinality.
+        assert outcome.code == "over_character_limit"
+
+    def test_prose_does_not_become_the_error_code(self):
+        outcome = mcp_results.read_tool_outcome(
+            200, "application/json", _result({"error": "Post not found."})
+        )
+        assert outcome.code == "message"
+        assert outcome.message == "Post not found."
+
+    def test_works_over_sse(self):
+        body = b"event: message\ndata: " + _result({"error": "Failed to create post."}) + b"\n\n"
+        outcome = mcp_results.read_tool_outcome(200, "text/event-stream", body)
+        assert outcome.kind == "tool_reported"
+
+    def test_a_tool_that_also_returns_data_still_counts_as_failed(self):
+        # `whoami` answers {"userId": ..., "error": "User profile not found."}.
+        outcome = mcp_results.read_tool_outcome(
+            200,
+            "application/json",
+            _result({"userId": "uid-1", "error": "User profile not found."}),
+        )
+        assert outcome.ok is False
+
+
+class TestToolReportedFalsePositives:
+    """Each of these must stay `ok`. A false failure costs review time and,
+    once self-driving is on, a pull request."""
+
+    def test_per_item_errors_in_a_successful_list(self):
+        # refresh_post_metrics: some posts refreshed, some did not. The call
+        # itself worked. Reading recursively would flag it.
+        outcome = mcp_results.read_tool_outcome(
+            200,
+            "application/json",
+            _result({"results": [{"postId": "p1"}, {"postId": "p2", "error": "rate limited"}]}),
+        )
+        assert outcome.ok is True
+
+    def test_post_text_that_mentions_an_error(self):
+        outcome = mcp_results.read_tool_outcome(
+            200,
+            "application/json",
+            _result({"post": {"text": 'Shipped a fix for the "error" banner today'}}),
+        )
+        assert outcome.ok is True
+
+    def test_a_null_or_empty_error_field(self):
+        for value in (None, "", "   "):
+            outcome = mcp_results.read_tool_outcome(
+                200, "application/json", _result({"ok": True, "error": value})
+            )
+            assert outcome.ok is True, value
+
+    def test_a_nested_error_object_is_left_alone(self):
+        # Only a truthy str is read, so a future shape is not guessed at.
+        outcome = mcp_results.read_tool_outcome(
+            200, "application/json", _result({"error": {"code": 12}})
+        )
+        assert outcome.ok is True
+
+    def test_a_plain_success(self):
+        outcome = mcp_results.read_tool_outcome(
+            200, "application/json", _result({"success": True, "postId": "p1"})
+        )
+        assert outcome.ok is True
+
+
+class TestFailureClass:
+    """`ok=False` covers both "the product refused" and "the product broke"."""
+
+    def test_machine_refusals_are_expected(self):
+        for code in ("over_character_limit", "account_needs_reconnect"):
+            outcome = mcp_results.read_tool_outcome(
+                200, "application/json", _result({"error": code})
+            )
+            assert outcome.expected is True, code
+
+    def test_prose_refusals_are_expected(self):
+        for message in (
+            "Post not found.",
+            "account_id is required.",
+            "Invalid scheduled_for format. Use ISO 8601.",
+            "You do not have permission to disconnect this account.",
+        ):
+            outcome = mcp_results.read_tool_outcome(
+                200, "application/json", _result({"error": message})
+            )
+            assert outcome.expected is True, message
+
+    def test_a_broken_tool_is_unexpected(self):
+        outcome = mcp_results.read_tool_outcome(
+            200, "application/json", _result({"error": "Failed to create post."})
+        )
+        assert outcome.expected is False
+
+    def test_transport_and_protocol_failures_are_unexpected(self):
+        assert mcp_results.read_tool_outcome(503, "application/json", b"").expected is False
