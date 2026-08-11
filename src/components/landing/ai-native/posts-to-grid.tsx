@@ -4,7 +4,12 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { raisedClass } from '@/components/ui/raised-button'
 
-const platforms = [
+/**
+ * The destination platforms, in hero order. Exported because `how-it-works`
+ * shows the same set in its "Connect your socials" step — one list, so the two
+ * surfaces can't drift when a platform is added.
+ */
+export const POST_PLATFORMS = [
   { name: 'LinkedIn', logo: '/linkedin-logo.svg', slug: 'linkedin' },
   { name: 'Instagram', logo: '/instagram-logo.svg', slug: 'instagram' },
   { name: 'X', logo: '/x-logo.svg', slug: 'x' },
@@ -23,7 +28,7 @@ const platforms = [
 export function PostsToGrid() {
   return (
     <div className="grid grid-cols-2 gap-3 w-full">
-      {platforms.map((p) => (
+      {POST_PLATFORMS.map((p) => (
         <Link
           key={p.name}
           href={`/socials/${p.slug}` as never}

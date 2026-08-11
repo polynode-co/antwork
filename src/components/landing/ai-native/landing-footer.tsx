@@ -31,7 +31,6 @@ export function LandingFooter() {
       title: t('sections.product'),
       links: [
         { label: t('links.howItWorks'), href: '/#how-it-works' },
-        { label: t('links.useCases'), href: '/#use-cases' },
         { label: t('links.integrations'), href: '/#integrations' },
         { label: t('links.pricing'), href: '/pricing' },
       ],
