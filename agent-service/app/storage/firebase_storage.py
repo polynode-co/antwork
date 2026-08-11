@@ -29,6 +29,12 @@ logger = logging.getLogger(__name__)
 _inline_cache: TTLCache = TTLCache(maxsize=1024, ttl=24 * 60 * 60)
 _inline_cache_lock = threading.Lock()
 
+# The image paths cache `None` for an object that cannot decode, so a plain
+# `.get()` can't tell "cached failure" from "never seen". Read through this
+# sentinel instead, or the negative entry never hits and the object
+# re-downloads on every render.
+_CACHE_MISS = object()
+
 
 def _strip_data_uri(data: str) -> tuple[str, str | None]:
     """Strip data URI prefix (e.g. 'data:image/png;base64,...') and return (raw_b64, detected_mime)."""
@@ -120,8 +126,8 @@ def _inline_external_url(url: str) -> str | None:
     """
     cache_key = ("ext", url)
     with _inline_cache_lock:
-        cached = _inline_cache.get(cache_key)
-    if cached is not None:
+        cached = _inline_cache.get(cache_key, _CACHE_MISS)
+    if cached is not _CACHE_MISS:
         return cached
 
     try:
@@ -221,8 +227,8 @@ def to_inline_data_url(url: str) -> str | None:
 
     cache_key = (bucket_name, storage_path)
     with _inline_cache_lock:
-        cached = _inline_cache.get(cache_key)
-    if cached is not None:
+        cached = _inline_cache.get(cache_key, _CACHE_MISS)
+    if cached is not _CACHE_MISS:
         return cached
 
     try:
