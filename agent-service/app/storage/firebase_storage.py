@@ -94,8 +94,11 @@ def _encode_image_bytes(raw: bytes, source_label: str) -> str | None:
             img.save(buf, format="PNG", optimize=True)
             mime = "image/png"
         thumb_bytes = buf.getvalue()
-    except Exception:
-        logger.exception("to_inline_data_url: thumbnail encode failed for %s", source_label)
+    except Exception as exc:
+        # error-reporting: log-only — a preview that cannot decode recovers by
+        # design (return None, caller renders a placeholder). No line of our
+        # code changes in response, so this is the log tier, not an $exception.
+        logger.warning("to_inline_data_url: thumbnail encode failed for %s: %s", source_label, exc)
         return None
 
     b64 = base64.b64encode(thumb_bytes).decode("ascii")
@@ -129,8 +132,10 @@ def _inline_external_url(url: str) -> str | None:
                 return None
             raw = resp.content
             content_type = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
-    except Exception:
-        logger.exception("to_inline_data_url: external fetch failed for %s", url)
+    except Exception as exc:
+        # error-reporting: log-only — best-effort fetch of an arbitrary
+        # third-party URL; caller falls back to the original URL.
+        logger.warning("to_inline_data_url: external fetch failed for %s: %s", url, exc)
         return None
 
     if len(raw) > _RAW_DOWNLOAD_CAP:
@@ -165,9 +170,11 @@ def _inline_external_url(url: str) -> str | None:
         return data_url
 
     data_url = _encode_image_bytes(raw, url)
-    if data_url is not None:
-        with _inline_cache_lock:
-            _inline_cache[cache_key] = data_url
+    # Cache the None too: the source bytes are immutable, so an object that
+    # cannot decode never will. Without this the object re-downloads and
+    # re-logs on every render.
+    with _inline_cache_lock:
+        _inline_cache[cache_key] = data_url
     return data_url
 
 
@@ -222,8 +229,10 @@ def to_inline_data_url(url: str) -> str | None:
         bucket = storage.bucket(bucket_name)
         blob = bucket.blob(storage_path)
         blob.reload()
-    except Exception:
-        logger.exception("to_inline_data_url: blob.reload() failed for %s", url)
+    except Exception as exc:
+        # error-reporting: log-only — preview recovers via placeholder on any
+        # metadata read failure. Not cached: a transient reload can recover.
+        logger.warning("to_inline_data_url: blob.reload() failed for %s: %s", url, exc)
         return None
 
     if blob.size and blob.size > _RAW_DOWNLOAD_CAP:
@@ -239,8 +248,11 @@ def to_inline_data_url(url: str) -> str | None:
     # on real failure in `_encode_image_bytes`.
     if not content_type.startswith("image/"):
         path_lower = storage_path.lower()
+        # No .heic: Pillow cannot decode HEIC without pillow-heif (not a
+        # declared dependency), so a HEIC blob would download only to fail
+        # the decode path. Reject it up front and show the placeholder.
         looks_like_image = path_lower.endswith(
-            (".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".bmp", ".tiff", ".tif")
+            (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tiff", ".tif")
         )
         is_known_non_image = (
             content_type.startswith("video/")
@@ -253,14 +265,18 @@ def to_inline_data_url(url: str) -> str | None:
 
     try:
         raw = blob.download_as_bytes()
-    except Exception:
-        logger.exception("to_inline_data_url: download failed for %s", url)
+    except Exception as exc:
+        # error-reporting: log-only — preview recovers via placeholder. Not
+        # cached: a transient download failure can recover on the next render.
+        logger.warning("to_inline_data_url: download failed for %s: %s", url, exc)
         return None
 
     data_url = _encode_image_bytes(raw, storage_path)
-    if data_url is not None:
-        with _inline_cache_lock:
-            _inline_cache[cache_key] = data_url
+    # Cache the None too: the source bytes are immutable, so an object that
+    # cannot decode never will. Without this the object re-downloads and
+    # re-logs on every render.
+    with _inline_cache_lock:
+        _inline_cache[cache_key] = data_url
     return data_url
 
 
@@ -303,8 +319,10 @@ def extract_video_thumbnail_data_url(url: str) -> str | None:
         bucket = storage.bucket(bucket_name)
         blob = bucket.blob(storage_path)
         blob.reload()
-    except Exception:
-        logger.exception("extract_video_thumbnail: blob.reload() failed for %s", url)
+    except Exception as exc:
+        # error-reporting: log-only — picker shows a VIDEO placeholder. Not
+        # cached: a transient reload can recover.
+        logger.warning("extract_video_thumbnail: blob.reload() failed for %s: %s", url, exc)
         return None
 
     if blob.size and blob.size > _VIDEO_DOWNLOAD_CAP:
@@ -316,8 +334,10 @@ def extract_video_thumbnail_data_url(url: str) -> str | None:
 
     try:
         raw = blob.download_as_bytes()
-    except Exception:
-        logger.exception("extract_video_thumbnail: download failed for %s", url)
+    except Exception as exc:
+        # error-reporting: log-only — picker shows a VIDEO placeholder. Not
+        # cached: a transient download failure can recover.
+        logger.warning("extract_video_thumbnail: download failed for %s: %s", url, exc)
         return None
 
     import os
@@ -372,8 +392,9 @@ def extract_video_thumbnail_data_url(url: str) -> str | None:
         except subprocess.TimeoutExpired:
             logger.warning("extract_video_thumbnail: ffmpeg timed out for %s", storage_path)
             return None
-        except Exception:
-            logger.exception("extract_video_thumbnail: ffmpeg invocation failed for %s", storage_path)
+        except Exception as exc:
+            # error-reporting: log-only — picker shows a VIDEO placeholder.
+            logger.warning("extract_video_thumbnail: ffmpeg invocation failed for %s: %s", storage_path, exc)
             return None
 
         if result.returncode != 0 or not result.stdout:
@@ -381,8 +402,9 @@ def extract_video_thumbnail_data_url(url: str) -> str | None:
             # be black/empty but it beats no preview at all.
             try:
                 result = _run(None)
-            except Exception:
-                logger.exception("extract_video_thumbnail: ffmpeg retry failed for %s", storage_path)
+            except Exception as exc:
+                # error-reporting: log-only — picker shows a VIDEO placeholder.
+                logger.warning("extract_video_thumbnail: ffmpeg retry failed for %s: %s", storage_path, exc)
                 return None
             if result.returncode != 0 or not result.stdout:
                 stderr_tail = (result.stderr or b"").decode("utf-8", errors="replace").strip()[-400:]
@@ -440,8 +462,10 @@ def extract_pdf_thumbnail_data_url(url: str) -> str | None:
         bucket = storage.bucket(bucket_name)
         blob = bucket.blob(storage_path)
         blob.reload()
-    except Exception:
-        logger.exception("extract_pdf_thumbnail: blob.reload() failed for %s", url)
+    except Exception as exc:
+        # error-reporting: log-only — tile shows a PDF placeholder. Not
+        # cached: a transient reload can recover.
+        logger.warning("extract_pdf_thumbnail: blob.reload() failed for %s: %s", url, exc)
         return None
 
     if blob.size and blob.size > _PDF_DOWNLOAD_CAP:
@@ -452,8 +476,10 @@ def extract_pdf_thumbnail_data_url(url: str) -> str | None:
 
     try:
         raw = blob.download_as_bytes()
-    except Exception:
-        logger.exception("extract_pdf_thumbnail: download failed for %s", url)
+    except Exception as exc:
+        # error-reporting: log-only — tile shows a PDF placeholder. Not
+        # cached: a transient download failure can recover.
+        logger.warning("extract_pdf_thumbnail: download failed for %s: %s", url, exc)
         return None
 
     try:
@@ -470,8 +496,10 @@ def extract_pdf_thumbnail_data_url(url: str) -> str | None:
         pil_image = page.render(scale=_PDF_RENDER_SCALE).to_pil()
         page.close()
         doc.close()
-    except Exception:
-        logger.exception("extract_pdf_thumbnail: render failed for %s", storage_path)
+    except Exception as exc:
+        # error-reporting: log-only — tile shows a PDF placeholder. An
+        # encrypted or corrupt PDF recovers by design.
+        logger.warning("extract_pdf_thumbnail: render failed for %s: %s", storage_path, exc)
         return None
 
     from io import BytesIO
