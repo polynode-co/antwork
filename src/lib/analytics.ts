@@ -47,6 +47,32 @@ export const analytics = {
 }
 
 /**
+ * Sign-in funnel.
+ *
+ * `trackSignUp` fires only after a profile exists, so it sees just the people
+ * who made it through. These events sit earlier: they count the attempt, the
+ * magic link reaching the inbox, the failure with its reason, and the arrival.
+ * `method` is `email` or `google`.
+ */
+export const authAnalytics = {
+  attempted: (method: string) => {
+    trackEvent(EVENTS.SIGN_IN_ATTEMPTED, { method })
+  },
+
+  magicLinkSent: () => {
+    trackEvent(EVENTS.MAGIC_LINK_SENT, { method: 'email' })
+  },
+
+  completed: (method: string) => {
+    trackEvent(EVENTS.SIGN_IN_COMPLETED, { method })
+  },
+
+  failed: (method: string, reason: string) => {
+    trackEvent(EVENTS.SIGN_IN_FAILED, { method, reason })
+  },
+}
+
+/**
  * The internal-account rule now lives in `internal-accounts.ts` so the server
  * can apply it too — this module is `'use client'` and an API route cannot
  * import it. Re-exported here because every existing call site and test

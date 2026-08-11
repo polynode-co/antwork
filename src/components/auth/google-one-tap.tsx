@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from './auth-context';
 import { toast } from 'sonner';
-import { trackFlowFailure } from '@/lib/analytics';
+import { authAnalytics } from '@/lib/analytics';
+import { reportHandledError } from '@/lib/error-reporting';
+import { classifyAuthFailure } from '@/lib/auth-error';
 import { getInAppBrowser } from '@/lib/in-app-browser';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 
@@ -94,6 +96,7 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
           setRedirecting(true);
           try {
             await signInWithGoogleOneTap(response.credential);
+            authAnalytics.completed('google');
             window.localStorage.setItem('antwork_last_auth_provider', 'google');
 
             // Most public pages have no redirect effect of their own, so drive
@@ -118,18 +121,18 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
             // was no way to tell from the data whether the credential,
             // Firebase, or the allowlist had refused.
             //
-            // The page's own "Continue with Google" button already surfaces
-            // its failures through `setSignInError`. One Tap was the only
-            // sign-in path that could fail in total silence.
-            const message = err instanceof Error ? err.message : 'Sign in failed';
-            // The commonest real cause in dev: `isAllowedUser` rejects any
+            // Shares the sign-in funnel's classifier so a One Tap failure lands
+            // under the same `sign_in_failed` event and reason vocabulary as the
+            // page's own "Continue with Google" button. `allowlist_rejected` is
+            // the commonest real cause in dev: `isAllowedUser` rejects any
             // account outside `config.allowedUsers` and signs it straight back
             // out, which looks identical to nothing happening.
-            const restricted = message.includes('Access is restricted');
-            toast.error(restricted ? t('oneTapRestricted') : t('oneTapFailed'));
-            trackFlowFailure('one_tap_sign_in', restricted ? 'not_allowed_user' : 'sign_in_failed', {
-              path: window.location.pathname,
-            });
+            const { reason, report } = classifyAuthFailure(err);
+            toast.error(reason === 'allowlist_rejected' ? t('oneTapRestricted') : t('oneTapFailed'));
+            authAnalytics.failed('google', reason);
+            if (report) {
+              reportHandledError(err, 'auth.sign_in.google_one_tap', { reason });
+            }
           }
         },
         auto_select: false,

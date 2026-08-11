@@ -25,6 +25,7 @@ import {
   restoreAttributionFromParam,
 } from '@/lib/attribution';
 import { getConfig } from '@/lib/config';
+import { AllowlistRejectedError } from '@/lib/auth-error';
 
 // localStorage key holding the email a magic link was sent to, so the
 // /auth/finish callback can complete sign-in without re-prompting (Firebase
@@ -229,7 +230,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     continueParams?: Record<string, string | undefined>,
   ): Promise<void> => {
     if (!isAllowedUser(email)) {
-      throw new Error('Access is restricted to allowed users only');
+      throw new AllowlistRejectedError();
     }
 
     const origin = typeof window !== 'undefined'
@@ -278,7 +279,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     if (!isAllowedUser(email)) {
-      throw new Error('Access is restricted to allowed users only');
+      throw new AllowlistRejectedError();
     }
 
     // Seed attribution from the link before sign-in, so it's in place by the
@@ -306,7 +307,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (!isAllowedUser(result.user.email)) {
         // If user is not allowed, sign them out immediately
         await signOut(auth);
-        throw new Error('Access is restricted to allowed users only');
+        throw new AllowlistRejectedError();
       }
     }
 
@@ -320,7 +321,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     if (result.user?.email && !isAllowedUser(result.user.email)) {
       await signOut(auth);
-      throw new Error('Access is restricted to allowed users only');
+      throw new AllowlistRejectedError();
     }
 
     return result;

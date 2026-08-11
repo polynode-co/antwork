@@ -11,6 +11,9 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { authAnalytics } from '@/lib/analytics';
+import { reportHandledError } from '@/lib/error-reporting';
+import { classifyAuthFailure } from '@/lib/auth-error';
 
 type Phase = 'completing' | 'needEmail' | 'error';
 
@@ -52,13 +55,20 @@ function FinishContent() {
   const finish = React.useCallback(async (emailOverride?: string) => {
     try {
       await completeSignInWithEmailLink(emailOverride);
+      authAnalytics.completed('email');
       redirectAfterSignIn();
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
       if (message === 'EMAIL_REQUIRED') {
+        // Not a failure — the link opened without the stored email, so prompt.
         setPhase('needEmail');
-      } else {
-        setPhase('error');
+        return;
+      }
+      setPhase('error');
+      const { reason, report } = classifyAuthFailure(err);
+      authAnalytics.failed('email', reason);
+      if (report) {
+        reportHandledError(err, 'auth.sign_in.finish', { reason });
       }
     }
   }, [completeSignInWithEmailLink, redirectAfterSignIn]);
@@ -70,6 +80,7 @@ function FinishContent() {
 
     if (!isEmailSignInLink(window.location.href)) {
       setPhase('error');
+      authAnalytics.failed('email', 'invalid_link');
       return;
     }
     finish();
