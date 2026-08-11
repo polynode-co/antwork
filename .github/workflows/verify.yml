@@ -30,6 +30,11 @@ jobs:
 
       - run: npm run lint
 
+      # Same flags the Cloud Build verify step uses (terraform/app/build.tf).
+      # Without this a PR can go green and still fail the deploy: knip fails on
+      # unused files, which neither type-check nor lint detects.
+      - run: npx knip --include files,dependencies,unlisted,unresolved
+
       # E2E is excluded unless RUN_E2E_TESTS=true (jest.config.js), so this hits
       # no real APIs and needs no secrets.
       - run: npm test
