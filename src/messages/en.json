@@ -7872,26 +7872,72 @@
       }
     },
     "howItWorks": {
-      "headline": "Three steps.",
+      "eyebrow": "How it works · 6 steps",
+      "headline": "The Antwork loop, from <em>setup</em> to posts that compound",
+      "description": "You just talk to your AI. Antwork handles everything before and after — and every post makes the next one sharper.",
       "steps": {
         "connectAi": {
+          "label": "Step 01",
           "title": "Connect your AI",
-          "body": "Add Antwork to ChatGPT or Claude in under a minute."
+          "body": "Add Antwork to <b>Claude or ChatGPT</b> in under a minute. No new app to learn, no tab to keep open.",
+          "widget": {
+            "more": "+ any MCP client"
+          }
         },
         "connectSocials": {
+          "label": "Step 02",
           "title": "Connect your socials",
-          "body": "Authorize the platforms you post to."
+          "body": "Authorize the platforms you actually post to. Antwork holds the tokens and refreshes them, so <b>publishing never silently breaks</b>.",
+          "widget": {
+            "more": "Every platform Antwork publishes to"
+          }
         },
-        "talk": {
-          "title": "Talk with your socials",
-          "body": "Tell your AI to post, schedule, or reply — in plain language."
+        "learnVoice": {
+          "label": "Step 03",
+          "title": "Antwork learns how you write",
+          "body": "It reads what you already published — <i>your tone, your sentence length, your topics</i> — and builds a voice profile per account.",
+          "widget": {
+            "label": "Voice profile",
+            "value": "first person · short lines · no hashtags"
+          }
+        },
+        "draft": {
+          "label": "Step 04",
+          "title": "Draft by just asking",
+          "body": "Tell your AI what you want to say. It drafts <b>in your voice</b>, sized for the platform, and you refine it in the same chat.",
+          "widget": {
+            "label": "You",
+            "status": "Drafting…",
+            "value": "post about what I shipped this week"
+          }
+        },
+        "schedule": {
+          "label": "Step 05",
+          "title": "Schedule it or send it now",
+          "body": "Pick a time or publish on the spot. Antwork queues it, <b>posts it for real</b>, and retries if a platform hiccups.",
+          "widget": {
+            "label": "This week",
+            "value": "4 queued"
+          }
+        },
+        "learn": {
+          "label": "Step 06",
+          "title": "Every post feeds back",
+          "body": "Reach, likes and replies flow back to your AI, so the next draft starts from <i>what already worked</i>.",
+          "widget": {
+            "label": "Learning",
+            "value": "+34% reach · Tue 09:00 wins"
+          }
         }
+      },
+      "cycle": {
+        "label": "The loop closes",
+        "body": "Every post leaves Antwork knowing you a little better than the last one."
       }
     },
     "useCases": {
       "headline": "Different jobs.\nSame conversation.",
       "description": "Antwork works the way you already work, through your AI.",
-      "whatYouAsk": "WHAT YOU'D ASK",
       "seeMore": "See full breakdown",
       "personas": {
         "startups": {
@@ -7900,6 +7946,11 @@
           "prompts": [
             "Turn today's changelog into a LinkedIn post and a tweet, then schedule both for 9am.",
             "Draft a launch thread from this Notion page and queue it for Tuesday."
+          ],
+          "reply": "Both drafts are ready in your voice, sized for each platform, and queued for 9:00.",
+          "chips": [
+            "2 posts drafted",
+            "Scheduled 9:00"
           ]
         },
         "creators": {
@@ -7908,6 +7959,11 @@
           "prompts": [
             "Rewrite my three best LinkedIn posts for TikTok and queue them this week.",
             "Reply to every comment on my last YouTube short in my voice — keep it warm."
+          ],
+          "reply": "Reshaped for TikTok and spread across the week so they don't compete with each other.",
+          "chips": [
+            "3 posts adapted",
+            "Queued Mon–Fri"
           ]
         },
         "community": {
@@ -7916,6 +7972,11 @@
           "prompts": [
             "What's on the calendar for next week? Move anything on Thursday to Friday morning.",
             "Summarize this week's mentions across X and Instagram and flag anything urgent."
+          ],
+          "reply": "Thursday's posts moved to Friday morning. Nothing else on the calendar shifted.",
+          "chips": [
+            "3 posts moved",
+            "No clashes"
           ]
         },
         "agencies": {
@@ -7924,6 +7985,11 @@
           "prompts": [
             "Schedule this campaign across all five client accounts at their best posting times.",
             "Generate a weekly performance report for the Acme account and email it to me."
+          ],
+          "reply": "Scheduled inside each client's own workspace, at each account's best time. Nothing crossed over.",
+          "chips": [
+            "5 accounts",
+            "Best times applied"
           ]
         },
         "businesses": {
@@ -7932,6 +7998,11 @@
           "prompts": [
             "Draft three Q2 announcement posts in our brand voice and route them for review.",
             "Repurpose this case study into LinkedIn, X, and a Threads carousel."
+          ],
+          "reply": "Written in your brand voice and left as drafts. Nothing publishes until you say so.",
+          "chips": [
+            "3 drafts ready",
+            "Waiting on you"
           ]
         }
       },
@@ -7939,7 +8010,8 @@
         "headline": "Tell us what your day looks like.",
         "description": "Most workflows fit within an hour of setup.",
         "cta": "Talk to us"
-      }
+      },
+      "railLabel": "Choose a role"
     },
     "integrations": {
       "eyebrow": "THE INTEGRATIONS",
@@ -8119,6 +8191,29 @@
       "headline": "Stop reading.\nLet your AI start posting.",
       "description": "Antwork installs into ChatGPT, Claude, Cursor, and any MCP client in one click.",
       "button": "Connect your AI"
+    },
+    "calendarDemo": {
+      "title": "Calendar",
+      "week": "Aug 11 – 17",
+      "accountCount": "3 accounts",
+      "accountsLabel": "Accounts",
+      "connect": "Connect account",
+      "days": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri"
+      },
+      "posts": {
+        "a": "Why we went MCP-first",
+        "b": "Shipping notes, week 32",
+        "c": "Behind the build",
+        "d": "Weekly recap",
+        "flying": "What I shipped this week"
+      },
+      "footerHint": "Drag to reschedule",
+      "confirm": "Scheduled · Thu 15:00 · LinkedIn"
     }
   }
 }

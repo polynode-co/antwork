@@ -11,6 +11,7 @@ import {
   BarChart3,
   type LucideIcon,
 } from 'lucide-react'
+import { raisedCardClass } from '@/components/ui/raised-button'
 
 const FEATURES: Array<{ key: string; Icon: LucideIcon }> = [
   { key: 'workspaces', Icon: LayoutGrid },
@@ -34,15 +35,15 @@ export function FeatureGrid() {
           </h2>
         </div>
 
-        {/* Feature grid */}
-        <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#E5E2DC]">
+        {/* Separated cards carrying the hero's raised treatment, motion
+            included — see `raisedCardClass` in ui/raised-button. Gapped rather
+            than sharing hairlines, so each feature reads as its own object
+            instead of a table cell (and so each can lift independently). */}
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
           {FEATURES.map(({ key, Icon }) => (
-            <div
-              key={key}
-              className="flex flex-col gap-4 p-7 md:p-8 border-r border-b border-[#E5E2DC] bg-white"
-            >
-              <span className="inline-flex items-center justify-center w-11 h-11 bg-[#FAF7F1] border border-[#E5E2DC]">
-                <Icon className="w-5 h-5 text-[#FF6D1F]" strokeWidth={1.75} />
+            <div key={key} className={raisedCardClass('flex flex-col gap-4 p-7 md:p-8')}>
+              <span className="inline-flex items-center justify-center w-11 h-11 bg-[#FFF1E8] border-[1.5px] border-[#1A1A1A]">
+                <Icon className="w-5 h-5 text-[#FF6D1F]" strokeWidth={2} />
               </span>
               <h3 className="text-[22px] font-semibold text-[#1A1A1A] tracking-[-0.01em]">
                 {t(`items.${key}.title`)}

@@ -10,7 +10,6 @@ import { VideoShowcase } from '@/components/landing/ai-native/video-showcase';
 import { McpAppsShowcase } from '@/components/landing/ai-native/mcp-apps-showcase';
 import { HowItWorks } from '@/components/landing/ai-native/how-it-works';
 import { FeatureGrid } from '@/components/landing/ai-native/feature-grid';
-import { UseCases } from '@/components/landing/ai-native/use-cases';
 import { Pricing } from '@/components/landing/ai-native/pricing';
 import { Faq } from '@/components/landing/ai-native/faq';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
@@ -51,7 +50,6 @@ export default async function LandingPage({
         <McpAppsShowcase />
         <HowItWorks />
         <FeatureGrid />
-        <UseCases />
         <Pricing />
         <Faq />
       </main>
