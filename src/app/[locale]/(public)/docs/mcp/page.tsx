@@ -319,17 +319,17 @@ export default async function McpDocsPage({
           <Callout>
             <strong>{t('callouts.signupFirstStrong')}</strong>{' '}
             {t('callouts.signupFirst')
-              .replace('antwork.io/signup', '__SIGNUP_LINK__')
+              .replace('antwork.io/connect', '__SIGNUP_LINK__')
               .split('__SIGNUP_LINK__')
               .map((chunk, i, arr) => (
                 <React.Fragment key={i}>
                   {chunk}
                   {i < arr.length - 1 && (
                     <Link
-                      href="/signup"
+                      href="/connect"
                       className="text-[#FF6D1F] underline hover:no-underline"
                     >
-                      antwork.io/signup
+                      antwork.io/connect
                     </Link>
                   )}
                 </React.Fragment>

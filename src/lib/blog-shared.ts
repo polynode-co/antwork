@@ -20,12 +20,6 @@ export interface BlogPost {
   content: string;
 }
 
-export interface TagInfo {
-  slug: string;
-  label: string;
-  count: number;
-}
-
 // Manual month tables — bypassing Intl avoids Node-vs-browser ICU divergence
 // (e.g. "abr" vs "abr." in es-ES) that triggers React hydration error #418
 // when card-level date strings render inside client trees.
@@ -41,12 +35,4 @@ export function formatPostDateShort(dateString: string, locale: string): string 
   const day = d.getUTCDate();
   const year = d.getUTCFullYear();
   return locale === 'es' ? `${day} ${month} ${year}` : `${month} ${day}, ${year}`;
-}
-
-export function slugifyTag(tag: string): string {
-  return tag
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }

@@ -35,7 +35,7 @@ export const siteConfig = {
   },
   es: {
     title: "Contenido para Redes Sociales con IA | Antwork",
-    description: "Antwork aprende tu voz de marca y genera contenido para redes sociales alineado con tu marca en más de 8 plataformas. Publica en LinkedIn, X, Instagram, TikTok y más.",
+    description: "Antwork aprende tu voz de marca y genera contenido alineado para más de 8 redes sociales. Publica en LinkedIn, X, Instagram, TikTok y más.",
     keywords: [
       "community manager",
       "gestión de redes sociales",

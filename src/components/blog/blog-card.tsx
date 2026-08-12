@@ -1,7 +1,7 @@
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { BlogPost, slugifyTag } from '@/lib/blog-shared';
+import { BlogPost } from '@/lib/blog-shared';
 
 export function BlogCard({ post, featured = false }: { post: BlogPost; featured?: boolean }) {
   const t = useTranslations('blogListing');
@@ -9,16 +9,9 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
   const primaryTag = post.tags[0];
   const postHref = `/blog/${post.slug}`;
 
-  // Rendered as a sibling of the post-navigation links (never nested inside
-  // one) so the tag itself stays clickable to its own archive page.
-  const tagChip = primaryTag && (
-    <Link
-      href={`/blog/tags/${slugifyTag(primaryTag)}` as never}
-      className="hover:underline underline-offset-2"
-    >
-      {primaryTag}
-    </Link>
-  );
+  // Label only. Tag archive pages were removed (2026-08-12) — the chip stays as
+  // a visual category marker, not a link.
+  const tagChip = primaryTag && <span>{primaryTag}</span>;
 
   if (featured) {
     return (

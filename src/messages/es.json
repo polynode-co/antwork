@@ -1550,7 +1550,7 @@
   "docsMcp": {
     "meta": {
       "title": "Servidor MCP de Antwork — Documentación para desarrolladores",
-      "description": "Documentación de referencia del servidor MCP de Antwork: instalación, scopes OAuth, catálogo de tools, MCP Apps y solución de problemas. Compatible con claude.ai, Claude Code, Cursor, ChatGPT y cualquier cliente MCP."
+      "description": "Documentación del servidor MCP de Antwork: instalación, scopes OAuth, catálogo de tools y solución de problemas. Compatible con Claude y Cursor."
     },
     "header": {
       "eyebrow": "Docs para desarrolladores",
@@ -1564,7 +1564,7 @@
       "terms": "Términos de servicio"
     },
     "callouts": {
-      "signupFirst": "El paso de consentimiento OAuth requiere una cuenta de Antwork. Si aún no te has registrado, hazlo en antwork.io/signup (plan gratuito disponible) antes de añadir el conector.",
+      "signupFirst": "El paso de consentimiento OAuth requiere una cuenta de Antwork. Si aún no te has registrado, hazlo en antwork.io/connect (plan gratuito disponible) antes de añadir el conector.",
       "signupFirstStrong": "Regístrate primero.",
       "toolSchemas": "El esquema de argumentos de cada tool se introspecciona en vivo desde el servidor — conecta un cliente y llama a tools/list para ver los JSON Schemas canónicos con campos requeridos y tipos.",
       "rawOutput": "Los clientes que no soportan MCP Apps siguen recibiendo el output crudo de las tools — la UI es solo una capa de presentación."
@@ -7034,8 +7034,8 @@
       "searches": "150K/mes",
       "badge": "Nuevo",
       "meta": {
-        "title": "Mejor Hora para Publicar en Instagram, TikTok y Más (Calculadora Gratis) | Antwork",
-        "description": "Calculadora gratis de la mejor hora para publicar. Consulta los horarios de mayor interacción para Instagram, TikTok, LinkedIn, X y Facebook en tu zona horaria. Sin registro."
+        "title": "Mejor Hora para Publicar en Redes Sociales | Antwork",
+        "description": "Calculadora gratis de la mejor hora para publicar. Consulta los horarios de mayor interacción para Instagram, TikTok, LinkedIn, X y Facebook."
       },
       "hero": {
         "badge": "Herramienta gratis",
@@ -7148,8 +7148,8 @@
       "title": "Mejor Hora para Publicar en Instagram",
       "description": "Descubre los mejores días y horas para publicar en Instagram, según tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en Instagram en 2026 (Calculadora Gratis) | Antwork",
-        "description": "Descubre la mejor hora para publicar en Instagram y ganar likes, alcance e interacción, según tu zona horaria. Calculadora gratis con los mejores días y horas. Sin registro."
+        "title": "Mejor Hora para Publicar en Instagram 2026 | Antwork",
+        "description": "Descubre la mejor hora para publicar en Instagram según tu zona horaria. Calculadora gratis con los mejores días y horas. Sin registro."
       },
       "hero": {
         "badge": "Herramienta gratis",
@@ -7213,8 +7213,8 @@
       "title": "Mejor Hora para Publicar en TikTok",
       "description": "Descubre los mejores días y horas para publicar en TikTok, según tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en TikTok en 2026 (Calculadora Gratis) | Antwork",
-        "description": "Descubre la mejor hora para publicar en TikTok y ganar visualizaciones e interacción, según tu zona horaria. Calculadora gratis con los mejores días y horas. Sin registro."
+        "title": "Mejor Hora para Publicar en TikTok 2026 | Antwork",
+        "description": "Descubre la mejor hora para publicar en TikTok según tu zona horaria. Calculadora gratis con los mejores días y horas. Sin registro."
       },
       "hero": {
         "badge": "Herramienta gratis",
@@ -7278,7 +7278,7 @@
       "title": "Mejor hora para publicar en LinkedIn",
       "description": "Encuentra los mejores días y horas para publicar en LinkedIn, convertidos a tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en LinkedIn en 2026 (Calculadora Gratis) | Antwork",
+        "title": "Mejor Hora para Publicar en LinkedIn 2026 | Antwork",
         "description": "Descubre la mejor hora para publicar en LinkedIn y maximizar alcance e interacción, convertida a tu zona horaria. Calculadora gratis, sin registro."
       },
       "hero": {
@@ -7343,7 +7343,7 @@
       "title": "Mejor hora para publicar en X (Twitter)",
       "description": "Encuentra los mejores días y horas para publicar en X, convertidos a tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en X (Twitter) en 2026 (Calculadora Gratis) | Antwork",
+        "title": "Mejor Hora para Publicar en X (Twitter) 2026 | Antwork",
         "description": "Descubre la mejor hora para publicar en X (Twitter) y maximizar impresiones e interacción, convertida a tu zona horaria. Calculadora gratis, sin registro."
       },
       "hero": {
@@ -7408,7 +7408,7 @@
       "title": "Mejor hora para publicar en Facebook",
       "description": "Encuentra los mejores días y horas para publicar en Facebook, convertidos a tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en Facebook en 2026 (Calculadora Gratis) | Antwork",
+        "title": "Mejor Hora para Publicar en Facebook 2026 | Antwork",
         "description": "Descubre la mejor hora para publicar en Facebook y maximizar alcance e interacción, convertida a tu zona horaria. Calculadora gratis, sin registro."
       },
       "hero": {
@@ -7483,11 +7483,6 @@
     "next": "Siguiente",
     "goToPage": "Ir a la página {page}",
     "paginationLabel": "Paginación del blog"
-  },
-  "blogTagArchive": {
-    "title": "Artículos sobre {tag}",
-    "subtitle": "Publicaciones del diario de Antwork etiquetadas con {tag}.",
-    "backToBlog": "Todas las publicaciones"
   },
   "blogPost": {
     "backToBlog": "Volver al diario",

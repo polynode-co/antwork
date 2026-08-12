@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
-import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale, slugifyTag } from '@/lib/blog';
+import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale } from '@/lib/blog';
 import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { mdxComponents } from '@/components/blog/mdx-components';
@@ -71,8 +71,11 @@ export async function generateMetadata({
 
   const ogLocale = locale === 'es' ? 'es_ES' : 'en_US';
 
+  // " | Antwork" not " - Antwork Blog": the old 15-char suffix pushed 34 posts
+  // past the ~60-char SERP cutoff on its own, and it matches the brand suffix
+  // every other page on the site already uses.
   const metaTitle = post.seoTitle || post.title;
-  const fullMetaTitle = `${metaTitle} - Antwork Blog`;
+  const fullMetaTitle = `${metaTitle} | Antwork`;
 
   const ogImage = ogImageUrl({ title: post.title, type: 'blog', locale, image: post.image });
 
@@ -171,12 +174,7 @@ export default async function BlogPostPage({
               <div className="flex items-center gap-2.5">
                 <span className="w-6 h-px bg-[#FF6D1F]" />
                 <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
-                  <Link
-                    href={`/blog/tags/${slugifyTag(primaryTag)}` as never}
-                    className="hover:underline underline-offset-2"
-                  >
-                    {primaryTag}
-                  </Link>
+                  {primaryTag}
                   {'  ·  '}{post.readingTime}
                 </span>
               </div>
