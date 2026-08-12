@@ -8026,18 +8026,8 @@
       "platformsLabel": "THE PLATFORMS WE PUBLISH TO"
     },
     "testimonials": {
-      "eyebrow": "EARLY USERS",
-      "headline": "From the people who\nlive in their AI tool.",
-      "items": {
-        "mira": {
-          "body": "I already spend five hours a day in Claude. Antwork means I don't tab out anymore. My posting cadence tripled without me noticing.",
-          "meta": "Founder, Example Co  ·  indie SaaS"
-        },
-        "dev": {
-          "body": "I was paying for Buffer, Hootsuite, and a VA. Now I just say what I want in ChatGPT. Logistics: solved. Three subscriptions: gone.",
-          "meta": "Creator, 84k followers  ·  writes at dispatch.fyi"
-        }
-      }
+      "eyebrow": "WALL OF LOVE",
+      "headline": "What they say once\nthey stop tabbing out."
     },
     "finalCta": {
       "headline": "Your AI.\nNow your social\nmedia manager.",

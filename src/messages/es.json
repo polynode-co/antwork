@@ -8042,18 +8042,8 @@
       "platformsLabel": "LAS PLATAFORMAS DONDE PUBLICAMOS"
     },
     "testimonials": {
-      "eyebrow": "PRIMEROS USUARIOS",
-      "headline": "De gente que\nvive en su herramienta de IA.",
-      "items": {
-        "mira": {
-          "body": "Paso cinco horas al día en Claude. Con Antwork ya no salgo a otra pestaña. Mi cadencia de publicación se triplicó sin darme cuenta.",
-          "meta": "Fundadora, Slowburn  ·  SaaS indie"
-        },
-        "dev": {
-          "body": "Pagaba Buffer, Hootsuite y una asistente virtual. Ahora solo digo lo que quiero en ChatGPT. Logística: resuelta. Tres suscripciones: fuera.",
-          "meta": "Creador, 84k seguidores  ·  escribe en dispatch.fyi"
-        }
-      }
+      "eyebrow": "MURO DE AMOR",
+      "headline": "Lo que dicen\ncuando dejan de cambiar de pestaña."
     },
     "finalCta": {
       "headline": "Tu IA.\nAhora tu community\nmanager.",
