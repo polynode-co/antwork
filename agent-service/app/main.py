@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
 from starlette.responses import JSONResponse as StarletteJSONResponse
+from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
@@ -582,5 +583,20 @@ async def report_unhandled_exception(request: Request, exc: Exception) -> Starle
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}
+
+
+# OpenAI checks this to prove we control the MCP hostname before listing the
+# app in the ChatGPT plugin directory. The value is public by design (it is
+# served unauthenticated at a well-known path), so keeping it in source is
+# fine; the env var exists so a rotated token can ship without a code change.
+OPENAI_APPS_CHALLENGE_TOKEN = os.environ.get(
+    "OPENAI_APPS_CHALLENGE_TOKEN",
+    "dtw1EQNZCGccboDSjfwhsMLECYrBechrTIL2SFfXWrA",
+)
+
+
+@app.get("/.well-known/openai-apps-challenge")
+async def openai_apps_challenge() -> PlainTextResponse:
+    return PlainTextResponse(OPENAI_APPS_CHALLENGE_TOKEN)
 
 
