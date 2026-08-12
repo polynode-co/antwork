@@ -607,3 +607,25 @@ async def openai_apps_challenge() -> PlainTextResponse:
     return PlainTextResponse(OPENAI_APPS_CHALLENGE_TOKEN)
 
 
+# Glama's crawler fetches this to let us claim the directory listing for this
+# server. Claiming is what grants control over the listing's description and
+# metadata, usage reports, and health/monitoring — without it the entry is
+# read-only to us.
+#
+# The email is not a secret (it is served unauthenticated) but it MUST match the
+# email on the Glama account or verification silently fails, so it is an env
+# var to allow a change without a deploy.
+GLAMA_MAINTAINER_EMAIL = os.environ.get(
+    "GLAMA_MAINTAINER_EMAIL",
+    "tester-1@example.com",
+)
+
+
+@app.get("/.well-known/glama.json")
+async def glama_connector_manifest() -> dict:
+    return {
+        "$schema": "https://glama.ai/mcp/schemas/connector.json",
+        "maintainers": [{"email": GLAMA_MAINTAINER_EMAIL}],
+    }
+
+
