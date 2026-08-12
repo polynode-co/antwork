@@ -113,6 +113,20 @@ async def oauth_register(body: RegisterRequest):
 
     safe_logo_uri = _sanitize_logo_uri(body.logo_uri)
     client = create_client(body.client_name, body.redirect_uris, logo_uri=safe_logo_uri)
+
+    # RFC 7591 §3.2.1: the response returns the client_id *and* the registered
+    # metadata. We used to return only client_id/client_name/redirect_uris, which
+    # left `token_endpoint_auth_method` unstated — and its RFC 7591 default is
+    # `client_secret_basic`. A strict client would then try to authenticate a
+    # public, secretless client with HTTP Basic and fail at the token endpoint.
+    # Echo what we actually support so there is nothing left to infer.
+    client.update(
+        {
+            "token_endpoint_auth_method": "none",
+            "grant_types": ["authorization_code", "refresh_token"],
+            "response_types": ["code"],
+        }
+    )
     return client
 
 

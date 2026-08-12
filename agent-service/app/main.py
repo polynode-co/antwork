@@ -270,7 +270,13 @@ class MCPRoutingMiddleware:
                 status_code=401,
                 headers={
                     "WWW-Authenticate": (
-                        f'Bearer resource="{base_url}/mcp", '
+                        # `resource_metadata` is the parameter RFC 9728 §5.1 defines and
+                        # the one MCP clients are required to parse. Without it a strict
+                        # client sees an unusable challenge and gives up instead of
+                        # starting the OAuth flow. The other two params are non-standard
+                        # and kept only so older clients that read them keep working.
+                        f'Bearer resource_metadata="{base_url}/.well-known/oauth-protected-resource/mcp", '
+                        f'resource="{base_url}/mcp", '
                         f'authorization_server_metadata_uri="{base_url}/.well-known/oauth-authorization-server"'
                     ),
                 },
@@ -288,6 +294,7 @@ class MCPRoutingMiddleware:
                 headers={
                     "WWW-Authenticate": (
                         f'Bearer error="invalid_token", '
+                        f'resource_metadata="{base_url}/.well-known/oauth-protected-resource/mcp", '
                         f'resource="{base_url}/mcp", '
                         f'authorization_server_metadata_uri="{base_url}/.well-known/oauth-authorization-server"'
                     ),
