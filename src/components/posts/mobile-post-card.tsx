@@ -91,8 +91,8 @@ export function MobilePostCard({
   return (
     <div
       className={cn(
-        'bg-[#0F0F0F] border border-[#1a1a1a] rounded-lg p-4 transition-colors',
-        onRowClick && 'cursor-pointer active:bg-[#141414]'
+        'bg-[#FAF7F1] border border-[#E5E2DC] rounded-lg p-4 transition-colors',
+        onRowClick && 'cursor-pointer active:bg-[#F0ECE3]'
       )}
       onClick={onRowClick ? () => onRowClick(post) : undefined}
     >
@@ -110,9 +110,9 @@ export function MobilePostCard({
       </div>
 
       {/* Row 2: Content preview */}
-      <div className="text-sm text-white font-medium line-clamp-2 mb-3">
+      <div className="text-sm text-[#1A1A1A] font-medium line-clamp-2 mb-3">
         {post.content.text || (
-          <span className="text-[#555555] italic font-normal">No content</span>
+          <span className="text-[#999999] italic font-normal">No content</span>
         )}
       </div>
 
@@ -142,10 +142,10 @@ export function MobilePostCard({
                     className={`object-contain ${pa.platform === 'x' || pa.platform === 'tiktok' || pa.platform === 'threads' ? 'dark:invert' : ''}`}
                   />
                   {getPlatformStatus(post, pa.platform) === 'success' && (
-                    <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full border border-[#0F0F0F]" />
+                    <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full border border-[#FAF7F1]" />
                   )}
                   {getPlatformStatus(post, pa.platform) === 'failed' && (
-                    <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full border border-[#0F0F0F]" />
+                    <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full border border-[#FAF7F1]" />
                   )}
                 </div>
               )
@@ -160,7 +160,7 @@ export function MobilePostCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-11 w-11 p-0 hover:bg-[#1a1a1a] rounded-md -mr-2"
+                className="h-11 w-11 p-0 hover:bg-[#F0ECE3] rounded-md -mr-2"
                 onClick={(e) => e.stopPropagation()}
               >
                 <MoreVertical className="h-4 w-4 text-[#777777]" />

@@ -49,8 +49,11 @@ export function UserMenu() {
     }
   }
 
+  // Hover lands on #F0ECE3 rather than #FAF7F1 so items still read as distinct
+  // from the identity block above them, which now uses #FAF7F1 itself. The icon
+  // picks up the orange accent on hover to match the rest of the app.
   const itemClasses =
-    'cursor-pointer rounded-none px-3 py-2.5 gap-2.5 font-sans text-[13px] text-[#1A1A1A] focus:bg-[#FAF7F1] hover:bg-[#FAF7F1] [&_svg]:size-3.5 [&_svg]:text-[#6B6B6B]'
+    'cursor-pointer rounded-none px-3 py-2.5 gap-2.5 font-sans text-[13px] text-[#1A1A1A] focus:bg-[#F0ECE3] hover:bg-[#F0ECE3] transition-colors [&_svg]:size-3.5 [&_svg]:text-[#6B6B6B] [&_svg]:transition-colors [&_svg]:hover:text-[#FF6D1F] [&_svg]:focus:text-[#FF6D1F]'
 
   return (
     <>
@@ -72,11 +75,14 @@ export function UserMenu() {
         <DropdownMenuContent
           align="end"
           sideOffset={6}
-          className="w-64 rounded-none border border-[#E5E2DC] bg-[#FDFCF9] p-0 shadow-[0_18px_50px_-12px_rgba(26,26,26,0.18)]"
+          className="w-64 rounded-none border-[1.5px] border-[#1A1A1A] bg-[#FDFCF9] p-0 shadow-[0_3px_0_0_#525252] overflow-hidden"
         >
+          {/* Accent strip — same device the destructive dialogs use, in brand
+              orange. Gives the panel an edge instead of a plain rectangle. */}
+          <div aria-hidden className="h-[2px] w-full bg-[#FF6D1F]" />
           <DropdownMenuLabel className="p-0 font-normal">
-            <div className="flex items-center gap-2.5 px-3 py-3 border-b border-[#E5E2DC]">
-              <Avatar className="h-8 w-8 border border-[#E5E2DC]">
+            <div className="flex items-center gap-2.5 px-3 py-3 border-b border-[#E5E2DC] bg-[#FAF7F1]">
+              <Avatar className="h-9 w-9 border border-[#E5E2DC]">
                 {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
                 <AvatarFallback className="bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[10px] font-semibold">
                   {getInitials(displayName)}
@@ -196,7 +202,11 @@ function AiClientsTrail() {
 
 export function TopBar() {
   return (
-    <header className="flex items-center justify-end gap-4 px-4 md:px-6 h-14 bg-[#F0ECE3]">
+    // Hidden below md: on a phone this bar was a ~56px empty strip, since the
+    // MCP client trail inside it is already `hidden md:flex`. The account menu
+    // it carried moves into the workspace layout's mobile bar, so nothing is
+    // lost — see workspace/[workspaceId]/layout.tsx.
+    <header className="hidden md:flex items-center justify-end gap-4 px-4 md:px-6 h-14 bg-[#F0ECE3]">
       <AiClientsTrail />
     </header>
   )

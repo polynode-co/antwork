@@ -7,23 +7,16 @@ import type { Instrumentation } from 'next'
  * the process down. Request-scoped errors are handled by `onRequestError` below.
  */
 export async function register() {
-  // Also runs in the edge runtime, where `process.on` is not available.
+  // Also runs in the edge runtime, where `process.on` is not available. The
+  // handlers live in a separate module so the edge bundle never contains the
+  // call at all — the guard alone silences execution but not the bundler
+  // warning. See instrumentation-node.ts.
   if (process.env.NEXT_RUNTIME !== 'nodejs') {
     return
   }
 
-  const { reportServerError } = await import('@/lib/server-error-reporting')
-
-  process.on('uncaughtException', (error) => {
-    // Awaiting is not an option in this handler — the process is going down.
-    // `flushAt: 1` means the send is already in flight, which is the best that
-    // can be done here.
-    void reportServerError(error, 'process.uncaught_exception', { fatal: true })
-  })
-
-  process.on('unhandledRejection', (reason) => {
-    void reportServerError(reason, 'process.unhandled_rejection', { fatal: false })
-  })
+  const { registerProcessErrorHandlers } = await import('./instrumentation-node')
+  await registerProcessErrorHandlers()
 }
 
 /**

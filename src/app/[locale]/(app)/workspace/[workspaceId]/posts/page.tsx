@@ -294,7 +294,7 @@ export default function PostsPage() {
 
   return (
     <div data-tour="posts-page" className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-      <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
         {/* Header */}
         <header className="flex items-baseline justify-between gap-4 flex-wrap">
           <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
@@ -334,7 +334,7 @@ export default function PostsPage() {
             // come here to review.
             headerActions={undefined}
             footer={!loading && !postsLoading && sortedRows.length > 0 ? (
-              <div className="flex items-center justify-between border-t border-gray-200 dark:border-palette-cream/10 px-6 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 dark:border-palette-cream/10 px-4 sm:px-6 py-3.5">
                 <span className="text-[13px] text-gray-500 dark:text-palette-cream/60">
                   {t('pagination.showing', {
                     start: startIndex + 1,

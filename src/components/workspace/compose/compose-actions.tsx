@@ -21,6 +21,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 
 interface ComposeActionsProps {
   mode: 'compose' | 'review'
+  /**
+   * Render only the destination pickers (which accounts this post goes to),
+   * dropping review actions, platform config and the date/time picker.
+   *
+   * Compose on mobile renders this inline under the editor: the full panel
+   * lives in the sidebar, which is `hidden md:flex`, so on a phone the only
+   * way to see where a post was going was to open the schedule drawer.
+   */
+  destinationOnly?: boolean
   publishMode?: 'now' | 'schedule'
   scheduledDate?: string
   scheduledTime?: string
@@ -83,6 +92,7 @@ interface ComposeActionsProps {
 
 export function ComposeActions({
   mode,
+  destinationOnly = false,
   publishMode = 'now',
   scheduledDate,
   scheduledTime,
@@ -661,7 +671,7 @@ export function ComposeActions({
   return (
     <div className="flex flex-col gap-6 w-full min-w-0">
       {/* Review Actions - Only show in review mode */}
-      {mode === 'review' && (
+      {!destinationOnly && mode === 'review' && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <span className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#555555] uppercase tracking-[2px]">{t('reviewDecision')}</span>
           {reviewDecision ? (
@@ -980,7 +990,7 @@ export function ComposeActions({
       </Dialog>
 
       {/* Platform-specific Configuration - Show in both compose and review modes */}
-      {(mode === 'compose' || mode === 'review') && socialAccounts.length > 0 && (
+      {!destinationOnly && (mode === 'compose' || mode === 'review') && socialAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <span className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#555555] uppercase tracking-[2px]">{t('publishingOptions')}</span>
           
@@ -1764,7 +1774,7 @@ export function ComposeActions({
       )}
 
       {/* Date/Time Picker for Review Mode - hide when compose-style date picker is shown */}
-      {mode === 'review' && !onPublishModeChange && editDate !== undefined && editTime !== undefined && (
+      {!destinationOnly && mode === 'review' && !onPublishModeChange && editDate !== undefined && editTime !== undefined && (
         <div className={cn("flex flex-col gap-4 w-full min-w-0", isReadOnly && "opacity-50 cursor-not-allowed [&_*]:pointer-events-none")}>
           <span className="font-jetbrains text-[10px] font-semibold text-gray-500 dark:text-[#555555] uppercase tracking-[2px]">{t('chooseDateTime')}</span>
           <div className="w-full min-w-0">
