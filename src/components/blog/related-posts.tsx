@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
-import { BlogPost, slugifyTag } from '@/lib/blog';
+import { BlogPost, slugifyTag } from '@/lib/blog-shared';
 
 export function RelatedPosts({ posts }: { posts: BlogPost[] }) {
   const t = useTranslations('blogPost');

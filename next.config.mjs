@@ -1,29 +1,31 @@
 import path from 'path';
 import createNextIntlPlugin from 'next-intl/plugin';
 import createMDX from '@next/mdx';
-import rehypePrettyCode from 'rehype-pretty-code';
-import rehypeSlug from 'rehype-slug';
-import rehypeAutolinkHeadings from 'rehype-autolink-headings';
-import remarkGfm from 'remark-gfm';
 import { withPostHogConfig } from '@posthog/nextjs-config';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
+// Plugins are named as strings, not imported functions. Turbopack requires the loader's
+// options to be serializable, and a function reference is not — passing imports here makes
+// `next dev --turbo` fail to start. `@next/mdx`'s own loader resolves these names at
+// compile time (see mdx-js-loader.js `importPlugin`), so webpack builds behave identically.
+// Keep `@next/mdx` on the same major as `next`: a v16 plugin emits Next-16-shaped
+// turbopack rules that Next 15 rejects outright.
 const withMDX = createMDX({
   extension: /\.mdx?$/,
   options: {
-    remarkPlugins: [remarkGfm],
+    remarkPlugins: [['remark-gfm', {}]],
     rehypePlugins: [
-      rehypeSlug,
+      ['rehype-slug', {}],
       [
-        rehypePrettyCode,
+        'rehype-pretty-code',
         {
           theme: 'github-dark',
           keepBackground: false, // Use custom colors from Tailwind
         },
       ],
       [
-        rehypeAutolinkHeadings,
+        'rehype-autolink-headings',
         {
           behavior: 'wrap',
           properties: {

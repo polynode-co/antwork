@@ -1,7 +1,7 @@
 import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { BlogPost, slugifyTag } from '@/lib/blog';
+import { BlogPost, slugifyTag } from '@/lib/blog-shared';
 
 export function BlogCard({ post, featured = false }: { post: BlogPost; featured?: boolean }) {
   const t = useTranslations('blogListing');

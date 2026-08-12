@@ -7,7 +7,7 @@ import { Link } from '@/i18n/routing';
 import { BlogCard } from '@/components/blog/blog-card';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
-import { BlogPost } from '@/lib/blog';
+import { BlogPost } from '@/lib/blog-shared';
 import { raisedClass } from '@/components/ui/raised-button';
 
 interface BlogListingProps {
