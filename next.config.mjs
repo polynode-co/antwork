@@ -342,6 +342,19 @@ const nextConfig = {
         destination: '/:locale/features/connect-your-ai',
         permanent: true,
       },
+      // Blog tag archives removed (2026-08-12): thin, half of them orphaned, and
+      // their locale-mirrored hreflang pointed at pages that never existed.
+      // Consolidate the archive URLs into the journal index.
+      {
+        source: '/blog/tags/:tag',
+        destination: '/blog',
+        permanent: true,
+      },
+      {
+        source: '/:locale/blog/tags/:tag',
+        destination: '/:locale/blog',
+        permanent: true,
+      },
     ];
   },
 

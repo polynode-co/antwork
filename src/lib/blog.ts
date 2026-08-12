@@ -2,13 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import readingTime from 'reading-time';
-import { BlogPost, TagInfo, formatPostDateShort, slugifyTag } from './blog-shared';
+import { BlogPost, formatPostDateShort } from './blog-shared';
 
 // Re-exported so server callers keep a single import site. Client components must
 // import these from './blog-shared' directly — reaching them through here drags
 // `fs` into the browser bundle.
-export type { BlogPost, TagInfo };
-export { formatPostDateShort, slugifyTag };
+export type { BlogPost };
+export { formatPostDateShort };
 
 // Get all blog posts for a locale
 export async function getAllPosts(locale: string = 'en'): Promise<BlogPost[]> {
@@ -30,35 +30,6 @@ export async function getAllPosts(locale: string = 'en'): Promise<BlogPost[]> {
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   
   return posts;
-}
-
-// All tags across a locale's posts, deduped case-insensitively. `label` takes
-// the casing from the most recent post carrying that tag (posts come in
-// newest-first from getAllPosts), so display casing improves over time
-// without needing a canonical taxonomy file.
-export async function getAllTags(locale: string = 'en'): Promise<TagInfo[]> {
-  const posts = await getAllPosts(locale);
-  const bySlug = new Map<string, TagInfo>();
-
-  for (const post of posts) {
-    for (const tag of post.tags) {
-      const slug = slugifyTag(tag);
-      if (!slug) continue;
-      const existing = bySlug.get(slug);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        bySlug.set(slug, { slug, label: tag, count: 1 });
-      }
-    }
-  }
-
-  return Array.from(bySlug.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-}
-
-export async function getPostsByTag(tagSlug: string, locale: string = 'en'): Promise<BlogPost[]> {
-  const posts = await getAllPosts(locale);
-  return posts.filter(post => post.tags.some(tag => slugifyTag(tag) === tagSlug));
 }
 
 // Check if a post exists in a specific locale

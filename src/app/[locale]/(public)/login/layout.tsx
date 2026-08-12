@@ -24,6 +24,10 @@ export async function generateMetadata({
     title: titles[locale as keyof typeof titles] || titles.en,
     description: descriptions[locale as keyof typeof descriptions] || descriptions.en,
     path: '/login',
+    // Sign-in form, not a landing page: 10 words of crawlable content, no
+    // outgoing links, nothing to rank for. Kept out of the index alongside the
+    // other auth surfaces (/reset-password, /verify-email, /oauth/consent).
+    noIndex: true,
   });
 }
 

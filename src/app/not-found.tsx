@@ -9,8 +9,8 @@ import esMessages from '@/messages/es.json'
  * Root 404. This is the boundary Next actually renders for a programmatic
  * `notFound()` — a nested `[locale]/not-found.tsx` is not reliably triggered for
  * `notFound()` thrown under a dynamic segment + route groups, so localizing here
- * is what guarantees a Spanish visitor (e.g. an unknown `/es/blog/tags/...`
- * slug) gets a Spanish 404 instead of the black English `global-error` screen.
+ * is what guarantees a Spanish visitor (e.g. an unknown `/es/blog/...` slug)
+ * gets a Spanish 404 instead of the black English `global-error` screen.
  *
  * Renders in the root layout, which has no `NextIntlClientProvider`, so it can't
  * use next-intl hooks. Locale comes from the middleware-set `x-locale` header

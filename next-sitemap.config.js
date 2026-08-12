@@ -115,6 +115,8 @@ module.exports = {
             '/verify-email',
             '/oauth/*',
             '/reset-password',
+            '/auth/*',
+            '/login',
           ],
         } : {
           disallow: ['/'],
@@ -198,6 +200,10 @@ module.exports = {
           '/reset-password',
           '/verify-email',
           '/oauth/consent',
+          // Auth surfaces. Both are noindex; /auth/finish additionally has no
+          // crawlable content at all (client-only magic-link handoff).
+          '/login',
+          '/auth/finish',
         ];
         
         // Add all public routes for each locale
@@ -238,35 +244,11 @@ module.exports = {
           }
         }
 
-        // Add blog tag archives dynamically (/blog/tags/[tag])
-        for (const locale of locales) {
-          const blogDir = path.join(process.cwd(), 'content', 'blog', locale);
-          if (fs.existsSync(blogDir)) {
-            const matter = require('gray-matter');
-            const tagSlugs = new Set();
-            const files = fs.readdirSync(blogDir).filter(file => file.endsWith('.mdx'));
-            for (const file of files) {
-              const { data } = matter(fs.readFileSync(path.join(blogDir, file), 'utf8'));
-              if (data.published === false) continue;
-              // Mirrors slugifyTag() in src/lib/blog.ts — duplicated because this
-              // script runs standalone via the next-sitemap CLI, outside the Next
-              // build, so it can't import path-aliased TS modules.
-              for (const tag of data.tags || []) {
-                const slug = tag.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-                if (slug) tagSlugs.add(slug);
-              }
-            }
-            for (const slug of tagSlugs) {
-              const urlPath = locale === 'en' ? `/blog/tags/${slug}` : `/${locale}/blog/tags/${slug}`;
-              paths.push({
-                loc: urlPath,
-                lastmod: new Date().toISOString(),
-                changefreq: 'weekly',
-                priority: 0.6,
-              });
-            }
-          }
-        }
+        // Blog tag archives (/blog/tags/[tag]) used to be emitted here. Removed
+        // 2026-08-12 along with the route: tag slugs come from per-locale
+        // frontmatter, so the shared hreflang builder advertised an alternate in
+        // the other locale that did not exist, so each one was a 404. Those
+        // URLs now 301 to /blog via next.config.mjs.
 
         // Add comparison articles dynamically (/compare/[slug])
         for (const locale of locales) {

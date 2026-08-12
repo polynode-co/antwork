@@ -1550,7 +1550,7 @@
   "docsMcp": {
     "meta": {
       "title": "Antwork MCP Server — Developer Documentation",
-      "description": "Reference docs for the Antwork MCP server: setup, OAuth scopes, tool catalog, MCP Apps, and troubleshooting. Works with claude.ai, Claude Code, Cursor, ChatGPT, and any MCP-aware client."
+      "description": "Reference docs for the Antwork MCP server: setup, OAuth scopes, tool catalog, MCP Apps and troubleshooting. Works with Claude, Cursor and any MCP client."
     },
     "header": {
       "eyebrow": "Developer Docs",
@@ -1564,7 +1564,7 @@
       "terms": "Terms of service"
     },
     "callouts": {
-      "signupFirst": "The OAuth consent step requires an Antwork account. If you haven't signed up, do that at antwork.io/signup (free plan available) before adding the connector.",
+      "signupFirst": "The OAuth consent step requires an Antwork account. If you haven't signed up, do that at antwork.io/connect (free plan available) before adding the connector.",
       "signupFirstStrong": "Sign up first.",
       "toolSchemas": "Tool argument schemas are introspected from the server live — connect a client and call tools/list to see the canonical JSON Schemas with required fields and types.",
       "rawOutput": "Clients that don't support MCP Apps still get the raw tool output — the UI is purely a presentation layer."
@@ -7018,7 +7018,7 @@
       "searches": "150K/mo",
       "badge": "New",
       "meta": {
-        "title": "Best Time to Post on Instagram, TikTok & More (Free Calculator) | Antwork",
+        "title": "Best Time to Post on Social Media in 2026 | Antwork",
         "description": "Free best-time-to-post calculator. See peak engagement windows for Instagram, TikTok, LinkedIn, X, and Facebook in your own timezone. No signup required."
       },
       "hero": {
@@ -7132,7 +7132,7 @@
       "title": "Best Time to Post on Instagram",
       "description": "Find the best days and hours to post on Instagram, converted to your timezone.",
       "meta": {
-        "title": "Best Time to Post on Instagram in 2026 (Free Calculator) | Antwork",
+        "title": "Best Time to Post on Instagram in 2026 | Antwork",
         "description": "Find the best time to post on Instagram for likes, reach, and engagement, converted to your timezone. Free calculator with peak days and hours. No signup."
       },
       "hero": {
@@ -7197,7 +7197,7 @@
       "title": "Best Time to Post on TikTok",
       "description": "Find the best days and hours to post on TikTok, converted to your timezone.",
       "meta": {
-        "title": "Best Time to Post on TikTok in 2026 (Free Calculator) | Antwork",
+        "title": "Best Time to Post on TikTok in 2026 | Antwork",
         "description": "Find the best time to post on TikTok for views and engagement, converted to your timezone. Free calculator with peak days and hours. No signup required."
       },
       "hero": {
@@ -7262,7 +7262,7 @@
       "title": "Best Time to Post on LinkedIn",
       "description": "Find the best days and hours to post on LinkedIn, converted to your timezone.",
       "meta": {
-        "title": "Best Time to Post on LinkedIn in 2026 (Free Calculator) | Antwork",
+        "title": "Best Time to Post on LinkedIn in 2026 | Antwork",
         "description": "Find the best time to post on LinkedIn for reach and engagement, converted to your timezone. Free calculator with peak days and hours. No signup."
       },
       "hero": {
@@ -7327,7 +7327,7 @@
       "title": "Best Time to Post on X (Twitter)",
       "description": "Find the best days and hours to post on X, converted to your timezone.",
       "meta": {
-        "title": "Best Time to Post on X (Twitter) in 2026 (Free Calculator) | Antwork",
+        "title": "Best Time to Post on X (Twitter) in 2026 | Antwork",
         "description": "Find the best time to post on X (Twitter) for impressions and engagement, converted to your timezone. Free calculator with peak days and hours. No signup."
       },
       "hero": {
@@ -7392,7 +7392,7 @@
       "title": "Best Time to Post on Facebook",
       "description": "Find the best days and hours to post on Facebook, converted to your timezone.",
       "meta": {
-        "title": "Best Time to Post on Facebook in 2026 (Free Calculator) | Antwork",
+        "title": "Best Time to Post on Facebook in 2026 | Antwork",
         "description": "Find the best time to post on Facebook for reach and engagement, converted to your timezone. Free calculator with peak days and hours. No signup."
       },
       "hero": {
@@ -7467,11 +7467,6 @@
     "next": "Next",
     "goToPage": "Go to page {page}",
     "paginationLabel": "Blog pagination"
-  },
-  "blogTagArchive": {
-    "title": "{tag} Articles",
-    "subtitle": "Antwork journal posts tagged with {tag}.",
-    "backToBlog": "All posts"
   },
   "blogPost": {
     "backToBlog": "Back to the journal",

@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
-import { BlogPost, slugifyTag } from '@/lib/blog-shared';
+import { BlogPost } from '@/lib/blog-shared';
 
 export function RelatedPosts({ posts }: { posts: BlogPost[] }) {
   const t = useTranslations('blogPost');
@@ -49,14 +49,7 @@ export function RelatedPosts({ posts }: { posts: BlogPost[] }) {
               </Link>
               <div className="flex flex-col flex-1 px-5 py-5 gap-2.5">
                 <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
-                  {primaryTag && (
-                    <Link
-                      href={`/blog/tags/${slugifyTag(primaryTag)}` as never}
-                      className="hover:underline underline-offset-2"
-                    >
-                      {primaryTag}
-                    </Link>
-                  )}
+                  {primaryTag && <span>{primaryTag}</span>}
                   {primaryTag ? `  ·  ${post.readingTime}` : post.readingTime}
                 </span>
                 <Link href={postHref} className="block">

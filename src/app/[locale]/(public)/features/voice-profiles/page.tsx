@@ -13,7 +13,7 @@ const META = {
     description: 'Antwork analyzes your top-performing posts on each platform and builds a voice profile. Drafts sound like you, not like generic AI.',
   },
   es: {
-    title: 'Voice Profiles — Voz por plataforma aprendida automáticamente | Antwork',
+    title: 'Voice Profiles — Voz por Plataforma | Antwork',
     description: 'Antwork analiza tus posts con mejor rendimiento en cada plataforma y construye un perfil de voz. Los borradores suenan a ti, no a IA genérica.',
   },
 };
