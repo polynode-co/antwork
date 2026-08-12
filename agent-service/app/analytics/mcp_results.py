@@ -136,14 +136,21 @@ def exception_for(outcome: ToolOutcome, tool_name: str) -> Exception:
     return exc_type(f"{tool_name}: {detail}")
 
 
-def _clip(value: object) -> str:
+def _clip(value: object, *, collapse: bool = True) -> str:
     text = str(value or "").strip()
-    # Collapse to the first line: multi-line messages are almost always a trace
-    # appended to the actual error.
-    first = text.splitlines()[0] if text else ""
-    if len(first) > _MAX_MESSAGE_CHARS:
-        return first[:_MAX_MESSAGE_CHARS] + "…"
-    return first
+    if collapse:
+        # Collapse to the first line: multi-line messages are almost always a
+        # trace appended to the actual error.
+        text = text.splitlines()[0] if text else ""
+    else:
+        # Flatten every line onto one instead. A pydantic validation error puts
+        # its first useless line ("1 validation error for XArguments") first and
+        # the field name and reason on the lines after — dropping them leaves the
+        # issue undiagnosable. The char cap still bounds a real trace.
+        text = " ".join(text.split())
+    if len(text) > _MAX_MESSAGE_CHARS:
+        return text[:_MAX_MESSAGE_CHARS] + "…"
+    return text
 
 
 def _iter_payloads(body: bytes, content_type: str) -> Iterator[str]:
@@ -214,7 +221,7 @@ def read_tool_outcome(status: int, content_type: str, body: bytes) -> ToolOutcom
                     ok=False,
                     kind="tool",
                     code="is_error",
-                    message=_clip(_result_text(result)) or "Tool reported an error",
+                    message=_clip(_result_text(result), collapse=False) or "Tool reported an error",
                 )
             reported = _reported_error(result)
             if reported is not None:

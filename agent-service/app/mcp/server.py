@@ -1988,7 +1988,7 @@ _REFRESH_METRICS_MAX_POSTS = 25
 @mcp.tool(annotations=_annot("Refresh post metrics (live)", open_world=True))
 @requires("read")
 async def refresh_post_metrics(
-    post_ids: list[str] | str,
+    post_ids: Any = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """Fetch fresh engagement metrics from each post's platform, RIGHT NOW.
@@ -2021,10 +2021,19 @@ async def refresh_post_metrics(
     if isinstance(wid, dict):
         return wid
 
-    ids = [post_ids] if isinstance(post_ids, str) else list(post_ids or [])
-    ids = [pid for pid in ids if isinstance(pid, str) and pid]
+    # `post_ids` is typed `Any` on purpose: the host model sends the argument in
+    # shapes that a stricter annotation rejects at the validation layer, before
+    # the tool body runs. Normalize here so an odd shape returns a readable
+    # error the model can act on, instead of an opaque validation failure.
+    if isinstance(post_ids, str):
+        raw_ids = [post_ids]
+    elif isinstance(post_ids, (list, tuple)):
+        raw_ids = list(post_ids)
+    else:
+        raw_ids = []
+    ids = [pid for pid in raw_ids if isinstance(pid, str) and pid]
     if not ids:
-        return {"error": "Provide at least one post_id."}
+        return {"error": "Provide at least one post_id: a post ID string or a list of post ID strings."}
     if len(ids) > _REFRESH_METRICS_MAX_POSTS:
         return {
             "error": (
