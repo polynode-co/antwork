@@ -94,16 +94,24 @@ class TestTransportError:
 
 
 class TestMessageClipping:
-    def test_multi_line_messages_collapse_to_the_first_line(self):
+    def test_tool_errors_keep_every_line_so_a_validation_error_stays_readable(self):
+        # FastMCP returns an argument-validation failure as `isError: true`. The
+        # first pydantic line is useless ("1 validation error for XArguments");
+        # the field name and reason on the lines after it are what identifies
+        # the failure, so they must survive into the message.
+        text = (
+            "1 validation error for refresh_post_metricsArguments\n"
+            "post_ids\n"
+            "  Input should be a valid list [type=list_type]"
+        )
         body = _sse({
             "jsonrpc": "2.0",
             "id": 1,
-            "result": {
-                "isError": True,
-                "content": [{"type": "text", "text": "Boom\n  File x.py line 3\n  File y.py"}],
-            },
+            "result": {"isError": True, "content": [{"type": "text", "text": text}]},
         })
-        assert mcp_results.read_tool_outcome(200, SSE, body).message == "Boom"
+        message = mcp_results.read_tool_outcome(200, SSE, body).message
+        assert "post_ids" in message
+        assert "valid list" in message
 
     def test_very_long_messages_are_truncated(self):
         body = _sse({
