@@ -2,39 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import readingTime from 'reading-time';
+import { BlogPost, TagInfo, formatPostDateShort, slugifyTag } from './blog-shared';
 
-export interface BlogPost {
-  slug: string;
-  title: string;
-  seoTitle?: string; // Optional shorter title for SEO (used in <title> tag if present)
-  description: string;
-  date: string;
-  dateLabel: string; // Server-formatted short date; pre-computed so client trees stay hydration-safe.
-  author: string;
-  tags: string[];
-  image?: string;
-  tldr?: string[];
-  published: boolean;
-  readingTime: string;
-  content: string;
-}
-
-// Manual month tables — bypassing Intl avoids Node-vs-browser ICU divergence
-// (e.g. "abr" vs "abr." in es-ES) that triggers React hydration error #418
-// when card-level date strings render inside client trees.
-const MONTHS_SHORT: Record<string, string[]> = {
-  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
-};
-
-export function formatPostDateShort(dateString: string, locale: string): string {
-  const d = new Date(dateString);
-  const months = MONTHS_SHORT[locale] || MONTHS_SHORT.en;
-  const month = months[d.getUTCMonth()];
-  const day = d.getUTCDate();
-  const year = d.getUTCFullYear();
-  return locale === 'es' ? `${day} ${month} ${year}` : `${month} ${day}, ${year}`;
-}
+// Re-exported so server callers keep a single import site. Client components must
+// import these from './blog-shared' directly — reaching them through here drags
+// `fs` into the browser bundle.
+export type { BlogPost, TagInfo };
+export { formatPostDateShort, slugifyTag };
 
 // Get all blog posts for a locale
 export async function getAllPosts(locale: string = 'en'): Promise<BlogPost[]> {
@@ -56,20 +30,6 @@ export async function getAllPosts(locale: string = 'en'): Promise<BlogPost[]> {
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   
   return posts;
-}
-
-export interface TagInfo {
-  slug: string;
-  label: string;
-  count: number;
-}
-
-export function slugifyTag(tag: string): string {
-  return tag
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }
 
 // All tags across a locale's posts, deduped case-insensitively. `label` takes
