@@ -3762,7 +3762,16 @@
     },
     "editor": {
       "placeholder": "Write your post here.",
-      "generating": "Optimizing content..."
+      "generating": "Optimizing content...",
+      "composeTitle": "Compose",
+      "publish": "Publish now",
+      "saveDraft": "Save draft",
+      "schedule": "Schedule",
+      "media": {
+        "addMedia": "Add media",
+        "scheduledReadOnly": "This post is scheduled, so it's read-only.",
+        "unscheduleToEdit": "Unschedule to edit"
+      }
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",

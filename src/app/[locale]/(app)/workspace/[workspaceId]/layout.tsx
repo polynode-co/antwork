@@ -10,8 +10,9 @@ import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { GuidedTour } from '@/components/onboarding/guided-tour'
 import { SetupChecklist } from '@/components/workspace/setup-checklist'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
+import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/navigation/app-sidebar'
+import { UserMenu } from '@/components/navigation/top-bar'
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -90,6 +91,18 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
       <SidebarProvider className="!min-h-0 h-full flex-1 overflow-hidden">
         <AppSidebar />
         <SidebarInset className="bg-[#FDFCF9] min-h-0 h-full overflow-auto rounded-tr-2xl">
+          {/* The only chrome on mobile: TopBar is hidden below md, so this bar
+              carries both the sidebar opener (the sidebar becomes an off-canvas
+              Sheet under 768px) and the account menu. The trigger cannot live
+              in TopBar — that renders in the (app) layout, outside
+              SidebarProvider, so useSidebar() would throw. */}
+          <div className="md:hidden sticky top-0 z-20 flex items-center gap-2 h-14 px-3 border-b border-[#E5E2DC] bg-[#FAF7F1]">
+            <SidebarTrigger className="h-9 w-9 shrink-0 text-[#1A1A1A]" />
+            <span className="flex-1 min-w-0 font-sans text-[14px] font-semibold text-[#1A1A1A] truncate">
+              {workspace.name}
+            </span>
+            <UserMenu />
+          </div>
           {children}
         </SidebarInset>
         <GuidedTour />

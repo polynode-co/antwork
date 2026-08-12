@@ -814,14 +814,14 @@ export default function WorkspaceCalendar() {
       </header>
 
       {/* Calendar Grid */}
-      <div data-tour="calendar" data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 px-4 md:px-8 overflow-hidden">
+      <div data-tour="calendar" data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 px-2 sm:px-4 md:px-8 overflow-hidden">
         {/* Days header */}
         {viewMode === 'month' ? (
           <div className="grid grid-cols-7 border-b border-[#E5E2DC] dark:border-[#222222] shrink-0 bg-[#FAF7F1] dark:bg-[#111111]">
             {daysOfWeek.map((day) => (
               <div
                 key={day}
-                className="py-3 text-center font-jetbrains text-[11px] font-semibold text-gray-500 dark:text-[#555555] border-r border-gray-200 dark:border-[#222222] last:border-r-0 uppercase tracking-wider"
+                className="py-2 md:py-3 text-center font-jetbrains text-[9px] md:text-[11px] font-semibold text-gray-500 dark:text-[#555555] border-r border-gray-200 dark:border-[#222222] last:border-r-0 uppercase tracking-tight md:tracking-wider truncate"
               >
                 {day}
               </div>
@@ -866,18 +866,18 @@ export default function WorkspaceCalendar() {
                   }}
                   onDrop={(e) => handleDropOnDay(e, day.fullDate)}
                 >
-                  <div 
-                    className="p-2.5 transition-colors h-full"
+                  <div
+                    className="p-1 md:p-2.5 transition-colors h-full"
                   >
-                    <div className="flex items-start justify-between mb-2">
+                    <div className="flex items-start justify-between mb-1 md:mb-2">
                       <span
-                        className={`text-sm font-semibold ${
+                        className={`text-[11px] md:text-sm font-semibold ${
                           day.isCurrentMonth
                             ? isPast
                               ? 'text-[#999999] dark:text-[#555555]'
                               : 'text-[#1A1A1A] dark:text-white'
                             : 'text-[#BBBBBB] dark:text-[#555555]'
-                        } ${isToday ? 'bg-[#FF6D1F] dark:bg-primary text-[#1A1A1A] dark:text-primary-foreground rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold' : ''}`}
+                        } ${isToday ? 'bg-[#FF6D1F] dark:bg-primary text-[#1A1A1A] dark:text-primary-foreground rounded-full w-5 h-5 md:w-7 md:h-7 flex items-center justify-center text-[10px] md:text-xs font-bold' : ''}`}
                       >
                         {day.date}
                       </span>
@@ -887,7 +887,10 @@ export default function WorkspaceCalendar() {
                         3–4 fit per cell at typical month-view heights before the +N more
                         overflow kicks in. Drag-and-drop on each pill keeps reschedule UX
                         intact; hover preview shows full content. */}
-                    <div className="flex flex-col gap-0.5" onClick={(e) => e.stopPropagation()}>
+                    {/* Under md the cell is ~53px wide (375/7) minus padding, so
+                        the full chip cannot fit. Mobile wraps the posts into a
+                        row of status dots; md+ keeps the stacked detail pills. */}
+                    <div className="flex flex-row flex-wrap md:flex-col gap-1 md:gap-0.5" onClick={(e) => e.stopPropagation()}>
                       {(() => {
                         const MAX_VISIBLE = 4
                         const visible = posts.slice(0, MAX_VISIBLE)
@@ -913,10 +916,13 @@ export default function WorkspaceCalendar() {
                             status === 'published' ? 'bg-[#16A34A]' :
                             status === 'failed' ? 'bg-[#B8730A]' :
                             'bg-[#FF6D1F]'
+                          // md:-prefixed literally rather than composed at runtime:
+                          // the pill chrome is md+ only, and Tailwind's scanner
+                          // only generates classes it can see as literal source.
                           const statusBg =
-                            status === 'published' ? 'bg-[#16A34A]/10 hover:bg-[#16A34A]/15 border-[#16A34A]/20' :
-                            status === 'failed' ? 'bg-[#B8730A]/10 hover:bg-[#B8730A]/15 border-[#B8730A]/20' :
-                            'bg-[#FF6D1F]/10 hover:bg-[#FF6D1F]/15 border-[#FF6D1F]/20'
+                            status === 'published' ? 'md:bg-[#16A34A]/10 md:hover:bg-[#16A34A]/15 md:border-[#16A34A]/20' :
+                            status === 'failed' ? 'md:bg-[#B8730A]/10 md:hover:bg-[#B8730A]/15 md:border-[#B8730A]/20' :
+                            'md:bg-[#FF6D1F]/10 md:hover:bg-[#FF6D1F]/15 md:border-[#FF6D1F]/20'
 
                           // Local "HH:mm" — no allocations on each render thanks to the
                           // simple slice over toTimeString output.
@@ -935,12 +941,12 @@ export default function WorkspaceCalendar() {
                                 onDragStart={(e) => handleDragStart(e, post.id, 0)}
                                 onDragEnd={handleDragEnd}
                                 title={tooltip}
-                                className={`flex items-center gap-1 w-full rounded px-1.5 py-0.5 border ${statusBg} text-left transition-colors ${
+                                className={`flex items-center justify-center md:justify-start gap-0 md:gap-1 w-auto md:w-full rounded p-0 md:px-1.5 md:py-0.5 border-0 md:border ${statusBg} text-left transition-colors ${
                                   isDragging && !isMobile ? 'opacity-50 cursor-grabbing' : 'cursor-pointer'
                                 }`}
                               >
-                                <span className={`flex-shrink-0 h-1.5 w-1.5 rounded-full ${statusDot}`} />
-                                <span className="flex-shrink-0 font-jetbrains text-[9px] font-semibold text-[#555555] dark:text-[#999999]">
+                                <span className={`flex-shrink-0 h-2.5 w-2.5 md:h-1.5 md:w-1.5 rounded-full ${statusDot}`} />
+                                <span className="hidden md:inline flex-shrink-0 font-jetbrains text-[9px] font-semibold text-[#555555] dark:text-[#999999]">
                                   {time}
                                 </span>
                                 {platformLogo && (
@@ -949,11 +955,11 @@ export default function WorkspaceCalendar() {
                                     alt={firstPlatform}
                                     width={10}
                                     height={10}
-                                    className="flex-shrink-0 object-contain"
+                                    className="hidden md:block flex-shrink-0 object-contain"
                                     unoptimized
                                   />
                                 )}
-                                <span className="flex-1 min-w-0 truncate text-[10px] leading-tight text-[#1A1A1A] dark:text-white">
+                                <span className="hidden md:block flex-1 min-w-0 truncate text-[10px] leading-tight text-[#1A1A1A] dark:text-white">
                                   {caption || <em className="text-[#999999] dark:text-[#555555] not-italic">No caption</em>}
                                 </span>
                               </button>

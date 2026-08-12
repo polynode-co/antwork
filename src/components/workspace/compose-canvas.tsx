@@ -14,6 +14,7 @@ import { PostContentEditor } from './compose/post-content-editor'
 import { ValidationBar } from './compose/validation-bar'
 import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
+import { ComposeActions } from './compose/compose-actions'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
@@ -1052,6 +1053,29 @@ export function ComposeCanvas({
     prevMediaRef.current = { urls: [...currentMediaUrls] }
   }, [currentMediaUrls])
 
+  // Shared by the sidebar picker and the mobile inline picker, so the two can't
+  // drift. Single-account: the radio logic in compose-actions clears any prior
+  // selection before calling add, so this just pushes the new account.
+  const handlePlatformAdd = React.useCallback((platformId: string) => {
+    setEditPlatforms(prev => {
+      const updated = [...prev, platformId]
+      if (mode === 'compose' && onDraftUpdate && draftPost) {
+        onDraftUpdate({ accountId: platformId }).catch(console.error)
+      }
+      return updated
+    })
+  }, [mode, onDraftUpdate, draftPost])
+
+  const handlePlatformRemove = React.useCallback((platformOrId: string) => {
+    setEditPlatforms(prev => {
+      const updated = prev.filter(p => p !== platformOrId)
+      if (mode === 'compose' && onDraftUpdate && draftPost) {
+        onDraftUpdate({ accountId: updated[0] ?? undefined }).catch(console.error)
+      }
+      return updated
+    })
+  }, [mode, onDraftUpdate, draftPost])
+
   // If no post in review mode, show empty state
   // In compose mode, we always show the canvas even if draftPost is empty
   if (!displayPost && mode === 'review') {
@@ -1344,6 +1368,29 @@ export function ComposeCanvas({
             </CardContent>
           </Card>
 
+          {/* Destination picker, mobile only.
+              The full actions panel lives in the right sidebar, which is
+              `hidden md:flex`, so on a phone the only way to see or change
+              where a post was going was to open the schedule drawer. This
+              renders just the account pickers inline, under the editor. */}
+          {isMobileDevice && mode === 'compose' && (
+            <div className="md:hidden px-1 pb-2">
+              <ComposeActions
+                destinationOnly
+                mode={mode}
+                previewTheme={previewTheme}
+                onPreviewThemeChange={setPreviewTheme}
+                socialAccounts={socialAccounts}
+                editPlatforms={editPlatforms}
+                onPlatformAdd={handlePlatformAdd}
+                onPlatformRemove={handlePlatformRemove}
+                canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
+                isContentValid={isContentValid}
+                platformValidations={platformValidations}
+              />
+            </div>
+          )}
+
         </div>
       </div>
 
@@ -1420,27 +1467,8 @@ export function ComposeCanvas({
               // This allows the selection to persist
             }
           }}
-          onPlatformRemove={(platformOrId) => {
-            setEditPlatforms(prev => {
-              const updated = prev.filter(p => p !== platformOrId)
-              if (mode === 'compose' && onDraftUpdate && draftPost) {
-                onDraftUpdate({ accountId: updated[0] ?? undefined }).catch(console.error)
-              }
-              return updated
-            })
-          }}
-          onPlatformAdd={(platformId) => {
-            // Single-account: the picker replaces selection. The radio logic
-            // in compose-actions already clears prior entries before calling
-            // here, so just push the new account.
-            setEditPlatforms(prev => {
-              const updated = [...prev, platformId]
-              if (mode === 'compose' && onDraftUpdate && draftPost) {
-                onDraftUpdate({ accountId: platformId }).catch(console.error)
-              }
-              return updated
-            })
-          }}
+          onPlatformRemove={handlePlatformRemove}
+          onPlatformAdd={handlePlatformAdd}
           showAvailablePlatforms={showAvailablePlatforms}
           onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
           canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
@@ -1459,7 +1487,7 @@ export function ComposeCanvas({
         <>
           {/* Bottom drawer with schedule content */}
           <Drawer open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
-            <DrawerContent className="max-h-[85vh] bg-[#0A0A0A] border-[#1a1a1a]">
+            <DrawerContent className="max-h-[85vh] bg-[#FDFCF9] border-[#E5E2DC]">
               <DrawerTitle className="sr-only">
                 Schedule Post
               </DrawerTitle>

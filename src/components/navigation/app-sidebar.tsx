@@ -23,6 +23,7 @@ import {
   SidebarFooter,
   SidebarHeader,
 } from "@/components/ui/sidebar"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { useSubscription } from "@/hooks/use-subscription"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
@@ -102,6 +103,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const t = useTranslations("navigation")
   const { currentWorkspace } = useWorkspace()
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
+  const isMobile = useIsMobile()
 
   if (!currentWorkspace) return null
 
@@ -121,8 +123,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   ]
 
   return (
+    // `collapsible="none"` renders a bare 16rem div at every width, which left
+    // ~119px for content on a 375px phone. Only mobile switches to "offcanvas"
+    // (a Sheet driven by `openMobile`); desktop keeps the always-open panel it
+    // has today, so nothing changes above 768px.
     <Sidebar
-      collapsible="none"
+      collapsible={isMobile ? "offcanvas" : "none"}
       className="bg-[#FAF7F1] border-r border-[#E5E2DC] h-full flex flex-col rounded-tl-2xl overflow-hidden"
       {...props}
     >
