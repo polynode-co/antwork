@@ -576,13 +576,16 @@ def _annot(
     or `destructiveHint` so the client can decide whether to surface a
     confirmation prompt before invoking the tool.
 
-    `destructiveHint` is only meaningful when `readOnlyHint` is False, per
-    the MCP spec, so we leave it None for read-only tools.
+    The MCP spec says `destructiveHint` is only meaningful when
+    `readOnlyHint` is False, so omitting it on read-only tools is spec-legal.
+    ChatGPT's app directory is stricter: it asks for all three hints as an
+    explicit true/false on every tool, so we always emit a bool.
+    False is the truthful value for a read-only tool anyway.
     """
     return ToolAnnotations(
         title=title,
         readOnlyHint=read_only,
-        destructiveHint=None if read_only else destructive,
+        destructiveHint=False if read_only else destructive,
         openWorldHint=open_world,
     )
 
