@@ -1,15 +1,7 @@
-import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
-import { jetbrainsMono, ibmPlexSans } from '@/lib/fonts'
-
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'optional',
-  preload: true,
-  variable: '--font-inter',
-})
+import { inter, jetbrainsMono, ibmPlexSans } from '@/lib/fonts'
 
 const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
 
@@ -23,10 +15,6 @@ export const metadata: Metadata = {
   robots: {
     index: !isDev,
     follow: !isDev,
-  },
-  // Preconnect to critical third-party domains for faster resource loading
-  other: {
-    'dns-prefetch': 'https://fonts.googleapis.com',
   },
 }
 
@@ -54,8 +42,10 @@ export default async function RootLayout({
             cream and there's no dark/light toggle. Stripping this prevents a
             stale `localStorage.theme = 'dark'` from flashing the page black on
             initial paint. */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* No font preconnects: the fonts are self-hosted out of `src/fonts/`
+            and served from our own origin. These pointed at fonts.googleapis.com
+            and fonts.gstatic.com, which the browser never contacted even before
+            that — `next/font` has always served the files itself. */}
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         <link rel="dns-prefetch" href="https://www.google-analytics.com" />
         <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />
