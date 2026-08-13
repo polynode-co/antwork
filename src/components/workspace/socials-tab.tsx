@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { reportHandledError } from '@/lib/error-reporting';
 import { useTranslations, useLocale } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
@@ -104,6 +105,8 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
       const totalSnapshot = await getDocs(totalQuery);
       setTotalAccountCount(totalSnapshot.size);
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Error loading social accounts:', error);
       toast.error(tToasts('loadError'));
     } finally {
@@ -274,6 +277,7 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
 
       toast.success(tToasts('disconnectSuccess', { accountName: pendingDisconnect.accountName }));
     } catch (error) {
+      reportHandledError(error, 'socials_tab.confirm_disconnect');
       console.error('Error disconnecting account:', error);
       toast.error(tToasts('disconnectError'));
     } finally {
@@ -311,6 +315,8 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
       toast.success(tToasts('refreshSuccess', { accountName }), { id: `refresh-${accountId}` });
       await loadSocialAccounts();
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Error refreshing account:', error);
       const errorMessage = error instanceof Error ? error.message : tToasts('refreshError');
       toast.error(errorMessage, { id: `refresh-${accountId}` });
@@ -350,6 +356,8 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
         throw new Error('No redirect URL provided');
       }
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Error reauthenticating account:', error);
       const errorMessage = error instanceof Error ? error.message : tToasts('reauthError');
       toast.error(errorMessage, { id: `reauth-${accountId}` });

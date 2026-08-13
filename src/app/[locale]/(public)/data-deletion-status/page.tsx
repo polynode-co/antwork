@@ -96,6 +96,8 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
       error = String(t('unableToFetch'));
     }
   } catch (err) {
+    // error-reporting: log-only — a recoverable step; the UI falls back to the
+    // path below
     console.error('Error fetching deletion status:', err);
     error = String(t('unableToFetch'));
   }
@@ -208,6 +210,8 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
       }
     }
   } catch (e) {
+    // error-reporting: log-only — an unformattable date falls back to the raw
+    // value
     console.error('Error formatting date:', e);
   }
 

@@ -70,6 +70,8 @@ export async function downloadAndStoreImage(
 
     return downloadUrl;
   } catch (error) {
+    // error-reporting: log-only — returns null and the caller keeps the original
+    // remote URL
     console.error('Error downloading and storing image:', error);
     return null;
   }

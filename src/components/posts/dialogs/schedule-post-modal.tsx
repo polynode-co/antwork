@@ -99,6 +99,8 @@ export function SchedulePostModal({
         toast.error(data.error || t('failed'))
       }
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Error scheduling post:', error)
       toast.error(t('failed'))
     } finally {

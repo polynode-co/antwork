@@ -62,6 +62,8 @@ function UserAvatarMenu() {
       await logout()
       router.push("/")
     } catch {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       router.push("/")
     } finally {
       setLogoutLoading(false)
@@ -293,6 +295,8 @@ export function WorkspaceRail() {
     setLocalOrder(newOrder)
 
     // Persist to Firestore in background
+    // error-reporting: log-only — a background preference write; the UI already
+    // updated optimistically and the next load recomputes
     updateUserProfile({ workspaceOrder: newOrder }).catch(e =>
       console.error('Failed to save workspace order:', e)
     )

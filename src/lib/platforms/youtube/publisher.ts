@@ -20,6 +20,8 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       await refreshYouTubeToken(account);
       console.log(`✓ Proactively refreshed YouTube token for account ${account.accountName}`);
     } catch (refreshError) {
+      // error-reporting: log-only — the 401 handler on the call below performs
+      // the real refresh and marks the account for reconnection
       // If proactive refresh fails, we'll still try to publish and let the 401 handler deal with it
       // This prevents issues if the refresh fails but the token is still valid
       console.warn(`Proactive YouTube token refresh failed, will attempt publish with current token:`, refreshError);
@@ -110,6 +112,9 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       videoContentType = contentType;
       break;
     } catch (error) {
+      // error-reporting: log-only — per-item media failure; it is collected into
+      // mediaErrors and surfaced to the user, and the top-level publish outcome
+      // is tiered in the publish route
       console.error(`Error checking media file ${mediaUrl}:`, error);
       continue;
     }
@@ -241,6 +246,8 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
               }
             }
           } catch (refreshError) {
+            // error-reporting: log-only — the 401 handler on the call below
+            // performs the real refresh and marks the account for reconnection
             console.error('YouTube token refresh failed:', refreshError);
           }
         }

@@ -180,6 +180,8 @@ export async function refreshAccountToken(account: SocialAccount): Promise<{ suc
     
     return { success: true };
   } catch (error) {
+    // error-reporting: log-only — an invalid or unrefreshable token is a product
+    // outcome — the account is flagged for reconnection, not a defect here
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     console.error(`Failed to refresh token for ${account.platform} account ${account.accountName}:`, errorMessage);
     

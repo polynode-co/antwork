@@ -123,6 +123,8 @@ export async function GET(request: NextRequest) {
         isPublicUrl: true // Indicate this is a public URL, not a signed URL
       });
     } catch (publicError: unknown) {
+      // error-reporting: log-only — one rung of the signed-URL / public-URL
+      // fallback chain; the other rung still runs
       // Check if it's a uniform bucket-level access error
       const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
       if (errorMessage.includes('uniform bucket-level access')) {
@@ -136,6 +138,8 @@ export async function GET(request: NextRequest) {
       });
     }
   } catch (error) {
+    // error-reporting: log-only — a URL that will not parse is handled by the
+    // fallback below
     console.error('Error generating signed URL:', error);
     
     // Final fallback: return original URL

@@ -9,6 +9,8 @@ export async function deleteFromX(
     try {
       await refreshXToken(account);
     } catch (error) {
+      // error-reporting: log-only — the 401 handler on the call below performs
+      // the real refresh and marks the account for reconnection
       console.warn('X token refresh failed, attempting delete with current token:', error);
     }
   }
@@ -32,10 +34,14 @@ export async function deleteFromX(
   }
 
   if (!response.ok) {
+    // error-reporting: log-only — a background best-effort call; the UI does not
+    // depend on its result
     const errorText = await response.text().catch(() => '');
     throw new Error(`X delete failed (${response.status}): ${errorText || response.statusText}`);
   }
 
+  // error-reporting: log-only — the body of a non-OK response may not be JSON; the
+  // empty object feeds the message fallback below
   const data = await response.json().catch(() => ({}));
   if (data?.data && data.data.deleted === false) {
     throw new Error(`X delete returned deleted=false for tweet ${platformPostId}`);

@@ -228,6 +228,8 @@ function AuthForm() {
       localStorage.setItem('antwork_last_auth_provider', 'email');
       setLinkSent(true);
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       handleAuthFailure('email', error);
     } finally {
       setSending(false);
@@ -242,6 +244,8 @@ function AuthForm() {
       authAnalytics.completed('google');
       localStorage.setItem('antwork_last_auth_provider', 'google');
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       handleAuthFailure('google', error);
     } finally {
       setOauthLoading(false);

@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 import { TemplateEngine } from '@/lib/template-engine';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 export interface NewUserNotificationData {
   email: string;
@@ -88,8 +89,11 @@ export class EmailService {
 
       console.log('✅ Welcome email sent successfully to', data.email, '- Result:', result);
     } catch (error) {
-      console.error('❌ Failed to send welcome email:', error);
-      // Don't throw - we don't want email failures to block user signup
+      // Reported: the user completes signup and never hears from us. The causes
+      // are all ours — Resend key, verified domain, template render — and
+      // nothing else in the product would ever surface it.
+      // Deliberately still not rethrown: an email must not block signup.
+      await reportServerError(error, 'email.welcome')
     }
   }
 
@@ -123,8 +127,9 @@ export class EmailService {
       
       console.log('✅ Admin notification sent successfully - Result:', result);
     } catch (error) {
+      // error-reporting: log-only — an internal heads-up to ourselves. The
+      // signup it announces is already recorded as a product event.
       console.error('❌ Failed to send admin notification:', error);
-      // Don't throw - we don't want email failures to block user signup
     }
   }
 

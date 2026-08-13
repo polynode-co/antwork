@@ -23,6 +23,8 @@ try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   devPortalConfigIds = require('../../config/stripe/portal-config-ids.dev.json');
 } catch {
+  // error-reporting: log-only — an optional config file; the documented fallback
+  // id is used
   // File doesn't exist yet - will use fallback
 }
 
@@ -30,6 +32,8 @@ try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   prdPortalConfigIds = require('../../config/stripe/portal-config-ids.prd.json');
 } catch {
+  // error-reporting: log-only — an optional config file; the documented fallback
+  // id is used
   // File doesn't exist yet - will use fallback
 }
 

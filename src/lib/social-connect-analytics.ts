@@ -62,6 +62,8 @@ async function countActiveAccounts(workspaceId: string): Promise<number | null> 
       .get()
     return snap.data().count
   } catch {
+    // error-reporting: log-only — a recoverable step; the fallback below is the
+    // designed path
     return null
   }
 }
@@ -86,6 +88,8 @@ export async function captureSocialConnected(ctx: SocialConnectContext): Promise
       socialCount !== null ? { set: { social_count: socialCount } } : undefined
     )
   } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
     console.error('[social-connect-analytics] capture failed', error)
   }
 }
@@ -112,6 +116,8 @@ export async function captureSocialConnectFailed(args: {
       reason: args.reason,
     })
   } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
     console.error('[social-connect-analytics] failure capture failed', error)
   }
 }

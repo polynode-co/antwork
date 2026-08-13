@@ -92,8 +92,9 @@ def _current_distinct_id() -> str:
 
         return get_user_id() or _service_distinct_id()
     except Exception:
-        # `LookupError` outside a request; anything else means the context
-        # module itself is broken, which must not stop the report.
+        # error-reporting: log-only — `LookupError` outside a request is the
+        # normal background-thread case; anything else means the context module
+        # is broken, and that must not stop the report being filed.
         return _service_distinct_id()
 
 
@@ -114,17 +115,27 @@ class PostHogErrorHandler(logging.Handler):
         super().__init__(level)
         self._local = threading.local()
         self._buckets: dict[str, tuple[float, float]] = {}
+        self._suppressed: dict[str, int] = {}
         self._buckets_lock = threading.Lock()
+        self._emit_failures = 0
+        self._emitted = 0
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
             self._emit(record)
         except Exception:
+            # error-reporting: log-only — see the counter below.
             # Deliberately silent, and deliberately not `logger.warning`:
             # logging from inside a logging handler is how this becomes a loop.
             # `logging.Handler.handleError` would also write to stderr, which on
             # a hot error path is its own denial of service.
-            pass
+            #
+            # Counted, though. Silence was the whole problem: a bridge that has
+            # been throwing on every record looks exactly like a bridge with
+            # nothing to report, and the second is what an empty Error Tracking
+            # dashboard is normally taken to mean. `bridge_status()` puts the
+            # difference on /health.
+            self._emit_failures += 1
 
     def _emit(self, record: logging.LogRecord) -> None:
         if not record.exc_info:
@@ -144,7 +155,8 @@ class PostHogErrorHandler(logging.Handler):
             return
 
         key = fingerprint_for(name, record.funcName, exception)
-        if not self._allow(key):
+        allowed, suppressed = self._allow(key)
+        if not allowed:
             return
 
         self._local.busy = True
@@ -160,13 +172,24 @@ class PostHogErrorHandler(logging.Handler):
                     "function": record.funcName,
                     "line": record.lineno,
                     "log_message": record.getMessage()[:300],
+                    # How many occurrences the token bucket dropped since the
+                    # last one it let through. Without this, occurrence count
+                    # saturates at the bucket rate and a defect firing fifty
+                    # thousand times a day is indistinguishable from one firing
+                    # eight thousand — so anything ranking issues by volume,
+                    # including the repair loop, ranks them wrong.
+                    "suppressed_since_last": suppressed,
                 },
             )
+            self._emitted += 1
         finally:
             self._local.busy = False
 
-    def _allow(self, key: str) -> bool:
+    def _allow(self, key: str) -> tuple[bool, int]:
         """Token bucket, per fingerprint.
+
+        Returns whether to send, and how many occurrences of this fingerprint
+        were dropped since the last one that got through.
 
         The dict is unbounded in principle but bounded in practice: keys are
         derived from module, function and exception type, so their number is a
@@ -180,9 +203,20 @@ class PostHogErrorHandler(logging.Handler):
             )
             if tokens < 1.0:
                 self._buckets[key] = (tokens, now)
-                return False
+                self._suppressed[key] = self._suppressed.get(key, 0) + 1
+                return False, 0
             self._buckets[key] = (tokens - 1.0, now)
-            return True
+            return True, self._suppressed.pop(key, 0)
+
+    def status(self) -> dict[str, int]:
+        """Counters for ``/health``. See ``bridge_status``."""
+        with self._buckets_lock:
+            pending = sum(self._suppressed.values())
+        return {
+            "emitted": self._emitted,
+            "emit_failures": self._emit_failures,
+            "rate_limited_pending": pending,
+        }
 
 
 def install() -> None:
@@ -198,6 +232,21 @@ def install() -> None:
     _handler = PostHogErrorHandler()
     logging.getLogger(_ROOT_LOGGER_NAME).addHandler(_handler)
     logger.info("[analytics] error->PostHog bridge installed")
+
+
+def bridge_status() -> dict[str, object]:
+    """Whether the bridge is attached, and what it has done since boot.
+
+    Exposed on ``/health`` because the failure this module is most likely to
+    suffer is indistinguishable from success at a distance. If ``install()``
+    never ran, or ``emit`` has been raising on every record, Error Tracking is
+    empty — which looks exactly like a quiet week. ``installed: false`` or a
+    rising ``emit_failures`` tells the two apart without shipping a test error
+    to production to find out.
+    """
+    if _handler is None:
+        return {"installed": False}
+    return {"installed": True, **_handler.status()}
 
 
 def uninstall_for_tests() -> None:

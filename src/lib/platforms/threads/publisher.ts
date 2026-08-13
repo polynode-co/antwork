@@ -120,6 +120,8 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
               continue; // Skip normal URL generation
             }
           } catch (adaptError) {
+            // error-reporting: log-only — falls back to the original image, which
+            // the platform usually still accepts
             console.warn(`⚠️ Image adaptation failed for Threads, falling back to original:`, adaptError instanceof Error ? adaptError.message : adaptError);
           }
         }
@@ -133,6 +135,8 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
           mediaUrlToUse = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
           console.log(`Made ${isVideo ? 'video' : 'image'} file public: ${mediaUrlToUse}`);
         } catch (publicError: unknown) {
+          // error-reporting: log-only — falls through to the signed-URL path; one
+          // of the two works in every bucket config
           // Check if it's a uniform bucket-level access error
           const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
           if (errorMessage.includes('uniform bucket-level access')) {
@@ -149,6 +153,8 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
             mediaUrlToUse = signedUrl;
             console.log(`✓ Using v4 signed URL for ${isVideo ? 'video' : 'image'} (public URL failed)`);
           } catch (signError: unknown) {
+            // error-reporting: log-only — falls through to the public-URL path
+            // below
             // Only log if it's not a credential error
             const errorMessage = signError instanceof Error ? signError.message : String(signError);
             const isCredentialError = errorMessage.includes('client_email') || 
@@ -175,6 +181,9 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         });
         console.log(`✓ Successfully added media ${i + 1} to carousel: ${isVideo ? 'video' : 'image'}`);
       } catch (error) {
+        // error-reporting: log-only — per-item media failure; it is collected
+        // into mediaErrors and surfaced to the user, and the top-level publish
+        // outcome is tiered in the publish route
         console.error(`Error processing media file ${i + 1} (${mediaUrl.substring(0, 100)}...):`, error);
         mediaErrors.push(error instanceof Error ? error.message : String(error));
         continue;
@@ -564,6 +573,8 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         console.warn(`Failed to fetch Threads shortcode for post ID ${postId}: ${errorText}, will use numeric ID in URL`);
       }
     } catch (error) {
+      // error-reporting: log-only — falls back to a constructed URL, which
+      // resolves to the same post
       console.warn(`Error fetching Threads shortcode for post ID ${postId}:`, error);
       // Continue with numeric ID as fallback
     }

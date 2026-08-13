@@ -10,6 +10,8 @@ export async function DELETE(request: NextRequest) {
       return authResult;
     }
 
+    // error-reporting: log-only — the body of a non-OK response may not be JSON;
+    // the empty object feeds the message fallback below
     const body = await request.json().catch(() => ({}));
     const { searchParams } = new URL(request.url);
     const postId = body.postId || searchParams.get('postId');

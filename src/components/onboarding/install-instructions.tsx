@@ -25,6 +25,8 @@ function CopyButton({
           setCopied(true)
           setTimeout(() => setCopied(false), 1800)
         } catch {
+          // error-reporting: log-only — browser storage or clipboard access is
+          // permission-gated and best-effort
           /* clipboard not available — user can select manually */
         }
       }}
@@ -137,6 +139,8 @@ function DeeplinkCopyAction({
         setCopied(true)
         setTimeout(() => setCopied(false), 2400)
       })
+      // error-reporting: log-only — clipboard is permission-gated; the fallback
+      // chips below let the user copy manually
       .catch(() => {
         /* user can copy via the fallback chips below */
       })

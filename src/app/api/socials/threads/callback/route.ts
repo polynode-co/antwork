@@ -62,6 +62,8 @@ export async function GET(request: NextRequest) {
           workspaceId = decoded.workspaceId || '';
         }
       } catch (e) {
+        // error-reporting: log-only — the state blob is only read to pick a nicer
+        // redirect; the error redirect below works without it
         console.error('Failed to decode state:', e);
       }
       const redirectUrl = workspaceId 
@@ -79,6 +81,8 @@ export async function GET(request: NextRequest) {
     try {
       stateData = JSON.parse(Buffer.from(state, 'base64').toString());
     } catch (error) {
+      // error-reporting: log-only — a recoverable step inside the OAuth flow; the
+      // branch below handles the failure
       console.error('Invalid state parameter:', error);
       return NextResponse.redirect(`${process.env.APP_URL}/home?error=threads_auth_invalid`);
     }
@@ -148,6 +152,8 @@ export async function GET(request: NextRequest) {
         workspaceId = decoded.workspaceId || '';
       }
     } catch (err) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId 

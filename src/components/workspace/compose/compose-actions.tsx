@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -175,6 +176,8 @@ export function ComposeActions({
         const stored = localStorage.getItem(`pinterest-boards-${workspaceId}`)
         return stored ? JSON.parse(stored) : {}
       } catch {
+        // error-reporting: log-only — a recoverable step; the UI falls back to
+        // the path below
         return {}
       }
     }
@@ -403,6 +406,8 @@ export function ComposeActions({
       const data = await response.json()
       setXCommunitySearchResults(prev => ({ ...prev, [accountId]: data.communities || [] }))
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error(`Error searching X communities:`, error)
       setXCommunitySearchResults(prev => ({ ...prev, [accountId]: [] }))
     } finally {
@@ -437,6 +442,8 @@ export function ComposeActions({
         const stored = localStorage.getItem(`pinterest-fetched-${workspaceId}`)
         return stored ? new Set<string>(JSON.parse(stored)) : new Set<string>()
       } catch {
+        // error-reporting: log-only — a recoverable step; the UI falls back to
+        // the path below
         return new Set<string>()
       }
     }
@@ -482,6 +489,8 @@ export function ComposeActions({
       )
 
       if (!response.ok) {
+        // error-reporting: log-only — the body of a non-OK response may not be
+        // JSON; the empty object feeds the message fallback below
         const errorData = await response.json().catch(() => ({}))
         console.error(`Failed to fetch boards for account ${account.id}:`, response.statusText, errorData)
         
@@ -501,6 +510,8 @@ export function ComposeActions({
         try {
           localStorage.setItem(`pinterest-fetched-${workspaceId}`, JSON.stringify(Array.from(fetchedAccountsRef.current)))
         } catch (error) {
+          // error-reporting: log-only — browser storage or clipboard access is
+          // permission-gated and best-effort
           console.error('Failed to save fetched accounts to localStorage:', error)
         }
       }
@@ -527,6 +538,8 @@ export function ComposeActions({
           try {
             localStorage.setItem(`pinterest-boards-${workspaceId}`, JSON.stringify(newBoards))
           } catch (error) {
+            // error-reporting: log-only — browser storage or clipboard access is
+            // permission-gated and best-effort
             console.error('Failed to save boards to localStorage:', error)
           }
         }
@@ -534,6 +547,8 @@ export function ComposeActions({
         return newBoards
       })
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error(`Error fetching boards for account ${account.id}:`, error)
       failedAccountsRef.current.add(account.id)
     } finally {
@@ -621,6 +636,8 @@ export function ComposeActions({
           try {
             localStorage.setItem(`pinterest-boards-${workspaceId}`, JSON.stringify(newBoards))
           } catch (error) {
+            // error-reporting: log-only — browser storage or clipboard access is
+            // permission-gated and best-effort
             console.error('Failed to save boards to localStorage:', error)
           }
         }
@@ -640,6 +657,7 @@ export function ComposeActions({
       setCreatingBoardForAccount(null)
       
     } catch (error) {
+      reportHandledError(error, 'compose_actions.handle_create_board');
       console.error('Error creating board:', error)
       alert(error instanceof Error ? error.message : 'Failed to create board')
     } finally {

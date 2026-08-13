@@ -139,6 +139,8 @@ export default function WorkspacePage() {
         const data = (await res.json()) as AnalyticsTimeseriesResponse
         if (!cancelled) setAnalyticsData(data)
       } catch (err) {
+        // error-reporting: log-only — an aborted request is the user navigating
+        // away
         console.error('[dashboard] timeseries fetch failed', err)
         if (!cancelled) setAnalyticsData(null)
       }

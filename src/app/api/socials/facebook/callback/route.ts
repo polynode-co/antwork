@@ -62,6 +62,8 @@ export async function GET(request: NextRequest) {
           isOnboarding = decoded.onboarding || false;
         }
       } catch (err) {
+        // error-reporting: log-only — the state blob is only read to pick a nicer
+        // redirect; the error redirect below works without it
         console.error('Failed to decode state in error handler:', err);
       }
       
@@ -102,6 +104,8 @@ export async function GET(request: NextRequest) {
         isOnboarding = decoded.onboarding || false;
       }
     } catch (err) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state in error handler:', err);
     }
     
@@ -185,6 +189,8 @@ export async function GET(request: NextRequest) {
         console.log(`Facebook app-scoped user ID: ${appScopedUserId}`);
       }
     } catch (error) {
+      // error-reporting: log-only — optional profile enrichment; the connection
+      // completes without it
       console.warn('Failed to fetch Facebook app-scoped user ID:', error);
       // Continue without it - deletion matching will fall back to accountId
     }
@@ -231,6 +237,8 @@ export async function GET(request: NextRequest) {
         console.warn(`Failed to exchange for long-lived Facebook token (${longLivedTokenResponse.status}): ${errorText}. Using short-lived token.`);
       }
     } catch (error) {
+      // error-reporting: log-only — optional profile enrichment; the connection
+      // completes without it
       console.warn('Error exchanging for long-lived Facebook token:', error);
     }
 
@@ -401,6 +409,8 @@ export async function GET(request: NextRequest) {
         workspaceId = decoded.workspaceId || '';
       }
     } catch (err) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state in error handler:', err);
     }
     // Try to get onboarding flag from state for better error redirect
@@ -411,6 +421,8 @@ export async function GET(request: NextRequest) {
         isOnboarding = decoded.onboarding || false;
       }
     } catch (err) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state in error handler:', err);
     }
     

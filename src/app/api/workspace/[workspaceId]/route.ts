@@ -12,6 +12,8 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ wo
   try {
     ({ userId } = await verifyAuth(request));
   } catch {
+    // error-reporting: log-only — an unverifiable token is answered with a 401,
+    // which is the check working
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -58,6 +60,8 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ wo
       }
     }
   } catch (error) {
+    // error-reporting: log-only — cancelling a task that has already run or
+    // expired is the expected case
     // Don't block the delete on task-cancellation failures — log and continue.
     console.warn(
       `[DELETE workspace ${workspaceId}] Failed to cancel scheduled-post tasks:`,
@@ -88,6 +92,8 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ wo
       await userRef.update(updates);
     }
   } catch (error) {
+    // error-reporting: log-only — best-effort cleanup that must not block the
+    // delete it follows
     console.warn(
       `[DELETE workspace ${workspaceId}] Failed to clear user pointers:`,
       error

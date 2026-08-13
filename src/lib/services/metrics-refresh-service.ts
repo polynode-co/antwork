@@ -74,6 +74,8 @@ async function refreshOnePost(
       platformMetrics[platform] = collected;
       anyUpdated = true;
     } catch (error) {
+      // error-reporting: log-only — collected into the errors array the caller
+      // returns and surfaces
       const errorMessage = error instanceof Error ? error.message : String(error);
       console.error(`Failed to fetch ${platform} metrics for post ${post.id} (account ${boundAccount.id}):`, errorMessage);
       errors.push({ postId: post.id, platform, error: errorMessage });
@@ -111,6 +113,8 @@ async function refreshOnePost(
         { merge: true },
       );
     } catch (snapshotErr) {
+      // error-reporting: log-only — one snapshot write; the refresh continues and
+      // the next run rewrites it
       // Don't fail the whole refresh if a single snapshot write fails.
       console.error(
         `Failed to write metrics_history snapshot for post ${post.id} on ${dateKey}:`,
@@ -120,6 +124,8 @@ async function refreshOnePost(
 
     return { status: 'updated', platformMetrics, errors };
   } catch (error) {
+    // error-reporting: log-only — collected into the errors array the caller
+    // returns and surfaces
     const errorMessage = error instanceof Error ? error.message : String(error);
     console.error(`Failed to write metrics for post ${post.id}:`, errorMessage);
     errors.push({ postId: post.id, platform: 'firestore', error: errorMessage });

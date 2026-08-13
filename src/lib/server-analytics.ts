@@ -48,6 +48,8 @@ async function isInternalUser(distinctId: string): Promise<boolean> {
     internalByUid.set(distinctId, result)
     return result
   } catch {
+    // error-reporting: log-only — a recoverable step; the fallback below is the
+    // designed path
     // Don't cache a lookup failure — a transient Firestore error must not pin
     // a user as external for the pod's lifetime.
     return false
@@ -88,6 +90,8 @@ export async function identifyServer(
     posthog.identify({ distinctId, properties })
     await posthog.flush()
   } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
     console.error('[server-analytics] failed to identify', error)
   }
 }
@@ -133,6 +137,8 @@ export async function captureServer(
     // in flight when this returns — flush() is what actually waits for it.
     await posthog.flush()
   } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
     // Analytics must never break the request that triggered it. A publish that
     // succeeded must still report success to Cloud Tasks.
     console.error('[server-analytics] failed to capture', event, error)

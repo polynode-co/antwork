@@ -33,6 +33,7 @@ const loadFont = (): Buffer | null => {
   try {
     fontCache = readFileSync(join(process.cwd(), 'public/fonts/PlayfairDisplay-Bold.ttf'))
   } catch {
+    // error-reporting: log-only — the OG image renders with the fallback font
     fontCache = null
   }
   return fontCache

@@ -212,6 +212,8 @@ export default function FontGenerator() {
         text_length: text.length,
       });
     } catch (err) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Failed to copy:', err);
     }
   };

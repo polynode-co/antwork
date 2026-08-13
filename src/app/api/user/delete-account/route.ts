@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, getAdminAuth } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import Stripe from 'stripe';
@@ -60,11 +61,9 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error deleting user account:', error);
-    return NextResponse.json(
-      { error: 'Failed to delete account' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.user.delete_account', {
+      body: { error: 'Failed to delete account' },
+    });
   }
 }
 
@@ -112,12 +111,16 @@ async function deleteStripeCustomerData(userId: string): Promise<void> {
               await retryStripeCall(async () => stripe.subscriptions.cancel(sub.id));
               console.log(`[User Account Delete] Successfully canceled subscription: ${sub.id}`);
             } catch (cancelError) {
+              // error-reporting: log-only — cancelling a task that has already
+              // run or expired is the expected case
               console.warn(`[User Account Delete] Error canceling subscription ${sub.id}:`, cancelError);
               // Continue with other subscriptions even if one fails
             }
           }
         }
       } catch (listError) {
+        // error-reporting: log-only — best-effort teardown; the remaining cleanup
+        // still runs
         console.warn(`[User Account Delete] Error listing subscriptions for customer ${customerId}:`, listError);
         // Continue with customer deletion even if we can't list subscriptions
       }
@@ -128,6 +131,8 @@ async function deleteStripeCustomerData(userId: string): Promise<void> {
         await retryStripeCall(async () => stripe.customers.del(customerId));
         console.log(`[User Account Delete] Successfully deleted Stripe customer: ${customerId}`);
       } catch (deleteError) {
+        // error-reporting: log-only — best-effort teardown; the remaining cleanup
+        // still runs
         console.warn(`[User Account Delete] Error deleting Stripe customer ${customerId}:`, deleteError);
         // Continue with Firestore cleanup even if Stripe deletion fails
       }
@@ -135,6 +140,8 @@ async function deleteStripeCustomerData(userId: string): Promise<void> {
       console.log(`[User Account Delete] No Stripe customer ID found for user ${userId}, skipping Stripe cleanup`);
     }
   } catch (error) {
+    // error-reporting: log-only — best-effort teardown; the remaining cleanup
+    // still runs
     console.error(`[User Account Delete] Error deleting Stripe customer data for user ${userId}:`, error);
     // Don't throw - continue with Firestore cleanup even if Stripe cleanup fails
     // The customer.deleted webhook will handle cleanup if customer is deleted later
@@ -153,6 +160,8 @@ async function deleteFirebaseAuthUser(userId: string): Promise<void> {
     await getAdminAuth().deleteUser(userId);
     console.log(`[User Account Delete] Deleted Firebase Auth user: ${userId}`);
   } catch (error) {
+    // error-reporting: log-only — the Auth user may already be gone; Firestore
+    // cleanup still runs
     console.warn(`[User Account Delete] Error deleting Firebase Auth user ${userId}:`, error);
   }
 }
@@ -235,6 +244,8 @@ async function deleteUserWorkspaces(userId: string, db: FirebaseFirestore.Firest
       await hardDeleteWorkspace(workspaceId);
       console.log(`[User Account Delete] Successfully hard-deleted workspace: ${workspaceId}`);
     } catch (error) {
+      // error-reporting: log-only — best-effort teardown; the remaining cleanup
+      // still runs
       console.warn(`[User Account Delete] Error hard-deleting workspace ${workspaceId}:`, error);
       // Continue with other workspaces even if one fails
     }

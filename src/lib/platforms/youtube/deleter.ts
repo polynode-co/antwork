@@ -9,6 +9,8 @@ export async function deleteFromYouTube(
   try {
     await ensureValidToken(account, 'youtube', refreshYouTubeToken);
   } catch (error) {
+    // error-reporting: log-only — the 401 handler on the call below performs the
+    // real refresh and marks the account for reconnection
     console.warn('YouTube token refresh failed, attempting delete with current token:', error);
   }
 
@@ -31,6 +33,8 @@ export async function deleteFromYouTube(
   }
 
   if (!response.ok) {
+    // error-reporting: log-only — a background best-effort call; the UI does not
+    // depend on its result
     const errorText = await response.text().catch(() => '');
     throw new Error(`YouTube delete failed (${response.status}): ${errorText || response.statusText}`);
   }

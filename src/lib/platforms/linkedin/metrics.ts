@@ -27,6 +27,8 @@ export async function fetchLinkedInMetrics(
     try {
       await refreshLinkedInToken(account);
     } catch (error) {
+      // error-reporting: log-only — a stale metric is preferable to a failed
+      // read; the publish path refreshes properly
       console.warn(`LinkedIn token refresh failed for metrics fetch:`, error);
     }
   }

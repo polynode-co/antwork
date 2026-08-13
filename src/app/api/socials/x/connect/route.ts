@@ -42,6 +42,8 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(redirectUrl)
       }
     } catch (error) {
+      // error-reporting: log-only — an advisory pre-check that fails open; the
+      // limit is enforced again at the point of connection
       console.error('Error checking account limit:', error)
       // Continue with OAuth flow if check fails (fail open)
     }

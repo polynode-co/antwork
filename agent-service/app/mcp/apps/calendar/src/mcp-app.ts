@@ -3,7 +3,8 @@
 // here.
 
 import "../../_shared/design-tokens.css";
-import { connect, onToolResult, callServerTool } from "../../_shared/ui-bridge";
+import { connect, onToolResult, callServerTool, reportUiError } from "../../_shared/ui-bridge";
+import { awaitSeededAccounts } from "../../_shared/seeded-accounts";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 import { mountPostCard, extractPost, type PostCardController, type PostPayload, type SocialAccount } from "../../_shared/post-card";
 
@@ -12,6 +13,11 @@ import { mountPostCard, extractPost, type PostCardController, type PostPayload, 
 let cachedAccounts: SocialAccount[] = [];
 async function preloadAccounts(workspaceId?: string) {
   try {
+    // Prefer accounts seeded from the tool result that opened this iframe;
+    // only call list_social_accounts when the server didn't ship them.
+    const seeded = await awaitSeededAccounts();
+    if (seeded && seeded.length > 0) return seeded as SocialAccount[];
+
     const args: Record<string, unknown> = {};
     if (workspaceId) args.workspace_id = workspaceId;
     const result = await callServerTool<{
@@ -28,11 +34,17 @@ async function preloadAccounts(workspaceId?: string) {
         try {
           const parsed = JSON.parse(tc.text) as { accounts?: SocialAccount[] };
           if (Array.isArray(parsed.accounts)) list = parsed.accounts;
-        } catch { /* not JSON */ }
+        } catch {
+          // error-reporting: log-only — probes a text block that may not be
+          // JSON. A non-match is the normal case here, not a failure.
+        }
       }
     }
     if (list.length > 0) cachedAccounts = list;
-  } catch { /* keep empty — post-card falls back to its own fetch */ }
+  } catch {
+    // error-reporting: log-only — best-effort seeding; the post-card falls
+    // back to fetching accounts itself.
+  }
 }
 
 // Track the date range from the latest tool result so we can re-issue
@@ -59,7 +71,7 @@ async function refetchCalendar(workspaceId: string | undefined): Promise<void> {
     const result = await callServerTool<unknown>("get_calendar", args);
     applyResult(result);
   } catch (err) {
-    console.error("[antwork calendar] get_calendar refetch failed:", err);
+    reportUiError(err, "calendar.get_calendar_refetch");
     document.getElementById("loading")!.textContent =
       "Couldn't load calendar for this workspace.";
   }
@@ -111,12 +123,20 @@ function readStoredView(): ViewMode {
   try {
     const v = localStorage.getItem(VIEW_STORAGE_KEY);
     if (v === "week" || v === "month") return v;
-  } catch { /* sandboxed iframe may block storage */ }
+  } catch {
+    // error-reporting: log-only — a sandboxed iframe may block storage, and
+    // the default view below is a complete answer.
+  }
   return "week";
 }
 
 function writeStoredView(v: ViewMode) {
-  try { localStorage.setItem(VIEW_STORAGE_KEY, v); } catch { /* ignore */ }
+  try {
+    localStorage.setItem(VIEW_STORAGE_KEY, v);
+  } catch {
+    // error-reporting: log-only — storage may be blocked; the view simply
+    // does not persist across mounts.
+  }
 }
 
 let viewMode: ViewMode = readStoredView();
@@ -518,7 +538,7 @@ async function showDetail(post: CalendarPost, date: string) {
       detailController.update(full);
     }
   } catch (err) {
-    console.error("[antwork calendar] get_post failed:", err);
+    reportUiError(err, "calendar.get_post");
   }
 }
 
@@ -575,7 +595,10 @@ function applyResult(raw: unknown) {
     try {
       const data = JSON.parse(tc.text) as CalendarData;
       if (data.calendar) { initFromData(data); return; }
-    } catch { /* not JSON */ }
+    } catch {
+      // error-reporting: log-only — probes a text block that may not be JSON.
+      // A non-match is the normal case here, not a failure.
+    }
   }
 
   if (params.structuredContent) {

@@ -94,6 +94,8 @@ export async function POST(request: NextRequest) {
           success: true,
         });
       } catch (error) {
+        // error-reporting: log-only — per-item inside a batch; the failure is
+        // recorded in the response body
         console.error(`Error processing post ${postId}:`, error);
         results.push({
           postId,

@@ -104,6 +104,8 @@ export default function CharacterCounter() {
       setCopySuccess(true);
       trackResultCopy('character-counter');
     } catch (err) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Failed to copy:', err);
     }
   };

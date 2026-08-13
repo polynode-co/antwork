@@ -52,6 +52,8 @@ export default function NewWorkspacePage() {
               headers: { Authorization: `Bearer ${token}` },
             })
           } catch (e) {
+            // error-reporting: log-only — a recoverable step; the UI falls back
+            // to the path below
             console.error('Free trial activation failed:', e)
           }
         }
@@ -59,6 +61,8 @@ export default function NewWorkspacePage() {
         navigatedRef.current = true
         window.location.href = `/workspace/${workspaceId}/dashboard`
       } catch (error) {
+        // error-reporting: log-only — a recoverable step; the UI falls back to
+        // the path below
         console.error('Error creating workspace:', error)
         toast.error('Could not set up your workspace. Please try again.')
         creatingRef.current = false

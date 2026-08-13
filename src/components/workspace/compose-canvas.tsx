@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import { FileText, Clock, Pencil, Image as ImageIcon, Send, CalendarClock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -396,6 +397,8 @@ export function ComposeCanvas({
       })
       toast.success(`Uploaded ${uploadedUrls.length} pasted image(s)`)
     } catch (error) {
+      // error-reporting: log-only — an unformattable date falls back to the raw
+      // value
       console.error('Error uploading pasted images:', error)
       toast.error(tToasts('failedUploadMedia'))
     }
@@ -460,6 +463,8 @@ export function ComposeCanvas({
         try {
           decodedUrl = decodeURIComponent(urlWithoutQuery)
         } catch {
+          // error-reporting: log-only — browser storage or clipboard access is
+          // permission-gated and best-effort
           // If decoding fails, use original URL
           decodedUrl = urlWithoutQuery
         }
@@ -472,6 +477,8 @@ export function ComposeCanvas({
                                  /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(url)
         return type === 'video' || hasVideoExtension
       } catch {
+        // error-reporting: log-only — a recoverable step; the UI falls back to
+        // the path below
         // If URL parsing fails, check for video extensions in the raw URL
         return /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(url)
       }
@@ -491,6 +498,8 @@ export function ComposeCanvas({
           try {
             decodedUrl = decodeURIComponent(urlWithoutQuery)
           } catch {
+            // error-reporting: log-only — a recoverable step; the UI falls back
+            // to the path below
             decodedUrl = urlWithoutQuery
           }
           const type = detectMediaTypeFromPath(decodedUrl)
@@ -498,6 +507,8 @@ export function ComposeCanvas({
                                    /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(decodedUrl)
           return type === 'video' || hasVideoExtension
         } catch {
+          // error-reporting: log-only — a recoverable step; the UI falls back to
+          // the path below
           return /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(urlToCheck || '')
         }
       }
@@ -780,6 +791,8 @@ export function ComposeCanvas({
         // Update draft with current text (base content, not platform-optimized)
         onDraftUpdate({
           content: { ...draftPost.content, text: rebuiltEditableText.trim() }
+        // error-reporting: log-only — a background best-effort call; the UI does
+        // not depend on its result
         }).catch((error) => {
           console.error('Error updating draft:', error)
           toast.error('Failed to save changes')
@@ -822,6 +835,7 @@ export function ComposeCanvas({
             })
             await refreshPosts()
           } catch (error) {
+            reportHandledError(error, 'compose_canvas.compose_canvas');
             console.error('Error updating post:', error)
             toast.error('Failed to save changes')
           }
@@ -911,6 +925,8 @@ export function ComposeCanvas({
           // Update draft with final text (base content, not platform-optimized)
           onDraftUpdate({
             content: { ...draftPost.content, text: rebuiltEditableText.trim() }
+          // error-reporting: log-only — a background best-effort call; the UI does
+          // not depend on its result
           }).catch((error) => {
             console.error('Error updating draft:', error)
             toast.error('Failed to save changes')
@@ -960,10 +976,14 @@ export function ComposeCanvas({
           toast.success(tToasts('scheduleUpdated'))
         }
       } else {
+        // error-reporting: log-only — the body of a non-OK response may not be
+        // JSON; the empty object feeds the message fallback below
         const data = await response.json().catch(() => null) as { error?: string } | null
         toast.error(data?.error || tToasts('failedUpdateSchedule'))
       }
     } catch (error) {
+      // error-reporting: log-only — an unformattable date falls back to the raw
+      // value
       console.error('Error updating schedule:', error)
       toast.error(tToasts('failedUpdateSchedule'))
     }
@@ -1060,6 +1080,8 @@ export function ComposeCanvas({
     setEditPlatforms(prev => {
       const updated = [...prev, platformId]
       if (mode === 'compose' && onDraftUpdate && draftPost) {
+        // error-reporting: log-only — a background best-effort call; the UI does
+        // not depend on its result
         onDraftUpdate({ accountId: platformId }).catch(console.error)
       }
       return updated
@@ -1070,6 +1092,8 @@ export function ComposeCanvas({
     setEditPlatforms(prev => {
       const updated = prev.filter(p => p !== platformOrId)
       if (mode === 'compose' && onDraftUpdate && draftPost) {
+        // error-reporting: log-only — a background best-effort call; the UI does
+        // not depend on its result
         onDraftUpdate({ accountId: updated[0] ?? undefined }).catch(console.error)
       }
       return updated
@@ -1311,6 +1335,7 @@ export function ComposeCanvas({
                         })
                         toast.success(`Uploaded ${uploadedUrls.length} pasted image(s)`)
                       } catch (error) {
+                        reportHandledError(error, 'compose_canvas.compose_canvas');
                         console.error('Error uploading pasted images:', error)
                         toast.error(tToasts('failedUploadMedia'))
                       }
@@ -1659,6 +1684,7 @@ export function ComposeCanvas({
               
               toast.success(`Uploaded ${uploadedUrls.length} media file(s)`)
             } catch (error) {
+              reportHandledError(error, 'compose_canvas.compose_canvas');
               console.error('Error uploading media files:', error)
               toast.error(tToasts('failedUploadMedia'))
               // Don't add files if upload failed

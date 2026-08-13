@@ -54,6 +54,8 @@ export default function BillingPage() {
 
               window.location.href = url;
             } catch (error) {
+              // error-reporting: log-only — a recoverable step; the UI falls back
+              // to the path below
               console.error('Error opening customer portal:', error);
               toast.error(t('failedToOpen'));
               router.push('/pricing');
@@ -67,6 +69,8 @@ export default function BillingPage() {
           router.push('/pricing');
         }
       } catch (error) {
+        // error-reporting: log-only — a recoverable step; the UI falls back to
+        // the path below
         console.error('Error checking subscription:', error);
         // On error, redirect to pricing
         router.push('/pricing');

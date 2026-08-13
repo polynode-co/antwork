@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import { useParams, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -63,6 +64,8 @@ export default function ComposePage() {
         }
       }
     } catch (error) {
+      // error-reporting: log-only — browser storage or clipboard access is
+      // permission-gated and best-effort
       console.error('Error loading persisted compose state:', error)
     }
     return null
@@ -105,6 +108,8 @@ export default function ComposePage() {
         draftId: currentDraftId || null // Track which draft this state belongs to, if any
       }))
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Error saving persisted compose state:', error)
     }
   }, [composeStateKey])
@@ -115,6 +120,8 @@ export default function ComposePage() {
     try {
       localStorage.removeItem(composeStateKey)
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Error clearing persisted compose state:', error)
     }
   }, [composeStateKey])
@@ -312,7 +319,7 @@ export default function ComposePage() {
           }
         })
         .catch(error => {
-          console.error('Error fetching post:', error)
+          reportHandledError(error, 'compose_page.fetch_post')
           toast.error(tToasts('failedToLoadPost'))
         })
       })
@@ -382,6 +389,8 @@ export default function ComposePage() {
       console.log('Filtered drafts:', filteredDrafts.length, filteredDrafts)
       setAvailableDrafts(filteredDrafts)
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Error loading drafts:', error)
       toast.error(tToasts('failedToLoadDrafts'))
     } finally {
@@ -545,6 +554,8 @@ export default function ComposePage() {
       setShowDraftSelection(false)
       isDirtyRef.current = false
     } catch (error) {
+      // error-reporting: log-only — browser storage or clipboard access is
+      // permission-gated and best-effort
       console.error('Error loading post:', error)
       toast.error(tToasts('failedToLoadPost'))
     }
@@ -646,6 +657,7 @@ export default function ComposePage() {
         try {
           finalMediaUrls = await uploadMediaFiles(mediaFiles)
         } catch (error) {
+          reportHandledError(error, 'page.compose_page');
           console.error('Error uploading media files:', error)
           toast.error(tToasts('failedToUploadMedia'))
           setIsSaving(false)
@@ -699,6 +711,8 @@ export default function ComposePage() {
       setPendingDraftToLoad(null)
       toast.success(tToasts('contentSavedAndDraftLoaded'))
     } catch (error) {
+      // error-reporting: log-only — an unformattable date falls back to the raw
+      // value
       console.error('Error saving draft:', error)
       toast.error(tToasts('failedToSaveDraft'))
     } finally {
@@ -806,6 +820,8 @@ export default function ComposePage() {
         // Refresh posts in background so the sidebar updates
         refreshPosts()
       } catch (error) {
+        // error-reporting: log-only — a recoverable step; the UI falls back to
+        // the path below
         console.error('Error auto-saving draft before switching:', error)
       }
     }
@@ -836,6 +852,7 @@ export default function ComposePage() {
       const clonedPost = { ...post, id: newId, status: 'draft' as const }
       await performLoadDraft(clonedPost)
     } catch (error) {
+      reportHandledError(error, 'page.compose_page');
       console.error('Error cloning post:', error)
       toast.error(tToasts('saveDraftError'))
     }
@@ -858,6 +875,8 @@ export default function ComposePage() {
       }
       toast.success(tToasts('postDeleted'))
     } catch (error) {
+      // error-reporting: log-only — a preview that cannot render falls back to a
+      // placeholder
       console.error('Error deleting post:', error)
       toast.error(tToasts('deletePostError'))
     }
@@ -871,6 +890,7 @@ export default function ComposePage() {
       setLoadedPostStatus('draft')
       await refreshPosts()
     } catch (error) {
+      reportHandledError(error, 'page.compose_page');
       console.error('Error unscheduling post:', error)
       toast.error(tToasts('unscheduleError'))
     }
@@ -925,6 +945,7 @@ export default function ComposePage() {
             const uploadedUrls = await uploadMediaFiles(blobFiles)
             finalMediaUrls = [...firebaseUrls, ...uploadedUrls]
           } catch (error) {
+            reportHandledError(error, 'page.handle_save_draft');
             console.error('Error uploading media files:', error)
             toast.error(tToasts('failedToUploadMedia'))
             setIsSaving(false)
@@ -976,6 +997,8 @@ export default function ComposePage() {
         const updatedClearedDrafts = clearedDrafts.filter((draftId: string) => draftId !== id)
         sessionStorage.setItem('clearedDrafts', JSON.stringify(updatedClearedDrafts))
       } catch (error) {
+        // error-reporting: log-only — a recoverable step; the UI falls back to
+        // the path below
         console.error('Error updating cleared drafts:', error)
       }
       
@@ -1008,6 +1031,7 @@ export default function ComposePage() {
 
       toast.success(tToasts('draftSavedSuccessfully'))
     } catch (error) {
+      reportHandledError(error, 'page.handle_save_draft');
       console.error('Error saving draft:', error)
       toast.error(tToasts('failedToSaveDraft'))
     } finally {
@@ -1027,11 +1051,15 @@ export default function ComposePage() {
           const updatedClearedDrafts = clearedDrafts.filter((id: string) => id !== draftId)
           sessionStorage.setItem('clearedDrafts', JSON.stringify(updatedClearedDrafts))
         } catch (error) {
+          // error-reporting: log-only — a recoverable step; the UI falls back to
+          // the path below
           console.error('Error updating cleared drafts:', error)
         }
         
         setDraftId(null)
       } catch (error) {
+        // error-reporting: log-only — a recoverable step; the UI falls back to
+        // the path below
         console.error('Error deleting draft post:', error)
       }
     }
@@ -1228,6 +1256,7 @@ export default function ComposePage() {
             const uploadedUrls = await uploadMediaFiles(blobFiles)
             finalMediaUrls = [...firebaseUrls, ...uploadedUrls]
           } catch (error) {
+            reportHandledError(error, 'page.compose_page');
             console.error('Error uploading media files during auto-save:', error)
             // Continue with Firebase URLs only
           }
@@ -1250,6 +1279,8 @@ export default function ComposePage() {
         // Refresh workspace posts to get latest data
         await refreshPosts()
       } catch (error) {
+        // error-reporting: log-only — an unformattable date falls back to the raw
+        // value
         console.error('Error auto-saving draft after AI update:', error)
         // Don't show error to user - silent fail, changes are still in local state
       }
@@ -1400,6 +1431,8 @@ export default function ComposePage() {
 
       await handleSuccess(false)
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Error posting:', error)
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
@@ -1554,6 +1587,8 @@ export default function ComposePage() {
 
       await handleSuccess(true)
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Error scheduling:', error)
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {

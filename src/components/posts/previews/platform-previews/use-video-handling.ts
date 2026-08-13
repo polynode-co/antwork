@@ -55,6 +55,8 @@ export function useVideoHandling(
               return updated
             })
           } catch (error) {
+            // error-reporting: log-only — an unformattable date falls back to the
+            // raw value
             console.warn('Failed to check blob URL type:', blobUrl, error)
             // Default to 'other' if we can't determine
             setBlobUrlTypes(prev => {
@@ -177,6 +179,8 @@ export function useVideoHandling(
               newSignedUrls.set(url, proxyUrl)
             }
           } catch (error) {
+            // error-reporting: log-only — a recoverable step; the UI falls back
+            // to the path below
             console.error('Error fetching signed URL:', error)
             // Use proxy endpoint as fallback to avoid CORS issues
             const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`

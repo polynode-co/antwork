@@ -26,6 +26,8 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
         await refreshPinterestToken(account);
         console.log(`✓ Proactively refreshed Pinterest token for account ${account.accountName}`);
       } catch (refreshError) {
+        // error-reporting: log-only — the 401 handler on the call below performs
+        // the real refresh and marks the account for reconnection
         console.warn('Pinterest token refresh failed, will attempt publish with current token:', refreshError);
       }
     }
@@ -105,6 +107,8 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
             break; // Use first image
           }
         } catch (adaptError) {
+          // error-reporting: log-only — falls back to the original image, which
+          // the platform usually still accepts
           console.warn(`⚠️ Image adaptation failed for Pinterest, falling back to original:`, adaptError instanceof Error ? adaptError.message : adaptError);
         }
       }
@@ -128,6 +132,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
         mediaUrl = signedUrl;
         console.log(`✓ Generated v4 signed URL for Pinterest ${isVideo ? 'video' : 'image'} (expires in 2 hours)`);
       } catch (signError: unknown) {
+        // error-reporting: log-only — falls through to the public-URL path below
         const error = signError as Error;
         const errorMessage = error?.message || String(signError);
         const isCredentialError = errorMessage.includes('client_email') || 
@@ -150,6 +155,8 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
           mediaUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
           console.log(`Made Pinterest ${isVideo ? 'video' : 'image'} file public, using public URL`);
         } catch (publicError: unknown) {
+          // error-reporting: log-only — falls through to the signed-URL path; one
+          // of the two works in every bucket config
           // Check if it's a uniform bucket-level access error
           const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
           if (errorMessage.includes('uniform bucket-level access')) {
@@ -166,6 +173,9 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       
       break; // Use first image or video
     } catch (error) {
+      // error-reporting: log-only — per-item media failure; it is collected into
+      // mediaErrors and surfaced to the user, and the top-level publish outcome
+      // is tiered in the publish route
       console.error(`Error processing media file ${mediaUrlItem}:`, error);
       continue;
     }
@@ -317,6 +327,8 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
         }
       }
     } catch (boardError) {
+      // error-reporting: log-only — board lookup is a convenience; the pin still
+      // publishes to the chosen board
       console.warn('Failed to fetch Pinterest boards for fallback:', boardError instanceof Error ? boardError.message : boardError);
     }
   }
@@ -395,6 +407,8 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
               return retryPinId ? { postId: retryPinId, publishedUrl: retryPublishedUrl } : undefined;
             }
           } catch (refreshError) {
+            // error-reporting: log-only — the 401 handler on the call below
+            // performs the real refresh and marks the account for reconnection
             console.error('Pinterest token refresh failed:', refreshError);
           }
         }

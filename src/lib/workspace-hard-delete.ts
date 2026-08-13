@@ -19,6 +19,8 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
       await StorageAdminService.deleteWorkspaceLogo(logoUrl);
     }
   } catch (error) {
+    // error-reporting: log-only — best-effort teardown; the remaining deletions
+    // still run and the workspace doc is removed either way
     console.warn('[Hard Delete] Error deleting workspace logo:', error);
   }
 
@@ -26,6 +28,8 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
   try {
     await StorageAdminService.deleteWorkspaceMedia(workspaceId);
   } catch (error) {
+    // error-reporting: log-only — best-effort teardown; the remaining deletions
+    // still run and the workspace doc is removed either way
     console.warn('[Hard Delete] Error deleting workspace media:', error);
   }
 
@@ -39,6 +43,8 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
       await accountDoc.ref.delete();
     }
   } catch (error) {
+    // error-reporting: log-only — best-effort teardown; the remaining deletions
+    // still run and the workspace doc is removed either way
     console.warn('[Hard Delete] Error deleting social accounts:', error);
   }
 
@@ -52,6 +58,8 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
       await invitationDoc.ref.delete();
     }
   } catch (error) {
+    // error-reporting: log-only — best-effort teardown; the remaining deletions
+    // still run and the workspace doc is removed either way
     console.warn('[Hard Delete] Error deleting workspace invitations:', error);
   }
 
@@ -63,6 +71,8 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
       await knowledgeBaseRef.delete();
     }
   } catch (error) {
+    // error-reporting: log-only — best-effort teardown; the remaining deletions
+    // still run and the workspace doc is removed either way
     console.warn('[Hard Delete] Error deleting knowledge base:', error);
   }
 
@@ -81,6 +91,8 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
       await postDoc.ref.delete();
     }
   } catch (error) {
+    // error-reporting: log-only — best-effort teardown; the remaining deletions
+    // still run and the workspace doc is removed either way
     console.warn('[Hard Delete] Error deleting posts:', error);
   }
 

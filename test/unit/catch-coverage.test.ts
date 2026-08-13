@@ -1,0 +1,77 @@
+import { join } from 'path'
+import { analyzeTree, type CatchSite } from '../utils/catch-analysis'
+
+/**
+ * Every `catch` in the tree either reports its failure or says why it does not.
+ *
+ * This replaces `route-error-coverage.test.ts`, which checked the same idea three
+ * ways too loosely: per *file* rather than per catch (a route with five catches
+ * passed on one reporting call), by substring (a mention in a comment counted),
+ * and over three of thirteen API groups. An audit of the tree found hundreds of
+ * catch clauses that neither reported nor explained themselves, so their
+ * failures never reached Error Tracking.
+ *
+ * It started as a ratchet against that baseline. All of them have since been
+ * classified, so it now asserts unconditionally and anything new has to be
+ * decided in the commit that introduces it.
+ *
+ * Most catches should NOT file an exception, and the counts bear that out: of
+ * the 617 sites here, the large majority carry the opt-out because they recover.
+ * The three-tier rule in CLAUDE.md decides which are which, per call site.
+ * Converting blindly would flood the repair loop with work it should not do,
+ * which is a worse failure than the one this replaced.
+ *
+ * `.catch()` handlers are included alongside `catch` blocks. They are the blind
+ * spot in the rethrow rule: a rejection handler on a promise nobody awaits
+ * swallows the error completely, and there is no `try` statement to find.
+ */
+
+const ROOTS = [
+  join(process.cwd(), 'src'),
+  // The MCP-App iframes. Outside the Next project, and until 2026-08-12 they had
+  // no error reporting of any kind on 66 catch clauses.
+  join(process.cwd(), 'agent-service/app/mcp/apps'),
+]
+
+const sites: CatchSite[] = analyzeTree(ROOTS)
+const unclassified = sites.filter((site) => !site.compliant)
+
+describe('catch coverage', () => {
+  it('finds catch clauses to check (guards against a broken walk)', () => {
+    // A silently empty list would make every assertion below vacuous, which is
+    // the exact failure mode this whole file exists to prevent.
+    expect(sites.length).toBeGreaterThan(400)
+  })
+
+  it('has no duplicate site keys', () => {
+    // Two catches sharing a key would let one baseline entry excuse both.
+    const keys = sites.map((site) => site.key)
+    expect(keys.length).toBe(new Set(keys).size)
+  })
+
+  describe('every catch reports or opts out', () => {
+    if (unclassified.length === 0) {
+      it('nothing is unclassified', () => {
+        expect(unclassified).toEqual([])
+      })
+      return
+    }
+
+    it.each(unclassified.map((site) => [`${site.file}:${site.line}`, site]))(
+      '%s reports its failure or carries the log-only opt-out',
+      (_label, site) => {
+        throw new Error(
+          [
+            `${(site as CatchSite).file}:${(site as CatchSite).line} neither reports nor opts out.`,
+            '',
+            'Decide the tier (see CLAUDE.md "Error reporting"), then either:',
+            '  - report it: serverErrorResponse / reportServerError / reportHandledError / reportUiError',
+            '  - rethrow it, if a boundary or onRequestError should own it',
+            '  - opt out in the catch header:',
+            '      // error-reporting: log-only — <why this recovers>',
+          ].join('\n')
+        )
+      }
+    )
+  })
+})

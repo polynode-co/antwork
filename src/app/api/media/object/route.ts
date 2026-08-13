@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { initializeAdmin, admin } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -63,7 +64,8 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ deleted: true, path });
   } catch (error) {
-    console.error('Error deleting storage object:', error);
-    return NextResponse.json({ error: 'Failed to delete object' }, { status: 500 });
+    return serverErrorResponse(error, 'api.media.delete_object', {
+      body: { error: 'Failed to delete object' },
+    });
   }
 }

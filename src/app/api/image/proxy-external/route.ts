@@ -35,6 +35,8 @@ export async function GET(request: NextRequest) {
     try {
       imageUrl = decodeURIComponent(imageUrl);
     } catch {
+      // error-reporting: log-only — a URL that will not parse is handled by the
+      // fallback below
       // If decoding fails, use original
     }
 
@@ -43,6 +45,8 @@ export async function GET(request: NextRequest) {
     try {
       url = new URL(imageUrl);
     } catch (error) {
+      // error-reporting: log-only — a URL that will not parse is handled by the
+      // fallback below
       console.error('Invalid URL format:', imageUrl, error);
       // Return transparent pixel instead of error
       const transparentPixel = Buffer.from(
@@ -122,6 +126,8 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
+    // error-reporting: log-only — proxies arbitrary third-party URLs, which is
+    // the documented log tier
     console.error('Error proxying external image:', error);
 
     // Return a 1x1 transparent pixel instead of JSON error so img tag can handle it

@@ -859,6 +859,8 @@ export function extractFirebaseStorageUrl(mediaUrl: string): string | null {
         }
       }
     } catch (error) {
+      // error-reporting: log-only — URL parsing probe; null means "not a storage
+      // URL"
       console.warn('Failed to extract Firebase Storage URL from proxy URL:', error);
     }
   }
@@ -889,6 +891,8 @@ function convertGcsToFirebaseStorageUrl(gcsUrl: string): string | null {
     const encodedPath = encodeURIComponent(decodedPath);
     return `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodedPath}?alt=media`;
   } catch {
+    // error-reporting: log-only — a URL that will not parse is simply not a
+    // storage URL, and null is how the caller asks that question.
     return null;
   }
 }

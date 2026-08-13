@@ -23,6 +23,7 @@ let _reqId = 0;
 const _pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: unknown) => void }>();
 let _initialized = false;
 let _toolResultHandler: ((params: unknown) => void) | null = null;
+const _toolResultObservers: Array<(params: unknown) => void> = [];
 let _hostCapabilities: Record<string, unknown> = {};
 // Queue of tools/call requests issued before `connect()` resolved. The host
 // warns ("AppBridge received tools/call before ui/notifications/initialized")
@@ -75,8 +76,21 @@ window.addEventListener("message", (e) => {
 
   // Notification from host (no id).
   if (msg.method && msg.id === undefined) {
-    if (msg.method === "ui/notifications/tool-result" && _toolResultHandler) {
-      _toolResultHandler(msg.params);
+    if (msg.method === "ui/notifications/tool-result") {
+      // Observers run before the app's own handler and regardless of whether
+      // one is registered — the workspace header seeds its cache here, so it
+      // never has to call list_workspaces itself.
+      for (const obs of _toolResultObservers) {
+        try {
+          obs(msg.params);
+        } catch (err) {
+          // A broken observer silently desyncs whatever it was seeding — the
+          // workspace header, the account cache — and the symptom shows up far
+          // from the cause.
+          reportUiError(err, "ui_bridge.tool_result_observer");
+        }
+      }
+      if (_toolResultHandler) _toolResultHandler(msg.params);
     }
   }
 });
@@ -226,6 +240,10 @@ export interface ConnectOptions {
  */
 export async function connect(opts: ConnectOptions): Promise<void> {
   if (_initialized) return;
+  // Before the handshake, deliberately: an error thrown during first render is
+  // the one most worth having, and `callServerTool` queues until init anyway.
+  _appName = opts.appInfo.name;
+  installGlobalErrorHandlers();
   try {
     const result = await sendRequest<{ hostCapabilities?: Record<string, unknown> }>(
       "ui/initialize",
@@ -294,6 +312,15 @@ export function onToolResult(cb: (params: unknown) => void): void {
 }
 
 /**
+ * Register a passive observer of every tool result. Unlike `onToolResult`
+ * there can be many, and registering one never displaces the app's handler.
+ * Used by shared chrome that needs to read results it does not own.
+ */
+export function observeToolResult(cb: (params: unknown) => void): void {
+  _toolResultObservers.push(cb);
+}
+
+/**
  * Call a server-side tool through the host bridge. Returns the host's
  * `tools/call` result (the same shape the LLM would see).
  */
@@ -311,6 +338,8 @@ export async function callServerTool<T = unknown>(
   return new Promise<T>((resolve, reject) => {
     _preInitQueue.push({
       flush: () => {
+        // error-reporting: log-only — the rejection is forwarded to the caller’s
+        // promise, which owns the decision
         sendRequest<T>("tools/call", { name, arguments: args }).then(resolve, reject);
       },
       fail: reject,
@@ -321,4 +350,97 @@ export async function callServerTool<T = unknown>(
 /** Escape hatch for bridge users that need a one-off notification. */
 export function sendUiNotification(method: string, params?: Record<string, unknown>): void {
   sendNotification(method, params);
+}
+
+// ── Error reporting ──────────────────────────────────────────────────
+//
+// These iframes had sixty-six catch blocks and no error reporting of any kind.
+// For MCP users this is the whole product, and it was completely dark.
+//
+// The report goes out as a `tools/call` because it has to: the host serves us
+// under `connect-src 'self'` from an opaque origin, so fetch, XHR, beacons and
+// image pings all fail. An iframe-issued tool result never reaches the LLM's
+// transcript, so this costs the conversation nothing.
+
+/** Which app is reporting. Set by `connect()` from `appInfo.name`. */
+let _appName = "unknown";
+
+// Re-entrancy guard. A failure inside the reporting path must not recurse
+// through the global handlers below — the same role the thread-local `busy`
+// flag plays in the Python bridge.
+let _reporting = false;
+
+// Per-scope budget for one iframe instance. A render loop that throws every
+// frame must not hammer the bridge; the server rate-limits per fingerprint too,
+// but by then the postMessage traffic has already been paid for.
+const _REPORT_BUDGET = 5;
+const _reportCounts = new Map<string, number>();
+
+/**
+ * Report a caught error to PostHog via the server.
+ *
+ * `scope` is the grouping key and the only genuinely actionable field: these
+ * bundles are minified by viteSingleFile and the opaque origin makes source
+ * maps unresolvable, so the frames name single letters. Keep it dotted, stable,
+ * and specific to the call site — `post_card.attach_media`, not `error`.
+ *
+ * Fire-and-forget by design. Nothing awaits a report, and a failure to report
+ * must never become a second failure.
+ */
+export function reportUiError(
+  err: unknown,
+  scope: string,
+  props?: Record<string, unknown>,
+): void {
+  if (_reporting) return;
+
+  const used = _reportCounts.get(scope) ?? 0;
+  if (used >= _REPORT_BUDGET) return;
+  _reportCounts.set(scope, used + 1);
+
+  _reporting = true;
+  try {
+    const message = err instanceof Error ? err.message : String(err ?? "unknown");
+    const stack = err instanceof Error ? err.stack ?? "" : "";
+    console.error(`[mcp-app ${_appName}] ${scope}:`, err);
+
+    // Queues through `_preInitQueue` when the handshake has not finished, which
+    // is exactly when the most interesting errors happen — first render.
+    void callServerTool("report_ui_error", {
+      message,
+      scope,
+      app: _appName,
+      stack,
+      from_ui_bridge: true,
+      ...(props ?? {}),
+    }).catch(() => {
+      // error-reporting: log-only — the bridge is the reporting channel, so a
+      // failure here has nowhere left to go.
+    });
+  } catch {
+    // error-reporting: log-only — reporting must never raise into the caller's
+    // catch block and turn one failure into two.
+  } finally {
+    _reporting = false;
+  }
+}
+
+/**
+ * Catch what no `try` did: uncaught errors and unhandled rejections.
+ *
+ * Installed from `connect()` so every app gets it from one place rather than
+ * five apps each remembering to. Scoped as `window.*` so a stack-free browser
+ * error is still distinguishable from an instrumented call site.
+ */
+function installGlobalErrorHandlers(): void {
+  window.addEventListener("error", (event) => {
+    reportUiError(event.error ?? event.message, "window.onerror", {
+      source: event.filename,
+      line: event.lineno,
+    });
+  });
+
+  window.addEventListener("unhandledrejection", (event) => {
+    reportUiError(event.reason, "window.unhandledrejection");
+  });
 }

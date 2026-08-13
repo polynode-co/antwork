@@ -39,7 +39,12 @@ export const onRequestError: Instrumentation.onRequestError = async (
 ) => {
   const { reportServerError } = await import('@/lib/server-error-reporting')
 
-  await reportServerError(err, `route.${context.routerKind.toLowerCase()}`, {
+  // `routerKind` is "App Router" / "Pages Router", so a bare `toLowerCase()`
+  // produced `route.app router` — a grouping key with a space in it, and not the
+  // one this comment claimed. Take the first word.
+  const kind = context.routerKind.split(' ')[0].toLowerCase()
+
+  await reportServerError(err, `route.${kind}`, {
     path: request.path,
     method: request.method,
     routeType: context.routeType,

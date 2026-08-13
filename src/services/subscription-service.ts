@@ -4,6 +4,7 @@ import { getPlanFromPriceId, getPlanFromProductId } from '@/lib/stripe-price-ids
 import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } from '@/lib/subscription-limits';
 import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
 import { resolveEntitledPlan } from '@/lib/plan-limits';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 const adminDb = getAdminDb();
 
@@ -46,7 +47,8 @@ export class SubscriptionService {
     try {
       await userRef.update({ lastStripeCheckAt: admin.firestore.Timestamp.now() });
     } catch {
-      // No document yet, or a lost race. Both are fine — this is only a throttle.
+      // error-reporting: log-only — no document yet, or a lost race. Both are
+      // fine; this is only a throttle.
     }
   }
 
@@ -260,6 +262,8 @@ export class SubscriptionService {
             }
           }
         } catch (authError) {
+          // error-reporting: log-only — one of several ways to find a customer;
+          // the search below still runs.
           console.warn(`[syncSubscriptionFromStripe] Could not look up Firebase Auth user ${userId}:`, authError);
         }
       }
@@ -302,7 +306,7 @@ export class SubscriptionService {
       console.log(`[syncSubscriptionFromStripe] Recovered subscription for user ${userId}: ${subscription.subscriptionId} (${subscription.subscriptionStatus})`);
       return subscription;
     } catch (error) {
-      console.error(`[syncSubscriptionFromStripe] Error syncing subscription for user ${userId}:`, error);
+      await reportServerError(error, 'subscription.sync_from_stripe', { distinctId: userId })
       // Record check time even on error to avoid rapid retries
       // stampStripeCheck swallows its own failures
       await this.stampStripeCheck(adminDb.collection(this.COLLECTION_NAME).doc(userId));
@@ -456,7 +460,11 @@ export class SubscriptionService {
       if (value === null) return true; // null means unlimited
       return typeof value === 'number' ? value > 0 : false;
     } catch (error) {
-      console.error('❌ Error checking user access:', error);
+      // Reported. A Firestore or Stripe failure here does not surface to the
+      // user as an error — it silently returns a different entitlement answer,
+      // so someone quietly gains or loses access and nothing anywhere says so.
+      // That is precisely "a line of our code someone would change".
+      await reportServerError(error, 'subscription.has_access', { distinctId: userId })
       return false;
     }
   }
@@ -477,7 +485,9 @@ export class SubscriptionService {
       const subscription = await this.getUserSubscription(userId);
       return subscription?.plan || 'pro'; // Default to paid tier
     } catch (error) {
-      console.error('❌ Error getting current plan:', error);
+      // Reported: the fallback GRANTS the paid tier, so a Firestore blip hands
+      // out entitlements for free and leaves no trace that it happened.
+      await reportServerError(error, 'subscription.get_current_plan', { distinctId: userId })
       return 'pro'; // Default to paid tier
     }
   }
@@ -506,7 +516,9 @@ export class SubscriptionService {
 
       return resolveEntitledPlan(subscription.plan, subscription.subscriptionStatus);
     } catch (error) {
-      console.error('❌ Error getting effective plan:', error);
+      // Reported: the fallback DENIES, so a paying customer silently drops to
+      // the free plan — the mirror image of `getCurrentPlan` above.
+      await reportServerError(error, 'subscription.get_effective_plan', { distinctId: userId })
       return 'free'; // Default to free plan
     }
   }
@@ -547,7 +559,9 @@ export class SubscriptionService {
       // Consider stale if not synced in last 24 hours
       return hoursSinceSync > 24;
     } catch (error) {
-      console.error('❌ Error checking subscription data freshness:', error);
+      // Reported: returning stale forces a Stripe re-sync on every call, so a
+      // persistent failure here is also a quiet bill.
+      await reportServerError(error, 'subscription.is_stale', { distinctId: userId })
       return true; // On error, consider stale to be safe
     }
   }
@@ -580,6 +594,8 @@ export class SubscriptionService {
 
       return null;
     } catch (error) {
+      // error-reporting: log-only — informational; callers treat null as
+      // "never synced" and re-sync, which is the safe direction.
       console.error('❌ Error getting last synced timestamp:', error);
       return null;
     }
@@ -711,7 +727,11 @@ export class SubscriptionService {
       const subscription = await this.getUserSubscription(userId);
       return subscription ? ['active', 'trialing'].includes(subscription.subscriptionStatus) : false;
     } catch (error) {
-      console.error('❌ Error checking active subscription:', error);
+      // Reported. A Firestore or Stripe failure here does not surface to the
+      // user as an error — it silently returns a different entitlement answer,
+      // so someone quietly gains or loses access and nothing anywhere says so.
+      // That is precisely "a line of our code someone would change".
+      await reportServerError(error, 'subscription.has_active_subscription', { distinctId: userId })
       return false;
     }
   }
@@ -747,7 +767,11 @@ export class SubscriptionService {
       
       return false;
     } catch (error) {
-      console.error('❌ Error checking trial status:', error);
+      // Reported. A Firestore or Stripe failure here does not surface to the
+      // user as an error — it silently returns a different entitlement answer,
+      // so someone quietly gains or loses access and nothing anywhere says so.
+      // That is precisely "a line of our code someone would change".
+      await reportServerError(error, 'subscription.is_in_trial', { distinctId: userId })
       return false;
     }
   }
@@ -764,7 +788,11 @@ export class SubscriptionService {
 
       return hasActiveSubscription || isInTrial;
     } catch (error) {
-      console.error('❌ Error checking platform access:', error);
+      // Reported. A Firestore or Stripe failure here does not surface to the
+      // user as an error — it silently returns a different entitlement answer,
+      // so someone quietly gains or loses access and nothing anywhere says so.
+      // That is precisely "a line of our code someone would change".
+      await reportServerError(error, 'subscription.has_platform_access', { distinctId: userId })
       return false;
     }
   }
@@ -803,7 +831,9 @@ export class SubscriptionService {
       
       return 0;
     } catch (error) {
-      console.error('❌ Error getting trial days remaining:', error);
+      // Reported: zero days renders as "trial expired", which pushes a user who
+      // is still inside their trial toward paying.
+      await reportServerError(error, 'subscription.trial_days_remaining', { distinctId: userId })
       return 0;
     }
   }
@@ -844,6 +874,8 @@ export class SubscriptionService {
         (item) => item.price.id === meteredPriceId
       );
     } catch (error) {
+      // error-reporting: log-only — read against Stripe for a billing display;
+      // false hides an add-on line rather than changing what the user can do.
       console.error('❌ Error checking metered price item:', error);
       return false;
     }
@@ -924,6 +956,8 @@ export class SubscriptionService {
         end: new Date(subscriptionData.current_period_end * 1000),
       };
     } catch (error) {
+      // error-reporting: log-only — callers render "unknown period" rather than
+      // acting on it.
       console.error('❌ Error getting usage period:', error);
       return null;
     }

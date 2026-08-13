@@ -119,6 +119,8 @@ export async function adaptImageForPlatform(
 
     return { buffer: outputBuffer, contentType: outputContentType, wasProcessed: true };
   } catch (error) {
+    // error-reporting: log-only — the original buffer is returned and uploaded
+    // unprocessed, which every platform still accepts.
     console.warn(`[image-processor] Failed to process image for ${platform}, using original:`, error);
     return { buffer, contentType, wasProcessed: false };
   }
@@ -174,6 +176,8 @@ export async function adaptAndUploadForPlatform(
     url = signedUrl;
     console.log(`[image-processor] Processed image for ${platform}: ${originalPath} → ${tempPath} (signed URL)`);
   } catch {
+    // error-reporting: log-only — falls through to the signed-URL path; one of
+    // the two works in every bucket config
     // Fallback: make file public (works without service account credentials)
     await file.makePublic();
     url = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(tempPath)}`;

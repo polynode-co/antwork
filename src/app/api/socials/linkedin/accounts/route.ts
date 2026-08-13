@@ -92,6 +92,8 @@ export async function GET(request: NextRequest) {
 
       connectedAccountIds = connectedAccountsQuery.docs.map(doc => String(doc.data().accountId));
     } catch (queryError) {
+      // error-reporting: log-only — the picker still lists accounts; it just
+      // cannot grey out the already-connected ones
       console.error('Error querying connected accounts:', queryError);
       // Continue with empty array - this is not a fatal error
       // The user can still select accounts even if we can't check existing ones
@@ -120,6 +122,8 @@ export async function GET(request: NextRequest) {
       onboarding: sessionData?.onboarding || false,
     });
   } catch (error) {
+    // error-reporting: log-only — a recoverable step inside the OAuth flow; the
+    // branch below handles the failure
     console.error('Error fetching LinkedIn account data:', error);
     console.error('Error details:', {
       message: error instanceof Error ? error.message : String(error),

@@ -50,15 +50,17 @@ from app.firestore.workspace import (
 from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
-from app.mcp import nextjs_client
+from app.mcp import nextjs_client, ui_errors
 from app.mcp.auth import require_scope
 from app.mcp.context import (
+    cache_social_accounts,
     get_client_name,
     get_default_workspace_switched_at,
     get_user_default_workspace_id,
     get_user_id,
     get_user_workspaces,
     host_supports_ui,
+    peek_social_accounts,
     resolve_workspace_id,
 )
 from app.storage.firebase_storage import (
@@ -170,6 +172,8 @@ async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
             get_default_workspace_switched_at(),
         )
     except Exception as e:
+        # error-reporting: log-only — the stamps are a staleness hint for the
+        # LLM. Without them it re-reads instead of trusting its cache.
         logger.warning("[MCP _stamp_connections] read failed: %s", e)
         return payload
 
@@ -186,7 +190,59 @@ async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
                 workspace_name = w.get("name", "") or ""
                 break
     except Exception as e:
+        # error-reporting: log-only — the name is cosmetic; the id still
+        # identifies the workspace everywhere it matters.
         logger.warning("[MCP _stamp_connections] workspace name read failed: %s", e)
+
+    # Header payload for the MCP-App iframes. The shared workspace header
+    # used to fetch this itself via list_workspaces on every iframe mount;
+    # because its cache is module-local it cannot span iframe boundaries, so
+    # N iframes in a chat meant N identical calls. Those two discovery tools
+    #
+    # `get_user_workspaces()` is already memoized per-request and is loaded
+    # just above to resolve the name, so shipping the list costs no extra
+    # read.
+    #
+    # `logoData` is deliberately NOT included: it is a 30-80KB inlined data:
+    # URL per workspace, and this payload rides on every workspace-scoped
+    # result the model also reads. The header falls back to initials, and
+    # still gets logos from list_workspaces when something calls it.
+    try:
+        ws_list = await get_user_workspaces()
+        default_wid = await get_user_default_workspace_id()
+        payload["workspaceHeader"] = {
+            "workspaces": [
+                {
+                    "id": w["id"],
+                    "name": w.get("name", "") or "",
+                    "isDefault": default_wid is not None and w["id"] == default_wid,
+                }
+                for w in ws_list
+            ],
+            "defaultWorkspaceId": default_wid,
+        }
+    except Exception as e:
+        # error-reporting: log-only — purely an optimization; the header
+        # re-fetches on its own if absent.
+        logger.warning("[MCP _stamp_connections] header payload failed: %s", e)
+
+    # Same principle as the header list: the calendar / posts-table iframes
+    # each call list_social_accounts on mount to populate their platform
+    # pickers. Peek only — if this request never loaded accounts, nothing is
+    # shipped and the iframe falls back to fetching, so no tool pays a read it
+    # didn't already owe. Kept lean (no tokens, no avatars) because this rides
+    # on results the model reads too.
+    cached_accounts = peek_social_accounts(wid)
+    if cached_accounts is not None:
+        payload["workspaceAccounts"] = [
+            {
+                "id": a.get("id"),
+                "platform": a.get("platform"),
+                "accountName": a.get("accountName") or a.get("name") or "",
+                "isActive": a.get("isActive", True),
+            }
+            for a in cached_accounts
+        ]
 
     active: dict[str, Any] = {"id": wid}
     if workspace_name:
@@ -291,6 +347,12 @@ async def _check_account_health(wid: str, account_id: str | None) -> list[dict]:
     try:
         mcp_token = mint_connect_token(user_id, wid)
     except RuntimeError:
+        # Reported, not swallowed. The only way this raises is
+        # `MCP_CONNECT_SECRET` being unset, which is our deployment and not the
+        # user's input — and the consequence is invisible from the outside:
+        # every connect and re-auth URL silently becomes None, so the user is
+        # told to reconnect an account and given no link to do it with.
+        logger.exception("[MCP] connect-token minting failed for workspace %s", wid)
         mcp_token = None
 
     plat = account.get("platform", "")
@@ -1044,6 +1106,7 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
         return wid
 
     accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+    cache_social_accounts(wid, accounts)
 
     # Attach a per-account reauth URL so the connections panel can offer a
     # one-click "Re-auth" affordance when a token goes stale. Threads tokens
@@ -1053,6 +1116,12 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     try:
         mcp_token = mint_connect_token(user_id, wid)
     except RuntimeError:
+        # Reported, not swallowed. The only way this raises is
+        # `MCP_CONNECT_SECRET` being unset, which is our deployment and not the
+        # user's input — and the consequence is invisible from the outside:
+        # every connect and re-auth URL silently becomes None, so the user is
+        # told to reconnect an account and given no link to do it with.
+        logger.exception("[MCP] connect-token minting failed for workspace %s", wid)
         mcp_token = None
 
     for acct in accounts:
@@ -1128,6 +1197,8 @@ async def disconnect_social_account(account_id: str, workspace_id: str | None = 
     try:
         await asyncio.to_thread(bump_connections_modified_at, wid)
     except Exception as e:
+        # error-reporting: log-only — the disconnect itself already committed;
+        # this only costs the cache-invalidation hint on the next tool call.
         logger.warning("[MCP disconnect_social_account] stamp bump failed: %s", e)
 
     return await _stamp_connections(
@@ -1184,6 +1255,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     urls = {p: f"{base}/api/socials/{p}/connect?{qs}" for p in platforms}
 
     accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+    cache_social_accounts(wid, accounts)
     connected = {a["platform"] for a in accounts}
 
     return await _stamp_connections(
@@ -1272,6 +1344,7 @@ async def fetch_platform_posts(
     max_posts = min(max(1, max_posts), 25)
 
     accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+    cache_social_accounts(wid, accounts)
     if platform:
         accounts = [a for a in accounts if a.get("platform") == platform]
     if account_id:
@@ -1871,6 +1944,8 @@ async def get_post_context(
                 "metrics": post.get("engagementMetrics") or {},
             })
     except Exception as e:
+        # error-reporting: log-only — drafting proceeds without the sample
+        # posts, just with less context to imitate.
         logger.warning("[MCP get_post_context] recent posts fetch failed: %s", e)
 
     return {
@@ -2419,6 +2494,8 @@ async def create_post(
         try:
             parsed_schedule = datetime.fromisoformat(scheduled_for)
         except ValueError:
+            # error-reporting: log-only — refusal tier. The model passed a
+            # malformed date; the returned message is how it learns to retry.
             return {"error": "Invalid scheduled_for format. Use ISO 8601."}
 
     account = await asyncio.to_thread(get_social_account, account_id)
@@ -2612,6 +2689,7 @@ async def update_post_tool(
         try:
             new_dt = datetime.fromisoformat(scheduled_for)
         except (ValueError, TypeError):
+            # error-reporting: log-only — refusal tier, same as create_post.
             return {"error": "Invalid scheduled_for format. Use ISO 8601."}
         if existing_iso:
             try:
@@ -2623,6 +2701,9 @@ async def update_post_tool(
                     existing_dt = existing_dt.replace(tzinfo=new_dt.tzinfo)
                 reschedule_needed = existing_dt != new_dt
             except (ValueError, TypeError):
+                # error-reporting: log-only — deliberate fail-safe. An
+                # unparseable stored date reschedules rather than risk
+                # silently skipping a real change.
                 reschedule_needed = True
         else:
             reschedule_needed = True
@@ -3443,6 +3524,61 @@ async def upload_media_inline(
         return {"error": "Failed to upload media."}
 
 
+@mcp.tool(
+    name="report_ui_error",
+    annotations=_annot("Report UI error (iframe-internal)", read_only=True),
+)
+@requires("read")
+async def report_ui_error(
+    message: str,
+    scope: str,
+    app: str,
+    stack: str | None = None,
+    from_ui_bridge: bool = False,
+) -> dict[str, Any]:
+    """IFRAME-INTERNAL. DO NOT CALL FROM CHAT.
+
+    Used by the MCP-App iframes to report their own failures. The iframes run
+    under the host's `connect-src 'self'` CSP from an opaque origin, so they
+    cannot reach PostHog, an error endpoint, or anything else directly — the
+    postMessage bridge is their only egress, which is why this is a tool.
+
+    The LLM must NEVER call this tool. It reports nothing when `from_ui_bridge`
+    is unset, so a stray call cannot fabricate an issue.
+
+    Args:
+        message: The error message as the browser reported it.
+        scope: Dotted call-site identifier, e.g. `post_card.attach_media`.
+            This is the grouping key and the actionable field — the bundles are
+            minified with no usable source maps.
+        app: Which iframe reported, e.g. `post-card`.
+        stack: Browser stack trace, if any. Carried as a property only.
+        from_ui_bridge: Set ONLY by the iframe bridge. Never by the LLM.
+    """
+    # Same guard as `upload_media_inline`, for the same reason: the host
+    # forwards an iframe `tools/call` indistinguishably from an LLM one, so the
+    # marker is what tells them apart. Refusing without it keeps a model that
+    # ignores the docstring from filing invented issues — the failure mode that
+    # would make this tool worse than no tool at all.
+    if not from_ui_bridge:
+        return {
+            "error": (
+                "report_ui_error is iframe-internal and cannot be called from chat."
+            )
+        }
+
+    ui_errors.report_ui_error(
+        message=message,
+        scope=scope,
+        app=app,
+        stack=stack,
+        user_id=get_user_id(),
+    )
+    # Deliberately minimal. The iframe ignores this, and an iframe-issued tool
+    # result never reaches the transcript, so there is nothing to say.
+    return {"ok": True}
+
+
 @mcp.tool(annotations=_annot("Request signed upload URL"))
 @requires("media")
 async def request_upload_url(
@@ -3745,6 +3881,8 @@ async def _fetch_recent_posts_for_platforms(
             post_cache.put(workspace_id, account_id, posts)
             result[account_id] = posts
         except Exception as e:
+            # error-reporting: log-only — per-account and best-effort; the
+            # other accounts still return, and the cache retries next call.
             logger.warning(
                 "[MCP] Failed to fetch recent %s posts for account %s: %s",
                 platform, account_id, e,
@@ -3810,12 +3948,16 @@ async def search_posts(
                 if scheduled < date_from:
                     continue
             except (TypeError, ValueError):
+                # error-reporting: log-only — a post with a non-string
+                # scheduledFor just skips this filter rather than 500ing.
                 pass
         if scheduled and date_to:
             try:
                 if scheduled > date_to + "T23:59:59":
                     continue
             except (TypeError, ValueError):
+                # error-reporting: log-only — a post with a non-string
+                # scheduledFor just skips this filter rather than 500ing.
                 pass
 
         results.append(post)

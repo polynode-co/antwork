@@ -109,6 +109,8 @@ export default function BestTimes({
       const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (detected) setTimezone(detected);
     } catch {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       /* keep default */
     }
   }, []);

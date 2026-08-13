@@ -45,6 +45,8 @@ export async function POST(request: NextRequest) {
   try {
     event = stripe.webhooks.constructEvent(body, sig!, endpointSecret);
   } catch (err) {
+    // error-reporting: log-only — unauthenticated internet noise on a public
+    // endpoint
     // Kept as a plain log, not reported. Signature failures are overwhelmingly
     // unauthenticated internet noise hitting a public endpoint, and filing them
     // as exceptions would bury real defects under scanner traffic. If Stripe's

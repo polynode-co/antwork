@@ -1,6 +1,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
 import { DatabaseService } from '@/services/database-service';
 import { Workspace, ScheduledPost } from '@/types/database';
@@ -54,7 +55,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
           setScheduledPosts(allPosts);
         } catch (error) {
-          console.error('Error refreshing posts:', error);
+          reportHandledError(error, 'workspace_context.refresh_posts');
         } finally {
           setPostsLoading(false);
         }
@@ -63,7 +64,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       // Note: We don't auto-select workspaces here to avoid infinite loops
       // The component using this context should handle workspace selection
     } catch (error) {
-      console.error('Error fetching data:', error);
+      // A workspace that fails to load is a broken app: the sidebar, the
+      // calendar and the compose picker all render empty with no explanation.
+      reportHandledError(error, 'workspace_context.fetch_workspaces');
     } finally {
       setLoading(false);
     }
@@ -83,7 +86,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       console.log('[WorkspaceContext] Fetched posts:', allPosts.length);
       setScheduledPosts(allPosts);
     } catch (error) {
-      console.error('[WorkspaceContext] Error refreshing posts:', error);
+      reportHandledError(error, 'workspace_context.refresh_posts_manual');
     } finally {
       setPostsLoading(false);
     }
@@ -102,7 +105,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         try {
           await updateUserProfile({ lastWorkspaceId: workspace.id });
         } catch (profileError) {
-          // Don't block workspace switching if profile update fails
+          // error-reporting: log-only — losing the remembered workspace only
+          // costs a redirect on the next visit.
           console.error('Error updating last workspace ID:', profileError);
         }
 
@@ -112,7 +116,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         const allPosts = await DatabaseService.getScheduledPostsByWorkspace(workspace.id);
         setScheduledPosts(allPosts);
       } catch (error) {
-        console.error('Error fetching posts:', error);
+        reportHandledError(error, 'workspace_context.fetch_posts');
       } finally {
         setPostsLoading(false);
       }

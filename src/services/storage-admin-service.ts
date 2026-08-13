@@ -34,9 +34,9 @@ export class StorageAdminService {
         console.warn(`[StorageAdminService] Could not extract path from URL: ${url}`);
       }
     } catch (error) {
+      // error-reporting: log-only — an already-deleted or missing object is the
+      // common case, and workspace deletion must continue regardless.
       console.error('[StorageAdminService] Error deleting file with admin SDK:', error);
-      // Don't throw error if file doesn't exist or is already deleted
-      // This allows workspace deletion to continue even if some files fail
     }
   }
 
@@ -73,8 +73,9 @@ export class StorageAdminService {
         console.log(`[StorageAdminService] Deleted ${allFiles.length} files from workspace ${workspaceId} (${mediaFiles.length} media, ${logoFiles.length} logos)`);
       }
     } catch (error) {
+      // error-reporting: log-only — best-effort bulk cleanup; workspace
+      // deletion must not be blocked by leftover objects.
       console.error('[StorageAdminService] Error deleting workspace media with admin SDK:', error);
-      // Don't throw - allow deletion to continue
     }
   }
 }

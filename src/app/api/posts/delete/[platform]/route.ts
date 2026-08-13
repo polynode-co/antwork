@@ -135,6 +135,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           updatedAt: admin.firestore.Timestamp.now(),
         });
       } catch (updateErr) {
+        // error-reporting: log-only — bookkeeping on a delete that already
+        // happened at the platform
         console.warn(`Could not update platformDeletedAt.${platform} for post ${postId}:`, updateErr);
       }
     } else {
@@ -148,6 +150,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           updatedAt: admin.firestore.Timestamp.now(),
         });
       } catch (updateErr) {
+        // error-reporting: log-only — bookkeeping on a delete that already
+        // happened at the platform
         console.warn(`Could not record platformDeletionError.${platform} for post ${postId}:`, updateErr);
       }
     }

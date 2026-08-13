@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { verifyIdToken, getAdminDb } from '@/lib/firebase-admin';
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
 
@@ -62,6 +63,8 @@ export async function GET(request: NextRequest) {
           return NextResponse.redirect(redirectUrl);
         }
       } catch (error) {
+        // error-reporting: log-only — an advisory pre-check that fails open; the
+        // limit is enforced again at the point of connection
         console.error('Error checking account limit:', error);
         // Continue with OAuth flow if check fails (fail open)
       }
@@ -105,11 +108,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(authUrl.toString());
 
   } catch (error) {
-    console.error('Threads OAuth initiation error:', error);
-    return NextResponse.json(
-      { error: 'Failed to initiate Threads authentication' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.socials.threads.connect', {
+      body: { error: 'Failed to initiate Threads authentication' },
+    });
   }
 }
 

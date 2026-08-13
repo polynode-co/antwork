@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
 import crypto from 'crypto';
@@ -42,6 +43,8 @@ export async function POST(request: NextRequest) {
           );
         }
       } catch (authError) {
+        // error-reporting: log-only — email delivery is best-effort here and must
+        // not fail the request; the send path itself reports
         console.error('Error verifying user:', authError);
         // Continue with email verification flow if auth check fails
       }
@@ -120,6 +123,8 @@ export async function POST(request: NextRequest) {
         verificationLink,
       });
     } catch (emailError) {
+      // error-reporting: log-only — email delivery is best-effort here and must
+      // not fail the request; the send path itself reports
       console.error('Failed to send verification email:', emailError);
       // Clean up the verification token if email fails
       await db.collection('dataDeletionVerifications').doc(verificationToken).delete();
@@ -136,11 +141,9 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error processing data deletion request:', error);
-    return NextResponse.json(
-      { error: 'Failed to process deletion request' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.data_deletion.request', {
+      body: { error: 'Failed to process deletion request' },
+    });
   }
 }
 

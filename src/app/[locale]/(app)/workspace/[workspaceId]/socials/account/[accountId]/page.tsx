@@ -61,6 +61,8 @@ export default function SocialAccountDetailPage() {
       const json = await res.json()
       setData(json)
     } catch {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       setError('loadFailed')
     } finally {
       setLoading(false)

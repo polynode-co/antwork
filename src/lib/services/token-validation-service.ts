@@ -49,6 +49,8 @@ export async function validateAccountToken(account: SocialAccount): Promise<Toke
   try {
     result.needsRefresh = needsTokenRefresh(account);
   } catch (error) {
+    // error-reporting: log-only — an invalid or unrefreshable token is a product
+    // outcome — the account is flagged for reconnection, not a defect here
     // If expiresAt is missing, token is invalid
     result.isValid = false;
     result.error = error instanceof Error ? error.message : 'Token expiration date is missing';
@@ -131,6 +133,9 @@ export async function validateAccountTokens(accountIds: string[]): Promise<Token
       const validation = await validateAccountToken(account);
       results.push(validation);
     } catch (error) {
+      // error-reporting: log-only — an invalid or unrefreshable token is a
+      // product outcome — the account is flagged for reconnection, not a defect
+      // here
       results.push({
         isValid: false,
         needsRefresh: false,
@@ -234,6 +239,9 @@ export async function ensureTokensValidForScheduledDate(
         } as SocialAccount);
       }
     } catch (error) {
+      // error-reporting: log-only — an invalid or unrefreshable token is a
+      // product outcome — the account is flagged for reconnection, not a defect
+      // here
       console.error(`Error fetching account ${accountId}:`, error);
     }
   }
@@ -267,6 +275,9 @@ export async function ensureTokensValidForScheduledDate(
         });
       }
     } catch (error) {
+      // error-reporting: log-only — an invalid or unrefreshable token is a
+      // product outcome — the account is flagged for reconnection, not a defect
+      // here
       // Account validation failed (e.g., missing expiresAt)
       results.push({
         accountId: account.id,

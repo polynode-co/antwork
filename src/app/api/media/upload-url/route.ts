@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { initializeAdmin, admin, canSignUrls } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -58,6 +59,8 @@ export async function POST(request: NextRequest) {
       return authResult;
     }
 
+    // error-reporting: log-only — the body of a non-OK response may not be JSON;
+    // the empty object feeds the message fallback below
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
@@ -136,7 +139,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ uploadUrl, publicUrl, path, contentType });
   } catch (error) {
-    console.error('Error creating upload URL:', error);
-    return NextResponse.json({ error: 'Failed to create upload URL' }, { status: 500 });
+    return serverErrorResponse(error, 'api.media.upload_url', {
+      body: { error: 'Failed to create upload URL' },
+    });
   }
 }

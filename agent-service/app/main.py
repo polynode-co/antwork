@@ -25,6 +25,12 @@ _log_level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), loggi
 logging.basicConfig(level=_log_level, format="%(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 
+# Set on the ASGI scope by `MCPRoutingMiddleware` when it has already filed an
+# `$exception` for the failure now propagating. `report_unhandled_exception`
+# checks it so one defect does not become two issues. Namespaced because the
+# scope dict is shared with Starlette and anything else in the stack.
+_REPORTED_FLAG = "antwork.error_reported"
+
 
 def _setup_cloud_trace() -> None:
     """Configure OpenTelemetry with Cloud Trace exporter."""
@@ -39,8 +45,11 @@ def _setup_cloud_trace() -> None:
         trace.set_tracer_provider(provider)
         logger.info("Cloud Trace exporter configured")
     except ImportError:
+        # error-reporting: log-only — tracing is optional and absent locally.
         logger.info("Cloud Trace dependencies not available, tracing disabled")
     except Exception as e:
+        # error-reporting: log-only — the service runs fine untraced, and this
+        # fires before the bridge is installed anyway.
         logger.warning("Failed to configure Cloud Trace: %s", e)
 
 
@@ -143,6 +152,10 @@ def _canonical_client_name(client_id: str) -> str:
     try:
         name = (get_client(client_id) or {}).get("client_name") or "Unknown"
     except Exception:
+        # error-reporting: log-only — degrades an analytics label to "Unknown"
+        # on a hot path. Nothing user-facing depends on it, and filing per
+        # transient Firestore blip would be pure noise.
+        logger.warning("[mcp] client-name lookup failed for %s", client_id)
         return "Unknown"  # don't cache a lookup failure
     _OAUTH_CLIENT_NAME_CACHE[client_id] = name
     return name
@@ -203,6 +216,8 @@ def _safe_parse_json(raw: bytes) -> object:
         import json as _json
         return _json.loads(raw)
     except Exception:
+        # error-reporting: log-only — parses arbitrary client-supplied bytes,
+        # so malformed input is the client's business, not a defect here.
         return None
 
 
@@ -305,18 +320,28 @@ class MCPRoutingMiddleware:
 
         # Everything past the auth check runs inside a reporting boundary.
         #
-        # `add_middleware` mounts this middleware OUTSIDE Starlette's
-        # `ExceptionMiddleware`, so the `@app.exception_handler(Exception)`
-        # registered below does NOT fire for a failure raised in here. And
-        # "in here" is the newest code on the hottest path — the body pre-read,
-        # the response buffering, the outcome classification. Without this,
-        # those fail into a bare 500 with nothing recorded anywhere.
+        # This covers the newest code on the hottest path — the body pre-read,
+        # the response buffering, the outcome classification.
         #
-        # Re-raised, not swallowed: the client still gets its 500. This only
-        # ensures the failure is not silent.
+        # An earlier version of this comment claimed `add_middleware` mounts
+        # outside Starlette's exception handling, so `@app.exception_handler`
+        # could not see failures raised here. That is backwards.
+        # `build_middleware_stack` puts `ServerErrorMiddleware` — which owns the
+        # `Exception` handler — OUTERMOST, ahead of `user_middleware`. So a
+        # pre-response failure here reaches `report_unhandled_exception` too, and
+        # this block used to file a second `$exception` for it under a different
+        # fingerprint: one defect, two issues, each with half the occurrences.
+        #
+        # `_REPORTED_FLAG` on the scope is what stops that. This handler stays
+        # because it is genuinely non-redundant once the response has started —
+        # `ServerErrorMiddleware` re-raises without calling the handler in that
+        # case — and because it is the only one that knows the user id.
+        #
+        # Re-raised, not swallowed: the client still gets its 500.
         try:
             await self._handle_authenticated(scope, receive, send, token_data)
         except Exception as exc:
+            scope[_REPORTED_FLAG] = True
             errors.report_error(
                 exc,
                 "mcp.middleware",
@@ -520,7 +545,14 @@ class MCPRoutingMiddleware:
                             },
                         )
             except Exception:
-                pass  # Don't break request handling for telemetry
+                # Telemetry must never break request handling — but it must not
+                # vanish either. This block wraps the `capture_exception_async`
+                # above, so a bare `pass` erased the report AND the event that
+                # would have hinted at it, leaving a failed tool call with no
+                # trace anywhere. `logger.exception` keeps the request alive and
+                # still reaches the bridge, which is under `app.main` and so is
+                # not excluded from itself.
+                logger.exception("[mcp] telemetry block failed for tool %s", tool_name)
 
 
 app = FastAPI(title="Antwork Agent Service", version="0.1.0", lifespan=lifespan)
@@ -561,7 +593,17 @@ async def report_unhandled_exception(request: Request, exc: Exception) -> Starle
     OAuth router are the protocol working as specified — a client sending a bad
     `redirect_uri` is not a defect in this service, and filing it would bury
     the ones that are.
+
+    Returns early when `MCPRoutingMiddleware` already reported. Starlette runs
+    `ServerErrorMiddleware` outermost, so an exception raised inside that
+    middleware passes through here as well; without the flag the same failure
+    files twice, once as `mcp_middleware:<T>` and once as `fastapi:unmatched:<T>`
+    (nothing matches `/mcp`), splitting the occurrence count across two issues.
     """
+    if request.scope.get(_REPORTED_FLAG):
+        logger.error("[fastapi] unhandled exception already reported upstream: %s", exc)
+        return StarletteJSONResponse({"error": "internal_error"}, status_code=500)
+
     route = request.scope.get("route")
     # The route *template*, never `request.url.path`: fingerprinting on the
     # live path would give `/oauth/callback?code=abc` its own issue per request.
@@ -589,7 +631,12 @@ async def report_unhandled_exception(request: Request, exc: Exception) -> Starle
 
 @app.get("/health")
 async def health() -> dict:
-    return {"status": "ok"}
+    # `error_bridge` is here because an empty Error Tracking dashboard has two
+    # very different causes that look identical from outside: nothing failed, or
+    # nothing is being reported. `installed: false` or a
+    # non-zero `emit_failures` distinguishes them without having to ship a
+    # deliberate error to production to find out.
+    return {"status": "ok", "error_bridge": errors.bridge_status()}
 
 
 # OpenAI checks this to prove we control the MCP hostname before listing the

@@ -14,6 +14,8 @@ export async function fetchXMetrics(
     try {
       await refreshXToken(account);
     } catch (error) {
+      // error-reporting: log-only — a stale metric is preferable to a failed
+      // read; the publish path refreshes properly
       console.warn(`X token refresh failed for metrics fetch:`, error);
     }
   }

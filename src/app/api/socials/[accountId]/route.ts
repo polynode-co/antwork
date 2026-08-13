@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount, ScheduledPost, PlatformError, PlatformSuccess } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
@@ -162,11 +163,9 @@ export async function GET(request: NextRequest, props: { params: Promise<{ accou
       stats,
     });
   } catch (error) {
-    console.error('Error fetching social account details:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch social account details' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.socials.account_detail', {
+      body: { error: 'Failed to fetch social account details' },
+    });
   }
 }
 

@@ -32,6 +32,8 @@ export function ContactForm() {
         setSubmitted(false);
       }, 3000);
     } catch {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       toast.error(t('form.error'));
     } finally {
       setIsSubmitting(false);

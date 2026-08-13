@@ -117,10 +117,22 @@ function renderLightbox() {
         try {
           await openLink(item.url);
         } catch {
-          try { await navigator.clipboard.writeText(item.url); } catch { /* ignore */ }
+          // error-reporting: log-only — the host declined to open a link, and
+          // the clipboard below is the documented fallback for exactly that.
+          try {
+            await navigator.clipboard.writeText(item.url);
+          } catch {
+            // error-reporting: log-only — clipboard is gated by permissions we
+            // do not control inside a sandboxed iframe.
+          }
         }
       } else {
-        try { await navigator.clipboard.writeText(item.url); } catch { /* ignore */ }
+        try {
+          await navigator.clipboard.writeText(item.url);
+        } catch {
+          // error-reporting: log-only — clipboard is gated by permissions we
+          // do not control inside a sandboxed iframe.
+        }
       }
     });
     stage.appendChild(open);

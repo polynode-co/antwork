@@ -27,6 +27,8 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
           await refreshTikTokToken(account);
           console.log(`✓ Proactively refreshed TikTok token for account ${account.accountName}`);
         } catch (refreshError) {
+          // error-reporting: log-only — the 401 handler on the call below
+          // performs the real refresh and marks the account for reconnection
           console.warn('TikTok token refresh failed, will attempt publish with current token:', refreshError);
         }
       }
@@ -106,6 +108,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       videoContentType = contentType;
       break;
     } catch (error) {
+      // error-reporting: log-only — per-item media failure; it is collected into
+      // mediaErrors and surfaced to the user, and the top-level publish outcome
+      // is tiered in the publish route
       console.error(`Error checking media file ${mediaUrl}:`, error);
       continue;
     }
@@ -273,6 +278,8 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
         console.log('Found video ID in upload response:', videoIdFromUpload);
       }
     } catch {
+      // error-reporting: log-only — probes a body that may not be JSON; the raw
+      // text is used instead
       // Upload response is not JSON, that's fine
     }
   }
@@ -318,6 +325,8 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
 
       // Handle 400 errors (invalid_publish_id or token_not_authorized)
       if (statusResponse.status === 400) {
+        // error-reporting: log-only — the body of a non-OK response may not be
+        // JSON; the empty object feeds the message fallback below
         const errorData = await statusResponse.json().catch(() => null);
         const errorCode = errorData?.error?.code;
         if (errorCode === 'invalid_publish_id') {

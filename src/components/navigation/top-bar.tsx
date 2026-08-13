@@ -43,6 +43,8 @@ export function UserMenu() {
       await logout()
       router.push('/')
     } catch {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       router.push('/')
     } finally {
       setLogoutLoading(false)

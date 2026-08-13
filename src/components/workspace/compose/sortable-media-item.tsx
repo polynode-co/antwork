@@ -133,6 +133,8 @@ export function SortableMediaItem({
             setVideoUrl(proxyUrl)
           }
         } catch (err) {
+          // error-reporting: log-only — a recoverable step; the UI falls back to
+          // the path below
           console.warn('Failed to get signed URL for video:', err)
           // Use proxy endpoint as fallback to avoid CORS issues
           const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`

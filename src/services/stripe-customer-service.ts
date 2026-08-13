@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 const adminDb = getAdminDb();
 
@@ -94,8 +95,9 @@ export class StripeCustomerService {
               });
               console.log('✅ Updated existing customer metadata:', stripeCustomerId);
             } catch (updateError) {
+              // error-reporting: log-only — metadata is a convenience for the
+              // Stripe dashboard; the customer id is already correct.
               console.error('❌ Error updating customer metadata:', updateError);
-              // Continue even if metadata update fails
             }
           }
 
@@ -130,6 +132,9 @@ export class StripeCustomerService {
           return stripeCustomerId;
         }
       } catch (retrieveError) {
+        // error-reporting: log-only — a stale customer id in Firestore is an
+        // expected state (test-mode wipe, deleted customer); the ladder below
+        // is the designed recovery.
         console.log('⚠️ Customer not found in Stripe, will search/create new one:', stripeCustomerId);
         console.error('Customer retrieve error:', retrieveError);
         
@@ -141,6 +146,8 @@ export class StripeCustomerService {
           );
           console.log('✅ Cleared stale customer ID from Firestore');
         } catch (deleteError) {
+          // error-reporting: log-only — the stale id is re-cleared on the next
+          // call; the customer is still resolved below either way.
           console.error('❌ Error clearing stale customer ID from Firestore:', deleteError);
         }
         
@@ -182,8 +189,8 @@ export class StripeCustomerService {
                 });
                 console.log('✅ Updated existing customer metadata:', stripeCustomerId);
               } catch (updateError) {
+                // error-reporting: log-only — dashboard metadata only.
                 console.error('❌ Error updating customer metadata:', updateError);
-                // Continue even if metadata update fails
               }
             }
 
@@ -222,8 +229,8 @@ export class StripeCustomerService {
           }
         }
       } catch (error) {
+        // error-reporting: log-only — one rung of the documented retrieve → search → create ladder; the next rung still runs.
         console.error('❌ Error searching for customer by email:', error);
-        // Continue to create new customer
       }
     }
 
@@ -358,6 +365,7 @@ export class StripeCustomerService {
 
                   return stripeCustomerId;
                 } catch (updateError) {
+                  // error-reporting: log-only — one rung of the documented retrieve → search → create ladder; the next rung still runs.
                   console.error('❌ Error updating customer metadata:', updateError);
                   // If customer doesn't exist, don't return it - continue to next search method
                   if (updateError instanceof Stripe.errors.StripeInvalidRequestError && 
@@ -409,6 +417,7 @@ export class StripeCustomerService {
                     
                     return stripeCustomerId;
                   } catch (updateError) {
+                    // error-reporting: log-only — one rung of the documented retrieve → search → create ladder; the next rung still runs.
                     console.error('❌ Error updating metadata:', updateError);
                     // If customer doesn't exist, don't return it - continue to create new one
                     if (updateError instanceof Stripe.errors.StripeInvalidRequestError && 
@@ -427,9 +436,11 @@ export class StripeCustomerService {
                 }
               }
             } catch (metadataSearchError) {
+              // error-reporting: log-only — one rung of the documented retrieve → search → create ladder; the next rung still runs.
               console.error('❌ Metadata search also failed:', metadataSearchError);
             }
           } catch (searchError) {
+            // error-reporting: log-only — one rung of the documented retrieve → search → create ladder; the next rung still runs.
             console.error('❌ Error searching for customer after idempotency conflict:', searchError);
           }
           
@@ -455,6 +466,7 @@ export class StripeCustomerService {
                 );
               }
             } catch {
+              // error-reporting: log-only — stale id, cleared immediately below.
               console.log('⚠️ Customer from Firestore does not exist in Stripe:', retryData.stripeCustomerId);
               // Clear the stale ID
               await userRef.set(
@@ -490,7 +502,12 @@ export class StripeCustomerService {
             
             return stripeCustomerId;
           } catch (finalError) {
-            console.error('❌ Final customer creation attempt failed:', finalError);
+            // Reported, unlike the ladder rungs above: this is the last one.
+            // When it fails the user has no Stripe customer at all, so checkout
+            // cannot proceed and no later call recovers it.
+            await reportServerError(finalError, 'stripe.customer_create_final', {
+              distinctId: userId,
+            })
           }
         }
         

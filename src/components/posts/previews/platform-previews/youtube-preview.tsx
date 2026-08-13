@@ -93,6 +93,8 @@ export const YouTubePreview = React.memo(function YouTubePreview({ post, account
       videoRef.current.pause()
       setIsPlaying(false)
     } else {
+      // error-reporting: log-only — browsers block autoplay without a user gesture;
+      // the poster frame stays visible
       videoRef.current.play().catch(err => {
         console.error('Error playing video:', err)
       })
@@ -172,6 +174,8 @@ export const YouTubePreview = React.memo(function YouTubePreview({ post, account
                     console.log('YouTube video loaded successfully:', videoUrl)
                     // Auto-play when loaded
                     if (videoRef.current && !isPlaying) {
+                      // error-reporting: log-only — browsers block autoplay without
+                      // a user gesture; the poster frame stays visible
                       videoRef.current.play().catch(err => {
                         console.log('Autoplay prevented:', err)
                       })
@@ -184,6 +188,8 @@ export const YouTubePreview = React.memo(function YouTubePreview({ post, account
                     console.log('YouTube video can play:', videoUrl)
                     // Auto-play when can play
                     if (videoRef.current && !isPlaying) {
+                      // error-reporting: log-only — browsers block autoplay without
+                      // a user gesture; the poster frame stays visible
                       videoRef.current.play().catch(err => {
                         console.log('Autoplay prevented:', err)
                       })

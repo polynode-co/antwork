@@ -34,6 +34,37 @@ def test_no_op_without_api_key(monkeypatch):
     assert analytics._get_client() is None
 
 
+def test_client_is_built_in_sync_mode(monkeypatch):
+    """`sync_mode=True` is load-bearing on Cloud Run, and was unasserted.
+
+    Every other test here monkeypatches `_get_client` wholesale, so nothing
+    exercised the real constructor. Cloud Run stops giving an instance CPU the
+    moment a response is written, so a queued event is routinely never
+    delivered — and because there is no `flush()` or `shutdown()` anywhere in
+    this service (correctly, given sync mode), flipping this flag off would
+    silently drop events with nothing to fall back on.
+    """
+    monkeypatch.setenv("POSTHOG_API_KEY", "phc_test")
+    captured: dict = {}
+
+    class FakePosthog:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    import posthog
+
+    monkeypatch.setattr(posthog, "Posthog", FakePosthog)
+    analytics.reset_for_tests()
+
+    assert analytics._get_client() is not None
+    assert captured["sync_mode"] is True
+    # `$release` ties an issue to the deploy that introduced it.
+    assert "$release" in captured["super_properties"]
+    # Without these, frames resolve to site-packages and an issue's title names
+    # a library rather than the file to fix.
+    assert captured["in_app_modules"] == ["app"]
+
+
 def test_no_op_without_distinct_id(monkeypatch):
     """An anonymous server event is worse than none — it cannot be joined."""
     monkeypatch.setenv("POSTHOG_API_KEY", "phc_test")

@@ -79,6 +79,9 @@ def _get_client() -> Any:
             },
         )
     except Exception as e:  # pragma: no cover - import/config failure
+        # error-reporting: log-only — reporting a PostHog failure to PostHog is
+        # circular. This is the one failure the bridge structurally cannot see,
+        # which is why /health exposes `error_bridge` instead.
         logger.error("[analytics] failed to initialize PostHog: %s", e)
         _client = None
 
@@ -137,7 +140,8 @@ def capture(
     try:
         client.capture(distinct_id=distinct_id, event=event, properties=props)
     except Exception as e:
-        # Analytics must never break the request that triggered it.
+        # error-reporting: log-only — analytics must never break the request
+        # that triggered it, and reporting a capture failure needs capture.
         logger.warning("[analytics] capture failed for %s: %s", event, e)
 
 
@@ -181,7 +185,7 @@ def capture_exception(
     try:
         client.capture_exception(exception, distinct_id=distinct_id, properties=props)
     except Exception as e:
-        # Analytics must never break the request that triggered it.
+        # error-reporting: log-only — same circularity as `capture` above.
         logger.warning("[analytics] capture_exception failed: %s", e)
 
 

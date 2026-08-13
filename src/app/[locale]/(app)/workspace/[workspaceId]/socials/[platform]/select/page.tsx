@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { reportHandledError } from '@/lib/error-reporting';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
@@ -265,6 +266,8 @@ export default function SocialAccountSelectPage() {
       );
       setSelectedAccounts(nonConnectedIds);
     } catch (error) {
+      // error-reporting: log-only — an aborted request is the user navigating
+      // away
       const timedOut = error instanceof Error && error.name === 'AbortError';
       console.error('Error fetching account data:', error);
       trackFlowFailure('social_connect', timedOut ? 'accounts_fetch_timeout' : 'accounts_fetch_failed', {
@@ -378,6 +381,7 @@ export default function SocialAccountSelectPage() {
         router.push(`/workspace/${workspaceId}/socials?success=${platform}_connected`);
       }
     } catch (error) {
+      reportHandledError(error, 'page.handle_save');
       console.error('Error saving selected accounts:', error);
       trackFlowFailure('social_connect', 'select_save_failed', {
         platform,

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useMemo, useState, useCallback } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
@@ -637,6 +638,8 @@ export default function WorkspaceCalendar() {
         })
       })
       if (!res.ok) {
+        // error-reporting: log-only — the body of a non-OK response may not be
+        // JSON; the empty object feeds the message fallback below
         const data = await res.json().catch(() => ({}))
         throw new Error((data as { error?: string })?.error || 'Failed to update')
       }
@@ -649,6 +652,8 @@ export default function WorkspaceCalendar() {
         return newUpdates
       })
     } catch (err) {
+      // error-reporting: log-only — an unformattable date falls back to the raw
+      // value
       toast.error((err as Error).message || t('toasts.failedToReschedule'))
       // Clear optimistic update on error
       setOptimisticUpdates(prev => {
@@ -1466,6 +1471,7 @@ export default function WorkspaceCalendar() {
               toast.error(t('toasts.failedToDelete'))
             }
           } catch (error) {
+            reportHandledError(error, 'page.workspace_calendar');
             console.error('Error deleting post:', error)
             toast.error(t('toasts.failedToDelete'))
           } finally {

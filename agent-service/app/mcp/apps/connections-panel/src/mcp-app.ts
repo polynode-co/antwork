@@ -10,7 +10,7 @@
 // bridge so the badges flip without a manual reload.
 
 import "../../_shared/design-tokens.css";
-import { connect, onToolResult, callServerTool, openLink, getHostCapabilities } from "../../_shared/ui-bridge";
+import { connect, onToolResult, callServerTool, openLink, getHostCapabilities, reportUiError } from "../../_shared/ui-bridge";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 
 const wsHeader = mountWorkspaceHeader({
@@ -24,7 +24,7 @@ const wsHeader = mountWorkspaceHeader({
       ingestPayload(accts);
       renderAll();
     } catch (err) {
-      console.error("[antwork connections] workspace-switch refetch failed:", err);
+      reportUiError(err, "connections.workspace_switch_refetch");
     }
   },
 });
@@ -150,7 +150,8 @@ function readStructured(raw: unknown): Record<string, unknown> | null {
         try {
           return JSON.parse((block as { text: string }).text) as Record<string, unknown>;
         } catch {
-          /* not JSON */
+          // error-reporting: log-only — probes a text block that may not be
+          // JSON. A non-match is the normal case here.
         }
       }
     }
@@ -278,11 +279,15 @@ async function openAuthUrl(url: string, btn: HTMLButtonElement, busyLabel: strin
       startPolling();
       btn.title = "Awaiting auth…";
     } catch (err) {
-      console.error("[antwork connections] ui/open-link failed:", err);
+      // error-reporting: log-only — the host declined to open the OAuth link;
+      // the clipboard fallback below is the documented path for that.
+      console.warn("[antwork connections] ui/open-link failed:", err);
       try {
         await navigator.clipboard.writeText(url);
         btn.title = "Link copied — paste in browser";
-      } catch { /* ignore */ }
+      } catch {
+        // error-reporting: log-only — clipboard is permission-gated.
+      }
     } finally {
       setTimeout(restore, 4000);
     }
@@ -292,6 +297,8 @@ async function openAuthUrl(url: string, btn: HTMLButtonElement, busyLabel: strin
       btn.title = "Link copied — paste in browser";
       setTimeout(restore, 4000);
     } catch {
+      // error-reporting: log-only — neither openLink nor clipboard is
+      // available; the button says so.
       btn.disabled = true;
       btn.title = "Cannot open in this client";
     }
@@ -343,7 +350,7 @@ async function disconnectAccount(account: SocialAccount, btn: HTMLButtonElement)
     renderAll();
     void refreshAccounts();
   } catch (err) {
-    console.error("[antwork connections] disconnect failed:", err);
+    reportUiError(err, "connections.disconnect_account");
     btn.disabled = false;
     btn.title = "Disconnect";
   }
@@ -429,15 +436,21 @@ function renderConnectTile(platform: Platform): HTMLElement {
         await openLink(url);
         startPolling();
       } catch (err) {
-        console.error("[antwork connections] ui/open-link failed:", err);
+        // error-reporting: log-only — host declined the link; clipboard is the
+        // documented fallback.
+        console.warn("[antwork connections] ui/open-link failed:", err);
         try {
           await navigator.clipboard.writeText(url);
-        } catch { /* ignore */ }
+        } catch {
+          // error-reporting: log-only — clipboard is permission-gated.
+        }
       }
     } else {
       try {
         await navigator.clipboard.writeText(url);
-      } catch { /* ignore */ }
+      } catch {
+        // error-reporting: log-only — clipboard is permission-gated.
+      }
     }
   });
   return tile;
@@ -488,7 +501,7 @@ async function refreshAccounts() {
     ingestPayload(result);
     revealIfReady();
   } catch (err) {
-    console.error("[antwork connections] refresh failed:", err);
+    reportUiError(err, "connections.refresh_accounts");
     // Don't leave the user staring at a perma-spinner if the fetch fails:
     // reveal the wrapper so the Connect section is at least reachable.
     hasAccountsResult = true;
@@ -502,7 +515,7 @@ async function fetchUrls() {
     ingestPayload(result);
     revealIfReady();
   } catch (err) {
-    console.error("[antwork connections] url fetch failed:", err);
+    reportUiError(err, "connections.get_connection_urls");
   }
 }
 
@@ -567,5 +580,5 @@ void connect({ appInfo: { name: "Antwork Social Connections", version: "1.1.0" }
     }
   })
   .catch((err) => {
-    console.error("[antwork connections] connect failed:", err);
+    reportUiError(err, "connections.connect");
   });

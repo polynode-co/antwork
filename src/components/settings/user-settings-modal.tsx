@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -93,6 +94,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
       await updateUserProfile(formData)
       toast.success(tAccount('saveSuccess'))
     } catch (error) {
+      reportHandledError(error, 'user_settings_modal.handle_submit');
       console.error('Error updating profile:', error)
       toast.error(tAccount('saveError'))
     } finally {
@@ -112,6 +114,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
       router.replace(pathname, { locale: newLocale })
       toast.success(t('language.saveSuccess'))
     } catch (error) {
+      reportHandledError(error, 'user_settings_modal.handle_language_change');
       console.error('Error updating language preference:', error)
       toast.error(t('language.saveError'))
     } finally {
@@ -139,6 +142,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
       toast.success(tDeleteAccount('deleteSuccess'))
       await logout()
     } catch (error) {
+      reportHandledError(error, 'user_settings_modal.handle_delete_account');
       console.error('Error deleting account:', error)
       toast.error(tDeleteAccount('deleteError'))
     } finally {

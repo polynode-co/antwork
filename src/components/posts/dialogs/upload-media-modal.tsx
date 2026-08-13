@@ -38,6 +38,8 @@ function VideoThumbnail({ url }: { url: string }) {
             setVideoUrl(data.signedUrl)
           }
         } catch (err: unknown) {
+          // error-reporting: log-only — an aborted request is the user navigating
+          // away
           const error = err as Error
           if (error.name !== 'AbortError' && !abortController.signal.aborted) {
             setVideoUrl(url)
@@ -229,12 +231,16 @@ export function UploadMediaModal({
             tags: [],
           })
         } catch {
+          // error-reporting: log-only — a recoverable step; the UI falls back to
+          // the path below
           // skip
         }
       }
 
       setWorkspaceMedia([...uploadedMediaFiles, ...postMediaFiles])
     } catch {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       toast.error(t('errors.loadFailed'))
     } finally {
       setLoadingMedia(false)

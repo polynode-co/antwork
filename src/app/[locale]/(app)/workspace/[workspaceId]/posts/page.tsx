@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -257,6 +258,7 @@ export default function PostsPage() {
         toast.error(t('delete.error'))
       }
     } catch (error) {
+      reportHandledError(error, 'page.handle_delete_confirm');
       console.error('Error deleting post:', error)
       toast.error(t('delete.error'))
     } finally {
@@ -280,6 +282,8 @@ export default function PostsPage() {
     try {
       await refreshPosts()
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Error refreshing posts:', error)
     } finally {
       setIsRefreshing(false)

@@ -109,6 +109,8 @@ export function StripeCheckoutButton({
         throw new Error('No checkout session URL or ID received');
       }
     } catch (error) {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       console.error('Checkout error:', error);
       const errorMessage = error instanceof Error ? error.message : t('checkoutFailed');
       onError?.(errorMessage);

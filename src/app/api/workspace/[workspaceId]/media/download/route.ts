@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
@@ -104,6 +105,8 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
           url = nestedUrlParam;
         }
       } catch {
+        // error-reporting: log-only — a URL that will not parse is handled by the
+        // fallback below
         // If URL parsing fails, try to extract Firebase Storage URL from the string
         const firebaseUrlMatch = url.match(/https:\/\/firebasestorage\.googleapis\.com\/[^\s&]+/);
         if (firebaseUrlMatch) {
@@ -162,11 +165,9 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       },
     });
   } catch (error) {
-    console.error('Error downloading media:', error);
-    return NextResponse.json(
-      { error: 'Failed to download media' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.workspace.media_download', {
+      body: { error: 'Failed to download media' },
+    });
   }
 }
 

@@ -46,6 +46,8 @@ async function getRefreshFn(
         return undefined;
     }
   } catch {
+    // error-reporting: log-only — an unresolvable platform yields undefined,
+    // which the caller already branches on.
     return undefined;
   }
 }
@@ -70,6 +72,8 @@ async function getFetcher(platform: string): Promise<FetcherModule | null> {
       default: return null;
     }
   } catch (error) {
+    // error-reporting: log-only — an unsupported platform has no fetcher; null is
+    // the answer the caller expects
     console.error(`[fetch-posts] Failed to load fetcher for ${platform}:`, error);
     return null;
   }

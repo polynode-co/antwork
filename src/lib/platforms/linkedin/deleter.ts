@@ -14,6 +14,8 @@ export async function deleteFromLinkedIn(
   try {
     await ensureValidToken(account, 'linkedin', refreshLinkedInToken);
   } catch (error) {
+    // error-reporting: log-only — the 401 handler on the call below performs the
+    // real refresh and marks the account for reconnection
     console.warn('LinkedIn token refresh failed, attempting delete with current token:', error);
   }
 
@@ -60,6 +62,8 @@ export async function deleteFromLinkedIn(
     return;
   }
 
+  // error-reporting: log-only — a background best-effort call; the UI does not
+  // depend on its result
   const errorText = await response.text().catch(() => '');
   console.error(`LinkedIn delete failed via /${endpointUsed} (${response.status}) for ${urn}:`, errorText || response.statusText);
   throw new Error(`LinkedIn delete failed (${response.status}): ${errorText || response.statusText}`);

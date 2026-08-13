@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { refreshXToken, isXTokenExpired } from '@/lib/platforms/x/token';
 import type { SocialAccount } from '@/types/database';
@@ -77,6 +78,8 @@ export async function GET(request: NextRequest) {
           account.accessToken = updatedAccountData.accessToken as string;
         }
       } catch (error) {
+        // error-reporting: log-only — the 401 path performs the real refresh and
+        // flags the account for reconnection
         console.error('Error refreshing X token:', error);
       }
     }
@@ -121,13 +124,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ communities });
 
   } catch (error) {
-    console.error('Error searching X communities:', error);
-    return NextResponse.json(
-      {
+    return serverErrorResponse(error, 'api.socials.x.communities', {
+      body: {
         error: 'Failed to search communities',
-        details: error instanceof Error ? error.message : 'Unknown error'
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }

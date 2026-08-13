@@ -67,6 +67,8 @@ export default function PricingPage() {
         throw new Error('No portal URL received');
       }
     } catch {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       toast.error(t('errors.portalFailed'));
       setLoadingPortal(null);
     }

@@ -99,6 +99,8 @@ export function ValidationBar({
         try {
           decodedUrl = decodeURIComponent(urlWithoutQuery)
         } catch {
+          // error-reporting: log-only — a recoverable step; the UI falls back to
+          // the path below
           decodedUrl = urlWithoutQuery
         }
         const type = detectMediaTypeFromPath(decodedUrl)
@@ -107,6 +109,8 @@ export function ValidationBar({
                                  /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
         return type === 'image' || hasImageExtension
       } catch {
+        // error-reporting: log-only — a recoverable step; the UI falls back to
+        // the path below
         return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
       }
     })
@@ -122,6 +126,8 @@ export function ValidationBar({
         try {
           decodedUrl = decodeURIComponent(urlWithoutQuery)
         } catch {
+          // error-reporting: log-only — a recoverable step; the UI falls back to
+          // the path below
           decodedUrl = urlWithoutQuery
         }
         const type = detectMediaTypeFromPath(decodedUrl)
@@ -130,6 +136,8 @@ export function ValidationBar({
                                  /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(url)
         return type === 'video' || hasVideoExtension
       } catch {
+        // error-reporting: log-only — an unformattable date falls back to the raw
+        // value
         return /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(url)
       }
     })

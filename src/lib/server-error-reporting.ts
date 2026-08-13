@@ -67,6 +67,8 @@ export async function reportServerError(
       ...rest,
     })
   } catch (reportingError) {
+    // error-reporting: log-only — a reporting failure must never mask the error
+    // being reported
     // Never let reporting failure mask the error being reported.
     console.error('[server-error-reporting] failed to report', reportingError)
   }

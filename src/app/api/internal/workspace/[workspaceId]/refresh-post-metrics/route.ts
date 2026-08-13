@@ -26,6 +26,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   try {
     body = await request.json();
   } catch {
+    // error-reporting: log-only — the request body is client-supplied; a
+    // malformed one is answered, not reported
     return NextResponse.json({ error: 'Expected JSON body with postIds[]' }, { status: 400 });
   }
 

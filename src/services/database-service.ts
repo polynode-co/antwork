@@ -314,6 +314,8 @@ export class DatabaseService {
     });
 
     if (!res.ok) {
+      // error-reporting: log-only — the body of a non-OK response may not be JSON;
+      // the empty object feeds the message fallback below
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(body.error || `Failed to delete workspace (${res.status})`);
     }

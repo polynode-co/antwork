@@ -565,8 +565,9 @@ def get_workspace_media(
                 if cursor_data.get("workspaceId") == workspace_id:
                     ordered_query = ordered_query.start_after(cursor_doc)
         except Exception:
-            # A bad cursor (deleted doc, transient read failure) shouldn't
-            # break pagination — fall through and treat as page 1.
+            # error-reporting: log-only — a bad cursor (deleted doc, transient
+            # read failure) falls through to page 1 rather than breaking
+            # pagination.
             pass
 
     ordered_query = ordered_query.limit(limit)
@@ -612,6 +613,8 @@ def get_workspace_media(
                 try:
                     snapshot.reference.update({"uploadedAt": stamp})
                 except Exception as e:
+                    # error-reporting: log-only — the backfill is opportunistic
+                    # and retries on the next listing.
                     logger.warning(
                         "get_workspace_media: failed to backfill uploadedAt on %s: %s",
                         snapshot.id, e,
@@ -727,6 +730,8 @@ def get_workspace_media(
             try:
                 db.collection("media").document(doc_id).update({"previewDataUrl": preview})
             except Exception:
+                # error-reporting: log-only — the thumbnail is regenerated on
+                # the next listing; only the cache write was lost.
                 logger.warning("get_workspace_media: failed to persist thumbnail for %s", doc_id)
 
         with ThreadPoolExecutor(max_workers=min(4, len(backfill_writes))) as pool:

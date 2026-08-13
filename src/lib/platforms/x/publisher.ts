@@ -5,6 +5,7 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshXToken, isXTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 const X_MAX_IMAGES_PER_POST = 4;
 
@@ -20,6 +21,7 @@ async function getPdfPageCount(pdfBuffer: Buffer): Promise<number> {
     await doc.destroy();
     return n;
   } catch (error) {
+    // error-reporting: log-only — only suppresses a truncation warning
     console.warn('pdfjs-dist page-count peek failed, truncation warnings will be suppressed:', error);
     return -1;
   }
@@ -304,6 +306,8 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
       await refreshXToken(account);
       console.log(`✓ Proactively refreshed X token for account ${account.accountName}`);
     } catch (refreshError) {
+      // error-reporting: log-only — the 401 handler on the call below performs
+      // the real refresh and marks the account for reconnection
       // If proactive refresh fails, we'll still try to publish and let the 401 handler deal with it
       // This prevents issues if the refresh fails but the token is still valid
       console.warn(`Proactive X token refresh failed, will attempt publish with current token:`, refreshError);
@@ -409,8 +413,11 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
             pdfPages = result.pages;
             pdfTotalPages = result.totalPages;
           } catch (error) {
+            // Reported, unlike the per-item media failures below it. Those are a
+            // platform rejecting a file; this is our own pdfjs rendering
+            // pipeline failing, and the user's PDF silently does not attach.
             const errorMsg = error instanceof Error ? error.message : String(error);
-            console.error('❌ Failed to render PDF pages for X:', errorMsg);
+            await reportServerError(error, 'publish.x.pdf_render')
             mediaErrors.push(`PDF rendering failed: ${errorMsg}`);
             continue;
           }
@@ -441,6 +448,8 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
                 pageContentType = adapted.contentType;
               }
             } catch (error) {
+              // error-reporting: log-only — the unadapted page is uploaded
+              // instead
               console.warn('Image adapter warning for PDF page:', error);
             }
 
@@ -501,6 +510,9 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
               account
             );
           } catch (error) {
+            // error-reporting: log-only — per-item media failure; it is collected
+            // into mediaErrors and surfaced to the user, and the top-level
+            // publish outcome is tiered in the publish route
             if (error instanceof Error && error.message.includes('auth error')) {
               break;
             }
@@ -518,6 +530,8 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           try {
             mediaId = await uploadImageToX(account, fileBuffer, contentType, mediaErrors);
           } catch (error) {
+            // error-reporting: log-only — auth errors break the loop above;
+            // anything else skips this item
             if (error instanceof Error && error.message.includes('auth error')) {
               break;
             }
@@ -533,6 +547,9 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           mediaErrors.push('No media ID returned from X API');
         }
       } catch (error) {
+        // error-reporting: log-only — per-item media failure; it is collected
+        // into mediaErrors and surfaced to the user, and the top-level publish
+        // outcome is tiered in the publish route
         const errorMsg = error instanceof Error ? error.message : String(error);
         console.error('❌ Error uploading media to X:', errorMsg, error);
         mediaErrors.push(errorMsg);

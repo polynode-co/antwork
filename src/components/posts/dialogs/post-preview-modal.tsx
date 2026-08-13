@@ -124,10 +124,14 @@ export function PostPreviewModal({
         onOpenChange(false)
         if (onUpdate) await onUpdate()
       } else {
+        // error-reporting: log-only — the body of a non-OK response may not be
+        // JSON; the empty object feeds the message fallback below
         const data = await response.json().catch(() => ({}))
         toast.error((data as { error?: string })?.error || tDelete('error'))
       }
     } catch {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       toast.error(tDelete('error'))
     } finally {
       setIsDeleting(false)
@@ -145,6 +149,8 @@ export function PostPreviewModal({
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ postId: post.id, text: commentText.trim() }),
       })
+      // error-reporting: log-only — the body of a non-OK response may not be JSON;
+      // the empty object feeds the message fallback below
       const data = await response.json().catch(() => ({}))
       if (response.ok) {
         toast.success(tDetails('commentSuccess'))
@@ -153,6 +159,8 @@ export function PostPreviewModal({
         toast.error((data as { error?: string })?.error || tDetails('commentError'))
       }
     } catch {
+      // error-reporting: log-only — a recoverable step; the UI falls back to the
+      // path below
       toast.error(tDetails('commentError'))
     } finally {
       setIsCommenting(false)

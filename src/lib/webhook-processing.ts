@@ -155,6 +155,8 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
               await stripe.subscriptions.cancel(oldSub.id);
               console.log(`✅ Canceled old subscription: ${oldSub.id}`);
             } catch (cancelError) {
+              // error-reporting: log-only — an advisory Stripe read inside a
+              // longer flow; the branch below proceeds without it
               console.error(`❌ Error canceling subscription ${oldSub.id}:`, cancelError);
             }
           }
@@ -163,6 +165,8 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
         console.log(`[Webhook] ✅ No other active subscriptions found for customer ${customer.id}`);
       }
     } catch (stripeCheckError) {
+      // error-reporting: log-only — an advisory Stripe read inside a longer flow;
+      // the branch below proceeds without it
       console.error('❌ Error checking Stripe for existing subscriptions:', stripeCheckError);
       // Continue - don't block subscription creation if we can't check
     }
@@ -227,6 +231,8 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
                   await stripe.subscriptions.cancel(subscription.id);
                   console.log(`✅ Successfully canceled duplicate subscription: ${subscription.id}`);
                 } catch (cancelError) {
+                  // error-reporting: log-only — an advisory Stripe read inside a
+                  // longer flow; the branch below proceeds without it
                   console.error('❌ Error canceling duplicate subscription:', cancelError);
                 }
 
@@ -239,6 +245,8 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
           }
         }
       } catch (checkError) {
+        // error-reporting: log-only — an advisory Stripe read inside a longer
+        // flow; the branch below proceeds without it
         console.error('❌ Error checking existing subscription:', checkError);
         // Continue with creating the subscription if we can't check existing ones
       }
@@ -449,6 +457,8 @@ async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Su
       userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
       console.log(`[Webhook] 🚨 User ID from customer metadata: ${userId}`);
     } catch (retrieveError) {
+      // error-reporting: log-only — an advisory Stripe read inside a longer flow;
+      // the branch below proceeds without it
       console.log(`[Webhook] ⚠️ Could not retrieve customer ${subscription.customer}:`, retrieveError);
       return;
     }
@@ -494,7 +504,12 @@ async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Su
             });
           }
         } catch (checkError) {
-          console.error(`[Webhook] ❌ Error checking for other active subscriptions:`, checkError);
+          // Reported: unlike the advisory checks elsewhere in this file, the
+          // failure branch here DOWNGRADES the user. A transient Stripe read
+          // error therefore takes a paying customer to the free plan.
+          await reportServerError(checkError, 'stripe.check_other_subscriptions', {
+            distinctId: userId,
+          });
           await SubscriptionService.downgradeToFreePlan(userId);
         }
       } else if (existingSubscription) {
@@ -515,6 +530,8 @@ async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Su
             );
           }
         } catch (verifyError) {
+          // error-reporting: log-only — an advisory Stripe read inside a longer
+          // flow; the branch below proceeds without it
           console.log(`[Webhook] ⚠️ Could not verify existing subscription ${existingSubscription.subscriptionId}:`, verifyError);
         }
       } else {
@@ -542,7 +559,11 @@ async function handleCustomerDeleted(customer: Stripe.Customer) {
       await SubscriptionService.clearSubscriptionData(userId);
     }
   } catch (error) {
-    console.error('❌ Error handling customer deleted:', error);
+    // Reported: this is a top-level Stripe webhook handler. Swallowing here
+    // means the event was acknowledged with a 200 and then did nothing, so
+    // Stripe never retries and our billing state silently diverges from theirs
+    // with no other signal anywhere.
+    await reportServerError(error, 'stripe.customer_deleted');
   }
 }
 
@@ -588,6 +609,8 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
           }
         }
       } catch (cancelError) {
+        // error-reporting: log-only — an advisory Stripe read inside a longer
+        // flow; the branch below proceeds without it
         console.error('[Webhook] ⚠️ Error canceling trial subscriptions:', cancelError);
         // Don't fail the webhook — the new subscription is already active
       }
@@ -607,11 +630,11 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
       console.log('[Webhook] ⚠️ No subscription in checkout session');
     }
   } catch (error) {
-    console.error('❌ Error handling checkout completed:', error);
-    if (error instanceof Error) {
-      console.error('❌ Error details:', error.message);
-      console.error('❌ Error stack:', error.stack);
-    }
+    // Reported: this is a top-level Stripe webhook handler. Swallowing here
+    // means the event was acknowledged with a 200 and then did nothing, so
+    // Stripe never retries and our billing state silently diverges from theirs
+    // with no other signal anywhere.
+    await reportServerError(error, 'stripe.checkout_completed');
   }
 }
 
@@ -682,7 +705,11 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
       }
     }
   } catch (error) {
-    console.error('❌ Error handling payment succeeded:', error);
+    // Reported: this is a top-level Stripe webhook handler. Swallowing here
+    // means the event was acknowledged with a 200 and then did nothing, so
+    // Stripe never retries and our billing state silently diverges from theirs
+    // with no other signal anywhere.
+    await reportServerError(error, 'stripe.payment_succeeded');
   }
 }
 
@@ -745,7 +772,11 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
       }
     }
   } catch (error) {
-    console.error('❌ Error handling payment failed:', error);
+    // Reported: this is a top-level Stripe webhook handler. Swallowing here
+    // means the event was acknowledged with a 200 and then did nothing, so
+    // Stripe never retries and our billing state silently diverges from theirs
+    // with no other signal anywhere.
+    await reportServerError(error, 'stripe.payment_failed');
   }
 }
 
@@ -775,7 +806,11 @@ async function handleInvoiceUpcoming(stripe: Stripe, invoice: Stripe.Invoice) {
     // The invoice.upcoming event is mainly for notification purposes
     // Actual credit reset happens on invoice.created or subscription.updated
   } catch (error) {
-    console.error('❌ Error handling invoice upcoming:', error);
+    // Reported: this is a top-level Stripe webhook handler. Swallowing here
+    // means the event was acknowledged with a 200 and then did nothing, so
+    // Stripe never retries and our billing state silently diverges from theirs
+    // with no other signal anywhere.
+    await reportServerError(error, 'stripe.invoice_upcoming');
   }
 }
 
@@ -803,6 +838,10 @@ async function handleInvoiceCreated(stripe: Stripe, invoice: Stripe.Invoice) {
     // AI credit reset is handled in subscription.updated event to avoid duplicate resets
     console.log(`📧 Invoice created for user ${userId}, subscription ${subscription.id}`);
   } catch (error) {
-    console.error('❌ Error handling invoice created:', error);
+    // Reported: this is a top-level Stripe webhook handler. Swallowing here
+    // means the event was acknowledged with a 200 and then did nothing, so
+    // Stripe never retries and our billing state silently diverges from theirs
+    // with no other signal anywhere.
+    await reportServerError(error, 'stripe.invoice_created');
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import type { PostMetrics } from '@/types/database';
@@ -145,13 +146,11 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       rangeTotals,
     });
   } catch (error) {
-    console.error('[analytics/timeseries] Error:', error);
-    return NextResponse.json(
-      {
+    return serverErrorResponse(error, 'api.workspace.analytics_timeseries', {
+      body: {
         error: 'Failed to load analytics timeseries',
         details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }

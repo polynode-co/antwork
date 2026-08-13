@@ -8,21 +8,31 @@ or explicitly passed by the agent (by ID or name).
 from __future__ import annotations
 
 import asyncio
+import logging
 from contextvars import ContextVar
 from typing import Any
 
 from app.firestore.client import get_db
 
+logger = logging.getLogger(__name__)
+
 _user_id: ContextVar[str] = ContextVar("mcp_user_id")
 _scopes: ContextVar[frozenset[str]] = ContextVar("mcp_scopes", default=frozenset())
 _workspaces_cache: ContextVar[list[dict[str, Any]] | None] = ContextVar("mcp_workspaces", default=None)
 _client_name: ContextVar[str | None] = ContextVar("mcp_client_name", default=None)
+# Social accounts already fetched during this request, keyed by workspace id.
+# Written by whichever handler loaded them; `_stamp_connections` only ever
+# *peeks*, so shipping them to the iframes never costs an extra Firestore read.
+_social_accounts_cache: ContextVar[dict[str, list[dict[str, Any]]] | None] = ContextVar(
+    "mcp_social_accounts", default=None
+)
 
 
 def set_user_context(user_id: str, scopes: list[str] | None = None) -> None:
     _user_id.set(user_id)
     _scopes.set(frozenset(scopes or []))
     _workspaces_cache.set(None)
+    _social_accounts_cache.set(None)
 
 
 # MCP host UI capability detection.
@@ -174,6 +184,8 @@ async def get_default_workspace_switched_at() -> int | None:
         try:
             return int(ts.timestamp())
         except Exception:
+            # error-reporting: log-only — a missing or malformed switch
+            # timestamp only costs the freshness hint on the next tool result.
             return None
 
     return await asyncio.to_thread(_read)
@@ -198,8 +210,16 @@ def _persist_default_workspace_sync(user_id: str, workspace_id: str) -> None:
             merge=True,
         )
     except Exception:
-        # User doc might not exist or write may fail — silently ignore.
-        pass
+        # error-reporting: log-only — the tool call this runs alongside has
+        # already succeeded; losing the write only costs the "stick" effect for
+        # the next conversation, which `resolve_workspace_id` recomputes anyway.
+        #
+        # Now actually logged. The docstring said "logs and swallows" while the
+        # body was a bare `pass`, so a user whose default silently never stuck
+        # left no trace at all.
+        logger.warning(
+            "failed to persist defaultWorkspaceId for user %s", user_id, exc_info=False
+        )
 
 
 async def resolve_workspace_id(workspace_id: str | None = None) -> str | None:
@@ -264,3 +284,19 @@ async def resolve_workspace_id(workspace_id: str | None = None) -> str | None:
             await asyncio.to_thread(_persist_default_workspace_sync, get_user_id(), resolved)
 
     return resolved
+
+
+def cache_social_accounts(workspace_id: str, accounts: list[dict[str, Any]]) -> None:
+    """Record accounts a handler just loaded, for this request only."""
+    current = _social_accounts_cache.get() or {}
+    # Copy rather than mutate: the default is shared across contexts.
+    _social_accounts_cache.set({**current, workspace_id: accounts})
+
+
+def peek_social_accounts(workspace_id: str) -> list[dict[str, Any]] | None:
+    """Accounts for `workspace_id` if this request already loaded them.
+
+    Never fetches. Callers that want the data regardless must go through
+    `get_workspace_social_accounts` themselves.
+    """
+    return (_social_accounts_cache.get() or {}).get(workspace_id)

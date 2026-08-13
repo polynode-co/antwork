@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { SubscriptionService } from '@/services/subscription-service';
 
@@ -51,7 +53,12 @@ export async function GET(request: NextRequest) {
       // Fire-and-forget background sync for stale but non-canceled subscriptions
       // Don't await — return current data immediately
       SubscriptionService.syncSubscriptionFromStripe(userId).catch((err) => {
-        console.error(`[subscription API] Background sync error for user ${userId}:`, err);
+        // Reported. Nothing awaits this, so a failure here is the definition of
+        // invisible: the response already went out with stale data and the user
+        // sees a plan that quietly drifts from what Stripe thinks they have.
+        void reportServerError(err, 'api.user.subscription_background_sync', {
+          distinctId: userId,
+        });
       });
     }
 
@@ -62,10 +69,6 @@ export async function GET(request: NextRequest) {
     }, { status: 200 });
 
   } catch (error) {
-    console.error('Error fetching subscription data:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.user.subscription');
   }
 }

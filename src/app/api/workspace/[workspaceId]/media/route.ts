@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { adminDb } from '@/lib/firebase-admin';
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
@@ -42,11 +43,9 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
 
     return NextResponse.json({ media });
   } catch (error) {
-    console.error('Error fetching media:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch media' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.workspace.media_list', {
+      body: { error: 'Failed to fetch media' },
+    });
   }
 }
 
@@ -104,11 +103,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       mediaId: mediaRef.id 
     });
   } catch (error) {
-    console.error('Error saving media:', error);
-    return NextResponse.json(
-      { error: 'Failed to save media' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.workspace.media_save', {
+      body: { error: 'Failed to save media' },
+    });
   }
 }
 
@@ -150,11 +147,9 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ wo
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error deleting media:', error);
-    return NextResponse.json(
-      { error: 'Failed to delete media' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.workspace.media_delete', {
+      body: { error: 'Failed to delete media' },
+    });
   }
 }
 
