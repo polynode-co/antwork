@@ -92,13 +92,22 @@ export function getPlatformSpecs(platform: string): PlatformMediaSpecs | undefin
 }
 
 /**
- * Still images that `adaptImageForPlatform` can transcode into whatever a
- * platform accepts. Deliberately excludes GIF: the processor returns GIFs
- * untouched (image-processor.ts), so a GIF on a platform with no `gif` spec
- * really is unsupported.
+ * Still images `adaptImageForPlatform` can actually transcode — that is, the
+ * formats sharp can DECODE, intersected with what we let people upload.
+ *
+ * Two deliberate exclusions:
+ *  - GIF: sharp could read it, but the processor returns GIFs untouched
+ *    (image-processor.ts), so a GIF on a platform with no `gif` spec really is
+ *    unsupported.
+ *  - BMP: sharp cannot decode it at all (`sharp.format` lists jpeg, png, webp,
+ *    tiff, gif, svg, heif, raw). Listing it here would accept a file the
+ *    processor then fails on — and it fails OPEN, returning the original
+ *    buffer, so the platform would reject the upload instead. Facebook keeps
+ *    `.bmp` in its own spec because Facebook genuinely accepts BMP; nobody
+ *    else does.
  */
-const TRANSCODABLE_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.bmp'];
-const TRANSCODABLE_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/bmp'];
+const TRANSCODABLE_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
+const TRANSCODABLE_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /**
  * Check if a file type is supported for a platform.

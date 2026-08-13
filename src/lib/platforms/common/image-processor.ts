@@ -120,7 +120,11 @@ export async function adaptImageForPlatform(
     return { buffer: outputBuffer, contentType: outputContentType, wasProcessed: true };
   } catch (error) {
     // error-reporting: log-only — the original buffer is returned and uploaded
-    // unprocessed, which every platform still accepts.
+    // unprocessed. That used to be harmless, and mostly still is, but it is no
+    // longer true that "every platform accepts it": Instagram takes JPEG only,
+    // so a PNG that fails to convert here will be rejected on arrival. Failing
+    // open is still the better trade — one rejected image beats refusing every
+    // image when sharp hiccups — but it is a fallback now, not a free pass.
     console.warn(`[image-processor] Failed to process image for ${platform}, using original:`, error);
     return { buffer, contentType, wasProcessed: false };
   }

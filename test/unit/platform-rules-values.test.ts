@@ -45,6 +45,36 @@ describe('Instagram is JPEG-only', () => {
   it('does not accept a gif, which nothing transcodes', () => {
     expect(isMediaTypeSupported('instagram', 'gif', '.gif', 'image/gif')).toBe(false)
   })
+})
+
+describe('what the composer will accept for a platform', () => {
+  // `isMediaTypeSupported` is the composer's upload gate (via
+  // validateMediaForPlatform → upload-media-modal). Anything accepted here that
+  // the platform does not take natively must be something sharp can decode, or
+  // `adaptImageForPlatform` fails open and the raw file is rejected on arrival.
+  // sharp decodes jpeg, png, webp, tiff, gif, svg, heif, raw — notably NOT bmp.
+
+  it('accepts webp, which sharp converts', () => {
+    for (const platform of ['instagram', 'linkedin', 'threads', 'pinterest']) {
+      expect(isMediaTypeSupported(platform, 'image', '.webp', 'image/webp')).toBe(true)
+    }
+  })
+
+  it('does not accept bmp, which sharp cannot decode', () => {
+    for (const platform of ['instagram', 'linkedin', 'threads', 'pinterest', 'x']) {
+      expect(isMediaTypeSupported(platform, 'image', '.bmp', 'image/bmp')).toBe(false)
+    }
+  })
+
+  it('still accepts bmp for Facebook, which takes it natively', () => {
+    expect(isMediaTypeSupported('facebook', 'image', '.bmp', 'image/bmp')).toBe(true)
+  })
+
+  it('does not loosen video, which nothing re-encodes', () => {
+    expect(isMediaTypeSupported('tiktok', 'video', '.webm', 'video/webm')).toBe(false)
+    expect(isMediaTypeSupported('linkedin', 'video', '.mov', 'video/quicktime')).toBe(false)
+    expect(isMediaTypeSupported('instagram', 'video', '.mp4', 'video/mp4')).toBe(true)
+  })
 
   it('caps video at 300 MB, not 1 GB', () => {
     expect(isFileSizeValid('instagram', 'video', 300 * MB)).toBe(true)
