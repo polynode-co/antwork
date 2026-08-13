@@ -5575,208 +5575,7 @@
     }
   },
   "features": {
-    "meta": {
-      "title": "Funciones - Gestión de Redes Sociales con IA | Antwork",
-      "description": "Explora las funciones de Antwork: Extracción de ADN de marca, generación de contenido con IA, programación multiplataforma y colaboración en equipo."
-    },
-    "hero": {
-      "title": "Funciones Poderosas para Equipos Modernos",
-      "description": "Todo lo que necesitas para gestionar redes sociales eficientemente con automatización de IA y control humano."
-    },
     "learnMore": "Más información",
-    "list": {
-      "brandDna": {
-        "title": "Identidad de Marca con IA",
-        "description": "Opcional: pega la URL de tu web y Antwork extrae voz de marca, guía de estilo e identidad en segundos. Se usa como voz de respaldo cuando una cuenta conectada todavía no tiene posts."
-      },
-      "aiContent": {
-        "title": "Generador de Posts con IA para Redes Sociales",
-        "description": "Generador de posts con IA que crea contenido para redes sociales acorde a tu marca en Instagram, LinkedIn, Facebook, X, TikTok y más en minutos."
-      },
-      "scheduling": {
-        "title": "Calendario de Contenido para Redes Sociales",
-        "description": "Planificador de redes sociales con calendario de publicaciones, mejores horarios para publicar y automatización multiplataforma."
-      },
-      "campaigns": {
-        "title": "Campañas de Marketing Digital con IA",
-        "description": "Herramienta de gestión de redes sociales con IA para planificar campañas de marketing digital y automatizar publicaciones en todas las plataformas."
-      },
-      "aiAgent": {
-        "title": "Agente IA",
-        "description": "Asistente de IA por chat que conoce tu marca y puede crear contenido, analizar publicaciones y buscar en la web."
-      }
-    },
-    "seo": {
-      "aiContent": {
-        "title": "Generador de Posts con IA para Redes Sociales",
-        "description": "Generador de posts con IA que crea contenido para redes sociales acorde a tu marca en Instagram, LinkedIn, Facebook, X, TikTok y más en minutos."
-      },
-      "scheduling": {
-        "title": "Calendario de Contenido para Redes Sociales",
-        "description": "Planificador de redes sociales con calendario de publicaciones, mejores horarios para publicar y automatización multiplataforma."
-      },
-      "brandDna": {
-        "title": "Identidad de Marca con IA",
-        "description": "Genera tu identidad corporativa automáticamente con IA. Extrae voz de marca, tono, colores y tipografía de tu sitio web en segundos."
-      },
-      "campaigns": {
-        "title": "Campañas de Marketing Digital con IA",
-        "description": "Planificador de campañas de marketing digital con IA que auto-genera tu calendario de contenido y programa publicaciones masivas en todas las plataformas."
-      },
-      "aiAgent": {
-        "title": "Agente IA para Redes Sociales",
-        "description": "Chatea con un agente IA que conoce tu marca. Crea contenido, analiza publicaciones, busca en la web, genera imágenes y planifica estrategia — todo en lenguaje natural."
-      }
-    },
-    "brandDna": {
-      "meta": {
-        "title": "Identidad de Marca con IA - Identidad Corporativa | Antwork",
-        "description": "Crea tu identidad corporativa con IA: extrae identidad visual, manual de marca, posicionamiento y propuesta de valor desde tu web en segundos."
-      },
-      "hero": {
-        "title": "Tu Identidad Corporativa en segundos con IA",
-        "subtitle": "Opcional pero útil: pega la URL de tu web y Antwork extrae voz de marca, guía de estilo e identidad en segundos. Funciona como voz de respaldo para cualquier cuenta que conectes y todavía no tenga posts de los que aprender.",
-        "cta": "Crea tu Identidad de Marca Gratis"
-      },
-      "demo": {
-        "title": "Extracción de Identidad Corporativa con IA en Acción",
-        "description": "Observa cómo Antwork analiza tu sitio web y extrae tu identidad visual, imagen de marca, valores de marca y manual de marca completo"
-      },
-      "howItWorks": {
-        "title": "Cómo Funciona el Generador de Identidad de Marca con IA",
-        "steps": [
-          {
-            "title": "Ingresa tu Sitio Web",
-            "description": "Pega la URL de tu sitio web y deja que nuestra IA analice tu identidad corporativa e imagen de marca existente de forma automática."
-          },
-          {
-            "title": "La IA Analiza tu Identidad Visual",
-            "description": "Nuestra IA examina el diseño de marca, identidad visual, contenido y mensajería de tu sitio para comprender tu posicionamiento de marca."
-          },
-          {
-            "title": "Genera tu Manual de Marca",
-            "description": "Obtén un manual de marca completo con personalidad de marca, valores de marca, público objetivo, arquetipos de marca y propuesta de valor."
-          },
-          {
-            "title": "Crea Contenido con tu Estrategia de Marca",
-            "description": "Usa tu identidad corporativa para generar contenido coherente que refleje tu posicionamiento de marca y estrategia de marca en cada publicación."
-          }
-        ]
-      },
-      "highlights": {
-        "title": "Herramienta Completa de Identidad Corporativa y Branding Digital",
-        "subtitle": "Todo lo que necesitas para definir tu identidad corporativa, crear tu manual de marca y mantener una imagen de marca coherente",
-        "items": [
-          {
-            "title": "Extracción de Identidad Visual y Diseño de Marca",
-            "description": "Extrae automáticamente tu identidad visual completa: paleta de colores, logo, tipografía y elementos de diseño de marca de tu sitio web."
-          },
-          {
-            "title": "Personalidad de Marca y Voz",
-            "description": "La IA identifica la personalidad de marca, voz de marca y arquetipos de marca que definen tu estilo de comunicación único."
-          },
-          {
-            "title": "Público Objetivo y Buyer Persona",
-            "description": "Define tu público objetivo con precisión. Genera perfiles de buyer persona basados en tu contenido y posicionamiento de marca actual."
-          },
-          {
-            "title": "Propuesta de Valor y Posicionamiento",
-            "description": "Extrae tu propuesta de valor y posicionamiento de marca para diferenciarte en tu mercado e industria."
-          },
-          {
-            "title": "Imagen de Marca Siempre Actualizada",
-            "description": "Vuelve a analizar tu sitio web en cualquier momento para mantener tu imagen de marca y branding digital frescos y alineados."
-          },
-          {
-            "title": "Marca Personal y Multi-Marca",
-            "description": "Gestiona tu marca personal o múltiples identidades corporativas con perfiles separados en diferentes espacios de trabajo."
-          }
-        ]
-      },
-      "useCases": {
-        "title": "Estrategia de Marca para Cada Tipo de Negocio",
-        "subtitle": "Descubre cómo diferentes equipos usan la identidad corporativa y el branding digital para lograr reconocimiento de marca",
-        "cases": [
-          {
-            "title": "Agencias de Branding Digital",
-            "description": "Extrae la identidad corporativa de cada cliente para crear manuales de marca consistentes y asegurar coherencia en todas las campañas de marketing."
-          },
-          {
-            "title": "Startups Definiendo su Imagen de Marca",
-            "description": "Establece tu identidad corporativa, propuesta de valor y posicionamiento de marca desde el inicio. Mantén la coherencia a medida que tu equipo crece."
-          },
-          {
-            "title": "Equipos de Marketing y Brand Awareness",
-            "description": "Asegura que el manual de marca y las directrices de identidad corporativa se sigan automáticamente en departamentos y equipos regionales."
-          },
-          {
-            "title": "Creadores de Marca Personal",
-            "description": "Construye tu marca personal con IA que entiende tu personalidad de marca, voz y arquetipos de marca únicos."
-          },
-          {
-            "title": "Empresas SaaS y Posicionamiento",
-            "description": "Define tu estrategia de marca y propuesta de valor para mantener mensajería consistente en todos los canales y puntos de contacto."
-          },
-          {
-            "title": "Comercio Electrónico e Identidad Visual",
-            "description": "Mantén tu identidad visual, diseño de marca y valores de marca alineados en descripciones de productos, redes sociales y campañas de marketing."
-          }
-        ]
-      },
-      "faq": {
-        "title": "Preguntas Frecuentes sobre Identidad de Marca",
-        "items": [
-          {
-            "question": "¿Qué es la identidad corporativa y por qué es importante para mi negocio?",
-            "answer": "La identidad corporativa es el conjunto de elementos visuales, verbales y emocionales que definen cómo se percibe tu marca. Incluye tu identidad visual (logo, paleta de colores, tipografía), tu personalidad de marca, valores de marca, voz y propuesta de valor. Una identidad corporativa sólida genera reconocimiento de marca, diferenciación en el mercado y confianza con tu público objetivo. Antwork extrae todos estos elementos automáticamente de tu sitio web con IA."
-          },
-          {
-            "question": "¿Qué es la identidad corporativa y en qué se diferencia de la identidad corporativa?",
-            "answer": "La identidad corporativa es la representación visual y comunicativa de una empresa como organización: su logo, manual de marca, identidad visual y estándares de comunicación. La identidad corporativa es un concepto más amplio que incluye también la personalidad de marca, arquetipos de marca, propuesta de valor y conexión emocional con la audiencia. Antwork genera ambos elementos — tu identidad corporativa y tu identidad corporativa completa — analizando tu presencia digital."
-          },
-          {
-            "question": "¿Cómo funciona el generador de manual de marca con IA?",
-            "answer": "El generador de manual de marca de Antwork analiza tu sitio web para extraer automáticamente todos los elementos de tu identidad corporativa: diseño de marca, identidad visual, personalidad de marca, voz, tono, público objetivo y posicionamiento de marca. En lugar de crear un manual de marca manualmente durante semanas, la IA genera un perfil de marca completo en segundos."
-          },
-          {
-            "question": "¿Qué incluye el perfil de identidad corporativa que genera Antwork?",
-            "answer": "El perfil incluye tu identidad visual completa (paleta de colores con códigos hex, tipografía), personalidad de marca y arquetipos de marca, valores de marca, definición de voz y tono de marca con ejemplos, perfil de público objetivo y buyer persona, propuesta de valor, y directrices de contenido. Todo estructurado como un manual de marca listo para compartir con tu equipo."
-          },
-          {
-            "question": "¿Cómo ayuda Antwork con el posicionamiento de marca?",
-            "answer": "Antwork analiza tu contenido existente, tu propuesta de valor y tu público objetivo para generar insights de posicionamiento de marca. La IA identifica qué te diferencia en tu industria, cuáles son tus valores de marca clave y cómo comunicar tu estrategia de marca de forma coherente en todos los canales digitales."
-          },
-          {
-            "question": "¿Puedo definir mi público objetivo y buyer persona con esta herramienta?",
-            "answer": "Sí. La IA de Antwork analiza tu contenido, producto y posicionamiento para generar perfiles detallados de tu público objetivo y buyer persona. Identifica datos demográficos, intereses, puntos de dolor y comportamiento digital de tu audiencia, para que toda la generación de contenido posterior esté dirigida al público correcto."
-          },
-          {
-            "question": "¿Es útil para marca personal y branding digital?",
-            "answer": "Absolutamente. Antwork es ideal tanto para marca personal como para branding digital empresarial. Si eres creador de contenido, consultor o profesional independiente, la IA extrae tu personalidad de marca y voz únicas de tu sitio web o portfolio. Genera tu identidad corporativa personal para mantener coherencia en redes sociales y todos tus canales digitales."
-          },
-          {
-            "question": "¿Puedo gestionar múltiples identidades corporativas?",
-            "answer": "Sí. Antwork soporta múltiples espacios de trabajo, cada uno con su propio perfil de identidad corporativa independiente. Esto es ideal para agencias de branding digital que gestionan múltiples clientes o empresas con sub-marcas. Cada espacio de trabajo genera su propio manual de marca, identidad visual y directrices de contenido."
-          },
-          {
-            "question": "¿Qué son los arquetipos de marca y cómo los identifica Antwork?",
-            "answer": "Los arquetipos de marca son modelos de personalidad universales (como el Héroe, el Sabio o el Creador) que ayudan a definir la personalidad de marca y conectar emocionalmente con tu público objetivo. La IA de Antwork analiza el tono, estilo y mensajería de tu contenido para identificar qué arquetipos de marca predominan en tu comunicación y usarlos como base para generar contenido coherente."
-          },
-          {
-            "question": "¿Cómo contribuye la identidad corporativa al brand awareness?",
-            "answer": "Una identidad corporativa bien definida — con imagen de marca consistente, identidad visual clara y personalidad de marca reconocible — es la base del brand awareness. Cuando tu público objetivo recibe mensajes coherentes y alineados con tu estrategia de marca en todos los canales, el reconocimiento de marca crece naturalmente. Antwork asegura esta coherencia generando contenido basado en tu identidad corporativa extraída con IA."
-          }
-        ]
-      },
-      "related": {
-        "title": "Explora Funciones Relacionadas"
-      },
-      "cta": {
-        "title": "Crea tu Identidad Corporativa con IA",
-        "description": "Únete a miles de equipos que usan IA para crear su identidad corporativa, manual de marca y estrategia de marca. Extrae tu identidad visual, posicionamiento de marca y propuesta de valor en segundos.",
-        "button": "Crear mi Identidad Corporativa Gratis"
-      }
-    },
     "aiContent": {
       "meta": {
         "title": "Generador de Posts con IA para Redes Sociales | Antwork",
@@ -5829,16 +5628,8 @@
             "description": "La IA usa tu ADN de marca para asegurar que cada publicación suene auténticamente como tu marca. Marketing de contenidos coherente en todas las plataformas."
           },
           {
-            "title": "Generador de Hashtags Inteligente",
-            "description": "Genera hashtags relevantes y en tendencia para cada plataforma. El generador de hashtags analiza tu contenido y sugiere los más efectivos para aumentar alcance."
-          },
-          {
             "title": "Ideas para Publicaciones con IA",
             "description": "¿Sin ideas? Nuestro generador de ideas para redes sociales te propone temas, ángulos y formatos basados en tu industria y tendencias actuales."
-          },
-          {
-            "title": "Variaciones y Tests A/B",
-            "description": "Genera múltiples versiones de textos para redes sociales. Prueba diferentes enfoques y descubre qué contenido para redes sociales genera más engagement."
           }
         ]
       },
@@ -5857,18 +5648,6 @@
           {
             "title": "Contenido Educativo y de Valor",
             "description": "Crea guías, consejos y tutoriales que aporten valor real a tu audiencia. La creación de contenido digital educativo acelera tu estrategia de marketing de contenidos."
-          },
-          {
-            "title": "Contenido Visual para Instagram y TikTok",
-            "description": "Genera subtítulos para Instagram, guiones para Reels y descripciones para TikTok. Textos creativos optimizados para plataformas visual-first."
-          },
-          {
-            "title": "Comentarios y Tendencias de la Industria",
-            "description": "Reacciona a temas en tendencia con publicaciones oportunas y perspicaces. Crea contenido para redes sociales sobre noticias de tu sector en minutos."
-          },
-          {
-            "title": "Campañas de Marketing Completas",
-            "description": "Genera contenido de campaña completo en todas las plataformas. Una estrategia de contenidos para redes sociales coherente con tu marca de principio a fin."
           }
         ]
       },
@@ -5925,15 +5704,15 @@
       },
       "hero": {
         "title": "Tu Calendario de Contenido para Redes Sociales",
-        "subtitle": "Planificador de redes sociales todo en uno: calendario de publicaciones, mejores horarios para publicar con IA y automatización en 8 plataformas. Simplifica la gestión de redes sociales desde un solo lugar.",
-        "cta": "Probar el Planificador Gratis"
+        "subtitle": "Programa publicaciones en ocho plataformas, publica cuando tu audiencia está conectada y ve todo el calendario en un solo sitio.",
+        "cta": "Conecta tu IA"
       },
       "demo": {
         "title": "Gestión de Redes Sociales en Acción",
         "description": "Descubre cómo organizar tu calendario de publicaciones y programar contenido en múltiples plataformas"
       },
       "howItWorks": {
-        "title": "Cómo Funciona el Planificador de Redes Sociales",
+        "title": "Cómo funciona la programación",
         "steps": [
           {
             "title": "Crea Contenido con IA",
@@ -5954,46 +5733,34 @@
         ]
       },
       "highlights": {
-        "title": "Herramientas de Gestión de Redes Sociales",
-        "subtitle": "Todo lo que necesitas en un gestor de redes sociales para organizar tu calendario de contenido",
+        "title": "Qué incluye",
+        "subtitle": "Lo que importa cuando publicas cada semana.",
         "items": [
           {
-            "title": "Publicar en Redes Sociales Multiplataforma",
-            "description": "Programa y publica en LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads y Pinterest desde un solo calendario para redes sociales."
+            "title": "Ocho plataformas, una cola",
+            "description": "LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads y Pinterest — programadas desde el mismo sitio."
           },
           {
-            "title": "Mejores Horarios para Publicar",
-            "description": "La IA analiza tu audiencia para descubrir los mejores horarios para publicar en redes sociales y maximizar el alcance y engagement."
+            "title": "Horarios que encajan con tu audiencia",
+            "description": "Antwork usa tu propio historial de engagement y sugiere horas por plataforma, en vez de una tabla genérica."
           },
           {
-            "title": "Calendario de Publicaciones Visual",
-            "description": "Visualiza toda tu estrategia de contenido en un calendario de publicaciones para redes sociales intuitivo con vista diaria, semanal y mensual."
+            "title": "Un calendario que puedes arrastrar",
+            "description": "Ve la semana o el mes de un vistazo y mueve un post arrastrándolo. Los huecos se ven antes de convertirse en una semana en blanco."
           },
           {
-            "title": "Cola de Publicación Automática",
-            "description": "Configura colas que distribuyen automáticamente contenido en los intervalos óptimos para mantener presencia constante en redes sociales."
-          },
-          {
-            "title": "Formato Automático por Plataforma",
-            "description": "Cada publicación se adapta automáticamente a los requisitos y límites de caracteres de cada plataforma. Crea una vez, publica en todas partes."
-          },
-          {
-            "title": "Soporte Global de Zona Horaria",
-            "description": "Programa publicaciones en cualquier zona horaria para publicar en redes sociales y alcanzar audiencias internacionales en el momento adecuado."
+            "title": "Formato por plataforma resuelto",
+            "description": "Los límites de caracteres, las menciones y el tamaño del contenido se aplican por plataforma, para que un borrador no se rompa en la más estricta."
           }
         ]
       },
       "useCases": {
-        "title": "Gestión de Redes Sociales Inteligente",
-        "subtitle": "Descubre cómo equipos y marcas usan el planificador de redes sociales para mantener consistencia",
+        "title": "Quién programa así",
+        "subtitle": "Los tres patrones que más vemos.",
         "cases": [
           {
             "title": "Calendario de Contenido Semanal",
             "description": "Organiza tu calendario de contenido para redes sociales con publicaciones planificadas para toda la semana. Mantén presencia constante sin esfuerzo diario."
-          },
-          {
-            "title": "Gestión Multiplataforma",
-            "description": "Centraliza la gestión de redes sociales de todas tus cuentas. Publica en 8 plataformas desde un solo gestor de redes sociales."
           },
           {
             "title": "Lanzamientos Coordinados",
@@ -6002,14 +5769,6 @@
           {
             "title": "Series y Campañas de Contenido",
             "description": "Planifica series completas de contenido en tu calendario de publicaciones. Programa campañas por adelantado y mantén flujo narrativo."
-          },
-          {
-            "title": "Publicar en los Mejores Horarios",
-            "description": "Usa los mejores horarios para publicar en redes sociales sugeridos por IA. Llega a tu audiencia cuando está más activa en cada plataforma."
-          },
-          {
-            "title": "Automatización para Equipos y Agencias",
-            "description": "Automatiza la gestión de redes sociales de múltiples clientes. Cada marca con su propio calendario de contenido y estrategia de publicación."
           }
         ]
       },
@@ -6057,415 +5816,6 @@
         "title": "¿Listo para Organizar tu Calendario de Redes Sociales?",
         "description": "Únete a equipos que simplifican la gestión de redes sociales con un planificador inteligente, calendario de contenido y automatización multiplataforma.",
         "button": "Empezar Gratis"
-      }
-    },
-    "campaigns": {
-      "meta": {
-        "title": "Campañas de Marketing Digital con IA | Antwork",
-        "description": "Gestión de redes sociales con IA: planifica campañas de marketing digital, crea contenido y automatiza publicaciones. Calendario en minutos."
-      },
-      "hero": {
-        "title": "Campañas de Marketing Digital con IA",
-        "subtitle": "El gestor de redes sociales con IA que auto-genera tu calendario de contenido para redes sociales en minutos. Planifica tu estrategia de contenido, automatiza la gestión de redes sociales y programa campañas en todas las plataformas — la herramienta de marketing en redes sociales que todo community manager necesita.",
-        "cta": "Prueba la Gestión de Redes Sociales Gratis"
-      },
-      "demo": {
-        "title": "Marketing en Redes Sociales Automatizado en Acción",
-        "description": "Descubre cómo Antwork auto-genera semanas de contenido para redes sociales acorde a tu marca, construye tu calendario editorial y programa publicaciones en todas las plataformas como gestor de redes sociales con IA"
-      },
-      "workflow": {
-        "title": "Cómo Funciona el Planificador de Campañas",
-        "subtitle": "De idea a publicaciones programadas en 4 pasos simples",
-        "step1": {
-          "title": "Crear Campaña",
-          "description": "Define nombre, fechas, frecuencia y audiencia objetivo de la campaña",
-          "details": "Elige horario de publicación: diario, semanal, quincenal o mensual"
-        },
-        "step2": {
-          "title": "La IA Genera Publicaciones",
-          "description": "La IA crea publicaciones únicas y acordes a tu marca usando tu ADN de Marca",
-          "details": "Impulsado por RAG para contenido consciente del contexto y personalizado"
-        },
-        "step3": {
-          "title": "Revisar y Editar",
-          "description": "Revisa todas las publicaciones generadas, edita contenido, ajusta tiempos",
-          "details": "Control total: modifica texto, cambia fechas, previsualiza plataformas"
-        },
-        "step4": {
-          "title": "Aprobar y Programar",
-          "description": "Aprueba publicaciones y programa en todas las plataformas conectadas",
-          "details": "Las publicaciones se publican automáticamente en momentos óptimos"
-        },
-        "demo": {
-          "inputs": "Entradas",
-          "outputs": "Resultados",
-          "campaignSetup": "Configuración de Campaña",
-          "name": "Nombre",
-          "duration": "Duración",
-          "frequency": "Frecuencia",
-          "estPosts": "Posts Est.",
-          "nameValue": "Lanzamiento de Producto Verano",
-          "durationValue": "30 días",
-          "frequencyValue": "3x por semana",
-          "estPostsValue": "12 posts",
-          "aiGeneratingPosts": "IA Generando Posts",
-          "postOf": "Post {current} de {total}",
-          "reviewPosts": "Revisar Posts",
-          "aiRefine": "Refinar con IA",
-          "aiEdit": "Editar con IA",
-          "approve": "Aprobar",
-          "campaignScheduled": "Campaña Programada",
-          "postsApproved": "Posts Aprobados",
-          "totalScheduled": "Total Programados",
-          "posts": "{count} posts",
-          "autoPublishing": "Auto-publicación activada para todos los posts",
-          "previousStep": "Paso Anterior",
-          "previous": "Anterior",
-          "nextStep": "Siguiente Paso",
-          "next": "Siguiente",
-          "inputPlaceholder": "Pide a la IA que refine este post...",
-          "aiHelp": "La IA puede ajustar tono, añadir CTAs, optimizar hashtags y más",
-          "step1Inputs": [
-            "Nombre de campaña: \"Lanzamiento de Producto Verano\"",
-            "Duración: 1-30 de Junio",
-            "Frecuencia: 3 veces por semana",
-            "Objetivo: Entusiastas tech, 25-45"
-          ],
-          "step1Outputs": [
-            "Campaña creada",
-            "Lista para generación con IA"
-          ],
-          "step2Inputs": [
-            "ADN de Marca: Voz de startup tech",
-            "Tema de campaña: Características del producto",
-            "Plataformas conectadas: 5"
-          ],
-          "step2Outputs": [
-            "12 posts generados",
-            "Todos los borradores listos",
-            "~2 minutos"
-          ],
-          "step3Inputs": [
-            "12 borradores de posts por revisar",
-            "Editar contenido, fechas, horarios",
-            "Previsualizar en cada plataforma"
-          ],
-          "step3Outputs": [
-            "8 posts aprobados",
-            "3 editados",
-            "1 eliminado"
-          ],
-          "step4Inputs": [
-            "11 posts aprobados",
-            "Programar en 5 plataformas",
-            "Publicación automatizada"
-          ],
-          "step4Outputs": [
-            "55 posts programados en total",
-            "Tareas cloud creadas",
-            "Auto-publicación activada"
-          ],
-          "chatUser1": "Haz este post más atractivo y añade un llamado a la acción",
-          "chatAiIntro": "He mejorado tu post con:",
-          "chatAiItem1": "Añadido gancho emocional al inicio",
-          "chatAiItem2": "Incluido llamado a la acción claro al final",
-          "chatAiItem3": "Hashtags optimizados para mayor alcance",
-          "chatUpdatedPost": "Post Actualizado:",
-          "chatUpdatedContent": "¡Novedades! Nuestro dashboard de analíticas con IA está aquí para transformar cómo monitorizas tus redes sociales. Obtén insights en tiempo real en todas las plataformas y toma decisiones basadas en datos.\n\n¡Pruébalo gratis 14 días - link en bio!",
-          "chatUser2": "¡Perfecto! Aplica esto a todos los posts de la campaña",
-          "examplePosts": [
-            {
-              "platform": "LinkedIn",
-              "content": "Presentamos nuestro nuevo dashboard de analíticas con IA. Monitoriza el engagement en todas tus plataformas...",
-              "date": "3 Jun, 9:00 AM"
-            },
-            {
-              "platform": "X",
-              "content": "¡Nueva función! Nuestro dashboard con IA transforma cómo monitorizas tus redes sociales...",
-              "date": "3 Jun, 2:00 PM"
-            },
-            {
-              "platform": "Instagram",
-              "content": "Analíticas más inteligentes. Nuestro nuevo dashboard con IA te da insights que realmente...",
-              "date": "5 Jun, 11:00 AM"
-            }
-          ]
-        }
-      },
-      "howItWorks": {
-        "title": "Cómo Funciona la Gestión de Campañas en Redes Sociales",
-        "steps": [
-          {
-            "title": "Define tu Estrategia de Redes Sociales",
-            "description": "Configura tu campaña de marketing digital — nombre, fechas, frecuencia de publicación, plataformas objetivo y objetivos. El planificador calcula automáticamente tu calendario de publicaciones y distribuye el contenido para redes sociales."
-          },
-          {
-            "title": "La IA Genera tu Calendario de Contenido para Redes Sociales",
-            "description": "Nuestro generador de calendario de contenido con IA crea semanas de publicaciones usando tu ADN de Marca. Creación masiva de contenido para redes sociales optimizado para Instagram, LinkedIn, Facebook, X, TikTok y más — marketing de contenidos automatizado en menos de 2 minutos."
-          },
-          {
-            "title": "Revisa, Edita y Refina con IA",
-            "description": "Revisa cada publicación generada antes de publicar. Edita contenido, ajusta fechas, o usa la IA para refinar tono, mensajes y hashtags. Gestión de redes sociales completa en un solo lugar — la herramienta de marketing digital que simplifica tu flujo de trabajo."
-          },
-          {
-            "title": "Aprueba y Automatiza la Publicación",
-            "description": "Aprueba tus publicaciones y deja que la automatización de marketing se encargue. Publicación masiva en todas las plataformas conectadas con auto-publicación en momentos óptimos. Gestión de campañas digitales sin esfuerzo."
-          }
-        ]
-      },
-      "highlights": {
-        "title": "Herramienta Completa de Gestión de Redes Sociales",
-        "subtitle": "Todo lo que necesitas para tu estrategia de marketing digital: planificar contenido para redes sociales, automatizar campañas y mantener la consistencia de marca a escala",
-        "items": [
-          {
-            "title": "Calendario de Contenido para Redes Sociales con IA",
-            "description": "Auto-genera un calendario editorial completo de redes sociales desde un solo brief de campaña. Semanas de contenido para redes sociales creadas en minutos — la base de tu estrategia de contenido."
-          },
-          {
-            "title": "Creación Masiva de Contenido para Redes Sociales",
-            "description": "Crea y programa docenas de publicaciones a la vez. Una campaña de marketing digital genera contenido optimizado para Instagram, LinkedIn, Facebook, X, TikTok y más. Marketing de contenidos a escala."
-          },
-          {
-            "title": "Automatización de Marketing en Redes Sociales",
-            "description": "Automatiza la gestión de redes sociales desde la creación hasta la publicación. Define tu frecuencia, deja que la IA genere el contenido, aprueba, y las publicaciones se publican automáticamente. Automatización de marketing completa."
-          },
-          {
-            "title": "Consistencia de Marca en Cada Plataforma",
-            "description": "Cada publicación coincide con tu voz, tono y estilo de marca. La IA usa tu ADN de Marca para crear contenido para redes sociales acorde a tu identidad — esencial para cualquier estrategia de redes sociales efectiva."
-          },
-          {
-            "title": "Calendario de Publicaciones Flexible",
-            "description": "Elige tu frecuencia de publicación: varias veces al día, diaria, semanal o personalizada. El gestor de redes sociales calcula fechas y distribuye contenido automáticamente en tu calendario editorial."
-          },
-          {
-            "title": "Gestión de Campañas para Equipos",
-            "description": "Control total sobre cada publicación antes de publicar. Revisa borradores, edita con asistencia de IA y aprueba contenido — herramienta de gestión de redes sociales integrada para community managers y equipos de marketing."
-          }
-        ]
-      },
-      "useCases": {
-        "title": "Estrategia de Marketing Digital para Cada Tipo de Campaña",
-        "subtitle": "Descubre cómo community managers y equipos de marketing usan la gestión de redes sociales con IA para automatizar su estrategia de contenido",
-        "cases": [
-          {
-            "title": "Campañas de Lanzamiento de Producto",
-            "description": "Auto-genera campañas de marketing digital coordinadas en todas las plataformas. Un brief de campaña crea semanas de publicaciones en redes sociales — anticipación, lanzamiento y seguimiento con tu estrategia de redes sociales definida."
-          },
-          {
-            "title": "Promoción y Cobertura de Eventos",
-            "description": "Planifica contenido para redes sociales que genera expectativa pre-evento, cobertura en vivo y resúmenes post-evento. La automatización de marketing programa todo en tu calendario editorial automáticamente."
-          },
-          {
-            "title": "Marketing de Contenidos Continuo",
-            "description": "Mantén un calendario de contenido para redes sociales consistente con series de contenido continuas. La creación masiva de contenido mantiene tus feeds activos sin esfuerzo diario — gestión de redes sociales en piloto automático."
-          },
-          {
-            "title": "Campañas Estacionales y de Temporada",
-            "description": "Planifica campañas en redes sociales con semanas de anticipación usando contenido generado por IA y acorde a tu marca. La publicación masiva asegura que tu estrategia de marketing digital nunca pierde una oportunidad."
-          },
-          {
-            "title": "Publicidad en Redes Sociales y Reconocimiento de Marca",
-            "description": "Construye presencia de marca a largo plazo con publicación automatizada y consistente. La automatización de marketing mantiene tu marca visible en todos los canales — complemento perfecto para tus campañas publicitarias en redes sociales."
-          },
-          {
-            "title": "Crecimiento Multiplataforma para Community Managers",
-            "description": "Crece tu audiencia en cada plataforma simultáneamente. El gestor de redes sociales con IA genera contenido optimizado para Instagram, LinkedIn, X, Facebook, TikTok y más — herramientas de marketing digital desde un solo lugar."
-          }
-        ]
-      },
-      "faq": {
-        "title": "Preguntas Frecuentes sobre Gestión de Redes Sociales",
-        "items": [
-          {
-            "question": "¿Qué es una herramienta de gestión de redes sociales con IA?",
-            "answer": "Una herramienta de gestión de redes sociales con IA es un gestor de redes sociales que utiliza inteligencia artificial para planificar, crear contenido para redes sociales y programar publicaciones automáticamente. Antwork va más allá de las herramientas de marketing digital tradicionales — auto-genera todo tu calendario de contenido para redes sociales usando tu ADN de Marca, para que cada publicación esté acorde a tu marca y lista para publicar."
-          },
-          {
-            "question": "¿Cómo funciona el calendario de contenido para redes sociales con IA?",
-            "answer": "El generador de calendario de contenido para redes sociales de Antwork crea tu campaña de marketing digital completa en minutos. Defines el nombre, fechas, frecuencia y plataformas. La IA genera publicaciones únicas optimizadas para cada plataforma usando tu ADN de Marca. El resultado es un calendario editorial de redes sociales completo con publicaciones distribuidas según tu estrategia de contenido."
-          },
-          {
-            "question": "¿Cómo ayuda Antwork con la automatización de marketing en redes sociales?",
-            "answer": "Antwork proporciona automatización de marketing completa — desde la generación de contenido para redes sociales hasta la programación y auto-publicación. Una vez que apruebas tus publicaciones, se publican automáticamente en los horarios programados en todas las plataformas conectadas. Es la automatización de marketing que todo community manager necesita."
-          },
-          {
-            "question": "¿Qué es la creación masiva de contenido para redes sociales?",
-            "answer": "La creación masiva de contenido para redes sociales significa generar múltiples publicaciones a la vez en lugar de crearlas una por una. Con la gestión de redes sociales de Antwork, puedes generar 10, 20 o más publicaciones en una sola sesión — todas acordes a tu marca y optimizadas para cada plataforma. Marketing de contenidos a escala."
-          },
-          {
-            "question": "¿En qué se diferencia Antwork de otras herramientas de marketing digital?",
-            "answer": "Las herramientas de marketing digital tradicionales solo te permiten programar contenido que ya creaste. Antwork es un gestor de redes sociales que crea el contenido por ti usando IA y tu ADN de Marca, luego lo programa. Combina calendario de contenido con IA, publicación masiva y automatización de marketing en una sola herramienta."
-          },
-          {
-            "question": "¿Puedo gestionar campañas en redes sociales en múltiples plataformas?",
-            "answer": "Sí. El gestor de redes sociales de Antwork genera contenido optimizado para 8 plataformas: Instagram, LinkedIn, Facebook, X (Twitter), TikTok, YouTube, Threads y Pinterest. Cada publicación se adapta al formato, límites de caracteres y mejores prácticas de cada plataforma — gestión de redes sociales multiplataforma real."
-          },
-          {
-            "question": "¿Puedo editar las publicaciones generadas por IA antes de publicar?",
-            "answer": "Por supuesto. Cada publicación generada pasa por tu revisión antes de publicarse. Puedes editar texto, ajustar fechas, cambiar plataformas, o usar el chat de IA para refinar tono, añadir llamados a la acción u optimizar hashtags. Nada se publica sin tu aprobación — control total en tu gestión de redes sociales."
-          },
-          {
-            "question": "¿Cómo mejora Antwork mi estrategia de marketing digital?",
-            "answer": "Antwork potencia tu estrategia de marketing digital automatizando la parte más costosa: la creación de contenido para redes sociales. Usa tu ADN de Marca — voz, tono, identidad visual y audiencia objetivo — para generar cada publicación. Combinado con calendario editorial automatizado y publicación multiplataforma, obtienes una estrategia de redes sociales consistente sin el esfuerzo manual."
-          },
-          {
-            "question": "¿Es Antwork adecuado para community managers y agencias?",
-            "answer": "Sí. Antwork está diseñado como herramienta de gestión de redes sociales para community managers, equipos de marketing y agencias. La creación masiva de contenido, el calendario de publicaciones automatizado y el marketing de contenidos con IA permiten gestionar múltiples campañas de marketing digital de forma eficiente desde un solo lugar."
-          },
-          {
-            "question": "¿Puedo crear contenido con IA manteniendo mi identidad corporativa?",
-            "answer": "Absolutamente. Crear contenido con IA en Antwork no significa sacrificar tu identidad. La IA utiliza tu ADN de Marca para generar contenido para redes sociales que suena auténticamente como tu marca — ya sea la publicación 1 o la 50 de una campaña. Es la combinación perfecta de automatización de marketing e identidad corporativa."
-          }
-        ]
-      },
-      "related": {
-        "title": "Explora Funciones Relacionadas"
-      },
-      "cta": {
-        "title": "Transforma tu Gestión de Redes Sociales con IA",
-        "description": "Únete a los community managers y equipos de marketing que usan la automatización de marketing con IA para auto-generar calendarios de contenido para redes sociales, crear contenido con IA y gestionar campañas de marketing digital en todas las plataformas.",
-        "button": "Empieza la Gestión de Redes Sociales Gratis"
-      }
-    },
-    "aiAgent": {
-      "meta": {
-        "title": "Agente IA para Redes Sociales y Tu Marca | Antwork",
-        "description": "Chatea con un agente IA que conoce tu marca. Crea contenido, analiza posts, busca en la web y planifica estrategia en lenguaje natural."
-      },
-      "hero": {
-        "title": "Un Agente IA Que Conoce Tu Marca",
-        "subtitle": "Un asistente por chat con acceso completo a tu ADN de marca, publicaciones, analíticas y la web. Solo dile lo que necesitas — él se encarga del resto.",
-        "cta": "Prueba el Agente Gratis"
-      },
-      "demo": {
-        "title": "Mira el Agente en Acción",
-        "description": "Observa cómo el agente usa el contexto de tu marca para crear contenido, analizar rendimiento y ejecutar tareas"
-      },
-      "howItWorks": {
-        "title": "Cómo Funciona el Agente IA",
-        "steps": [
-          {
-            "title": "Pregunta en Lenguaje Natural",
-            "description": "Escribe lo que necesitas — redactar un post, analizar rendimiento, encontrar tendencias o generar una imagen. Sin menús ni botones."
-          },
-          {
-            "title": "El Agente Reúne Contexto",
-            "description": "El agente obtiene automáticamente tu ADN de marca, publicaciones, analíticas y configuración del workspace para entender tu marca antes de actuar."
-          },
-          {
-            "title": "Ejecuta la Tarea",
-            "description": "Crea borradores, busca en la web, genera imágenes o analiza datos — combinando múltiples herramientas cuando es necesario para resultados completos."
-          },
-          {
-            "title": "Revisa y Refina",
-            "description": "Ve los resultados al instante en vistas previas interactivas. Pide cambios, itera sobre borradores o encadena solicitudes de seguimiento de forma natural."
-          }
-        ]
-      },
-      "highlights": {
-        "title": "12 Herramientas a Tu Alcance",
-        "subtitle": "Todo lo que el agente puede hacer por ti, activado con un simple mensaje",
-        "items": [
-          {
-            "title": "Crea Posts con la Voz de Tu Marca",
-            "description": "Redacta posts, hilos y descripciones que coinciden con el tono de tu marca. El agente consulta tu ADN de Marca primero, para que cada palabra suene como tú."
-          },
-          {
-            "title": "Analiza el Rendimiento de Posts",
-            "description": "Pregunta cómo está funcionando tu contenido. El agente obtiene métricas reales — engagement, alcance, estadísticas de publicación — y da insights accionables."
-          },
-          {
-            "title": "Busca en la Web en Tiempo Real",
-            "description": "Encuentra temas tendencia, investiga competidores u obtén las últimas noticias de tu industria — sin salir del chat."
-          },
-          {
-            "title": "Genera Imágenes Acordes a Tu Marca",
-            "description": "Describe lo que necesitas y obtén imágenes generadas por IA que coinciden con los colores y estilo de tu marca, listas para adjuntar a tus posts."
-          },
-          {
-            "title": "Busca en Tu Base de Conocimiento",
-            "description": "El agente puede buscar en el contenido indexado de tu sitio web detalles específicos de productos, precios, características y mensajes para usar en posts."
-          },
-          {
-            "title": "Programa y Publica Posts",
-            "description": "Dile al agente cuándo publicar — 'programa para mañana a las 3pm' o 'publica ahora' — y se encarga del resto automáticamente."
-          }
-        ]
-      },
-      "useCases": {
-        "title": "¿Qué Puedes Preguntar?",
-        "subtitle": "Ejemplos reales de cómo los usuarios interactúan con el agente cada día",
-        "cases": [
-          {
-            "title": "\"Escribe un post de LinkedIn sobre nuestra nueva función\"",
-            "description": "El agente consulta la voz de tu marca, crea un post que coincide con tu tono y lo presenta como un borrador editable."
-          },
-          {
-            "title": "\"¿Cómo están funcionando mis posts esta semana?\"",
-            "description": "Obtiene las estadísticas de tus posts, identifica los mejores y sugiere qué está funcionando y qué mejorar."
-          },
-          {
-            "title": "\"¿Qué es tendencia en mi industria ahora mismo?\"",
-            "description": "Busca en la web tendencias actuales y sugiere cómo tu marca puede aprovecharlas con contenido relevante."
-          },
-          {
-            "title": "\"Crea una imagen para mi próximo post de Instagram\"",
-            "description": "Genera una imagen personalizada con IA usando los colores y estilo de tu marca, lista para guardar en tu biblioteca de medios."
-          },
-          {
-            "title": "\"Planifica mi contenido para la próxima semana\"",
-            "description": "Combina conocimiento de marca, historial de posts y temas tendencia para sugerir ideas de contenido para toda la semana."
-          },
-          {
-            "title": "\"Haz este post más corto y directo\"",
-            "description": "Cuando estás en el editor de composición, el agente puede ver tu borrador actual y refinarlo directamente."
-          }
-        ]
-      },
-      "faq": {
-        "title": "Preguntas Frecuentes",
-        "items": [
-          {
-            "question": "¿Qué modelo de IA impulsa al agente?",
-            "answer": "El agente funciona con los modelos Gemini de Google vía Vertex AI, con sub-agentes especializados para búsqueda web, generación de imágenes y recuperación de conocimiento de marca."
-          },
-          {
-            "question": "¿Cuánto sabe el agente sobre mi marca?",
-            "answer": "El agente tiene acceso a tu ADN de Marca completo (voz, tono, colores, fuentes, audiencia, objetivos), todas tus publicaciones y sus métricas de rendimiento, cuentas sociales conectadas, configuración del workspace y — si está habilitado — el contenido indexado de tu sitio web mediante búsqueda de conocimiento de marca."
-          },
-          {
-            "question": "¿Puede el agente publicar directamente en mis redes sociales?",
-            "answer": "El agente crea borradores de posts que puedes revisar antes de publicar. También puedes decirle 'programa para mañana a las 3pm' o 'publica ahora', y se encargará de la programación o publicación inmediata a través de tus cuentas conectadas."
-          },
-          {
-            "question": "¿Funciona con todas las plataformas?",
-            "answer": "Sí. El agente puede crear contenido optimizado para cualquiera de tus plataformas conectadas — LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest y Threads. Adapta el tono y formato a las mejores prácticas de cada plataforma."
-          },
-          {
-            "question": "¿Puedo usar el agente desde el editor de composición?",
-            "answer": "Sí. Cuando abres el agente desde el editor de composición, puede ver tu borrador actual y refinarlo directamente. Pídele que acorte, reescriba, añada un CTA o ajuste el tono — y los cambios aparecen como un nuevo borrador que puedes aplicar."
-          },
-          {
-            "question": "¿Cómo funciona la búsqueda web?",
-            "answer": "El agente usa Google Search para encontrar información en tiempo real — temas tendencia, contenido de competidores, noticias de la industria o cualquier dato factual que necesites. Resume los resultados y puede usarlos para informar la creación de contenido."
-          },
-          {
-            "question": "¿Qué es la búsqueda de conocimiento de marca?",
-            "answer": "Si tu workspace tiene una base de conocimiento de marca (creada desde tu sitio web), el agente puede buscar detalles específicos de productos, precios, características y mensajes. Esto asegura que los posts contengan información precisa y actualizada sobre tu negocio."
-          },
-          {
-            "question": "¿Hay un límite de mensajes que puedo enviar?",
-            "answer": "Las interacciones con el agente consumen créditos de IA de tu plan. Cada intercambio de mensajes usa créditos según la complejidad de la solicitud y las herramientas utilizadas. Consulta tu plan para ver los límites de créditos."
-          }
-        ]
-      },
-      "related": {
-        "title": "Explora Funciones Relacionadas"
-      },
-      "cta": {
-        "title": "¿Listo para Chatear con el Agente IA de Tu Marca?",
-        "description": "Inicia una conversación y deja que el agente se encargue de la creación de contenido, analíticas y estrategia — todo con la voz de tu marca.",
-        "button": "Empieza Gratis"
       }
     }
   },
@@ -7522,7 +6872,8 @@
         "integrations": "Integraciones",
         "pricing": "Precios",
         "examples": "Ejemplos",
-        "changelog": "Novedades"
+        "changelog": "Novedades",
+        "features": "Funciones"
       },
       "signIn": "Iniciar sesión",
       "connectYourAi": "Conecta tu IA",
@@ -7552,13 +6903,12 @@
         "terms": "Términos",
         "dataDeletion": "Eliminación de datos",
         "features": {
-          "all": "Todas las funciones",
-          "connectYourAi": "Conecta tu IA",
           "voiceProfiles": "Voice profiles",
-          "aiAgent": "Agente IA",
           "aiContent": "Contenido IA",
-          "brandDna": "ADN de marca",
-          "scheduling": "Programación"
+          "scheduling": "Programación",
+          "mcpApps": "Paneles interactivos",
+          "analytics": "Analíticas",
+          "workspaces": "Espacios de trabajo"
         },
         "solutions": {
           "agencies": "Agencias",
@@ -7576,7 +6926,9 @@
         }
       },
       "tagline": "Redes sociales, dentro de tu IA.",
-      "copyright": "© 2026 Antwork Labs, S.L."
+      "copyright": "© 2026 Antwork by Polynode Technologies",
+      "description": "Antwork es un gestor de redes sociales que vive dentro de tu IA. Redacta con tu propia voz, programa en ocho plataformas y mide resultados sin salir del chat.",
+      "watermark": "Por fin has llegado hasta aquí."
     },
     "hero": {
       "eyebrow": "REDES SOCIALES, CON TU IA",
@@ -7638,14 +6990,6 @@
           "title": "Perfiles de voz",
           "description": "Antwork estudia el historial de cada cuenta y redacta con esa voz exacta, para que nada suene a IA genérica."
         },
-        "memory": {
-          "title": "Memoria",
-          "description": "Recuerda tu marca, tus cuentas y lo que ya has publicado, así nunca tienes que repetirte."
-        },
-        "dataDriven": {
-          "title": "Contenido basado en datos",
-          "description": "El historial de interacción y las mejores horas para publicar alimentan cada borrador y cada decisión de programación."
-        },
         "scheduling": {
           "title": "Programación",
           "description": "Pon publicaciones en cola por cuenta y Antwork las publica en el momento justo, automáticamente."
@@ -7653,8 +6997,17 @@
         "analytics": {
           "title": "Analíticas",
           "description": "Impresiones, me gusta y alcance en todas las plataformas, resumidos en cuanto lo pides."
+        },
+        "mcpApps": {
+          "title": "Paneles interactivos",
+          "description": "Pide tu calendario y aparece un calendario dentro del chat. Cinco paneles que puedes usar, no capturas."
+        },
+        "aiContent": {
+          "title": "Redacción",
+          "description": "Di qué quieres publicar. Antwork lo escribe con tu voz, con el formato de la plataforma, y lo ajustas en el mismo chat."
         }
-      }
+      },
+      "learnMore": "Ver más"
     },
     "demo": {
       "eyebrow": "VELO EN ACCIÓN",

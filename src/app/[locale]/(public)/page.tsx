@@ -7,7 +7,6 @@ import { organizationStructuredData, softwareApplicationStructuredData, webSiteS
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { Hero } from '@/components/landing/ai-native/hero';
 import { VideoShowcase } from '@/components/landing/ai-native/video-showcase';
-import { McpAppsShowcase } from '@/components/landing/ai-native/mcp-apps-showcase';
 import { HowItWorks } from '@/components/landing/ai-native/how-it-works';
 import { FeatureGrid } from '@/components/landing/ai-native/feature-grid';
 import { WallOfLove } from '@/components/landing/ai-native/wall-of-love';
@@ -48,7 +47,6 @@ export default async function LandingPage({
       <main>
         <Hero />
         <VideoShowcase />
-        <McpAppsShowcase />
         <HowItWorks />
         <FeatureGrid />
         <WallOfLove />

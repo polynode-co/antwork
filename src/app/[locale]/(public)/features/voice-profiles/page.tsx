@@ -2,7 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata, featureStructuredData, faqStructuredData, siteConfig } from '@/lib/seo';
-import { FeaturePageTemplate } from '@/components/features/feature-page-template';
+import { VoiceProfilesFeature } from '@/components/features/pages/voice-profiles-feature';
 import { StructuredData } from '@/components/seo/structured-data';
 
 export const revalidate = 3600;
@@ -149,9 +149,9 @@ export default async function VoiceProfilesFeaturePage({
       ];
 
   const relatedFeatures = [
-    { slug: 'brand-dna', title: isEs ? 'ADN de marca' : 'Brand DNA', description: isEs ? 'Opcional. Voz inicial extraída de tu web cuando la cuenta no tiene aún historial.' : 'Optional. Initial voice extracted from your website when an account has no history yet.', icon: 'Sparkles' as const },
+    { slug: 'workspaces', title: isEs ? 'Espacios de trabajo' : 'Workspaces', description: isEs ? 'Una voz por cuenta, en cada espacio.' : 'One voice per account, in every workspace.', icon: 'FolderOpen' as const },
     { slug: 'ai-content', title: isEs ? 'Generación de contenido con IA' : 'AI content generation', description: isEs ? 'Drafts on-brand desde un prompt.' : 'On-brand drafts from a prompt.', icon: 'Wand2' as const },
-    { slug: 'connect-your-ai', title: isEs ? 'Conecta tu IA' : 'Connect your AI', description: isEs ? 'Antwork dentro de Claude, ChatGPT, Cursor.' : 'Antwork inside Claude, ChatGPT, Cursor.', icon: 'Bot' as const },
+    { slug: 'analytics', title: isEs ? 'Analíticas' : 'Analytics', description: isEs ? 'Lo que funcionó alimenta la voz.' : 'What worked feeds the voice.', icon: 'BarChart3' as const },
   ];
 
   const ctaTitle = isEs ? 'Drafts que suenan a ti, no a IA.' : 'Drafts that sound like you, not AI.';
@@ -171,25 +171,14 @@ export default async function VoiceProfilesFeaturePage({
 
   return (
     <>
-      <FeaturePageTemplate
-        heroIcon="BookOpen"
-        heroEyebrow={isEs ? 'Voice profiles' : 'Voice profiles'}
-        heroTitle={heroTitle}
-        heroSubtitle={heroSubtitle}
-        heroCta={heroCta}
-        howItWorksTitle={howItWorksTitle}
-        howItWorksSteps={howItWorksSteps}
-        highlightsTitle={highlightsTitle}
-        highlights={highlights}
-        useCasesTitle={useCasesTitle}
-        useCases={useCases}
-        faqTitle={faqTitle}
-        faqItems={faqItems}
-        relatedFeaturesTitle={isEs ? 'Sigue explorando' : 'Keep exploring'}
-        relatedFeatures={relatedFeatures}
-        ctaTitle={ctaTitle}
-        ctaDescription={ctaDescription}
-        ctaButton={ctaButton}
+      <VoiceProfilesFeature
+        hero={{ title: heroTitle, subtitle: heroSubtitle, cta: heroCta }}
+        howItWorks={{ title: howItWorksTitle, steps: howItWorksSteps }}
+        highlights={{ title: highlightsTitle, items: highlights }}
+        useCases={{ title: useCasesTitle, cases: useCases }}
+        faq={{ title: faqTitle, items: faqItems }}
+        related={{ title: isEs ? 'Relacionado' : 'Related', features: relatedFeatures }}
+        cta={{ title: ctaTitle, description: ctaDescription, button: ctaButton }}
       />
       <StructuredData data={structuredData} />
     </>

@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata, featureStructuredData, faqStructuredData, siteConfig } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
-import { FeaturePageTemplate } from '@/components/features/feature-page-template';
+import { AiContentFeature } from '@/components/features/pages/ai-content-feature';
 import { StructuredData } from '@/components/seo/structured-data';
 import { AIContentChatDemo } from '@/components/features/ai-content-chat-demo';
 
@@ -55,7 +55,6 @@ export default async function AIContentFeaturePage({
     icon: (['Globe', 'CheckCircle', 'Target', 'Hash', 'RefreshCw', 'Share2'] as const)[index],
     title: item.title,
     description: item.description,
-    color: ["#ff6d1f", "#10b981", "#8b5cf6", "#ec4899", "#3b82f6", "#f59e0b"][index],
   }));
 
   const useCases = (t.raw('useCases.cases') as Array<{ title: string; description: string }>).map((useCase, index) => ({
@@ -66,10 +65,10 @@ export default async function AIContentFeaturePage({
 
   const relatedFeatures = [
     {
-      slug: 'brand-dna',
-      title: String(tFeatures('brandDna.hero.title')),
-      description: String(tFeatures('list.brandDna.description')),
-      icon: 'Sparkles' as const,
+      slug: 'workspaces',
+      title: locale === 'es' ? 'Espacios de trabajo' : 'Workspaces',
+      description: locale === 'es' ? 'Una marca por espacio.' : 'One brand per workspace.',
+      icon: 'FolderOpen' as const,
     },
     {
       slug: 'scheduling',
@@ -94,30 +93,33 @@ export default async function AIContentFeaturePage({
 
   return (
     <>
-      <FeaturePageTemplate
-        heroIcon="Wand2"
-        heroIconColor="#8b5cf6"
-        heroTitle={String(t('hero.title'))}
-        heroSubtitle={String(t('hero.subtitle'))}
-        heroCta={String(t('hero.cta'))}
-        demoTitle={String(t('demo.title'))}
-        demoDescription={String(t('demo.description'))}
-        demoComponent={<AIContentChatDemo />}
-        howItWorksTitle={String(t('howItWorks.title'))}
-        howItWorksSteps={howItWorksSteps}
-        highlightsTitle={String(t('highlights.title'))}
-        highlightsSubtitle={String(t('highlights.subtitle'))}
-        highlights={highlights}
-        useCasesTitle={String(t('useCases.title'))}
-        useCasesSubtitle={String(t('useCases.subtitle'))}
-        useCases={useCases}
-        faqTitle={String(t('faq.title'))}
-        faqItems={faqItems}
-        relatedFeaturesTitle={String(t('related.title'))}
-        relatedFeatures={relatedFeatures}
-        ctaTitle={String(t('cta.title'))}
-        ctaDescription={String(t('cta.description'))}
-        ctaButton={String(t('cta.button'))}
+      <AiContentFeature
+        hero={{
+          title: String(t('hero.title')),
+          subtitle: String(t('hero.subtitle')),
+          cta: String(t('hero.cta')),
+        }}
+        howItWorks={{
+          title: String(t('howItWorks.title')),
+          steps: howItWorksSteps,
+        }}
+        highlights={{
+          title: String(t('highlights.title')),
+          subtitle: String(t('highlights.subtitle')),
+          items: highlights,
+        }}
+        useCases={{
+          title: String(t('useCases.title')),
+          subtitle: String(t('useCases.subtitle')),
+          cases: useCases,
+        }}
+        faq={{ title: String(t('faq.title')), items: faqItems }}
+        related={{ title: String(t('related.title')), features: relatedFeatures }}
+        cta={{
+          title: String(t('cta.title')),
+          description: String(t('cta.description')),
+          button: String(t('cta.button')),
+        }}
       />
       <StructuredData data={structuredData} />
     </>
