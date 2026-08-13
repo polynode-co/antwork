@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
@@ -175,6 +176,8 @@ export async function POST(request: NextRequest) {
         }
       }
     } catch (error) {
+      // error-reporting: log-only — a plan-limit refusal answered with a 403 — a
+      // product outcome, not a defect
       const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
       return NextResponse.json(
         { error: errorMessage },
@@ -299,11 +302,9 @@ export async function POST(request: NextRequest) {
       onboarding: onboarding || false,
     });
   } catch (error) {
-    console.error('Error syncing selected YouTube accounts:', error);
-    return NextResponse.json(
-      { error: 'Failed to connect accounts' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.socials.youtube.select', {
+      body: { error: 'Failed to connect accounts' },
+    });
   }
 }
 

@@ -16,7 +16,7 @@
 // across one chat don't each re-fetch.
 
 import "./workspace-header.css";
-import { callServerTool } from "./ui-bridge";
+import { callServerTool, observeToolResult, reportUiError } from "./ui-bridge";
 
 interface WorkspaceListEntry {
   id: string;
@@ -63,6 +63,10 @@ export interface WorkspaceHeaderController {
 }
 
 let _workspacesPromise: Promise<WorkspaceListResult> | null = null;
+/** Set once a list_workspaces response (which carries logoData) has landed. */
+let _seededWithLogos = false;
+/** Lets a mounted header repaint when a seed arrives after first render. */
+let _pendingSeed: (() => void) | null = null;
 
 function readToolResult(raw: unknown): Record<string, unknown> {
   const params = (raw ?? {}) as ToolResultParams;
@@ -74,10 +78,38 @@ function readToolResult(raw: unknown): Record<string, unknown> {
     try {
       const parsed = JSON.parse(tc.text);
       if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
-    } catch { /* not JSON */ }
+    } catch {
+      // error-reporting: log-only — probes a text block that may not be JSON.
+      // A parse failure is the normal negative case here, not a defect.
+    }
   }
   return {};
 }
+
+// Every workspace-scoped tool result carries `workspaceHeader` — the list and
+// default id this header needs — so the common path never calls
+// list_workspaces. The module-local promise cache below cannot span iframe
+// boundaries (each app is its own document), which is why N iframes in a chat
+// used to mean N identical fetches. Seeding from the result removes the fetch
+// entirely rather than trying to cache it better.
+//
+// Logos are absent from that payload on purpose (30-80KB each, and it rides on
+// every result the model reads), so a seeded entry renders initials. A real
+// list_workspaces later — or an explicit refresh() — fills logos in.
+observeToolResult((params) => {
+  try {
+    const obj = readToolResult(params as ToolResultParams);
+    const header = obj["workspaceHeader"] as WorkspaceListResult | undefined;
+    if (!header || !Array.isArray(header.workspaces)) return;
+    // Don't clobber a richer list that already carries logoData.
+    if (_seededWithLogos) return;
+    _workspacesPromise = Promise.resolve(header);
+    _pendingSeed?.();
+  } catch {
+    // error-reporting: log-only — a malformed result must never break the
+    // header; it falls back to fetching the workspace list itself.
+  }
+});
 
 async function fetchWorkspaces(force = false): Promise<WorkspaceListResult> {
   if (!force && _workspacesPromise) return _workspacesPromise;
@@ -85,9 +117,10 @@ async function fetchWorkspaces(force = false): Promise<WorkspaceListResult> {
     try {
       const raw = await callServerTool<unknown>("list_workspaces", {});
       const obj = readToolResult(raw);
+      _seededWithLogos = true;
       return obj as WorkspaceListResult;
     } catch (err) {
-      console.warn("[workspace-header] list_workspaces failed:", err);
+      reportUiError(err, "workspace_header.list_workspaces");
       return {};
     }
   })();
@@ -404,7 +437,9 @@ export function mountWorkspaceHeader(
     const persistP = callServerTool<unknown>("set_default_workspace", {
       workspace_id: id,
     }).catch((err) => {
-      console.warn("[workspace-header] set_default_workspace failed:", err);
+      // The header already switched optimistically, so a failure here leaves the
+      // UI showing one workspace while every later tool call resolves another.
+      reportUiError(err, "workspace_header.set_default_workspace");
     });
 
     try {
@@ -424,6 +459,11 @@ export function mountWorkspaceHeader(
   }
 
   void load();
+
+  // A header can mount before the seeding tool result arrives (the host pushes
+  // the result after the iframe boots). Repaint when it lands, so the first
+  // paint isn't stuck on the empty-state placeholder.
+  _pendingSeed = () => { void load(); };
 
   return {
     setWorkspaceId(id) {

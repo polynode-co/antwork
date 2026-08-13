@@ -22,6 +22,8 @@ export async function GET(request: NextRequest) {
         workspaceId = decoded.workspaceId || '';
       }
     } catch (e) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId 
@@ -113,6 +115,8 @@ export async function GET(request: NextRequest) {
         console.log('Email API not available (scope may not be granted)');
       }
     } catch (error) {
+      // error-reporting: log-only — optional profile enrichment; the connection
+      // completes without it
       console.log('Failed to fetch email address:', error);
     }
 
@@ -151,6 +155,8 @@ export async function GET(request: NextRequest) {
         }
       }
     } catch (error) {
+      // error-reporting: log-only — optional profile enrichment; the connection
+      // completes without it
       console.log('Failed to fetch high-quality profile picture:', error);
     }
 
@@ -199,6 +205,9 @@ export async function GET(request: NextRequest) {
         });
       }
     } catch (error) {
+      // error-reporting: log-only — the organizations lookup is optional: a
+      // member without ADMINISTRATOR role on any company page legitimately has
+      // none, and the personal profile below is still connectable.
       console.error('Organizations API call failed:', error);
     }
 
@@ -256,6 +265,8 @@ export async function GET(request: NextRequest) {
             }
           }
         } catch (logoError) {
+          // error-reporting: log-only — best-effort cleanup; the operation it
+          // follows already succeeded
           console.log('Failed to extract organization logo:', logoError);
           // Continue without logo - not a critical error
         }
@@ -274,6 +285,8 @@ export async function GET(request: NextRequest) {
           ...(storedOrgLogo ? { profileImageUrl: storedOrgLogo } : {}),
         });
       } catch (orgError) {
+        // error-reporting: log-only — best-effort cleanup; the operation it
+        // follows already succeeded
         console.error('Error processing organization:', orgError);
         // Continue with other organizations - don't fail the whole flow
       }
@@ -386,6 +399,10 @@ export async function GET(request: NextRequest) {
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=linkedin_connected`);
       } catch (autoConnectError) {
+        // error-reporting: log-only — `captureSocialConnectFailed` below is the
+        // product event for this, and it is the right tier: the user lands back
+        // on the dashboard with the account unconnected, which is an outcome to
+        // count rather than a defect to fix.
         console.error('Error auto-connecting LinkedIn account during onboarding:', autoConnectError);
         await captureSocialConnectFailed({
           userId,
@@ -425,6 +442,8 @@ export async function GET(request: NextRequest) {
         isOnboarding = decoded.onboarding || false;
       }
     } catch (err) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state in error handler:', err);
     }
     

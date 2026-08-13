@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { adminDb } from '@/lib/firebase-admin';
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  // Hoisted above the try so the catch can attribute the failure to a
+  // person. An `$exception` with no distinctId cannot be joined to the
+  // user, their plan, or the session replay that produced it.
+  let authenticatedUserId: string | undefined;
   const params = await props.params;
   try {
     // Verify authentication
@@ -42,15 +47,18 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
 
     return NextResponse.json({ media });
   } catch (error) {
-    console.error('Error fetching media:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch media' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.workspace.media_list', {
+      distinctId: authenticatedUserId,
+      body: { error: 'Failed to fetch media' },
+    });
   }
 }
 
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  // Hoisted above the try so the catch can attribute the failure to a
+  // person. An `$exception` with no distinctId cannot be joined to the
+  // user, their plan, or the session replay that produced it.
+  let authenticatedUserId: string | undefined;
   const params = await props.params;
   try {
     // Verify authentication
@@ -58,7 +66,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (authResult instanceof NextResponse) {
       return authResult;
     }
-    const authenticatedUserId = authResult.userId;
+    authenticatedUserId = authResult.userId;
 
     const workspaceId = params.workspaceId;
 
@@ -104,15 +112,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       mediaId: mediaRef.id 
     });
   } catch (error) {
-    console.error('Error saving media:', error);
-    return NextResponse.json(
-      { error: 'Failed to save media' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.workspace.media_save', {
+      distinctId: authenticatedUserId,
+      body: { error: 'Failed to save media' },
+    });
   }
 }
 
 export async function DELETE(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  // Hoisted above the try so the catch can attribute the failure to a
+  // person. An `$exception` with no distinctId cannot be joined to the
+  // user, their plan, or the session replay that produced it.
+  let authenticatedUserId: string | undefined;
   const params = await props.params;
   try {
     // Verify authentication
@@ -150,11 +161,10 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ wo
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error deleting media:', error);
-    return NextResponse.json(
-      { error: 'Failed to delete media' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.workspace.media_delete', {
+      distinctId: authenticatedUserId,
+      body: { error: 'Failed to delete media' },
+    });
   }
 }
 

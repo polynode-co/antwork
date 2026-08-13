@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { SubscriptionService } from '@/services/subscription-service';
 
@@ -50,8 +51,14 @@ export async function GET(request: NextRequest) {
     } else if (isStale) {
       // Fire-and-forget background sync for stale but non-canceled subscriptions
       // Don't await — return current data immediately
-      SubscriptionService.syncSubscriptionFromStripe(userId).catch((err) => {
-        console.error(`[subscription API] Background sync error for user ${userId}:`, err);
+      SubscriptionService.syncSubscriptionFromStripe(userId).catch(() => {
+        // error-reporting: log-only — and unreachable. `syncSubscriptionFromStripe`
+        // catches everything and returns null (it reports through
+        // `subscription.sync_from_stripe` itself), so this promise cannot
+        // reject. Kept as a guard in case that contract changes; reporting here
+        // would have been a second issue for a failure already filed, sent on a
+        // path where the response has already been written and Cloud Run has
+        // taken the CPU back.
       });
     }
 
@@ -62,10 +69,6 @@ export async function GET(request: NextRequest) {
     }, { status: 200 });
 
   } catch (error) {
-    console.error('Error fetching subscription data:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.user.subscription');
   }
 }

@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState, useMemo } from 'react'
+import { reportClientFailure } from '@/lib/client-failure';
+import { reportHandledError } from '@/lib/error-reporting';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
@@ -124,10 +126,13 @@ export function PostPreviewModal({
         onOpenChange(false)
         if (onUpdate) await onUpdate()
       } else {
+        // error-reporting: log-only — the body of a non-OK response may not be
+        // JSON; the empty object feeds the message fallback below
         const data = await response.json().catch(() => ({}))
         toast.error((data as { error?: string })?.error || tDelete('error'))
       }
-    } catch {
+    } catch (error) {
+      reportClientFailure(error, 'post_preview_modal.delete')
       toast.error(tDelete('error'))
     } finally {
       setIsDeleting(false)
@@ -145,6 +150,8 @@ export function PostPreviewModal({
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ postId: post.id, text: commentText.trim() }),
       })
+      // error-reporting: log-only — the body of a non-OK response may not be JSON;
+      // the empty object feeds the message fallback below
       const data = await response.json().catch(() => ({}))
       if (response.ok) {
         toast.success(tDetails('commentSuccess'))
@@ -152,7 +159,8 @@ export function PostPreviewModal({
       } else {
         toast.error((data as { error?: string })?.error || tDetails('commentError'))
       }
-    } catch {
+    } catch (error) {
+      reportClientFailure(error, 'post_preview_modal.comment')
       toast.error(tDetails('commentError'))
     } finally {
       setIsCommenting(false)

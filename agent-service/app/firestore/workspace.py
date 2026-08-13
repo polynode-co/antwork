@@ -98,6 +98,9 @@ def get_connections_modified_at(workspace_id: str) -> int | None:
     try:
         return int(ts.timestamp())
     except Exception:
+        # error-reporting: log-only — callers treat a None here as "no cache
+        # hint available" and re-read, so a malformed timestamp costs a round
+        # trip and nothing else.
         return None
 
 

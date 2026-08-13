@@ -50,6 +50,8 @@ async function captureBilling(
       Object.keys(set).length ? { set } : undefined
     )
   } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
     // A failed capture must never fail a webhook: Stripe retries on a non-2xx,
     // and a retried subscription write is a real problem where a missing event
     // is not.

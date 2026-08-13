@@ -99,6 +99,8 @@ export function ValidationBar({
         try {
           decodedUrl = decodeURIComponent(urlWithoutQuery)
         } catch {
+          // error-reporting: log-only — an undecodable Storage path is used
+          // as-is; the extension test below still runs.
           decodedUrl = urlWithoutQuery
         }
         const type = detectMediaTypeFromPath(decodedUrl)
@@ -107,6 +109,8 @@ export function ValidationBar({
                                  /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
         return type === 'image' || hasImageExtension
       } catch {
+        // error-reporting: log-only — falls through to the raw-string extension
+        // test.
         return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
       }
     })
@@ -122,6 +126,8 @@ export function ValidationBar({
         try {
           decodedUrl = decodeURIComponent(urlWithoutQuery)
         } catch {
+          // error-reporting: log-only — an undecodable Storage path is used
+          // as-is; the extension test below still runs.
           decodedUrl = urlWithoutQuery
         }
         const type = detectMediaTypeFromPath(decodedUrl)
@@ -130,6 +136,8 @@ export function ValidationBar({
                                  /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(url)
         return type === 'video' || hasVideoExtension
       } catch {
+        // error-reporting: log-only — URL parsing failed, so fall back to
+        // testing the raw string for a video extension.
         return /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(url)
       }
     })

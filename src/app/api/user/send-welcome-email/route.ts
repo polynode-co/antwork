@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { EmailService } from '@/services/email-service';
 
@@ -32,10 +33,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error sending welcome email:', error);
-    return NextResponse.json(
-      { error: 'Failed to send welcome email' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.user.send_welcome_email', {
+      body: { error: 'Failed to send welcome email' },
+    });
   }
 }

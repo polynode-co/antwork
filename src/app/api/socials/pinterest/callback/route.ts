@@ -23,6 +23,8 @@ export async function GET(request: NextRequest) {
         workspaceId = decoded.workspaceId || '';
       }
     } catch (e) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId
@@ -260,6 +262,8 @@ export async function GET(request: NextRequest) {
         const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
         await checkSocialAccountLimit(userId);
       } catch (error) {
+        // error-reporting: log-only — a plan-limit refusal answered with a 403 —
+        // a product outcome, not a defect
         const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
         await captureSocialConnectFailed({
           userId,
@@ -317,6 +321,8 @@ export async function GET(request: NextRequest) {
         workspaceId = decoded.workspaceId || '';
       }
     } catch (err) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId

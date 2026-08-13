@@ -86,6 +86,8 @@ export function GuidedTour() {
     // Save to Firestore
     if (userProfile?.uid) {
       updateDoc(doc(db, 'users', userProfile.uid), { tourCompleted: true }).catch(
+        // error-reporting: log-only — a background preference write; the UI already
+        // updated optimistically and the next load recomputes
         (error) => console.error('Error saving tour completion:', error)
       );
     }

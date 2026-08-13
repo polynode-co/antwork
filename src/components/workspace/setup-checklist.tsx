@@ -41,14 +41,20 @@ function readView(workspaceId: string): { view: View; dismissed: boolean } {
   try {
     const raw = window.localStorage.getItem(lsKey(workspaceId))
     if (raw) return JSON.parse(raw)
-  } catch {}
+  } catch {
+    // error-reporting: log-only — localStorage may be blocked, and an
+    // unreadable value falls through to the default view below.
+  }
   return { view: 'expanded', dismissed: false }
 }
 
 function writeView(workspaceId: string, value: { view: View; dismissed: boolean }) {
   try {
     window.localStorage.setItem(lsKey(workspaceId), JSON.stringify(value))
-  } catch {}
+  } catch {
+    // error-reporting: log-only — localStorage may be blocked; the checklist
+    // state simply does not persist across reloads.
+  }
 }
 
 export function SetupChecklist() {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
@@ -105,11 +106,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       redirectUrl: connectUrl,
     });
   } catch (error) {
-    console.error('Error initiating reauthentication:', error);
-    return NextResponse.json(
-      { error: 'Failed to initiate reauthentication' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.socials.reauthenticate', {
+      body: { error: 'Failed to initiate reauthentication' },
+    });
   }
 }
 

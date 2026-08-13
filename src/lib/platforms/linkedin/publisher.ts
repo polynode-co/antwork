@@ -67,6 +67,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
   try {
     await ensureValidToken(account, 'linkedin', refreshLinkedInToken);
   } catch (error) {
+    // error-reporting: log-only — the 401 handler on the call below performs the
+    // real refresh and marks the account for reconnection
     console.warn('LinkedIn token refresh failed, will attempt publish with current token:', error);
   }
   // LinkedIn accountId might already be a URN (from OpenID Connect) or just an ID
@@ -312,6 +314,9 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         const fileType = isVideo ? 'video' : 'image';
         console.log(`✓ LinkedIn ${fileType} uploaded successfully:`, assetId);
       } catch (error) {
+        // error-reporting: log-only — per-item media failure; it is collected
+        // into mediaErrors and surfaced to the user, and the top-level publish
+        // outcome is tiered in the publish route
         console.error(`Error processing media file ${mediaUrl} for LinkedIn:`, error);
         mediaErrors.push(error instanceof Error ? error.message : String(error));
         continue;
@@ -400,6 +405,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           await refreshLinkedInToken(account);
           docResponse = await postDocument(account.accessToken);
         } catch (refreshError) {
+          // error-reporting: log-only — the 401 handler on the call below
+          // performs the real refresh and marks the account for reconnection
           console.error('LinkedIn token refresh failed on document publish:', refreshError);
         }
       }
@@ -531,6 +538,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         errorMessage += ` | Code: ${errorJson.serviceErrorCode}`;
       }
     } catch {
+      // error-reporting: log-only — probes a body that may not be JSON; the raw
+      // text is used instead
       // Not JSON, use text as-is
       // Also check plain text for duplicate
       if (errorText.includes('duplicate') || errorText.includes('Duplicate')) {
@@ -590,6 +599,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
               return retryPostId ? { postId: retryPostId, publishedUrl: retryPublishedUrl } : undefined;
             }
           } catch (refreshError) {
+            // error-reporting: log-only — the 401 handler on the call below
+            // performs the real refresh and marks the account for reconnection
             console.error('LinkedIn token refresh failed:', refreshError);
           }
         }

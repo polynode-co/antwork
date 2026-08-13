@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
@@ -68,10 +69,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ clients });
   } catch (error) {
-    console.error('Error fetching MCP clients:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch connected AI agents' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.user.mcp_clients', {
+      body: { error: 'Failed to fetch connected AI agents' },
+    });
   }
 }

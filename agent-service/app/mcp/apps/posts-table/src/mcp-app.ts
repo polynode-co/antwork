@@ -5,7 +5,8 @@
 // separate `_meta["ui/resourceUri"]` round-trip through the host.
 
 import "../../_shared/design-tokens.css";
-import { connect, onToolResult, callServerTool, getHostCapabilities, openLink } from "../../_shared/ui-bridge";
+import { connect, onToolResult, callServerTool, getHostCapabilities, openLink, reportUiError } from "../../_shared/ui-bridge";
+import { awaitSeededAccounts } from "../../_shared/seeded-accounts";
 import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 
@@ -20,7 +21,12 @@ const ICON_OPEN_EXTERNAL =
 // (the affordance would already be hidden in that case via openLinks check).
 async function openPublishedUrl(url: string) {
   if (!("openLinks" in getHostCapabilities())) return;
-  try { await openLink(url); } catch { /* host rejected; nothing useful to do */ }
+  try {
+    await openLink(url);
+  } catch {
+    // error-reporting: log-only — the host declined to open a link; the
+    // affordance is already hidden where openLinks is unadvertised.
+  }
 }
 
 // Lucide-style outline icons for the engagement metrics row. Same icons as
@@ -96,7 +102,7 @@ async function refetchPosts(workspaceId: string | undefined, resetState: boolean
     const result = await callServerTool<unknown>("list_posts", args);
     applyResult(result);
   } catch (e) {
-    console.error("[antwork posts] list_posts refetch failed:", e);
+    reportUiError(e, "posts_table.list_posts_refetch");
     $("loading").textContent = "Couldn't load posts for this workspace.";
   }
 }
@@ -293,6 +299,7 @@ function fmtAbs(iso: string | undefined): string {
       year: sameYear ? undefined : "numeric",
     }) + " · " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   } catch {
+    // error-reporting: log-only — an unformattable date renders as a dash.
     return "—";
   }
 }
@@ -592,7 +599,7 @@ function openDetail(p: PostRow) {
       detailController.update(full);
     })
     .catch((err) => {
-      console.error("[antwork posts] get_post failed:", err);
+      reportUiError(err, "posts_table.get_post");
     });
 }
 
@@ -626,7 +633,12 @@ function extractPosts(raw: unknown): { posts: PostRow[]; label: string } {
   if (params.structuredContent) candidates.push(params.structuredContent);
   for (const block of params.content || []) {
     if (block.type === "text" && typeof block.text === "string") {
-      try { candidates.push(JSON.parse(block.text)); } catch { /* ignore */ }
+      try {
+        candidates.push(JSON.parse(block.text));
+      } catch {
+        // error-reporting: log-only — probes a text block that may not be
+        // JSON. A non-match is the normal case here.
+      }
     }
   }
   for (const c of candidates) {
@@ -669,6 +681,11 @@ function applyResult(raw: unknown) {
 
 async function loadAccounts(workspaceId: string | undefined) {
   try {
+    // Prefer accounts seeded from the tool result that opened this iframe;
+    // only call list_social_accounts when the server didn't ship them.
+    const seeded = await awaitSeededAccounts();
+    if (seeded && seeded.length > 0) return seeded as SocialAccount[];
+
     const args: Record<string, unknown> = {};
     if (workspaceId) args.workspace_id = workspaceId;
     const result = await callServerTool<{
@@ -685,13 +702,19 @@ async function loadAccounts(workspaceId: string | undefined) {
         try {
           const parsed = JSON.parse(tc.text) as { accounts?: SocialAccount[] };
           if (Array.isArray(parsed.accounts)) list = parsed.accounts;
-        } catch { /* not JSON */ }
+        } catch {
+          // error-reporting: log-only — probes a text block that may not be
+          // JSON. A non-match is the normal case here.
+        }
       }
     }
     if (list.length > 0) {
       accountsById = new Map(list.map((a) => [a.id, a]));
     }
-  } catch { /* swallow — flag below still flips so initials placeholders show */ }
+  } catch {
+    // error-reporting: log-only — the flag below still flips, so rows fall
+    // back to initials placeholders rather than an empty column.
+  }
   // Either way, we now have a definitive answer about which accounts exist
   // in this workspace. Flip the flag so accountChip stops hiding initials
   // behind an empty placeholder, and re-render any already-rendered rows.
@@ -739,7 +762,7 @@ if (nextBtn) {
   });
 }
 
-connect({ appInfo: { name: "Antwork Posts", version: "1.0.0" } });
+connect({ appInfo: { name: "Antwork Posts", version: "1.0.0" }, appSlug: "posts-table" });
 
 // Kick off the social-accounts fetch immediately rather than waiting for
 // the posts result to arrive. The MCP server resolves the workspace from

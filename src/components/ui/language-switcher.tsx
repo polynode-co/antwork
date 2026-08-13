@@ -23,6 +23,8 @@ export function LanguageSwitcher({ variant = 'dark' }: LanguageSwitcherProps) {
       try {
         await updateUserProfile({ preferredLocale: newLocale })
       } catch (error) {
+        // error-reporting: log-only — the locale switch below still happens for
+        // this session; only the saved preference is lost.
         console.error('Error updating language preference:', error)
       }
     }

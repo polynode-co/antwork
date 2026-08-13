@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
@@ -41,6 +42,8 @@ export async function POST(request: NextRequest) {
       try {
         await checkMonthlyPostLimit(authenticatedUserId);
       } catch (error) {
+        // error-reporting: log-only — a plan limit refusal, answered with a 429 —
+        // a product outcome, not a defect
         return NextResponse.json(
           { error: error instanceof Error ? error.message : 'Monthly post limit reached' },
           { status: 429 }
@@ -147,6 +150,8 @@ export async function POST(request: NextRequest) {
             }
           }
         } catch {
+          // error-reporting: log-only — falls back to treating the value as a
+          // platform name
           // If lookup fails, treat as account ID that might not exist yet
           // Check if it's a known platform name instead
           const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest'];
@@ -251,6 +256,8 @@ export async function POST(request: NextRequest) {
             }
           }
         } catch {
+          // error-reporting: log-only — falls back to treating the value as a
+          // platform name
           // If lookup fails, check if it's a known platform name instead
           const knownPlatforms: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'];
           const lowerPlatform = platformOrId.toLowerCase();
@@ -412,6 +419,8 @@ export async function POST(request: NextRequest) {
           }
         }
       } catch (err) {
+        // error-reporting: log-only — falls back to treating the value as a
+        // platform name
         // Lookup failure isn't fatal — the post can still publish via the
         // legacy platforms[] path. Just don't write the flat fields.
         console.warn('[posts/create] flat-account lookup failed:', err);
@@ -442,7 +451,12 @@ export async function POST(request: NextRequest) {
           updatedBy: userId,
         });
       } catch (taskError) {
-        console.error('Error creating Cloud Task:', taskError);
+        // Reported. Cloud Tasks is ours — queue name, IAM, the OIDC audience —
+        // and when enqueueing fails the post is marked failed and simply never
+        // publishes at the time the user chose. Nothing else surfaces that.
+        await reportServerError(taskError, 'api.posts.create_cloud_task', {
+          distinctId: authenticatedUserId,
+        });
         
         // Update post status to indicate task creation failed
         await postRef.update({
@@ -473,6 +487,22 @@ export async function POST(request: NextRequest) {
           { status: 500 }
         );
       }
+
+      // The funnel's middle step. Emitted here rather than in the browser
+      // because this route is the single choke point both surfaces pass
+      // through — the compose page and the MCP `create_post` tool, which
+      // delegates here via `nextjs_client`. A browser-side event would miss
+      // every post an AI client scheduled.
+      await captureServer(userId, EVENTS.POST_SCHEDULED, {
+        post_id: postId,
+        workspace_id: workspaceId,
+        platform: postData.platform ?? null,
+        // `publishNow` still goes through Cloud Tasks, so it is a scheduled
+        // post with a zero delay rather than a separate path.
+        publish_now: !!publishNow,
+        campaign_id: campaignId ?? null,
+        scheduled_for: scheduledDate.toISOString(),
+      });
 
       return NextResponse.json({
         success: true,

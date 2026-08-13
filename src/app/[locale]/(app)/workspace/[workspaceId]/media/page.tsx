@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useRef } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import { useTranslations, useLocale } from 'next-intl'
 import { useParams } from 'next/navigation'
 import Image from 'next/image'
@@ -206,6 +207,7 @@ export default function MediaPage() {
             source: 'post'
           })
         } catch (error) {
+          reportHandledError(error, 'media_page.load');
           console.error('Error processing media file:', error)
         }
       }
@@ -214,7 +216,7 @@ export default function MediaPage() {
       const allFiles = [...uploadedMediaFiles, ...postMediaFiles]
       setMediaFiles(allFiles)
     } catch (error) {
-      console.error('Error loading media files:', error)
+      reportHandledError(error, 'media_page.load_files')
       toast.error(tToasts('loadError'))
     } finally {
       setLoading(false)
@@ -365,6 +367,7 @@ export default function MediaPage() {
       // Reload media files
       await loadMediaFiles()
     } catch (error) {
+      reportHandledError(error, 'media_page.file_select');
       console.error('Error uploading media:', error)
       toast.error(tToasts('uploadError'))
     } finally {
@@ -401,6 +404,7 @@ export default function MediaPage() {
       toast.success(tToasts('deleteSuccess'))
       await loadMediaFiles()
     } catch (error) {
+      reportHandledError(error, 'media_page.delete');
       console.error('Error deleting media:', error)
       toast.error(tToasts('deleteError'))
     }
@@ -475,7 +479,7 @@ export default function MediaPage() {
       // Show success after download completes
       toast.success(tToasts('downloadSuccess'))
     } catch (error) {
-      console.error('Error downloading file:', error)
+      reportHandledError(error, 'media_page.download')
       toast.error(tToasts('downloadError'))
     }
   }

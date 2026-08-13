@@ -11,7 +11,7 @@
 // _shared/post-card.css for layout/styling.
 
 import "./post-card.css";
-import { callServerTool, getHostCapabilities, openLink } from "./ui-bridge";
+import { callServerTool, getHostCapabilities, openLink, reportUiError } from "./ui-bridge";
 import { openLightbox, type LightboxItem } from "./lightbox";
 
 export interface PostPayload {
@@ -185,6 +185,7 @@ function formatWhen(iso: string | undefined, prefix: string): string {
     const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
     return `${prefix} ${date} · ${time}`;
   } catch {
+    // error-reporting: log-only — an unformattable date renders as empty text.
     return "";
   }
 }
@@ -196,6 +197,7 @@ function toLocalDatetime(iso: string): string {
     const pad = (n: number) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   } catch {
+    // error-reporting: log-only — an unformattable date renders as empty text.
     return "";
   }
 }
@@ -232,10 +234,18 @@ function autosize(ta: HTMLTextAreaElement) {
 // hasn't advertised `openLinks`.
 async function openVideoUrl(url: string) {
   if ("openLinks" in getHostCapabilities()) {
-    try { await openLink(url); return; }
-    catch { /* fall through to clipboard */ }
+    try {
+      await openLink(url); return;
+    } catch {
+      // error-reporting: log-only — the host declined; clipboard below is the
+      // documented fallback for exactly that.
+    }
   }
-  try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    // error-reporting: log-only — clipboard is permission-gated in a sandbox.
+  }
 }
 
 // Hosts deliver tool results as either `structuredContent` (preferred,
@@ -252,7 +262,10 @@ function readResultPayload(raw: unknown): Record<string, unknown> {
     try {
       const parsed = JSON.parse(tc.text);
       if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
-    } catch { /* not JSON */ }
+    } catch {
+      // error-reporting: log-only — probes a text block that may not be JSON.
+      // A non-match is the normal case here, not a failure.
+    }
   }
   return {};
 }
@@ -281,8 +294,13 @@ function videoThumbnail(file: File, timeoutMs = 6000): Promise<string | null> {
     video.addEventListener("loadeddata", () => {
       // Skip the first frame — it's often black on encoded videos.
       const target = Math.min(1, (video.duration || 0) * 0.1);
-      try { video.currentTime = target; }
-      catch { finish(null); }
+      try {
+        video.currentTime = target;
+      } catch {
+        // error-reporting: log-only — seeking is best-effort; without it the
+        // upload proceeds with no generated poster frame.
+        finish(null);
+      }
     }, { once: true });
     video.addEventListener("seeked", () => {
       const w = video.videoWidth, h = video.videoHeight;
@@ -298,8 +316,8 @@ function videoThumbnail(file: File, timeoutMs = 6000): Promise<string | null> {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         finish(canvas.toDataURL("image/jpeg", 0.7));
       } catch {
-        // Cross-origin / tainted canvas — give up on the thumbnail rather
-        // than blocking the upload.
+        // error-reporting: log-only — a cross-origin / tainted canvas gives up
+        // on the thumbnail rather than blocking the upload.
         finish(null);
       }
     }, { once: true });
@@ -334,7 +352,10 @@ function readToolError(raw: unknown): string | null {
     try {
       const parsed = JSON.parse(tc.text) as { error?: unknown };
       if (parsed.error) return String(parsed.error);
-    } catch { /* not JSON */ }
+    } catch {
+      // error-reporting: log-only — probes a text block that may not be JSON.
+      // A non-match is the normal case here, not a failure.
+    }
   }
   return null;
 }
@@ -354,7 +375,10 @@ export function extractPost(raw: unknown): PostPayload | null {
       if (parsed.text !== undefined || parsed.platforms !== undefined || parsed.id || parsed.postId) {
         return parsed;
       }
-    } catch { /* not JSON */ }
+    } catch {
+      // error-reporting: log-only — probes a text block that may not be JSON.
+      // A non-match is the normal case here, not a failure.
+    }
   }
   return null;
 }
@@ -508,7 +532,9 @@ export function mountPostCard(
       try {
         const parsed = JSON.parse(tc.text) as { error?: string };
         if (parsed?.error) return parsed.error;
-      } catch { /* not JSON */ }
+      } catch {
+        // error-reporting: log-only — probes a text block that may not be JSON.
+      }
       if (params.isError) return tc.text;
     }
     return null;
@@ -638,6 +664,8 @@ export function mountPostCard(
       // copy it manually.
       if ("openLinks" in getHostCapabilities()) {
         const btn = el("button", { class: "publish-link", type: "button" }, label) as HTMLButtonElement;
+        // error-reporting: log-only — the host declined to open a link; nothing
+        // further is possible from an iframe
         btn.addEventListener("click", () => { void openLink(url).catch(() => {}); });
         row.appendChild(btn);
       } else {
@@ -814,7 +842,7 @@ export function mountPostCard(
         // attach round-trip.
         void commitMediaUrls([...attachedMedia(), url]);
       } catch (err) {
-        console.error("[antwork post-card] direct upload failed:", err);
+        reportUiError(err, "post_card.direct_upload");
         const pending = directUploads.find((d) => d.key === entry.key);
         if (pending) pending.failed = true;
         render();
@@ -1215,6 +1243,7 @@ export function mountPostCard(
       const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
       return `${date}, ${time}`;
     } catch {
+      // error-reporting: log-only — falls back to the raw local datetime.
       return localDt;
     }
   }
@@ -1261,6 +1290,8 @@ export function mountPostCard(
       if (Date.now() - parsed.cachedAt > MEDIA_CACHE_TTL_MS) return null;
       return parsed.items;
     } catch {
+      // error-reporting: log-only — an unreadable or blocked cache behaves
+      // exactly like a cache miss.
       return null;
     }
   }
@@ -1270,8 +1301,8 @@ export function mountPostCard(
       const entry: CachedMediaEntry = { items, cachedAt: Date.now() };
       sessionStorage.setItem(MEDIA_CACHE_PREFIX + workspaceId, JSON.stringify(entry));
     } catch {
-      // Quota exceeded or storage unavailable — silently skip; next open
-      // will behave like the no-cache path.
+      // error-reporting: log-only — quota exceeded or storage unavailable;
+      // the next open behaves like the no-cache path.
     }
   }
 
@@ -1544,7 +1575,7 @@ export function mountPostCard(
         renderPickerGrid(body, pickerItems, pickerNextCursor !== null);
       }
     } catch (err) {
-      console.error("[antwork post-card] list_media failed:", err);
+      reportUiError(err, "post_card.list_media");
       if (!painted) {
         body.innerHTML = "";
         const msg = err instanceof Error ? err.message : "Couldn't load media library.";
@@ -1598,7 +1629,7 @@ export function mountPostCard(
       }
       pickerNextCursor = page.nextCursor;
     } catch (err) {
-      console.error("[antwork post-card] list_media (load more) failed:", err);
+      reportUiError(err, "post_card.list_media_more");
     } finally {
       pickerLoadingMore = false;
       renderPickerGrid(body, pickerItems, pickerNextCursor !== null);
@@ -1623,7 +1654,9 @@ export function mountPostCard(
             nextCursor: typeof parsed.nextCursor === "string" ? parsed.nextCursor : null,
           };
         }
-      } catch { /* not JSON */ }
+      } catch {
+        // error-reporting: log-only — probes a text block that may not be JSON.
+      }
     }
     return { items: [], nextCursor: null };
   }
@@ -1887,7 +1920,7 @@ export function mountPostCard(
         setRowProgress(row, 100);
         setRowPhase(row, "done", file);
       } catch (err) {
-        console.error("[antwork post-card] media upload failed:", err);
+        reportUiError(err, "post_card.media_upload");
         failCount += 1;
         const msg = err instanceof Error && err.message ? err.message : "Upload failed.";
         setRowPhase(row, "error", file, msg);
@@ -2451,7 +2484,12 @@ export function mountPostCard(
       // server-side. Without this, a fast picker run + immediate "Post now"
       // would publish with only the images already committed.
       if (mediaCommitPromise) {
-        try { await mediaCommitPromise; } catch { /* error already surfaced */ }
+        try {
+          await mediaCommitPromise;
+        } catch {
+          // error-reporting: log-only — commitMediaUrls already reported and
+          // surfaced this; awaiting here only orders the two operations.
+        }
       }
 
       // Step 1 — persist the user's edits. Send the canonical single-account
@@ -2494,7 +2532,10 @@ export function mountPostCard(
       try {
         const refetch = await callServerTool<unknown>("get_post", { post_id: id });
         fresh = extractPost(refetch);
-      } catch { /* fall through to optimistic */ }
+      } catch {
+        // error-reporting: log-only — the optimistic render below is the
+        // designed fallback, and the write itself already succeeded.
+      }
       if (!fresh) {
         const base = extractPost(updateResult) || {
           ...post,
@@ -2523,6 +2564,13 @@ export function mountPostCard(
         saveError = failures.summary;
       }
     } catch (e) {
+      // error-reporting: log-only — deliberately, and this is the one call
+      // worth explaining. The failure is already reported server-side with real
+      // frames: an MCP tool logs it through the bridge in analytics/errors.py,
+      // and the publish route files `publish:<platform>:unclassified`. Filing
+      // again from here would double the issue count for one defect, from the
+      // worse vantage point of a minified bundle with no source maps. What the
+      // user needs is `saveError`, which renders below.
       saveError = e instanceof Error ? e.message : String(e);
     } finally {
       isPublishing = false;
@@ -2554,7 +2602,9 @@ export function mountPostCard(
             if (parsed.platforms && typeof parsed.platforms === "object" && !Array.isArray(parsed.platforms)) {
               dict = parsed.platforms as Record<string, unknown>;
             }
-          } catch { /* not JSON */ }
+          } catch {
+            // error-reporting: log-only — probes a possibly-non-JSON block.
+          }
         }
       }
       if (!dict) return { allFailed: false, partial: false, summary: null };
@@ -2603,7 +2653,12 @@ export function mountPostCard(
       // to land so a rescheduled post doesn't drop media chosen seconds
       // before save.
       if (mediaCommitPromise) {
-        try { await mediaCommitPromise; } catch { /* error already surfaced */ }
+        try {
+          await mediaCommitPromise;
+        } catch {
+          // error-reporting: log-only — commitMediaUrls already reported and
+          // surfaced this; awaiting here only orders the two operations.
+        }
       }
 
       const args: Record<string, unknown> = { post_id: id };
@@ -2652,6 +2707,13 @@ export function mountPostCard(
       applyData(optimistic);
       opts.onSaved?.(optimistic);
     } catch (e) {
+      // error-reporting: log-only — deliberately, and this is the one call
+      // worth explaining. The failure is already reported server-side with real
+      // frames: an MCP tool logs it through the bridge in analytics/errors.py,
+      // and the publish route files `publish:<platform>:unclassified`. Filing
+      // again from here would double the issue count for one defect, from the
+      // worse vantage point of a minified bundle with no source maps. What the
+      // user needs is `saveError`, which renders below.
       saveError = e instanceof Error ? e.message : String(e);
     } finally {
       isSaving = false;
@@ -2727,7 +2789,7 @@ export function mountPostCard(
             if (errMsg) throw new Error(errMsg);
           } catch (err) {
             allWritesSucceeded = false;
-            console.error("[antwork post-card] attach_media failed:", err);
+            reportUiError(err, "post_card.attach_media");
             if (pickerEl) {
               const body = pickerEl.querySelector(".media-picker-body") as HTMLElement | null;
               if (body) {
@@ -2774,7 +2836,9 @@ export function mountPostCard(
           try {
             const parsed = JSON.parse(tc.text) as { accounts?: SocialAccount[] };
             if (Array.isArray(parsed.accounts)) list = parsed.accounts;
-          } catch { /* not JSON */ }
+          } catch {
+            // error-reporting: log-only — probes a possibly-non-JSON block.
+          }
         }
       }
       if (list.length === 0) return;
@@ -2784,7 +2848,8 @@ export function mountPostCard(
       // narrow renderCard() would leave it stale. render() is cheap.
       render();
     } catch {
-      /* keep placeholder */
+      // error-reporting: log-only — best-effort seeding; the card keeps its
+      // placeholder chips and refetches on demand.
     }
   })();
 

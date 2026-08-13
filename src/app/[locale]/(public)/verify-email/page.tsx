@@ -83,6 +83,8 @@ function VerifyEmailPageContent() {
       setStatusMessage(t('success'));
       router.push('/login');
     } catch (error) {
+      // error-reporting: log-only — same shape as reset-password: the codes
+      // below turn an expired or already-used link into a specific message.
       console.error('Email verification failed:', error);
       const errorCode = (error as { code?: string })?.code;
       if (errorCode === 'auth/expired-action-code') {

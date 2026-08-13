@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useRef, useCallback, useEffect } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -38,6 +39,8 @@ function VideoThumbnail({ url }: { url: string }) {
             setVideoUrl(data.signedUrl)
           }
         } catch (err: unknown) {
+          // error-reporting: log-only — an aborted request is the user navigating
+          // away
           const error = err as Error
           if (error.name !== 'AbortError' && !abortController.signal.aborted) {
             setVideoUrl(url)
@@ -229,12 +232,14 @@ export function UploadMediaModal({
             tags: [],
           })
         } catch {
-          // skip
+          // error-reporting: log-only — one post's media could not be read; the
+          // loop continues and the library lists everything else.
         }
       }
 
       setWorkspaceMedia([...uploadedMediaFiles, ...postMediaFiles])
-    } catch {
+    } catch (error) {
+      reportHandledError(error, 'upload_media_modal.load_library')
       toast.error(t('errors.loadFailed'))
     } finally {
       setLoadingMedia(false)

@@ -104,6 +104,8 @@ export default function CharacterCounter() {
       setCopySuccess(true);
       trackResultCopy('character-counter');
     } catch (err) {
+      // error-reporting: log-only — clipboard access is permission-gated; the
+      // text is on screen to copy by hand.
       console.error('Failed to copy:', err);
     }
   };

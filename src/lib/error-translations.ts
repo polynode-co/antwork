@@ -73,6 +73,8 @@ export function translateErrorMessage(
       }
     }
   } catch {
+    // error-reporting: log-only — probes a value that may not be JSON; the
+    // fallback below handles it
     // Not JSON, continue with other patterns
   }
   

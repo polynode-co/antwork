@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -60,7 +61,8 @@ export default function SocialAccountDetailPage() {
 
       const json = await res.json()
       setData(json)
-    } catch {
+    } catch (error) {
+      reportHandledError(error, 'social_account_page.load')
       setError('loadFailed')
     } finally {
       setLoading(false)

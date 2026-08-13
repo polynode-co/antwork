@@ -82,3 +82,15 @@ describe('withRouteErrorReporting', () => {
     expect(reported).not.toHaveBeenCalled()
   })
 })
+
+describe('reportServerError default grouping', () => {
+  beforeEach(() => reported.mockClear())
+
+  it('serverErrorResponse still supplies its own api: key', async () => {
+    await serverErrorResponse(new Error('boom'), 'api.posts.create')
+
+    expect(reported.mock.calls[0][2]).toMatchObject({
+      $exception_fingerprint: 'api:api.posts.create',
+    })
+  })
+})

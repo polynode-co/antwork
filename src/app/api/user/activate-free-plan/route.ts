@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 
@@ -47,10 +48,8 @@ export async function POST(request: NextRequest) {
       plan: 'free',
     });
   } catch (error) {
-    console.error('[Free Plan] Error activating:', error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to activate free plan' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.user.activate_free_plan', {
+      body: { error: error instanceof Error ? error.message : 'Failed to activate free plan' },
+    });
   }
 }

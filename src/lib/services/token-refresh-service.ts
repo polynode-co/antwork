@@ -83,6 +83,10 @@ export async function refreshTokenWithRetry(
       console.log(`✓ Successfully refreshed ${account.platform} token for account ${account.accountName} (attempt ${attempt + 1})`);
       return newToken;
     } catch (error) {
+      // error-reporting: log-only — on the branch that does NOT rethrow. This
+      // is a retry loop: a retryable failure loops, and a non-retryable one
+      // breaks out to the unconditional throw after the loop. Nothing is
+      // swallowed, it just leaves by a different door.
       lastError = error instanceof Error ? error : new Error(String(error));
       console.error(`Token refresh attempt ${attempt + 1}/${config.maxRetries + 1} failed for ${account.platform} account ${account.accountName}:`, lastError.message);
       
@@ -180,6 +184,8 @@ export async function refreshAccountToken(account: SocialAccount): Promise<{ suc
     
     return { success: true };
   } catch (error) {
+    // error-reporting: log-only — an invalid or unrefreshable token is a product
+    // outcome — the account is flagged for reconnection, not a defect here
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     console.error(`Failed to refresh token for ${account.platform} account ${account.accountName}:`, errorMessage);
     

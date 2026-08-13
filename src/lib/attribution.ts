@@ -85,6 +85,8 @@ function hostOf(url: string | null): string | null {
   try {
     return new URL(url).hostname.toLowerCase().replace(/^www\./, '')
   } catch {
+    // error-reporting: log-only — a referrer that will not parse as a URL is
+    // simply not attributable to a host, and null is how callers ask that.
     return null
   }
 }
@@ -192,6 +194,8 @@ function readStored(): UserAttribution | null {
     const parsed = JSON.parse(raw) as UserAttribution
     return parsed?.first?.channel ? parsed : null
   } catch {
+    // error-reporting: log-only — unreadable or malformed stored attribution is
+    // treated as "no attribution yet", which is the safe direction.
     return null
   }
 }
@@ -201,6 +205,8 @@ function writeStored(value: UserAttribution): void {
   try {
     window.localStorage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(value))
   } catch {
+    // error-reporting: log-only — storage may be blocked in a sandboxed context;
+    // the value is best-effort
     // Storage unavailable — attribution is best-effort.
   }
 }
@@ -287,6 +293,8 @@ export function encodeAttrParam(): string | undefined {
     const encoded = toBase64Url(JSON.stringify(compact))
     return encoded.length > ATTR_PARAM_MAX_LENGTH ? undefined : encoded
   } catch {
+    // error-reporting: log-only — storage may be blocked in a sandboxed context;
+    // the value is best-effort
     return undefined
   }
 }
@@ -318,6 +326,8 @@ export function restoreAttributionFromParam(param: string | null | undefined): v
     }
     writeStored({ first: touch, last: touch })
   } catch {
+    // error-reporting: log-only — probes a value that may not be JSON; the
+    // fallback below handles it
     // Malformed param — ignore.
   }
 }

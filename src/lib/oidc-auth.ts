@@ -65,6 +65,8 @@ export async function verifyGoogleOidcRequest(): Promise<string | null> {
     }
     return email;
   } catch (error) {
+    // error-reporting: log-only — an invalid or unrefreshable token is a product
+    // outcome — the account is flagged for reconnection, not a defect here
     console.error('[oidc-auth] OIDC token verification failed:', error);
     return null;
   }

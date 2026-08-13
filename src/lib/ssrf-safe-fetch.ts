@@ -102,6 +102,9 @@ async function readCapped(response: Response, maxBytes: number): Promise<Buffer>
     if (value) {
       total += value.length;
       if (total > maxBytes) {
+        // error-reporting: log-only — releasing the stream on the way out. The
+        // SsrfError thrown on the next line is the real signal, and a failed
+        // cancel must not replace it.
         await reader.cancel().catch(() => {});
         throw new SsrfError(`Response exceeds ${maxBytes} bytes`);
       }
@@ -147,6 +150,8 @@ export async function ssrfSafeFetch(
       const location = response.headers.get('location');
       if (response.status >= 300 && response.status < 400 && location) {
         if (hop === maxRedirects) throw new SsrfError('Too many redirects');
+        // error-reporting: log-only — the rejection is forwarded to the caller’s
+        // promise, which owns the decision
         await response.body?.cancel().catch(() => {});
         currentUrl = new URL(location, currentUrl).href; // resolve relative redirects
         continue;

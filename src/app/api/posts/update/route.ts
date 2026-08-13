@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
@@ -12,13 +13,17 @@ import { serverErrorResponse } from '@/lib/api-error';
 const adminDb = getAdminDb();
 
 export async function PUT(request: NextRequest) {
+  // Hoisted above the try so the catch can attribute the failure to a
+  // person. An `$exception` with no distinctId cannot be joined to the
+  // user, their plan, or the session replay that produced it.
+  let authenticatedUserId: string | undefined;
   try {
     // Verify authentication and subscription
     const authResult = await verifyAuthAndSubscription(request);
     if (authResult instanceof NextResponse) {
       return authResult; // Return error response
     }
-    const authenticatedUserId = authResult.userId;
+    authenticatedUserId = authResult.userId;
 
     const body = await request.json();
     const { postId, content, scheduledFor, userId, textSuggestions, platformMetadata, status, campaignId } = body;
@@ -134,6 +139,8 @@ export async function PUT(request: NextRequest) {
             }
           }
         } catch (err) {
+          // error-reporting: log-only — falls back to treating the value as a
+          // platform name
           console.warn('[posts/update] flat-account lookup failed:', err);
         }
       }
@@ -179,6 +186,8 @@ export async function PUT(request: NextRequest) {
           }
         }
       } catch {
+        // error-reporting: log-only — validation is skipped rather than failed
+        // when the platform cannot be resolved
         // ignore — leaves platformName null and skips validation
       }
 
@@ -284,7 +293,10 @@ export async function PUT(request: NextRequest) {
           );
           updateData.cloudTaskName = newCloudTaskName;
         } catch (taskError) {
-          console.error('Error updating Cloud Task:', taskError);
+        // Reported. Cloud Tasks is ours — queue name, IAM, the OIDC audience —
+        // and when enqueueing fails the post is marked failed and simply never
+        // publishes at the time the user chose. Nothing else surfaces that.
+          await reportServerError(taskError, 'api.posts.update_cloud_task');
           await postRef.update({
             status: 'failed',
             errorMessage: 'Failed to update task schedule',
@@ -323,6 +335,7 @@ export async function PUT(request: NextRequest) {
 
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.update', {
+      distinctId: authenticatedUserId,
       body: {
         error: 'Failed to update post',
         details: error instanceof Error ? error.message : 'Unknown error',

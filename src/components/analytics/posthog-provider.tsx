@@ -75,6 +75,16 @@ export function PostHog() {
             ...event.properties,
             is_automated: automation.isAutomated,
             automation_reason: automation.reason,
+            // The deploy this came from. Stamped here for the same reason as
+            // the two above — `posthog.register()` is cleared by `reset()`.
+            //
+            // Browser events carried no release at all until now, and a comment
+            // in `server-error-reporting.ts` asserted they did: the source-map
+            // upload stamps a `releaseVersion` on the SYMBOL SET, which is what
+            // makes frames de-minify, but it never touches the event. So an
+            // issue could not be tied to the commit that introduced it.
+            // Symbolication does not depend on this — that matches on chunk ids.
+            $release: process.env.NEXT_PUBLIC_COMMIT_SHA,
           }
         }
         return event

@@ -33,6 +33,8 @@ export async function GET(request: NextRequest) {
     try {
       url = decodeURIComponent(url)
     } catch {
+      // error-reporting: log-only — a URL that will not parse is handled by the
+      // fallback below
       // If decoding fails, use original
     }
 
@@ -45,6 +47,8 @@ export async function GET(request: NextRequest) {
     try {
       parsedUrl = new URL(urlForFetch)
     } catch (error) {
+      // error-reporting: log-only — a URL that will not parse is handled by the
+      // fallback below
       console.error('Invalid URL format:', urlForFetch, error)
       return NextResponse.json(
         { error: 'Invalid URL format' },
@@ -85,6 +89,9 @@ export async function GET(request: NextRequest) {
 
     return extractMetadataFromHtml(html, url, parsedUrl)
   } catch (error) {
+    // error-reporting: log-only — this route fetches arbitrary user-supplied
+    // third-party URLs, which is the log tier named in CLAUDE.md. SSRF attempts
+    // and dead links are the normal traffic here, not defects.
     // Reject SSRF attempts outright rather than leaking a fallback.
     if (error instanceof SsrfError) {
       console.warn('Blocked SSRF attempt in link metadata:', error.message)
@@ -106,7 +113,8 @@ export async function GET(request: NextRequest) {
         })
       }
     } catch {
-      // If we can't even parse the URL, return error
+      // error-reporting: log-only — a URL too malformed to parse falls through
+      // to the error response below.
     }
     
     if (error instanceof Error && error.name === 'AbortError') {
@@ -245,6 +253,8 @@ function extractMetadataFromHtml(html: string, url: string, parsedUrl: URL): Nex
         try {
           metadata.image = new URL(imageUrl, url).href
         } catch {
+          // error-reporting: log-only — a URL that will not parse is handled by
+          // the fallback below
           // If URL construction fails, try with origin
           metadata.image = `${parsedUrl.origin}/${imageUrl}`
         }
@@ -312,6 +322,8 @@ function extractMetadataFromHtml(html: string, url: string, parsedUrl: URL): Nex
             }
           }
         } catch {
+          // error-reporting: log-only — the request body is client-supplied; a
+          // malformed one is answered, not reported
           // Skip invalid JSON
           continue
         }

@@ -13,6 +13,8 @@ export async function fetchYouTubeMetrics(
     try {
       await refreshYouTubeToken(account);
     } catch (error) {
+      // error-reporting: log-only — a stale metric is preferable to a failed
+      // read; the publish path refreshes properly
       console.warn(`YouTube token refresh failed for metrics fetch:`, error);
     }
   }

@@ -43,6 +43,8 @@ function VideoThumbnail({ url, videoUrl, isVideo, isLoading, isSingleItem }: Vid
     if (isVideo && videoRef.current && videoUrl && !isLoading) {
       videoRef.current.play().then(() => {
         setIsPlaying(true)
+      // error-reporting: log-only — browsers block autoplay without a user gesture;
+      // the poster frame stays visible
       }).catch((error) => {
         console.error('Autoplay failed:', error)
       })
@@ -211,6 +213,8 @@ export const ThreadsPreview = React.memo(function ThreadsPreview({ post, account
         console.log('Link metadata received:', data)
         setLinkMetadata(data)
       })
+      // error-reporting: log-only — link previews are decorative; the domain
+      // fallback below renders instead
       .catch((error) => {
         console.error('Error fetching link metadata:', error)
         // Fallback to basic domain info

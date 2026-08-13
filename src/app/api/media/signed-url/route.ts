@@ -100,7 +100,11 @@ export async function GET(request: NextRequest) {
           expiresIn: 3600 // seconds
         });
       } catch (signError: unknown) {
-        // If signing fails unexpectedly (not credential-related), log it
+        // error-reporting: log-only — on the branch that does NOT rethrow.
+        // A missing service-account private key is the expected local and
+        // workload-identity case, and it falls through to the public-URL and
+        // original-URL fallbacks below. Anything else is rethrown and handled
+        // by the route's outer catch.
         const errorMessage = signError instanceof Error ? signError.message : String(signError);
         if (!errorMessage.includes('client_email') && 
             !errorMessage.includes('Cannot sign data')) {
@@ -123,6 +127,8 @@ export async function GET(request: NextRequest) {
         isPublicUrl: true // Indicate this is a public URL, not a signed URL
       });
     } catch (publicError: unknown) {
+      // error-reporting: log-only — one rung of the signed-URL / public-URL
+      // fallback chain; the other rung still runs
       // Check if it's a uniform bucket-level access error
       const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
       if (errorMessage.includes('uniform bucket-level access')) {
@@ -136,6 +142,8 @@ export async function GET(request: NextRequest) {
       });
     }
   } catch (error) {
+    // error-reporting: log-only — a URL that will not parse is handled by the
+    // fallback below
     console.error('Error generating signed URL:', error);
     
     // Final fallback: return original URL

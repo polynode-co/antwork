@@ -56,6 +56,8 @@ function ResetPasswordPageContent() {
         setEmail(email);
         setLoading(false);
       })
+      // error-reporting: log-only — an expired or reused reset link is an expected
+      // outcome, shown to the user
       .catch((error) => {
         console.error('Error verifying password reset code:', error);
         setError('This password reset link is invalid or has expired. Please request a new one.');
@@ -98,6 +100,9 @@ function ResetPasswordPageContent() {
         router.push('/login?reset=success');
       }, 2000);
     } catch (error: unknown) {
+      // error-reporting: log-only — the branches below map Firebase codes
+      // (expired-action-code, weak-password) to specific messages. An expired
+      // or reused reset link is a user-facing outcome, not a defect.
       console.error('Error resetting password:', error);
       if (error && typeof error === 'object' && 'code' in error) {
         const firebaseError = error as { code: string };

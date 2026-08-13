@@ -53,6 +53,12 @@ ENV POSTHOG_CLI_HOST=$POSTHOG_CLI_HOST
 # next.config.mjs stamps this as the release version. Without it the plugin falls
 # back to the current git commit, and there is no .git in the build context.
 ENV COMMIT_SHA=$COMMIT_SHA
+# The same value, but reachable from browser code. Next inlines `NEXT_PUBLIC_*`
+# at build time, so this has to exist before `npm run build` below — the plain
+# COMMIT_SHA above never reaches the client bundle, which is why browser
+# `$exception`s carried no `$release` at all. Derived rather than passed as a
+# second build-arg so the two can never disagree.
+ENV NEXT_PUBLIC_COMMIT_SHA=$COMMIT_SHA
 
 # The secret is mounted only for this layer, so the key never lands in the image.
 # When it is absent — local builds, and any environment without the secret —

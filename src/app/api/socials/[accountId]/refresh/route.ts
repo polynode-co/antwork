@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { refreshAccountToken } from '@/lib/services/token-refresh-service';
@@ -92,10 +93,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       account: updatedAccount,
     });
   } catch (error) {
-    console.error('Error refreshing social account token:', error);
-    return NextResponse.json(
-      { error: 'Failed to refresh token' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.socials.refresh_token', {
+      body: { error: 'Failed to refresh token' },
+    });
   }
 }

@@ -98,5 +98,7 @@ def verify_access_token(token: str) -> dict[str, Any] | None:
 
         return payload
     except Exception as e:
+        # error-reporting: log-only — the token is attacker-controlled input.
+        # A bad signature is the check working, and returning None 401s.
         logger.warning("JWT verification failed: %s", e)
         return None

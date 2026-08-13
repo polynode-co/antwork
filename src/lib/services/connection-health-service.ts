@@ -38,7 +38,8 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         });
         
         if (!response.ok) {
-          // Log detailed error information for debugging
+          // error-reporting: log-only — reads the error body for the health
+          // report; the fallback string is itself a valid diagnosis.
           const errorText = await response.text().catch(() => 'Unable to read error response');
           let errorData: { error?: string; error_description?: string; message?: string } = {};
           
@@ -46,6 +47,8 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
           try {
             errorData = JSON.parse(errorText) as { error?: string; error_description?: string; message?: string };
           } catch {
+            // error-reporting: log-only — probes a value that may not be JSON;
+            // the fallback below handles it
             // If not JSON, use raw text
             errorData = { message: errorText };
           }
@@ -146,6 +149,8 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         return true; // Assume healthy if we don't know how to check
     }
   } catch (error) {
+    // error-reporting: log-only — an invalid or unrefreshable token is a product
+    // outcome — the account is flagged for reconnection, not a defect here
     console.error(`Error validating token for ${account.platform} account ${account.accountName} [accountId: ${account.id}]:`, error);
     return false;
   }

@@ -27,6 +27,10 @@ function toDateSafe(value: unknown): Date | undefined {
 }
 
 export async function GET(request: NextRequest, props: { params: Promise<{ postId: string }> }) {
+  // Hoisted above the try so the catch can attribute the failure to a
+  // person. An `$exception` with no distinctId cannot be joined to the
+  // user, their plan, or the session replay that produced it.
+  let authenticatedUserId: string | undefined;
   const params = await props.params;
   try {
     // Verify authentication
@@ -34,7 +38,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
     if (authResult instanceof NextResponse) {
       return authResult;
     }
-    const authenticatedUserId = authResult.userId;
+    authenticatedUserId = authResult.userId;
 
     const { searchParams } = new URL(request.url);
     const workspaceId = searchParams.get('workspaceId');
@@ -139,6 +143,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
 
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.get', {
+      distinctId: authenticatedUserId,
       body: {
         error: 'Failed to fetch post',
         details: error instanceof Error ? error.message : 'Unknown error',

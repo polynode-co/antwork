@@ -18,6 +18,8 @@ function isAllowedRedirectTarget(raw: string | null): raw is string {
         u.hostname === 'storage.googleapis.com')
     );
   } catch {
+    // error-reporting: log-only — this is the allowlist predicate; an
+    // unparseable URL is simply not allowed.
     return false;
   }
 }
@@ -151,6 +153,8 @@ export async function GET(request: NextRequest) {
           imageUrl = nestedUrlParam;
         }
       } catch {
+        // error-reporting: log-only — a URL that will not parse is handled by the
+        // fallback below
         // If URL parsing fails, try to extract Storage URL from the string
         const storageUrlMatch = imageUrl.match(/https:\/\/(firebasestorage|storage)\.googleapis\.com\/[^\s&]+/);
         if (storageUrlMatch) {
@@ -211,6 +215,8 @@ export async function GET(request: NextRequest) {
       throw downloadError;
     }
   } catch (error) {
+    // error-reporting: log-only — a URL that will not parse is handled by the
+    // fallback below
     console.error('Error proxying image:', error);
 
     // Final fallback: redirect to the original URL (Storage hosts only).

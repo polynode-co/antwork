@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
+import { reportClientFailure } from '@/lib/client-failure';
+import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import {
   FileText,
@@ -220,6 +222,7 @@ export function PostsTableView({
         toast.error(data.error || 'Failed to move post to draft')
       }
     } catch (error) {
+      reportHandledError(error, 'posts_table_view.handle_unschedule');
       console.error('Error unscheduling post:', error)
       toast.error(tToasts('failedUnschedule'))
     } finally {
@@ -272,7 +275,7 @@ export function PostsTableView({
         toast.error(data.error || tToasts('failedPostNow'))
       }
     } catch (error) {
-      console.error('Error posting now:', error)
+      reportClientFailure(error, 'posts_table_view.post_now')
       toast.error(tToasts('failedPostNow'))
     } finally {
       setIsPostingNow(null)

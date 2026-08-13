@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { reportHandledError } from '@/lib/error-reporting';
 import { cn } from '@/lib/utils';
 import { ArrowRight, CreditCard, Loader2 } from 'lucide-react';
 import { StripeService } from '@/services/stripe-service';
@@ -109,7 +110,8 @@ export function StripeCheckoutButton({
         throw new Error('No checkout session URL or ID received');
       }
     } catch (error) {
-      console.error('Checkout error:', error);
+      // Reported: the last step before a user can pay us.
+      reportHandledError(error, 'stripe_checkout_button.start_checkout');
       const errorMessage = error instanceof Error ? error.message : t('checkoutFailed');
       onError?.(errorMessage);
     } finally {

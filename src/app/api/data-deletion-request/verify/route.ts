@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
 import { generateDeletionConfirmationCode } from '@/lib/deletion-confirmation-code';
@@ -25,6 +26,8 @@ export async function GET(request: NextRequest) {
       try {
         origin = new URL(process.env.APP_URL).origin;
       } catch {
+        // error-reporting: log-only — a URL that will not parse is handled by the
+        // fallback below
         // If URL parsing fails, use request origin
         origin = request.nextUrl.origin;
       }
@@ -185,6 +188,8 @@ export async function GET(request: NextRequest) {
         confirmationCode,
       });
     } catch (emailError) {
+      // error-reporting: log-only — email delivery is best-effort here and must
+      // not fail the request; the send path itself reports
       console.error('Failed to send deletion notification email:', emailError);
       // Don't fail the request if email fails - the request is still logged
     }
@@ -195,13 +200,18 @@ export async function GET(request: NextRequest) {
     );
 
   } catch (error) {
-    console.error('Error verifying data deletion request:', error);
+    // Reported, then the redirect below still runs: this is a GDPR/Meta
+    // compliance path, and a failure here means a deletion request the user
+    // believes they filed was never recorded.
+    await reportServerError(error, 'api.data_deletion.verify');
     // Use APP_URL for redirects to ensure consistency
     let origin: string;
     if (process.env.APP_URL) {
       try {
         origin = new URL(process.env.APP_URL).origin;
       } catch {
+        // error-reporting: log-only — a malformed APP_URL falls back to the
+        // request origin, which is correct in every deployed environment.
         origin = request.nextUrl.origin;
       }
     } else {

@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -257,6 +258,7 @@ export default function PostsPage() {
         toast.error(t('delete.error'))
       }
     } catch (error) {
+      reportHandledError(error, 'posts_page.delete_post');
       console.error('Error deleting post:', error)
       toast.error(t('delete.error'))
     } finally {
@@ -280,7 +282,8 @@ export default function PostsPage() {
     try {
       await refreshPosts()
     } catch (error) {
-      console.error('Error refreshing posts:', error)
+      // Reported: the spinner stops and the list is unchanged, with no toast.
+      reportHandledError(error, 'posts_page.refresh')
     } finally {
       setIsRefreshing(false)
     }

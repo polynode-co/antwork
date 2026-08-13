@@ -40,6 +40,8 @@ export async function refreshYouTubeToken(account: SocialAccount): Promise<strin
     try {
       errorData = JSON.parse(errorText) as { error?: string; error_description?: string };
     } catch {
+      // error-reporting: log-only — probes a body that may not be JSON; the raw
+      // text is used instead
       // If not JSON, use raw text
       errorData = { error: 'unknown', error_description: errorText };
     }

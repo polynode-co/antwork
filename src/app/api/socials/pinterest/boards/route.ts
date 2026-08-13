@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from '@/lib/platforms/pinterest/token';
 import type { SocialAccount } from '@/types/database';
@@ -77,6 +78,12 @@ export async function GET(request: NextRequest) {
           account.accessToken = updatedAccountData.accessToken as string;
         }
       } catch (error) {
+        // error-reporting: log-only — an expired or revoked refresh token is a
+        // product outcome, not a defect here. NOTE there is no "401 path that
+        // performs the real refresh", which is what this comment used to claim:
+        // the request below simply proceeds with the existing token and, if the
+        // platform rejects it, the handler returns a reconnect message to the
+        // user. Nothing retries and nothing writes an account flag.
         console.error('Error refreshing Pinterest token:', error);
         // Continue with current token - will fail if token is invalid
       }
@@ -105,6 +112,8 @@ export async function GET(request: NextRequest) {
           errorMessage = 'Pinterest authentication failed. Please reconnect your Pinterest account.';
         }
       } catch {
+        // error-reporting: log-only — probes a body that may not be JSON; the raw
+        // text is used instead
         // If we can't parse the error, use the original message
       }
       
@@ -158,13 +167,11 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error fetching Pinterest boards:', error);
-    return NextResponse.json(
-      { 
+    return serverErrorResponse(error, 'api.socials.pinterest.boards', {
+      body: {
         error: 'Failed to fetch boards',
-        details: error instanceof Error ? error.message : 'Unknown error'
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }

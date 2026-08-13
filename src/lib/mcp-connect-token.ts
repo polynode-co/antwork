@@ -48,6 +48,8 @@ export function verifyMcpConnectToken(
   try {
     provided = b64urlToBuffer(sigB64);
   } catch {
+    // error-reporting: log-only — the credential is attacker-controlled;
+    // rejecting it is the check working
     return null;
   }
   // Constant-time comparison; lengths must match for timingSafeEqual.
@@ -58,6 +60,8 @@ export function verifyMcpConnectToken(
   try {
     claims = JSON.parse(b64urlToBuffer(payloadB64).toString('utf-8'));
   } catch {
+    // error-reporting: log-only — the credential is attacker-controlled;
+    // rejecting it is the check working
     return null;
   }
   if (!claims || typeof claims !== 'object') return null;

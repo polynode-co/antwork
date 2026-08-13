@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
 import crypto from 'crypto';
@@ -42,8 +44,14 @@ export async function POST(request: NextRequest) {
           );
         }
       } catch (authError) {
-        console.error('Error verifying user:', authError);
-        // Continue with email verification flow if auth check fails
+        // Reported. Nothing to do with email delivery, which is what the
+        // previous comment claimed: this is the lookup that checks the signed-in
+        // user owns the address they are asking us to erase. Failing it falls
+        // through to the email-verification flow, which re-establishes ownership
+        // by sending a link — so the request is still safe — but a persistent
+        // failure here silently routes every authenticated deletion down the
+        // slow path, and the cause is ours.
+        await reportServerError(authError, 'api.data_deletion.verify_requester');
       }
     }
 
@@ -120,6 +128,8 @@ export async function POST(request: NextRequest) {
         verificationLink,
       });
     } catch (emailError) {
+      // error-reporting: log-only — email delivery is best-effort here and must
+      // not fail the request; the send path itself reports
       console.error('Failed to send verification email:', emailError);
       // Clean up the verification token if email fails
       await db.collection('dataDeletionVerifications').doc(verificationToken).delete();
@@ -136,11 +146,9 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error processing data deletion request:', error);
-    return NextResponse.json(
-      { error: 'Failed to process deletion request' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.data_deletion.request', {
+      body: { error: 'Failed to process deletion request' },
+    });
   }
 }
 

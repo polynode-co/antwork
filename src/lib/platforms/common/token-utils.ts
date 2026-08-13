@@ -123,8 +123,12 @@ export async function ensureValidToken(
   try {
     return await refreshTokenFn(account);
   } catch (error) {
+    // error-reporting: log-only — deliberate: the original token is returned so
+    // the API call below fails with the platform's own status, which is what
+    // classifies the account as needing reconnection. Reporting here would file
+    // an issue for every expired token, which is a product outcome and not a
+    // defect.
     console.error(`Failed to refresh ${platform} token:`, error);
-    // Return original token - let the API call fail and handle error there
     return account.accessToken;
   }
 }

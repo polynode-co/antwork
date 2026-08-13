@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -196,6 +197,8 @@ export async function POST(
         statusUrl,
       });
     } catch (emailError) {
+      // error-reporting: log-only — email delivery is best-effort here and must
+      // not fail the request; the send path itself reports
       console.error('Failed to send deletion confirmation email:', emailError);
       // Don't fail the request if email fails - deletion is already complete
     }
@@ -215,7 +218,8 @@ export async function POST(
     });
 
   } catch (error) {
-    console.error('Error processing data deletion request:', error);
+    // Reported: a deletion the user was told would happen did not.
+    await reportServerError(error, 'api.admin.process_data_deletion');
     
     // Try to mark as failed
     try {
@@ -226,6 +230,8 @@ export async function POST(
         error: error instanceof Error ? error.message : 'Unknown error',
       });
     } catch (updateError) {
+      // error-reporting: log-only — a best-effort status write inside the
+      // handler for a failure that was already reported above.
       console.error('Failed to update deletion request status:', updateError);
     }
 

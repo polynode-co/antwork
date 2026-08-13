@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { reportHandledError } from '@/lib/error-reporting';
 import { useParams, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -63,6 +65,8 @@ export default function ComposePage() {
         }
       }
     } catch (error) {
+      // error-reporting: log-only — unreadable or malformed persisted state
+      // returns null below, which the caller treats as "start a fresh compose".
       console.error('Error loading persisted compose state:', error)
     }
     return null
@@ -105,6 +109,8 @@ export default function ComposePage() {
         draftId: currentDraftId || null // Track which draft this state belongs to, if any
       }))
     } catch (error) {
+      // error-reporting: log-only — localStorage may be full or blocked; the
+      // editor keeps working, it just will not restore after a reload.
       console.error('Error saving persisted compose state:', error)
     }
   }, [composeStateKey])
@@ -115,6 +121,7 @@ export default function ComposePage() {
     try {
       localStorage.removeItem(composeStateKey)
     } catch (error) {
+      // error-reporting: log-only — clearing a cache that is already unreadable.
       console.error('Error clearing persisted compose state:', error)
     }
   }, [composeStateKey])
@@ -312,7 +319,7 @@ export default function ComposePage() {
           }
         })
         .catch(error => {
-          console.error('Error fetching post:', error)
+          reportHandledError(error, 'compose_page.fetch_post')
           toast.error(tToasts('failedToLoadPost'))
         })
       })
@@ -382,7 +389,7 @@ export default function ComposePage() {
       console.log('Filtered drafts:', filteredDrafts.length, filteredDrafts)
       setAvailableDrafts(filteredDrafts)
     } catch (error) {
-      console.error('Error loading drafts:', error)
+      reportHandledError(error, 'compose.load_drafts')
       toast.error(tToasts('failedToLoadDrafts'))
     } finally {
       setIsLoadingDrafts(false)
@@ -545,7 +552,7 @@ export default function ComposePage() {
       setShowDraftSelection(false)
       isDirtyRef.current = false
     } catch (error) {
-      console.error('Error loading post:', error)
+      reportHandledError(error, 'compose.load_post')
       toast.error(tToasts('failedToLoadPost'))
     }
   }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, tToasts])
@@ -646,7 +653,7 @@ export default function ComposePage() {
         try {
           finalMediaUrls = await uploadMediaFiles(mediaFiles)
         } catch (error) {
-          console.error('Error uploading media files:', error)
+          reportHandledError(error, 'compose.schedule_media_upload');
           toast.error(tToasts('failedToUploadMedia'))
           setIsSaving(false)
           return
@@ -699,7 +706,7 @@ export default function ComposePage() {
       setPendingDraftToLoad(null)
       toast.success(tToasts('contentSavedAndDraftLoaded'))
     } catch (error) {
-      console.error('Error saving draft:', error)
+      reportHandledError(error, 'compose.save_draft_before_switch')
       toast.error(tToasts('failedToSaveDraft'))
     } finally {
       setIsSaving(false)
@@ -806,7 +813,10 @@ export default function ComposePage() {
         // Refresh posts in background so the sidebar updates
         refreshPosts()
       } catch (error) {
-        console.error('Error auto-saving draft before switching:', error)
+        // Reported, and silent by design — which is exactly why nothing else
+        // would surface it. The user switches drafts and the one they left
+        // loses its unsaved edits.
+        reportHandledError(error, 'compose.autosave_before_switch')
       }
     }
 
@@ -836,7 +846,7 @@ export default function ComposePage() {
       const clonedPost = { ...post, id: newId, status: 'draft' as const }
       await performLoadDraft(clonedPost)
     } catch (error) {
-      console.error('Error cloning post:', error)
+      reportHandledError(error, 'compose.clone_post');
       toast.error(tToasts('saveDraftError'))
     }
   }, [user?.uid, workspaceId, workspacePosts, refreshPosts, tToasts, performLoadDraft])
@@ -858,6 +868,8 @@ export default function ComposePage() {
       }
       toast.success(tToasts('postDeleted'))
     } catch (error) {
+      // error-reporting: log-only — a preview that cannot render falls back to a
+      // placeholder
       console.error('Error deleting post:', error)
       toast.error(tToasts('deletePostError'))
     }
@@ -871,7 +883,7 @@ export default function ComposePage() {
       setLoadedPostStatus('draft')
       await refreshPosts()
     } catch (error) {
-      console.error('Error unscheduling post:', error)
+      reportHandledError(error, 'compose.unschedule_post');
       toast.error(tToasts('unscheduleError'))
     }
   }, [draftId, user?.uid, refreshPosts, tToasts])
@@ -925,7 +937,7 @@ export default function ComposePage() {
             const uploadedUrls = await uploadMediaFiles(blobFiles)
             finalMediaUrls = [...firebaseUrls, ...uploadedUrls]
           } catch (error) {
-            console.error('Error uploading media files:', error)
+            reportHandledError(error, 'compose.save_draft_media_upload');
             toast.error(tToasts('failedToUploadMedia'))
             setIsSaving(false)
             return
@@ -976,6 +988,8 @@ export default function ComposePage() {
         const updatedClearedDrafts = clearedDrafts.filter((draftId: string) => draftId !== id)
         sessionStorage.setItem('clearedDrafts', JSON.stringify(updatedClearedDrafts))
       } catch (error) {
+        // error-reporting: log-only — sessionStorage bookkeeping for which
+        // drafts were dismissed; a stale entry only re-shows one draft.
         console.error('Error updating cleared drafts:', error)
       }
       
@@ -1008,7 +1022,7 @@ export default function ComposePage() {
 
       toast.success(tToasts('draftSavedSuccessfully'))
     } catch (error) {
-      console.error('Error saving draft:', error)
+      reportHandledError(error, 'compose.save_draft');
       toast.error(tToasts('failedToSaveDraft'))
     } finally {
       setIsSaving(false)
@@ -1027,12 +1041,15 @@ export default function ComposePage() {
           const updatedClearedDrafts = clearedDrafts.filter((id: string) => id !== draftId)
           sessionStorage.setItem('clearedDrafts', JSON.stringify(updatedClearedDrafts))
         } catch (error) {
+          // error-reporting: log-only — same sessionStorage bookkeeping as above.
           console.error('Error updating cleared drafts:', error)
         }
         
         setDraftId(null)
       } catch (error) {
-        console.error('Error deleting draft post:', error)
+        // Reported: the draft the user discarded is still there on reload, and
+        // nothing told them the delete failed.
+        reportHandledError(error, 'compose.delete_draft')
       }
     }
     
@@ -1228,7 +1245,7 @@ export default function ComposePage() {
             const uploadedUrls = await uploadMediaFiles(blobFiles)
             finalMediaUrls = [...firebaseUrls, ...uploadedUrls]
           } catch (error) {
-            console.error('Error uploading media files during auto-save:', error)
+            reportHandledError(error, 'compose.autosave_media_upload');
             // Continue with Firebase URLs only
           }
         }
@@ -1250,8 +1267,11 @@ export default function ComposePage() {
         // Refresh workspace posts to get latest data
         await refreshPosts()
       } catch (error) {
-        console.error('Error auto-saving draft after AI update:', error)
-        // Don't show error to user - silent fail, changes are still in local state
+        // Reported precisely BECAUSE it is silent: the comment below is right
+        // that we do not interrupt the user, which is also why nothing else
+        // would ever surface this. Their AI-generated edit lives only in local
+        // state and dies with the tab.
+        reportHandledError(error, 'compose.autosave_after_ai_update')
       }
     }
   }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, draftId, content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, uploadMediaFiles, draftPostForCanvas, refreshPosts])
@@ -1359,10 +1379,16 @@ export default function ComposePage() {
           const contentType = response.headers.get('content-type')
           if (contentType && contentType.includes('application/json')) {
             const errorData = await response.json()
-            throw new Error(errorData.error || errorData.details || 'Failed to create post')
+            throw new ApiResponseError(
+              errorData.error || errorData.details || 'Failed to create post',
+              response.status,
+            )
           } else {
             await response.text()
-            throw new Error(`Failed to create post: ${response.status} ${response.statusText}`)
+            throw new ApiResponseError(
+              `Failed to create post: ${response.status} ${response.statusText}`,
+              response.status,
+            )
           }
         } catch (error) {
           if (error instanceof Error) throw error
@@ -1400,7 +1426,10 @@ export default function ComposePage() {
 
       await handleSuccess(false)
     } catch (error) {
-      console.error('Error posting:', error)
+      // Only reports when the failure is ours. A 429 plan limit, a 400 from any
+      // of the create route's ten validation branches, or "Please reconnect"
+      // are all outcomes the server already decided about.
+      reportClientFailure(error, 'compose.publish_now')
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
@@ -1516,13 +1545,22 @@ export default function ComposePage() {
                 )
                 .join(', ')
               
-              const errorWithPlatforms = new Error(`Please reconnect: ${platformNames}`)
+              // An expired token is a product outcome, not a defect — CLAUDE.md
+              // names it by example. `ApiResponseError` is what keeps the catch
+              // below from filing an `$exception` for it.
+              const errorWithPlatforms = new ApiResponseError(
+                `Please reconnect: ${platformNames}`,
+                response.status,
+              )
               // Store the structured data for potential future use
               ;(errorWithPlatforms as Error & { failedAccounts?: unknown }).failedAccounts = errorData.failedAccounts
               throw errorWithPlatforms
             }
             
-            throw new Error(errorData.error || errorData.details || 'Failed to schedule post')
+            throw new ApiResponseError(
+              errorData.error || errorData.details || 'Failed to schedule post',
+              response.status,
+            )
           } else {
             await response.text()
             throw new Error(`Failed to schedule post: ${response.status} ${response.statusText}`)
@@ -1554,7 +1592,7 @@ export default function ComposePage() {
 
       await handleSuccess(true)
     } catch (error) {
-      console.error('Error scheduling:', error)
+      reportClientFailure(error, 'compose.schedule')
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)

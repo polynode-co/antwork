@@ -201,6 +201,8 @@ def read_tool_outcome(status: int, content_type: str, body: bytes) -> ToolOutcom
         try:
             payload = json.loads(raw)
         except Exception:
+            # error-reporting: log-only — this loop scans candidate payloads and
+            # most are not JSON. A non-match is the normal case, not a failure.
             continue
         if not isinstance(payload, dict):
             continue

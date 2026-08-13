@@ -53,6 +53,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       try {
         await CloudTasksService.cancelScheduledPost(postData.cloudTaskName as string);
       } catch {
+        // error-reporting: log-only — cancelling a task that has already run or
+        // expired is the expected case
         // Continue — old task may have already expired
       }
     }

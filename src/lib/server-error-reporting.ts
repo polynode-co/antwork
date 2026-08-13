@@ -52,6 +52,23 @@ export async function reportServerError(
   const err = error instanceof Error ? error : new Error(String(error))
   const { distinctId, ...rest } = properties ?? {}
 
+  // Group on the scope unless the caller decided otherwise.
+  //
+  // `serverErrorResponse` has always defaulted to `api:<scope>`; this helper
+  // defaulted to nothing, so 38 of its 46 call sites — including every
+  // entitlement check in `subscription-service.ts` — fell back to PostHog's
+  // automatic grouping and the scope survived only as a property. An agent
+  // handed the issue got no greppable key.
+  //
+  // Passing `$exception_fingerprint` explicitly still wins, and passing it as
+  // `undefined` is the deliberate way to ask for automatic grouping. That is
+  // not hypothetical: `onRequestError` reports every thrown route error under
+  // the single scope `route.app`, so defaulting there would merge every
+  // unrelated route bug in the app into one issue. Automatic grouping splits
+  // them by exception type and frames, which is what that surface needs.
+  const wantsAutomaticGrouping =
+    properties !== undefined && '$exception_fingerprint' in properties
+
   try {
     // `captureExceptionImmediate`, not `captureException`. The latter returns
     // void and only queues — on Cloud Run the instance loses CPU as soon as the
@@ -59,15 +76,18 @@ export async function reportServerError(
     await posthog.captureExceptionImmediate(err, distinctId, {
       scope,
       server: true,
-      // The deploy this came from. Browser exceptions already carry a release
-      // (the source-map upload stamps `COMMIT_SHA` at build time), but the
-      // server half had none, so an issue could not be tied to the commit that
-      // introduced it. Undefined outside Cloud Run, which PostHog just omits.
+      // The deploy this came from. Undefined outside Cloud Run, which PostHog
+      // just omits. The browser half is stamped separately in
+      // `posthog-provider.tsx` — an earlier version of this comment claimed the
+      // source-map upload already covered it, which was wrong: the upload
+      // stamps a release on the SYMBOL SET, not on the event.
       $release: process.env.COMMIT_SHA,
+      ...(wantsAutomaticGrouping ? {} : { $exception_fingerprint: scope }),
       ...rest,
     })
   } catch (reportingError) {
-    // Never let reporting failure mask the error being reported.
+    // error-reporting: log-only — a reporting failure must never mask the error
+    // being reported.
     console.error('[server-error-reporting] failed to report', reportingError)
   }
 }

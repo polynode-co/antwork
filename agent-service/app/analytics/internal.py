@@ -63,6 +63,8 @@ def is_internal_user(user_id: str) -> bool:
         _INTERNAL_BY_UID[user_id] = result
         return result
     except Exception as e:
+        # error-reporting: log-only — failing open means the event is kept and
+        # tagged external, which is recoverable at query time.
         logger.warning("[analytics] internal lookup failed for uid=%s: %s", user_id, e)
         return False
 

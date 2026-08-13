@@ -118,6 +118,8 @@ export const FacebookPreview = React.memo(function FacebookPreview({ post, accou
         const data = await res.json()
         setLinkMetadata(data)
       })
+      // error-reporting: log-only — link previews are decorative; the domain
+      // fallback below renders instead
       .catch((error) => {
         console.error('Error fetching link metadata:', error)
         // Fallback to basic domain info

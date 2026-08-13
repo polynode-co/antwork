@@ -1,6 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import { reportClientFailure } from '@/lib/client-failure';
+import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
 import { getSubscriptionLimits, SubscriptionLimits } from '@/lib/subscription-limits';
 
@@ -44,6 +46,8 @@ function getSessionCache(userId: string): { subscription: UserSubscription; time
     }
     return null;
   } catch {
+    // error-reporting: log-only — an unreadable session cache behaves exactly
+    // like a cache miss.
     return null;
   }
 }
@@ -56,6 +60,7 @@ function getInitialCache(): { subscription: UserSubscription; timestamp: number 
     if (!uid) return null;
     return getSessionCache(uid);
   } catch {
+    // error-reporting: log-only — cache miss, same as above.
     return null;
   }
 }
@@ -69,7 +74,8 @@ function setSessionCache(userId: string, subscription: UserSubscription): void {
       JSON.stringify({ subscription, timestamp: Date.now() })
     );
   } catch {
-    // Silently fail if sessionStorage is full or unavailable
+    // error-reporting: log-only — sessionStorage full or unavailable; the next
+    // read simply misses.
   }
 }
 
@@ -79,7 +85,7 @@ function clearSessionCache(userId: string): void {
     sessionStorage.removeItem(`${SESSION_CACHE_PREFIX}${userId}`);
     sessionStorage.removeItem(SESSION_CACHE_UID_KEY);
   } catch {
-    // Silently fail
+    // error-reporting: log-only — clearing a cache that is already unreadable.
   }
 }
 
@@ -171,7 +177,10 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
         setSessionCache(currentUser.uid, parsedSubscription);
       }
     } catch (err) {
-      console.error('Error loading subscription:', err);
+      // The UI shows "Failed to load subscription data", which tells the user
+      // something broke but tells us nothing about what — and this gates every
+      // paid feature in the app.
+      reportClientFailure(err, 'subscription_context.load');
       setError('Failed to load subscription data');
     } finally {
       setLoading(false);

@@ -13,6 +13,8 @@ export async function fetchThreadsMetrics(
     try {
       await refreshThreadsToken(account);
     } catch (error) {
+      // error-reporting: log-only — a stale metric is preferable to a failed
+      // read; the publish path refreshes properly
       console.warn(`Threads token refresh failed for metrics fetch:`, error);
     }
   }

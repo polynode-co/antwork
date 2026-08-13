@@ -447,6 +447,8 @@ async def oauth_revoke(request: Request):
         try:
             data = await request.json()
         except Exception:
+            # error-reporting: log-only — a malformed body falls through to the
+            # RFC 7009 missing-token response below.
             data = {}
         token = data.get("token")
         token_type_hint = data.get("token_type_hint")

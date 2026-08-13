@@ -25,7 +25,8 @@ function CopyButton({
           setCopied(true)
           setTimeout(() => setCopied(false), 1800)
         } catch {
-          /* clipboard not available — user can select manually */
+          // error-reporting: log-only — clipboard access is permission-gated;
+          // the command stays on screen for the user to select manually.
         }
       }}
       aria-label={copied ? t('copied') : label}
@@ -137,6 +138,8 @@ function DeeplinkCopyAction({
         setCopied(true)
         setTimeout(() => setCopied(false), 2400)
       })
+      // error-reporting: log-only — clipboard is permission-gated; the fallback
+      // chips below let the user copy manually
       .catch(() => {
         /* user can copy via the fallback chips below */
       })

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/auth/auth-context'
@@ -152,6 +153,8 @@ export default function OAuthConsentPage() {
       })
 
       if (!response.ok) {
+        // error-reporting: log-only — the body of a non-OK response may not be
+        // JSON; the empty object feeds the message fallback below
         const data = await response.json().catch(() => ({}))
         throw new Error(data.detail || 'Authorization failed')
       }
@@ -170,6 +173,7 @@ export default function OAuthConsentPage() {
         throw new Error('No redirect URI received')
       }
     } catch (err) {
+      reportHandledError(err, 'oauth_consent_page.authorize');
       setError(err instanceof Error ? err.message : 'Something went wrong')
       setSubmitting(false)
     }
@@ -184,6 +188,9 @@ export default function OAuthConsentPage() {
       await sendSignInLink(signInEmail, { returnUrl: window.location.href })
       setLinkSent(true)
     } catch (err) {
+      // error-reporting: log-only — the Firebase auth code is parsed out below
+      // and turned into a specific message; these are user-input outcomes
+      // (unknown address, rate limit), not defects.
       const message = err instanceof Error ? err.message : 'Could not send sign-in link'
       const codeMatch = message.match(/\(auth\/([^)]+)\)/)
       if (codeMatch) {
@@ -209,6 +216,8 @@ export default function OAuthConsentPage() {
     try {
       await signInWithGoogle()
     } catch (err) {
+      // error-reporting: log-only — an aborted request is the user navigating
+      // away
       const message = err instanceof Error ? err.message : 'Sign in failed'
       // popup-closed-by-user is a normal abort — don't surface as an error.
       if (!message.includes('popup-closed-by-user') && !message.includes('cancelled-popup-request')) {
@@ -233,6 +242,7 @@ export default function OAuthConsentPage() {
       setLinkSent(false)
       setSignInError(null)
     } catch (err) {
+      reportHandledError(err, 'oauth_consent_page.switch_account')
       setError(err instanceof Error ? err.message : 'Could not switch account')
     } finally {
       setSwitching(false)

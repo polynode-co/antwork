@@ -15,6 +15,8 @@ export async function fetchTikTokMetrics(
     try {
       await refreshTikTokToken(account);
     } catch (error) {
+      // error-reporting: log-only — a stale metric is preferable to a failed
+      // read; the publish path refreshes properly
       console.warn(`TikTok token refresh failed for metrics fetch:`, error);
     }
   }

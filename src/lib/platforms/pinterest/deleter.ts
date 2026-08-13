@@ -9,6 +9,8 @@ export async function deleteFromPinterest(
   try {
     await ensureValidToken(account, 'pinterest', refreshPinterestToken);
   } catch (error) {
+    // error-reporting: log-only — the 401 handler on the call below performs the
+    // real refresh and marks the account for reconnection
     console.warn('Pinterest token refresh failed, attempting delete with current token:', error);
   }
 
@@ -31,6 +33,8 @@ export async function deleteFromPinterest(
   }
 
   if (!response.ok) {
+    // error-reporting: log-only — reads the error body only so it can go in
+    // the message below; an unreadable body degrades that message, nothing more.
     const errorText = await response.text().catch(() => '');
     throw new Error(`Pinterest delete failed (${response.status}): ${errorText || response.statusText}`);
   }

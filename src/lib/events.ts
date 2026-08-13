@@ -68,6 +68,15 @@ export const EVENTS = {
   SUBSCRIPTION_CANCELLED: 'subscription_cancelled',
   PAYMENT_FAILED: 'payment_failed',
 
+  // The middle of the publish funnel, emitted server-side by
+  // `api/posts/create` so it covers the MCP path as well as the browser.
+  //
+  // Without it the funnel had no middle: `post_created` fires only in the
+  // compose page, `post_published` only in the publish worker, and nothing
+  // accounted for the posts in between. A post that is created, scheduled, and simply waiting was indistinguishable
+  // from one that was silently dropped.
+  POST_SCHEDULED: 'post_scheduled',
+
   // Breakage
   POST_PUBLISH_FAILED: 'post_publish_failed',
   CLIENT_FLOW_FAILED: 'client_flow_failed',

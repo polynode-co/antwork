@@ -15,6 +15,8 @@ export async function fetchInstagramMetrics(
     try {
       await refreshInstagramToken(account);
     } catch (error) {
+      // error-reporting: log-only — a stale metric is preferable to a failed
+      // read; the publish path refreshes properly
       console.warn(`Instagram token refresh failed for metrics fetch:`, error);
     }
   }
@@ -71,6 +73,8 @@ export async function fetchInstagramMetrics(
       }
     }
   } catch (error) {
+    // error-reporting: log-only — insights are unavailable for several post types
+    // by design
     // Insights may not be available for all post types (e.g., stories)
     console.warn(`Instagram insights not available for post ${platformPostId}:`, error);
   }

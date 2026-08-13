@@ -1,5 +1,6 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 const adminDb = getAdminDb();
 
@@ -29,6 +30,8 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
       }
     }
   } catch (fetchError) {
+    // error-reporting: log-only — diagnostic re-read; the outcome below is the
+    // same either way
     console.warn('Failed to re-fetch latest refresh token, using existing one:', fetchError);
   }
 
@@ -55,6 +58,8 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
     try {
       errorData = JSON.parse(errorText);
     } catch {
+      // error-reporting: log-only — the 401 handler on the call below performs
+      // the real refresh and marks the account for reconnection
       // If not JSON, use the raw text
     }
     
@@ -134,6 +139,8 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
             console.log(`X refresh token unchanged in Firestore for ${account.accountName} (token prefix: ${refreshToken.substring(0, 8)}...) — token is genuinely invalid`);
           }
         } catch (retryError) {
+          // error-reporting: log-only — diagnostic re-read; the outcome below is
+          // the same either way
           console.error('Failed to retry X token refresh after re-fetch:', retryError);
         }
 
@@ -147,7 +154,12 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
             lastSyncAt: admin.firestore.Timestamp.now(),
           });
         } catch (updateError) {
-          console.error('Failed to update X token health status:', updateError);
+          // Reported, for the same reason as Pinterest's: this write is the only
+          // thing that surfaces "reconnect your X account" to the user. Losing it
+          // means every scheduled post keeps failing with no explanation.
+          await reportServerError(updateError, 'x.mark_token_unhealthy', {
+            accountId: account.id,
+          })
         }
 
         throw new Error(`X account needs to be reconnected. The refresh token has expired or been revoked. Please reconnect your X account in the social media settings.`);

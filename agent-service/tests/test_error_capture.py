@@ -138,6 +138,71 @@ class TestRateLimit:
 
         assert len(captured) == before + 1
 
+    def test_dropped_occurrences_are_counted_not_forgotten(self, captured):
+        """The bucket caps volume; it must not erase it.
+
+        Without this, a defect firing fifty thousand times a day and one firing
+        eight thousand both arrive as ~20 occurrences, so anything ranking
+        issues by volume — including the repair loop — ranks them wrong.
+        """
+        log = logging.getLogger("app.mcp.server")
+        for _ in range(200):
+            _raise_and_log(log, ValueError("same defect, over and over"))
+
+        filed = len(captured)
+        # While the bucket is empty the count has nowhere to ride out on yet,
+        # so it accumulates as pending rather than being lost.
+        assert errors.bridge_status()["rate_limited_pending"] == 200 - filed
+
+        # Refill the bucket the way real elapsed time would, and the next
+        # occurrence carries everything that was dropped in the meantime.
+        handler = errors._handler
+        assert handler is not None
+        with handler._buckets_lock:
+            key = next(iter(handler._buckets))
+            handler._buckets[key] = (errors._BUCKET_CAPACITY, handler._buckets[key][1])
+
+        _raise_and_log(log, ValueError("same defect, over and over"))
+
+        assert captured[-1]["properties"]["suppressed_since_last"] == 200 - filed
+        assert errors.bridge_status()["rate_limited_pending"] == 0
+
+    def test_first_occurrence_reports_nothing_suppressed(self, captured):
+        _raise_and_log(logging.getLogger("app.mcp.server"), ValueError("first"))
+
+        assert captured[0]["properties"]["suppressed_since_last"] == 0
+
+
+class TestBridgeStatus:
+    """A dead bridge and a quiet week look identical from outside.
+
+    That ambiguity is what let this service report nothing for its entire
+    history without anyone being able to tell, so `/health` carries the counters
+    that separate the two.
+    """
+
+    def test_reports_not_installed_before_install(self):
+        errors.uninstall_for_tests()
+        assert errors.bridge_status() == {"installed": False}
+
+    def test_counts_what_it_has_filed(self, captured):
+        _raise_and_log(logging.getLogger("app.mcp.server"), ValueError("boom"))
+
+        status = errors.bridge_status()
+        assert status["installed"] is True
+        assert status["emitted"] == 1
+        assert status["emit_failures"] == 0
+
+    def test_counts_emit_failures(self, monkeypatch, captured):
+        def explode(*_a, **_kw):
+            raise RuntimeError("posthog is down")
+
+        monkeypatch.setattr(errors, "capture_exception", explode)
+        _raise_and_log(logging.getLogger("app.mcp.server"), ValueError("boom"))
+
+        # Still silent to the caller, but no longer silent to an operator.
+        assert errors.bridge_status()["emit_failures"] == 1
+
 
 class TestNeverBreaksTheCaller:
     def test_a_failing_capture_does_not_propagate(self, monkeypatch, captured):
@@ -194,3 +259,60 @@ class TestDistinctId:
         _raise_and_log(logging.getLogger("app.mcp.server"), ValueError("boom"))
 
         assert captured[0]["distinct_id"] == "uid-42"
+
+
+class TestOneDefectFilesOneIssue:
+    """`MCPRoutingMiddleware` and the FastAPI handler both see the same failure.
+
+    Starlette builds `ServerErrorMiddleware` — which owns the `Exception`
+    handler — outermost, ahead of `user_middleware`. So an exception raised
+    inside the MCP middleware propagates through both reporters, and before the
+    scope flag existed it filed twice: once as `mcp_middleware:<T>` and once as
+    `fastapi:unmatched:<T>`, because nothing routes `/mcp`. One defect, two
+    issues, each carrying half the occurrences.
+    """
+
+    async def test_the_fastapi_handler_defers_when_already_reported(self, monkeypatch):
+        from starlette.requests import Request
+
+        from app import main
+
+        filed: list[str] = []
+        monkeypatch.setattr(
+            main.errors,
+            "report_error",
+            lambda *a, **kw: filed.append(kw.get("fingerprint", "")),
+        )
+
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": "/mcp",
+            "headers": [],
+            main._REPORTED_FLAG: True,
+        }
+        response = await main.report_unhandled_exception(
+            Request(scope), RuntimeError("boom")
+        )
+
+        assert filed == []
+        assert response.status_code == 500
+
+    async def test_the_fastapi_handler_still_reports_what_nobody_else_saw(
+        self, monkeypatch
+    ):
+        from starlette.requests import Request
+
+        from app import main
+
+        filed: list[str] = []
+        monkeypatch.setattr(
+            main.errors,
+            "report_error",
+            lambda *a, **kw: filed.append(kw.get("fingerprint", "")),
+        )
+
+        scope = {"type": "http", "method": "POST", "path": "/oauth/token", "headers": []}
+        await main.report_unhandled_exception(Request(scope), RuntimeError("boom"))
+
+        assert filed == ["fastapi:unmatched:RuntimeError"]

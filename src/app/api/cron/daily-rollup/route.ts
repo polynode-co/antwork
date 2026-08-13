@@ -58,6 +58,8 @@ export async function GET(request: NextRequest) {
           const inner = await runRollupForDate(dateKey);
           results.push({ date: dateKey, workspaces: inner.workspacesProcessed, posts: inner.postsProcessed });
         } catch (err) {
+          // error-reporting: log-only — per-item inside a batch; the failure is
+          // recorded in the response body
           results.push({ date: dateKey, workspaces: 0, posts: 0, error: err instanceof Error ? err.message : String(err) });
         }
       }
@@ -155,6 +157,8 @@ async function runRollupForDate(targetDate: string): Promise<{
         const postRef = adminDb.collection('posts').doc(row.postId);
         const historyCol = postRef.collection('metrics_history');
 
+        // error-reporting: log-only — a missing prior snapshot is the first-run
+        // case, which the null branch handles
         const prevSnap = await historyCol.doc(prevDate).get().catch(() => null);
         if (prevSnap?.exists) {
           return (prevSnap.data() as { platforms?: Record<string, PostMetrics> })?.platforms || {};
@@ -165,12 +169,16 @@ async function runRollupForDate(targetDate: string): Promise<{
           .orderBy('date', 'desc')
           .limit(1)
           .get()
+          // error-reporting: log-only — a missing prior snapshot is the first-run
+          // case, which the null branch handles
           .catch(() => null);
         if (prior && !prior.empty) {
           return (prior.docs[0].data() as { platforms?: Record<string, PostMetrics> })?.platforms || {};
         }
 
         // First snapshot ever for this post.
+        // error-reporting: log-only — a missing prior snapshot is the first-run
+        // case, which the null branch handles
         const postDoc = await postRef.get().catch(() => null);
         const publishedAt: Date | null = postDoc?.exists
           ? (postDoc.data()?.publishedAt?.toDate?.() ?? null)

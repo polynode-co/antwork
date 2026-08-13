@@ -114,6 +114,8 @@ export class FacebookDataDeletionService {
         await this.logDeletionRequest(platformUserId, confirmationCode, platformUserId, platform || 'facebook');
         await this.updateDeletionStatus(confirmationCode, 'failed');
       } catch (logError) {
+        // error-reporting: log-only — bookkeeping inside a catch that rethrows
+        // immediately below, so the real failure is reported by the caller.
         console.error('Error logging deletion request:', logError);
       }
       throw error;

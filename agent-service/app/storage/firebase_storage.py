@@ -64,7 +64,14 @@ def _attach_download_token(blob) -> str | None:
         blob.patch()
         return token
     except Exception:
-        logger.warning("Failed to attach download token to blob; relying on read-time fallback", exc_info=True)
+        # error-reporting: log-only — the read-time fallback in
+        # `ensure_firebase_token` mints the token on demand, so this recovers.
+        #
+        # `exc_info=True` was removed rather than kept: the bridge in
+        # `analytics/errors.py` is installed at level=ERROR, so `logging`
+        # discards a WARNING before `emit` ever runs. Carrying a traceback here
+        # reported nothing and read as though it did.
+        logger.warning("Failed to attach download token to blob; relying on read-time fallback")
         return None
 
 
@@ -396,6 +403,8 @@ def extract_video_thumbnail_data_url(url: str) -> str | None:
         try:
             result = _run(_VIDEO_FRAME_TIMESTAMP)
         except subprocess.TimeoutExpired:
+            # error-reporting: log-only — picker shows a VIDEO placeholder, and
+            # a slow decode is a property of the file, not of this code.
             logger.warning("extract_video_thumbnail: ffmpeg timed out for %s", storage_path)
             return None
         except Exception as exc:
@@ -426,6 +435,8 @@ def extract_video_thumbnail_data_url(url: str) -> str | None:
             try:
                 os.unlink(tmp_path)
             except OSError:
+                # error-reporting: log-only — best-effort tempfile cleanup in a
+                # `finally`; Cloud Run reclaims the container anyway.
                 pass
     if data_url is not None:
         with _inline_cache_lock:
@@ -491,6 +502,8 @@ def extract_pdf_thumbnail_data_url(url: str) -> str | None:
     try:
         import pypdfium2  # type: ignore
     except ImportError:
+        # error-reporting: log-only — optional dependency; PDFs fall back to a
+        # generic placeholder where it is absent.
         logger.debug("extract_pdf_thumbnail: pypdfium2 not installed; skipping %s", storage_path)
         return None
 
@@ -573,12 +586,15 @@ def ensure_firebase_token(url: str) -> str:
             method="GET",
         )
     except AttributeError:
-        # Raised by google-cloud-storage when creds lack a private key
-        # (e.g. user creds via `gcloud auth application-default login`).
-        # Expected on local dev; fall through quietly.
+        # error-reporting: log-only — raised by google-cloud-storage when creds
+        # lack a private key (user creds via `gcloud auth application-default
+        # login`). Expected on local dev; path 2 below is the fallback.
         logger.debug("ensure_firebase_token: SA can't sign; trying metadata token for %s", storage_path)
     except Exception:
-        logger.warning("ensure_firebase_token: signing failed for %s; trying metadata token", url, exc_info=True)
+        # error-reporting: log-only — path 2 below is the fallback for exactly
+        # this, and it is the normal outcome wherever the SA cannot sign.
+        # `exc_info` dropped: WARNING never reaches the PostHog bridge.
+        logger.warning("ensure_firebase_token: signing failed for %s; trying metadata token", url)
 
     # Path 2: read or mint a `firebaseStorageDownloadTokens` metadata entry.
     # Requires storage.objects.{get,update} on the SA.
@@ -594,7 +610,10 @@ def ensure_firebase_token(url: str) -> str:
         sep = "&" if "?" in url else "?"
         return f"{url}{sep}token={token}"
     except Exception:
-        logger.warning("ensure_firebase_token: token fallback failed for %s — returning original URL", url, exc_info=True)
+        # error-reporting: log-only — the original URL still resolves for any
+        # object a caller can already read; this only skips the token suffix.
+        # `exc_info` dropped: WARNING never reaches the PostHog bridge.
+        logger.warning("ensure_firebase_token: token fallback failed for %s — returning original URL", url)
         return url
 
 
@@ -862,10 +881,15 @@ def finalize_signed_upload(
         blob = bucket.blob(gcs_path)
         blob.reload()
     except Exception:
-        logger.warning(
+        # Reported, unlike the three fallbacks above: there is no path after
+        # this one. The caller turns a None into "Failed to finalize upload" for
+        # the model, so the user's upload is simply lost — and the causes are
+        # all ours (wrong bucket, missing storage.objects.get, a path the signed
+        # URL never wrote to). `logger.exception`, not `warning(exc_info=True)`,
+        # because the bridge only sees ERROR and above.
+        logger.exception(
             "finalize_signed_upload: blob not found or unreadable at %s",
             gcs_path,
-            exc_info=True,
         )
         return None
 

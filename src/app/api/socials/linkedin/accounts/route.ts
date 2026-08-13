@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
@@ -92,6 +93,8 @@ export async function GET(request: NextRequest) {
 
       connectedAccountIds = connectedAccountsQuery.docs.map(doc => String(doc.data().accountId));
     } catch (queryError) {
+      // error-reporting: log-only — the picker still lists accounts; it just
+      // cannot grey out the already-connected ones
       console.error('Error querying connected accounts:', queryError);
       // Continue with empty array - this is not a fatal error
       // The user can still select accounts even if we can't check existing ones
@@ -120,19 +123,17 @@ export async function GET(request: NextRequest) {
       onboarding: sessionData?.onboarding || false,
     });
   } catch (error) {
-    console.error('Error fetching LinkedIn account data:', error);
-    console.error('Error details:', {
-      message: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
+    // Reported. This is the route's outer catch: the account picker never
+    // renders, the connect flow is dead, and nothing downstream recovers it.
+    // The previous annotation called it "a recoverable step inside the OAuth
+    // flow", which was describing a different catch entirely.
+    return serverErrorResponse(error, 'api.socials.linkedin.accounts', {
+      body: {
+        error: 'Failed to fetch account data',
+        details: error instanceof Error ? error.message : 'Unknown error',
+      },
       sessionId,
     });
-    return NextResponse.json(
-      { 
-        error: 'Failed to fetch account data',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      },
-      { status: 500 }
-    );
   }
 }
 

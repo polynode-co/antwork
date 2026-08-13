@@ -55,7 +55,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       await refreshInstagramToken(account);
       console.log(`✓ Successfully refreshed Instagram token for ${account.accountName}`);
     } catch (refreshError) {
-      // If refresh fails, check if it's because token is expired (can't refresh expired tokens)
+      // error-reporting: log-only — on the branch that does NOT rethrow. A
+      // refresh failure that is not an expiry often still leaves a working
+      // token, so publishing continues and the platform's own 401 decides.
       const errorMessage = refreshError instanceof Error ? refreshError.message : String(refreshError);
       if (errorMessage.includes('expired') || errorMessage.includes('cannot be refreshed')) {
         throw refreshError; // Re-throw - user needs to reconnect
@@ -153,6 +155,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
               continue; // Skip normal URL generation
             }
           } catch (adaptError) {
+            // error-reporting: log-only — falls back to the original image, which
+            // the platform usually still accepts
             console.warn(`⚠️ Image adaptation failed for Instagram, falling back to original:`, adaptError instanceof Error ? adaptError.message : adaptError);
           }
         }
@@ -176,6 +180,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
           publicUrl = signedUrl;
           console.log(`✓ Generated 2-hour signed URL for Instagram ${isVideo ? 'video' : 'image'}`);
         } catch (signError: unknown) {
+          // error-reporting: log-only — falls through to the public-URL path
+          // below
           // Log the error for debugging
           const errorMessage = signError instanceof Error ? signError.message : String(signError);
           const isCredentialError = errorMessage.includes('client_email') || 
@@ -198,6 +204,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
             publicUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
             console.log(`✓ Made ${isVideo ? 'video' : 'image'} file public for Instagram`);
           } catch (publicError: unknown) {
+            // error-reporting: log-only — falls through to the signed-URL path;
+            // one of the two works in every bucket config
             const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
             if (errorMessage.includes('uniform bucket-level access')) {
               console.warn(`⚠️ Cannot make ${isVideo ? 'video' : 'image'} file public (uniform bucket-level access enabled).`);
@@ -240,6 +248,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
               console.warn(`⚠️ API endpoint failed (${signedUrlResponse.status}): ${errorText.substring(0, 200)}`);
             }
           } catch (apiError) {
+            // error-reporting: log-only — one of three ways to get a fetchable
+            // URL to Instagram; the timeout case is expected and the next
+            // strategy runs regardless.
             const errorMsg = apiError instanceof Error ? apiError.message : String(apiError);
             if (!errorMsg.includes('timeout') && !errorMsg.includes('aborted')) {
               console.warn(`⚠️ Failed to call /api/media/signed-url endpoint: ${errorMsg}`);
@@ -365,6 +376,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
           }
         }
       } catch (statusError) {
+        // error-reporting: log-only — one poll iteration; the loop retries
         // Continue polling on error
         if (statusCheckCount % 6 === 0) {
           const errorMsg = statusError instanceof Error ? statusError.message : String(statusError);
@@ -677,6 +689,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
                   publishedUrl = constructPlatformUrl('instagram', postId, account);
                 }
               } catch (permalinkError) {
+                // error-reporting: log-only — falls back to a constructed URL,
+                // which resolves to the same post
                 console.warn(`Error fetching Instagram permalink after retry: ${permalinkError}, using constructed URL`);
                 // Fallback to constructed URL
                 publishedUrl = constructPlatformUrl('instagram', postId, account);
@@ -691,6 +705,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
           }
         }
       } catch {
+        // error-reporting: log-only — probes a body that may not be JSON; the raw
+        // text is used instead
         // If we can't parse the error, continue with normal error handling
       }
     }
@@ -737,6 +753,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         publishedUrl = constructPlatformUrl('instagram', postId, account);
       }
     } catch (permalinkError) {
+      // error-reporting: log-only — falls back to a constructed URL, which
+      // resolves to the same post
       console.warn(`Error fetching Instagram permalink: ${permalinkError}, using constructed URL`);
       // Fallback to constructed URL
       publishedUrl = constructPlatformUrl('instagram', postId, account);

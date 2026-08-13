@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import type { PostMetrics } from '@/types/database';
@@ -18,11 +19,15 @@ const adminDb = getAdminDb();
  *   - days  (number, default 30, max 365) — how many trailing days to return
  */
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  // Hoisted above the try so the catch can attribute the failure to a
+  // person. An `$exception` with no distinctId cannot be joined to the
+  // user, their plan, or the session replay that produced it.
+  let userId: string | undefined;
   const params = await props.params;
   try {
     const authResult = await verifyAuthOrRespond(request);
     if (authResult instanceof NextResponse) return authResult;
-    const userId = authResult.userId;
+    userId = authResult.userId;
 
     const workspaceId = params.workspaceId;
 
@@ -145,13 +150,12 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       rangeTotals,
     });
   } catch (error) {
-    console.error('[analytics/timeseries] Error:', error);
-    return NextResponse.json(
-      {
+    return serverErrorResponse(error, 'api.workspace.analytics_timeseries', {
+      distinctId: userId,
+      body: {
         error: 'Failed to load analytics timeseries',
         details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }

@@ -113,6 +113,8 @@ export function EngagementTrendChart({
         const data = (await res.json()) as TimeseriesResponse
         if (!cancelled) setInternalTimeseries(data)
       } catch (err) {
+        // error-reporting: log-only — an aborted request is the user navigating
+        // away
         console.error('[EngagementTrendChart] failed to load timeseries', err)
         if (!cancelled) setInternalTimeseries(null)
       } finally {

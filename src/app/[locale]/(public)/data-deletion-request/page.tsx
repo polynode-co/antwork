@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import * as React from 'react'
 import { AlertCircle, CheckCircle, Loader2, Trash2, Mail, ArrowRight } from 'lucide-react'
 import { Link } from '@/i18n/routing'
@@ -94,6 +95,7 @@ export default function DataDeletionRequestPage() {
         setInfoMessage(null)
       }
     } catch (err) {
+      reportHandledError(err, 'data_deletion_page.submit');
       setError(err instanceof Error ? err.message : tErrors('errorOccurred'))
     } finally {
       setIsSubmitting(false)

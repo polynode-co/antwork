@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { reportClientFailure } from '@/lib/client-failure';
 import {
   User,
   signInWithPopup,
@@ -81,7 +82,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       return null;
     } catch (error) {
-      reportHandledError(error, 'auth.fetch_user_profile');
+      reportClientFailure(error, 'auth.fetch_user_profile');
       return null;
     }
   }, []);

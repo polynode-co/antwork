@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import { AlertTriangle, Building2, Loader2, Trash2, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -34,6 +35,8 @@ const isValidUrl = (raw: string): boolean => {
     const u = new URL(candidate)
     return /\./.test(u.hostname) && u.hostname.length > 2
   } catch {
+    // error-reporting: log-only — this IS the URL-validity predicate; an
+    // unparseable candidate is simply not a valid website.
     return false
   }
 }
@@ -133,6 +136,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       onOpenChange(false)
       toast.success(t('deleteSuccess'))
     } catch (error) {
+      reportHandledError(error, 'workspace_identity_modal.handle_delete');
       console.error('[WorkspaceIdentityModal] Delete failed:', error)
       toast.error(t('deleteError'))
     } finally {
@@ -166,6 +170,10 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       const deleteFields: 'logoUrl'[] = []
       if (shouldDelete && logoUrl) {
         try { await StorageService.deleteWorkspaceLogo(logoUrl) } catch (err) {
+          // error-reporting: log-only — this is a Firebase Storage delete, not
+          // browser storage. Failing it orphans one object in the bucket; the
+          // workspace record below still clears `logoUrl`, so the user sees the
+          // logo removed either way.
           console.warn('[WorkspaceIdentityModal] Failed to delete old logo:', err)
         }
         nextLogoUrl = undefined
@@ -173,6 +181,8 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       } else if (pendingFile) {
         if (logoUrl) {
           try { await StorageService.deleteWorkspaceLogo(logoUrl) } catch (err) {
+            // error-reporting: log-only — orphans the previous logo object; the
+            // upload on the next line is what the user is waiting on.
             console.warn('[WorkspaceIdentityModal] Failed to delete prior logo:', err)
           }
         }
@@ -201,6 +211,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       toast.success(t('saveSuccess'))
       onOpenChange(false)
     } catch (error) {
+      reportHandledError(error, 'workspace_identity_modal.handle_submit');
       console.error('[WorkspaceIdentityModal] Save failed:', error)
       const isPermissionError =
         typeof error === 'object' && error !== null && 'code' in error &&

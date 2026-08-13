@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef } from 'react';
+import { reportHandledError } from '@/lib/error-reporting';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { toast } from 'sonner';
@@ -54,7 +55,9 @@ export default function BillingPage() {
 
               window.location.href = url;
             } catch (error) {
-              console.error('Error opening customer portal:', error);
+              // Reported: the user clicked "manage billing" and was bounced to
+              // pricing instead. Nothing else records why.
+              reportHandledError(error, 'billing.open_customer_portal');
               toast.error(t('failedToOpen'));
               router.push('/pricing');
             }
@@ -67,7 +70,9 @@ export default function BillingPage() {
           router.push('/pricing');
         }
       } catch (error) {
-        console.error('Error checking subscription:', error);
+        // Reported: this reads entitlement, and the failure path silently sends
+        // a paying customer to the pricing page.
+        reportHandledError(error, 'billing.check_subscription');
         // On error, redirect to pricing
         router.push('/pricing');
       }

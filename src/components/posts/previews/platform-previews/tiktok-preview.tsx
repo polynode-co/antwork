@@ -111,6 +111,8 @@ export const TikTokPreview = React.memo(function TikTokPreview({ post, account, 
       setIsPlaying(false)
     } else {
       console.log('Playing video')
+      // error-reporting: log-only — browsers block autoplay without a user gesture;
+      // the poster frame stays visible
       videoRef.current.play().catch(err => {
         console.error('Error playing video:', err)
       })
@@ -177,6 +179,8 @@ export const TikTokPreview = React.memo(function TikTokPreview({ post, account, 
                     console.log('TikTok video loaded successfully:', videoUrl)
                     // Auto-play when loaded
                     if (videoRef.current && !isPlaying) {
+                      // error-reporting: log-only — browsers block autoplay without
+                      // a user gesture; the poster frame stays visible
                       videoRef.current.play().catch(err => {
                         console.log('Autoplay prevented:', err)
                       })
@@ -189,6 +193,8 @@ export const TikTokPreview = React.memo(function TikTokPreview({ post, account, 
                     console.log('TikTok video can play:', videoUrl)
                     // Auto-play when can play
                     if (videoRef.current && !isPlaying) {
+                      // error-reporting: log-only — browsers block autoplay without
+                      // a user gesture; the poster frame stays visible
                       videoRef.current.play().catch(err => {
                         console.log('Autoplay prevented:', err)
                       })

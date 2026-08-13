@@ -91,6 +91,9 @@ export async function retryStripeCall<T>(
     try {
       return await fn();
     } catch (error) {
+      // error-reporting: log-only — on the branch that does NOT rethrow. Same
+      // shape as `token-refresh-service`: retryable errors loop, the last
+      // attempt breaks out to the throw below the loop.
       lastError = error;
       
       // Don't retry if error is not retryable

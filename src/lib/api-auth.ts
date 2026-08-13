@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminAuth, getAdminDb } from './firebase-admin';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
@@ -58,6 +59,8 @@ export async function verifyAuthOrRespond(
   try {
     return await verifyAuth(request);
   } catch (error) {
+    // error-reporting: log-only — an invalid or unrefreshable token is a product
+    // outcome — the account is flagged for reconnection, not a defect here
     if (error instanceof Error) {
       if (error.message === 'UNAUTHORIZED_NO_TOKEN') {
         return NextResponse.json(
@@ -167,7 +170,9 @@ export async function verifySubscriptionAccess(
       reason: `Subscription status: ${subscriptionStatus || 'none'}`,
     };
   } catch (error) {
-    console.error('Error verifying subscription access:', error);
+    // Reported: the fallback DENIES access, so a Firestore blip locks a paying
+    // user out of a feature and the only trace is a log line.
+    await reportServerError(error, 'auth.verify_subscription_access');
     return {
       hasAccess: false,
       reason: 'Error checking subscription status',

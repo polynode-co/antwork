@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
 import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
@@ -112,6 +113,8 @@ export async function POST(request: NextRequest) {
           }
         }
       } catch (error) {
+        // error-reporting: log-only — an advisory pre-check; checkout still
+        // proceeds without it
         console.error('❌ Error checking existing subscription:', error);
         // Continue with checkout creation if we can't check existing subscription
       }
@@ -159,10 +162,14 @@ export async function POST(request: NextRequest) {
               console.log('✅ Updated existing customer metadata:', stripeCustomerId);
             }
           } catch (updateError) {
+            // error-reporting: log-only — one rung of the documented retrieve →
+            // search → create ladder
             console.error('❌ Error updating customer metadata:', updateError);
           }
         }
       } catch {
+        // error-reporting: log-only — one rung of the documented retrieve →
+        // search → create ladder
         console.log('⚠️ Customer not found in Stripe, will search/create new one:', customerId);
         // Fall through to use centralized service
       }
@@ -185,11 +192,12 @@ export async function POST(request: NextRequest) {
         });
         console.log('✅ Retrieved/created Stripe customer via centralized service:', stripeCustomerId);
       } catch (customerError) {
-        console.error('❌ Error getting/creating Stripe customer:', customerError);
-        return NextResponse.json(
-          { error: 'Failed to get or create customer' },
-          { status: 500 }
-        );
+        // Reported: without a customer there is no checkout, so this is where a
+        // signup stops being able to pay us.
+        return serverErrorResponse(customerError, 'api.stripe.checkout_customer', {
+          body: { error: 'Failed to get or create customer' },
+          distinctId: authenticatedUserId,
+        });
       }
     }
 
@@ -252,6 +260,8 @@ export async function POST(request: NextRequest) {
           }
         }
       } catch (error) {
+        // error-reporting: log-only — an advisory pre-check; checkout still
+        // proceeds without it
         console.error('❌ Error checking Stripe subscriptions:', error);
         // Continue - don't block checkout creation if we can't check
       }
@@ -334,14 +344,13 @@ export async function POST(request: NextRequest) {
       url: session.url // Return the checkout URL for client-side redirect
     });
   } catch (error) {
-    console.error('❌ Error creating checkout session:', error);
-    if (error instanceof Error) {
-      console.error('Error message:', error.message);
-      console.error('Error stack:', error.stack);
-    }
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to create checkout session' },
-      { status: 500 }
-    );
+    // Reported: this is the last step before a user can pay us, and a failure
+    // here is invisible to everything except the user staring at a dead button.
+    // No distinctId: `authenticatedUserId` is scoped inside the try above.
+    return serverErrorResponse(error, 'api.stripe.create_checkout_session', {
+      body: {
+        error: error instanceof Error ? error.message : 'Failed to create checkout session',
+      },
+    });
   }
 } 

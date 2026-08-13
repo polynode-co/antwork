@@ -151,6 +151,8 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
             try {
               errorJson = JSON.parse(errorText);
             } catch {
+              // error-reporting: log-only — probes a body that may not be JSON;
+              // the raw text is used instead
               // Not JSON, use text as-is
             }
             console.error('Facebook video upload error:', {
@@ -193,6 +195,9 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
           }
         }
       } catch (error) {
+        // error-reporting: log-only — per-item media failure; it is collected
+        // into mediaErrors and surfaced to the user, and the top-level publish
+        // outcome is tiered in the publish route
         console.error(`Error processing media file ${mediaUrl} for Facebook:`, error);
         mediaErrors.push(error instanceof Error ? error.message : String(error));
         continue;

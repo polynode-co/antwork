@@ -20,6 +20,8 @@ export function getDomain(url: string): string {
     const urlObj = new URL(url)
     return urlObj.hostname.replace('www.', '')
   } catch {
+    // error-reporting: log-only — a string that will not parse as a URL is
+    // shown to the user verbatim, which is the best available label.
     return url
   }
 }

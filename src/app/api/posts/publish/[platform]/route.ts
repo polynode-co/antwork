@@ -71,6 +71,8 @@ async function countPublishedPosts(ownerId: string | undefined | null): Promise<
       .get();
     return snap.data().count;
   } catch {
+    // error-reporting: log-only — an optional count; null is a valid answer for
+    // the caller
     return null;
   }
 }

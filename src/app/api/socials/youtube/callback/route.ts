@@ -21,6 +21,8 @@ export async function GET(request: NextRequest) {
         workspaceId = decoded.workspaceId || '';
       }
     } catch (e) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId
@@ -237,6 +239,9 @@ export async function GET(request: NextRequest) {
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=youtube_connected`);
       } catch (autoConnectError) {
+        // error-reporting: log-only — `captureSocialConnectFailed` below is the
+        // product event for this, which is the right tier for a connection the
+        // user can simply retry.
         console.error('Error auto-connecting YouTube account during onboarding:', autoConnectError);
         await captureSocialConnectFailed({
           userId,
@@ -264,6 +269,8 @@ export async function GET(request: NextRequest) {
         workspaceId = decoded.workspaceId || '';
       }
     } catch (err) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state in error handler:', err);
     }
     // Try to get onboarding flag from state for better error redirect
@@ -274,6 +281,8 @@ export async function GET(request: NextRequest) {
         isOnboarding = decoded.onboarding || false;
       }
     } catch (err) {
+      // error-reporting: log-only — the state blob is only read to pick a nicer
+      // redirect; the error redirect below works without it
       console.error('Failed to decode state in error handler:', err);
     }
     

@@ -19,6 +19,8 @@ export async function fetchPinterestMetrics(
     try {
       await refreshPinterestToken(account);
     } catch (error) {
+      // error-reporting: log-only — a stale metric is preferable to a failed
+      // read; the publish path refreshes properly
       console.warn(`Pinterest token refresh failed for metrics fetch:`, error);
     }
   }
@@ -80,6 +82,8 @@ export async function fetchPinterestMetrics(
       }
     }
   } catch (error) {
+    // error-reporting: log-only — insights are unavailable for several post types
+    // by design
     console.warn(`Pinterest analytics not available for pin ${platformPostId}:`, error);
   }
 

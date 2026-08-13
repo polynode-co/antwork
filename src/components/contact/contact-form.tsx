@@ -23,6 +23,11 @@ export function ContactForm() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
+      // TODO: this form does not submit anywhere. The "await" below is a fake
+      // delay and the payload is logged to the console, so every message a
+      // visitor sends is silently dropped and they are shown a success toast.
+      // No amount of error reporting can surface that — the catch below cannot
+      // execute, because nothing in this block can throw.
       await new Promise((resolve) => setTimeout(resolve, 1000));
       console.log('Form submitted:', formData);
       setSubmitted(true);
@@ -32,6 +37,8 @@ export function ContactForm() {
         setSubmitted(false);
       }, 3000);
     } catch {
+      // error-reporting: log-only — unreachable today; see the TODO above.
+      // Reporting here claimed coverage the code cannot deliver.
       toast.error(t('form.error'));
     } finally {
       setIsSubmitting(false);

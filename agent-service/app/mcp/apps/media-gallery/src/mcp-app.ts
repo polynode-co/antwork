@@ -4,7 +4,7 @@
 //   - get_media  → single-item detail
 
 import "../../_shared/design-tokens.css";
-import { connect, onToolResult, callServerTool, getHostCapabilities, openLink } from "../../_shared/ui-bridge";
+import { connect, onToolResult, callServerTool, getHostCapabilities, openLink, reportUiError } from "../../_shared/ui-bridge";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 import { openLightbox, type LightboxItem } from "../../_shared/lightbox";
 
@@ -18,10 +18,18 @@ const ICON_OPEN_EXTERNAL =
 // to clipboard-copy when the host hasn't advertised `openLinks`.
 async function openVideoUrl(url: string) {
   if ("openLinks" in getHostCapabilities()) {
-    try { await openLink(url); return; }
-    catch { /* fall through to clipboard */ }
+    try {
+      await openLink(url); return;
+    } catch {
+      // error-reporting: log-only — the host declined; clipboard below is the
+      // documented fallback for exactly that.
+    }
   }
-  try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    // error-reporting: log-only — clipboard is permission-gated in a sandbox.
+  }
 }
 
 const wsHeader = mountWorkspaceHeader({
@@ -37,7 +45,7 @@ const wsHeader = mountWorkspaceHeader({
       const result = await callServerTool<unknown>("list_media", { workspace_id: id });
       applyResult(result);
     } catch (err) {
-      console.error("[antwork media] list_media refetch failed:", err);
+      reportUiError(err, "media_gallery.list_media_refetch");
       $("loading").textContent = "Couldn't load media for this workspace.";
     }
   },
@@ -118,6 +126,7 @@ function formatDate(iso: string | undefined): string {
     if (isNaN(d.getTime())) return "";
     return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   } catch {
+    // error-reporting: log-only — an unformattable date renders empty.
     return "";
   }
 }
@@ -349,7 +358,9 @@ function readToolError(raw: unknown): string | null {
     try {
       const parsed = JSON.parse(tc.text) as { error?: string };
       if (parsed?.error) return parsed.error;
-    } catch { /* not JSON */ }
+    } catch {
+      // error-reporting: log-only — probes a text block that may not be JSON.
+    }
     if (params.isError) return tc.text;
   }
   return null;
@@ -394,7 +405,7 @@ $("btn-delete").addEventListener("click", async () => {
     renderGrid();
     closeDetail();
   } catch (err) {
-    console.error("[antwork media] delete failed:", err);
+    reportUiError(err, "media_gallery.delete_media");
     btn.disabled = false;
     btn.title = err instanceof Error && err.message ? `Delete failed: ${err.message}` : "Delete failed — retry";
   } finally {
@@ -419,7 +430,8 @@ function extractItems(raw: unknown): { items: MediaItem[]; workspaceId?: string 
       try {
         candidates.push(JSON.parse((block as { text: string }).text));
       } catch {
-        /* not JSON — host may have rendered a markdown table */
+        // error-reporting: log-only — the host may have rendered a markdown
+        // table instead; a non-match is expected here.
       }
     }
   }
@@ -468,7 +480,7 @@ async function fetchFallback(workspaceIdHint?: string) {
     renderFilters();
     renderGrid();
   } catch (err) {
-    console.error("[antwork media] fallback list_media failed:", err);
+    reportUiError(err, "media_gallery.list_media_fallback");
     $("loading").textContent = "Couldn't load media — try refreshing the chat.";
   }
 }
@@ -495,4 +507,4 @@ function applyResult(raw: unknown) {
 
 onToolResult(applyResult);
 
-connect({ appInfo: { name: "Antwork Media Library", version: "1.0.0" } });
+connect({ appInfo: { name: "Antwork Media Library", version: "1.0.0" }, appSlug: "media-gallery" });

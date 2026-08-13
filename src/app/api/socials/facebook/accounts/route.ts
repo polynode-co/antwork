@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
@@ -91,6 +92,8 @@ export async function GET(request: NextRequest) {
       
       connectedAccountIds = connectedAccountsQuery.docs.map(doc => String(doc.data().accountId));
     } catch (queryError) {
+      // error-reporting: log-only — the picker still lists accounts; it just
+      // cannot grey out the already-connected ones
       console.error('Error querying connected accounts:', queryError);
       // Continue with empty array - this is not a fatal error
       // The user can still select accounts even if we can't check existing ones
@@ -102,11 +105,9 @@ export async function GET(request: NextRequest) {
       onboarding: sessionData?.onboarding || false,
     });
   } catch (error) {
-    console.error('Error fetching Facebook account data:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch account data' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.socials.facebook.accounts', {
+      body: { error: 'Failed to fetch account data' },
+    });
   }
 }
 

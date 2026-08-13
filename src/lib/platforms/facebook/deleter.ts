@@ -19,10 +19,14 @@ export async function deleteFromFacebook(
   }
 
   if (!response.ok) {
+    // error-reporting: log-only — reads the error body only so it can go in
+    // the message below; an unreadable body degrades that message, nothing more.
     const errorText = await response.text().catch(() => '');
     throw new Error(`Facebook delete failed (${response.status}): ${errorText || response.statusText}`);
   }
 
+  // error-reporting: log-only — the body of a non-OK response may not be JSON; the
+  // empty object feeds the message fallback below
   const data = await response.json().catch(() => ({}));
   if (data && data.success === false) {
     throw new Error(`Facebook delete returned success=false for post ${platformPostId}`);

@@ -75,6 +75,8 @@ async function fetchPagePostMetrics(
       console.warn(`[FB Metrics] Insights failed for ${platformPostId} (${response.status}):`, await response.text());
     }
   } catch {
+    // error-reporting: log-only — insights are unavailable for several post types
+    // by design
     // Insights not available
   }
 
@@ -115,7 +117,8 @@ async function fetchPhotoMetrics(
       console.warn(`[FB Metrics] Photo fields failed for ${platformPostId} (${response.status}):`, await response.text());
     }
   } catch {
-    // Fields not available
+    // error-reporting: log-only — these fields are absent for several post
+    // types; the metrics object below is returned without them.
   }
 
   return {

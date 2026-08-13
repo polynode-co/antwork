@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import Stripe from 'stripe';
 import { getPortalConfigId } from '@/lib/stripe-portal-config-ids';
 import { retryStripeCall } from '@/lib/stripe-retry';
@@ -63,10 +64,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
-    console.error('Error creating customer portal session:', error);
-    return NextResponse.json(
-      { error: 'Failed to create customer portal session' },
-      { status: 500 }
-    );
+    return serverErrorResponse(error, 'api.stripe.create_customer_portal', {
+      body: { error: 'Failed to create customer portal session' },
+    });
   }
 } 

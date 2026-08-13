@@ -1,4 +1,5 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { reportServerError } from '@/lib/server-error-reporting';
 import type { SocialAccount } from '@/types/database';
 
 const adminDb = getAdminDb();
@@ -63,9 +64,14 @@ export async function refreshPinterestToken(account: SocialAccount): Promise<str
         });
         console.log(`Marked Pinterest account ${account.id} as inactive due to invalid token`);
       } catch (updateError) {
-        console.error('Failed to update account status:', updateError);
+        // Reported. This write is what marks the account inactive so the user is
+        // told to reconnect. If it fails the token stays invalid, every future
+        // post fails the same way, and nothing ever tells anyone why.
+        await reportServerError(updateError, 'pinterest.mark_account_inactive', {
+          accountId: account.id,
+        })
       }
-      
+
       throw new Error(errorMsg);
     }
     

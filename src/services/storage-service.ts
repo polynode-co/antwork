@@ -63,6 +63,8 @@ export class StorageService {
     });
 
     if (!res.ok) {
+      // error-reporting: log-only — the body of a non-OK response may not be JSON;
+      // the empty object feeds the message fallback below
       const detail = await res.json().catch(() => ({}));
       throw new Error(detail.error || `Failed to authorize upload (${res.status})`);
     }
@@ -100,6 +102,8 @@ export class StorageService {
           headers: await this.authHeader(),
         });
         if (!res.ok) {
+          // error-reporting: log-only — the body of a non-OK response may not be
+          // JSON; the empty object feeds the message fallback below
           const detail = await res.json().catch(() => ({}));
           throw new Error(detail.error || `Failed to delete media (${res.status})`);
         }
@@ -108,8 +112,9 @@ export class StorageService {
 
       await deleteObject(ref(storage, path));
     } catch (error) {
+      // error-reporting: log-only — deleting an object that is already gone is
+      // the expected case here.
       console.error('Error deleting file:', error);
-      // Don't throw error if file doesn't exist
     }
   }
 

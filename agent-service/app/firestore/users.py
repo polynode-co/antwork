@@ -50,6 +50,8 @@ def ensure_user_profile(user_id: str) -> str:
         try:
             user = get_firebase_user(user_id)
         except firebase_auth.UserNotFoundError:
+            # error-reporting: log-only — an orphaned user doc whose Auth user
+            # was deleted. A real outcome the caller branches on, not a defect.
             logger.warning("[ensure_user_profile] no Firebase Auth user for uid=%s", user_id)
             return "no_auth_user"
 
@@ -64,5 +66,10 @@ def ensure_user_profile(user_id: str) -> str:
         logger.info("[ensure_user_profile] backfilled profile for uid=%s", user_id)
         return "backfilled"
     except Exception as e:  # non-fatal: must never break the caller
-        logger.error("[ensure_user_profile] failed for uid=%s: %s", user_id, e)
+        # Reported. This is the write that stops MCP-first signups leaving
+        # emailless skeleton `users` docs, and when it fails the account looks
+        # created while carrying no profile — the exact shape of the
+        # skeleton-doc bug. `logger.exception`, not `logger.error`: only a
+        # record carrying `exc_info` reaches the bridge.
+        logger.exception("[ensure_user_profile] failed for uid=%s: %s", user_id, e)
         return "error"

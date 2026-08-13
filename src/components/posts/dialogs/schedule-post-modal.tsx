@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { reportClientFailure } from '@/lib/client-failure';
+import { reportHandledError } from '@/lib/error-reporting';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { DateTimePicker } from '@/components/workspace/compose/date-time-picker'
@@ -99,7 +101,7 @@ export function SchedulePostModal({
         toast.error(data.error || t('failed'))
       }
     } catch (error) {
-      console.error('Error scheduling post:', error)
+      reportClientFailure(error, 'schedule_post_modal.schedule')
       toast.error(t('failed'))
     } finally {
       setIsScheduling(false)

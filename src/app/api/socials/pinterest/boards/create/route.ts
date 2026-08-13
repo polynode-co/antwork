@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { getPinterestApiBaseUrl, refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import type { SocialAccount } from '@/types/database';
@@ -66,6 +67,12 @@ export async function POST(request: NextRequest) {
           account.accessToken = updatedAccountData.accessToken as string;
         }
       } catch (error) {
+        // error-reporting: log-only — an expired or revoked refresh token is a
+        // product outcome, not a defect here. NOTE there is no "401 path that
+        // performs the real refresh", which is what this comment used to claim:
+        // the request below simply proceeds with the existing token and, if the
+        // platform rejects it, the handler returns a reconnect message to the
+        // user. Nothing retries and nothing writes an account flag.
         console.error('Error refreshing Pinterest token:', error);
         // Continue with current token - will fail if token is invalid
       }
@@ -116,13 +123,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ board: formattedBoard });
 
   } catch (error) {
-    console.error('Error creating Pinterest board:', error);
-    return NextResponse.json(
-      {
+    return serverErrorResponse(error, 'api.socials.pinterest.board_create', {
+      body: {
         error: 'Failed to create Pinterest board',
-        details: error instanceof Error ? error.message : 'Unknown error'
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+    });
   }
 }

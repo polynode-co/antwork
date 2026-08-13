@@ -43,6 +43,8 @@ export function UserMenu() {
       await logout()
       router.push('/')
     } catch {
+      // error-reporting: log-only — navigating home regardless; the session is
+      // cleared server-side on the next request.
       router.push('/')
     } finally {
       setLogoutLoading(false)
