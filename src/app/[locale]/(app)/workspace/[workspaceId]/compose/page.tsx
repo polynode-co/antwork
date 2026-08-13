@@ -29,6 +29,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { useTranslations } from 'next-intl'
 import { activation } from '@/lib/analytics'
+import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 
 export default function ComposePage() {
   const params = useParams()
@@ -84,7 +85,7 @@ export default function ComposePage() {
     scheduledTime: string
     pinterestBoardIds?: Record<string, string>
     pinterestPinTitles?: Record<string, string>
-    tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
+    tiktokConfigs?: Record<string, TikTokPostConfig>
     instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
     instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
     youtubeConfigs?: Record<string, { privacyStatus?: string }>

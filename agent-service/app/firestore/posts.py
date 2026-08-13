@@ -277,6 +277,11 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "metricsUpdatedAt": _timestamp_to_iso(data.get("metricsUpdatedAt")),
         "publishedAt": _timestamp_to_iso(data.get("publishedAt")),
         "platformStatus": _normalize_platform_status(platform_status),
+        # Per-account platform settings (TikTok privacy and disclosure,
+        # Pinterest board, YouTube visibility). Needed by the publish guards:
+        # without it every TikTok post reads as having no privacy setting and
+        # is refused, including the ones where the user chose in the composer.
+        "platformMetadata": data.get("platformMetadata") or {},
         "createdAt": _timestamp_to_iso(data.get("createdAt")),
         "updatedAt": _timestamp_to_iso(data.get("updatedAt")),
     }

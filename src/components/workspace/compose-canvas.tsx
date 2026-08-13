@@ -37,13 +37,14 @@ import {
   hasPendingChanges,
   TextSuggestions
 } from '@/lib/text-refinement'
+import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
 // which cascades through useMemo/useEffect dependency arrays.
 const EMPTY_OBJECT = {} as Record<string, never>
 const EMPTY_RECORD_STRING = {} as Record<string, string>
-const EMPTY_TIKTOK_CONFIGS = {} as Record<string, { privacyLevel?: string; allowComments?: boolean }>
+const EMPTY_TIKTOK_CONFIGS = {} as Record<string, TikTokPostConfig>
 const EMPTY_REEL_CONFIGS = {} as Record<string, { postToGrid?: boolean }>
 const EMPTY_POST_CONFIGS = {} as Record<string, { publishType?: 'timeline' | 'story' }>
 const EMPTY_YOUTUBE_CONFIGS = {} as Record<string, { privacyStatus?: string }>
@@ -110,8 +111,8 @@ interface ComposeCanvasProps {
   pinterestPinTitles?: Record<string, string>
   onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
   // TikTok configuration props
-  tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
-  onTiktokConfigChange?: (accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => void
+  tiktokConfigs?: Record<string, TikTokPostConfig>
+  onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
   // Instagram Reel configuration props
   instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
   onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
@@ -1395,6 +1396,7 @@ export function ComposeCanvas({
                   onPlatformValidationsChange={setPlatformValidations}
                   reelsPlatforms={reelsPlatforms}
                   pinterestBoardIds={pinterestBoardIds}
+                  tiktokConfigs={tiktokConfigs}
                 />
               )}
               </div>

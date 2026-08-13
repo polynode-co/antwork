@@ -312,6 +312,50 @@ def derived_title_notice(platform: str, text: str | None) -> dict | None:
     }
 
 
+def check_platform_settings_for_publish(platform: str, post: dict) -> dict | None:
+    """Per-platform settings a post cannot publish without. None means OK.
+
+    Only TikTok so far, and it is not a formality. TikTok requires
+    `privacy_level` to be one of the options its `creator_info/query` returns
+    for that specific creator, and there is no value we are allowed to assume:
+    a private account is never offered PUBLIC_TO_EVERYONE, and an app that has
+    not passed TikTok's audit is only offered SELF_ONLY. Their guidelines also
+    require the creator to choose it themselves, from an unpreselected list,
+    per post.
+
+    An MCP client cannot satisfy that — the model picking on the user's behalf
+    is exactly what the rule forbids — so a TikTok post drafted here has to be
+    finished in the composer. Refusing with that instruction beats dispatching
+    a post TikTok will reject.
+    """
+    if (platform or "").lower() != "tiktok":
+        return None
+
+    metadata = post.get("platformMetadata") or {}
+    account_id = post.get("accountId") or ""
+    settings = metadata.get(account_id) or {} if isinstance(metadata, dict) else {}
+
+    if settings.get("privacyLevel"):
+        return None
+
+    return {
+        "error": "tiktok_privacy_required",
+        "message": (
+            "TikTok will not accept this post without an audience setting, and it has "
+            "to be chosen by the account owner rather than picked for them — TikTok's "
+            "rules require the choice to be made per post, from the options TikTok "
+            "returns for that specific account."
+        ),
+        "platform": platform,
+        "postId": post.get("id"),
+        "howToFix": (
+            "Tell the user to open this post in Antwork (antwork.io) and choose who can "
+            "see it in the TikTok settings beside the composer, then publish from there "
+            "or ask you again. Do not retry until they have — it will fail the same way."
+        ),
+    }
+
+
 def check_text_for_publish(platform: str, text: str | None) -> dict | None:
     """Refuse to dispatch a post with no copy. None means OK.
 

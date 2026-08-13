@@ -14,6 +14,7 @@ import {
   getRequiredMediaTypes,
   detectMediaTypeFromPath
 } from '@/lib/platforms/client'
+import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -30,6 +31,8 @@ interface ValidationBarProps {
   reelsPlatforms?: string[] // Account IDs of platforms selected in reels/shorts section
   // Pinterest board validation
   pinterestBoardIds?: Record<string, string> // accountId -> boardId
+  // TikTok requires an explicit privacy choice per post; see the check below.
+  tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
 }
 
 interface PlatformValidation {
@@ -82,6 +85,7 @@ const getPlatformIcon = (platform: string): { icon: string; isImage: boolean; bg
 const STABLE_EMPTY_ARRAY: string[] = []
 const STABLE_EMPTY_RECORD: Record<string, string> = {}
 const STABLE_EMPTY_BOARD_IDS: Record<string, string> = {}
+const STABLE_EMPTY_TIKTOK_CONFIGS: Record<string, TikTokPostConfig> = {}
 
 export function ValidationBar({
   text,
@@ -94,6 +98,7 @@ export function ValidationBar({
   className,
   reelsPlatforms = STABLE_EMPTY_ARRAY,
   pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
+  tiktokConfigs = STABLE_EMPTY_TIKTOK_CONFIGS,
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
 
@@ -252,6 +257,25 @@ export function ValidationBar({
         configError = t('pinterestBoardRequired')
       }
 
+      // TikTok refuses a post whose privacy_level is not one of the options it
+      // returned for this creator, and there is no default we are allowed to
+      // pick — so an unanswered picker blocks publishing rather than quietly
+      // becoming "public", which is what it used to do.
+      if (platformName === 'tiktok' && !tiktokConfigs[platformId]?.privacyLevel) {
+        configValid = false
+        configError = t('tiktokPrivacyRequired')
+      }
+
+      // Branded content cannot be private (TikTok's Branded Content Policy).
+      if (
+        platformName === 'tiktok' &&
+        tiktokConfigs[platformId]?.brandedContent &&
+        tiktokConfigs[platformId]?.privacyLevel === 'SELF_ONLY'
+      ) {
+        configValid = false
+        configError = t('tiktokBrandedNotPrivate')
+      }
+
       // Advisory only — deliberately not folded into overallValid.
       const derivedTitle = getDerivedTitleWarning(platformName, platformText)
       const titleNotice = derivedTitle
@@ -280,7 +304,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, hasImageMedia, hasVideoMedia, reelsPlatforms, t, pinterestBoardIds])
+  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, hasImageMedia, hasVideoMedia, reelsPlatforms, t, pinterestBoardIds, tiktokConfigs])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 
