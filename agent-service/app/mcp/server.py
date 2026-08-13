@@ -64,6 +64,7 @@ from app.mcp.context import (
     peek_social_accounts,
     resolve_workspace_id,
 )
+from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
     finalize_signed_upload,
     mint_signed_upload_url,
@@ -92,7 +93,8 @@ def _char_limit_info(platform: str, text: str | None) -> dict[str, Any]:
     publishing). Empty for unknown platforms.
     """
     limit = PLATFORM_CHAR_LIMITS.get(platform)
-    count = len(text or "")
+    # Weighted for X (URLs 23, emoji and CJK 2), plain code points elsewhere.
+    count = weighted_length(platform, text)
     if not limit:
         return {"characterCount": count}
     info: dict[str, Any] = {
@@ -147,7 +149,11 @@ def _publish_blockers(post: dict) -> dict | None:
     if unclassifiable:
         known_types = get_media_types_by_url(post.get("workspaceId") or "", unclassifiable)
 
-    return platform_rules.check_media_for_publish(platform, urls, known_types)
+    media_problem = platform_rules.check_media_for_publish(platform, urls, known_types)
+    if media_problem:
+        return media_problem
+
+    return platform_rules.check_platform_settings_for_publish(platform, post)
 
 
 NO_WORKSPACE_MSG = (
@@ -2519,6 +2525,13 @@ async def create_post(
         as the video title. Write the opening so it works as one. The response
         carries a `derivedTitle` block whenever the post is long enough for
         this to bite — quote the title back to the user.
+      - TIKTOK POSTS CANNOT BE PUBLISHED FROM HERE. TikTok requires the account
+        owner to choose the audience per post, from the options TikTok returns
+        for that specific account, and requires that it not be preselected —
+        so neither you nor Antwork may pick one. Draft freely, then tell the
+        user to open the post at antwork.io to set the audience and publish.
+        `publish_post` and `schedule_post` refuse with
+        `error: "tiktok_privacy_required"` until they have.
 
     Brainstorming one post → make at least 3 versions: when the user wants a
     post for this account but hasn't pinned the exact copy, call this tool 3+

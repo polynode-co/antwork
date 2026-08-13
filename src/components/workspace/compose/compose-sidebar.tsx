@@ -15,6 +15,7 @@ import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
+import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -97,8 +98,8 @@ interface ComposeSidebarProps {
   pinterestPinTitles?: Record<string, string>
   onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
   // TikTok configuration props
-  tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
-  onTiktokConfigChange?: (accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => void
+  tiktokConfigs?: Record<string, TikTokPostConfig>
+  onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
   // Instagram Reel configuration props
   instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
   onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void

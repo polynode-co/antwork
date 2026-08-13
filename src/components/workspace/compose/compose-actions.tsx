@@ -20,6 +20,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import type { TikTokPostConfig, TikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
 
 interface ComposeActionsProps {
   mode: 'compose' | 'review'
@@ -73,8 +74,8 @@ interface ComposeActionsProps {
   pinterestPinTitles?: Record<string, string> // accountId -> pinTitle
   onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
   // TikTok configuration props
-  tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }> // accountId -> config
-  onTiktokConfigChange?: (accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => void
+  tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
+  onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
   // Instagram Reel configuration props
   instagramReelConfigs?: Record<string, { postToGrid?: boolean }> // accountId -> config
   onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
@@ -347,6 +348,73 @@ export function ComposeActions({
       return account.platform.toLowerCase() === 'tiktok' && isSelected
     })
   }, [socialAccounts, editPlatforms])
+
+  // TikTok's per-creator posting options.
+  //
+  // Deliberately session state, not the localStorage cache the Pinterest
+  // boards use: the answer changes when the creator flips their account
+  // between public and private, TikTok rate-limits the endpoint to 20 calls a
+  // minute, and publishing against a stale option list is the exact failure
+  // this call exists to prevent.
+  const [tiktokCreatorInfo, setTiktokCreatorInfo] = React.useState<
+    Record<string, TikTokCreatorInfo>
+  >({})
+  const [tiktokInfoLoading, setTiktokInfoLoading] = React.useState<Record<string, boolean>>({})
+  const [tiktokInfoErrors, setTiktokInfoErrors] = React.useState<Record<string, string>>({})
+  const tiktokFetchedRef = React.useRef<Set<string>>(new Set())
+
+  const fetchTiktokCreatorInfo = React.useCallback(
+    async (accountId: string) => {
+      if (!user || !workspaceId || tiktokFetchedRef.current.has(accountId)) return
+      tiktokFetchedRef.current.add(accountId)
+      setTiktokInfoLoading(prev => ({ ...prev, [accountId]: true }))
+      setTiktokInfoErrors(prev => {
+        const next = { ...prev }
+        delete next[accountId]
+        return next
+      })
+
+      try {
+        const token = await user.getIdToken()
+        const response = await fetch(
+          `/api/socials/tiktok/creator-info?accountId=${encodeURIComponent(accountId)}&workspaceId=${encodeURIComponent(workspaceId)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+        const body = await response.json()
+        if (!response.ok) {
+          // Allow a retry: the common causes (rate limit, expired token) clear
+          // on their own, and a permanently stuck picker is worse than a
+          // second request.
+          tiktokFetchedRef.current.delete(accountId)
+          setTiktokInfoErrors(prev => ({
+            ...prev,
+            [accountId]: typeof body?.error === 'string' ? body.error : t('tiktokOptionsError'),
+          }))
+          return
+        }
+        setTiktokCreatorInfo(prev => ({ ...prev, [accountId]: body as TikTokCreatorInfo }))
+      } catch {
+        // error-reporting: log-only — a failed fetch leaves the picker empty
+        // with the message below, which is the whole outcome.
+        tiktokFetchedRef.current.delete(accountId)
+        setTiktokInfoErrors(prev => ({ ...prev, [accountId]: t('tiktokOptionsError') }))
+      } finally {
+        setTiktokInfoLoading(prev => ({ ...prev, [accountId]: false }))
+      }
+    },
+    [user, workspaceId, t]
+  )
+
+  // Fetch as soon as a TikTok account is selected. No other platform does this
+  // on selection — Pinterest's boards come from a cache or a manual refresh —
+  // but the privacy picker cannot be rendered at all without it.
+  React.useEffect(() => {
+    selectedTiktokAccounts.forEach(account => {
+      if (!tiktokCreatorInfo[account.id] && !tiktokInfoLoading[account.id]) {
+        void fetchTiktokCreatorInfo(account.id)
+      }
+    })
+  }, [selectedTiktokAccounts, tiktokCreatorInfo, tiktokInfoLoading, fetchTiktokCreatorInfo])
 
   // Get selected Instagram accounts in reels section
   const selectedInstagramReelsAccounts = React.useMemo(() => {
@@ -1418,7 +1486,12 @@ export function ComposeActions({
               <div className="flex flex-col gap-4">
                 {selectedTiktokAccounts.map(account => {
                 const tiktokConfig = tiktokConfigs[account.id] || {}
-                const privacyLevel = tiktokConfig.privacyLevel || 'PUBLIC_TO_EVERYONE'
+                const creatorInfo = tiktokCreatorInfo[account.id]
+                const privacyOptions = creatorInfo?.privacyLevelOptions || []
+                // No default. TikTok requires the creator to choose from the
+                // options it returns, and there is no value that is safe to
+                // assume — an unaudited app is only allowed SELF_ONLY.
+                const privacyLevel = tiktokConfig.privacyLevel
                 const allowComments = tiktokConfig.allowComments !== undefined ? tiktokConfig.allowComments : true
 
                 return (
@@ -1453,30 +1526,53 @@ export function ComposeActions({
                               <p className="text-sm text-gray-700 dark:text-white">
                                 {privacyLevel === 'PUBLIC_TO_EVERYONE' ? t('tooltips.tiktokPrivacyPublic') :
                                  privacyLevel === 'MUTUAL_FOLLOW_FRIENDS' ? t('tooltips.tiktokPrivacyFriends') :
+                                 privacyLevel === 'FOLLOWER_OF_CREATOR' ? t('tooltips.tiktokPrivacyFollowers') :
                                  t('tooltips.tiktokPrivacyPrivate')}
                               </p>
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
                       </div>
+                      {/*
+                        Populated from TikTok's creator_info, never hardcoded.
+                        The options differ per account — a private account is
+                        not offered "Everyone" — and TikTok requires the
+                        creator to pick, unpreselected, on every post. So the
+                        placeholder stays until they choose.
+                      */}
                       <Select
-                        value={privacyLevel}
+                        value={privacyLevel || ''}
                         onValueChange={(value) => {
                           if (onTiktokConfigChange) {
                             onTiktokConfigChange(account.id, { privacyLevel: value })
                           }
                         }}
-                        disabled={isReadOnly}
+                        disabled={isReadOnly || tiktokInfoLoading[account.id] || privacyOptions.length === 0}
                       >
-                        <SelectTrigger className={cn("w-full", isReadOnly && "opacity-50 cursor-not-allowed")}>
-                          <SelectValue />
+                        <SelectTrigger className={cn("w-full", (isReadOnly || privacyOptions.length === 0) && "opacity-50 cursor-not-allowed")}>
+                          <SelectValue placeholder={
+                            tiktokInfoLoading[account.id] ? t('loadingTiktokOptions')
+                              : tiktokInfoErrors[account.id] ? t('tiktokOptionsError')
+                              : t('choosePrivacy')
+                          } />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="PUBLIC_TO_EVERYONE">{t('privacyPublic')}</SelectItem>
-                          <SelectItem value="MUTUAL_FOLLOW_FRIENDS">{t('privacyFriends')}</SelectItem>
-                          <SelectItem value="SELF_ONLY">{t('privacyPrivate')}</SelectItem>
+                          {privacyOptions.map(option => (
+                            <SelectItem key={option} value={option}>
+                              {option === 'PUBLIC_TO_EVERYONE' ? t('privacyPublic')
+                                : option === 'MUTUAL_FOLLOW_FRIENDS' ? t('privacyFriends')
+                                : option === 'FOLLOWER_OF_CREATOR' ? t('privacyFollowers')
+                                : option === 'SELF_ONLY' ? t('privacyPrivate')
+                                : option}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
+                      {tiktokInfoErrors[account.id] && (
+                        <p className="text-xs text-amber-600 dark:text-amber-400">
+                          {tiktokInfoErrors[account.id]}
+                        </p>
+                      )}
                     </div>
 
                     {/* Allow Comments Toggle */}
@@ -1489,21 +1585,121 @@ export function ComposeActions({
                           </TooltipTrigger>
                           <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
                             <p className="text-sm text-gray-700 dark:text-white">
-                              {t('tooltips.tiktokAllowComments')}
+                              {creatorInfo?.commentDisabled
+                                ? t('tooltips.tiktokCommentsOffByCreator')
+                                : t('tooltips.tiktokAllowComments')}
                             </p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
+                      {/* TikTok's guidelines: a setting the creator turned off
+                          in their own account is shown disabled, not hidden. */}
                       <Switch
-                        checked={allowComments}
+                        checked={allowComments && !creatorInfo?.commentDisabled}
                         onCheckedChange={(checked) => {
                           if (onTiktokConfigChange) {
                             onTiktokConfigChange(account.id, { allowComments: checked })
                           }
                         }}
-                        disabled={isReadOnly}
-                        className={cn(isReadOnly && "opacity-50 cursor-not-allowed")}
+                        disabled={isReadOnly || creatorInfo?.commentDisabled === true}
+                        className={cn((isReadOnly || creatorInfo?.commentDisabled) && "opacity-50 cursor-not-allowed")}
                       />
+                    </div>
+
+                    {/* Commercial content disclosure. TikTok requires these to
+                        be declared, and labels the published video from them. */}
+                    <div className="flex flex-col gap-3 pt-1 border-t border-gray-200 dark:border-[#222222]">
+                      <span className="text-xs font-medium text-gray-600 dark:text-[#777777] uppercase tracking-wide pt-2">
+                        {t('tiktokDisclosure')}
+                      </span>
+
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-gray-600 dark:text-[#777777]">{t('tiktokBrandedContent')}</span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                              <p className="text-sm text-gray-700 dark:text-white">{t('tooltips.tiktokBrandedContent')}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <Switch
+                          checked={tiktokConfig.brandedContent === true}
+                          onCheckedChange={(checked) => {
+                            if (onTiktokConfigChange) {
+                              onTiktokConfigChange(account.id, { brandedContent: checked })
+                            }
+                          }}
+                          disabled={isReadOnly}
+                          className={cn(isReadOnly && "opacity-50 cursor-not-allowed")}
+                        />
+                      </div>
+
+                      {/* Branded content cannot be private — TikTok's Branded
+                          Content Policy, and the API rejects the combination.
+                          Say so here rather than at publish time. */}
+                      {tiktokConfig.brandedContent && privacyLevel === 'SELF_ONLY' && (
+                        <p className="text-xs text-red-500">{t('tiktokBrandedNotPrivate')}</p>
+                      )}
+
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-gray-600 dark:text-[#777777]">{t('tiktokBrandOrganic')}</span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                              <p className="text-sm text-gray-700 dark:text-white">{t('tooltips.tiktokBrandOrganic')}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <Switch
+                          checked={tiktokConfig.brandOrganic === true}
+                          onCheckedChange={(checked) => {
+                            if (onTiktokConfigChange) {
+                              onTiktokConfigChange(account.id, { brandOrganic: checked })
+                            }
+                          }}
+                          disabled={isReadOnly}
+                          className={cn(isReadOnly && "opacity-50 cursor-not-allowed")}
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-gray-600 dark:text-[#777777]">{t('tiktokAiGenerated')}</span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3 w-3 text-gray-400 dark:text-[#555555] cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#141414] border border-gray-300 dark:border-[#222222]">
+                              <p className="text-sm text-gray-700 dark:text-white">{t('tooltips.tiktokAiGenerated')}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <Switch
+                          checked={tiktokConfig.aiGenerated === true}
+                          onCheckedChange={(checked) => {
+                            if (onTiktokConfigChange) {
+                              onTiktokConfigChange(account.id, { aiGenerated: checked })
+                            }
+                          }}
+                          disabled={isReadOnly}
+                          className={cn(isReadOnly && "opacity-50 cursor-not-allowed")}
+                        />
+                      </div>
+
+                      {/* Consent copy TikTok's guidelines require to be shown
+                          before publishing, with the Branded Content Policy
+                          added whenever a disclosure is on. */}
+                      <p className="text-[10px] leading-relaxed text-gray-500 dark:text-[#666666]">
+                        {tiktokConfig.brandedContent || tiktokConfig.brandOrganic
+                          ? t('tiktokConsentBranded')
+                          : t('tiktokConsent')}
+                      </p>
                     </div>
                   </div>
                 )

@@ -71,8 +71,24 @@ class TestPublishBlockers:
         )
         assert blocker["error"] == "media_required"
 
-    def test_video_on_tiktok_passes(self):
+    def test_video_on_tiktok_clears_the_media_check(self):
+        # ...but is still blocked on the audience setting, which TikTok
+        # requires the account owner to choose and which MCP cannot supply.
         post = {"platform": "tiktok", "text": "hello", "mediaUrls": ["x.mp4"]}
+        assert server._publish_blockers(post)["error"] == "tiktok_privacy_required"
+
+    def test_tiktok_with_video_and_privacy_passes(self):
+        post = {
+            "platform": "tiktok",
+            "text": "hello",
+            "mediaUrls": ["x.mp4"],
+            "accountId": "acc-1",
+            "platformMetadata": {"acc-1": {"privacyLevel": "SELF_ONLY"}},
+        }
+        assert server._publish_blockers(post) is None
+
+    def test_video_on_a_platform_without_settings_passes(self):
+        post = {"platform": "instagram", "text": "hello", "mediaUrls": ["x.mp4"]}
         assert server._publish_blockers(post) is None
 
     def test_text_only_linkedin_passes(self):

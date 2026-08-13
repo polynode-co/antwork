@@ -4,6 +4,12 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshTikTokToken } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
+import { checkVideoDuration } from '../common/video-duration-check';
+import {
+  fetchTikTokCreatorInfo,
+  TIKTOK_PRIVACY_LABELS,
+  type TikTokPostConfig,
+} from './creator-info';
 
 const adminDb = getAdminDb();
 
@@ -59,6 +65,74 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   // and the MCP publish guard all enforce before we get here. If something
   // still arrives over the limit, that is a bug worth seeing, not worth hiding.
   assertTextValidForPlatform('tiktok', postText);
+
+  // Extract TikTok configuration from post metadata (set by user in compose sidebar)
+  const metadata = (post.platformMetadata || {}) as Record<string, TikTokPostConfig>;
+  const accountMetadata: TikTokPostConfig = metadata[account.id] || {};
+
+  const allowComments =
+    accountMetadata.allowComments !== undefined ? accountMetadata.allowComments : true;
+  const brandedContent = accountMetadata.brandedContent === true;
+  const brandOrganic = accountMetadata.brandOrganic === true;
+  const aiGenerated = accountMetadata.aiGenerated === true;
+
+  // Ask TikTok what this creator is allowed to do, and honour the answer.
+  //
+  // This is not optional. `privacy_level` must be one of the options
+  // creator_info returns or the post is rejected with
+  // `privacy_level_option_mismatch`, and the options differ per account — a
+  // private account is never offered PUBLIC_TO_EVERYONE, and an app that has
+  // not passed TikTok's audit is only offered SELF_ONLY. Until now we sent a
+  // hardcoded PUBLIC_TO_EVERYONE, which is the single most likely reason a
+  // TikTok post fails for reasons nobody can explain.
+  const creatorInfo = await fetchTikTokCreatorInfo(account);
+
+  const privacyLevel = accountMetadata.privacyLevel;
+  if (!privacyLevel) {
+    // Deliberately no default. TikTok's own guidelines require the creator to
+    // choose, from an unpreselected list, every time.
+    throw new Error(
+      'This TikTok post has no privacy setting. TikTok requires you to choose who can see each post — ' +
+      `open the post and pick one of: ${creatorInfo.privacyLevelOptions
+        .map(o => TIKTOK_PRIVACY_LABELS[o] || o)
+        .join(', ')}.`
+    );
+  }
+  if (!creatorInfo.privacyLevelOptions.includes(privacyLevel)) {
+    throw new Error(
+      `TikTok will not accept "${TIKTOK_PRIVACY_LABELS[privacyLevel] || privacyLevel}" for ` +
+      `${account.accountName}. Available right now: ${creatorInfo.privacyLevelOptions
+        .map(o => TIKTOK_PRIVACY_LABELS[o] || o)
+        .join(', ')}. This usually means the account switched between public and private.`
+    );
+  }
+
+  // Branded content cannot be private — TikTok's Branded Content Policy, and
+  // the API rejects the combination.
+  if (brandedContent && privacyLevel === 'SELF_ONLY') {
+    throw new Error(
+      'TikTok does not allow branded content to be posted privately. Either turn off the paid-partnership ' +
+      'disclosure or choose an audience other than "Only me".'
+    );
+  }
+
+  // Respect what the creator has switched off in their own settings. Sending
+  // `disable_comment: false` for a creator who has comments off is a request
+  // TikTok refuses.
+  const disableComment = creatorInfo.commentDisabled || !allowComments;
+  const disableDuet = creatorInfo.duetDisabled;
+  const disableStitch = creatorInfo.stitchDisabled;
+
+  console.log('TikTok post configuration:', {
+    privacyLevel,
+    disableComment,
+    disableDuet,
+    disableStitch,
+    brandedContent,
+    brandOrganic,
+    aiGenerated,
+    maxDurationSec: creatorInfo.maxVideoPostDurationSec,
+  });
 
   // TikTok requires video content - check if we have video media
   if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
@@ -143,21 +217,16 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     contentType: videoContentType
   });
 
-  // Extract TikTok configuration from post metadata (set by user in compose sidebar)
-  let privacyLevel = 'PUBLIC_TO_EVERYONE'; // Default to public
-  let allowComments = true; // Default to allowing comments
-  
-  if (post.platformMetadata && typeof post.platformMetadata === 'object') {
-    const metadata = post.platformMetadata as Record<string, { privacyLevel?: string; allowComments?: boolean }>;
-    const accountMetadata = metadata[account.id];
-    if (accountMetadata?.privacyLevel) {
-      privacyLevel = accountMetadata.privacyLevel;
-      console.log('Using privacy level from post platformMetadata:', privacyLevel);
-    }
-    if (accountMetadata?.allowComments !== undefined) {
-      allowComments = accountMetadata.allowComments;
-      console.log('Using allow comments from post platformMetadata:', allowComments);
-    }
+  // TikTok's cap is per creator, not per app — creator_info returns the real
+  // number for this account, and it is often well below the API's own 10
+  // minutes. Checked before the upload so an over-length video costs one
+  // message rather than a full transfer and a rejection.
+  const durationError = checkVideoDuration('tiktok', fileBuffer, {
+    overrideMaxSeconds: creatorInfo.maxVideoPostDurationSec,
+    displayName: 'TikTok',
+  });
+  if (durationError) {
+    throw new Error(durationError);
   }
 
   // TikTok Content Posting API v2
@@ -181,10 +250,19 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
         post_info: {
           title: postText, // capped at 2200 by assertTextValidForPlatform above
           privacy_level: privacyLevel,
-          disable_duet: false,
-          disable_comment: !allowComments, // Invert because API uses disable_comment
-          disable_stitch: false,
+          disable_duet: disableDuet,
+          disable_comment: disableComment,
+          disable_stitch: disableStitch,
           video_cover_timestamp_ms: 1000, // First second of video
+          // Commercial-content disclosure. TikTok requires both toggles to be
+          // declared when either applies: brand_content_toggle is a paid
+          // partnership, brand_organic_toggle is the creator's own brand. They
+          // drive the "Paid partnership" / "Promotional content" label on the
+          // published video, so omitting them mislabels sponsored posts.
+          brand_content_toggle: brandedContent,
+          brand_organic_toggle: brandOrganic,
+          // Surfaces TikTok's "Creator labeled as AI-generated" tag.
+          is_aigc: aiGenerated,
         },
       }),
     }

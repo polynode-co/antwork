@@ -8,6 +8,7 @@
  */
 
 import rules from './platform-rules.json';
+import { weightedLength } from './weighted-count';
 
 export type Platform =
   | 'x' 
@@ -30,9 +31,9 @@ export type Platform =
  *  - youtube is the DESCRIPTION limit. The title cap is 100 and the publisher
  *    derives it from the same text (youtube/publisher.ts).
  *  - pinterest is the pin DESCRIPTION limit; the pin title cap is 100.
- * X's 280 is also weighted, not counted: URLs always cost 23, emoji and CJK
- * cost 2. `validateTextForPlatform` counts naively, so it under-reports a post
- * full of links and over-reports nothing.
+ * X's 280 is weighted, not counted — URLs cost 23, emoji and CJK cost 2. That
+ * is applied by `weightedLength`, which `validateTextForPlatform` runs for
+ * every platform (a no-op for the ones that count code points).
  */
 export const PLATFORM_TEXT_LIMITS: Record<Platform, number> = rules.textLimits;
 
@@ -99,7 +100,10 @@ export function validateTextForPlatform(
 ): TextValidationResult {
   const textToValidate = text?.trim() || '';
   const maxLength = PLATFORM_TEXT_LIMITS[platform];
-  const characterCount = textToValidate.length;
+  // Weighted for X, plain code points everywhere else — see weighted-count.ts.
+  // Routing it through here means the compose bar, posts/create, posts/update
+  // and the publishers all get the right number without changing a call site.
+  const characterCount = weightedLength(platform, textToValidate);
   const remaining = maxLength - characterCount;
   const valid = characterCount <= maxLength;
 

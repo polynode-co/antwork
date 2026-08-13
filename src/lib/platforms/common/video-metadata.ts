@@ -1,0 +1,145 @@
+/**
+ * Video duration, read from the container itself.
+ *
+ * Every platform caps how long a video may be — X at 140s, YouTube Shorts at
+ * 180s, Threads at 300s, TikTok at whatever `creator_info` says for that
+ * creator — and until now nothing in the publish path measured it. The numbers
+ * sat in `platform-rules.json` as documentation while we uploaded the file and
+ * let the platform decide, which costs a full upload before the rejection.
+ *
+ * No ffprobe: the Next.js image has no ffmpeg binary (the agent service does,
+ * but that is a different container), and adding one to shave a rejection is
+ * a poor trade. MP4 and MOV are both ISO base media format, and their duration
+ * is in the `mvhd` box near the front of the file — a few hundred bytes of
+ * parsing, no dependency.
+ *
+ * THE IMPORTANT PART IS WHAT THIS RETURNS WHEN IT IS UNSURE. Anything it
+ * cannot confidently parse — WebM, a truncated buffer, a fragmented MP4 with a
+ * zero duration — comes back as `null`, and callers must treat null as "do not
+ * block". Refusing a valid video because our parser did not recognise its
+ * container would be worse than the late rejection this replaces.
+ */
+
+/** Boxes that contain other boxes, so the walk knows where to descend. */
+const CONTAINER_BOXES = new Set(['moov', 'trak', 'mdia']);
+
+interface BoxHeader {
+  type: string;
+  /** Offset of the box's payload, after the header. */
+  contentStart: number;
+  /** Offset one past the end of the box. */
+  end: number;
+}
+
+function readBoxHeader(buffer: Buffer, offset: number): BoxHeader | null {
+  // 4-byte size + 4-byte type is the minimum.
+  if (offset + 8 > buffer.length) return null;
+
+  let size = buffer.readUInt32BE(offset);
+  const type = buffer.toString('latin1', offset + 4, offset + 8);
+  let contentStart = offset + 8;
+
+  if (size === 1) {
+    // 64-bit size follows the type.
+    if (offset + 16 > buffer.length) return null;
+    const large = buffer.readBigUInt64BE(offset + 8);
+    // A box bigger than we can index is a box we are not going to walk.
+    if (large > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    size = Number(large);
+    contentStart = offset + 16;
+  } else if (size === 0) {
+    // "To the end of the file" — valid, and only ever the last box.
+    size = buffer.length - offset;
+  }
+
+  if (size < contentStart - offset) return null;
+
+  return { type, contentStart, end: Math.min(offset + size, buffer.length) };
+}
+
+/**
+ * Duration in seconds from an `mvhd` payload, or null if it is unusable.
+ *
+ * `mvhd` carries a timescale (units per second) and a duration in those units.
+ * A duration of 0, or the 32-bit sentinel 0xFFFFFFFF, means the container does
+ * not know — fragmented MP4s do this — and is reported as unknown rather than
+ * as a zero-length video.
+ */
+function readMvhdDuration(buffer: Buffer, start: number, end: number): number | null {
+  if (start + 4 > end) return null;
+  const version = buffer.readUInt8(start);
+
+  let timescale: number;
+  let duration: number;
+
+  if (version === 1) {
+    // version(1) flags(3) created(8) modified(8) timescale(4) duration(8)
+    if (start + 32 > end) return null;
+    timescale = buffer.readUInt32BE(start + 20);
+    const raw = buffer.readBigUInt64BE(start + 24);
+    if (raw > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    duration = Number(raw);
+  } else if (version === 0) {
+    // version(1) flags(3) created(4) modified(4) timescale(4) duration(4)
+    if (start + 20 > end) return null;
+    timescale = buffer.readUInt32BE(start + 12);
+    duration = buffer.readUInt32BE(start + 16);
+    if (duration === 0xffffffff) return null;
+  } else {
+    return null;
+  }
+
+  if (!timescale || !duration) return null;
+
+  const seconds = duration / timescale;
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
+/**
+ * Duration of an MP4/MOV video in seconds, or null when it cannot be read.
+ *
+ * Null means "unknown", never "zero" — see the note at the top of this file
+ * about why that distinction is load-bearing.
+ */
+export function readVideoDurationSeconds(buffer: Buffer): number | null {
+  // Walk top-level boxes for `moov`, then its `mvhd`. `moov` sits at the front
+  // in a streamable file and at the back otherwise; either way this is a walk
+  // over box headers, not over the media data.
+  const stack: Array<{ offset: number; end: number }> = [
+    { offset: 0, end: buffer.length },
+  ];
+
+  let guard = 0;
+  while (stack.length > 0) {
+    const frame = stack.pop()!;
+    let offset = frame.offset;
+
+    while (offset < frame.end) {
+      // A malformed file must not spin here.
+      if (++guard > 10_000) return null;
+
+      const box = readBoxHeader(buffer, offset);
+      if (!box || box.end <= offset) return null;
+
+      if (box.type === 'mvhd') {
+        return readMvhdDuration(buffer, box.contentStart, box.end);
+      }
+      if (box.type === 'moov' || CONTAINER_BOXES.has(box.type)) {
+        stack.push({ offset: box.contentStart, end: box.end });
+      }
+
+      offset = box.end;
+    }
+  }
+
+  return null;
+}
+
+/** Human-friendly duration for an error message: "2:20", "45s". */
+export function formatDuration(seconds: number): string {
+  const whole = Math.round(seconds);
+  if (whole < 60) return `${whole}s`;
+  const minutes = Math.floor(whole / 60);
+  const rest = whole % 60;
+  return `${minutes}:${String(rest).padStart(2, '0')}`;
+}

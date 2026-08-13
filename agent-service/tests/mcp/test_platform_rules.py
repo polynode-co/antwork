@@ -127,6 +127,42 @@ class TestCountsAreNotEnforced:
         assert rules.media_rules_for("tiktok")["maxMediaItems"] == 1
 
 
+class TestPlatformSettings:
+    """TikTok will not take a post without an audience the creator picked."""
+
+    def _post(self, settings=None, account_id="acc-1"):
+        post = {"accountId": account_id, "id": "post-1"}
+        if settings is not None:
+            post["platformMetadata"] = {account_id: settings}
+        return post
+
+    def test_tiktok_without_privacy_is_blocked(self):
+        err = rules.check_platform_settings_for_publish("tiktok", self._post())
+        assert err["error"] == "tiktok_privacy_required"
+
+    def test_tiktok_with_empty_settings_is_blocked(self):
+        err = rules.check_platform_settings_for_publish("tiktok", self._post({}))
+        assert err["error"] == "tiktok_privacy_required"
+
+    def test_tiktok_with_privacy_passes(self):
+        post = self._post({"privacyLevel": "SELF_ONLY"})
+        assert rules.check_platform_settings_for_publish("tiktok", post) is None
+
+    def test_settings_are_read_per_account(self):
+        # platformMetadata is keyed by social-account doc ID, so another
+        # account's choice must not satisfy this one.
+        post = {
+            "accountId": "acc-1",
+            "platformMetadata": {"acc-2": {"privacyLevel": "PUBLIC_TO_EVERYONE"}},
+        }
+        err = rules.check_platform_settings_for_publish("tiktok", post)
+        assert err["error"] == "tiktok_privacy_required"
+
+    @pytest.mark.parametrize("platform", ["x", "linkedin", "instagram", "youtube", "pinterest"])
+    def test_other_platforms_need_nothing(self, platform):
+        assert rules.check_platform_settings_for_publish(platform, self._post()) is None
+
+
 class TestTextRequired:
     @pytest.mark.parametrize("text", [None, "", "   ", "\n\t"])
     def test_empty_text_is_blocked(self, text):

@@ -4,7 +4,12 @@ import { useState, useCallback, useRef, Dispatch, SetStateAction } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 
 // Platform-specific config types (matching compose-canvas props)
-export type TiktokConfig = { privacyLevel?: string; allowComments?: boolean }
+//
+// TikTok's is defined next to its API client instead, because the publisher
+// needs the same shape and the two used to be spelled out separately — which
+// is how `privacyLevel` ended up optional here and silently defaulted there.
+export type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/creator-info'
+import type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/creator-info'
 export type InstagramReelConfig = { postToGrid?: boolean }
 export type InstagramFacebookPostConfig = { publishType?: 'timeline' | 'story' }
 export type YoutubeConfig = { privacyStatus?: string }
@@ -130,6 +135,13 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         const config = tiktokConfigs[accountId]
         if (config?.privacyLevel) metadata.privacyLevel = config.privacyLevel
         if (config?.allowComments !== undefined) metadata.allowComments = config.allowComments
+        // Disclosure flags are only written when true. A post that predates
+        // them, or one where the creator answered "no", carries nothing —
+        // which the publisher reads as false, the correct default for a
+        // declaration the creator has to actively make.
+        if (config?.brandedContent) metadata.brandedContent = true
+        if (config?.brandOrganic) metadata.brandOrganic = true
+        if (config?.aiGenerated) metadata.aiGenerated = true
       } else if (platform === 'youtube') {
         const config = youtubeConfigs[accountId]
         if (config?.privacyStatus) metadata.privacyStatus = config.privacyStatus
@@ -172,10 +184,26 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         const m = meta as Record<string, unknown>
         if (m.boardId) newPinterestBoardIds[accountId] = m.boardId as string
         if (m.pinTitle) newPinterestPinTitles[accountId] = m.pinTitle as string
-        if (m.privacyLevel !== undefined || m.allowComments !== undefined) {
+        // Every TikTok key has to appear in this predicate AND in the object
+        // below, because it replaces the whole config rather than merging. A
+        // key missing from either is silently dropped when the post is
+        // reopened for editing.
+        if (
+          m.privacyLevel !== undefined ||
+          m.allowComments !== undefined ||
+          m.brandedContent !== undefined ||
+          m.brandOrganic !== undefined ||
+          m.aiGenerated !== undefined
+        ) {
           const account = socialAccounts.find(a => a.id === accountId)
           if (account?.platform === 'tiktok') {
-            newTiktokConfigs[accountId] = { privacyLevel: m.privacyLevel as string, allowComments: m.allowComments as boolean }
+            newTiktokConfigs[accountId] = {
+              privacyLevel: m.privacyLevel as string,
+              allowComments: m.allowComments as boolean,
+              brandedContent: m.brandedContent === true,
+              brandOrganic: m.brandOrganic === true,
+              aiGenerated: m.aiGenerated === true,
+            }
           }
         }
         if (m.postToGrid !== undefined) newInstagramReelConfigs[accountId] = { postToGrid: m.postToGrid as boolean }
