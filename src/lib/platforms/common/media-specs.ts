@@ -1,9 +1,31 @@
 /**
  * Platform Media Specifications
- * 
- * This file contains comprehensive specifications for media uploads across all supported platforms.
- * Use these specifications to validate media before upload and ensure compliance with platform requirements.
+ *
+ * The accessors here are the app's interface to the per-platform rules. The
+ * DATA lives in `platform-rules.json`, which is the single source of truth for
+ * both this app and the Python agent-service — `agent-service/app/mcp/
+ * platform_rules.json` is a generated copy of it (see
+ * `scripts/generate-platform-rules.mjs`). Edit the JSON, run
+ * `npm run platform-rules`, and commit both files: the two Cloud Build triggers
+ * key off `src/**` and `agent-service/**` respectively, so a single-sided edit
+ * redeploys one service and leaves the other serving the old rules.
+ *
+ * Notes that no longer fit in the data, since JSON holds no comments:
+ *  - X has no native PDF/carousel support. We accept PDFs at the app layer and
+ *    render up to 4 pages to PNG at publish time (x/publisher.ts →
+ *    renderPdfPagesToPng), which is why it carries a `document` spec.
+ *  - LinkedIn is the only platform that mixes documents with images
+ *    (`canMixDocumentWithMedia`).
+ *  - Instagram and Threads allow images and video in one carousel; X and
+ *    LinkedIn do not.
+ *  - Pinterest is the only platform with a `minResolution` — small images are
+ *    upscaled to it by `adaptImageForPlatform`, not rejected.
+ *  - YouTube's `maxDurationSeconds` of 180 is the Shorts cutoff, not YouTube's:
+ *    classification is inferred server-side from aspect ratio and duration, and
+ *    there is no Shorts flag in the API.
  */
+
+import rules from './platform-rules.json';
 
 export type MediaType = 'image' | 'video' | 'document' | 'gif';
 
@@ -53,282 +75,14 @@ export interface PlatformMediaSpecs {
 }
 
 /**
- * Platform Media Specifications
- * Based on official API documentation and current platform limits (2024)
+ * Platform Media Specifications.
+ *
+ * Read from `platform-rules.json` — see the file header. The cast is the one
+ * cost of sourcing this from JSON: `canMixWith` infers as `string[]`, which is
+ * not assignable to `MediaType[]`. `platform-rules-schema.test.ts` checks at PR
+ * time what the compiler no longer can.
  */
-export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
-  x: {
-    platform: 'x',
-    displayName: 'X (Twitter)',
-    mediaTypes: {
-      image: {
-        extensions: ['.jpg', '.jpeg', '.png'],
-        mimeTypes: ['image/jpeg', 'image/png'],
-        maxSizeBytes: 5 * 1024 * 1024, // 5 MB
-        maxSizeHuman: '5 MB',
-        maxResolution: { width: 1920, height: 1080 },
-        aspectRatios: ['16:9', '1:1'],
-        maxItemsPerPost: 4,
-        canMixWith: [],
-        required: false,
-      },
-      gif: {
-        extensions: ['.gif'],
-        mimeTypes: ['image/gif'],
-        maxSizeBytes: 15 * 1024 * 1024, // 15 MB
-        maxSizeHuman: '15 MB',
-        maxResolution: { width: 1920, height: 1080 },
-        aspectRatios: ['16:9', '1:1'],
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: false,
-      },
-      video: {
-        extensions: ['.mp4', '.mov'],
-        mimeTypes: ['video/mp4', 'video/quicktime'],
-        maxSizeBytes: 512 * 1024 * 1024, // 512 MB
-        maxSizeHuman: '512 MB',
-        maxResolution: { width: 1920, height: 1080 },
-        aspectRatios: ['16:9', '1:1'],
-        maxDurationSeconds: 140, // 2 min 20 sec
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: false,
-      },
-      // X has no native PDF/carousel support. We accept PDFs at the app layer and render
-      // up to 4 pages to PNG at publish time (see x/publisher.ts → renderPdfPagesToPng).
-      document: {
-        extensions: ['.pdf'],
-        mimeTypes: ['application/pdf'],
-        maxSizeBytes: 100 * 1024 * 1024, // 100 MB
-        maxSizeHuman: '100 MB',
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: false,
-      },
-    },
-    canMixImageAndVideo: false,
-    canMixDocumentWithMedia: false,
-    maxTotalItems: 4,
-  },
-
-  linkedin: {
-    platform: 'linkedin',
-    displayName: 'LinkedIn',
-    mediaTypes: {
-      image: {
-        extensions: ['.jpg', '.jpeg', '.png', '.gif'],
-        mimeTypes: ['image/jpeg', 'image/png', 'image/gif'],
-        maxSizeBytes: 5 * 1024 * 1024, // 5 MB
-        maxSizeHuman: '5 MB',
-        maxResolution: { width: 1920, height: 1080 },
-        maxItemsPerPost: 9,
-        canMixWith: ['document'],
-        required: false,
-      },
-      video: {
-        extensions: ['.mp4', '.mkv', '.webm', '.mpeg', '.flv'],
-        mimeTypes: ['video/mp4', 'video/x-matroska', 'video/webm', 'video/mpeg', 'video/x-flv'],
-        maxSizeBytes: 5 * 1024 * 1024 * 1024, // 5 GB
-        maxSizeHuman: '5 GB',
-        maxResolution: { width: 4096, height: 2304 },
-        minResolution: { width: 256, height: 144 },
-        maxDurationSeconds: 600, // 10 minutes
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: false,
-      },
-      document: {
-        extensions: ['.pdf'],
-        mimeTypes: ['application/pdf'],
-        maxSizeBytes: 100 * 1024 * 1024, // 100 MB
-        maxSizeHuman: '100 MB',
-        maxItemsPerPost: 1,
-        canMixWith: ['image'],
-        required: false,
-      },
-    },
-    canMixImageAndVideo: false, // Cannot mix images and videos
-    canMixDocumentWithMedia: true, // Can mix documents with images
-    maxTotalItems: 9,
-  },
-
-  facebook: {
-    platform: 'facebook',
-    displayName: 'Facebook',
-    mediaTypes: {
-      image: {
-        extensions: ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'],
-        mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp'],
-        maxSizeBytes: 10 * 1024 * 1024, // 10 MB
-        maxSizeHuman: '10 MB',
-        maxResolution: { width: 1200, height: 630 },
-        maxItemsPerPost: 10,
-        canMixWith: [],
-        required: false,
-      },
-      video: {
-        extensions: ['.mp4', '.mov', '.avi', '.wmv', '.flv', '.webm', '.mkv', '.m4v', '.3gp'],
-        mimeTypes: ['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-ms-wmv', 'video/x-flv', 'video/webm', 'video/x-matroska', 'video/mp4', 'video/3gpp'],
-        maxSizeBytes: 1024 * 1024 * 1024, // 1 GB
-        maxSizeHuman: '1 GB',
-        maxDurationSeconds: 1200, // 20 minutes
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: false,
-      },
-    },
-    canMixImageAndVideo: false, // Facebook prioritizes video over image
-    canMixDocumentWithMedia: false,
-    maxTotalItems: 10,
-  },
-
-  instagram: {
-    platform: 'instagram',
-    displayName: 'Instagram',
-    mediaTypes: {
-      image: {
-        extensions: ['.jpg', '.jpeg', '.png'],
-        mimeTypes: ['image/jpeg', 'image/png'],
-        maxSizeBytes: 8 * 1024 * 1024, // 8 MB
-        maxSizeHuman: '8 MB',
-        maxResolution: { width: 1080, height: 1080 },
-        aspectRatios: ['1:1', '4:5', '1.91:1'],
-        maxItemsPerPost: 10, // Carousel
-        canMixWith: ['video'],
-        required: true, // Instagram requires media
-      },
-      video: {
-        extensions: ['.mp4'],
-        mimeTypes: ['video/mp4'],
-        maxSizeBytes: 1024 * 1024 * 1024, // 1 GB
-        maxSizeHuman: '1 GB',
-        maxResolution: { width: 1080, height: 1920 },
-        aspectRatios: ['9:16', '1:1', '4:5'],
-        maxDurationSeconds: 900, // 15 minutes
-        maxItemsPerPost: 10, // Carousel
-        canMixWith: ['image'],
-        required: true, // Instagram requires media
-      },
-    },
-    canMixImageAndVideo: true, // Can mix in carousel
-    canMixDocumentWithMedia: false,
-    maxTotalItems: 10,
-  },
-
-  threads: {
-    platform: 'threads',
-    displayName: 'Threads',
-    mediaTypes: {
-      image: {
-        extensions: ['.jpg', '.jpeg', '.png'],
-        mimeTypes: ['image/jpeg', 'image/png'],
-        maxSizeBytes: 8 * 1024 * 1024, // 8 MB
-        maxSizeHuman: '8 MB',
-        maxResolution: { width: 1080, height: 1080 },
-        aspectRatios: ['1:1', '4:5', '1.91:1'],
-        maxItemsPerPost: 20, // Carousel
-        canMixWith: ['video'],
-        required: false,
-      },
-      video: {
-        extensions: ['.mp4', '.mov'],
-        mimeTypes: ['video/mp4', 'video/quicktime'],
-        maxSizeBytes: 1024 * 1024 * 1024, // 1 GB
-        maxSizeHuman: '1 GB',
-        maxResolution: { width: 1080, height: 1920 },
-        aspectRatios: ['9:16', '1:1', '4:5'],
-        maxDurationSeconds: 300, // 5 minutes
-        maxItemsPerPost: 20, // Carousel
-        canMixWith: ['image'],
-        required: false,
-      },
-    },
-    canMixImageAndVideo: true, // Can mix in carousel
-    canMixDocumentWithMedia: false,
-    maxTotalItems: 20,
-  },
-
-  youtube: {
-    platform: 'youtube',
-    displayName: 'YouTube Shorts',
-    mediaTypes: {
-      video: {
-        extensions: ['.mp4', '.mov', '.avi', '.wmv', '.flv', '.webm', '.mkv', '.m4v', '.3gp'],
-        mimeTypes: ['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-ms-wmv', 'video/x-flv', 'video/webm', 'video/x-matroska', 'video/mp4', 'video/3gpp'],
-        maxSizeBytes: 32 * 1024 * 1024 * 1024, // 32 GB
-        maxSizeHuman: '32 GB',
-        maxResolution: { width: 1080, height: 1920 }, // Shorts optimized
-        aspectRatios: ['9:16'],
-        maxDurationSeconds: 180, // Shorts can be up to 3 minutes
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: true, // YouTube Shorts requires video
-      },
-    },
-    canMixImageAndVideo: false,
-    canMixDocumentWithMedia: false,
-    maxTotalItems: 1,
-  },
-
-  tiktok: {
-    platform: 'tiktok',
-    displayName: 'TikTok',
-    mediaTypes: {
-      video: {
-        extensions: ['.mp4', '.mov', '.mpeg', '.3gp', '.avi'],
-        mimeTypes: ['video/mp4', 'video/quicktime', 'video/mpeg', 'video/3gpp', 'video/x-msvideo'],
-        maxSizeBytes: 500 * 1024 * 1024, // 500 MB
-        maxSizeHuman: '500 MB',
-        maxResolution: { width: 1080, height: 1920 },
-        aspectRatios: ['9:16', '16:9', '1:1'],
-        maxDurationSeconds: 600, // 10 minutes
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: true, // TikTok requires video
-      },
-    },
-    canMixImageAndVideo: false,
-    canMixDocumentWithMedia: false,
-    maxTotalItems: 1,
-  },
-
-  pinterest: {
-    platform: 'pinterest',
-    displayName: 'Pinterest',
-    mediaTypes: {
-      image: {
-        extensions: ['.jpg', '.jpeg', '.png'],
-        mimeTypes: ['image/jpeg', 'image/png'],
-        maxSizeBytes: 32 * 1024 * 1024, // 32 MB
-        maxSizeHuman: '32 MB',
-        maxResolution: { width: 1000, height: 1500 },
-        minResolution: { width: 236, height: 236 }, // Pinterest minimum display size (236px width), but recommends 1000x1500 for best quality
-        aspectRatios: ['2:3'],
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: true, // Pinterest requires image or video
-      },
-      video: {
-        extensions: ['.mp4', '.mov'],
-        mimeTypes: ['video/mp4', 'video/quicktime'],
-        maxSizeBytes: 2 * 1024 * 1024 * 1024, // 2 GB
-        maxSizeHuman: '2 GB',
-        maxResolution: { width: 1080, height: 1920 },
-        aspectRatios: ['9:16'],
-        maxDurationSeconds: 900, // 15 minutes
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: true, // Pinterest requires image or video
-      },
-    },
-    canMixImageAndVideo: false,
-    canMixDocumentWithMedia: false,
-    maxTotalItems: 1,
-  },
-
-
-};
+export const PLATFORM_SPECS = rules.platforms as unknown as Record<string, PlatformMediaSpecs>;
 
 /**
  * Get platform specifications
@@ -338,7 +92,25 @@ export function getPlatformSpecs(platform: string): PlatformMediaSpecs | undefin
 }
 
 /**
- * Check if a file type is supported for a platform
+ * Still images that `adaptImageForPlatform` can transcode into whatever a
+ * platform accepts. Deliberately excludes GIF: the processor returns GIFs
+ * untouched (image-processor.ts), so a GIF on a platform with no `gif` spec
+ * really is unsupported.
+ */
+const TRANSCODABLE_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.bmp'];
+const TRANSCODABLE_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/bmp'];
+
+/**
+ * Check if a file type is supported for a platform.
+ *
+ * The spec's `extensions` / `mimeTypes` describe what the PLATFORM accepts at
+ * publish time — Instagram, for instance, takes JPEG and nothing else. That is
+ * not the same question as "can the user attach this file", because we convert
+ * still images on the way out: a PNG destined for Instagram is transcoded to
+ * JPEG by `adaptImageForPlatform` and publishes fine.
+ *
+ * So for still images, being transcodable counts as supported. Videos and GIFs
+ * are matched strictly, because nothing in the pipeline re-encodes them.
  */
 export function isMediaTypeSupported(
   platform: string,
@@ -352,15 +124,24 @@ export function isMediaTypeSupported(
   const typeSpec = specs.mediaTypes[mediaType];
   if (!typeSpec) return false;
 
+  const acceptedExtensions =
+    mediaType === 'image'
+      ? [...new Set([...typeSpec.extensions, ...TRANSCODABLE_IMAGE_EXTENSIONS])]
+      : typeSpec.extensions;
+  const acceptedMimes =
+    mediaType === 'image'
+      ? [...new Set([...typeSpec.mimeTypes, ...TRANSCODABLE_IMAGE_MIMES])]
+      : typeSpec.mimeTypes;
+
   if (fileExtension) {
     const normalizedExt = fileExtension.toLowerCase();
-    if (!typeSpec.extensions.some(ext => normalizedExt === ext.toLowerCase())) {
+    if (!acceptedExtensions.some(ext => normalizedExt === ext.toLowerCase())) {
       return false;
     }
   }
 
   if (mimeType) {
-    if (!typeSpec.mimeTypes.some(mt => mimeType.toLowerCase().includes(mt.toLowerCase()))) {
+    if (!acceptedMimes.some(mt => mimeType.toLowerCase().includes(mt.toLowerCase()))) {
       return false;
     }
   }

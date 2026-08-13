@@ -41,6 +41,18 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     }
   }
 
+  // We do not publish Facebook Stories. The story branch below has always used
+  // the same /feed endpoint as timeline, so a post marked "story" quietly went
+  // out as a normal feed post. The compose picker no longer offers the choice
+  // for Facebook; this catches drafts saved before that, where publishing to
+  // the feed would not be what the author asked for.
+  if (publishType === 'story') {
+    throw new Error(
+      'Facebook Stories cannot be published through the API yet. Switch this post to a timeline post, ' +
+      'or publish the story from the Facebook app.'
+    );
+  }
+
   // Process media if available - Facebook supports both photos and videos
   const photoIds: string[] = []; // Collect all photo IDs for carousel support
   let videoId: string | null = null;
@@ -231,18 +243,10 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     return undefined;
   }
   
-  // Determine endpoint based on publish type
-  let endpoint: string;
-  if (publishType === 'story' && photoIds.length > 0) {
-    // Use photo_stories endpoint for Facebook Stories with photos
-    // Note: Facebook Stories API requires the photo to be uploaded as "temporary"
-    // For simplicity, we'll use the regular feed endpoint with link_url for story-like behavior
-    // True Stories API requires more complex implementation with temporary photos
-    endpoint = `https://graph.facebook.com/v21.0/${account.accountId}/feed`;
-    console.log('Publishing to Facebook feed (story-style not fully supported via API)');
-  } else {
-    endpoint = `https://graph.facebook.com/v21.0/${account.accountId}/feed`;
-  }
+  // Only one endpoint: the story branch used to sit here and resolve to this
+  // same URL, which is what made "Story" a lie. It is gone, and `publishType`
+  // is narrowed to 'timeline' by the guard above.
+  const endpoint = `https://graph.facebook.com/v21.0/${account.accountId}/feed`;
 
   interface FacebookPayload {
     message: string;

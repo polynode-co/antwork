@@ -3,6 +3,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshTikTokToken } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
+import { assertTextValidForPlatform } from '../common/text-validations';
 
 const adminDb = getAdminDb();
 
@@ -49,7 +50,16 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   }
 
   const postText = post.content?.text?.trim() || '';
-  
+
+  // Refuse rather than truncate. This used to be `postText.substring(0, 150)`
+  // in the request body while compose and MCP both advertised a 4000-character
+  // limit, so a long caption published with 3850 characters silently missing
+  // and every surface reported success. TikTok's actual cap is 2200, which is
+  // now what PLATFORM_TEXT_LIMITS says and what the compose bar, posts/create
+  // and the MCP publish guard all enforce before we get here. If something
+  // still arrives over the limit, that is a bug worth seeing, not worth hiding.
+  assertTextValidForPlatform('tiktok', postText);
+
   // TikTok requires video content - check if we have video media
   if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
     throw new Error('TikTok requires video content. Please add a video file to your post.');
@@ -169,7 +179,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
           total_chunk_count: 1, // Single upload, not chunked
         },
         post_info: {
-          title: postText.substring(0, 150), // TikTok title limit is 150 chars
+          title: postText, // capped at 2200 by assertTextValidForPlatform above
           privacy_level: privacyLevel,
           disable_duet: false,
           disable_comment: !allowComments, // Invert because API uses disable_comment

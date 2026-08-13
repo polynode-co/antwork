@@ -1,0 +1,522 @@
+{
+  "platforms": {
+    "x": {
+      "platform": "x",
+      "displayName": "X (Twitter)",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "maxSizeBytes": 5242880,
+          "maxSizeHuman": "5 MB",
+          "maxResolution": {
+            "width": 1920,
+            "height": 1080
+          },
+          "aspectRatios": [
+            "16:9",
+            "1:1"
+          ],
+          "maxItemsPerPost": 4,
+          "canMixWith": [],
+          "required": false
+        },
+        "gif": {
+          "extensions": [
+            ".gif"
+          ],
+          "mimeTypes": [
+            "image/gif"
+          ],
+          "maxSizeBytes": 15728640,
+          "maxSizeHuman": "15 MB",
+          "maxResolution": {
+            "width": 1920,
+            "height": 1080
+          },
+          "aspectRatios": [
+            "16:9",
+            "1:1"
+          ],
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4",
+            ".mov"
+          ],
+          "mimeTypes": [
+            "video/mp4",
+            "video/quicktime"
+          ],
+          "maxSizeBytes": 536870912,
+          "maxSizeHuman": "512 MB",
+          "maxResolution": {
+            "width": 1920,
+            "height": 1080
+          },
+          "aspectRatios": [
+            "16:9",
+            "1:1"
+          ],
+          "maxDurationSeconds": 140,
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": false
+        },
+        "document": {
+          "extensions": [
+            ".pdf"
+          ],
+          "mimeTypes": [
+            "application/pdf"
+          ],
+          "maxSizeBytes": 104857600,
+          "maxSizeHuman": "100 MB",
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": false,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 4
+    },
+    "linkedin": {
+      "platform": "linkedin",
+      "displayName": "LinkedIn",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".gif"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/gif"
+          ],
+          "maxSizeBytes": 5242880,
+          "maxSizeHuman": "5 MB",
+          "maxResolution": {
+            "width": 1920,
+            "height": 1080
+          },
+          "maxItemsPerPost": 9,
+          "canMixWith": [
+            "document"
+          ],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4"
+          ],
+          "mimeTypes": [
+            "video/mp4"
+          ],
+          "maxSizeBytes": 5368709120,
+          "maxSizeHuman": "5 GB",
+          "maxResolution": {
+            "width": 4096,
+            "height": 2304
+          },
+          "minResolution": {
+            "width": 256,
+            "height": 144
+          },
+          "maxDurationSeconds": 1800,
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": false
+        },
+        "document": {
+          "extensions": [
+            ".pdf"
+          ],
+          "mimeTypes": [
+            "application/pdf"
+          ],
+          "maxSizeBytes": 104857600,
+          "maxSizeHuman": "100 MB",
+          "maxItemsPerPost": 1,
+          "canMixWith": [
+            "image"
+          ],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": false,
+      "canMixDocumentWithMedia": true,
+      "maxTotalItems": 9
+    },
+    "facebook": {
+      "platform": "facebook",
+      "displayName": "Facebook",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".gif",
+            ".webp",
+            ".bmp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "image/bmp"
+          ],
+          "maxSizeBytes": 4194304,
+          "maxSizeHuman": "4 MB",
+          "maxResolution": {
+            "width": 1200,
+            "height": 630
+          },
+          "maxItemsPerPost": 10,
+          "canMixWith": [],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4",
+            ".mov",
+            ".avi",
+            ".wmv",
+            ".flv",
+            ".webm",
+            ".mkv",
+            ".m4v",
+            ".3gp"
+          ],
+          "mimeTypes": [
+            "video/mp4",
+            "video/quicktime",
+            "video/x-msvideo",
+            "video/x-ms-wmv",
+            "video/x-flv",
+            "video/webm",
+            "video/x-matroska",
+            "video/mp4",
+            "video/3gpp"
+          ],
+          "maxSizeBytes": 1073741824,
+          "maxSizeHuman": "1 GB",
+          "maxDurationSeconds": 1200,
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": false,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 10
+    },
+    "instagram": {
+      "platform": "instagram",
+      "displayName": "Instagram",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg"
+          ],
+          "maxSizeBytes": 8388608,
+          "maxSizeHuman": "8 MB",
+          "maxResolution": {
+            "width": 1440,
+            "height": 1440
+          },
+          "aspectRatios": [
+            "4:5",
+            "1:1",
+            "1.91:1"
+          ],
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "video"
+          ],
+          "required": true
+        },
+        "video": {
+          "extensions": [
+            ".mp4"
+          ],
+          "mimeTypes": [
+            "video/mp4"
+          ],
+          "maxSizeBytes": 314572800,
+          "maxSizeHuman": "300 MB",
+          "maxResolution": {
+            "width": 1080,
+            "height": 1920
+          },
+          "aspectRatios": [
+            "9:16",
+            "1:1",
+            "4:5"
+          ],
+          "maxDurationSeconds": 900,
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "image"
+          ],
+          "required": true
+        }
+      },
+      "canMixImageAndVideo": true,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 10
+    },
+    "threads": {
+      "platform": "threads",
+      "displayName": "Threads",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png"
+          ],
+          "maxSizeBytes": 8388608,
+          "maxSizeHuman": "8 MB",
+          "maxResolution": {
+            "width": 1080,
+            "height": 1080
+          },
+          "aspectRatios": [
+            "1:1",
+            "4:5",
+            "1.91:1"
+          ],
+          "maxItemsPerPost": 20,
+          "canMixWith": [
+            "video"
+          ],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4",
+            ".mov"
+          ],
+          "mimeTypes": [
+            "video/mp4",
+            "video/quicktime"
+          ],
+          "maxSizeBytes": 1073741824,
+          "maxSizeHuman": "1 GB",
+          "maxResolution": {
+            "width": 1080,
+            "height": 1920
+          },
+          "aspectRatios": [
+            "9:16",
+            "1:1",
+            "4:5"
+          ],
+          "maxDurationSeconds": 300,
+          "maxItemsPerPost": 20,
+          "canMixWith": [
+            "image"
+          ],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": true,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 20
+    },
+    "youtube": {
+      "platform": "youtube",
+      "displayName": "YouTube Shorts",
+      "mediaTypes": {
+        "video": {
+          "extensions": [
+            ".mp4",
+            ".mov",
+            ".avi",
+            ".wmv",
+            ".flv",
+            ".webm",
+            ".mkv",
+            ".m4v",
+            ".3gp"
+          ],
+          "mimeTypes": [
+            "video/mp4",
+            "video/quicktime",
+            "video/x-msvideo",
+            "video/x-ms-wmv",
+            "video/x-flv",
+            "video/webm",
+            "video/x-matroska",
+            "video/mp4",
+            "video/3gpp"
+          ],
+          "maxSizeBytes": 274877906944,
+          "maxSizeHuman": "256 GB",
+          "maxResolution": {
+            "width": 1080,
+            "height": 1920
+          },
+          "aspectRatios": [
+            "9:16"
+          ],
+          "maxDurationSeconds": 180,
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": true
+        }
+      },
+      "canMixImageAndVideo": false,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 1
+    },
+    "tiktok": {
+      "platform": "tiktok",
+      "displayName": "TikTok",
+      "mediaTypes": {
+        "video": {
+          "extensions": [
+            ".mp4",
+            ".mov",
+            ".mpeg",
+            ".3gp",
+            ".avi"
+          ],
+          "mimeTypes": [
+            "video/mp4",
+            "video/quicktime",
+            "video/mpeg",
+            "video/3gpp",
+            "video/x-msvideo"
+          ],
+          "maxSizeBytes": 4294967296,
+          "maxSizeHuman": "4 GB",
+          "maxResolution": {
+            "width": 4096,
+            "height": 4096
+          },
+          "aspectRatios": [
+            "9:16",
+            "16:9",
+            "1:1"
+          ],
+          "maxDurationSeconds": 600,
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": true,
+          "minResolution": {
+            "width": 360,
+            "height": 360
+          }
+        }
+      },
+      "canMixImageAndVideo": false,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 1
+    },
+    "pinterest": {
+      "platform": "pinterest",
+      "displayName": "Pinterest",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png"
+          ],
+          "maxSizeBytes": 33554432,
+          "maxSizeHuman": "32 MB",
+          "maxResolution": {
+            "width": 1000,
+            "height": 1500
+          },
+          "minResolution": {
+            "width": 236,
+            "height": 236
+          },
+          "aspectRatios": [
+            "2:3"
+          ],
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": true
+        },
+        "video": {
+          "extensions": [
+            ".mp4",
+            ".mov"
+          ],
+          "mimeTypes": [
+            "video/mp4",
+            "video/quicktime"
+          ],
+          "maxSizeBytes": 2147483648,
+          "maxSizeHuman": "2 GB",
+          "maxResolution": {
+            "width": 1080,
+            "height": 1920
+          },
+          "aspectRatios": [
+            "9:16"
+          ],
+          "maxDurationSeconds": 900,
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": true
+        }
+      },
+      "canMixImageAndVideo": false,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 1
+    }
+  },
+  "textLimits": {
+    "x": 280,
+    "linkedin": 3000,
+    "facebook": 63206,
+    "threads": 500,
+    "instagram": 2200,
+    "youtube": 5000,
+    "tiktok": 2200,
+    "pinterest": 800
+  },
+  "derivedTitleLimits": {
+    "youtube": 100
+  }
+}

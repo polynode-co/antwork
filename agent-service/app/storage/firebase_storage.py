@@ -702,12 +702,19 @@ def upload_from_url(
         ext_match = re.search(r"\.(jpg|jpeg|png|gif|webp|svg|pdf|mp4|mov|webm|avi|m4v)$", url_path, re.IGNORECASE)
         if ext_match:
             ext = ext_match.group(1).lower()
+        elif content_type in _MIME_TO_EXT:
+            # Prefer the real extension over the MIME subtype. Splitting the
+            # content type produced names like `.quicktime` and `.svg+xml`,
+            # which nothing downstream recognises as a video or an image —
+            # including the publish guards, which would then refuse a TikTok
+            # post that does have a video attached.
+            ext = _MIME_TO_EXT[content_type]
         elif is_pdf:
             ext = "pdf"
         elif is_video:
-            ext = content_type.split("/")[1] if "/" in content_type else "mp4"
+            ext = "mp4"
         else:
-            ext = content_type.split("/")[1] if "/" in content_type else "png"
+            ext = "png"
 
         file_name = f"{prefix}-{int(time.time() * 1000)}.{ext}"
         storage_path = f"workspaces/{workspace_id}/media/{file_name}"

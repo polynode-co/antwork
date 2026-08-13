@@ -1,9 +1,15 @@
 /**
  * Platform Text Validation
- * Centralized validation for text content across all social media platforms
+ * Centralized validation for text content across all social media platforms.
+ *
+ * The limits themselves live in `platform-rules.json` alongside the media
+ * specs — see that file's header in `media-specs.ts` for why, and how to
+ * regenerate the agent-service copy after editing.
  */
 
-export type Platform = 
+import rules from './platform-rules.json';
+
+export type Platform =
   | 'x' 
   | 'linkedin' 
   | 'facebook' 
@@ -14,19 +20,61 @@ export type Platform =
   | 'pinterest';
 
 /**
- * Maximum character limits for text content per platform
- * Based on official platform API documentation and current limits (2026)
+ * Maximum character limits for text content per platform.
+ *
+ * No cast needed here, unlike PLATFORM_SPECS: the JSON's keys are statically
+ * known and its values infer as `number`, so dropping a platform from the JSON
+ * is still a compile error.
+ *
+ * Two of these are the limit on a field that is NOT the post body:
+ *  - youtube is the DESCRIPTION limit. The title cap is 100 and the publisher
+ *    derives it from the same text (youtube/publisher.ts).
+ *  - pinterest is the pin DESCRIPTION limit; the pin title cap is 100.
+ * X's 280 is also weighted, not counted: URLs always cost 23, emoji and CJK
+ * cost 2. `validateTextForPlatform` counts naively, so it under-reports a post
+ * full of links and over-reports nothing.
  */
-export const PLATFORM_TEXT_LIMITS: Record<Platform, number> = {
-  x: 280, // X (Twitter) - 280 characters
-  linkedin: 3000, // LinkedIn - 3000 characters
-  facebook: 63206, // Facebook - 63,206 characters (very high limit)
-  threads: 500, // Threads - 500 characters
-  instagram: 2200, // Instagram - 2,200 characters
-  youtube: 5000, // YouTube - 5,000 characters for descriptions
-  tiktok: 4000, // TikTok - 4,000 characters (updated 2026 for SEO)
-  pinterest: 800, // Pinterest - 800 characters for descriptions
-} as const;
+export const PLATFORM_TEXT_LIMITS: Record<Platform, number> = rules.textLimits;
+
+/**
+ * Platforms whose post title is DERIVED from the post body, and the cap that
+ * title is subject to.
+ *
+ * Only YouTube: `youtube/publisher.ts` uses `post.content.text` as both
+ * `snippet.title` (100 chars) and `snippet.description` (5000), so the first
+ * 100 characters of a post become the video's title and the author is never
+ * told. Pinterest and TikTok have title fields too, but Pinterest's comes from
+ * `platformMetadata.pinTitle` and TikTok's IS the caption, so neither silently
+ * reinterprets the body.
+ */
+export const DERIVED_TITLE_LIMITS: Partial<Record<Platform, number>> = rules.derivedTitleLimits;
+
+export interface DerivedTitleWarning {
+  limit: number;
+  title: string;
+  characterCount: number;
+}
+
+/**
+ * Warn when a platform will cut a title out of the post body.
+ *
+ * Returns null when the platform derives no title, or when the whole body fits
+ * inside it. Not an error: the post publishes either way. It exists so the
+ * truncation is visible at compose time and in MCP tool results, instead of
+ * being discovered on the platform afterwards.
+ */
+export function getDerivedTitleWarning(
+  platform: Platform,
+  text: string | null | undefined
+): DerivedTitleWarning | null {
+  const limit = DERIVED_TITLE_LIMITS[platform];
+  if (!limit) return null;
+
+  const trimmed = text?.trim() || '';
+  if (trimmed.length <= limit) return null;
+
+  return { limit, title: trimmed.slice(0, limit), characterCount: trimmed.length };
+}
 
 /**
  * Validation result for text content

@@ -1,0 +1,129 @@
+/**
+ * Pins the per-platform values that were audited against the platforms' own API
+ * docs in August 2026.
+ *
+ * The spec table sat untouched from January 2026 with a header claiming "current
+ * platform limits (2024)", and several numbers had drifted into being simply
+ * wrong. These assertions are the audit's receipt: each one names the constraint
+ * it encodes, so a future edit that contradicts a real API limit fails here with
+ * the reason attached rather than shipping and failing at a platform's door.
+ *
+ * Changing a value here is fine — but only alongside a doc that says so.
+ */
+import {
+  PLATFORM_SPECS,
+  isMediaTypeSupported,
+  isFileSizeValid,
+  isMediaRequired,
+  getRequiredMediaTypes,
+} from '@/lib/platforms/common/media-specs'
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+
+const MB = 1024 ** 2
+const GB = 1024 ** 3
+
+describe('Instagram is JPEG-only', () => {
+  // The Content Publishing API accepts JPEG and nothing else — no PNG, no GIF,
+  // no WEBP. This matters more than it looks: `adaptImageForPlatform` converts
+  // an image only when its type is NOT in `mimeTypes`, so listing PNG here
+  // meant PNGs passed through unconverted, and MCP's `upload_media` defaults to
+  // `image/png`. Every AI-generated image would have been rejected.
+  it('does not list png as a supported image type', () => {
+    expect(PLATFORM_SPECS.instagram.mediaTypes.image!.mimeTypes).not.toContain('image/png')
+    expect(PLATFORM_SPECS.instagram.mediaTypes.image!.extensions).not.toContain('.png')
+  })
+
+  it('still lets a user attach a png, because we transcode it', () => {
+    // The spec says what Instagram accepts; it is not the same question as
+    // what the composer may accept. `adaptImageForPlatform` converts a PNG to
+    // JPEG on the way out, so refusing the upload would be a worse answer than
+    // the bug this fixes.
+    expect(isMediaTypeSupported('instagram', 'image', '.png', 'image/png')).toBe(true)
+    expect(isMediaTypeSupported('instagram', 'image', '.jpg', 'image/jpeg')).toBe(true)
+  })
+
+  it('does not accept a gif, which nothing transcodes', () => {
+    expect(isMediaTypeSupported('instagram', 'gif', '.gif', 'image/gif')).toBe(false)
+  })
+
+  it('caps video at 300 MB, not 1 GB', () => {
+    expect(isFileSizeValid('instagram', 'video', 300 * MB)).toBe(true)
+    expect(isFileSizeValid('instagram', 'video', 301 * MB)).toBe(false)
+  })
+})
+
+describe('audited size limits', () => {
+  it('Facebook images cap at 4 MB', () => {
+    expect(isFileSizeValid('facebook', 'image', 4 * MB)).toBe(true)
+    expect(isFileSizeValid('facebook', 'image', 5 * MB)).toBe(false)
+  })
+
+  it('X images cap at 5 MB and video at 512 MB', () => {
+    expect(isFileSizeValid('x', 'image', 5 * MB)).toBe(true)
+    expect(isFileSizeValid('x', 'image', 6 * MB)).toBe(false)
+    expect(isFileSizeValid('x', 'video', 512 * MB)).toBe(true)
+  })
+
+  it('TikTok video caps at 4 GB', () => {
+    expect(isFileSizeValid('tiktok', 'video', 4 * GB)).toBe(true)
+    expect(isFileSizeValid('tiktok', 'video', 4 * GB + 1)).toBe(false)
+  })
+
+  it('Threads images cap at 8 MB and video at 1 GB', () => {
+    expect(isFileSizeValid('threads', 'image', 8 * MB)).toBe(true)
+    expect(isFileSizeValid('threads', 'video', 1 * GB)).toBe(true)
+  })
+})
+
+describe('audited formats', () => {
+  it('LinkedIn video is MP4 only', () => {
+    expect(PLATFORM_SPECS.linkedin.mediaTypes.video!.extensions).toEqual(['.mp4'])
+    expect(isMediaTypeSupported('linkedin', 'video', '.webm', 'video/webm')).toBe(false)
+  })
+
+  it('X accepts webp images', () => {
+    expect(isMediaTypeSupported('x', 'image', '.webp', 'image/webp')).toBe(true)
+  })
+
+  it('only X and LinkedIn take documents', () => {
+    const withDocs = Object.entries(PLATFORM_SPECS)
+      .filter(([, spec]) => spec.mediaTypes.document)
+      .map(([name]) => name)
+      .sort()
+    expect(withDocs).toEqual(['linkedin', 'x'])
+  })
+})
+
+describe('media requirements', () => {
+  // These four drive every publish guard in both surfaces. TikTok and YouTube
+  // want a video specifically — an image does not satisfy them, which is the
+  // distinction posts/create gets wrong and the compose bar gets right.
+  it.each([
+    ['tiktok', ['video']],
+    ['youtube', ['video']],
+    ['instagram', ['image', 'video']],
+    ['pinterest', ['image', 'video']],
+  ])('%s requires media', (platform, required) => {
+    expect(isMediaRequired(platform)).toBe(true)
+    expect(getRequiredMediaTypes(platform).sort()).toEqual(required)
+  })
+
+  it.each(['x', 'linkedin', 'facebook', 'threads'])('%s publishes text-only', platform => {
+    expect(isMediaRequired(platform)).toBe(false)
+  })
+})
+
+describe('text limits', () => {
+  it('matches each platform’s documented cap', () => {
+    expect(PLATFORM_TEXT_LIMITS).toEqual({
+      x: 280, // weighted: URLs cost 23, emoji and CJK cost 2
+      linkedin: 3000,
+      facebook: 63206, // not stated in Meta's docs; long-standing community figure
+      threads: 500,
+      instagram: 2200,
+      youtube: 5000, // the DESCRIPTION cap; the title cap is 100
+      tiktok: 2200, // was 4000, which was never a TikTok number
+      pinterest: 800, // the pin DESCRIPTION cap; the title cap is 100
+    })
+  })
+})

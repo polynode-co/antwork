@@ -45,6 +45,48 @@ class TestValidatePlatforms:
         assert "myspace" in msg
 
 
+class TestPostMediaUrls:
+    def test_reads_the_hoisted_shape(self):
+        assert server._post_media_urls({"mediaUrls": ["a.mp4"]}) == ["a.mp4"]
+
+    def test_falls_back_to_nested_content(self):
+        post = {"content": {"mediaUrls": ["b.mp4"]}}
+        assert server._post_media_urls(post) == ["b.mp4"]
+
+    def test_missing_and_junk_entries_dropped(self):
+        assert server._post_media_urls({}) == []
+        assert server._post_media_urls({"mediaUrls": ["a.mp4", None, "", 7]}) == ["a.mp4"]
+
+
+class TestPublishBlockers:
+    def test_text_only_tiktok_is_blocked(self):
+        blocker = server._publish_blockers(
+            {"platform": "tiktok", "text": "hello", "mediaUrls": []}
+        )
+        assert blocker["error"] == "media_required"
+
+    def test_image_on_tiktok_is_blocked(self):
+        blocker = server._publish_blockers(
+            {"platform": "tiktok", "text": "hello", "mediaUrls": ["x.jpg"]}
+        )
+        assert blocker["error"] == "media_required"
+
+    def test_video_on_tiktok_passes(self):
+        post = {"platform": "tiktok", "text": "hello", "mediaUrls": ["x.mp4"]}
+        assert server._publish_blockers(post) is None
+
+    def test_text_only_linkedin_passes(self):
+        assert server._publish_blockers(
+            {"platform": "linkedin", "text": "hello", "mediaUrls": []}
+        ) is None
+
+    def test_empty_text_blocks_before_media(self):
+        blocker = server._publish_blockers(
+            {"platform": "tiktok", "text": "  ", "mediaUrls": []}
+        )
+        assert blocker["error"] == "text_required"
+
+
 class TestPostAccountId:
     def test_extracts_non_empty_string(self):
         assert server._post_account_id({"accountId": "acc-1"}) == "acc-1"

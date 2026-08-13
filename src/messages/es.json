@@ -3720,6 +3720,7 @@
       "unknownPlatform": "Plataforma Desconocida",
       "characterLimitExceeded": "Los posts de {platform} deben tener como máximo {maxLength} caracteres. Tu post tiene {characterCount} caracteres.",
       "pinterestBoardRequired": "Pinterest requiere un tablero. Selecciona o crea uno en la barra lateral.",
+      "titleTruncated": "{platform} crea el título del vídeo con los primeros {limit} caracteres de tu post, así que se titulará «{title}».",
       "tooltips": {
         "characterLimit": "Cada plataforma tiene diferentes límites de caracteres. {platform} permite {maxLength} caracteres. Tu post actual tiene {characterCount} caracteres.",
         "requiresVideo": "{platform} requiere contenido de video. Los Reels, Shorts y posts de video necesitan archivos de video adjuntos.",

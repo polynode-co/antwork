@@ -356,12 +356,18 @@ export function ComposeActions({
     })
   }, [socialAccounts, selectedReelsShortsPlatforms])
 
-  // Get selected Instagram/Facebook accounts in post section
+  // Accounts that get the timeline/story publish-type picker.
+  //
+  // Instagram only. Facebook used to appear here too, but the Facebook
+  // publisher has no Stories implementation — both branches post to /feed
+  // (facebook/publisher.ts), so picking "Story" produced a normal feed post
+  // and said nothing. A control that silently does something else is worse
+  // than no control; publishing Facebook Stories needs the photo_stories /
+  // video_stories endpoints, which is its own piece of work.
   const selectedInstagramFacebookPostAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
       const isSelected = selectedPostPlatforms.includes(account.id)
-      const platform = account.platform.toLowerCase()
-      return (platform === 'instagram' || platform === 'facebook') && isSelected
+      return account.platform.toLowerCase() === 'instagram' && isSelected
     })
   }, [socialAccounts, selectedPostPlatforms])
 
@@ -1041,7 +1047,10 @@ export function ComposeActions({
                           </div>
                         )}
                         <label className="text-sm font-medium text-gray-700 dark:text-[#999999]">
-                          {account.accountName || (platform === 'instagram' ? 'Instagram' : 'Facebook')}
+                          {/* Instagram-only now — see selectedInstagramFacebookPostAccounts.
+                              The prop and state keys keep their old name because
+                              they are persisted in saved draft state. */}
+                          {account.accountName || 'Instagram'}
                         </label>
                       </div>
                       

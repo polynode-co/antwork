@@ -27,6 +27,7 @@ from app.firestore.posts import (
     create_draft_post,
     delete_media_item,
     get_media_by_id,
+    get_media_types_by_url,
     get_post_by_id,
     get_post_metrics_history,
     get_published_posts_for_account,
@@ -50,7 +51,7 @@ from app.firestore.workspace import (
 from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
-from app.mcp import nextjs_client, ui_errors
+from app.mcp import nextjs_client, platform_rules, ui_errors
 from app.mcp.auth import require_scope
 from app.mcp.context import (
     cache_social_accounts,
@@ -73,23 +74,13 @@ from app.storage.firebase_storage import (
 
 logger = logging.getLogger(__name__)
 
-VALID_PLATFORMS = {"linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"}
-VALID_STATUSES = {"draft", "scheduled"}
+# Both re-exported from platform_rules, which derives them from the shared
+# rules file. They used to be hand-copied dicts here with a "keep in sync"
+# comment pointing at the TypeScript.
+VALID_PLATFORMS = platform_rules.VALID_PLATFORMS
+PLATFORM_CHAR_LIMITS = platform_rules.PLATFORM_CHAR_LIMITS
 
-# Per-platform post text limits (chars). Mirrors PLATFORM_TEXT_LIMITS in the
-# web app (src/lib/platforms/common/text-validations.ts) — keep them in sync.
-# Surfaced on draft tool results so the host LLM stops proposing X posts over
-# 280 chars etc. instead of guessing whether the limit applies.
-PLATFORM_CHAR_LIMITS = {
-    "x": 280,
-    "linkedin": 3000,
-    "facebook": 63206,
-    "threads": 500,
-    "instagram": 2200,
-    "youtube": 5000,
-    "tiktok": 4000,
-    "pinterest": 800,
-}
+VALID_STATUSES = {"draft", "scheduled"}
 
 
 def _char_limit_info(platform: str, text: str | None) -> dict[str, Any]:
@@ -117,6 +108,47 @@ def _char_limit_info(platform: str, text: str | None) -> dict[str, Any]:
             f"{platform} will reject it as-is."
         )
     return info
+
+
+def _post_media_urls(post: dict) -> list[str]:
+    """Media URLs bound to a post, from either shape Firestore hands back.
+
+    `get_post_by_id` returns the raw doc (media under `content.mediaUrls`);
+    the enriched reads used by the iframes hoist it to the top level.
+    """
+    urls = post.get("mediaUrls")
+    if not isinstance(urls, list):
+        urls = ((post.get("content") or {}).get("mediaUrls")) or []
+    return [u for u in urls if isinstance(u, str) and u]
+
+
+def _publish_blockers(post: dict) -> dict | None:
+    """Platform rules that must hold before a post is dispatched. None = OK.
+
+    Same set the web app enforces before it will publish or schedule: text
+    present, required media present and of the right kind, no attachment the
+    platform can't render. Returns the first failure as a ready-to-return
+    error payload.
+
+    Media is classified from the URL extension, with the library's recorded
+    type as a fallback for URLs that carry no usable one. That lookup is a
+    Firestore read, so it only runs when the extension told us nothing —
+    which, for anything uploaded through Antwork, is never.
+    """
+    platform = post.get("platform") or ""
+    text = post.get("text") or (post.get("content") or {}).get("text")
+    text_problem = platform_rules.check_text_for_publish(platform, text)
+    if text_problem:
+        return text_problem
+
+    urls = _post_media_urls(post)
+    known_types: dict[str, str] = {}
+    unclassifiable = [u for u in urls if platform_rules.detect_media_type(u) is None]
+    if unclassifiable:
+        known_types = get_media_types_by_url(post.get("workspaceId") or "", unclassifiable)
+
+    return platform_rules.check_media_for_publish(platform, urls, known_types)
+
 
 NO_WORKSPACE_MSG = (
     "Multiple workspaces — pass `workspace_id` (the user's preferred one, "
@@ -481,7 +513,19 @@ mcp = FastMCP(
         "5000, Facebook 63206. create_post / update_post / duplicate_post return "
         "`characterCount` + `characterLimit`; if a result has `overLimit: true`, "
         "DON'T offer to publish — trim to fit first. Never guess whether the "
-        "limit applies (it always does) or rely on 'extended length'.\n\n"
+        "limit applies (it always does) or rely on 'extended length'.\n"
+        "- MEDIA IS MANDATORY ON SOME PLATFORMS, and text alone will NOT "
+        "publish there: TikTok and YouTube need a VIDEO (an image does not "
+        "count); Instagram and Pinterest need an image or a video. X, "
+        "LinkedIn, Facebook and Threads are fine text-only. When the user asks "
+        "for a TikTok / YouTube / Instagram / Pinterest post, say up front "
+        "that it needs media and ask what to attach — don't draft a text-only "
+        "post and discover it at publish time. create_post returns "
+        "`platformMediaRules` for the target platform and a `mediaRequired` "
+        "block when the draft can't publish as-is; publish_post, "
+        "schedule_post and retry_failed_post REFUSE with `error: "
+        "\"media_required\"` until media is attached. Retrying without "
+        "attaching something first fails identically every time.\n\n"
         "Rendering — DO NOT build custom UIs for posts (IMPORTANT):\n"
         "- `create_post` returns an interactive post-card iframe that is the "
         "canonical preview for any Antwork draft. The card lets the user "
@@ -2460,6 +2504,22 @@ async def create_post(
         target account. This response echoes the account's voice back under
         `voiceProfile`; if the draft doesn't match it, delete and redraft.
 
+    Media requirements (check BEFORE you draft):
+      - TikTok and YouTube publish VIDEO ONLY — a text post, or one with just
+        an image, cannot go out. Instagram and Pinterest need an image or a
+        video. X, LinkedIn, Facebook and Threads accept text-only posts.
+      - This tool takes no media (attach it after with `attach_media`), so a
+        draft for one of those platforms comes back with a `mediaRequired`
+        block. That is not a soft warning: `publish_post` and `schedule_post`
+        will refuse the post until media is attached.
+      - So when the target is TikTok / YouTube / Instagram / Pinterest, tell
+        the user the post needs media and ask what to use, in the same turn as
+        the draft. Don't hand them a draft that cannot publish and say nothing.
+      - YOUTUBE HAS NO TITLE FIELD: it takes the first 100 characters of `text`
+        as the video title. Write the opening so it works as one. The response
+        carries a `derivedTitle` block whenever the post is long enough for
+        this to bite — quote the title back to the user.
+
     Brainstorming one post → make at least 3 versions: when the user wants a
     post for this account but hasn't pinned the exact copy, call this tool 3+
     times for the SAME account_id, each a genuinely different angle / hook /
@@ -2571,6 +2631,24 @@ async def create_post(
             result["goal"] = goal
         if scheduled_for:
             result["scheduledFor"] = scheduled_for
+        # Platform media rules, surfaced at draft time. create_post takes no
+        # media (it's attached afterwards) and the web app lets a draft exist
+        # without it too — posts/create only hard-fails when `!isDraft`. So
+        # this doesn't block; it puts the requirement in the model's context at
+        # the moment it drafts, instead of two tool calls later when
+        # publish_post refuses. Before this, a text-only TikTok draft looked
+        # completely fine here and failed minutes after publish, inside a Cloud
+        # Task, where the answer reached nobody.
+        media_notice = platform_rules.draft_media_notice(platform, [])
+        if media_notice:
+            result["mediaRequired"] = media_notice
+        rules = platform_rules.media_rules_for(platform)
+        if rules:
+            result["platformMediaRules"] = rules
+        title_notice = platform_rules.derived_title_notice(platform, text)
+        if title_notice:
+            result["derivedTitle"] = title_notice
+
         if needs_reconnect:
             result["accountHealthWarnings"] = needs_reconnect
             result["accountHealthMessage"] = (
@@ -2756,7 +2834,7 @@ async def update_post_tool(
         # to do a second get_post round-trip after every save — one read on
         # the server is much cheaper than a full iframe-to-server hop.
         fresh = await asyncio.to_thread(get_post_by_id, post_id) or {}
-        return {
+        response = {
             "success": True,
             "postId": post_id,
             "updatedFields": updated_fields,
@@ -2764,6 +2842,19 @@ async def update_post_tool(
             **fresh,
             **_char_limit_info(fresh.get("platform", ""), fresh.get("text", "")),
         }
+        # Warn, don't block — the same call as posts/update, which collects
+        # these into `validationWarnings` and saves the post anyway. Matters
+        # most when `account_id` moved the post to a platform with stricter
+        # media rules than the one it was drafted for.
+        blocker = _publish_blockers(fresh)
+        if blocker:
+            response["publishBlocker"] = blocker
+        title_notice = platform_rules.derived_title_notice(
+            fresh.get("platform", ""), fresh.get("text", "")
+        )
+        if title_notice:
+            response["derivedTitle"] = title_notice
+        return response
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e, exc_info=True)
         return {"error": "Failed to update post."}
@@ -2932,6 +3023,16 @@ async def publish_post(post_id: str, workspace_id: str | None = None) -> dict[st
             **char_info,
         }
 
+    # Refuse to dispatch a post the platform is guaranteed to reject: no copy,
+    # missing required media, or an attachment it can't render. The web app
+    # blocks all three before it will publish (compose validation bar +
+    # posts/create); the internal publish-post route this tool calls does not,
+    # so without this the post queues, fails inside a Cloud Task, and the model
+    # reports success it never got.
+    blocker = _publish_blockers(post)
+    if blocker:
+        return {**blocker, "postId": post_id}
+
     # Refuse to dispatch when the target account is missing or unhealthy.
     # Without this guard the Next.js dispatcher silently drops unhealthy
     # accounts (publish/[platform]/route.ts) and the user thinks the post
@@ -3019,6 +3120,13 @@ async def schedule_post(
             **char_info,
         }
 
+    # Same platform-rule gate as publish_post. Scheduling a post that can't
+    # publish just moves the failure to a time when nobody is watching — which
+    # is exactly how these die today.
+    blocker = _publish_blockers(post)
+    if blocker:
+        return {**blocker, "postId": post_id}
+
     # Block scheduling against unhealthy/missing accounts. Same rationale as
     # publish_post — we only check current state (the token could expire again
     # before the scheduled time), but this catches the common "reconnected the
@@ -3061,6 +3169,13 @@ async def retry_failed_post(post_id: str, workspace_id: str | None = None) -> di
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
     wid = user_wid
+
+    # A retry that changes nothing fails identically. This is the loop the
+    # rules exist to break: seven TikTok drafts, no video, retried blind.
+    blocker = _publish_blockers(post)
+    if blocker:
+        return {**blocker, "postId": post_id}
+
     try:
         return await asyncio.to_thread(nextjs_client.retry_post, wid, post_id)
     except Exception as e:
@@ -3347,7 +3462,17 @@ async def attach_media(
         await asyncio.to_thread(
             attach_media_to_post, post_id, media_urls, get_user_id()
         )
-        return {"success": True, "postId": post_id, "mediaCount": len(media_urls)}
+        result = {"success": True, "postId": post_id, "mediaCount": len(media_urls)}
+        # Tell the model whether the attachment actually satisfied the platform.
+        # Attaching a JPEG to a TikTok post reads as success everywhere else —
+        # media count went up — and then publish fails on "no video file found"
+        # (tiktok/publisher.ts:120). Non-blocking: the attach itself worked.
+        blocker = platform_rules.check_media_for_publish(
+            post.get("platform") or "", media_urls
+        )
+        if blocker:
+            result["publishBlocker"] = blocker
+        return result
     except Exception as e:
         logger.error("[MCP attach_media] Error: %s", e, exc_info=True)
         return {"error": f"Failed to attach media to post {post_id}."}

@@ -342,6 +342,19 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
     console.log('Media URLs:', post.content.mediaUrls);
     
     for (const mediaUrl of post.content.mediaUrls) {
+      // X accepts at most 4 media_ids per post and rejects the whole tweet on
+      // the fifth. The cap was applied inside the PDF-page branch only, so a
+      // post with five attached images uploaded all five and then failed at
+      // /2/tweets — after burning five media uploads. Stop before that, and
+      // tell the author which files were left off rather than dropping them
+      // silently.
+      if (mediaIds.length >= X_MAX_IMAGES_PER_POST) {
+        mediaErrors.push(
+          `X caps posts at ${X_MAX_IMAGES_PER_POST} media files — the rest were not attached.`
+        );
+        break;
+      }
+
       try {
         // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
         const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
