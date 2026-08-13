@@ -173,7 +173,7 @@ export default function OAuthConsentPage() {
         throw new Error('No redirect URI received')
       }
     } catch (err) {
-      reportHandledError(err, 'page.handle_action');
+      reportHandledError(err, 'oauth_consent_page.authorize');
       setError(err instanceof Error ? err.message : 'Something went wrong')
       setSubmitting(false)
     }

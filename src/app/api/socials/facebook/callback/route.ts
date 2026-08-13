@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
 import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
@@ -215,7 +216,13 @@ export async function GET(request: NextRequest) {
     // Facebook provides long-lived tokens that last 60 days
     // Reference: https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived
     let longLivedToken = access_token;
-    let longLivedExpiresIn = expires_in || 5184000; // Default to 60 days (5184000 seconds)
+    // Short-lived until the exchange below succeeds. The default is ONE HOUR,
+    // not sixty days: if Facebook omits `expires_in` and the exchange then
+    // fails, a 60-day default records a token that dies this afternoon as
+    // healthy for two months, so nothing reconnects the account and every
+    // scheduled post fails silently until someone notices.
+    const SHORT_LIVED_FALLBACK_SECONDS = 60 * 60;
+    let longLivedExpiresIn = expires_in || SHORT_LIVED_FALLBACK_SECONDS;
     
     try {
       const longLivedTokenResponse = await fetch(
@@ -237,9 +244,11 @@ export async function GET(request: NextRequest) {
         console.warn(`Failed to exchange for long-lived Facebook token (${longLivedTokenResponse.status}): ${errorText}. Using short-lived token.`);
       }
     } catch (error) {
-      // error-reporting: log-only — optional profile enrichment; the connection
-      // completes without it
-      console.warn('Error exchanging for long-lived Facebook token:', error);
+      // Reported. This is not "profile enrichment", which is what the previous
+      // comment called it — it is the exchange that turns a ~1h token into a
+      // 60-day one. When it fails the account still connects, so the user sees
+      // success, and then publishing breaks within the hour.
+      await reportServerError(error, 'socials.facebook.long_lived_token_exchange');
     }
 
     // Calculate expiration time (use long-lived token expiration)

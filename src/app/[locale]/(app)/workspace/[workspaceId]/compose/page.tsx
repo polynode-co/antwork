@@ -657,8 +657,7 @@ export default function ComposePage() {
         try {
           finalMediaUrls = await uploadMediaFiles(mediaFiles)
         } catch (error) {
-          reportHandledError(error, 'page.compose_page');
-          console.error('Error uploading media files:', error)
+          reportHandledError(error, 'compose.schedule_media_upload');
           toast.error(tToasts('failedToUploadMedia'))
           setIsSaving(false)
           return
@@ -852,8 +851,7 @@ export default function ComposePage() {
       const clonedPost = { ...post, id: newId, status: 'draft' as const }
       await performLoadDraft(clonedPost)
     } catch (error) {
-      reportHandledError(error, 'page.compose_page');
-      console.error('Error cloning post:', error)
+      reportHandledError(error, 'compose.clone_post');
       toast.error(tToasts('saveDraftError'))
     }
   }, [user?.uid, workspaceId, workspacePosts, refreshPosts, tToasts, performLoadDraft])
@@ -890,8 +888,7 @@ export default function ComposePage() {
       setLoadedPostStatus('draft')
       await refreshPosts()
     } catch (error) {
-      reportHandledError(error, 'page.compose_page');
-      console.error('Error unscheduling post:', error)
+      reportHandledError(error, 'compose.unschedule_post');
       toast.error(tToasts('unscheduleError'))
     }
   }, [draftId, user?.uid, refreshPosts, tToasts])
@@ -945,8 +942,7 @@ export default function ComposePage() {
             const uploadedUrls = await uploadMediaFiles(blobFiles)
             finalMediaUrls = [...firebaseUrls, ...uploadedUrls]
           } catch (error) {
-            reportHandledError(error, 'page.handle_save_draft');
-            console.error('Error uploading media files:', error)
+            reportHandledError(error, 'compose.save_draft_media_upload');
             toast.error(tToasts('failedToUploadMedia'))
             setIsSaving(false)
             return
@@ -1031,8 +1027,7 @@ export default function ComposePage() {
 
       toast.success(tToasts('draftSavedSuccessfully'))
     } catch (error) {
-      reportHandledError(error, 'page.handle_save_draft');
-      console.error('Error saving draft:', error)
+      reportHandledError(error, 'compose.save_draft');
       toast.error(tToasts('failedToSaveDraft'))
     } finally {
       setIsSaving(false)
@@ -1256,8 +1251,7 @@ export default function ComposePage() {
             const uploadedUrls = await uploadMediaFiles(blobFiles)
             finalMediaUrls = [...firebaseUrls, ...uploadedUrls]
           } catch (error) {
-            reportHandledError(error, 'page.compose_page');
-            console.error('Error uploading media files during auto-save:', error)
+            reportHandledError(error, 'compose.autosave_media_upload');
             // Continue with Firebase URLs only
           }
         }

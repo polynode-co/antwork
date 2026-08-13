@@ -327,8 +327,12 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
         }
       }
     } catch (boardError) {
-      // error-reporting: log-only — board lookup is a convenience; the pin still
-      // publishes to the chosen board
+      // error-reporting: log-only — but note what this is, because the previous
+      // comment claimed the opposite. This block only runs when NO board was
+      // chosen, and it is the last attempt to find one: if it fails, the throw
+      // ten lines below aborts the publish. It stays log-only because the
+      // failure is a Pinterest API call on the user's behalf and the throw
+      // already surfaces a precise, actionable message to them.
       console.warn('Failed to fetch Pinterest boards for fallback:', boardError instanceof Error ? boardError.message : boardError);
     }
   }

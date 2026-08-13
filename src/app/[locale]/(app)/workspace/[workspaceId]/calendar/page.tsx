@@ -1471,7 +1471,7 @@ export default function WorkspaceCalendar() {
               toast.error(t('toasts.failedToDelete'))
             }
           } catch (error) {
-            reportHandledError(error, 'page.workspace_calendar');
+            reportHandledError(error, 'calendar_page.load');
             console.error('Error deleting post:', error)
             toast.error(t('toasts.failedToDelete'))
           } finally {

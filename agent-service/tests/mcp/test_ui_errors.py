@@ -36,15 +36,15 @@ class TestFingerprint:
         ui_errors.report_ui_error(
             message="Cannot read properties of null",
             scope="post_card.attach_media",
-            app="post-card",
+            app="post-preview",
         )
 
-        assert reported[0]["fingerprint"] == "mcp_app:post-card:post_card.attach_media"
+        assert reported[0]["fingerprint"] == "mcp_app:post-preview:post_card.attach_media"
 
     def test_ignores_the_message_entirely(self, reported):
         for message in ("failed for post abc123", "failed for post def456"):
             ui_errors.report_ui_error(
-                message=message, scope="post_card.attach_media", app="post-card"
+                message=message, scope="post_card.attach_media", app="post-preview"
             )
 
         # Two occurrences of one defect, not two issues.
@@ -61,16 +61,16 @@ class TestFingerprint:
         # Anything reaching the grouping key is bounded by shape, not just by
         # length — otherwise a caller could file a fresh issue per occurrence.
         for bad in ("post_card. attach_media", "post card", "Post_Card.X", "a-b", ""):
-            ui_errors.report_ui_error(message="x", scope=bad, app="post-card")
+            ui_errors.report_ui_error(message="x", scope=bad, app="post-preview")
 
-        assert {r["fingerprint"] for r in reported} == {"mcp_app:post-card:unknown"}
+        assert {r["fingerprint"] for r in reported} == {"mcp_app:post-preview:unknown"}
 
     def test_a_dotted_identifier_scope_is_kept(self, reported):
         ui_errors.report_ui_error(
-            message="x", scope="post_card.attach_media", app="post-card"
+            message="x", scope="post_card.attach_media", app="post-preview"
         )
 
-        assert reported[0]["fingerprint"] == "mcp_app:post-card:post_card.attach_media"
+        assert reported[0]["fingerprint"] == "mcp_app:post-preview:post_card.attach_media"
 
 
 class TestPayload:
@@ -122,7 +122,7 @@ class TestTheLlmCannotFileIssues:
         monkeypatch.setattr(server, "require_scope", lambda _s: None)
 
         result = await self._tool_fn()(
-            message="invented", scope="made.up", app="post-card"
+            message="invented", scope="made.up", app="post-preview"
         )
 
         assert reported == []
@@ -137,10 +137,106 @@ class TestTheLlmCannotFileIssues:
         result = await self._tool_fn()(
             message="boom",
             scope="post_card.attach_media",
-            app="post-card",
+            app="post-preview",
             from_ui_bridge=True,
         )
 
         assert result == {"ok": True}
-        assert reported[0]["fingerprint"] == "mcp_app:post-card:post_card.attach_media"
+        assert reported[0]["fingerprint"] == "mcp_app:post-preview:post_card.attach_media"
         assert reported[0]["distinct_id"] == "uid-1"
+
+
+class TestTheClientAndServerAgreeOnAppNames:
+    """The bug this class exists for: the client sent display names
+    ("Antwork Calendar") while the server validated against slugs ("calendar"),
+    so 100% of iframe reports folded to `app="unknown"` and every app shared one
+    bucket. The original test could not see it because it only ever passed the
+    literal `app="post-preview"` — a value no client ever sends.
+
+    So this reads the slugs out of the TypeScript source rather than restating
+    them, and the two sets have to match exactly.
+    """
+
+    @staticmethod
+    def _bridge_slugs() -> set[str]:
+        """`AppSlug` union members, parsed from `ui-bridge.ts`."""
+        import re
+        from pathlib import Path
+
+        bridge = (
+            Path(__file__).resolve().parents[2]
+            / "app/mcp/apps/_shared/ui-bridge.ts"
+        ).read_text(encoding="utf8")
+        union = re.search(r"export type AppSlug =(.*?);", bridge, re.S)
+        assert union, "AppSlug union not found in ui-bridge.ts"
+        return set(re.findall(r'"([a-z-]+)"', union.group(1)))
+
+    @staticmethod
+    def _connect_slugs() -> dict[str, str]:
+        """The `appSlug` each app actually passes to `connect()`."""
+        import re
+        from pathlib import Path
+
+        apps_dir = Path(__file__).resolve().parents[2] / "app/mcp/apps"
+        found = {}
+        for entry in sorted(apps_dir.iterdir()):
+            source = entry / "src" / "mcp-app.ts"
+            if not source.exists():
+                continue
+            match = re.search(r'appSlug:\s*"([a-z-]+)"', source.read_text(encoding="utf8"))
+            assert match, f"{entry.name} calls connect() without an appSlug"
+            found[entry.name] = match.group(1)
+        return found
+
+    def test_every_app_declares_a_slug(self):
+        connect_slugs = self._connect_slugs()
+
+        # All five apps, not four — `post-preview` was missing from the server
+        # set entirely on the first pass.
+        assert len(connect_slugs) == 5
+
+    def test_the_slug_matches_the_directory_name(self):
+        for directory, slug in self._connect_slugs().items():
+            assert slug == directory, f"{directory} declares appSlug={slug!r}"
+
+    def test_server_accepts_exactly_the_declared_slugs(self):
+        assert ui_errors._KNOWN_APPS == self._bridge_slugs()
+        assert ui_errors._KNOWN_APPS == set(self._connect_slugs().values())
+
+    def test_no_declared_slug_folds_to_unknown(self, reported):
+        # The end-to-end assertion: push each real value through the real
+        # function and require a real fingerprint out the other side.
+        for slug in sorted(self._connect_slugs().values()):
+            ui_errors.report_ui_error(
+                message="boom", scope="post_card.attach_media", app=slug
+            )
+
+        fingerprints = [r["fingerprint"] for r in reported]
+        assert fingerprints == [
+            f"mcp_app:{slug}:post_card.attach_media"
+            for slug in sorted(self._connect_slugs().values())
+        ]
+        assert not any("unknown" in f for f in fingerprints)
+
+    def test_connect_reports_the_slug_and_not_the_display_name(self):
+        """Pins the wiring, not just the two vocabularies.
+
+        Checking that the slug sets agree is not enough on its own: the original
+        bug was that `connect()` assigned `_appName` from `appInfo.name` while
+        both sets were perfectly consistent with each other. Reverting that one
+        line has to fail here.
+        """
+        import re
+        from pathlib import Path
+
+        bridge = (
+            Path(__file__).resolve().parents[2]
+            / "app/mcp/apps/_shared/ui-bridge.ts"
+        ).read_text(encoding="utf8")
+
+        assignments = re.findall(r"_appName\s*=\s*([^;]+);", bridge)
+        # One assignment in `connect()`, plus the declaration's initialiser.
+        assert "opts.appSlug" in assignments, assignments
+        assert not any("appInfo" in a for a in assignments), (
+            f"_appName must come from appSlug, not the display name: {assignments}"
+        )

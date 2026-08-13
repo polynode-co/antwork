@@ -36,11 +36,24 @@ const ROOTS = [
 const sites: CatchSite[] = analyzeTree(ROOTS)
 const unclassified = sites.filter((site) => !site.compliant)
 
+/**
+ * Minimum sites expected from each root, checked separately.
+ *
+ * A single tree-wide threshold was not a guard. `src` alone yields ~540 sites,
+ * so `sites.length > 400` stayed green even if the entire
+ * `agent-service/app/mcp/apps` root — the 66-catch blind spot this test was
+ * written for — disappeared from the walk. Per-root minimums are what make a
+ * vanished root fail.
+ */
+const ROOT_MINIMUMS: Array<[string, number]> = [
+  ['src', 450],
+  ['agent-service/app/mcp/apps', 50],
+]
+
 describe('catch coverage', () => {
-  it('finds catch clauses to check (guards against a broken walk)', () => {
-    // A silently empty list would make every assertion below vacuous, which is
-    // the exact failure mode this whole file exists to prevent.
-    expect(sites.length).toBeGreaterThan(400)
+  it.each(ROOT_MINIMUMS)('still walks %s', (prefix, minimum) => {
+    const found = sites.filter((site) => site.file.startsWith(prefix)).length
+    expect(found).toBeGreaterThanOrEqual(minimum)
   })
 
   it('has no duplicate site keys', () => {
@@ -52,6 +65,10 @@ describe('catch coverage', () => {
   describe('every catch reports or opts out', () => {
     if (unclassified.length === 0) {
       it('nothing is unclassified', () => {
+        // Deliberately asserts against the walk, not against the empty array.
+        // `expect([]).toEqual([])` is true even if the analyzer regressed to
+        // classifying everything compliant, which is the failure this guards.
+        expect(sites.length).toBeGreaterThan(0)
         expect(unclassified).toEqual([])
       })
       return

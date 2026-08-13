@@ -95,7 +95,7 @@ export default function DataDeletionRequestPage() {
         setInfoMessage(null)
       }
     } catch (err) {
-      reportHandledError(err, 'page.handle_submit');
+      reportHandledError(err, 'data_deletion_page.submit');
       setError(err instanceof Error ? err.message : tErrors('errorOccurred'))
     } finally {
       setIsSubmitting(false)

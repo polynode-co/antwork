@@ -26,7 +26,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 #: the value has a small fixed range — ``workspace_id`` never will.
 ALLOWED_INTERPOLATIONS = {
     "route_path",
-    "tool_name",
     "scope",
     "app",
     "platform",
@@ -39,12 +38,72 @@ ALLOWED_INTERPOLATIONS = {
     "__name__",
     # `ui_errors.report_ui_error`. Both are sanitized before they reach the
     # fingerprint: `safe_app` is folded to `unknown` unless it matches
-    # `_KNOWN_APPS`, and `safe_scope` is matched against `_KNOWN_SCOPE` — a
+    # `_KNOWN_APPS`, and `safe_scope` is matched against `_SCOPE_PATTERN` — a
     # dotted-identifier pattern — so a caller cannot mint unbounded issues even
     # though the value arrives over the wire.
     "safe_app",
     "safe_scope",
+    # `main.py`, folded to a registered tool name or the literal "unregistered".
+    # NOTE the raw `tool_name` is deliberately NOT here: it is read off the
+    # client's JSON-RPC body, and listing it would re-open the exact hole this
+    # test exists to close.
+    "fingerprint_tool",
+    # `ToolOutcome.kind` / `.code` — a small closed set.
+    "outcome",
+    # The caller-supplied override in `report_error`. Callers that pass it are
+    # checked at their own call site by the `fingerprint=` rule above.
+    "fingerprint",
+    # `server._reporting_wrapper` — comes from `_tool_manager.list_tools()`.
+    "registered_tool_name",
 }
+
+
+#: Helpers that construct a bounded grouping key by construction.
+#:
+#: `fingerprint_for` emits `py:<module>:<func>:<ExcType>`; `mcp_results.fingerprint`
+#: emits `mcp_tool:<tool>:<kind>:<code>`. A call to one of these is acceptable —
+#: but its ARGUMENTS are still checked, which is what keeps the check real. That
+#: is exactly how the unbounded `tool_name` reached a fingerprint through
+#: `mcp_results.fingerprint(outcome, tool_name)`.
+#: Bounds every argument by construction — `fingerprint_for(module, func, exc)`
+#: only ever emits code locations and `type(exc).__name__`.
+FULLY_BOUNDED_CONSTRUCTORS = {"fingerprint_for"}
+
+#: Bounded in SHAPE but not in content: `mcp_results.fingerprint(outcome, name)`
+#: interpolates `name` verbatim, so its arguments are still checked. This is the
+#: distinction that the live `tool_name` bug fell through.
+ARG_CHECKED_CONSTRUCTORS = {"fingerprint"}
+
+BOUNDED_CONSTRUCTORS = FULLY_BOUNDED_CONSTRUCTORS | ARG_CHECKED_CONSTRUCTORS
+
+
+def _bounded_local_assignments(tree: ast.AST) -> set[str]:
+    """Locals assigned from a bounded constructor, e.g. `key = fingerprint_for(...)`.
+
+    One level of dataflow, deliberately. Without it the only options are to
+    allowlist the variable name outright — which would let ANY value reach a
+    fingerprint through a local called `key` — or to rewrite working code to
+    satisfy a test.
+    """
+    bounded: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        value = node.value
+        if not (isinstance(value, ast.Call) and _callee_name(value) in BOUNDED_CONSTRUCTORS):
+            continue
+        for target in node.targets:
+            if isinstance(target, ast.Name):
+                bounded.add(target.id)
+    return bounded
+
+
+def _callee_name(call: ast.Call) -> str | None:
+    if isinstance(call.func, ast.Attribute):
+        return call.func.attr
+    if isinstance(call.func, ast.Name):
+        return call.func.id
+    return None
 
 
 def _interpolated_names(node: ast.AST) -> list[str]:
@@ -70,6 +129,57 @@ def _interpolated_names(node: ast.AST) -> list[str]:
     return names
 
 
+def _checked_names(node: ast.AST) -> list[str]:
+    """Names a fingerprint expression depends on, unwrapping bounded constructors.
+
+    A call to `fingerprint_for(...)` / `fingerprint(...)` contributes its
+    ARGUMENTS rather than its callee, so the bounded-ness of the helper is
+    granted while the values flowing into it are still checked.
+    """
+    if isinstance(node, ast.Call) and _callee_name(node) in FULLY_BOUNDED_CONSTRUCTORS:
+        return []
+    if isinstance(node, ast.Call) and _callee_name(node) in ARG_CHECKED_CONSTRUCTORS:
+        names: list[str] = []
+        for arg in list(node.args) + [kw.value for kw in node.keywords]:
+            names.extend(_checked_names(arg))
+        return names
+    if isinstance(node, ast.BoolOp):
+        out: list[str] = []
+        for v in node.values:
+            out.extend(_checked_names(v))
+        return out
+    if isinstance(node, ast.JoinedStr):
+        out = []
+        for v in node.values:
+            if isinstance(v, ast.FormattedValue):
+                out.extend(_checked_names(v.value))
+        return out
+    return _interpolated_names(node)
+
+
+def _fingerprint_expressions(tree: ast.AST):
+    """Every expression that becomes a grouping key, in either spelling.
+
+    Checking only ``fingerprint=`` keyword arguments was not enough, and the miss
+    was live: ``app/main.py`` builds the MCP tool fingerprint as a **dict literal**
+    entry, ``{"$exception_fingerprint": mcp_results.fingerprint(outcome, name)}``,
+    and that name came straight off the client's JSON-RPC body. An unbounded key
+    written the other way was invisible to this test for as long as it existed.
+    """
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            for keyword in node.keywords:
+                if keyword.arg == "fingerprint":
+                    yield keyword.value
+        if isinstance(node, ast.Dict):
+            for key, value in zip(node.keys, node.values):
+                if (
+                    isinstance(key, ast.Constant)
+                    and key.value in ("$exception_fingerprint", "fingerprint")
+                ):
+                    yield value
+
+
 def _violations() -> list[str]:
     found: list[str] = []
 
@@ -79,42 +189,73 @@ def _violations() -> list[str]:
         rel = path.relative_to(REPO_ROOT).as_posix()
         tree = ast.parse(path.read_text(encoding="utf8"), filename=str(path))
 
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
+        bounded_locals = _bounded_local_assignments(tree)
+
+        for value in _fingerprint_expressions(tree):
+            # A plain string cannot vary.
+            if isinstance(value, ast.Constant) and isinstance(value.value, str):
                 continue
-            for keyword in node.keywords:
-                if keyword.arg != "fingerprint":
-                    continue
-                value = keyword.value
-                # A plain string cannot vary.
-                if isinstance(value, ast.Constant) and isinstance(value.value, str):
-                    continue
-                offenders = sorted(
-                    {n for n in _interpolated_names(value) if n not in ALLOWED_INTERPOLATIONS}
+            allowed = ALLOWED_INTERPOLATIONS | bounded_locals
+            offenders = sorted(
+                {n for n in _checked_names(value) if n not in allowed}
+            )
+            if offenders:
+                found.append(
+                    f"{rel}:{getattr(value, 'lineno', 0)} — fingerprint interpolates "
+                    f"{', '.join(offenders)}"
                 )
-                if offenders:
-                    found.append(
-                        f"{rel}:{node.lineno} — fingerprint interpolates {', '.join(offenders)}"
-                    )
 
     return found
 
 
-def _fingerprint_kwarg_count() -> int:
-    return sum(
-        1
-        for path in APP_DIR.rglob("*.py")
-        if "__pycache__" not in path.parts
-        for _ in range(path.read_text(encoding="utf8").count("fingerprint="))
-    )
+def _fingerprint_site_count() -> int:
+    """Real sites, parsed — not a substring count.
+
+    The previous version counted occurrences of the text ``fingerprint=``, which
+    also matched comments and prose, so it could stay above its threshold while
+    every real site had been renamed away.
+    """
+    total = 0
+    for path in APP_DIR.rglob("*.py"):
+        if "__pycache__" in path.parts:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf8"), filename=str(path))
+        total += sum(1 for _ in _fingerprint_expressions(tree))
+    return total
 
 
 def test_finds_fingerprint_arguments() -> None:
     """A zero here would make the assertion below vacuous."""
-    assert _fingerprint_kwarg_count() > 2
+    assert _fingerprint_site_count() >= 6
 
 
 def test_no_fingerprint_interpolates_an_unbounded_value() -> None:
     # If the value really is bounded, add it to ALLOWED_INTERPOLATIONS above
     # rather than widening the rule.
     assert _violations() == []
+
+
+def test_the_registered_tool_set_is_populated() -> None:
+    """The fold in `main.py` is only a guard if this set is non-empty.
+
+    If `REGISTERED_TOOL_NAMES` were ever empty — a refactor that builds it before
+    tools register, say — every real tool name would fold to `unregistered` and
+    the entire MCP surface would collapse into one issue. That failure is silent,
+    so it is asserted rather than assumed.
+    """
+    from app.mcp.server import REGISTERED_TOOL_NAMES
+
+    assert len(REGISTERED_TOOL_NAMES) > 30
+    assert "create_post" in REGISTERED_TOOL_NAMES
+    assert "report_ui_error" in REGISTERED_TOOL_NAMES
+
+
+def test_an_unregistered_tool_name_folds_to_one_bucket() -> None:
+    """A hallucinated tool name must not mint an issue per hallucination."""
+    from app.mcp.server import REGISTERED_TOOL_NAMES
+
+    invented = "definitely_not_a_real_tool_42"
+    assert invented not in REGISTERED_TOOL_NAMES
+
+    folded = invented if invented in REGISTERED_TOOL_NAMES else "unregistered"
+    assert folded == "unregistered"

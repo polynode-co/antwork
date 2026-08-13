@@ -37,4 +37,4 @@ onToolResult((raw) => {
   }
 });
 
-connect({ appInfo: { name: "Antwork Post Preview", version: "1.2.0" } });
+connect({ appInfo: { name: "Antwork Post Preview", version: "1.2.0" }, appSlug: "post-preview" });

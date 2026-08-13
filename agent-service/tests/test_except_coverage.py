@@ -235,9 +235,30 @@ _FIX_HINT = {
 }
 
 
+#: Minimum handlers expected per package, checked separately.
+#:
+#: A single total was not a guard: `APP_DIR.rglob` returns an EMPTY iterator for
+#: a missing directory rather than raising, so `len(HANDLERS) > 50` against an
+#: actual 94 meant nearly half the tree could vanish from the walk and the gate
+#: would still pass. Per-package minimums make a vanished package fail.
+PACKAGE_MINIMUMS = {
+    "app/mcp/": 35,
+    "app/storage/": 15,
+    "app/analytics/": 5,
+    "app/firestore/": 5,
+    "app/oauth/": 3,
+}
+
+
 def test_finds_handlers() -> None:
     """A silently empty walk would make every assertion here vacuous."""
     assert len(HANDLERS) > 50
+
+
+@pytest.mark.parametrize(("package", "minimum"), sorted(PACKAGE_MINIMUMS.items()))
+def test_still_walks_each_package(package: str, minimum: int) -> None:
+    found = sum(1 for h in HANDLERS if h.path.startswith(package))
+    assert found >= minimum, f"{package} yielded {found} handlers, expected >= {minimum}"
 
 
 def test_no_duplicate_keys() -> None:
@@ -251,3 +272,16 @@ def test_every_handler_reports_or_opts_out(handler: _Handler) -> None:
         f"{handler.path}:{handler.lineno} is not covered ({handler.reason}).\n"
         f"{_FIX_HINT.get(handler.reason, _FIX_HINT['none'])}"
     )
+
+
+def test_the_classifier_still_discriminates() -> None:
+    """Guards the shape of the assertion above, not its content.
+
+    An empty `parametrize` list produces a SKIPPED test, not a passing one — so
+    if `_classify` regressed to returning "opt-out" unconditionally, the suite
+    would report green with nothing actually checked. Assert that the classifier
+    still puts handlers in more than one bucket.
+    """
+    reasons = {h.reason for h in HANDLERS}
+    assert len(reasons) >= 3, f"classifier collapsed to {reasons}"
+    assert sum(1 for h in HANDLERS if h.reason == "reports") > 20

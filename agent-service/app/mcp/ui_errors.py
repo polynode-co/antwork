@@ -34,19 +34,26 @@ from app.analytics import errors
 
 logger = logging.getLogger(__name__)
 
-#: Iframes we accept reports from. An unknown value is folded to `unknown`
-#: rather than trusted into a fingerprint, so a malformed or hostile `app`
-#: cannot mint unbounded issues.
+#: Iframes we accept reports from — the five MCP apps, and nothing else. An
+#: unknown value folds to `unknown` rather than being trusted into a
+#: fingerprint, so a malformed or hostile `app` cannot mint unbounded issues.
+#:
+#: These are the `AppSlug` values in `apps/_shared/ui-bridge.ts`, and they must
+#: stay in step: the first version of this set also listed the shared modules
+#: (`post-card`, `workspace-header`, `lightbox`, `ui-bridge`) while the client
+#: was sending display names like "Antwork Calendar", so **every** report folded
+#: to `unknown` and the per-app dimension never worked once.
+#:
+#: The shared modules are not apps. A failure inside `post-card` while it is
+#: mounted in the calendar reports `app="calendar"`, `scope="post_card.…"`,
+#: which is the more useful pair anyway.
 _KNOWN_APPS = frozenset(
     {
-        "post-card",
         "calendar",
-        "media-gallery",
         "posts-table",
+        "media-gallery",
         "connections-panel",
-        "workspace-header",
-        "lightbox",
-        "ui-bridge",
+        "post-preview",
     }
 )
 

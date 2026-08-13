@@ -381,7 +381,7 @@ export default function SocialAccountSelectPage() {
         router.push(`/workspace/${workspaceId}/socials?success=${platform}_connected`);
       }
     } catch (error) {
-      reportHandledError(error, 'page.handle_save');
+      reportHandledError(error, 'socials_select_page.save_accounts');
       console.error('Error saving selected accounts:', error);
       trackFlowFailure('social_connect', 'select_save_failed', {
         platform,

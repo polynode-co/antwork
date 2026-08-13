@@ -207,7 +207,7 @@ export default function MediaPage() {
             source: 'post'
           })
         } catch (error) {
-          reportHandledError(error, 'page.load_media_files');
+          reportHandledError(error, 'media_page.load');
           console.error('Error processing media file:', error)
         }
       }
@@ -369,7 +369,7 @@ export default function MediaPage() {
       // Reload media files
       await loadMediaFiles()
     } catch (error) {
-      reportHandledError(error, 'page.handle_file_select');
+      reportHandledError(error, 'media_page.file_select');
       console.error('Error uploading media:', error)
       toast.error(tToasts('uploadError'))
     } finally {
@@ -406,7 +406,7 @@ export default function MediaPage() {
       toast.success(tToasts('deleteSuccess'))
       await loadMediaFiles()
     } catch (error) {
-      reportHandledError(error, 'page.handle_delete');
+      reportHandledError(error, 'media_page.delete');
       console.error('Error deleting media:', error)
       toast.error(tToasts('deleteError'))
     }

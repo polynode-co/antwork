@@ -17,6 +17,7 @@ from app import analytics
 from app.analytics import errors, events, mcp_results
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
+from app.mcp.server import REGISTERED_TOOL_NAMES
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
 from app.oauth.storage import get_client, update_client_last_active
@@ -30,6 +31,9 @@ logger = logging.getLogger(__name__)
 # checks it so one defect does not become two issues. Namespaced because the
 # scope dict is shared with Starlette and anything else in the stack.
 _REPORTED_FLAG = "antwork.error_reported"
+
+# Cap on the client-supplied tool name carried into analytics properties.
+_MAX_TOOL_NAME_LENGTH = 60
 
 
 def _setup_cloud_trace() -> None:
@@ -484,7 +488,22 @@ class MCPRoutingMiddleware:
         if client_id and isinstance(parsed_body, dict):
             try:
                 if is_tool_call:
-                    tool_name = (parsed_body.get("params") or {}).get("name", "unknown")
+                    raw_tool_name = (parsed_body.get("params") or {}).get("name", "unknown")
+                    # The property keeps what the client actually sent — knowing
+                    # which non-existent tool an LLM reached for is the useful
+                    # signal — but bounded in length so a hostile name cannot
+                    # bloat every event.
+                    tool_name = str(raw_tool_name)[:_MAX_TOOL_NAME_LENGTH]
+                    # The FINGERPRINT gets the bounded name. `params.name` is
+                    # client-supplied and unvalidated, and it flows into
+                    # `mcp_results.fingerprint()` below; without this fold, a
+                    # client calling a tool that does not exist files a brand-new
+                    # PostHog issue per name it invents.
+                    fingerprint_tool = (
+                        tool_name
+                        if tool_name in REGISTERED_TOOL_NAMES
+                        else "unregistered"
+                    )
                     outcome = mcp_results.read_tool_outcome(
                         response_status,
                         response_content_type,
@@ -540,7 +559,7 @@ class MCPRoutingMiddleware:
                                 "error_code": outcome.code,
                                 "duration_ms": duration_ms,
                                 "$exception_fingerprint": mcp_results.fingerprint(
-                                    outcome, tool_name
+                                    outcome, fingerprint_tool
                                 ),
                             },
                         )

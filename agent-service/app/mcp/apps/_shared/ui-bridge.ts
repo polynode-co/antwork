@@ -226,8 +226,27 @@ function startSizeReporter() {
 
 // ── Public API ───────────────────────────────────────────────────────
 
+/**
+ * Stable identifier for an app, used as the error-reporting dimension.
+ *
+ * Deliberately NOT derived from `appInfo.name`. That field is a display name the
+ * host shows to the user — "Antwork Calendar", "Antwork Posts" — and the server
+ * validates the reported app against a set of slugs. Deriving one from the other
+ * meant every single iframe error folded to `unknown`, silently, for as long as
+ * the feature existed. A separate required field makes the contract explicit and
+ * the compiler enforce it.
+ */
+export type AppSlug =
+  | "calendar"
+  | "posts-table"
+  | "media-gallery"
+  | "connections-panel"
+  | "post-preview";
+
 export interface ConnectOptions {
   appInfo: { name: string; version: string };
+  /** Stable slug for error reporting. See {@link AppSlug}. */
+  appSlug: AppSlug;
   /** Optional capability advertisement; defaults to {}. */
   appCapabilities?: Record<string, unknown>;
 }
@@ -242,7 +261,7 @@ export async function connect(opts: ConnectOptions): Promise<void> {
   if (_initialized) return;
   // Before the handshake, deliberately: an error thrown during first render is
   // the one most worth having, and `callServerTool` queues until init anyway.
-  _appName = opts.appInfo.name;
+  _appName = opts.appSlug;
   installGlobalErrorHandlers();
   try {
     const result = await sendRequest<{ hostCapabilities?: Record<string, unknown> }>(
@@ -362,8 +381,8 @@ export function sendUiNotification(method: string, params?: Record<string, unkno
 // image pings all fail. An iframe-issued tool result never reaches the LLM's
 // transcript, so this costs the conversation nothing.
 
-/** Which app is reporting. Set by `connect()` from `appInfo.name`. */
-let _appName = "unknown";
+/** Which app is reporting. Set by `connect()` from `appSlug`. */
+let _appName: AppSlug | "unknown" = "unknown";
 
 // Re-entrancy guard. A failure inside the reporting path must not recurse
 // through the global handlers below — the same role the thread-local `busy`

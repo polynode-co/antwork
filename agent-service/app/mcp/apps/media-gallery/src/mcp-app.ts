@@ -507,4 +507,4 @@ function applyResult(raw: unknown) {
 
 onToolResult(applyResult);
 
-connect({ appInfo: { name: "Antwork Media Library", version: "1.0.0" } });
+connect({ appInfo: { name: "Antwork Media Library", version: "1.0.0" }, appSlug: "media-gallery" });

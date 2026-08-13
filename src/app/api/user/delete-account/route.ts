@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, getAdminAuth } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -111,10 +112,16 @@ async function deleteStripeCustomerData(userId: string): Promise<void> {
               await retryStripeCall(async () => stripe.subscriptions.cancel(sub.id));
               console.log(`[User Account Delete] Successfully canceled subscription: ${sub.id}`);
             } catch (cancelError) {
-              // error-reporting: log-only — cancelling a task that has already
-              // run or expired is the expected case
-              console.warn(`[User Account Delete] Error canceling subscription ${sub.id}:`, cancelError);
-              // Continue with other subscriptions even if one fails
+              // Reported. The previous comment here described cancelling a
+              // Cloud Task; this cancels a STRIPE SUBSCRIPTION while deleting
+              // the account. Swallowing it means the user deletes their account
+              // and keeps being charged, with the only trace a warning nobody
+              // reads. Still not rethrown — the remaining subscriptions and the
+              // Firestore teardown must run either way.
+              await reportServerError(cancelError, 'stripe.cancel_on_account_delete', {
+                distinctId: userId,
+                subscriptionId: sub.id,
+              });
             }
           }
         }

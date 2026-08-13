@@ -258,7 +258,7 @@ export default function PostsPage() {
         toast.error(t('delete.error'))
       }
     } catch (error) {
-      reportHandledError(error, 'page.handle_delete_confirm');
+      reportHandledError(error, 'posts_page.delete_post');
       console.error('Error deleting post:', error)
       toast.error(t('delete.error'))
     } finally {

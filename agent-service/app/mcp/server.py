@@ -4182,7 +4182,13 @@ def _instrument_registered_tools(server) -> int:
     return count
 
 
-def _reporting_wrapper(tool_name: str, fn):
+def _reporting_wrapper(registered_tool_name: str, fn):
+    # Named `registered_tool_name`, not `tool_name`, and the distinction is
+    # load-bearing: this value comes from `_tool_manager.list_tools()` and is
+    # therefore bounded, whereas `tool_name` in `main.py` is read off the
+    # client's request body. `tests/test_fingerprint_stability.py` allowlists
+    # only the former, so passing a client-supplied name into a grouping key
+    # fails the suite instead of quietly minting an issue per call.
     @functools.wraps(fn)
     async def wrapped(*args, **kwargs):
         try:
@@ -4192,9 +4198,11 @@ def _reporting_wrapper(tool_name: str, fn):
             # — one broken tool is one issue however many people hit it.
             errors.report_error(
                 exc,
-                f"mcp.tool.{tool_name}",
-                fingerprint=f"mcp_tool_raised:{tool_name}:{type(exc).__name__}",
-                tool_name=tool_name,
+                f"mcp.tool.{registered_tool_name}",
+                fingerprint=(
+                    f"mcp_tool_raised:{registered_tool_name}:{type(exc).__name__}"
+                ),
+                tool_name=registered_tool_name,
             )
             raise
 
@@ -4202,3 +4210,16 @@ def _reporting_wrapper(tool_name: str, fn):
 
 
 _INSTRUMENTED_TOOL_COUNT = _instrument_registered_tools(mcp)
+
+#: Every tool name this server advertises.
+#:
+#: Exists so the middleware can bound a client-supplied `params.name` before it
+#: reaches a fingerprint. `tools/call` carries whatever name the client felt like
+#: sending — and an LLM inventing a tool that does not exist is the ordinary
+#: case, not an attack — so interpolating it straight into a grouping key mints a
+#: fresh PostHog issue per hallucination. Anything not in here folds to
+#: `unregistered`, which is one issue meaning "clients are calling tools we do
+#: not have" rather than an unbounded stream of them.
+REGISTERED_TOOL_NAMES: frozenset[str] = frozenset(
+    tool.name for tool in mcp._tool_manager.list_tools()
+)

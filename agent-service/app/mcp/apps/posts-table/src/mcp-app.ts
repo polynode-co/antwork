@@ -762,7 +762,7 @@ if (nextBtn) {
   });
 }
 
-connect({ appInfo: { name: "Antwork Posts", version: "1.0.0" } });
+connect({ appInfo: { name: "Antwork Posts", version: "1.0.0" }, appSlug: "posts-table" });
 
 // Kick off the social-accounts fetch immediately rather than waiting for
 // the posts result to arrive. The MCP server resolves the workspace from

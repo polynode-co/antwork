@@ -631,7 +631,7 @@ if (refreshBtn) {
   });
 }
 
-connect({ appInfo: { name: "Antwork Calendar", version: "1.0.0" } });
+connect({ appInfo: { name: "Antwork Calendar", version: "1.0.0" }, appSlug: "calendar" });
 
 // Race the social-accounts fetch with the get_calendar result so the post
 // detail modal can render the real author block on first click instead of

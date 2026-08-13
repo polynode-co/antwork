@@ -835,8 +835,7 @@ export function ComposeCanvas({
             })
             await refreshPosts()
           } catch (error) {
-            reportHandledError(error, 'compose_canvas.compose_canvas');
-            console.error('Error updating post:', error)
+            reportHandledError(error, 'compose_canvas.update_post');
             toast.error('Failed to save changes')
           }
         })()
@@ -1335,8 +1334,7 @@ export function ComposeCanvas({
                         })
                         toast.success(`Uploaded ${uploadedUrls.length} pasted image(s)`)
                       } catch (error) {
-                        reportHandledError(error, 'compose_canvas.compose_canvas');
-                        console.error('Error uploading pasted images:', error)
+                        reportHandledError(error, 'compose_canvas.paste_image_upload');
                         toast.error(tToasts('failedUploadMedia'))
                       }
                     }}
@@ -1684,8 +1682,7 @@ export function ComposeCanvas({
               
               toast.success(`Uploaded ${uploadedUrls.length} media file(s)`)
             } catch (error) {
-              reportHandledError(error, 'compose_canvas.compose_canvas');
-              console.error('Error uploading media files:', error)
+              reportHandledError(error, 'compose_canvas.media_file_upload');
               toast.error(tToasts('failedUploadMedia'))
               // Don't add files if upload failed
               return

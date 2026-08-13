@@ -78,8 +78,12 @@ export async function GET(request: NextRequest) {
           account.accessToken = updatedAccountData.accessToken as string;
         }
       } catch (error) {
-        // error-reporting: log-only — the 401 path performs the real refresh and
-        // flags the account for reconnection
+        // error-reporting: log-only — an expired or revoked refresh token is a
+        // product outcome, not a defect here. NOTE there is no "401 path that
+        // performs the real refresh", which is what this comment used to claim:
+        // the request below simply proceeds with the existing token and, if the
+        // platform rejects it, the handler returns a reconnect message to the
+        // user. Nothing retries and nothing writes an account flag.
         console.error('Error refreshing Pinterest token:', error);
         // Continue with current token - will fail if token is invalid
       }

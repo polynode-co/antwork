@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
@@ -43,10 +44,14 @@ export async function POST(request: NextRequest) {
           );
         }
       } catch (authError) {
-        // error-reporting: log-only — email delivery is best-effort here and must
-        // not fail the request; the send path itself reports
-        console.error('Error verifying user:', authError);
-        // Continue with email verification flow if auth check fails
+        // Reported. Nothing to do with email delivery, which is what the
+        // previous comment claimed: this is the lookup that checks the signed-in
+        // user owns the address they are asking us to erase. Failing it falls
+        // through to the email-verification flow, which re-establishes ownership
+        // by sending a link — so the request is still safe — but a persistent
+        // failure here silently routes every authenticated deletion down the
+        // slow path, and the cause is ours.
+        await reportServerError(authError, 'api.data_deletion.verify_requester');
       }
     }
 

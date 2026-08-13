@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { SocialAccount, PlatformPost } from '@/types/database';
@@ -72,9 +73,14 @@ async function getFetcher(platform: string): Promise<FetcherModule | null> {
       default: return null;
     }
   } catch (error) {
-    // error-reporting: log-only — an unsupported platform has no fetcher; null is
-    // the answer the caller expects
-    console.error(`[fetch-posts] Failed to load fetcher for ${platform}:`, error);
+    // Reported. An unsupported platform returns null from the `default:` branch
+    // without throwing, so reaching this catch means a dynamic `import()` of one
+    // of OUR modules failed — a bundling or deploy defect. The previous comment
+    // called it "an unsupported platform has no fetcher", which downgraded a
+    // broken build to "this account has no posts".
+    await reportServerError(error, 'api.internal.load_platform_fetcher', {
+      platform,
+    });
     return null;
   }
 }

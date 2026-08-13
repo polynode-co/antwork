@@ -568,7 +568,7 @@ onToolResult((raw) => {
 // (disconnect_social_account result). Eager-fetching list_social_accounts
 // means the iframe stays on the loading state for a fraction of a second
 // instead of flashing "no accounts connected" before the real data lands.
-void connect({ appInfo: { name: "Antwork Social Connections", version: "1.1.0" } })
+void connect({ appInfo: { name: "Antwork Social Connections", version: "1.1.0" }, appSlug: "connections-panel" })
   .then(() => {
     if (!didFetchAccounts) {
       didFetchAccounts = true;
