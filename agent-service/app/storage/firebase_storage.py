@@ -168,6 +168,9 @@ def _inline_external_url(url: str) -> str | None:
             content_type = "image/gif"
         elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
             content_type = "image/webp"
+        elif raw[4:8] == b"ftyp" and raw[8:12] in (b"avif", b"avis"):
+            # ISO-BMFF box: bytes 4-8 are "ftyp", then the major brand.
+            content_type = "image/avif"
         else:
             return None
 
@@ -702,12 +705,19 @@ def upload_from_url(
         ext_match = re.search(r"\.(jpg|jpeg|png|gif|webp|svg|pdf|mp4|mov|webm|avi|m4v)$", url_path, re.IGNORECASE)
         if ext_match:
             ext = ext_match.group(1).lower()
+        elif content_type in _MIME_TO_EXT:
+            # Prefer the real extension over the MIME subtype. Splitting the
+            # content type produced names like `.quicktime` and `.svg+xml`,
+            # which nothing downstream recognises as a video or an image —
+            # including the publish guards, which would then refuse a TikTok
+            # post that does have a video attached.
+            ext = _MIME_TO_EXT[content_type]
         elif is_pdf:
             ext = "pdf"
         elif is_video:
-            ext = content_type.split("/")[1] if "/" in content_type else "mp4"
+            ext = "mp4"
         else:
-            ext = content_type.split("/")[1] if "/" in content_type else "png"
+            ext = "png"
 
         file_name = f"{prefix}-{int(time.time() * 1000)}.{ext}"
         storage_path = f"workspaces/{workspace_id}/media/{file_name}"
@@ -743,7 +753,9 @@ def upload_from_url(
 # caps in upload_from_url at firebase_storage.py:614.
 # ---------------------------------------------------------------------------
 
-_ALLOWED_UPLOAD_MIMES_IMAGE = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
+_ALLOWED_UPLOAD_MIMES_IMAGE = frozenset(
+    {"image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"}
+)
 _ALLOWED_UPLOAD_MIMES_VIDEO = frozenset({"video/mp4", "video/quicktime", "video/webm"})
 _ALLOWED_UPLOAD_MIMES_DOC = frozenset({"application/pdf"})
 
@@ -755,6 +767,7 @@ _MIME_TO_EXT = {
     "image/jpeg": "jpg",
     "image/gif": "gif",
     "image/webp": "webp",
+    "image/avif": "avif",
     "video/mp4": "mp4",
     "video/quicktime": "mov",
     "video/webm": "webm",

@@ -47,6 +47,20 @@ const EMPTY_TIKTOK_CONFIGS = {} as Record<string, { privacyLevel?: string; allow
 const EMPTY_REEL_CONFIGS = {} as Record<string, { postToGrid?: boolean }>
 const EMPTY_POST_CONFIGS = {} as Record<string, { publishType?: 'timeline' | 'story' }>
 const EMPTY_YOUTUBE_CONFIGS = {} as Record<string, { privacyStatus?: string }>
+
+/**
+ * What the media picker offers. Must stay consistent with what
+ * `isMediaTypeSupported` will actually let through, or the picker advertises
+ * formats that are refused the moment they are chosen — which is what it did
+ * with AVIF and APNG.
+ *
+ * WEBP and AVIF are offered because no platform takes them natively but sharp
+ * decodes both and `adaptImageForPlatform` converts them on the way out. APNG
+ * is deliberately absent: sharp reads it as a static PNG, so accepting it
+ * would silently drop the animation.
+ */
+const COMPOSE_ACCEPT_TYPES =
+  'image/jpeg,image/jpg,image/png,image/gif,image/webp,image/avif,video/*,application/pdf'
 const EMPTY_X_COMMUNITY_CONFIGS = {} as Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
 
 interface ComposeCanvasProps {
@@ -1708,7 +1722,7 @@ export function ComposeCanvas({
         selectedPlatforms={editPlatforms}
         socialAccounts={socialAccounts}
         existingMediaFiles={[]}
-        acceptTypes="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*,application/pdf"
+        acceptTypes={COMPOSE_ACCEPT_TYPES}
       />
 
       {/* Media Preview Dialog - always mounted to preserve loaded image cache */}

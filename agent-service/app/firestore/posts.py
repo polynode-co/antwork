@@ -664,7 +664,9 @@ def get_workspace_media(
         is_image = (
             type_str == "image"
             or type_str.startswith("image/")
-            or url_lower.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".bmp"))
+            or url_lower.endswith(
+                (".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".heic", ".bmp")
+            )
         )
         is_video = (
             type_str == "video"
@@ -839,6 +841,52 @@ def get_media_by_id(media_id: str) -> dict[str, Any] | None:
         if inline:
             item["previewDataUrl"] = inline
     return item
+
+
+def get_media_types_by_url(workspace_id: str, urls: list[str]) -> dict[str, str]:
+    """Map each URL to the media type recorded on its library doc.
+
+    The publish guards classify media by reading the file extension off the
+    URL, which is right almost always and wrong in the case that matters: a
+    video stored without a recognisable extension reads as "no video attached",
+    and the guard refuses a TikTok post that is perfectly valid. Falsely
+    refusing is worse than the failure the guard exists to prevent, so this
+    gives the guard a second opinion drawn from what the upload actually was.
+
+    Best-effort by design. URLs with no library doc are simply absent from the
+    result, and any failure returns what was gathered so far — the caller falls
+    back to extension sniffing either way.
+    """
+    from google.cloud.firestore_v1.base_query import FieldFilter
+
+    found: dict[str, str] = {}
+    if not workspace_id or not urls:
+        return found
+
+    db = get_db()
+    # Firestore `in` takes at most 30 values per query.
+    unique = list(dict.fromkeys(u for u in urls if u))
+    for start in range(0, len(unique), 30):
+        chunk = unique[start:start + 30]
+        try:
+            docs = (
+                db.collection("media")
+                .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+                .where(filter=FieldFilter("url", "in", chunk))
+                .stream()
+            )
+            for doc in docs:
+                data = doc.to_dict() or {}
+                url, media_type = data.get("url"), data.get("type")
+                if url and media_type:
+                    found[url] = str(media_type).lower()
+        except Exception:
+            # error-reporting: log-only — this is the fallback path's fallback.
+            # The caller still has extension sniffing, so a lookup failure
+            # degrades the guard rather than breaking the publish.
+            logger.warning("get_media_types_by_url failed for workspace %s", workspace_id)
+            return found
+    return found
 
 
 def delete_media_item(media_id: str) -> None:

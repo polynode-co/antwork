@@ -1,0 +1,356 @@
+"""Per-platform posting rules for MCP tools, mirrored from the web app.
+
+The web app already refuses to publish a post that a platform will reject:
+`src/lib/platforms/common/media-specs.ts` (`PLATFORM_SPECS`) declares which
+platforms REQUIRE media, `src/components/workspace/compose/validation-bar.tsx`
+disables the publish button, and `src/app/api/posts/create/route.ts` returns a
+400 before anything is written to Firestore.
+
+The MCP surface had none of that. The host LLM could draft a text-only TikTok
+post, call publish_post, get a queued response, and only learn about the
+problem when the Cloud Task failed minutes later with
+"TikTok requires video content" — a message no one is around to read. One user hit this repeatedly within seconds and never came back.
+
+Nothing in this module is hand-maintained. The rules load from
+`platform_rules.json`, a generated copy of the web app's canonical
+`src/lib/platforms/common/platform-rules.json`, so the two services cannot
+disagree about what a platform accepts. Editing the rules means editing that
+JSON and running `npm run platform-rules`; `test_platform_rules_sync.py` fails
+the build if the copy goes stale.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from urllib.parse import unquote
+
+# The rules themselves come from `platform_rules.json`, a generated copy of the
+# web app's `src/lib/platforms/common/platform-rules.json`. Read at import from
+# the file Docker placed next to this module — the same pattern `server.py`
+# uses for the MCP-app HTML. See scripts/generate-platform-rules.mjs for why
+# the data is mirrored rather than shared.
+_RULES = json.loads(Path(__file__).with_name("platform_rules.json").read_text())
+
+def _derive_media_rules() -> dict[str, dict]:
+    """Collapse the full media specs into the shape the publish guards need.
+
+    This is the same three-way branch the web app's compose validation bar
+    runs, expressed once instead of being hand-copied:
+
+      None      — media optional (no media type carries `required`)
+      "video"   — only a video satisfies it (a required video type and no
+                  required image type): TikTok, YouTube Shorts
+      "media"   — an image OR a video satisfies it (a required image type):
+                  Instagram, Pinterest
+
+    Deliberately narrow: sizes, resolutions, aspect ratios and durations stay
+    in the JSON but are not projected here, because nothing in either service
+    enforces them (see the note on `check_media_for_publish`).
+    """
+    derived: dict[str, dict] = {}
+    for name, spec in _RULES["platforms"].items():
+        media_types = spec["mediaTypes"]
+        if media_types.get("image", {}).get("required"):
+            requires = "media"
+        elif media_types.get("video", {}).get("required"):
+            requires = "video"
+        else:
+            requires = None
+        derived[name] = {
+            "displayName": spec["displayName"],
+            "requires": requires,
+            "supports": set(media_types),
+            "maxTotalItems": spec["maxTotalItems"],
+        }
+    return derived
+
+
+PLATFORM_MEDIA_RULES: dict[str, dict] = _derive_media_rules()
+
+# Per-platform post text limits (chars). Same source as the media rules;
+# this used to be a hand-copied dict in server.py carrying a "keep in sync"
+# comment. Surfaced on draft tool results so the host LLM stops proposing X
+# posts over 280 chars instead of guessing whether the limit applies.
+PLATFORM_CHAR_LIMITS: dict[str, int] = dict(_RULES["textLimits"])
+
+# The platform key set, which server.py also kept its own copy of.
+VALID_PLATFORMS: frozenset[str] = frozenset(PLATFORM_MEDIA_RULES)
+
+# Platforms that build a post TITLE out of the post body, and its cap. Only
+# YouTube: its publisher passes post text as both snippet.title (100) and
+# snippet.description (5000), so the first 100 characters silently become the
+# video's title.
+DERIVED_TITLE_LIMITS: dict[str, int] = dict(_RULES["derivedTitleLimits"])
+
+# Mirrors detectMediaTypeFromPath. Order matters: .gif is classified as gif,
+# not image, and PDFs as document.
+_VIDEO_EXTS = (".mp4", ".mov", ".avi", ".wmv", ".flv", ".webm", ".mkv", ".m4v", ".3gp")
+_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".bmp")
+
+# How to fix it, per requirement. Written for the model, not the user — it
+# names the tools, because the failure mode we're fixing is the model
+# publishing anyway rather than stopping to attach something.
+_FIX_HINT = (
+    "Attach media first, then retry: use `list_media` to find something already "
+    "in the workspace and `attach_media(post_id, media_urls)`, or `upload_media"
+    "(image_url=...)` for a public URL. For a local file, follow the flow in "
+    "`get_post`'s response (`hostSupportsUi` decides between the post card's Add "
+    "media button and the request_upload_url → curl → register_uploaded_media "
+    "signed-URL flow). Do NOT retry publishing until the post has media — the "
+    "platform will reject it every time."
+)
+
+
+def _detection_path(url: str) -> str:
+    """Reduce a media URL to the path we can read an extension off.
+
+    Firebase Storage download URLs carry the real object path percent-encoded
+    in the `/o/<path>?` segment, so the extension is invisible on the raw URL.
+    Mirrors what findUnsupportedMediaForPlatform + the compose bar's
+    hasImageMedia/hasVideoMedia do between them.
+    """
+    if not url:
+        return ""
+    marker = "/o/"
+    idx = url.find(marker)
+    if idx != -1:
+        rest = url[idx + len(marker):]
+        path = rest.split("?", 1)[0]
+    else:
+        path = url.split("?", 1)[0]
+    # No try/except around this, unlike the TS: decodeURIComponent throws on a
+    # malformed escape, unquote leaves it verbatim instead. Same outcome the
+    # TS catch produces (path used as-is, extension test still runs), without
+    # a handler that can never fire.
+    return unquote(path)
+
+
+def detect_media_type(url: str) -> str | None:
+    """Classify a media URL as image / video / gif / document, or None.
+
+    Mirrors detectMediaTypeFromPath. Unknown types return None and are ignored
+    everywhere downstream — we can't validate what we can't classify.
+    """
+    path = _detection_path(url).lower()
+    if not path:
+        return None
+    if path.endswith(_VIDEO_EXTS):
+        return "video"
+    if path.endswith(".pdf"):
+        return "document"
+    if path.endswith(".gif"):
+        return "gif"
+    if path.endswith(_IMAGE_EXTS):
+        return "image"
+    return None
+
+
+def classify_media(url: str, known_types: dict[str, str] | None = None) -> str | None:
+    """Media type for a URL, preferring what the library recorded at upload.
+
+    The extension is the fast path and is right for anything we stored
+    ourselves. `known_types` (from `get_media_types_by_url`) covers the case it
+    cannot: a file whose URL carries no usable extension. Without it the guard
+    reads "no video attached" for a post that has one and refuses to publish —
+    a false refusal, which is a worse outcome than the failure being guarded
+    against.
+
+    The library only distinguishes image / video / document, so a GIF recorded
+    as an image stays an image here; the extension path is what tells them
+    apart, and it runs first.
+    """
+    detected = detect_media_type(url)
+    if detected:
+        return detected
+    recorded = (known_types or {}).get(url)
+    if recorded in ("image", "video", "document", "gif"):
+        return recorded
+    return None
+
+
+def media_rules_for(platform: str) -> dict | None:
+    """Public per-platform rule block, safe to surface on a tool result.
+
+    Includes the accepted formats and size ceilings per media type, because the
+    model choosing what to attach has no other way to know them — `upload_media`
+    enforces Antwork's own caps (10 MB images, 100 MB video/PDF) and reports
+    those, but says nothing about the platform's, which are lower in places:
+    Facebook takes 4 MB images, Instagram is JPEG-only.
+    """
+    key = (platform or "").lower()
+    rule = PLATFORM_MEDIA_RULES.get(key)
+    if not rule:
+        return None
+
+    limits = {}
+    for media_type, spec in _RULES["platforms"][key]["mediaTypes"].items():
+        entry = {
+            "maxSize": spec["maxSizeHuman"],
+            "maxSizeBytes": spec["maxSizeBytes"],
+            "formats": spec["extensions"],
+        }
+        if spec.get("maxDurationSeconds"):
+            entry["maxDurationSeconds"] = spec["maxDurationSeconds"]
+        limits[media_type] = entry
+
+    return {
+        "platform": platform,
+        "displayName": rule["displayName"],
+        "mediaRequired": rule["requires"] is not None,
+        "requiredMedia": rule["requires"],
+        "supportedMedia": sorted(rule["supports"]),
+        "maxMediaItems": rule["maxTotalItems"],
+        "limits": limits,
+    }
+
+
+def _requirement_message(display_name: str, requires: str) -> str:
+    if requires == "video":
+        return (
+            f"{display_name} only publishes video posts — this post has no video "
+            f"attached, so {display_name} would reject it."
+        )
+    return (
+        f"{display_name} requires an image or video — this post has no media "
+        f"attached, so {display_name} would reject it."
+    )
+
+
+def check_media_for_publish(
+    platform: str,
+    media_urls: list[str] | None,
+    known_types: dict[str, str] | None = None,
+) -> dict | None:
+    """Validate a post's media against its platform. None means OK.
+
+    Returns the error payload a publish/schedule tool should hand straight back
+    to the model. Two checks, both mirroring the web app:
+
+      1. required media missing — the compose validation bar's three-way branch
+         (validation-bar.tsx), which is stricter than posts/create's presence-
+         only test and matches what the platform actually rejects: TikTok with
+         an image attached and no video still fails (tiktok/publisher.ts:120).
+      2. attached media the platform can't render at all, e.g. a PDF on X
+         (findUnsupportedMediaForPlatform, enforced by posts/create).
+
+    Deliberately NOT checked: item counts, file sizes, resolutions, aspect
+    ratios and durations. `PLATFORM_SPECS` carries all of them but the web
+    app's own validators for them (`isMediaCountValid`, `isFileSizeValid`,
+    `validateImageDimensions`, `canMixMediaTypes`) are called from nowhere —
+    they are dead code. Enforcing them here would make MCP refuse posts the
+    web app publishes happily, which is not parity, it's a new restriction.
+    `maxMediaItems` still rides along on `media_rules_for` as information.
+    """
+    rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
+    if not rule:
+        # Unknown platform: nothing to mirror, don't invent a rule.
+        return None
+
+    urls = [u for u in (media_urls or []) if isinstance(u, str) and u]
+    types = [classify_media(u, known_types) for u in urls]
+    display = rule["displayName"]
+
+    requires = rule["requires"]
+    if requires:
+        has_video = "video" in types
+        # The compose bar's hasImageMedia matches .gif too, so a GIF satisfies
+        # an image requirement even though it classifies as its own type.
+        has_image = "image" in types or "gif" in types
+        satisfied = has_video if requires == "video" else (has_video or has_image)
+        if not satisfied:
+            return {
+                "error": "media_required",
+                "message": _requirement_message(display, requires),
+                "platform": platform,
+                "requiredMedia": requires,
+                "attachedMedia": len(urls),
+                "howToFix": _FIX_HINT,
+            }
+
+    unsupported = sorted({t for t in types if t and t not in rule["supports"]})
+    if unsupported:
+        return {
+            "error": "unsupported_media",
+            "message": (
+                f"{display} does not support {', '.join(unsupported)} files. "
+                "Remove the attachment or target a platform that accepts it."
+            ),
+            "platform": platform,
+            "unsupportedTypes": unsupported,
+            "supportedMedia": sorted(rule["supports"]),
+        }
+
+    return None
+
+
+def derived_title_notice(platform: str, text: str | None) -> dict | None:
+    """Tell the model when the platform will cut a title out of the post body.
+
+    YouTube only. Not an error — the post publishes either way — but the model
+    is the one writing the copy, and it can only open with a usable title if it
+    knows the first 100 characters become one. Before this, the truncation was
+    invisible on every surface we own and only visible on YouTube.
+    """
+    limit = DERIVED_TITLE_LIMITS.get((platform or "").lower())
+    if not limit:
+        return None
+    trimmed = (text or "").strip()
+    if len(trimmed) <= limit:
+        return None
+    rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
+    display = rule["displayName"] if rule else platform
+    return {
+        "titleLimit": limit,
+        "derivedTitle": trimmed[:limit],
+        "message": (
+            f"{display} has no separate title field — it takes the first {limit} "
+            f"characters of this post as the video title, so this one will be "
+            f'titled "{trimmed[:limit]}". Open with something that works as a '
+            f"title, or tell the user what the title will be."
+        ),
+    }
+
+
+def check_text_for_publish(platform: str, text: str | None) -> dict | None:
+    """Refuse to dispatch a post with no copy. None means OK.
+
+    Every web-app surface treats empty text as invalid: the compose bar
+    (validation-bar.tsx:183), `posts/create` (route.ts:226) and the publish
+    route itself, which 400s and stamps `platformStatus.<platform>` with a
+    failure (publish/[platform]/route.ts:223). Via MCP that last one arrives
+    as a Cloud Task failure rather than an answer, so catch it here.
+    """
+    if (text or "").strip():
+        return None
+    rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
+    display = rule["displayName"] if rule else (platform or "The platform")
+    return {
+        "error": "text_required",
+        "message": (
+            f"This post has no text. {display} rejects empty posts — write the "
+            "copy with update_post before publishing or scheduling."
+        ),
+        "platform": platform,
+    }
+
+
+def draft_media_notice(platform: str, media_urls: list[str] | None) -> dict | None:
+    """Draft-time warning block, or None when the draft is already publishable.
+
+    create_post cannot take media (media is attached afterwards), and the web
+    app lets a draft exist without it too — `posts/create` only hard-fails when
+    `!isDraft`. So drafting stays allowed and this rides along on the response
+    instead, the same way `accountHealthWarnings` does: the model sees the
+    requirement at the moment it drafts, not two tool calls later when
+    publish_post refuses.
+    """
+    problem = check_media_for_publish(platform, media_urls)
+    if not problem:
+        return None
+    return {
+        "mediaRequirement": problem.get("requiredMedia") or problem["error"],
+        "message": problem["message"],
+        "howToFix": problem.get("howToFix", _FIX_HINT),
+        "blocksPublish": True,
+    }

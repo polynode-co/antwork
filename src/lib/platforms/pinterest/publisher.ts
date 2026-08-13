@@ -4,8 +4,62 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
+import { assertTextValidForPlatform } from '../common/text-validations';
 
 const adminDb = getAdminDb();
+
+/**
+ * Find a cover image for a Pinterest video pin.
+ *
+ * Pinterest will not create a video pin without one. Two sources, in order:
+ *
+ *  1. Another image attached to the same post. If the author attached a still
+ *     alongside the video, that is unambiguously the cover they wanted.
+ *  2. The `previewDataUrl` stored on the video's media doc — the first-frame
+ *     thumbnail the media library extracts at upload time (ffmpeg in the agent
+ *     service, or the picker client-side). Pinterest takes it as base64.
+ *
+ * Returns the media_source fields to merge, or null when neither exists — the
+ * caller turns that into an actionable error rather than letting Pinterest
+ * answer with a bare 400.
+ */
+async function resolvePinterestVideoCover(
+  post: ScheduledPost,
+  videoUrl: string
+): Promise<{ cover_image_url: string } | { cover_image_base64: string; cover_image_content_type: string } | null> {
+  const attachedImage = (post.content?.mediaUrls || []).find(
+    url => url !== videoUrl && isPathMediaType(extractFirebaseStorageUrl(url) || url, 'image')
+  );
+  if (attachedImage) {
+    return { cover_image_url: attachedImage };
+  }
+
+  try {
+    const snap = await adminDb
+      .collection('media')
+      .where('workspaceId', '==', post.workspaceId)
+      .where('url', '==', videoUrl)
+      .limit(1)
+      .get();
+    const preview = snap.docs[0]?.data()?.previewDataUrl;
+    if (typeof preview === 'string' && preview.startsWith('data:image/')) {
+      const [header, payload] = preview.split(',', 2);
+      const contentType = header.slice('data:'.length).split(';')[0];
+      if (payload) {
+        return { cover_image_base64: payload, cover_image_content_type: contentType };
+      }
+    }
+  } catch (error) {
+    // error-reporting: log-only — the caller throws an actionable message when
+    // this returns null, which is a better answer than this lookup's failure.
+    console.warn(
+      'Could not read a stored thumbnail for the Pinterest video cover:',
+      error instanceof Error ? error.message : error
+    );
+  }
+
+  return null;
+}
 
 /**
  * Publish to Pinterest
@@ -47,7 +101,13 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   }
 
   const postText = post.content?.text?.trim() || '';
-  
+
+  // Same reasoning as the TikTok publisher: refuse rather than silently drop
+  // characters. The description was being cut to 500 "for safety" against a
+  // documented cap of 800, so 300 characters of a full-length pin vanished
+  // without a word to anyone.
+  assertTextValidForPlatform('pinterest', postText);
+
   // Pinterest requires an image or video - check if we have media files
   if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
     throw new Error('Pinterest requires an image or video. Please add media to your post.');
@@ -343,7 +403,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
   const pinData: Record<string, unknown> = {
     board_id: boardId,
-    description: postText.substring(0, 500), // Pinterest description limit is 800 chars, but keeping shorter for safety
+    description: postText, // capped at 800 by assertTextValidForPlatform above
   };
 
   // Add title if provided (Pinterest API v5 supports title field)
@@ -352,10 +412,20 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   }
 
   if (isVideo && mediaId) {
-    // For videos, use video_id source type with media_id
+    // Pinterest rejects a video pin that carries no cover image — `media_source`
+    // with `source_type: video_id` must also supply `cover_image_url` or
+    // `cover_image_base64`; without one the pin is refused with a 400.
+    const cover = await resolvePinterestVideoCover(post, mediaUrl);
+    if (!cover) {
+      throw new Error(
+        'Pinterest video pins need a cover image. Attach an image to this post alongside the video, ' +
+        'or re-upload the video so a thumbnail is generated for it.'
+      );
+    }
     pinData.media_source = {
       source_type: 'video_id',
       media_id: mediaId,
+      ...cover,
     };
   } else {
     // For images, use image_url source type

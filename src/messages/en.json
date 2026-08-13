@@ -3704,6 +3704,7 @@
       "unknownPlatform": "Unknown Platform",
       "characterLimitExceeded": "{platform} posts must be at most {maxLength} characters long. Your post is {characterCount} characters.",
       "pinterestBoardRequired": "Pinterest requires a board. Select or create one in the sidebar.",
+      "titleTruncated": "{platform} builds the video title from the first {limit} characters of your post, so it will be titled “{title}”.",
       "tooltips": {
         "characterLimit": "Each platform has different character limits. {platform} allows {maxLength} characters. Your current post is {characterCount} characters.",
         "requiresVideo": "{platform} requires video content. Reels, Shorts, and video posts need video files attached.",

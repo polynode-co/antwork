@@ -3,7 +3,11 @@
 import React from 'react'
 import { AlertCircle, Image as ImageIcon } from 'lucide-react'
 import { SocialAccount } from '@/types/database'
-import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations'
+import {
+  validateTextForPlatform,
+  getDerivedTitleWarning,
+  type Platform
+} from '@/lib/platforms/common/text-validations'
 import {
   getPlatformSpecs,
   isMediaRequired,
@@ -40,6 +44,13 @@ interface PlatformValidation {
   mediaError?: string
   configValid?: boolean
   configError?: string
+  /**
+   * Set when the platform will cut a title out of the post body — YouTube only.
+   * A notice, not an error: it never blocks publishing and does not affect
+   * `overallValid`. It exists because the alternative is the author finding out
+   * from YouTube.
+   */
+  titleNotice?: string
   overallValid: boolean
 }
 
@@ -104,14 +115,14 @@ export function ValidationBar({
           decodedUrl = urlWithoutQuery
         }
         const type = detectMediaTypeFromPath(decodedUrl)
-        const hasImageExtension = /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(urlWithoutQuery) ||
-                                 /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(decodedUrl) ||
-                                 /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
+        const hasImageExtension = /\.(jpg|jpeg|png|gif|webp|avif|bmp)(\?|$|%|&)/i.test(urlWithoutQuery) ||
+                                 /\.(jpg|jpeg|png|gif|webp|avif|bmp)(\?|$|%|&)/i.test(decodedUrl) ||
+                                 /\.(jpg|jpeg|png|gif|webp|avif|bmp)(\?|$|%|&)/i.test(url)
         return type === 'image' || hasImageExtension
       } catch {
         // error-reporting: log-only — falls through to the raw-string extension
         // test.
-        return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
+        return /\.(jpg|jpeg|png|gif|webp|avif|bmp)(\?|$|%|&)/i.test(url)
       }
     })
   }, [])
@@ -241,6 +252,16 @@ export function ValidationBar({
         configError = t('pinterestBoardRequired')
       }
 
+      // Advisory only — deliberately not folded into overallValid.
+      const derivedTitle = getDerivedTitleWarning(platformName, platformText)
+      const titleNotice = derivedTitle
+        ? t('titleTruncated', {
+            platform: displayName,
+            limit: derivedTitle.limit,
+            title: derivedTitle.title
+          })
+        : undefined
+
       const overallValid = textValidation.valid && mediaValid && configValid
 
       return {
@@ -255,6 +276,7 @@ export function ValidationBar({
         mediaError,
         configValid,
         configError,
+        titleNotice,
         overallValid,
       }
     })
@@ -369,9 +391,12 @@ export function ValidationBar({
                       {isOverLimit && (
                         <AlertCircle className="w-[10px] h-[10px] text-red-500" />
                       )}
+                      {validation.titleNotice && !isOverLimit && (
+                        <AlertCircle className="w-[10px] h-[10px] text-amber-500" />
+                      )}
                     </div>
                   </TooltipTrigger>
-                  <TooltipContent side="top" className="bg-gray-900 text-white border-gray-800">
+                  <TooltipContent side="top" className="bg-gray-900 text-white border-gray-800 max-w-xs">
                     <p className="text-xs font-medium">{validation.displayName}</p>
                     {validation.overallValid ? (
                       <p className="text-xs text-green-400">{t('validated')}</p>
@@ -379,6 +404,9 @@ export function ValidationBar({
                       <p className="text-xs text-amber-400">
                         {!validation.textValid ? validation.textError : validation.mediaError}
                       </p>
+                    )}
+                    {validation.titleNotice && (
+                      <p className="text-xs text-amber-400 mt-1">{validation.titleNotice}</p>
                     )}
                   </TooltipContent>
                 </Tooltip>

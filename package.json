@@ -28,6 +28,8 @@
     "test:e2e:watch": "RUN_E2E_TESTS=true jest --watch test/e2e/",
     "test:e2e:coverage": "RUN_E2E_TESTS=true jest --coverage test/e2e/",
     "test:e2e:all": "RUN_E2E_TESTS=true jest test/e2e/stripe-real-api.test.ts test/e2e/payment-failures.test.ts test/e2e/tax-calculations.test.ts",
+    "platform-rules": "node scripts/generate-platform-rules.mjs",
+    "platform-rules:check": "node scripts/generate-platform-rules.mjs --check",
     "knip": "knip",
     "test:rules": "npx -y firebase-tools@13.35.1 emulators:exec --only firestore --project antwork-rules-test \"RUN_RULES_TESTS=true jest test/rules\""
   },
