@@ -4,7 +4,16 @@ import React, { useState } from 'react'
 import Image from 'next/image'
 import { Link, useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { Menu, X, ArrowRight, LogOut, CreditCard } from 'lucide-react'
+import {
+  Menu,
+  X,
+  ArrowRight,
+  LogOut,
+  CreditCard,
+  Workflow,
+  Sparkles,
+  CircleDollarSign,
+} from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -28,10 +37,12 @@ export function LandingHeader() {
   const { user, userProfile, loading, logout } = useAuth()
   const router = useRouter()
 
+  // Same glyphs the footer uses for the matching destinations, so a link means
+  // the same thing at both ends of the page.
   const navLinks = [
-    { href: '/#how-it-works', label: t('nav.howItWorks') },
-    { href: '/#integrations', label: t('nav.integrations') },
-    { href: '/pricing', label: t('nav.pricing') },
+    { href: '/#how-it-works', label: t('nav.howItWorks'), icon: Workflow },
+    { href: '/#features', label: t('nav.features'), icon: Sparkles },
+    { href: '/pricing', label: t('nav.pricing'), icon: CircleDollarSign },
   ]
 
   const isAuthed = !loading && !!user
@@ -55,19 +66,20 @@ export function LandingHeader() {
     'cursor-pointer font-sans text-[13px] rounded-none text-[#1A1A1A] dark:text-[#1A1A1A] focus:bg-[#FAF7F1] focus:text-[#1A1A1A] hover:bg-[#FAF7F1] dark:focus:bg-[#FAF7F1] dark:focus:text-[#1A1A1A] dark:hover:bg-[#FAF7F1] py-2.5 px-3.5 gap-2.5 [&_svg]:size-3.5 [&_svg]:text-[#6B6B6B] dark:[&_svg]:text-[#6B6B6B]'
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-[#FDFCF9]/90 backdrop-blur-md border-b border-[#E5E2DC]">
+    <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-[#E5E2DC]">
       <div className="flex items-center justify-between px-6 md:px-12 lg:px-[72px] py-4 md:py-5">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group">
+        {/* Logo — the ant sits bare, no tile. It is a silhouette with its own
+            negative space, and boxing it just fought the mark. */}
+        <Link href="/" className="flex items-center gap-3 group">
           <Image
             src="/logo.svg"
             alt="Antwork"
-            width={44}
-            height={44}
-            className="w-11 h-11"
+            width={48}
+            height={48}
+            className="w-12 h-12 shrink-0"
             priority
           />
-          <span className="text-[22px] font-bold text-[#1A1A1A] tracking-tight">
+          <span className="text-[24px] font-bold text-[#1A1A1A] tracking-[-0.02em]">
             Antwork
           </span>
         </Link>
@@ -78,8 +90,13 @@ export function LandingHeader() {
             <a
               key={link.label}
               href={link.href}
-              className="font-sans text-[14px] font-medium text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
+              className="group inline-flex items-center gap-2 font-sans text-[14px] font-medium text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
             >
+              <link.icon
+                aria-hidden="true"
+                strokeWidth={1.75}
+                className="w-[15px] h-[15px] shrink-0 text-[#A8A29B] group-hover:text-[#FF6D1F] transition-colors"
+              />
               {link.label}
             </a>
           ))}
@@ -104,7 +121,7 @@ export function LandingHeader() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
-                    className="rounded-full focus:outline-none focus:ring-2 focus:ring-[#FF6D1F] focus:ring-offset-2 focus:ring-offset-[#FDFCF9]"
+                    className="rounded-full focus:outline-none focus:ring-2 focus:ring-[#FF6D1F] focus:ring-offset-2 focus:ring-offset-white"
                     aria-label={displayName}
                   >
                     <Avatar className="h-9 w-9 border border-[#E5E2DC]">
@@ -214,7 +231,7 @@ export function LandingHeader() {
           open ? 'max-h-[600px]' : 'max-h-0'
         )}
       >
-        <div className="px-6 py-6 flex flex-col gap-1 bg-[#FDFCF9]">
+        <div className="px-6 py-6 flex flex-col gap-1 bg-white">
           {navLinks.map((link) => (
             <a
               key={link.label}

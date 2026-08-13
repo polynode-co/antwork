@@ -260,7 +260,7 @@ export function ContactForm() {
             <div className="flex flex-col gap-3 p-6 bg-[#FDFCF9] border border-[#E5E2DC]">
               {[
                 { href: '/pricing', label: t('quickLinks.pricing') },
-                { href: '/features', label: t('quickLinks.features') },
+                { href: '/#features', label: t('quickLinks.features') },
                 { href: '/socials', label: t('quickLinks.platforms') },
                 { href: '/privacy', label: t('quickLinks.privacy') },
                 { href: '/terms', label: t('quickLinks.terms') },

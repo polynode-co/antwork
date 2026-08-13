@@ -19,13 +19,21 @@ const SHOTS: Shot[] = [
   { src: '/product/05-list-social-accounts.png', width: 1086, height: 898, captionKey: 'accounts' },
 ]
 
-export function McpAppsShowcase() {
+/**
+ * The real iframe captures. Lives on the interactive-panels feature page; the
+ * landing links there instead of carrying the whole gallery.
+ *
+ * `hideHeading` suppresses the title/subhead for callers that already have an
+ * H1 saying the same thing.
+ */
+export function McpAppsShowcase({ hideHeading = false }: { hideHeading?: boolean } = {}) {
   const t = useTranslations('aiNative.mcpApps')
 
   return (
     <section className="px-6 md:px-12 lg:px-[72px] py-20 md:py-28 bg-[#FAF7F1]">
       <div className="max-w-[1100px] mx-auto flex flex-col items-center gap-10 md:gap-14">
         {/* Title + subhead */}
+        {!hideHeading && (
         <div className="flex flex-col items-center gap-5">
           <h2 className="font-semibold text-[#1A1A1A] text-center text-[32px] md:text-[44px] lg:text-[52px] leading-[1.1] tracking-[-0.015em] max-w-[820px]">
             {t('title')}
@@ -34,6 +42,7 @@ export function McpAppsShowcase() {
             {t('subhead')}
           </p>
         </div>
+        )}
 
         {/* Masonry of real iframe captures (already chrome-labeled per tool) */}
         <div className="w-full columns-1 md:columns-2 gap-6 md:gap-7">

@@ -236,6 +236,52 @@ const nextConfig = {
   // Redirects for renamed routes
   async redirects() {
     return [
+      // Retired 2026-08-13. Connecting an AI is the setup step, not a feature —
+      // its body moved to /connect, the canonical installer. Media folded into
+      // drafting. The /features index is gone; the landing grid is the list.
+      {
+        source: '/features/connect-your-ai',
+        destination: '/connect',
+        permanent: true,
+      },
+      {
+        source: '/:locale/features/connect-your-ai',
+        destination: '/:locale/connect',
+        permanent: true,
+      },
+      {
+        source: '/features/media',
+        destination: '/features/ai-content',
+        permanent: true,
+      },
+      {
+        source: '/:locale/features/media',
+        destination: '/:locale/features/ai-content',
+        permanent: true,
+      },
+      {
+        source: '/features',
+        destination: '/#features',
+        permanent: true,
+      },
+      {
+        source: '/:locale/features',
+        destination: '/:locale/#features',
+        permanent: true,
+      },
+      // brand-dna removed 2026-08-13: the extraction pipeline it described no
+      // longer exists (app/tasks is empty, no MCP tool, no API route). Voice
+      // profiles is the honest destination for brand/tone queries.
+      {
+        source: '/features/brand-dna',
+        destination: '/features/voice-profiles',
+        permanent: true,
+      },
+      {
+        source: '/:locale/features/brand-dna',
+        destination: '/:locale/features/voice-profiles',
+        permanent: true,
+      },
       {
         source: '/platforms',
         destination: '/socials',

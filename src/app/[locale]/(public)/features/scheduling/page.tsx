@@ -3,9 +3,8 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata, featureStructuredData, faqStructuredData, siteConfig } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
-import { FeaturePageTemplate } from '@/components/features/feature-page-template';
+import { SchedulingFeature } from '@/components/features/pages/scheduling-feature';
 import { StructuredData } from '@/components/seo/structured-data';
-import { SchedulingDemo } from '@/components/features/scheduling-demo';
 
 export const revalidate = 3600;
 
@@ -55,21 +54,15 @@ export default async function SchedulingFeaturePage({
     icon: (['Share2', 'Clock', 'Calendar', 'RefreshCw', 'Target', 'Globe'] as const)[index],
     title: item.title,
     description: item.description,
-    color: ["#ff6d1f", "#10b981", "#3b82f6", "#8b5cf6", "#f59e0b", "#ec4899"][index],
   }));
 
-  const useCases = (t.raw('useCases.cases') as Array<{ title: string; description: string }>).map((useCase, index) => ({
-    title: useCase.title,
-    description: useCase.description,
-    icon: (['Users', 'Zap', 'Target', 'Sparkles', 'Globe', 'Calendar'] as const)[index],
-  }));
 
   const relatedFeatures = [
     {
-      slug: 'brand-dna',
-      title: String(tFeatures('brandDna.hero.title')),
-      description: String(tFeatures('list.brandDna.description')),
-      icon: 'Sparkles' as const,
+      slug: 'analytics',
+      title: String(tFeatures('list.analytics.title')),
+      description: String(tFeatures('list.analytics.description')),
+      icon: 'BarChart3' as const,
     },
     {
       slug: 'ai-content',
@@ -94,30 +87,28 @@ export default async function SchedulingFeaturePage({
 
   return (
     <>
-      <FeaturePageTemplate
-        heroIcon="Calendar"
-        heroIconColor="#3b82f6"
-        heroTitle={String(t('hero.title'))}
-        heroSubtitle={String(t('hero.subtitle'))}
-        heroCta={String(t('hero.cta'))}
-        demoTitle={String(t('demo.title'))}
-        demoDescription={String(t('demo.description'))}
-        demoComponent={<SchedulingDemo />}
-        howItWorksTitle={String(t('howItWorks.title'))}
-        howItWorksSteps={howItWorksSteps}
-        highlightsTitle={String(t('highlights.title'))}
-        highlightsSubtitle={String(t('highlights.subtitle'))}
-        highlights={highlights}
-        useCasesTitle={String(t('useCases.title'))}
-        useCasesSubtitle={String(t('useCases.subtitle'))}
-        useCases={useCases}
-        faqTitle={String(t('faq.title'))}
-        faqItems={faqItems}
-        relatedFeaturesTitle={String(t('related.title'))}
-        relatedFeatures={relatedFeatures}
-        ctaTitle={String(t('cta.title'))}
-        ctaDescription={String(t('cta.description'))}
-        ctaButton={String(t('cta.button'))}
+      <SchedulingFeature
+        hero={{
+          title: String(t('hero.title')),
+          subtitle: String(t('hero.subtitle')),
+          cta: String(t('hero.cta')),
+        }}
+        howItWorks={{
+          title: String(t('howItWorks.title')),
+          steps: howItWorksSteps,
+        }}
+        highlights={{
+          title: String(t('highlights.title')),
+          subtitle: String(t('highlights.subtitle')),
+          items: highlights,
+        }}
+        faq={{ title: String(t('faq.title')), items: faqItems }}
+        related={{ title: String(t('related.title')), features: relatedFeatures }}
+        cta={{
+          title: String(t('cta.title')),
+          description: String(t('cta.description')),
+          button: String(t('cta.button')),
+        }}
       />
       <StructuredData data={structuredData} />
     </>

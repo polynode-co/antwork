@@ -84,7 +84,7 @@ export default async function NotFound() {
           </Link>
           <span className="text-[#CCCCCC]">·</span>
           <Link
-            href="/features"
+            href="/#features"
             className="font-sans text-[12px] text-[#777777] hover:text-[#1A1A1A] transition-colors"
           >
             {t.features}

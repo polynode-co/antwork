@@ -271,7 +271,7 @@ export default async function McpDocsPage({
                 {chunk}
                 {i < arr.length - 1 && (
                   <Link
-                    href="/features/connect-your-ai"
+                    href="/connect"
                     className="text-[#FF6D1F] underline hover:no-underline"
                   >
                     {t('overview.introLinkLabel')}
@@ -499,7 +499,7 @@ export default async function McpDocsPage({
       contactLocation={t('contact.location')}
       contactSectionLabel={t('contact.title')}
       crossLinks={[
-        { href: '/features/connect-your-ai', label: t('crossLinks.marketing') },
+        { href: '/connect', label: t('crossLinks.marketing') },
         { href: '/privacy', label: t('crossLinks.privacy') },
         { href: '/terms', label: t('crossLinks.terms') },
       ]}
