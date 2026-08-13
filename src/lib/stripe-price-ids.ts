@@ -66,15 +66,22 @@ export function getYearlyPriceId(plan: ActivePlan): string {
   return STRIPE_PRICE_IDS[plan].yearly;
 }
 
-// Map any historical plan id (`solo` / `grow` / `scale` / `pro`) coming from
-// old Firestore user docs or legacy Stripe metadata to the single active
-// tier. New writes always use `pro`; this exists so legacy reads don't
-// surface as `null`.
+// Map any historical plan id coming from old Firestore user docs or legacy
+// Stripe metadata to the single active tier. New writes always use `pro`; this
+// exists so legacy reads don't surface as `null`.
+//
+// `starter` was added 2026-08-13: an archived live product
+// ("Starter Plan") carries `metadata.plan_id = "starter"`, and its monthly price
+// was $19.00 — the same price the current `pro` monthly charges. It is the
+// direct predecessor of `pro` under an older name, so any doc or Stripe object
+// still carrying it means `pro`.
+export const LEGACY_PLAN_IDS = ['pro', 'solo', 'grow', 'scale', 'starter'] as const;
+
+/** The one tier currently sold. Used as the fallback for an unmappable price. */
+export const ACTIVE_PLAN: ActivePlan = 'pro';
+
 function normalizeLegacyPlan(rawPlan: string): ActivePlan | null {
-  if (rawPlan === 'pro' || rawPlan === 'solo' || rawPlan === 'grow' || rawPlan === 'scale') {
-    return 'pro';
-  }
-  return null;
+  return (LEGACY_PLAN_IDS as readonly string[]).includes(rawPlan) ? ACTIVE_PLAN : null;
 }
 
 /**
