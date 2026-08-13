@@ -64,6 +64,7 @@ from app.mcp.context import (
     peek_social_accounts,
     resolve_workspace_id,
 )
+from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
     finalize_signed_upload,
     mint_signed_upload_url,
@@ -92,7 +93,8 @@ def _char_limit_info(platform: str, text: str | None) -> dict[str, Any]:
     publishing). Empty for unknown platforms.
     """
     limit = PLATFORM_CHAR_LIMITS.get(platform)
-    count = len(text or "")
+    # Weighted for X (URLs 23, emoji and CJK 2), plain code points elsewhere.
+    count = weighted_length(platform, text)
     if not limit:
         return {"characterCount": count}
     info: dict[str, Any] = {

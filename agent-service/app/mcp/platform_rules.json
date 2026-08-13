@@ -519,5 +519,30 @@
   },
   "derivedTitleLimits": {
     "youtube": 100
+  },
+  "textCounting": {
+    "x": {
+      "lightRanges": [
+        [
+          0,
+          4351
+        ],
+        [
+          8192,
+          8205
+        ],
+        [
+          8208,
+          8223
+        ],
+        [
+          8242,
+          8247
+        ]
+      ],
+      "defaultWeight": 2,
+      "lightWeight": 1,
+      "transformedUrlLength": 23
+    }
   }
 }
