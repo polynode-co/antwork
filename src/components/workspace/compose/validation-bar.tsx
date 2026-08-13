@@ -115,14 +115,14 @@ export function ValidationBar({
           decodedUrl = urlWithoutQuery
         }
         const type = detectMediaTypeFromPath(decodedUrl)
-        const hasImageExtension = /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(urlWithoutQuery) ||
-                                 /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(decodedUrl) ||
-                                 /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
+        const hasImageExtension = /\.(jpg|jpeg|png|gif|webp|avif|bmp)(\?|$|%|&)/i.test(urlWithoutQuery) ||
+                                 /\.(jpg|jpeg|png|gif|webp|avif|bmp)(\?|$|%|&)/i.test(decodedUrl) ||
+                                 /\.(jpg|jpeg|png|gif|webp|avif|bmp)(\?|$|%|&)/i.test(url)
         return type === 'image' || hasImageExtension
       } catch {
         // error-reporting: log-only — falls through to the raw-string extension
         // test.
-        return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
+        return /\.(jpg|jpeg|png|gif|webp|avif|bmp)(\?|$|%|&)/i.test(url)
       }
     })
   }, [])

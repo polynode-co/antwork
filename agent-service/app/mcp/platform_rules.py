@@ -86,7 +86,7 @@ DERIVED_TITLE_LIMITS: dict[str, int] = dict(_RULES["derivedTitleLimits"])
 # Mirrors detectMediaTypeFromPath. Order matters: .gif is classified as gif,
 # not image, and PDFs as document.
 _VIDEO_EXTS = (".mp4", ".mov", ".avi", ".wmv", ".flv", ".webm", ".mkv", ".m4v", ".3gp")
-_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".bmp")
 
 # How to fix it, per requirement. Written for the model, not the user — it
 # names the tools, because the failure mode we're fixing is the model

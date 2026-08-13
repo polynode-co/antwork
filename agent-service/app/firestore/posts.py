@@ -664,7 +664,9 @@ def get_workspace_media(
         is_image = (
             type_str == "image"
             or type_str.startswith("image/")
-            or url_lower.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".bmp"))
+            or url_lower.endswith(
+                (".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".heic", ".bmp")
+            )
         )
         is_video = (
             type_str == "video"

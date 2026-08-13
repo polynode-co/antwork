@@ -3506,7 +3506,7 @@ async def upload_media(
     transcript.
 
     Supported types:
-      - Images: image/png, image/jpeg, image/gif, image/webp
+      - Images: image/png, image/jpeg, image/gif, image/webp, image/avif
       - Videos: video/mp4, video/quicktime, video/webm
       - Documents: application/pdf (LinkedIn document posts only)
 
@@ -3738,7 +3738,7 @@ async def request_upload_url(
     transcript.
 
     Supported mime types:
-      - Images: image/png, image/jpeg, image/gif, image/webp (≤ 10 MB)
+      - Images: image/png, image/jpeg, image/gif, image/webp, image/avif (≤ 10 MB)
       - Videos: video/mp4, video/quicktime, video/webm (≤ 100 MB)
       - Documents: application/pdf (≤ 100 MB)
 
@@ -3757,7 +3757,7 @@ async def request_upload_url(
         return {
             "error": (
                 f"Unsupported mime_type {mime_type!r}. Allowed: image/png, "
-                "image/jpeg, image/gif, image/webp, video/mp4, "
+                "image/jpeg, image/gif, image/webp, image/avif, video/mp4, "
                 "video/quicktime, video/webm, application/pdf."
             )
         }

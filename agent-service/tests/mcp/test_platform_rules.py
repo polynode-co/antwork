@@ -39,6 +39,15 @@ class TestDetectMediaType:
     def test_query_string_does_not_hide_the_extension(self):
         assert rules.detect_media_type(f"{IMAGE}?w=100&h=100") == "image"
 
+    def test_avif_is_an_image(self):
+        # No platform accepts AVIF natively — the web app transcodes it. If we
+        # left it unclassified here, the publish guard would read "no image
+        # attached" and refuse an Instagram post that has one.
+        assert rules.detect_media_type("https://storage.googleapis.com/ws/shot.avif") == "image"
+
+    def test_avif_satisfies_an_image_requirement(self):
+        assert rules.check_media_for_publish("instagram", ["https://s/ws/shot.avif"]) is None
+
 
 class TestVideoOnlyPlatforms:
     @pytest.mark.parametrize("platform", ["tiktok", "youtube"])

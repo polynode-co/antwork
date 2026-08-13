@@ -95,10 +95,17 @@ export function getPlatformSpecs(platform: string): PlatformMediaSpecs | undefin
  * Still images `adaptImageForPlatform` can actually transcode — that is, the
  * formats sharp can DECODE, intersected with what we let people upload.
  *
- * Two deliberate exclusions:
+ * AVIF is here because no platform accepts it natively but sharp decodes it
+ * (via heif) and converts cleanly — verified, not assumed.
+ *
+ * Three deliberate exclusions, all animated-or-undecodable:
  *  - GIF: sharp could read it, but the processor returns GIFs untouched
  *    (image-processor.ts), so a GIF on a platform with no `gif` spec really is
  *    unsupported.
+ *  - APNG: sharp reads it as a plain PNG and converting flattens it to a
+ *    single frame. Accepting it would mean silently discarding the animation,
+ *    which is the same class of quiet data loss as the caption truncation this
+ *    branch removes.
  *  - BMP: sharp cannot decode it at all (`sharp.format` lists jpeg, png, webp,
  *    tiff, gif, svg, heif, raw). Listing it here would accept a file the
  *    processor then fails on — and it fails OPEN, returning the original
@@ -106,8 +113,8 @@ export function getPlatformSpecs(platform: string): PlatformMediaSpecs | undefin
  *    `.bmp` in its own spec because Facebook genuinely accepts BMP; nobody
  *    else does.
  */
-const TRANSCODABLE_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
-const TRANSCODABLE_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+const TRANSCODABLE_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif'];
+const TRANSCODABLE_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 
 /**
  * Check if a file type is supported for a platform.
@@ -434,6 +441,7 @@ const IMAGE_CONTENT_TYPE_MAP: Record<string, string> = {
   png: 'image/png',
   gif: 'image/gif',
   webp: 'image/webp',
+  avif: 'image/avif',
   bmp: 'image/bmp'
 };
 
@@ -496,8 +504,10 @@ export function detectMediaTypeFromPath(path: string): MediaType | null {
     return 'gif';
   }
   
-  // Check for image extensions
-  const imageExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.bmp'];
+  // Check for image extensions. `.avif` belongs here even though no platform
+  // accepts AVIF natively: leaving it unclassified makes every media guard read
+  // "no image attached" for a post that has one, which refuses a valid publish.
+  const imageExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.bmp'];
   if (imageExtensions.some(ext => lowerPath.endsWith(ext))) {
     return 'image';
   }

@@ -168,6 +168,9 @@ def _inline_external_url(url: str) -> str | None:
             content_type = "image/gif"
         elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
             content_type = "image/webp"
+        elif raw[4:8] == b"ftyp" and raw[8:12] in (b"avif", b"avis"):
+            # ISO-BMFF box: bytes 4-8 are "ftyp", then the major brand.
+            content_type = "image/avif"
         else:
             return None
 
@@ -750,7 +753,9 @@ def upload_from_url(
 # caps in upload_from_url at firebase_storage.py:614.
 # ---------------------------------------------------------------------------
 
-_ALLOWED_UPLOAD_MIMES_IMAGE = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
+_ALLOWED_UPLOAD_MIMES_IMAGE = frozenset(
+    {"image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"}
+)
 _ALLOWED_UPLOAD_MIMES_VIDEO = frozenset({"video/mp4", "video/quicktime", "video/webm"})
 _ALLOWED_UPLOAD_MIMES_DOC = frozenset({"application/pdf"})
 
@@ -762,6 +767,7 @@ _MIME_TO_EXT = {
     "image/jpeg": "jpg",
     "image/gif": "gif",
     "image/webp": "webp",
+    "image/avif": "avif",
     "video/mp4": "mp4",
     "video/quicktime": "mov",
     "video/webm": "webm",

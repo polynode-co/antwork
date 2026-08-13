@@ -16,6 +16,7 @@ import {
   isFileSizeValid,
   isMediaRequired,
   getRequiredMediaTypes,
+  detectMediaTypeFromPath,
 } from '@/lib/platforms/common/media-specs'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 
@@ -58,6 +59,26 @@ describe('what the composer will accept for a platform', () => {
     for (const platform of ['instagram', 'linkedin', 'threads', 'pinterest']) {
       expect(isMediaTypeSupported(platform, 'image', '.webp', 'image/webp')).toBe(true)
     }
+  })
+
+  it('accepts avif, which sharp converts via heif', () => {
+    // No platform takes AVIF natively, so this is entirely down to the
+    // transcode. The compose picker offers it, and used to offer it while
+    // every platform refused the file the moment it was chosen.
+    for (const platform of Object.keys(PLATFORM_SPECS)) {
+      const takesImages = Boolean(PLATFORM_SPECS[platform].mediaTypes.image)
+      expect(isMediaTypeSupported(platform, 'image', '.avif', 'image/avif')).toBe(takesImages)
+    }
+  })
+
+  it('classifies avif as an image, so media guards see it', () => {
+    // Left unclassified, every "requires an image" check reads "no media
+    // attached" and refuses a post that has one.
+    expect(detectMediaTypeFromPath('/workspaces/w/media/photo.avif')).toBe('image')
+  })
+
+  it('does not accept apng, which would lose its animation', () => {
+    expect(isMediaTypeSupported('instagram', 'image', '.apng', 'image/apng')).toBe(false)
   })
 
   it('does not accept bmp, which sharp cannot decode', () => {
