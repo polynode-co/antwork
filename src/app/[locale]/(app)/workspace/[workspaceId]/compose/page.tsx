@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useParams, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -1378,10 +1379,16 @@ export default function ComposePage() {
           const contentType = response.headers.get('content-type')
           if (contentType && contentType.includes('application/json')) {
             const errorData = await response.json()
-            throw new Error(errorData.error || errorData.details || 'Failed to create post')
+            throw new ApiResponseError(
+              errorData.error || errorData.details || 'Failed to create post',
+              response.status,
+            )
           } else {
             await response.text()
-            throw new Error(`Failed to create post: ${response.status} ${response.statusText}`)
+            throw new ApiResponseError(
+              `Failed to create post: ${response.status} ${response.statusText}`,
+              response.status,
+            )
           }
         } catch (error) {
           if (error instanceof Error) throw error
@@ -1419,7 +1426,10 @@ export default function ComposePage() {
 
       await handleSuccess(false)
     } catch (error) {
-      reportHandledError(error, 'compose.publish_now')
+      // Only reports when the failure is ours. A 429 plan limit, a 400 from any
+      // of the create route's ten validation branches, or "Please reconnect"
+      // are all outcomes the server already decided about.
+      reportClientFailure(error, 'compose.publish_now')
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
@@ -1535,13 +1545,22 @@ export default function ComposePage() {
                 )
                 .join(', ')
               
-              const errorWithPlatforms = new Error(`Please reconnect: ${platformNames}`)
+              // An expired token is a product outcome, not a defect — CLAUDE.md
+              // names it by example. `ApiResponseError` is what keeps the catch
+              // below from filing an `$exception` for it.
+              const errorWithPlatforms = new ApiResponseError(
+                `Please reconnect: ${platformNames}`,
+                response.status,
+              )
               // Store the structured data for potential future use
               ;(errorWithPlatforms as Error & { failedAccounts?: unknown }).failedAccounts = errorData.failedAccounts
               throw errorWithPlatforms
             }
             
-            throw new Error(errorData.error || errorData.details || 'Failed to schedule post')
+            throw new ApiResponseError(
+              errorData.error || errorData.details || 'Failed to schedule post',
+              response.status,
+            )
           } else {
             await response.text()
             throw new Error(`Failed to schedule post: ${response.status} ${response.statusText}`)
@@ -1573,7 +1592,7 @@ export default function ComposePage() {
 
       await handleSuccess(true)
     } catch (error) {
-      reportHandledError(error, 'compose.schedule')
+      reportClientFailure(error, 'compose.schedule')
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)

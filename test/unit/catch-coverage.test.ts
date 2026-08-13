@@ -13,7 +13,8 @@ import { analyzeTree, type CatchSite } from '../utils/catch-analysis'
  *
  * It started as a ratchet against that baseline. All of them have since been
  * classified, so it now asserts unconditionally and anything new has to be
- * decided in the commit that introduces it.
+ * decided in the commit that introduces it — within the roots below, which are
+ * the app itself and not the operator scripts beside it.
  *
  * Most catches should NOT file an exception, and the counts bear that out: of
  * the 617 sites here, the large majority carry the opt-out because they recover.
@@ -26,10 +27,27 @@ import { analyzeTree, type CatchSite } from '../utils/catch-analysis'
  * swallows the error completely, and there is no `try` statement to find.
  */
 
+/**
+ * What this gate covers — and, just as importantly, what it does not.
+ *
+ * `src/` is the shipped Next.js app; `agent-service/app/mcp/apps` is the MCP-App
+ * iframes, which sit outside the Next project and until 2026-08-12 had no error
+ * reporting of any kind across 66 catch clauses.
+ *
+ * **Deliberately excluded: `scripts/` and `agent-service/scripts/`** — roughly
+ * 55 catch clauses between them. They are operator tools run by hand from a
+ * laptop, not code that serves a request: they execute outside the Cloud Run
+ * process, so `instrumentation.ts` never loads and the Python bridge is never
+ * installed (`errors.install()` runs from the FastAPI lifespan, not at import).
+ * Reporting from them would file issues against a service that was not running.
+ *
+ * That is a real gap, not a solved problem: `cleanup-duplicate-subscriptions.js`
+ * and `process-deletion-request.js` mutate billing and compliance state, and a
+ * half-completed run is currently invisible. Closing it needs a different
+ * mechanism — an exit code and a log-based alert — not this gate.
+ */
 const ROOTS = [
   join(process.cwd(), 'src'),
-  // The MCP-App iframes. Outside the Next project, and until 2026-08-12 they had
-  // no error reporting of any kind on 66 catch clauses.
   join(process.cwd(), 'agent-service/app/mcp/apps'),
 ]
 

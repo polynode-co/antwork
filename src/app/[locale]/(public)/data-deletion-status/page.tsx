@@ -1,5 +1,5 @@
 import { CheckCircle, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
-import { reportHandledError } from '@/lib/error-reporting';
+import { reportServerError } from '@/lib/server-error-reporting';
 import Link from 'next/link';
 import { FacebookDataDeletionService } from '@/services/facebook-data-deletion-service';
 import { CopyConfirmationCode } from '@/components/data-deletion/copy-confirmation-code';
@@ -99,7 +99,12 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
   } catch (err) {
     // Reported: a compliance surface. The page says "unable to fetch" and the
     // user has no other way to learn the state of their deletion request.
-    reportHandledError(err, 'data_deletion_status.fetch');
+    //
+    // `reportServerError`, not `reportHandledError`: this file has no
+    // `'use client'`, so it renders on the server, and the client reporter is
+    // gated on `typeof window !== 'undefined'` (`analytics.ts`). The previous
+    // call was a silent no-op — false coverage on a GDPR surface.
+    await reportServerError(err, 'data_deletion_status.fetch');
     error = String(t('unableToFetch'));
   }
 

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { reportServerError } from '@/lib/server-error-reporting';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { SubscriptionService } from '@/services/subscription-service';
@@ -52,13 +51,14 @@ export async function GET(request: NextRequest) {
     } else if (isStale) {
       // Fire-and-forget background sync for stale but non-canceled subscriptions
       // Don't await — return current data immediately
-      SubscriptionService.syncSubscriptionFromStripe(userId).catch((err) => {
-        // Reported. Nothing awaits this, so a failure here is the definition of
-        // invisible: the response already went out with stale data and the user
-        // sees a plan that quietly drifts from what Stripe thinks they have.
-        void reportServerError(err, 'api.user.subscription_background_sync', {
-          distinctId: userId,
-        });
+      SubscriptionService.syncSubscriptionFromStripe(userId).catch(() => {
+        // error-reporting: log-only — and unreachable. `syncSubscriptionFromStripe`
+        // catches everything and returns null (it reports through
+        // `subscription.sync_from_stripe` itself), so this promise cannot
+        // reject. Kept as a guard in case that contract changes; reporting here
+        // would have been a second issue for a failure already filed, sent on a
+        // path where the response has already been written and Cloud Run has
+        // taken the CPU back.
       });
     }
 

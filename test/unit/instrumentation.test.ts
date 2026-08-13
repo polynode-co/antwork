@@ -93,3 +93,19 @@ describe('onRequestError', () => {
     expect(reported).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('grouping', () => {
+  beforeEach(() => reported.mockClear())
+
+  it('asks for automatic grouping rather than grouping on the scope', async () => {
+    await onRequestError(new Error('boom'), request, context())
+
+    // `reportServerError` defaults the fingerprint to the scope. Here the scope
+    // is `route.app` for EVERY thrown route error in the app, so accepting that
+    // default would merge every unrelated route bug into one issue. Passing the
+    // key explicitly as undefined is how this surface opts out.
+    const properties = reported.mock.calls[0][2] as Record<string, unknown>
+    expect('$exception_fingerprint' in properties).toBe(true)
+    expect(properties.$exception_fingerprint).toBeUndefined()
+  })
+})

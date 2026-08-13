@@ -394,6 +394,13 @@ let _reporting = false;
 // but by then the postMessage traffic has already been paid for.
 const _REPORT_BUDGET = 5;
 const _reportCounts = new Map<string, number>();
+// Drops, per scope, since the last report that got through. Without this the
+// budget above erases volume rather than capping it: a render loop throwing
+// every frame arrives as exactly 5 occurrences with nothing recording the rest,
+// so anything ranking issues by how often they happen ranks this one last. It
+// is the same mistake `suppressed_since_last` fixes on the Python side, and it
+// was reproduced here one layer out.
+const _suppressedCounts = new Map<string, number>();
 
 /**
  * Report a caught error to PostHog via the server.
@@ -414,8 +421,13 @@ export function reportUiError(
   if (_reporting) return;
 
   const used = _reportCounts.get(scope) ?? 0;
-  if (used >= _REPORT_BUDGET) return;
+  if (used >= _REPORT_BUDGET) {
+    _suppressedCounts.set(scope, (_suppressedCounts.get(scope) ?? 0) + 1);
+    return;
+  }
   _reportCounts.set(scope, used + 1);
+  const suppressedSinceLast = _suppressedCounts.get(scope) ?? 0;
+  _suppressedCounts.delete(scope);
 
   _reporting = true;
   try {
@@ -430,6 +442,7 @@ export function reportUiError(
       scope,
       app: _appName,
       stack,
+      suppressed_since_last: suppressedSinceLast,
       from_ui_bridge: true,
       ...(props ?? {}),
     }).catch(() => {

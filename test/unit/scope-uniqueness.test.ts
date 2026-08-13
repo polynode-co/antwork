@@ -28,6 +28,7 @@ const SCOPE_ARGUMENT_INDEX = new Map([
   ['serverErrorResponse', 1],
   ['reportServerError', 1],
   ['reportHandledError', 1],
+  ['reportClientFailure', 1],
   ['reportBoundaryError', 1],
   ['reportUiError', 1],
   ['withRouteErrorReporting', 0],

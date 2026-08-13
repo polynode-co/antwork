@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, Check, X } from 'lucide-react'
@@ -658,8 +659,10 @@ export function ComposeActions({
       setCreatingBoardForAccount(null)
       
     } catch (error) {
-      reportHandledError(error, 'compose_actions.handle_create_board');
-      console.error('Error creating board:', error)
+      // Pinterest rejecting a duplicate board name is the platform refusing
+      // content — a product event. The board-create route has already filed an
+      // `$exception` if it thought otherwise.
+      reportClientFailure(error, 'compose_actions.handle_create_board');
       alert(error instanceof Error ? error.message : 'Failed to create board')
     } finally {
       setIsCreatingBoard(false)

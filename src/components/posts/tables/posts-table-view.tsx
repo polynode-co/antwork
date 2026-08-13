@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import {
@@ -274,7 +275,7 @@ export function PostsTableView({
         toast.error(data.error || tToasts('failedPostNow'))
       }
     } catch (error) {
-      reportHandledError(error, 'posts_table_view.post_now')
+      reportClientFailure(error, 'posts_table_view.post_now')
       toast.error(tToasts('failedPostNow'))
     } finally {
       setIsPostingNow(null)

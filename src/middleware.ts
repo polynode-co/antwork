@@ -6,6 +6,26 @@ import { routing } from './i18n/routing'
 const intlMiddleware = createMiddleware(routing)
 
 export async function middleware(request: NextRequest) {
+  try {
+    return await handleRequest(request)
+  } catch (error) {
+    // error-reporting: log-only — and it has to be. This runs on the EDGE
+    // runtime, where `posthog-node` cannot go: `reportServerError` dynamically
+    // imports it, so calling it here would throw inside the reporter. The
+    // process handlers in `instrumentation-node.ts` are node-only too
+    // (`instrumentation.ts` returns early off-node), so nothing else covers
+    // this path either.
+    //
+    // Rethrown, so the failure is at least loud: Next answers 500 and the throw
+    // reaches Cloud Run's request log with a stack. This is the highest-traffic
+    // uninstrumented code in the repo, and closing it properly needs a raw
+    // fetch to the capture endpoint rather than the SDK.
+    console.error('[middleware] unhandled failure', request.nextUrl.pathname, error)
+    throw error
+  }
+}
+
+async function handleRequest(request: NextRequest) {
   const { pathname } = request.nextUrl
   
   // Quick path check for static assets - return early to avoid processing

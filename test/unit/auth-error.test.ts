@@ -45,9 +45,23 @@ describe('classifyAuthFailure', () => {
     })
   })
 
-  it('escalates network and config failures to Error Tracking', () => {
-    expect(classifyAuthFailure({ code: 'auth/network-request-failed' }).report).toBe(true)
+  it('escalates config failures to Error Tracking', () => {
+    // `operation-not-allowed` means a provider is switched off in the Firebase
+    // console while its button is still on the page — the defect that shipped a
+    // dead GitHub sign-in for months.
     expect(classifyAuthFailure({ code: 'auth/operation-not-allowed' }).report).toBe(true)
+    expect(classifyAuthFailure({ code: 'auth/internal-error' }).report).toBe(true)
+  })
+
+  it('does NOT escalate a network failure — that is the user\'s connection', () => {
+    // Firebase raises this when the device is offline or the request to Google
+    // was interrupted: a phone on flaky mobile data, or an ad blocker. There is
+    // no line of our code anyone would change. It still reaches
+    // `authAnalytics.failed` as a product event, so the volume stays countable.
+    expect(classifyAuthFailure({ code: 'auth/network-request-failed' })).toEqual({
+      reason: 'auth/network-request-failed',
+      report: false,
+    })
   })
 
   it('escalates an unclassifiable error', () => {

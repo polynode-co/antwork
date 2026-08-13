@@ -27,11 +27,20 @@ export class AllowlistRejectedError extends Error {
 }
 
 /**
- * Firebase codes that mean our own config or the network failed, not the user.
- * Per the repo's error tiers these also go to Error Tracking as `$exception`s.
+ * Firebase codes that mean OUR config is wrong, not the user's situation.
+ *
+ * `auth/network-request-failed` was here and should not have been: Firebase
+ * raises it when the user's device is offline or the request to Google was
+ * interrupted — a phone on flaky mobile data, or an ad blocker. There is no
+ * line of our code anyone would change in response. It still reaches
+ * `authAnalytics.failed` as a product event, so the volume stays countable.
+ *
+ * The two that remain are genuinely ours: `internal-error` is a malformed
+ * request we sent, and `operation-not-allowed` means a provider is switched off
+ * in the Firebase console while the button is still on the page — which is
+ * exactly the defect behind a dead sign-in button.
  */
 const REPORTED_CODES = new Set([
-  'auth/network-request-failed',
   'auth/internal-error',
   'auth/operation-not-allowed',
 ]);

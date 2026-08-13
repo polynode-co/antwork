@@ -1,6 +1,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
 import { DatabaseService } from '@/services/database-service';
@@ -55,7 +56,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
           setScheduledPosts(allPosts);
         } catch (error) {
-          reportHandledError(error, 'workspace_context.refresh_posts');
+          reportClientFailure(error, 'workspace_context.refresh_posts');
         } finally {
           setPostsLoading(false);
         }
@@ -66,7 +67,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       // A workspace that fails to load is a broken app: the sidebar, the
       // calendar and the compose picker all render empty with no explanation.
-      reportHandledError(error, 'workspace_context.fetch_workspaces');
+      // Classified, because this runs on every mount — a Firestore
+      // `permission-denied` is ours and still files; `unavailable` is the user's
+      // connection and becomes a product event instead.
+      reportClientFailure(error, 'workspace_context.fetch_workspaces');
     } finally {
       setLoading(false);
     }
@@ -86,7 +90,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       console.log('[WorkspaceContext] Fetched posts:', allPosts.length);
       setScheduledPosts(allPosts);
     } catch (error) {
-      reportHandledError(error, 'workspace_context.refresh_posts_manual');
+      reportClientFailure(error, 'workspace_context.refresh_posts_manual');
     } finally {
       setPostsLoading(false);
     }
@@ -116,7 +120,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         const allPosts = await DatabaseService.getScheduledPostsByWorkspace(workspace.id);
         setScheduledPosts(allPosts);
       } catch (error) {
-        reportHandledError(error, 'workspace_context.fetch_posts');
+        reportClientFailure(error, 'workspace_context.fetch_posts');
       } finally {
         setPostsLoading(false);
       }

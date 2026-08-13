@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useTranslations, useLocale } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -307,13 +308,16 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || tToasts('refreshError'));
+        // The refresh route answers 500 with "Failed to refresh token" precisely
+        // when the refresh token is expired or revoked — the canonical product
+        // event, not a defect.
+        throw new ApiResponseError(data.error || tToasts('refreshError'), response.status);
       }
 
       toast.success(tToasts('refreshSuccess', { accountName }), { id: `refresh-${accountId}` });
       await loadSocialAccounts();
     } catch (error) {
-      reportHandledError(error, 'socials_tab.refresh_account');
+      reportClientFailure(error, 'socials_tab.refresh_account');
       const errorMessage = error instanceof Error ? error.message : tToasts('refreshError');
       toast.error(errorMessage, { id: `refresh-${accountId}` });
     }
@@ -342,7 +346,9 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || tToasts('reauthError'));
+        // 400 "Reauthentication not supported for tiktok" is a capability gap,
+        // not a defect.
+        throw new ApiResponseError(data.error || tToasts('reauthError'), response.status);
       }
 
       if (data.redirectUrl) {
@@ -352,7 +358,7 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
         throw new Error('No redirect URL provided');
       }
     } catch (error) {
-      reportHandledError(error, 'socials_tab.reauthenticate');
+      reportClientFailure(error, 'socials_tab.reauthenticate');
       const errorMessage = error instanceof Error ? error.message : tToasts('reauthError');
       toast.error(errorMessage, { id: `reauth-${accountId}` });
     }

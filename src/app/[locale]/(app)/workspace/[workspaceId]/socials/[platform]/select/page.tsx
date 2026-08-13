@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { BrandedLoading } from '@/components/ui/branded-loading';
@@ -381,8 +382,10 @@ export default function SocialAccountSelectPage() {
         router.push(`/workspace/${workspaceId}/socials?success=${platform}_connected`);
       }
     } catch (error) {
-      reportHandledError(error, 'socials_select_page.save_accounts');
-      console.error('Error saving selected accounts:', error);
+      // `trackFlowFailure` three lines down is already the product event for
+      // this, and the select route rejects already-connected accounts and
+      // account limits by design.
+      reportClientFailure(error, 'socials_select_page.save_accounts');
       trackFlowFailure('social_connect', 'select_save_failed', {
         platform,
         sessionId,

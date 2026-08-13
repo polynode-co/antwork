@@ -65,6 +65,7 @@ const SCOPE_ARGUMENT_INDEX = new Map([
   ['serverErrorResponse', 1],
   ['reportServerError', 1],
   ['reportHandledError', 1],
+  ['reportClientFailure', 1],
   ['reportBoundaryError', 1],
   ['reportUiError', 1],
   ['withRouteErrorReporting', 0],
@@ -146,7 +147,15 @@ function interpolatedNames(node: ts.Node): string[] {
 
 /** True for a value that cannot vary between requests. */
 function isLiteral(value: ts.Node): boolean {
-  return ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)
+  return (
+    ts.isStringLiteral(value) ||
+    ts.isNoSubstitutionTemplateLiteral(value) ||
+    // `$exception_fingerprint: undefined` is the documented way to ask for
+    // PostHog's automatic grouping instead of the scope-derived default — see
+    // `instrumentation.ts`, where grouping on the scope would merge every route
+    // error in the app into one issue. It is the absence of a key, not a key.
+    (ts.isIdentifier(value) && value.text === 'undefined')
+  )
 }
 
 function offendersIn(value: ts.Node): string[] {

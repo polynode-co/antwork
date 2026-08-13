@@ -3534,6 +3534,7 @@ async def report_ui_error(
     scope: str,
     app: str,
     stack: str | None = None,
+    suppressed_since_last: int = 0,
     from_ui_bridge: bool = False,
 ) -> dict[str, Any]:
     """IFRAME-INTERNAL. DO NOT CALL FROM CHAT.
@@ -3573,6 +3574,7 @@ async def report_ui_error(
         app=app,
         stack=stack,
         user_id=get_user_id(),
+        suppressed_since_last=suppressed_since_last,
     )
     # Deliberately minimal. The iframe ignores this, and an iframe-issued tool
     # result never reaches the transcript, so there is nothing to say.

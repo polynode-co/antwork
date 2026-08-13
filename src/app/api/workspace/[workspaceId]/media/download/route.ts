@@ -5,6 +5,10 @@ import admin from 'firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  // Hoisted above the try so the catch can attribute the failure to a
+  // person. An `$exception` with no distinctId cannot be joined to the
+  // user, their plan, or the session replay that produced it.
+  let authenticatedUserId: string | undefined;
   const params = await props.params;
   try {
     // Verify authentication only — downloading your own media should not be
@@ -14,7 +18,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     if (authResult instanceof NextResponse) {
       return authResult;
     }
-    const authenticatedUserId = authResult.userId;
+    authenticatedUserId = authResult.userId;
 
     const { searchParams } = new URL(request.url);
     const mediaId = searchParams.get('mediaId');
@@ -166,6 +170,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.workspace.media_download', {
+      distinctId: authenticatedUserId,
       body: { error: 'Failed to download media' },
     });
   }

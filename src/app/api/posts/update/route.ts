@@ -13,13 +13,17 @@ import { serverErrorResponse } from '@/lib/api-error';
 const adminDb = getAdminDb();
 
 export async function PUT(request: NextRequest) {
+  // Hoisted above the try so the catch can attribute the failure to a
+  // person. An `$exception` with no distinctId cannot be joined to the
+  // user, their plan, or the session replay that produced it.
+  let authenticatedUserId: string | undefined;
   try {
     // Verify authentication and subscription
     const authResult = await verifyAuthAndSubscription(request);
     if (authResult instanceof NextResponse) {
       return authResult; // Return error response
     }
-    const authenticatedUserId = authResult.userId;
+    authenticatedUserId = authResult.userId;
 
     const body = await request.json();
     const { postId, content, scheduledFor, userId, textSuggestions, platformMetadata, status, campaignId } = body;
@@ -331,6 +335,7 @@ export async function PUT(request: NextRequest) {
 
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.update', {
+      distinctId: authenticatedUserId,
       body: {
         error: 'Failed to update post',
         details: error instanceof Error ? error.message : 'Unknown error',

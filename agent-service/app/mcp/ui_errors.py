@@ -95,6 +95,7 @@ def report_ui_error(
     app: str,
     stack: str | None = None,
     user_id: str | None = None,
+    suppressed_since_last: int = 0,
 ) -> None:
     """File an ``$exception`` for a failure inside an MCP-App iframe.
 
@@ -124,5 +125,9 @@ def report_ui_error(
         app=safe_app,
         ui_scope=safe_scope,
         browser_stack=safe_stack,
+        # How many occurrences the iframe's own per-scope budget dropped since
+        # the last one it let through. Mirrors the property the Python bridge
+        # attaches, so occurrence counts stay comparable across surfaces.
+        suppressed_since_last=max(0, int(suppressed_since_last)),
     )
     logger.info("[mcp-app] reported %s error in %s", safe_app, safe_scope)

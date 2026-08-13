@@ -240,3 +240,35 @@ class TestTheClientAndServerAgreeOnAppNames:
         assert not any("appInfo" in a for a in assignments), (
             f"_appName must come from appSlug, not the display name: {assignments}"
         )
+
+
+class TestSuppressionIsCountedNotErased:
+    """The iframe caps reports at 5 per scope; it must not lose the rest.
+
+    Without the counter the budget erases volume rather than capping it — a
+    render loop throwing every frame arrives as exactly 5 occurrences, so
+    anything ranking issues by how often they happen ranks it last. Same
+    property, same reasoning, as the Python bridge's own token bucket.
+    """
+
+    def test_the_count_reaches_the_event(self, reported):
+        ui_errors.report_ui_error(
+            message="boom",
+            scope="post_card.attach_media",
+            app="post-preview",
+            suppressed_since_last=317,
+        )
+
+        assert reported[0]["suppressed_since_last"] == 317
+
+    def test_defaults_to_zero(self, reported):
+        ui_errors.report_ui_error(message="boom", scope="s", app="calendar")
+
+        assert reported[0]["suppressed_since_last"] == 0
+
+    def test_a_negative_count_cannot_be_injected(self, reported):
+        ui_errors.report_ui_error(
+            message="boom", scope="s", app="calendar", suppressed_since_last=-5
+        )
+
+        assert reported[0]["suppressed_since_last"] == 0

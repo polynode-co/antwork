@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useMemo, useState, useCallback } from 'react'
+import { reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -655,7 +656,7 @@ export default function WorkspaceCalendar() {
       // The user dragged a post to a new slot, it bounced back, and the toast
       // carries whatever the server said — which is nothing when the failure
       // was a network or serialization error.
-      reportHandledError(err, 'calendar.drag_reschedule')
+      reportClientFailure(err, 'calendar.drag_reschedule')
       toast.error((err as Error).message || t('toasts.failedToReschedule'))
       // Clear optimistic update on error
       setOptimisticUpdates(prev => {
@@ -1473,7 +1474,7 @@ export default function WorkspaceCalendar() {
               toast.error(t('toasts.failedToDelete'))
             }
           } catch (error) {
-            reportHandledError(error, 'calendar_page.load');
+            reportClientFailure(error, 'calendar_page.delete_post');
             console.error('Error deleting post:', error)
             toast.error(t('toasts.failedToDelete'))
           } finally {

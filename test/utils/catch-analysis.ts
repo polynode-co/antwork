@@ -26,6 +26,9 @@ const REPORTERS = new Set([
   'reportBoundaryError',
   'reportSocialCallbackError',
   'serverErrorResponse',
+  // Conditionally files an `$exception` and always emits a product event, so a
+  // catch that calls it has made the decision this gate exists to force.
+  'reportClientFailure',
   'captureException',
   'captureExceptionImmediate',
   'reportUiError',

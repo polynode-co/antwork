@@ -45,6 +45,12 @@ export const onRequestError: Instrumentation.onRequestError = async (
   const kind = context.routerKind.split(' ')[0].toLowerCase()
 
   await reportServerError(err, `route.${kind}`, {
+    // Automatic grouping, explicitly. `reportServerError` otherwise defaults the
+    // fingerprint to the scope — and the scope here is `route.app` for every
+    // thrown route error in the app, so defaulting would merge every unrelated
+    // route bug into a single issue. PostHog's own grouping splits them by
+    // exception type and frames, which is what this surface needs.
+    $exception_fingerprint: undefined,
     path: request.path,
     method: request.method,
     routeType: context.routeType,

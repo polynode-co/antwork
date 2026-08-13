@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useMemo } from 'react'
+import { reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -131,7 +132,7 @@ export function PostPreviewModal({
         toast.error((data as { error?: string })?.error || tDelete('error'))
       }
     } catch (error) {
-      reportHandledError(error, 'post_preview_modal.delete')
+      reportClientFailure(error, 'post_preview_modal.delete')
       toast.error(tDelete('error'))
     } finally {
       setIsDeleting(false)
@@ -159,7 +160,7 @@ export function PostPreviewModal({
         toast.error((data as { error?: string })?.error || tDetails('commentError'))
       }
     } catch (error) {
-      reportHandledError(error, 'post_preview_modal.comment')
+      reportClientFailure(error, 'post_preview_modal.comment')
       toast.error(tDetails('commentError'))
     } finally {
       setIsCommenting(false)

@@ -8,13 +8,17 @@ import { serverErrorResponse } from '@/lib/api-error';
 const adminDb = getAdminDb();
 
 export async function POST(request: NextRequest) {
+  // Hoisted above the try so the catch can attribute the failure to a
+  // person. An `$exception` with no distinctId cannot be joined to the
+  // user, their plan, or the session replay that produced it.
+  let authenticatedUserId: string | undefined;
   try {
     // Verify authentication
     const authResult = await verifyAuthAndSubscription(request);
     if (authResult instanceof NextResponse) {
       return authResult;
     }
-    const authenticatedUserId = authResult.userId;
+    authenticatedUserId = authResult.userId;
 
     const body = await request.json();
     const { postIds } = body;
@@ -118,6 +122,7 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.disapprove', {
+      distinctId: authenticatedUserId,
       body: {
         error: 'Failed to disapprove posts',
         details: error instanceof Error ? error.message : 'Unknown error',

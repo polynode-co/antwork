@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import { reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
 import { getSubscriptionLimits, SubscriptionLimits } from '@/lib/subscription-limits';
@@ -179,7 +180,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       // The UI shows "Failed to load subscription data", which tells the user
       // something broke but tells us nothing about what — and this gates every
       // paid feature in the app.
-      reportHandledError(err, 'subscription_context.load');
+      reportClientFailure(err, 'subscription_context.load');
       setError('Failed to load subscription data');
     } finally {
       setLoading(false);
