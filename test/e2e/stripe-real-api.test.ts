@@ -175,7 +175,7 @@ describeE2E('Stripe Real API E2E Tests', () => {
       createdResources.push({ type: 'subscription', id: subscription.id });
 
       // Convert and save
-      const subscriptionData = SubscriptionService.convertStripeSubscription(
+      const subscriptionData = await SubscriptionService.convertStripeSubscription(
         testUserId,
         customer,
         subscription

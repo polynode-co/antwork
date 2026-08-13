@@ -1,6 +1,6 @@
 import { getAdminDb, getAdminAuth, admin } from '@/lib/firebase-admin';
 import Stripe from 'stripe';
-import { getPlanFromPriceId, getPlanFromProductId } from '@/lib/stripe-price-ids';
+import { ACTIVE_PLAN, getPlanFromPriceId, getPlanFromProductId } from '@/lib/stripe-price-ids';
 import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } from '@/lib/subscription-limits';
 import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
 import { resolveEntitledPlan } from '@/lib/plan-limits';
@@ -300,7 +300,7 @@ export class SubscriptionService {
       }
 
       // Step 6: Convert and save
-      const subscription = this.convertStripeSubscription(userId, stripeCustomer, stripeSubscription);
+      const subscription = await this.convertStripeSubscription(userId, stripeCustomer, stripeSubscription);
       await this.saveSubscription(userId, subscription);
 
       console.log(`[syncSubscriptionFromStripe] Recovered subscription for user ${userId}: ${subscription.subscriptionId} (${subscription.subscriptionStatus})`);
@@ -636,11 +636,14 @@ export class SubscriptionService {
    * Convert Stripe subscription to Firestore format
    * Throws an error if the price ID is not recognized - new subscriptions MUST have a valid plan
    */
-  static convertStripeSubscription(
+  // Async so the unknown-price report below can be awaited. An un-awaited
+  // `reportServerError` on Cloud Run is routinely lost, since the instance can
+  // lose CPU the moment the response is written.
+  static async convertStripeSubscription(
     userId: string,
     stripeCustomer: Stripe.Customer | Stripe.Response<Stripe.Customer | Stripe.DeletedCustomer>,
     stripeSubscription: Stripe.Subscription
-  ): UserSubscription {
+  ): Promise<UserSubscription> {
     // Get the price ID from the subscription items
     const priceId = stripeSubscription.items?.data?.[0]?.price?.id;
 
@@ -667,10 +670,34 @@ export class SubscriptionService {
       }
 
       if (!plan) {
-        console.error(`❌ Unknown price ID in new subscription: ${priceId}`);
-        console.error(`❌ Subscription ID: ${stripeSubscription.id}`);
-        console.error(`❌ This likely means the price ID is from a different environment or not in config`);
-        throw new Error(`Unknown price ID: ${priceId}. Check config/stripe/price-ids.*.json for the correct environment.`);
+        // Grant the active tier rather than throwing. This used to throw, and
+        // the blast radius was much wider than it looked: `convertStripeSubscription`
+        // is called immediately before `saveSubscription` in
+        // `handleCheckoutCompleted` and `handleSubscriptionCreated`, so a price
+        // missing from config meant the subscription was never written, the
+        // webhook still answered 200, Stripe never retried, and a customer who
+        // had just paid got nothing. On the sync path it was just as bad in a
+        // different way: `lastSyncedAt` is only written on success, so the
+        // record stayed permanently stale and every poll retried forever.
+        //
+        // Reaching here means Stripe says this person is paying for something we
+        // cannot name. Denying entitlement is the worse of the two errors, and
+        // `handleSubscriptionUpdated` already takes the same view — it keeps the
+        // existing plan rather than downgrading on an unknown price.
+        //
+        // Reported, because a price we cannot map IS a line of our code someone
+        // would change: it belongs in `config/stripe/price-ids.*.json`.
+        plan = ACTIVE_PLAN;
+        await reportServerError(
+          new Error(`Unknown price ID: ${priceId}. Add it to config/stripe/price-ids.*.json.`),
+          'subscription.unknown_price_id',
+          {
+            distinctId: userId,
+            priceId,
+            subscriptionId: stripeSubscription.id,
+            grantedPlan: plan,
+          }
+        );
       }
     }
 

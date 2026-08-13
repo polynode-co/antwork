@@ -251,7 +251,7 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
         // Continue with creating the subscription if we can't check existing ones
       }
       
-      const subscriptionData = SubscriptionService.convertStripeSubscription(
+      const subscriptionData = await SubscriptionService.convertStripeSubscription(
         userId,
         customer,
         subscription
@@ -278,7 +278,7 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
       // In production, this should never happen if metadata is set correctly
       if (process.env.NODE_ENV === 'development') {
         const testUserId = 'test_user_' + Date.now();
-        const subscriptionData = SubscriptionService.convertStripeSubscription(
+        const subscriptionData = await SubscriptionService.convertStripeSubscription(
           testUserId,
           customer,
           subscription
@@ -485,7 +485,7 @@ async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Su
             const activeSubscription = activeSubscriptions.data[0];
             console.log(`[Webhook] ✅ Found another active subscription: ${activeSubscription.id}, updating Firestore...`);
 
-            const subscriptionData = SubscriptionService.convertStripeSubscription(
+            const subscriptionData = await SubscriptionService.convertStripeSubscription(
               userId,
               customer!,
               activeSubscription
@@ -616,7 +616,7 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
       }
 
       // Convert and save the subscription data
-      const subscriptionData = SubscriptionService.convertStripeSubscription(
+      const subscriptionData = await SubscriptionService.convertStripeSubscription(
         userId,
         customer,
         subscription
