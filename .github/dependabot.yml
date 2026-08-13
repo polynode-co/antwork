@@ -1,0 +1,102 @@
+# Dependabot version updates.
+#
+# Grouping is not cosmetic here. This repo already has autonomous routines
+# opening PRs against dev; one PR per bump across eight manifests would bury
+# them. Every ecosystem groups its minor+patch traffic into a single weekly PR
+# and caps how many can be open at once. Majors still arrive individually,
+# because those are the ones that need reading.
+#
+# Security updates are separate and already enabled at the repo level — they
+# are not limited by `open-pull-requests-limit` and will open regardless.
+version: 2
+
+updates:
+  # ── Next.js app (root) ────────────────────────────────────────────────
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      production:
+        dependency-type: production
+        update-types: [minor, patch]
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # Majors for the framework trio land as their own PRs via the groups
+      # above being minor/patch only; these two additionally break builds
+      # often enough that they should be deliberate, not scheduled.
+      - dependency-name: next
+        update-types: [version-update:semver-major]
+      - dependency-name: react
+        update-types: [version-update:semver-major]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+
+  # ── MCP-App iframes (five separate bundles) ───────────────────────────
+  # One entry covers all five; they share a dependency set, so a single
+  # grouped PR is the right unit of review.
+  - package-ecosystem: npm
+    directories:
+      - /agent-service/app/mcp/apps/calendar
+      - /agent-service/app/mcp/apps/connections-panel
+      - /agent-service/app/mcp/apps/media-gallery
+      - /agent-service/app/mcp/apps/post-preview
+      - /agent-service/app/mcp/apps/posts-table
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    groups:
+      mcp-apps:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  # ── agent-service (uv) ────────────────────────────────────────────────
+  - package-ecosystem: uv
+    directory: /agent-service
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      python:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  # ── CI ────────────────────────────────────────────────────────────────
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ['*']
+
+  # ── Container base image ──────────────────────────────────────────────
+  # Monthly: the Dockerfile pins node:20-alpine to match CI's node-version,
+  # so a bump here needs the workflow changed in the same PR.
+  - package-ecosystem: docker
+    directory: /agent-service
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+
+  # ── Terraform providers ───────────────────────────────────────────────
+  - package-ecosystem: terraform
+    directories:
+      - /terraform/dev
+      - /terraform/prd
+      - /terraform/app
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      terraform:
+        patterns: ['*']
+        update-types: [minor, patch]
