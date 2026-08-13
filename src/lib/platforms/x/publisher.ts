@@ -5,6 +5,7 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshXToken, isXTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
+import { checkVideoDuration } from '../common/video-duration-check';
 import { reportServerError } from '@/lib/server-error-reporting';
 
 const X_MAX_IMAGES_PER_POST = 4;
@@ -410,6 +411,16 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           isVideo,
           isPdf
         });
+
+        // X caps video at 140 seconds. Checked before the chunked upload,
+        // which is 4 MB per request and pointless to start on a video X will
+        // refuse at the end of it.
+        if (isVideo) {
+          const durationError = checkVideoDuration('x', fileBuffer, { displayName: 'X' });
+          if (durationError) {
+            throw new Error(durationError);
+          }
+        }
 
         // X has no native PDF support — render pages as PNGs and upload as a multi-image tweet.
         if (isPdf) {

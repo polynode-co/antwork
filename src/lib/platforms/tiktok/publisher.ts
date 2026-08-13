@@ -4,6 +4,7 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshTikTokToken } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
+import { checkVideoDuration } from '../common/video-duration-check';
 import {
   fetchTikTokCreatorInfo,
   TIKTOK_PRIVACY_LABELS,
@@ -215,6 +216,18 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     size: fileBuffer.length,
     contentType: videoContentType
   });
+
+  // TikTok's cap is per creator, not per app — creator_info returns the real
+  // number for this account, and it is often well below the API's own 10
+  // minutes. Checked before the upload so an over-length video costs one
+  // message rather than a full transfer and a rejection.
+  const durationError = checkVideoDuration('tiktok', fileBuffer, {
+    overrideMaxSeconds: creatorInfo.maxVideoPostDurationSec,
+    displayName: 'TikTok',
+  });
+  if (durationError) {
+    throw new Error(durationError);
+  }
 
   // TikTok Content Posting API v2
   // Step 1: Initialize upload to get upload URL

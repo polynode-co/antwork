@@ -3,6 +3,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
+import { checkVideoDuration } from '../common/video-duration-check';
 
 const adminDb = getAdminDb();
 
@@ -136,6 +137,19 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     size: fileBuffer.length,
     contentType: videoContentType
   });
+
+  // Shorts are classified by YouTube from aspect ratio and duration — there is
+  // no flag to set. Over three minutes it is simply uploaded as a regular
+  // video, which is not what anyone posting through a "Shorts" flow expects
+  // and is invisible until they look at their channel.
+  const durationError = checkVideoDuration('youtube', fileBuffer, {
+    displayName: 'YouTube Shorts',
+  });
+  if (durationError) {
+    throw new Error(
+      `${durationError} Longer videos still upload to YouTube, but they are not published as Shorts.`
+    );
+  }
 
   // Prepare video metadata for YouTube Shorts
   const videoTitle = ensureShortsInTitle(postText);
