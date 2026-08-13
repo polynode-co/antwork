@@ -42,10 +42,74 @@ const OPT_OUT_MARKER = 'error-reporting: log-only'
 /** A reason shorter than this is not a reason. */
 const MIN_REASON_LENGTH = 12
 
+/**
+ * Reasons that say nothing, and must never come back.
+ *
+ * These were emitted in bulk by a script that pattern-matched surrounding code
+ * rather than reading it. 124 sites shared five strings, and an audit found the
+ * two largest were mostly false — "the UI falls back to the path below" where
+ * the path below was a `toast.error`. A wrong reason is worse than no comment,
+ * because it reads as reviewed.
+ */
+const BANNED_REASONS = [
+  'a recoverable step; the ui falls back to the path below',
+  'a background best-effort call; the ui does not depend on its result',
+  'a recoverable step inside the oauth flow; the branch below handles the failure',
+  'a recoverable step; the fallback below is the designed path',
+  'an unformattable date falls back to the raw value',
+  'browser storage or clipboard access is permission-gated and best-effort',
+]
+
+/**
+ * Pull the reason out of a marker, or return null if the marker is bare.
+ *
+ * The dash has to be on the marker's own line. Searching the whole comment block
+ * for any hyphen meant a bare `// error-reporting: log-only` followed by
+ * `// this is a well-known non-issue` passed — the hyphen came from
+ * "well-known" and the "reason" was the rest of an unrelated sentence.
+ */
+function reasonFor(region: string): string | null {
+  const markerAt = region.indexOf(OPT_OUT_MARKER)
+  if (markerAt === -1) {
+    return null
+  }
+
+  const afterMarker = region.slice(markerAt + OPT_OUT_MARKER.length)
+  const endOfLine = afterMarker.indexOf('\n')
+  const markerLine = endOfLine === -1 ? afterMarker : afterMarker.slice(0, endOfLine)
+
+  const dashAt = markerLine.search(/[—-]/)
+  if (dashAt === -1) {
+    return null
+  }
+
+  // The reason may wrap onto following comment lines; take them all so the
+  // length check and the banned-phrase check see the whole sentence.
+  const rest = markerLine.slice(dashAt + 1) + ' ' + afterMarker.slice(markerLine.length)
+  const reason = rest
+    .split('\n')
+    .map((line) => line.replace(/^\s*(\/\/|#)\s?/, '').trim())
+    .join(' ')
+    .trim()
+
+  return reason.length >= MIN_REASON_LENGTH ? reason : null
+}
+
+/** True when the reason is one of the known-meaningless generated strings. */
+export function isBannedReason(reason: string): boolean {
+  const normalized = reason.toLowerCase().replace(/\s+/g, ' ').trim()
+  return BANNED_REASONS.some((banned) => normalized.startsWith(banned.slice(0, 45)))
+}
+
 const EXTENSIONS = ['.ts', '.tsx']
 const SKIP_DIRS = new Set(['node_modules', '.next', 'dist', 'build', '__pycache__'])
 
-export type ComplianceReason = 'reports' | 'rethrows' | 'opt-out' | 'none'
+export type ComplianceReason =
+  | 'reports'
+  | 'rethrows'
+  | 'opt-out'
+  | 'conditional-rethrow'
+  | 'none'
 
 export type CatchSite = {
   /** Repo-relative, POSIX-separated. */
@@ -162,16 +226,46 @@ function reports(body: ts.Node): boolean {
  */
 function rethrows(body: ts.Node): boolean {
   let found = false
-  walkBlock(
-    body,
-    (node) => {
-      if (ts.isThrowStatement(node)) {
-        found = true
-      }
-    },
-    { crossFunctions: false }
-  )
+
+  const recurse = (node: ts.Node) => {
+    if (found) return
+    // A nested `try` catches its own throws, so a `throw` inside one does NOT
+    // propagate out of this catch. Counting it meant `try { throw err } catch {}`
+    // classified the outer catch as "the error keeps travelling" while it
+    // swallowed everything — the highest-leverage way to fool this gate.
+    if (ts.isTryStatement(node)) {
+      // Only the `finally` block can still propagate.
+      if (node.finallyBlock) recurse(node.finallyBlock)
+      return
+    }
+    if (ts.isCatchClause(node)) return
+    if (isFunctionLike(node)) return
+    if (ts.isThrowStatement(node)) {
+      found = true
+      return
+    }
+    ts.forEachChild(node, recurse)
+  }
+
+  ts.forEachChild(body, recurse)
   return found
+}
+
+/**
+ * True when the block's only `throw` sits inside a branch.
+ *
+ * A conditional rethrow is not the same guarantee as an unconditional one: on
+ * the branch that does not throw, the error is swallowed. Seven sites were
+ * classified compliant while doing exactly that — `signed-url/route.ts` rethrows
+ * only for non-credential errors and falls through silently for the credential
+ * case, which is the common one. These still qualify as `rethrows`, but they
+ * have to say what the other branch does, so the decision is visible.
+ */
+function throwsOnlyConditionally(body: ts.Node): boolean {
+  const statements = ts.isBlock(body) ? body.statements : undefined
+  if (!statements) return false
+  const throwsAtTopLevel = statements.some((statement) => ts.isThrowStatement(statement))
+  return !throwsAtTopLevel
 }
 
 /**
@@ -188,18 +282,8 @@ function optedOut(clause: ts.CatchClause, source: ts.SourceFile): boolean {
   const end = firstStatement ? firstStatement.getStart(source) : clause.block.getEnd()
 
   const header = source.text.slice(start, end)
-  const markerAt = header.indexOf(OPT_OUT_MARKER)
-  if (markerAt === -1) {
-    return false
-  }
-
-  // Require a reason after the marker, so a bare marker cannot silence a catch.
-  const rest = header.slice(markerAt + OPT_OUT_MARKER.length)
-  const dashAt = rest.search(/[—-]/)
-  if (dashAt === -1) {
-    return false
-  }
-  return rest.slice(dashAt + 1).trim().length >= MIN_REASON_LENGTH
+  const reason = reasonFor(header)
+  return reason !== null && !isBannedReason(reason)
 }
 
 /**
@@ -223,15 +307,18 @@ function optedOutNear(handler: ts.Node, source: ts.SourceFile): boolean {
     first -= 1
   }
 
-  const lineStart = source.getPositionOfLineAndCharacter(first, 0)
-  const region = source.text.slice(lineStart, handler.getEnd())
-  const markerAt = region.indexOf(OPT_OUT_MARKER)
-  if (markerAt === -1) {
+  // A marker inside a `catch` header must not also excuse a rejection handler
+  // on the next line. Before this, one comment classified two sites — the catch
+  // consumed it as its header, the `.catch()` consumed it as its lookback, and
+  // the second decision was never actually made by anyone.
+  if (first > 0 && /}\s*catch\b/.test(lines[first - 1])) {
     return false
   }
-  const rest = region.slice(markerAt + OPT_OUT_MARKER.length)
-  const dashAt = rest.search(/[—-]/)
-  return dashAt !== -1 && rest.slice(dashAt + 1).trim().length >= MIN_REASON_LENGTH
+
+  const lineStart = source.getPositionOfLineAndCharacter(first, 0)
+  const region = source.text.slice(lineStart, handler.getEnd())
+  const reason = reasonFor(region)
+  return reason !== null && !isBannedReason(reason)
 }
 
 /**
@@ -344,19 +431,25 @@ function analyzeFile(absolutePath: string, cwd: string): CatchSite[] {
     const ordinal = ordinals.get(scope) ?? 0
     ordinals.set(scope, ordinal + 1)
 
+    // A conditional rethrow needs the same explanation an opt-out does, because
+    // one of its branches is an opt-out.
+    const rethrowsHere = rethrows(clause.block)
+    const explained = optedOut(clause, source)
     const reason: ComplianceReason = reports(clause.block)
       ? 'reports'
-      : rethrows(clause.block)
+      : rethrowsHere && !throwsOnlyConditionally(clause.block)
         ? 'rethrows'
-        : optedOut(clause, source)
+        : explained
           ? 'opt-out'
-          : 'none'
+          : rethrowsHere
+            ? 'conditional-rethrow'
+            : 'none'
 
     return {
       file,
       line: source.getLineAndCharacterOfPosition(clause.getStart(source)).line + 1,
       key: `${file}::${scope}::${ordinal}`,
-      compliant: reason !== 'none',
+      compliant: reason !== 'none' && reason !== 'conditional-rethrow',
       reason,
     }
   })

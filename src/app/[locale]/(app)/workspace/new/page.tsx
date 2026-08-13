@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSubscription } from '@/hooks/use-subscription'
@@ -52,18 +53,18 @@ export default function NewWorkspacePage() {
               headers: { Authorization: `Bearer ${token}` },
             })
           } catch (e) {
-            // error-reporting: log-only — a recoverable step; the UI falls back
-            // to the path below
-            console.error('Free trial activation failed:', e)
+            // Reported: silent, and it decides whether a brand-new account has
+            // a trial at all.
+            reportHandledError(e, 'workspace_new.activate_free_trial')
           }
         }
 
         navigatedRef.current = true
         window.location.href = `/workspace/${workspaceId}/dashboard`
       } catch (error) {
-        // error-reporting: log-only — a recoverable step; the UI falls back to
-        // the path below
-        console.error('Error creating workspace:', error)
+        // Reported: this is first-run onboarding. The user is stuck at the door
+        // and the toast below cannot say why.
+        reportHandledError(error, 'workspace_new.create')
         toast.error('Could not set up your workspace. Please try again.')
         creatingRef.current = false
       }

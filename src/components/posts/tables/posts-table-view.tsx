@@ -274,9 +274,7 @@ export function PostsTableView({
         toast.error(data.error || tToasts('failedPostNow'))
       }
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
-      console.error('Error posting now:', error)
+      reportHandledError(error, 'posts_table_view.post_now')
       toast.error(tToasts('failedPostNow'))
     } finally {
       setIsPostingNow(null)

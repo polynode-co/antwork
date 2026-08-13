@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
@@ -122,21 +123,17 @@ export async function GET(request: NextRequest) {
       onboarding: sessionData?.onboarding || false,
     });
   } catch (error) {
-    // error-reporting: log-only — a recoverable step inside the OAuth flow; the
-    // branch below handles the failure
-    console.error('Error fetching LinkedIn account data:', error);
-    console.error('Error details:', {
-      message: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
+    // Reported. This is the route's outer catch: the account picker never
+    // renders, the connect flow is dead, and nothing downstream recovers it.
+    // The previous annotation called it "a recoverable step inside the OAuth
+    // flow", which was describing a different catch entirely.
+    return serverErrorResponse(error, 'api.socials.linkedin.accounts', {
+      body: {
+        error: 'Failed to fetch account data',
+        details: error instanceof Error ? error.message : 'Unknown error',
+      },
       sessionId,
     });
-    return NextResponse.json(
-      { 
-        error: 'Failed to fetch account data',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      },
-      { status: 500 }
-    );
   }
 }
 

@@ -212,8 +212,8 @@ export default function FontGenerator() {
         text_length: text.length,
       });
     } catch (err) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+      // error-reporting: log-only — clipboard access is permission-gated; the
+      // text is on screen to copy by hand.
       console.error('Failed to copy:', err);
     }
   };

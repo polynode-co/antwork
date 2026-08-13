@@ -25,9 +25,8 @@ function CopyButton({
           setCopied(true)
           setTimeout(() => setCopied(false), 1800)
         } catch {
-          // error-reporting: log-only — browser storage or clipboard access is
-          // permission-gated and best-effort
-          /* clipboard not available — user can select manually */
+          // error-reporting: log-only — clipboard access is permission-gated;
+          // the command stays on screen for the user to select manually.
         }
       }}
       aria-label={copied ? t('copied') : label}

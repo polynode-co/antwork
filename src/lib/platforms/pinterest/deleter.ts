@@ -33,8 +33,8 @@ export async function deleteFromPinterest(
   }
 
   if (!response.ok) {
-    // error-reporting: log-only — a background best-effort call; the UI does not
-    // depend on its result
+    // error-reporting: log-only — reads the error body only so it can go in
+    // the message below; an unreadable body degrades that message, nothing more.
     const errorText = await response.text().catch(() => '');
     throw new Error(`Pinterest delete failed (${response.status}): ${errorText || response.statusText}`);
   }

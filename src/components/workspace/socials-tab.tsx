@@ -105,9 +105,7 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
       const totalSnapshot = await getDocs(totalQuery);
       setTotalAccountCount(totalSnapshot.size);
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
-      console.error('Error loading social accounts:', error);
+      reportHandledError(error, 'socials_tab.load_accounts');
       toast.error(tToasts('loadError'));
     } finally {
       setAccountsLoading(false);
@@ -315,9 +313,7 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
       toast.success(tToasts('refreshSuccess', { accountName }), { id: `refresh-${accountId}` });
       await loadSocialAccounts();
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
-      console.error('Error refreshing account:', error);
+      reportHandledError(error, 'socials_tab.refresh_account');
       const errorMessage = error instanceof Error ? error.message : tToasts('refreshError');
       toast.error(errorMessage, { id: `refresh-${accountId}` });
     }
@@ -356,9 +352,7 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
         throw new Error('No redirect URL provided');
       }
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
-      console.error('Error reauthenticating account:', error);
+      reportHandledError(error, 'socials_tab.reauthenticate');
       const errorMessage = error instanceof Error ? error.message : tToasts('reauthError');
       toast.error(errorMessage, { id: `reauth-${accountId}` });
     }

@@ -81,8 +81,9 @@ export async function GET(request: NextRequest) {
     try {
       stateData = JSON.parse(Buffer.from(state, 'base64').toString());
     } catch (error) {
-      // error-reporting: log-only — a recoverable step inside the OAuth flow; the
-      // branch below handles the failure
+      // error-reporting: log-only — the `state` blob is round-tripped through
+      // the provider and back, so a malformed one is tampering or a stale tab,
+      // not our code. The redirect below tells the user to retry.
       console.error('Invalid state parameter:', error);
       return NextResponse.redirect(`${process.env.APP_URL}/home?error=threads_auth_invalid`);
     }

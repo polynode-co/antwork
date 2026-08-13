@@ -1,4 +1,5 @@
 import { CheckCircle, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { reportHandledError } from '@/lib/error-reporting';
 import Link from 'next/link';
 import { FacebookDataDeletionService } from '@/services/facebook-data-deletion-service';
 import { CopyConfirmationCode } from '@/components/data-deletion/copy-confirmation-code';
@@ -96,9 +97,9 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
       error = String(t('unableToFetch'));
     }
   } catch (err) {
-    // error-reporting: log-only — a recoverable step; the UI falls back to the
-    // path below
-    console.error('Error fetching deletion status:', err);
+    // Reported: a compliance surface. The page says "unable to fetch" and the
+    // user has no other way to learn the state of their deletion request.
+    reportHandledError(err, 'data_deletion_status.fetch');
     error = String(t('unableToFetch'));
   }
 
@@ -210,8 +211,9 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
       }
     }
   } catch (e) {
-    // error-reporting: log-only — an unformattable date falls back to the raw
-    // value
+    // error-reporting: log-only — a stored timestamp that will not format
+    // leaves `requestedDate`/`requestedTime` unset, and the page renders the
+    // status without them.
     console.error('Error formatting date:', e);
   }
 

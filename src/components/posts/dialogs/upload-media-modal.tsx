@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useRef, useCallback, useEffect } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -231,16 +232,14 @@ export function UploadMediaModal({
             tags: [],
           })
         } catch {
-          // error-reporting: log-only — a recoverable step; the UI falls back to
-          // the path below
-          // skip
+          // error-reporting: log-only — one post's media could not be read; the
+          // loop continues and the library lists everything else.
         }
       }
 
       setWorkspaceMedia([...uploadedMediaFiles, ...postMediaFiles])
-    } catch {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+    } catch (error) {
+      reportHandledError(error, 'upload_media_modal.load_library')
       toast.error(t('errors.loadFailed'))
     } finally {
       setLoadingMedia(false)

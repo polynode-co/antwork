@@ -85,8 +85,8 @@ function hostOf(url: string | null): string | null {
   try {
     return new URL(url).hostname.toLowerCase().replace(/^www\./, '')
   } catch {
-    // error-reporting: log-only — a recoverable step; the fallback below is the
-    // designed path
+    // error-reporting: log-only — a referrer that will not parse as a URL is
+    // simply not attributable to a host, and null is how callers ask that.
     return null
   }
 }
@@ -194,8 +194,8 @@ function readStored(): UserAttribution | null {
     const parsed = JSON.parse(raw) as UserAttribution
     return parsed?.first?.channel ? parsed : null
   } catch {
-    // error-reporting: log-only — a recoverable step; the fallback below is the
-    // designed path
+    // error-reporting: log-only — unreadable or malformed stored attribution is
+    // treated as "no attribution yet", which is the safe direction.
     return null
   }
 }

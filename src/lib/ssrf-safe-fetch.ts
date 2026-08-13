@@ -102,8 +102,9 @@ async function readCapped(response: Response, maxBytes: number): Promise<Buffer>
     if (value) {
       total += value.length;
       if (total > maxBytes) {
-        // error-reporting: log-only — a background best-effort call; the UI does
-        // not depend on its result
+        // error-reporting: log-only — releasing the stream on the way out. The
+        // SsrfError thrown on the next line is the real signal, and a failed
+        // cancel must not replace it.
         await reader.cancel().catch(() => {});
         throw new SsrfError(`Response exceeds ${maxBytes} bytes`);
       }

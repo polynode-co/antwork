@@ -38,9 +38,8 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         });
         
         if (!response.ok) {
-          // Log detailed error information for debugging
-          // error-reporting: log-only — a background best-effort call; the UI does
-          // not depend on its result
+          // error-reporting: log-only — reads the error body for the health
+          // report; the fallback string is itself a valid diagnosis.
           const errorText = await response.text().catch(() => 'Unable to read error response');
           let errorData: { error?: string; error_description?: string; message?: string } = {};
           

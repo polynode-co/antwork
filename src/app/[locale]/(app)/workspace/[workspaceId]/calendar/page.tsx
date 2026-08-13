@@ -652,8 +652,10 @@ export default function WorkspaceCalendar() {
         return newUpdates
       })
     } catch (err) {
-      // error-reporting: log-only — an unformattable date falls back to the raw
-      // value
+      // The user dragged a post to a new slot, it bounced back, and the toast
+      // carries whatever the server said — which is nothing when the failure
+      // was a network or serialization error.
+      reportHandledError(err, 'calendar.drag_reschedule')
       toast.error((err as Error).message || t('toasts.failedToReschedule'))
       // Clear optimistic update on error
       setOptimisticUpdates(prev => {

@@ -185,9 +185,7 @@ export function useConnectedClientsPolling(mode: InstallPanelMode) {
         if (stopped) return
         setClients(data.clients || [])
       } catch {
-        // error-reporting: log-only — a recoverable step; the UI falls back to
-        // the path below
-        /* transient error — next tick will retry */
+        // error-reporting: log-only — this is a poll; the next tick retries.
       }
     }
 

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useMemo } from 'react'
+import { reportHandledError } from '@/lib/error-reporting';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
@@ -129,9 +130,8 @@ export function PostPreviewModal({
         const data = await response.json().catch(() => ({}))
         toast.error((data as { error?: string })?.error || tDelete('error'))
       }
-    } catch {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+    } catch (error) {
+      reportHandledError(error, 'post_preview_modal.delete')
       toast.error(tDelete('error'))
     } finally {
       setIsDeleting(false)
@@ -158,9 +158,8 @@ export function PostPreviewModal({
       } else {
         toast.error((data as { error?: string })?.error || tDetails('commentError'))
       }
-    } catch {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+    } catch (error) {
+      reportHandledError(error, 'post_preview_modal.comment')
       toast.error(tDetails('commentError'))
     } finally {
       setIsCommenting(false)

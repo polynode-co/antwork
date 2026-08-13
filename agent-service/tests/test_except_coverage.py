@@ -38,6 +38,17 @@ REPORTERS = {"exception", "report_error", "capture_exception", "capture_exceptio
 OPT_OUT_MARKER = "error-reporting: log-only"
 MIN_REASON_LENGTH = 12
 
+#: Generated boilerplate that says nothing. See the TypeScript twin — the same
+#: script produced these, and an audit found the largest were simply false.
+BANNED_REASONS = (
+    "a recoverable step; the ui falls back to the path below",
+    "a background best-effort call; the ui does not depend on its result",
+    "a recoverable step inside the oauth flow; the branch below handles the failure",
+    "a recoverable step; the fallback below is the designed path",
+    "an unformattable date falls back to the raw value",
+    "browser storage or clipboard access is permission-gated and best-effort",
+)
+
 #: Exempt from the reporting rule (it *is* the reporter), not from the marker.
 REPORTER_PACKAGE = "app/analytics/"
 
@@ -115,6 +126,15 @@ def _reraises(handler: ast.ExceptHandler) -> bool:
         for child in ast.iter_child_nodes(node):
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ExceptHandler)):
                 continue
+            # A nested `try` catches its own raises, so a `raise` inside one does
+            # NOT propagate out of this handler. Counting it would let
+            # `try: raise / except: pass` inside a handler read as "the error
+            # keeps travelling" while swallowing everything — the same bypass the
+            # TypeScript analyzer had.
+            if isinstance(child, ast.Try):
+                if child.finalbody and any(walk(stmt) for stmt in child.finalbody):
+                    return True
+                continue
             if isinstance(child, ast.Raise):
                 return True
             if walk(child):
@@ -141,11 +161,24 @@ def _opted_out(handler: ast.ExceptHandler, lines: list[str]) -> bool:
     marker_at = header.find(OPT_OUT_MARKER)
     if marker_at == -1:
         return False
-    rest = header[marker_at + len(OPT_OUT_MARKER) :]
-    for dash in ("—", "-"):
-        if dash in rest:
-            return len(rest.split(dash, 1)[1].strip()) >= MIN_REASON_LENGTH
-    return False
+
+    after = header[marker_at + len(OPT_OUT_MARKER) :]
+    # The dash must be on the marker's OWN line. Scanning the whole header for
+    # any hyphen meant a bare marker followed by an unrelated comment containing
+    # a hyphenated word counted as a reason.
+    marker_line, _, remainder = after.partition("\n")
+    dash_at = next((i for i, c in enumerate(marker_line) if c in "—-"), None)
+    if dash_at is None:
+        return False
+
+    reason = " ".join(
+        (marker_line[dash_at + 1 :] + " " + remainder.replace("#", " ")).split()
+    )
+    if len(reason) < MIN_REASON_LENGTH:
+        return False
+
+    normalized = reason.lower()
+    return not any(normalized.startswith(b[:45]) for b in BANNED_REASONS)
 
 
 def _classify(handler: ast.ExceptHandler, lines: list[str], has_logger: bool, rel: str) -> str:

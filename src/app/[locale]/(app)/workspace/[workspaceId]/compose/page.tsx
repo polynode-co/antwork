@@ -64,8 +64,8 @@ export default function ComposePage() {
         }
       }
     } catch (error) {
-      // error-reporting: log-only — browser storage or clipboard access is
-      // permission-gated and best-effort
+      // error-reporting: log-only — unreadable or malformed persisted state
+      // returns null below, which the caller treats as "start a fresh compose".
       console.error('Error loading persisted compose state:', error)
     }
     return null
@@ -108,8 +108,8 @@ export default function ComposePage() {
         draftId: currentDraftId || null // Track which draft this state belongs to, if any
       }))
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+      // error-reporting: log-only — localStorage may be full or blocked; the
+      // editor keeps working, it just will not restore after a reload.
       console.error('Error saving persisted compose state:', error)
     }
   }, [composeStateKey])
@@ -120,8 +120,7 @@ export default function ComposePage() {
     try {
       localStorage.removeItem(composeStateKey)
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+      // error-reporting: log-only — clearing a cache that is already unreadable.
       console.error('Error clearing persisted compose state:', error)
     }
   }, [composeStateKey])
@@ -389,9 +388,7 @@ export default function ComposePage() {
       console.log('Filtered drafts:', filteredDrafts.length, filteredDrafts)
       setAvailableDrafts(filteredDrafts)
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
-      console.error('Error loading drafts:', error)
+      reportHandledError(error, 'compose.load_drafts')
       toast.error(tToasts('failedToLoadDrafts'))
     } finally {
       setIsLoadingDrafts(false)
@@ -554,9 +551,7 @@ export default function ComposePage() {
       setShowDraftSelection(false)
       isDirtyRef.current = false
     } catch (error) {
-      // error-reporting: log-only — browser storage or clipboard access is
-      // permission-gated and best-effort
-      console.error('Error loading post:', error)
+      reportHandledError(error, 'compose.load_post')
       toast.error(tToasts('failedToLoadPost'))
     }
   }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, tToasts])
@@ -710,9 +705,7 @@ export default function ComposePage() {
       setPendingDraftToLoad(null)
       toast.success(tToasts('contentSavedAndDraftLoaded'))
     } catch (error) {
-      // error-reporting: log-only — an unformattable date falls back to the raw
-      // value
-      console.error('Error saving draft:', error)
+      reportHandledError(error, 'compose.save_draft_before_switch')
       toast.error(tToasts('failedToSaveDraft'))
     } finally {
       setIsSaving(false)
@@ -819,9 +812,10 @@ export default function ComposePage() {
         // Refresh posts in background so the sidebar updates
         refreshPosts()
       } catch (error) {
-        // error-reporting: log-only — a recoverable step; the UI falls back to
-        // the path below
-        console.error('Error auto-saving draft before switching:', error)
+        // Reported, and silent by design — which is exactly why nothing else
+        // would surface it. The user switches drafts and the one they left
+        // loses its unsaved edits.
+        reportHandledError(error, 'compose.autosave_before_switch')
       }
     }
 
@@ -993,8 +987,8 @@ export default function ComposePage() {
         const updatedClearedDrafts = clearedDrafts.filter((draftId: string) => draftId !== id)
         sessionStorage.setItem('clearedDrafts', JSON.stringify(updatedClearedDrafts))
       } catch (error) {
-        // error-reporting: log-only — a recoverable step; the UI falls back to
-        // the path below
+        // error-reporting: log-only — sessionStorage bookkeeping for which
+        // drafts were dismissed; a stale entry only re-shows one draft.
         console.error('Error updating cleared drafts:', error)
       }
       
@@ -1046,16 +1040,15 @@ export default function ComposePage() {
           const updatedClearedDrafts = clearedDrafts.filter((id: string) => id !== draftId)
           sessionStorage.setItem('clearedDrafts', JSON.stringify(updatedClearedDrafts))
         } catch (error) {
-          // error-reporting: log-only — a recoverable step; the UI falls back to
-          // the path below
+          // error-reporting: log-only — same sessionStorage bookkeeping as above.
           console.error('Error updating cleared drafts:', error)
         }
         
         setDraftId(null)
       } catch (error) {
-        // error-reporting: log-only — a recoverable step; the UI falls back to
-        // the path below
-        console.error('Error deleting draft post:', error)
+        // Reported: the draft the user discarded is still there on reload, and
+        // nothing told them the delete failed.
+        reportHandledError(error, 'compose.delete_draft')
       }
     }
     
@@ -1273,10 +1266,11 @@ export default function ComposePage() {
         // Refresh workspace posts to get latest data
         await refreshPosts()
       } catch (error) {
-        // error-reporting: log-only — an unformattable date falls back to the raw
-        // value
-        console.error('Error auto-saving draft after AI update:', error)
-        // Don't show error to user - silent fail, changes are still in local state
+        // Reported precisely BECAUSE it is silent: the comment below is right
+        // that we do not interrupt the user, which is also why nothing else
+        // would ever surface this. Their AI-generated edit lives only in local
+        // state and dies with the tab.
+        reportHandledError(error, 'compose.autosave_after_ai_update')
       }
     }
   }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, draftId, content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, uploadMediaFiles, draftPostForCanvas, refreshPosts])
@@ -1425,9 +1419,7 @@ export default function ComposePage() {
 
       await handleSuccess(false)
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
-      console.error('Error posting:', error)
+      reportHandledError(error, 'compose.publish_now')
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
@@ -1581,9 +1573,7 @@ export default function ComposePage() {
 
       await handleSuccess(true)
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
-      console.error('Error scheduling:', error)
+      reportHandledError(error, 'compose.schedule')
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)

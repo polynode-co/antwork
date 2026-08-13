@@ -397,9 +397,7 @@ export function ComposeCanvas({
       })
       toast.success(`Uploaded ${uploadedUrls.length} pasted image(s)`)
     } catch (error) {
-      // error-reporting: log-only — an unformattable date falls back to the raw
-      // value
-      console.error('Error uploading pasted images:', error)
+      reportHandledError(error, 'compose_canvas.paste_upload')
       toast.error(tToasts('failedUploadMedia'))
     }
   }, [isReadOnly, user?.uid, workspaceId, mode, onDraftUpdate, draftPost, tToasts])
@@ -463,9 +461,8 @@ export function ComposeCanvas({
         try {
           decodedUrl = decodeURIComponent(urlWithoutQuery)
         } catch {
-          // error-reporting: log-only — browser storage or clipboard access is
-          // permission-gated and best-effort
-          // If decoding fails, use original URL
+          // error-reporting: log-only — a Firebase Storage path that will not
+          // percent-decode is used as-is; the extension test below still runs.
           decodedUrl = urlWithoutQuery
         }
         
@@ -477,9 +474,8 @@ export function ComposeCanvas({
                                  /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(url)
         return type === 'video' || hasVideoExtension
       } catch {
-        // error-reporting: log-only — a recoverable step; the UI falls back to
-        // the path below
-        // If URL parsing fails, check for video extensions in the raw URL
+        // error-reporting: log-only — a URL that will not parse falls through
+        // to the raw-string extension test.
         return /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(url)
       }
     }) || newFiles.some(file => {
@@ -498,8 +494,8 @@ export function ComposeCanvas({
           try {
             decodedUrl = decodeURIComponent(urlWithoutQuery)
           } catch {
-            // error-reporting: log-only — a recoverable step; the UI falls back
-            // to the path below
+            // error-reporting: log-only — an undecodable Storage path is used
+            // as-is; the extension test below still runs.
             decodedUrl = urlWithoutQuery
           }
           const type = detectMediaTypeFromPath(decodedUrl)
@@ -507,8 +503,8 @@ export function ComposeCanvas({
                                    /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(decodedUrl)
           return type === 'video' || hasVideoExtension
         } catch {
-          // error-reporting: log-only — a recoverable step; the UI falls back to
-          // the path below
+          // error-reporting: log-only — falls through to the raw-string
+          // extension test.
           return /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(urlToCheck || '')
         }
       }
@@ -790,11 +786,10 @@ export function ComposeCanvas({
       if (mode === 'compose' && onDraftUpdate && draftPost) {
         // Update draft with current text (base content, not platform-optimized)
         onDraftUpdate({
-          content: { ...draftPost.content, text: rebuiltEditableText.trim() }
-        // error-reporting: log-only — a background best-effort call; the UI does
-        // not depend on its result
+          content: { ...draftPost.content, text: rebuiltEditableText.trim() },
         }).catch((error) => {
-          console.error('Error updating draft:', error)
+          // The user's edit did not persist and they are told so with no reason.
+          reportHandledError(error, 'compose_canvas.draft_text_update')
           toast.error('Failed to save changes')
         })
 
@@ -923,11 +918,9 @@ export function ComposeCanvas({
         if (mode === 'compose' && onDraftUpdate && draftPost) {
           // Update draft with final text (base content, not platform-optimized)
           onDraftUpdate({
-            content: { ...draftPost.content, text: rebuiltEditableText.trim() }
-          // error-reporting: log-only — a background best-effort call; the UI does
-          // not depend on its result
+            content: { ...draftPost.content, text: rebuiltEditableText.trim() },
           }).catch((error) => {
-            console.error('Error updating draft:', error)
+            reportHandledError(error, 'compose_canvas.draft_text_commit')
             toast.error('Failed to save changes')
           })
         }
@@ -981,9 +974,7 @@ export function ComposeCanvas({
         toast.error(data?.error || tToasts('failedUpdateSchedule'))
       }
     } catch (error) {
-      // error-reporting: log-only — an unformattable date falls back to the raw
-      // value
-      console.error('Error updating schedule:', error)
+      reportHandledError(error, 'compose_canvas.update_schedule')
       toast.error(tToasts('failedUpdateSchedule'))
     }
   }
@@ -1079,9 +1070,12 @@ export function ComposeCanvas({
     setEditPlatforms(prev => {
       const updated = [...prev, platformId]
       if (mode === 'compose' && onDraftUpdate && draftPost) {
-        // error-reporting: log-only — a background best-effort call; the UI does
-        // not depend on its result
-        onDraftUpdate({ accountId: platformId }).catch(console.error)
+        // Reported, and the tier matters here: unlike the text updates above
+        // there is NO toast. The account the user just picked silently fails to
+        // persist, they see it selected, and it is gone on reload.
+        onDraftUpdate({ accountId: platformId }).catch((error) =>
+          reportHandledError(error, 'compose_canvas.draft_account_add')
+        )
       }
       return updated
     })
@@ -1091,9 +1085,11 @@ export function ComposeCanvas({
     setEditPlatforms(prev => {
       const updated = prev.filter(p => p !== platformOrId)
       if (mode === 'compose' && onDraftUpdate && draftPost) {
-        // error-reporting: log-only — a background best-effort call; the UI does
-        // not depend on its result
-        onDraftUpdate({ accountId: updated[0] ?? undefined }).catch(console.error)
+        // Reported for the same reason as the add path: silent, and the user
+        // believes the change stuck.
+        onDraftUpdate({ accountId: updated[0] ?? undefined }).catch((error) =>
+          reportHandledError(error, 'compose_canvas.draft_account_remove')
+        )
       }
       return updated
     })

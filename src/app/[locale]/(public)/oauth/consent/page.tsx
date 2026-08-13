@@ -188,8 +188,9 @@ export default function OAuthConsentPage() {
       await sendSignInLink(signInEmail, { returnUrl: window.location.href })
       setLinkSent(true)
     } catch (err) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+      // error-reporting: log-only — the Firebase auth code is parsed out below
+      // and turned into a specific message; these are user-input outcomes
+      // (unknown address, rate limit), not defects.
       const message = err instanceof Error ? err.message : 'Could not send sign-in link'
       const codeMatch = message.match(/\(auth\/([^)]+)\)/)
       if (codeMatch) {
@@ -241,8 +242,7 @@ export default function OAuthConsentPage() {
       setLinkSent(false)
       setSignInError(null)
     } catch (err) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+      reportHandledError(err, 'oauth_consent_page.switch_account')
       setError(err instanceof Error ? err.message : 'Could not switch account')
     } finally {
       setSwitching(false)

@@ -92,8 +92,8 @@ export async function commentOnLinkedIn(
   }
 
   if (!response.ok) {
-    // error-reporting: log-only — a background best-effort call; the UI does not
-    // depend on its result
+    // error-reporting: log-only — reads the error body only so it can go in
+    // the message below; an unreadable body degrades that message, nothing more.
     const errorText = await response.text().catch(() => '');
     // 403 with a valid token = missing comment scope. Don't deactivate the
     // account (publishing still works); tell the caller to reconnect for scope.

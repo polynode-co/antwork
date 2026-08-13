@@ -205,8 +205,9 @@ export async function GET(request: NextRequest) {
         });
       }
     } catch (error) {
-      // error-reporting: log-only — a recoverable step inside the OAuth flow; the
-      // branch below handles the failure
+      // error-reporting: log-only — the organizations lookup is optional: a
+      // member without ADMINISTRATOR role on any company page legitimately has
+      // none, and the personal profile below is still connectable.
       console.error('Organizations API call failed:', error);
     }
 
@@ -398,8 +399,10 @@ export async function GET(request: NextRequest) {
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=linkedin_connected`);
       } catch (autoConnectError) {
-        // error-reporting: log-only — a recoverable step inside the OAuth flow;
-        // the branch below handles the failure
+        // error-reporting: log-only — `captureSocialConnectFailed` below is the
+        // product event for this, and it is the right tier: the user lands back
+        // on the dashboard with the account unconnected, which is an outcome to
+        // count rather than a defect to fix.
         console.error('Error auto-connecting LinkedIn account during onboarding:', autoConnectError);
         await captureSocialConnectFailed({
           userId,

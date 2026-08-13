@@ -100,7 +100,11 @@ export async function GET(request: NextRequest) {
           expiresIn: 3600 // seconds
         });
       } catch (signError: unknown) {
-        // If signing fails unexpectedly (not credential-related), log it
+        // error-reporting: log-only — on the branch that does NOT rethrow.
+        // A missing service-account private key is the expected local and
+        // workload-identity case, and it falls through to the public-URL and
+        // original-URL fallbacks below. Anything else is rethrown and handled
+        // by the route's outer catch.
         const errorMessage = signError instanceof Error ? signError.message : String(signError);
         if (!errorMessage.includes('client_email') && 
             !errorMessage.includes('Cannot sign data')) {

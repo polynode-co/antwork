@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import { reportHandledError } from '@/lib/error-reporting';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { toast } from 'sonner';
@@ -31,9 +32,9 @@ export function ContactForm() {
         setFormData({ name: '', email: '', subject: '', message: '', type: 'general' });
         setSubmitted(false);
       }, 3000);
-    } catch {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+    } catch (error) {
+      // Reported: someone tried to contact us and it silently did not arrive.
+      reportHandledError(error, 'contact_form.submit');
       toast.error(t('form.error'));
     } finally {
       setIsSubmitting(false);

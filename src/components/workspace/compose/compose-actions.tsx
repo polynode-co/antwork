@@ -176,8 +176,8 @@ export function ComposeActions({
         const stored = localStorage.getItem(`pinterest-boards-${workspaceId}`)
         return stored ? JSON.parse(stored) : {}
       } catch {
-        // error-reporting: log-only — a recoverable step; the UI falls back to
-        // the path below
+        // error-reporting: log-only — an unreadable board cache behaves as a
+        // cache miss; the boards are refetched.
         return {}
       }
     }
@@ -406,8 +406,8 @@ export function ComposeActions({
       const data = await response.json()
       setXCommunitySearchResults(prev => ({ ...prev, [accountId]: data.communities || [] }))
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+      // error-reporting: log-only — search over a third-party API; the empty
+      // result set below is a valid answer and the field stays usable.
       console.error(`Error searching X communities:`, error)
       setXCommunitySearchResults(prev => ({ ...prev, [accountId]: [] }))
     } finally {
@@ -442,8 +442,8 @@ export function ComposeActions({
         const stored = localStorage.getItem(`pinterest-fetched-${workspaceId}`)
         return stored ? new Set<string>(JSON.parse(stored)) : new Set<string>()
       } catch {
-        // error-reporting: log-only — a recoverable step; the UI falls back to
-        // the path below
+        // error-reporting: log-only — an unreadable "already fetched" marker
+        // only causes one redundant refetch.
         return new Set<string>()
       }
     }
@@ -510,8 +510,8 @@ export function ComposeActions({
         try {
           localStorage.setItem(`pinterest-fetched-${workspaceId}`, JSON.stringify(Array.from(fetchedAccountsRef.current)))
         } catch (error) {
-          // error-reporting: log-only — browser storage or clipboard access is
-          // permission-gated and best-effort
+          // error-reporting: log-only — localStorage may be blocked; the value
+          // is a cache and is refetched on the next mount.
           console.error('Failed to save fetched accounts to localStorage:', error)
         }
       }
@@ -538,8 +538,8 @@ export function ComposeActions({
           try {
             localStorage.setItem(`pinterest-boards-${workspaceId}`, JSON.stringify(newBoards))
           } catch (error) {
-            // error-reporting: log-only — browser storage or clipboard access is
-            // permission-gated and best-effort
+            // error-reporting: log-only — localStorage may be blocked; the
+            // boards are refetched on the next mount.
             console.error('Failed to save boards to localStorage:', error)
           }
         }
@@ -547,8 +547,9 @@ export function ComposeActions({
         return newBoards
       })
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+      // error-reporting: log-only — per-account, and recorded in
+      // `failedAccountsRef` so the picker marks that account unavailable rather
+      // than pretending it has no boards.
       console.error(`Error fetching boards for account ${account.id}:`, error)
       failedAccountsRef.current.add(account.id)
     } finally {
@@ -636,8 +637,8 @@ export function ComposeActions({
           try {
             localStorage.setItem(`pinterest-boards-${workspaceId}`, JSON.stringify(newBoards))
           } catch (error) {
-            // error-reporting: log-only — browser storage or clipboard access is
-            // permission-gated and best-effort
+            // error-reporting: log-only — localStorage may be blocked; the
+            // boards are refetched on the next mount.
             console.error('Failed to save boards to localStorage:', error)
           }
         }

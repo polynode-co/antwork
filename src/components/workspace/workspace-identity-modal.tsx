@@ -35,8 +35,8 @@ const isValidUrl = (raw: string): boolean => {
     const u = new URL(candidate)
     return /\./.test(u.hostname) && u.hostname.length > 2
   } catch {
-    // error-reporting: log-only — a recoverable step; the UI falls back to the
-    // path below
+    // error-reporting: log-only — this IS the URL-validity predicate; an
+    // unparseable candidate is simply not a valid website.
     return false
   }
 }
@@ -170,8 +170,10 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       const deleteFields: 'logoUrl'[] = []
       if (shouldDelete && logoUrl) {
         try { await StorageService.deleteWorkspaceLogo(logoUrl) } catch (err) {
-          // error-reporting: log-only — browser storage or clipboard access is
-          // permission-gated and best-effort
+          // error-reporting: log-only — this is a Firebase Storage delete, not
+          // browser storage. Failing it orphans one object in the bucket; the
+          // workspace record below still clears `logoUrl`, so the user sees the
+          // logo removed either way.
           console.warn('[WorkspaceIdentityModal] Failed to delete old logo:', err)
         }
         nextLogoUrl = undefined
@@ -179,8 +181,8 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       } else if (pendingFile) {
         if (logoUrl) {
           try { await StorageService.deleteWorkspaceLogo(logoUrl) } catch (err) {
-            // error-reporting: log-only — browser storage or clipboard access is
-            // permission-gated and best-effort
+            // error-reporting: log-only — orphans the previous logo object; the
+            // upload on the next line is what the user is waiting on.
             console.warn('[WorkspaceIdentityModal] Failed to delete prior logo:', err)
           }
         }

@@ -216,9 +216,7 @@ export default function MediaPage() {
       const allFiles = [...uploadedMediaFiles, ...postMediaFiles]
       setMediaFiles(allFiles)
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
-      console.error('Error loading media files:', error)
+      reportHandledError(error, 'media_page.load_files')
       toast.error(tToasts('loadError'))
     } finally {
       setLoading(false)
@@ -481,9 +479,7 @@ export default function MediaPage() {
       // Show success after download completes
       toast.success(tToasts('downloadSuccess'))
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
-      console.error('Error downloading file:', error)
+      reportHandledError(error, 'media_page.download')
       toast.error(tToasts('downloadError'))
     }
   }

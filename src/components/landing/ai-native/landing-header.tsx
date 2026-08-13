@@ -44,8 +44,8 @@ export function LandingHeader() {
       await logout()
       router.push('/')
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+      // error-reporting: log-only — the redirect below runs either way, and the
+      // session is cleared server-side on the next request.
       console.error('Logout error:', error)
       router.push('/')
     }

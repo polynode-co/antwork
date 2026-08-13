@@ -460,6 +460,10 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
                 console.log(`✅ PDF page ${pageIndex + 1}/${pdfPages.length} uploaded to X:`, pageMediaId);
               }
             } catch (error) {
+              // error-reporting: log-only — on the branch that does NOT
+              // rethrow. A per-item media failure is collected into
+              // `mediaErrors` and surfaced with the post result; only an auth
+              // error aborts the whole media loop.
               if (error instanceof Error && error.message.includes('auth error')) {
                 // break out of media URL loop, consistent with image error handling below
                 throw error;

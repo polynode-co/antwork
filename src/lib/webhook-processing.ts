@@ -640,15 +640,7 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
 
 async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
   try {
-    // Get subscription ID - in basil API (2025+), it's at parent.subscription_details.subscription
-    const invoiceRaw = invoice as unknown as Record<string, unknown>;
-    let subscriptionId: string | undefined = invoiceRaw['subscription'] as string | undefined;
-
-    // If not found, try the parent field (basil API structure)
-    if (!subscriptionId && invoiceRaw['parent']) {
-      const parent = invoiceRaw['parent'] as { subscription_details?: { subscription?: string } } | null;
-      subscriptionId = parent?.subscription_details?.subscription;
-    }
+    const subscriptionId = subscriptionIdFrom(invoice);
 
     // If this is a subscription invoice, update the subscription status
     if (subscriptionId) {
@@ -715,15 +707,7 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
 
 async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
   try {
-    // Get subscription ID - in basil API (2025+), it's at parent.subscription_details.subscription
-    const invoiceRaw = invoice as unknown as Record<string, unknown>;
-    let subscriptionId: string | undefined = invoiceRaw['subscription'] as string | undefined;
-
-    // If not found, try the parent field (basil API structure)
-    if (!subscriptionId && invoiceRaw['parent']) {
-      const parent = invoiceRaw['parent'] as { subscription_details?: { subscription?: string } } | null;
-      subscriptionId = parent?.subscription_details?.subscription;
-    }
+    const subscriptionId = subscriptionIdFrom(invoice);
 
     // If this is a subscription invoice, update the subscription status
     if (subscriptionId) {
@@ -780,13 +764,41 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
   }
 }
 
+/**
+ * The subscription id on an invoice, across Stripe API versions.
+ *
+ * Basil (2025-08-27, which this client is pinned to) moved it from
+ * `invoice.subscription` to `invoice.parent.subscription_details.subscription`.
+ * `handlePaymentSucceeded` and `handlePaymentFailed` were updated;
+ * `handleInvoiceUpcoming` and `handleInvoiceCreated` were not, so both opened
+ * with `if (!invoice.subscription) return` and had been silently returning early
+ * for **every** `invoice.upcoming` and `invoice.created` event since the
+ * upgrade. Neither handler had run once, and the reporting added to their catch
+ * blocks could never fire because the try body was unreachable.
+ *
+ * One helper, four call sites, so the next API move is a single edit.
+ */
+function subscriptionIdFrom(invoice: Stripe.Invoice): string | undefined {
+  const raw = invoice as unknown as Record<string, unknown>;
+  const direct = raw['subscription'] as string | undefined;
+  if (direct) {
+    return direct;
+  }
+  const parent = raw['parent'] as
+    | { subscription_details?: { subscription?: string } }
+    | null
+    | undefined;
+  return parent?.subscription_details?.subscription;
+}
+
 async function handleInvoiceUpcoming(stripe: Stripe, invoice: Stripe.Invoice) {
   try {
-    if (!(invoice as Stripe.Invoice & { subscription?: string }).subscription) {
+    const subscriptionId = subscriptionIdFrom(invoice);
+    if (!subscriptionId) {
       return; // Not a subscription invoice
     }
 
-    const subscription = await stripe.subscriptions.retrieve((invoice as Stripe.Invoice & { subscription?: string }).subscription as string);
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
     const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
     
     if (customerResponse.deleted) {
@@ -816,11 +828,12 @@ async function handleInvoiceUpcoming(stripe: Stripe, invoice: Stripe.Invoice) {
 
 async function handleInvoiceCreated(stripe: Stripe, invoice: Stripe.Invoice) {
   try {
-    if (!(invoice as Stripe.Invoice & { subscription?: string }).subscription) {
+    const subscriptionId = subscriptionIdFrom(invoice);
+    if (!subscriptionId) {
       return; // Not a subscription invoice
     }
 
-    const subscription = await stripe.subscriptions.retrieve((invoice as Stripe.Invoice & { subscription?: string }).subscription as string);
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
     const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
     
     if (customerResponse.deleted) {

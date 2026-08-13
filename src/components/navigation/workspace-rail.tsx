@@ -62,8 +62,8 @@ function UserAvatarMenu() {
       await logout()
       router.push("/")
     } catch {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+      // error-reporting: log-only — navigating home regardless; the session is
+      // cleared server-side on the next request.
       router.push("/")
     } finally {
       setLogoutLoading(false)

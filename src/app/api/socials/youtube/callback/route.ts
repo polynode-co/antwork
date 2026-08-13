@@ -239,8 +239,9 @@ export async function GET(request: NextRequest) {
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?success=youtube_connected`);
       } catch (autoConnectError) {
-        // error-reporting: log-only — a recoverable step inside the OAuth flow;
-        // the branch below handles the failure
+        // error-reporting: log-only — `captureSocialConnectFailed` below is the
+        // product event for this, which is the right tier for a connection the
+        // user can simply retry.
         console.error('Error auto-connecting YouTube account during onboarding:', autoConnectError);
         await captureSocialConnectFailed({
           userId,

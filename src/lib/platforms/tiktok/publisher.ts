@@ -201,6 +201,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
             // For now, throw error to retry at higher level
             throw new Error('TikTok token was refreshed, please retry the request');
           } catch (refreshError) {
+            // error-reporting: log-only — on the branch that does NOT rethrow.
+            // Falling through marks the account inactive just below, which is
+            // the product outcome that tells the user to reconnect.
             if (refreshError instanceof Error && refreshError.message.includes('refreshed')) {
               throw refreshError; // Re-throw to allow retry
             }
@@ -418,7 +421,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       // Otherwise, we'll return with publishId and no URL (for private posts)
     }
   } catch (error) {
-    // Check if this is a real upload failure (FAILED status) or just video ID retrieval error
+    // error-reporting: log-only — on the branch that does NOT rethrow. The
+    // upload already succeeded and the post IS live; only the video-id lookup
+    // failed, and `publishId` is used as the fallback identifier.
     const errorMessage = error instanceof Error ? error.message : String(error);
     if (errorMessage.includes('TikTok upload failed:')) {
       // This is a real failure from TikTok - re-throw it

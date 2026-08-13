@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import { reportBoundaryError } from '@/lib/error-reporting'
+import { reportCrash } from '@/lib/crash-reporting'
 
 /**
  * Last-resort error boundary.
@@ -27,7 +27,10 @@ export default function GlobalError({
   reset: () => void
 }) {
   useEffect(() => {
-    reportBoundaryError(error, 'GlobalError', null, { fatal: true })
+    // `reportCrash`, not `reportBoundaryError`: this file replaces the root
+    // layout, so the PostHog provider never mounts and anything queued through
+    // `whenPostHogReady` would never be flushed. See `crash-reporting.ts`.
+    reportCrash(error, 'GlobalError')
   }, [error])
 
   return (

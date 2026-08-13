@@ -780,21 +780,17 @@ export class SubscriptionService {
    * Check if user has access to platform (either in trial or has active subscription)
    */
   static async hasPlatformAccess(userId: string): Promise<boolean> {
-    try {
-      const [hasActiveSubscription, isInTrial] = await Promise.all([
-        this.hasActiveSubscription(userId),
-        this.isInTrial(userId),
-      ]);
+    // No try/catch, deliberately. Both callees swallow their own failures and
+    // return `false` — and each reports before doing so — so neither promise can
+    // reject and `Promise.all` cannot either. The catch that used to be here was
+    // unreachable: dead code that read as coverage and would have made an
+    // audit's "this path is instrumented" true in letter and false in fact.
+    const [hasActiveSubscription, isInTrial] = await Promise.all([
+      this.hasActiveSubscription(userId),
+      this.isInTrial(userId),
+    ]);
 
-      return hasActiveSubscription || isInTrial;
-    } catch (error) {
-      // Reported. A Firestore or Stripe failure here does not surface to the
-      // user as an error — it silently returns a different entitlement answer,
-      // so someone quietly gains or loses access and nothing anywhere says so.
-      // That is precisely "a line of our code someone would change".
-      await reportServerError(error, 'subscription.has_platform_access', { distinctId: userId })
-      return false;
-    }
+    return hasActiveSubscription || isInTrial;
   }
 
   /**

@@ -282,9 +282,8 @@ export default function PostsPage() {
     try {
       await refreshPosts()
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
-      console.error('Error refreshing posts:', error)
+      // Reported: the spinner stops and the list is unchanged, with no toast.
+      reportHandledError(error, 'posts_page.refresh')
     } finally {
       setIsRefreshing(false)
     }

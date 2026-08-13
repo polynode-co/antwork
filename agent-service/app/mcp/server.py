@@ -3405,8 +3405,8 @@ async def upload_media(
             if not url:
                 return {"error": "Failed to download file from URL. Check the URL is valid, accessible, and within size limits (100MB for PDFs/videos, 10MB for images)."}
         except asyncio.TimeoutError:
-            # error-reporting: log-only, deliberately. No `exc_info`, so the
-            # bridge in `analytics/errors.py` leaves it alone — a 60s timeout
+            # error-reporting: log-only — deliberately. No `exc_info`, so the
+            # bridge in `analytics/errors.py` leaves it alone: a 60s timeout
             # fetching a user-supplied URL is a slow remote host, not a line of
             # our code anyone would change.
             logger.error("[MCP upload_media] upload timed out after 60s")

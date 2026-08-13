@@ -62,8 +62,9 @@ async function countActiveAccounts(workspaceId: string): Promise<number | null> 
       .get()
     return snap.data().count
   } catch {
-    // error-reporting: log-only — a recoverable step; the fallback below is the
-    // designed path
+    // error-reporting: log-only — this counts existing connections to enrich an
+    // analytics event. Null omits one property; it must never break the OAuth
+    // callback it runs inside.
     return null
   }
 }

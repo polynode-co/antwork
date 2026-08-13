@@ -55,7 +55,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       await refreshInstagramToken(account);
       console.log(`✓ Successfully refreshed Instagram token for ${account.accountName}`);
     } catch (refreshError) {
-      // If refresh fails, check if it's because token is expired (can't refresh expired tokens)
+      // error-reporting: log-only — on the branch that does NOT rethrow. A
+      // refresh failure that is not an expiry often still leaves a working
+      // token, so publishing continues and the platform's own 401 decides.
       const errorMessage = refreshError instanceof Error ? refreshError.message : String(refreshError);
       if (errorMessage.includes('expired') || errorMessage.includes('cannot be refreshed')) {
         throw refreshError; // Re-throw - user needs to reconnect

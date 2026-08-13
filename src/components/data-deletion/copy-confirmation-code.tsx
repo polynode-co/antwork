@@ -20,8 +20,8 @@ export function CopyConfirmationCode({ code }: CopyConfirmationCodeProps) {
       toast.success('Confirmation code copied to clipboard')
       setTimeout(() => setCopied(false), 2000)
     } catch (error) {
-      // error-reporting: log-only — a recoverable step; the UI falls back to the
-      // path below
+      // error-reporting: log-only — clipboard access is permission-gated and
+      // the code is visible on screen to copy by hand.
       console.error('Failed to copy:', error)
       toast.error(tToasts('failedCopyCode'))
     }
