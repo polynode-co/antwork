@@ -66,6 +66,23 @@ export function PostHog() {
           // fresh issue per chunk. Same treatment as "Script error." above.
           const isChunkLoad = list.some((e) => e?.type === 'ChunkLoadError')
           if (isChunkLoad) return null
+
+          // Drop the browser's aborted-request rejection. When the user
+          // navigates away, the browser cancels the in-flight fetch and rejects
+          // with a DOMException reading "AbortError: The user aborted a
+          // request." capture_unhandled_rejections (below) files it, but
+          // isNetworkFailure in client-failure.ts already classifies AbortError
+          // as a product event, not a defect — the request never happened, the
+          // event carries no stack, and no line of our code can act on it.
+          //
+          // Match on the value prefix, not the type: the type is DOMException,
+          // so a type match would miss it. The message is constant and carries
+          // no id, so the fingerprint stays stable. Same treatment as
+          // "Script error." and ChunkLoadError above.
+          const isAborted = list.some((e) =>
+            (e?.value ?? '').startsWith('AbortError')
+          )
+          if (isAborted) return null
         }
 
         // Tag automated traffic, do NOT drop it. See automation-detection.ts for
