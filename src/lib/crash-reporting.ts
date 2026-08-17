@@ -3,6 +3,7 @@
 import posthog from 'posthog-js'
 
 import { getConfig } from '@/lib/config'
+import { createBeforeSend } from '@/lib/posthog-before-send'
 import { isPostHogReady, markPostHogReady } from '@/lib/posthog-ready'
 
 /**
@@ -43,6 +44,10 @@ export function reportCrash(error: unknown, boundary: string): void {
         // being gone. Send immediately.
         request_batching: false,
         person_profiles: 'identified_only',
+        // Same filters and property stamps as the normal init. Without it, this
+        // path files unactionable exceptions (ChunkLoadError, Script error) as
+        // issues and sends them with no `app_env`, `$release`, or automation tag.
+        before_send: createBeforeSend(config.environment),
       })
       markPostHogReady()
     }

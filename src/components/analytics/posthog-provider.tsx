@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import posthog from 'posthog-js'
 import { getConfig } from '@/lib/config'
 import { surfaceFor } from '@/lib/surface'
-import { detectAutomation } from '@/lib/automation-detection'
+import { createBeforeSend } from '@/lib/posthog-before-send'
 import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/posthog-ready'
 
 // Initialize PostHog component
@@ -29,109 +29,22 @@ export function PostHog() {
     // Initialize PostHog
     posthog.init(config.analytics.posthog.apiKey, {
       api_host: config.analytics.posthog.host,
-      // Drop the browser's opaque cross-origin "Script error." at capture time.
-      // When a script from another origin throws without CORS opt-in, the
-      // browser hands window.onerror a synthetic error carrying no message,
-      // file, line, or stack — so it can never be debugged, yet
-      // capture_unhandled_errors (below) files each one as a first-class issue
-      // that pollutes the inbox the signal scouts read. We now set
-      // crossOrigin="anonymous" on the GSI and gtag loaders so a real
-      // third-party failure arrives de-anonymised with a stack; anything still
-      // reaching here as "Script error." is by definition unactionable.
-      //
-      // Filtered in the SDK, not in a PostHog project filter, on purpose:
-      // project-level filters do not apply to raw HogQL. Same reasoning as the
-      // Lighthouse user-agent block above.
-      before_send: (event) => {
-        if (event?.event === '$exception') {
-          const list = (event.properties?.$exception_list ?? []) as Array<{
-            type?: string
-            value?: string
-          }>
-          const isOpaque = list.some(
-            (e) => (e?.value ?? '').trim().replace(/\.$/, '') === 'Script error'
-          )
-          if (isOpaque) return null
-
-          // Drop the client's own webpack chunk-load failure. A slow network
-          // (the "timeout" variant) or a chunk file swapped out by a Cloud Run
-          // deploy under a tab that stayed open makes an already-loaded page ask
-          // for a chunk it can no longer fetch. The stack is pure framework, a
-          // reload recovers the user, and no line of our code can prevent it —
-          // yet capture_unhandled_rejections (below) files each one as a
-          // first-class issue that the signal scouts read.
-          //
-          // Match on the type, never the message: the message carries the chunk
-          // id, so matching it would put that id into the fingerprint and file a
-          // fresh issue per chunk. Same treatment as "Script error." above.
-          const isChunkLoad = list.some((e) => e?.type === 'ChunkLoadError')
-          if (isChunkLoad) return null
-
-          // Drop the browser's aborted-request rejection. When the user
-          // navigates away, the browser cancels the in-flight fetch and rejects
-          // with a DOMException reading "AbortError: The user aborted a
-          // request." capture_unhandled_rejections (below) files it, but
-          // isNetworkFailure in client-failure.ts already classifies AbortError
-          // as a product event, not a defect — the request never happened, the
-          // event carries no stack, and no line of our code can act on it.
-          //
-          // Match on the value prefix, not the type: the type is DOMException,
-          // so a type match would miss it. The message is constant and carries
-          // no id, so the fingerprint stays stable. Same treatment as
-          // "Script error." and ChunkLoadError above.
-          const isAborted = list.some((e) =>
-            (e?.value ?? '').startsWith('AbortError')
-          )
-          if (isAborted) return null
-        }
-
-        // Tag automated traffic, do NOT drop it. See automation-detection.ts for
-        // why, and for what this replaces.
-        //
-        // Stamped here rather than via posthog.register() on purpose. A super
-        // property is cleared by posthog.reset() and `loaded` does not run again
-        // on an already-loaded SDK, which is exactly how `app_env` went missing
-        // for whole sessions (analytics.ts:115-124). before_send runs on every
-        // event unconditionally, including the ones the SDK sends itself before
-        // any effect of ours has fired.
-        //
-        // Both properties are stamped on every event, never just on bots. If
-        // only bots carried them, a null would mean "human OR captured before
-        // this shipped", and this project has already been burned twice by a
-        // filter whose rollout boundary was invisible in the data. It also puts
-        // both into the project taxonomy on day one — `$virt_is_bot` is absent
-        // from it, and every query against that property warns as a result.
-        if (event) {
-          const automation = detectAutomation()
-          event.properties = {
-            ...event.properties,
-            is_automated: automation.isAutomated,
-            automation_reason: automation.reason,
-            // The deploy this came from. Stamped here for the same reason as
-            // the two above — `posthog.register()` is cleared by `reset()`.
-            //
-            // Browser events carried no release at all until now, and a comment
-            // in `server-error-reporting.ts` asserted they did: the source-map
-            // upload stamps a `releaseVersion` on the SYMBOL SET, which is what
-            // makes frames de-minify, but it never touches the event. So an
-            // issue could not be tied to the commit that introduced it.
-            // Symbolication does not depend on this — that matches on chunk ids.
-            $release: process.env.NEXT_PUBLIC_COMMIT_SHA,
-          }
-        }
-        return event
-      },
+      // Filters unactionable exceptions and stamps `is_automated`, `app_env`,
+      // and `$release` on every event. Shared with the crash-path init in
+      // `crash-reporting.ts` so both apply the same rules. See
+      // `posthog-before-send.ts`.
+      before_send: createBeforeSend(appEnv),
       loaded: (posthog) => {
         if (process.env.NODE_ENV === 'development') {
           posthog.debug() // Enable debug mode in development
         }
-        // Register the dimensions here, not in PostHogPageView. Registering
-        // them alongside the pageview capture meant everything the SDK sends
-        // on its own — autocapture, $pageleave, $web_vitals, $identify — fired
-        // before the first route effect ran and carried neither. Measured over
+        // Register `surface` here, not in PostHogPageView. Registering it
+        // alongside the pageview capture meant everything the SDK sends on its
+        // own — autocapture, $pageleave, $web_vitals, $identify — fired before
+        // the first route effect ran and carried no surface.
+        // `app_env` is stamped in before_send, not here — see posthog-before-send.ts.
         posthog.register({
           surface: surfaceFor(window.location.pathname),
-          app_env: appEnv,
         })
         // Release any pageview that was queued before init finished
         markPostHogReady()
@@ -208,14 +121,10 @@ export function PostHogPageView() {
 
     // Re-register on every route change: `surface` flips when a visitor moves
     // between the marketing site and the product, and both are served from the
-    // same host. The seed value is set at init (see `loaded`).
-    //
-    // `app_env` is repeated here on purpose, even though it never changes.
-    // `posthog.reset()` clears ALL super properties, and `loaded` does not run
-    // again on an already-loaded SDK — so without this, any reset stripped
-    // `app_env` until the next full page load. `surface` was silently immune
-    // only because it happened to be re-registered here.
-    posthog.register({ surface: surfaceFor(pathname), app_env: config.environment })
+    // same host. The seed value is set at init (see `loaded`). A `reset()`
+    // clears it until this runs again; `app_env` no longer shares that risk
+    // because before_send stamps it on every event (see posthog-before-send.ts).
+    posthog.register({ surface: surfaceFor(pathname) })
 
     posthog.capture('$pageview', {
       $current_url: window.location.href,
