@@ -188,8 +188,9 @@ export default function OAuthConsentPage() {
       setPromptCopied(true)
       setTimeout(() => setPromptCopied(false), 2000)
     } catch {
-      // Clipboard access can be denied by the browser — the prompt text is
-      // still visible and selectable, so this is a silent no-op.
+      // error-reporting: log-only — the browser denied clipboard access. The
+      // prompt text stays visible and selectable, so the user is not blocked
+      // and there is no line of our code that would change in response.
     }
   }
 
