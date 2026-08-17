@@ -33,7 +33,16 @@ class TestClientNameContextvar:
 class TestHostSupportsUi:
     @pytest.mark.parametrize(
         "name",
-        ["claude.ai", "claude-ai", "Anthropic/ClaudeAI", "anthropic-claude-web", "claudeweb"],
+        [
+            "claude.ai",
+            "claude-ai",
+            "Anthropic/ClaudeAI",
+            "anthropic-claude-web",
+            "claudeweb",
+            "openai-mcp",
+            "ChatGPT",
+            "openai/chatgpt-connectors",
+        ],
     )
     def test_ui_capable_hosts(self, name):
         context.set_client_name(name)
@@ -55,13 +64,6 @@ class TestHostSupportsUi:
         context.set_client_name("---")  # normalizes to empty string
         assert context.host_supports_ui() is False
 
-    def test_chatgpt_is_currently_not_ui_capable(self):
-        # Documents CURRENT behavior on `dev`. When PR #632/#635 lands
-        # (adds openai/chatgpt to the allowlist), flip these to True.
-        context.set_client_name("openai-mcp")
-        assert context.host_supports_ui() is False
-        context.set_client_name("ChatGPT")
-        assert context.host_supports_ui() is False
 
 
 def _async_return(value):

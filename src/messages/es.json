@@ -7618,5 +7618,11 @@
       "actionDone": "Listo",
       "actionSkip": "Omitir por ahora"
     }
+  },
+  "oauthConsent": {
+    "firstPromptLabel": "Prueba esto primero",
+    "firstPromptExample": "Redacta una publicación de LinkedIn sobre el proyecto en el que estoy trabajando ahora mismo",
+    "copyPrompt": "Copiar prompt",
+    "copiedPrompt": "Copiado"
   }
 }

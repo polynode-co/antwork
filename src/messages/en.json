@@ -7618,5 +7618,11 @@
       "actionDone": "Done",
       "actionSkip": "Skip for now"
     }
+  },
+  "oauthConsent": {
+    "firstPromptLabel": "Try this first",
+    "firstPromptExample": "Draft a LinkedIn post about the project I'm working on right now",
+    "copyPrompt": "Copy prompt",
+    "copiedPrompt": "Copied"
   }
 }
