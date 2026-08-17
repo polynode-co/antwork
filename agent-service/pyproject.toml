@@ -13,7 +13,7 @@ dependencies = [
     "opentelemetry-api>=1.44.0",
     "opentelemetry-sdk>=1.25.0",
     "opentelemetry-exporter-gcp-trace>=1.14.0",
-    "mcp>=1.13.0,<2.0.0",
+    "mcp>=2.0.0,<3.0.0",
     "Pillow>=10.0.0",
     # First-page rendering for PDF media-library tiles. Pure-pip — ships its
     # own pdfium binary so no apt-get poppler/mutool is needed in the image.
