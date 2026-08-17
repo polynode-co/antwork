@@ -1,0 +1,92 @@
+name: promote
+
+# Promotes dev to main by fast-forward, which is the ONLY supported way to release.
+#
+# Why this exists: promotions kept being merged as pull requests from dev into
+# main. Each one leaves a merge commit on main that dev never has, so main
+# diverges and the next fast-forward push is rejected. That happened three times
+# in a short span, and every recovery meant merging main back
+# into dev just to reconcile history.
+#
+# Fast-forward keeps main byte-identical to dev, so "what is in production" is
+# never a question.
+#
+# Verify on the first run: this pushes with GITHUB_TOKEN, and GitHub suppresses
+# *Actions* workflow runs for such pushes. Cloud Build is a GitHub App rather
+# than an Action, so it should still receive the push webhook and deploy — but
+# confirm a prd build actually starts the first time, and if it does not, swap
+# in a PAT or deploy-key so the push comes from a different identity.
+#
+# Do NOT open a pull request from dev into main. Run this instead.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "promote" to deploy dev to production'
+        required: true
+        default: ''
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: fast-forward main to dev
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check the confirmation
+        if: inputs.confirm != 'promote'
+        run: |
+          echo "::error::Type 'promote' to confirm. This deploys dev to production."
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # need real history to test ancestry
+
+      - name: Verify main can fast-forward to dev
+        run: |
+          git fetch origin dev main
+
+          DEV=$(git rev-parse origin/dev)
+          MAIN=$(git rev-parse origin/main)
+
+          if [ "$DEV" = "$MAIN" ]; then
+            echo "::notice::main is already at dev ($DEV). Nothing to promote."
+            echo "ALREADY_LEVEL=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          # A fast-forward is only possible when main is an ancestor of dev.
+          # If it is not, main carries commits dev does not have — almost always
+          # a merge commit from a dev->main pull request.
+          if ! git merge-base --is-ancestor "$MAIN" "$DEV"; then
+            echo "::error::main has diverged from dev, so it cannot fast-forward."
+            echo "Commits on main that dev does not have:"
+            git log --oneline "$DEV..$MAIN"
+            echo ""
+            echo "This is what a dev->main pull request does. To recover:"
+            echo "  git checkout dev && git merge origin/main && git push origin dev"
+            echo "Confirm 'git rev-parse dev^{tree}' is unchanged by that merge, then re-run."
+            exit 1
+          fi
+
+          echo "ALREADY_LEVEL=false" >> "$GITHUB_ENV"
+          echo "### Promoting to production" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$MAIN\` -> \`$DEV\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          git log --oneline --no-merges "$MAIN..$DEV" | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fast-forward main
+        if: env.ALREADY_LEVEL == 'false'
+        run: |
+          # A plain push is fast-forward-only; git rejects anything else. No
+          # --force here, ever: it would rewrite production history.
+          git push origin "$(git rev-parse origin/dev):refs/heads/main"
+          echo "::notice::main is now at $(git rev-parse origin/dev). prd Cloud Build triggers will fire."
