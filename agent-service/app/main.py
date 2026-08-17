@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
+from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import JSONResponse as StarletteJSONResponse
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -57,8 +58,23 @@ def _setup_cloud_trace() -> None:
         logger.warning("Failed to configure Cloud Trace: %s", e)
 
 
-# Trigger lazy init of MCP session manager
-_ = mcp_server.streamable_http_app()
+# Trigger lazy init of MCP session manager. `session_manager` raises unless
+# streamable_http_app() has run, so this call is load-bearing despite the
+# discarded return value.
+#
+# mcp 2.0 moved the transport options off the server constructor and onto this
+# call, so they live here now rather than beside `instructions=` in server.py.
+# All three keep their pre-2.0 values: Cloud Run gives us no sticky sessions, so
+# the transport stays stateless with plain JSON responses, and DNS-rebinding
+# protection stays off because the service is reached through the load balancer
+# under a different Host than it binds.
+_ = mcp_server.streamable_http_app(
+    stateless_http=True,
+    json_response=True,
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=False
+    ),
+)
 
 
 @asynccontextmanager

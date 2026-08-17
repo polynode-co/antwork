@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from app import analytics
@@ -420,7 +420,7 @@ def _post_account_id(post: dict) -> str | None:
 # MCP Server instance
 # ---------------------------------------------------------------------------
 
-mcp = FastMCP(
+mcp = MCPServer(
     "Antwork",
     instructions=(
         "Antwork is a social media management platform. Use these tools to manage "
@@ -663,9 +663,6 @@ mcp = FastMCP(
         "(~1-2 s per post) and burns platform-API quota — prefer "
         "get_performance / get_post for broad or historical questions."
     ),
-    stateless_http=True,
-    json_response=True,
-    transport_security={"enable_dns_rebinding_protection": False},
 )
 
 

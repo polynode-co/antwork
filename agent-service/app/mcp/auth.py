@@ -19,8 +19,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from mcp import McpError
-from mcp.types import ErrorData
+from mcp import MCPError
 
 from app.mcp.context import get_user_scopes
 from app.oauth.jwt_utils import verify_access_token
@@ -59,15 +58,16 @@ def require_scope(required: str) -> None:
     if has_scope(required):
         return
     granted = sorted(get_user_scopes()) or ["(none)"]
-    raise McpError(
-        ErrorData(
-            code=-32002,  # JSON-RPC: invalid_params (closest in spec)
-            message=(
-                f"Missing required scope '{required}'. "
-                f"Granted: {', '.join(granted)}. "
-                "Reconnect Antwork in your AI client and approve the requested scope."
-            ),
-        )
+    # mcp 2.0 renamed McpError to MCPError and flattened its constructor: it now
+    # takes code and message directly instead of wrapping an ErrorData, which it
+    # builds internally and still exposes as `.error`.
+    raise MCPError(
+        code=-32002,  # JSON-RPC: invalid_params (closest in spec)
+        message=(
+            f"Missing required scope '{required}'. "
+            f"Granted: {', '.join(granted)}. "
+            "Reconnect Antwork in your AI client and approve the requested scope."
+        ),
     )
 
 
