@@ -4,32 +4,32 @@ version = "0.1.0"
 description = "Antwork workspace assistant agent service (Python ADK)"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.115.0",
+    "fastapi>=0.141.1",
     "uvicorn[standard]>=0.34.0",
-    "firebase-admin>=6.6.0",
-    "pydantic>=2.10.0",
-    "cachetools>=5.5.0",
+    "firebase-admin>=7.5.0",
+    "pydantic>=2.13.4",
+    "cachetools>=7.1.7",
     "httpx>=0.28.0",
-    "opentelemetry-api>=1.25.0",
+    "opentelemetry-api>=1.44.0",
     "opentelemetry-sdk>=1.25.0",
-    "opentelemetry-exporter-gcp-trace>=1.7.0",
+    "opentelemetry-exporter-gcp-trace>=1.14.0",
     "mcp>=1.13.0,<2.0.0",
     "Pillow>=10.0.0",
     # First-page rendering for PDF media-library tiles. Pure-pip — ships its
     # own pdfium binary so no apt-get poppler/mutool is needed in the image.
-    "pypdfium2>=4.30.0",
+    "pypdfium2>=5.12.1",
     # Product analytics. The MCP surface is where the product happens, and it
     # reported nothing until app/analytics existed. Major-bounded: the client
     # constructor and `capture()` signature both changed across majors, and
     # `$set`/`$set_once` moving into `properties` is a 7.x contract.
-    "posthog>=7.0.0,<8.0.0",
+    "posthog>=7.38.4,<8.0.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0",
-    "pytest-asyncio>=0.24.0",
-    "ruff>=0.8.0",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "ruff>=0.16.2",
 ]
 
 [build-system]
