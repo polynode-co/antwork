@@ -102,9 +102,16 @@ ${colorConfig
 
 const ChartTooltip = RechartsPrimitive.Tooltip
 
+// recharts 3 splits the Tooltip's own props from the props its content receives:
+// active, payload, label and coordinate are supplied from chart context and are
+// Omitted from TooltipProps. Deriving from ComponentProps<typeof Tooltip> here
+// therefore no longer sees payload or label. TooltipContentProps is the type
+// recharts hands to a custom content component, so use that instead. Both
+// generics are made Partial because this component is passed as an element
+// (<ChartTooltipContent />) and recharts clones it with the context props.
 const ChartTooltipContent = React.forwardRef<
   HTMLDivElement,
-  React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
+  Partial<RechartsPrimitive.TooltipContentProps> &
     React.ComponentProps<"div"> & {
       hideLabel?: boolean
       hideIndicator?: boolean
@@ -192,7 +199,16 @@ const ChartTooltipContent = React.forwardRef<
 
             return (
               <div
-                key={item.dataKey}
+                // recharts 3 widened dataKey to DataKey<any>, which admits an
+                // accessor function and so is no longer a valid React key.
+                // Fall back through name to the index so every row still gets a
+                // stable, unique key when dataKey is a function.
+                key={
+                  typeof item.dataKey === "string" ||
+                  typeof item.dataKey === "number"
+                    ? item.dataKey
+                    : (item.name ?? index)
+                }
                 className={cn(
                   "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
                   indicator === "dot" && "items-center"
@@ -260,8 +276,14 @@ const ChartLegend = RechartsPrimitive.Legend
 
 const ChartLegendContent = React.forwardRef<
   HTMLDivElement,
+  // recharts 3 Omits payload and verticalAlign from LegendProps for the same
+  // reason as the tooltip: both come from chart context, not the caller.
+  // DefaultLegendContentProps is what a custom legend content receives.
   React.ComponentProps<"div"> &
-    Pick<RechartsPrimitive.LegendProps, "payload" | "verticalAlign"> & {
+    Pick<
+      RechartsPrimitive.DefaultLegendContentProps,
+      "payload" | "verticalAlign"
+    > & {
       hideIcon?: boolean
       nameKey?: string
     }
