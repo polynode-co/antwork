@@ -45,12 +45,27 @@ export function PostHog() {
       before_send: (event) => {
         if (event?.event === '$exception') {
           const list = (event.properties?.$exception_list ?? []) as Array<{
+            type?: string
             value?: string
           }>
           const isOpaque = list.some(
             (e) => (e?.value ?? '').trim().replace(/\.$/, '') === 'Script error'
           )
           if (isOpaque) return null
+
+          // Drop the client's own webpack chunk-load failure. A slow network
+          // (the "timeout" variant) or a chunk file swapped out by a Cloud Run
+          // deploy under a tab that stayed open makes an already-loaded page ask
+          // for a chunk it can no longer fetch. The stack is pure framework, a
+          // reload recovers the user, and no line of our code can prevent it —
+          // yet capture_unhandled_rejections (below) files each one as a
+          // first-class issue that the signal scouts read.
+          //
+          // Match on the type, never the message: the message carries the chunk
+          // id, so matching it would put that id into the fingerprint and file a
+          // fresh issue per chunk. Same treatment as "Script error." above.
+          const isChunkLoad = list.some((e) => e?.type === 'ChunkLoadError')
+          if (isChunkLoad) return null
         }
 
         // Tag automated traffic, do NOT drop it. See automation-detection.ts for
