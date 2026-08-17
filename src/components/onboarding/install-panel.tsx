@@ -4,16 +4,35 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowRight, ArrowDown, ChevronRight, CheckCircle2, Loader2, X } from 'lucide-react'
+import { ArrowRight, ArrowDown, ChevronRight, CheckCircle2, Loader2, X, AlertTriangle, ExternalLink } from 'lucide-react'
 import { MCP_CLIENTS, matchMcpClient, McpClientMeta, McpClientId, ANTWORK_MCP_URL } from '@/lib/mcp-install'
-import { InstallInstructions } from './install-instructions'
+import { InstallInstructions, type OnInstallAttempt } from './install-instructions'
 import { RaisedButton } from '@/components/ui/raised-button'
+import { activation } from '@/lib/analytics'
+import { Link } from '@/i18n/routing'
 
 export interface ConnectedClient {
   clientId: string
   clientName: string
   lastActiveAt: string | null
 }
+
+/** The last install handoff this session, or null if the user has not taken one.
+ *  `at` exists to re-arm the stall timer when the same client is retried. */
+interface InstallAttempt {
+  clientId: McpClientId
+  clientName: string
+  method: string
+  at: number
+}
+
+/**
+ * How long after a handoff we treat "still no client" as worth saying something
+ * about. Long enough to cover a real connect (open the tab, paste, sign in,
+ * approve — comfortably under a minute), short enough that a user who is stuck
+ * gets the troubleshooting while they are still on the page.
+ */
+const STALL_AFTER_MS = 90_000
 
 export type InstallPanelMode = 'public' | 'authenticated'
 
@@ -47,6 +66,19 @@ export function InstallPanel({
   )
 
   const connected = useConnectedClientsPolling(mode)
+  const [attempt, setAttempt] = useState<InstallAttempt | null>(null)
+
+  // Single place the handoff is recorded, so the instructions component stays
+  // presentational and the event cannot be double-fired from two call sites.
+  const handleAttempt = (client: McpClientMeta): OnInstallAttempt => (method) => {
+    activation.aiConnectAttempted(client.id, method)
+    setAttempt({
+      clientId: client.id,
+      clientName: client.name,
+      method,
+      at: Date.now(),
+    })
+  }
 
   // "Fresh" = connected *after* this component mounted. Prevents false
   // celebrations on revisit.
@@ -87,7 +119,7 @@ export function InstallPanel({
       {/* Live status only in authenticated mode — public landing skips the pill
           since the hero subhead already says "No signup needed." */}
       {mode === 'authenticated' && (
-        <ConnectionStatus fresh={fresh} onContinue={onContinue} />
+        <ConnectionStatus fresh={fresh} attempt={attempt} onContinue={onContinue} />
       )}
 
       {/* Instruction label */}
@@ -144,6 +176,7 @@ export function InstallPanel({
         <InstallModal
           client={selectedClient}
           onClose={() => setSelectedId(null)}
+          onAttempt={handleAttempt(selectedClient)}
         />
       )}
 
@@ -205,9 +238,11 @@ export function useConnectedClientsPolling(mode: InstallPanelMode) {
 export function InstallModal({
   client,
   onClose,
+  onAttempt,
 }: {
   client: McpClientMeta
   onClose: () => void
+  onAttempt?: OnInstallAttempt
 }) {
   const t = useTranslations('aiNative.installPanel')
 
@@ -258,7 +293,7 @@ export function InstallModal({
               {t('modalTitle', { name: client.name })}
             </h3>
           </div>
-          <InstallInstructions client={client} />
+          <InstallInstructions client={client} onAttempt={onAttempt} />
         </div>
       </div>
     </div>
@@ -269,14 +304,55 @@ export function InstallModal({
 
 function ConnectionStatus({
   fresh,
+  attempt,
   onContinue,
 }: {
   fresh: ConnectedClient[]
+  attempt: InstallAttempt | null
   onContinue?: () => void
 }) {
   const t = useTranslations('aiNative.installPanel')
+  const [stalled, setStalled] = useState(false)
+  const reportedFor = useRef<number | null>(null)
+  const connectedNow = fresh.length > 0
 
-  if (fresh.length === 0) {
+  // Re-arms on every attempt, including a retry of the same client.
+  useEffect(() => {
+    setStalled(false)
+    if (!attempt) return
+    const id = setTimeout(() => setStalled(true), STALL_AFTER_MS)
+    return () => clearTimeout(id)
+  }, [attempt])
+
+  // Reported once per attempt, and never once the client has landed — a slow
+  // but successful connect is not a stall.
+  useEffect(() => {
+    if (!stalled || !attempt || connectedNow) return
+    if (reportedFor.current === attempt.at) return
+    reportedFor.current = attempt.at
+    activation.aiConnectStalled(
+      attempt.clientId,
+      attempt.method,
+      Math.round(STALL_AFTER_MS / 1000)
+    )
+  }, [stalled, attempt, connectedNow])
+
+  if (!connectedNow && attempt && stalled) {
+    return <StalledStatus attempt={attempt} />
+  }
+
+  if (!connectedNow && attempt) {
+    return (
+      <div className="inline-flex items-center gap-3 px-5 py-3 bg-[#FAF7F1] border border-[#E5E2DC] self-start">
+        <Loader2 className="w-4 h-4 text-[#FF6D1F] animate-spin" />
+        <span className="font-sans text-[13px] font-medium text-[#1A1A1A]">
+          {t('waitingFor', { name: attempt.clientName })}
+        </span>
+      </div>
+    )
+  }
+
+  if (!connectedNow) {
     return (
       <div className="inline-flex items-center gap-3 px-5 py-3 bg-[#FAF7F1] border border-[#E5E2DC] self-start">
         <Loader2 className="w-4 h-4 text-[#FF6D1F] animate-spin" />
@@ -313,6 +389,50 @@ function ConnectionStatus({
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       )}
+    </div>
+  )
+}
+
+/**
+ * Shown when a handoff has produced nothing for STALL_AFTER_MS.
+ *
+ * The page used to say "Listening for your AI client to connect…" forever, in
+ * exactly the same words whether the user had done nothing or had been trying
+ * for a quarter of an hour. This says the attempt was seen, names the two
+ * things that actually go wrong, and re-shows the server URL so the user does
+ * not have to close the modal to find it again.
+ */
+function StalledStatus({ attempt }: { attempt: InstallAttempt }) {
+  const t = useTranslations('aiNative.installPanel')
+
+  return (
+    <div className="flex flex-col gap-3 px-5 py-4 bg-[#FFF6E5] border border-[#F5D38B]">
+      <div className="flex gap-3">
+        <AlertTriangle className="w-4 h-4 text-[#B8730A] shrink-0 mt-0.5" />
+        <div className="flex flex-col gap-1 min-w-0">
+          <span className="font-sans text-[14px] font-semibold text-[#1A1A1A] leading-snug">
+            {t('stalledTitle', { name: attempt.clientName })}
+          </span>
+          <span className="font-sans text-[12.5px] text-[#5C4A1F] leading-[1.5]">
+            {t('stalledBody')}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-stretch border border-[#F5D38B] bg-[#FDFCF9] ml-7">
+        <code className="flex-1 px-3 py-2 font-mono text-[12.5px] text-[#1A1A1A] overflow-x-auto">
+          {ANTWORK_MCP_URL}
+        </code>
+      </div>
+
+      <Link
+        href="/docs/mcp"
+        target="_blank"
+        className="inline-flex items-center gap-1 ml-7 font-sans text-[12.5px] font-semibold text-[#B8730A] underline-offset-2 hover:underline self-start"
+      >
+        {t('stalledHelpLink')}
+        <ExternalLink className="w-3 h-3" />
+      </Link>
     </div>
   )
 }

@@ -132,6 +132,16 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       descriptionKey: 'aiNative.mcpInstall.chatgpt.description',
     },
     attachInstallAfterStep: 2,
+    // Developer mode is named in step1, but the plan requirement behind it was
+    // not stated anywhere: custom connectors are a paid-tier feature, so a Free
+    // user follows all four steps and finds no such setting. This is the same
+    // amber gate Claude already has, and it belongs above the steps rather than
+    // inside one.
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.chatgpt.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.chatgpt.prereqDetail',
+      learnMoreUrl: 'https://platform.openai.com/docs/mcp',
+    },
   },
   {
     id: 'claude-code',

@@ -202,6 +202,25 @@ export const activation = {
     trackEvent(EVENTS.POST_CREATED, properties)
   },
 
+  // The MCP install handoff. `method` is the InstallMethod kind — `deeplink`,
+  // `deeplink-copy`, `command`, `paste-url`, `paste-config` — so the funnel can
+  // tell a one-click path from a copy-and-paste-into-someone-else's-settings
+  // path. Only one of them is ours to fix.
+  aiConnectAttempted: (clientId: string, method: string) => {
+    trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: clientId, method })
+  },
+
+  // Fired once per attempt, by the screen that is still polling. Not an error:
+  // the user may simply be reading the client's docs. It is the denominator
+  // that tells us how many handoffs never come back.
+  aiConnectStalled: (clientId: string, method: string, waitedSeconds: number) => {
+    trackEvent(EVENTS.AI_CONNECT_STALLED, {
+      client_id: clientId,
+      method,
+      waited_seconds: waitedSeconds,
+    })
+  },
+
   // Deliberately no `postPublished`. Publishing is asynchronous — even "post
   // now" only queues a Cloud Task — so the browser can assert an intent to
   // publish but never a publish. `post_published` is emitted by the worker in

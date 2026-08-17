@@ -7483,7 +7483,11 @@
       "connectedFrom": "Connected from {name} 🎉",
       "moreReady": "+ {count} more · ready to post.",
       "next": "Ready to post — let's connect a social account next.",
-      "continue": "Continue"
+      "continue": "Continue",
+      "waitingFor": "Waiting for {name} to finish connecting…",
+      "stalledTitle": "Still nothing from {name}",
+      "stalledBody": "Two things usually cause this: the connector was added but not authorized (finish the sign-in step in {name}), or the server URL was pasted with a character missing. Antwork keeps listening — this panel updates the moment it connects.",
+      "stalledHelpLink": "Connection troubleshooting"
     },
     "installInstructions": {
       "copy": "Copy",
@@ -7524,7 +7528,9 @@
         "step2": "Back in Apps & Connectors, click Create app. Set the name to \"antwork\", paste the MCP server URL below, and set the connection to OAuth.",
         "step3": "Check \"I understand and want to continue\", then click Create.",
         "step4": "Turn on the \"Reference memories and chats\" toggle so ChatGPT remembers your brand voice across chats, then sign in to authorize Antwork.",
-        "description": "MCP server URL"
+        "description": "MCP server URL",
+        "prereqLabel": "Needs a paid ChatGPT plan",
+        "prereqDetail": "Custom connectors and Developer mode are only available on ChatGPT Plus, Pro, Business, Enterprise or Edu. On the Free plan the settings below will not appear."
       },
       "windsurf": {
         "step1": "Open Windsurf → Settings → MCP servers → Edit raw config.",

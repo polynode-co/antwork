@@ -5,14 +5,22 @@ import { useTranslations } from 'next-intl'
 import { Copy, Check, ExternalLink, AlertTriangle } from 'lucide-react'
 import type { McpClientMeta, InstallMethod } from '@/lib/mcp-install'
 
+/** Called when the user takes the action that hands them to the AI client.
+ *  The install methods differ in what "taking it" means — opening a deeplink,
+ *  copying a URL, copying a CLI command — but all of them are the same funnel
+ *  step: the last thing we can observe before the third party takes over. */
+export type OnInstallAttempt = (method: InstallMethod['kind']) => void
+
 function CopyButton({
   value,
   label,
   iconOnly = false,
+  onCopied,
 }: {
   value: string
   label: string
   iconOnly?: boolean
+  onCopied?: () => void
 }) {
   const t = useTranslations('aiNative.installInstructions')
   const [copied, setCopied] = useState(false)
@@ -23,6 +31,7 @@ function CopyButton({
         try {
           await navigator.clipboard.writeText(value)
           setCopied(true)
+          onCopied?.()
           setTimeout(() => setCopied(false), 1800)
         } catch {
           // error-reporting: log-only — clipboard access is permission-gated;
@@ -43,7 +52,13 @@ function CopyButton({
   )
 }
 
-function InstallAction({ install }: { install: InstallMethod }) {
+function InstallAction({
+  install,
+  onAttempt,
+}: {
+  install: InstallMethod
+  onAttempt?: OnInstallAttempt
+}) {
   const t = useTranslations('aiNative.installInstructions')
   // Translation lookups across the full message tree (mcp-install descriptions/labels
   // live under aiNative.mcpInstall.*, which differs from the namespace above).
@@ -53,6 +68,7 @@ function InstallAction({ install }: { install: InstallMethod }) {
     return (
       <a
         href={install.url}
+        onClick={() => onAttempt?.('deeplink')}
         className="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[14px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors self-start"
       >
         <ExternalLink className="w-4 h-4" />
@@ -62,7 +78,7 @@ function InstallAction({ install }: { install: InstallMethod }) {
   }
 
   if (install.kind === 'deeplink-copy') {
-    return <DeeplinkCopyAction install={install} />
+    return <DeeplinkCopyAction install={install} onAttempt={onAttempt} />
   }
 
   if (install.kind === 'command') {
@@ -76,7 +92,12 @@ function InstallAction({ install }: { install: InstallMethod }) {
             <code>$ {install.command}</code>
           </pre>
           <div className="absolute top-2 right-2">
-            <CopyButton value={install.command} label={t('copy')} iconOnly />
+            <CopyButton
+              value={install.command}
+              label={t('copy')}
+              iconOnly
+              onCopied={() => onAttempt?.('command')}
+            />
           </div>
         </div>
       </div>
@@ -94,7 +115,11 @@ function InstallAction({ install }: { install: InstallMethod }) {
             {install.url}
           </code>
           <div className="border-l border-[#E5E2DC] flex items-center px-2 bg-[#FDFCF9]">
-            <CopyButton value={install.url} label={t('copyUrl')} />
+            <CopyButton
+              value={install.url}
+              label={t('copyUrl')}
+              onCopied={() => onAttempt?.('paste-url')}
+            />
           </div>
         </div>
       </div>
@@ -112,7 +137,11 @@ function InstallAction({ install }: { install: InstallMethod }) {
             <code>{install.config}</code>
           </pre>
           <div className="absolute top-2 right-2">
-            <CopyButton value={install.config} label={t('copy')} />
+            <CopyButton
+              value={install.config}
+              label={t('copy')}
+              onCopied={() => onAttempt?.('paste-config')}
+            />
           </div>
         </div>
       </div>
@@ -124,14 +153,19 @@ function InstallAction({ install }: { install: InstallMethod }) {
 
 function DeeplinkCopyAction({
   install,
+  onAttempt,
 }: {
   install: Extract<InstallMethod, { kind: 'deeplink-copy' }>
+  onAttempt?: OnInstallAttempt
 }) {
   const t = useTranslations('aiNative.installInstructions')
   const tMessages = useTranslations()
   const [copied, setCopied] = useState(false)
 
   const handleClick = () => {
+    // Fires before the clipboard promise settles: the deeplink opens either
+    // way, so the handoff has happened whether or not the copy succeeded.
+    onAttempt?.('deeplink-copy')
     navigator.clipboard
       ?.writeText(install.clipboardValue)
       .then(() => {
@@ -182,7 +216,13 @@ function DeeplinkCopyAction({
   )
 }
 
-export function InstallInstructions({ client }: { client: McpClientMeta }) {
+export function InstallInstructions({
+  client,
+  onAttempt,
+}: {
+  client: McpClientMeta
+  onAttempt?: OnInstallAttempt
+}) {
   const t = useTranslations('aiNative.installInstructions')
   const tMessages = useTranslations()
   const { install, prerequisite, stepKeys } = client
@@ -231,7 +271,7 @@ export function InstallInstructions({ client }: { client: McpClientMeta }) {
             </div>
             {attachAfter === i + 1 && (
               <div className="ml-7">
-                <InstallAction install={install} />
+                <InstallAction install={install} onAttempt={onAttempt} />
               </div>
             )}
           </li>

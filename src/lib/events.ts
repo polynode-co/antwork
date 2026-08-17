@@ -45,6 +45,21 @@ export const EVENTS = {
   // and it was only found by hitting it in person.
   MCP_CONSENT_VIEWED: 'mcp_consent_viewed',
   MCP_CONSENT_DECIDED: 'mcp_consent_decided',
+  // The step before consent, and the only one we could not see.
+  //
+  // Every install path ends by handing the user to a third party — claude.ai's
+  // connector modal, ChatGPT's Apps & Connectors screen, a terminal. After that
+  // handoff we learn nothing until `mcp_consent_viewed` fires, and if the user
+  // never gets that far we learn nothing at all. On 2026-08-16 a signup spent
+  // 16 minutes on /connect-ai across two devices, tried ChatGPT then Claude,
+  // and left without connecting; the only trace was $autocapture. A user who
+  // tried hard and failed was indistinguishable from one who closed the tab.
+  //
+  // `ai_connect_attempted` marks the handoff. `ai_connect_stalled` fires when
+  // the poll has not seen a client STALL_AFTER_MS after that handoff, which is
+  // the actual drop-off this funnel was missing.
+  AI_CONNECT_ATTEMPTED: 'ai_connect_attempted',
+  AI_CONNECT_STALLED: 'ai_connect_stalled',
   // Emitted by the OAuth callback that writes the account, NOT the browser.
   // It used to fire from whichever page the browser happened to land on, and
   // the eight callbacks redirect to three different destinations — so six of
