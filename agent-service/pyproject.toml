@@ -5,7 +5,7 @@ description = "Antwork workspace assistant agent service (Python ADK)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.141.1",
-    "uvicorn[standard]>=0.34.0",
+    "uvicorn[standard]>=0.52.1",
     "firebase-admin>=7.5.0",
     "pydantic>=2.13.4",
     "cachetools>=7.1.7",
