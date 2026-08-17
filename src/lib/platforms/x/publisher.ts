@@ -17,10 +17,17 @@ const X_MAX_IMAGES_PER_POST = 4;
 async function getPdfPageCount(pdfBuffer: Buffer): Promise<number> {
   try {
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    const doc = await pdfjs.getDocument({ data: new Uint8Array(pdfBuffer) }).promise;
-    const n = doc.numPages;
-    await doc.destroy();
-    return n;
+    // pdfjs-dist 6 dropped PDFDocumentProxy.destroy(); teardown now lives only
+    // on the loading task, which is what owns the worker. The finally block
+    // terminates it even when the document rejects, so a malformed PDF cannot
+    // leak a worker per publish.
+    const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBuffer) });
+    try {
+      const doc = await loadingTask.promise;
+      return doc.numPages;
+    } finally {
+      await loadingTask.destroy();
+    }
   } catch (error) {
     // error-reporting: log-only — only suppresses a truncation warning
     console.warn('pdfjs-dist page-count peek failed, truncation warnings will be suppressed:', error);
