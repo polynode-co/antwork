@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -15,11 +16,15 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
  * drop them on their workspace dashboard.
  */
 export default function NewWorkspacePage() {
+  const t = useTranslations('onboarding.workspaceSetup')
   const { user, loading: authLoading } = useAuth()
   const { workspaces, loading: workspaceLoading } = useWorkspace()
   const { subscription, loading: subscriptionLoading } = useSubscription()
   const creatingRef = useRef(false)
   const navigatedRef = useRef(false)
+  // Resolved during render, not inside the effect: a string compares by value,
+  // so it can join the dependency array without re-arming provisioning.
+  const errorMessage = t('error')
 
   useEffect(() => {
     if (navigatedRef.current) return
@@ -65,13 +70,13 @@ export default function NewWorkspacePage() {
         // Reported: this is first-run onboarding. The user is stuck at the door
         // and the toast below cannot say why.
         reportHandledError(error, 'workspace_new.create')
-        toast.error('Could not set up your workspace. Please try again.')
+        toast.error(errorMessage)
         creatingRef.current = false
       }
     }
 
     provisionWorkspace()
-  }, [authLoading, workspaceLoading, subscriptionLoading, user, workspaces, subscription])
+  }, [authLoading, workspaceLoading, subscriptionLoading, user, workspaces, subscription, errorMessage])
 
-  return <BrandedLoading message="Setting up your workspace" />
+  return <BrandedLoading message={t('loading')} />
 }

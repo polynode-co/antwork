@@ -274,7 +274,7 @@ export function InstallModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t('closeLabel')}
           className="absolute top-4 right-4 inline-flex items-center justify-center w-8 h-8 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#FAF7F1] transition-colors"
         >
           <X className="w-4 h-4" />

@@ -4797,6 +4797,10 @@
           "description": "rastrea engagement, impresiones y el contenido con mejor rendimiento en todas tus cuentas conectadas."
         }
       }
+    },
+    "workspaceSetup": {
+      "loading": "Preparando tu espacio de trabajo",
+      "error": "No hemos podido preparar tu espacio de trabajo. Inténtalo de nuevo."
     }
   },
   "onboardingSocials": {
@@ -7487,7 +7491,8 @@
       "waitingFor": "Esperando a que {name} termine de conectarse…",
       "stalledTitle": "Seguimos sin recibir nada de {name}",
       "stalledBody": "Suele deberse a dos cosas: el conector se añadió pero no se autorizó (completa el inicio de sesión en {name}), o la URL del servidor se pegó con algún carácter de menos. Antwork sigue escuchando — este panel se actualiza en cuanto conecte.",
-      "stalledHelpLink": "Resolver problemas de conexión"
+      "stalledHelpLink": "Resolver problemas de conexión",
+      "closeLabel": "Cerrar"
     },
     "installInstructions": {
       "copy": "Copiar",
@@ -7602,6 +7607,16 @@
       },
       "footerHint": "Arrastra para reprogramar",
       "confirm": "Programado · jue 15:00 · LinkedIn"
+    },
+    "connectAiScreen": {
+      "eyebrowIdle": "CONECTA TU IA",
+      "eyebrowConnected": "YA ESTÁS CONECTADO  ·  ¿AÑADIR OTRA?",
+      "headingIdle": "Elige la IA que<br></br>ya usas.",
+      "headingConnected": "¿Añadir otra IA?",
+      "bodyIdle": "Antwork se conecta a tu IA como servidor MCP. Una vez conectado, puedes publicar, programar y responder en todas tus redes sociales con solo pedirlo.",
+      "bodyConnected": "Antwork ya está conectado a tu IA. Instálalo en otra herramienta si quieres — funciona en todas a la vez.",
+      "actionDone": "Listo",
+      "actionSkip": "Omitir por ahora"
     }
   }
 }

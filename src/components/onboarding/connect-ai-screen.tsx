@@ -2,6 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
+import { useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/routing'
 import { InstallPanel, useConnectedClientsPolling } from './install-panel'
 import { UserMenu } from '@/components/navigation/top-bar'
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function ConnectAiScreen({ continueHref, preselectedClientId, requireConnection = false }: Props) {
+  const t = useTranslations('aiNative.connectAiScreen')
   const router = useRouter()
   const handleContinue = () => router.push(continueHref as never)
 
@@ -49,7 +51,7 @@ export function ConnectAiScreen({ continueHref, preselectedClientId, requireConn
               onClick={handleContinue}
               className="font-sans text-[13px] text-[#777777] hover:text-[#1A1A1A] transition-colors"
             >
-              {hasConnected ? 'Done →' : 'Skip for now →'}
+              {hasConnected ? t('actionDone') : t('actionSkip')} →
             </button>
           ) : null}
           <UserMenu />
@@ -64,19 +66,18 @@ export function ConnectAiScreen({ continueHref, preselectedClientId, requireConn
               hasConnected ? 'text-[#16A34A]' : 'text-[#FF6D1F]'
             }`}
           >
-            {hasConnected ? "YOU'RE CONNECTED  ·  ADD ANOTHER?" : 'CONNECT YOUR AI'}
+            {hasConnected ? t('eyebrowConnected') : t('eyebrowIdle')}
           </span>
           <h1 className="font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] leading-[1.05] tracking-[-0.015em]">
-            {hasConnected ? (
-              <>Add another AI?</>
-            ) : (
-              <>Pick the AI you<br />already use.</>
-            )}
+            {/* The line break is part of the message, not the markup — where a
+                two-line hero breaks depends on the language, and English's
+                break point is wrong for anything longer. */}
+            {hasConnected
+              ? t('headingConnected')
+              : t.rich('headingIdle', { br: () => <br /> })}
           </h1>
           <p className="font-sans text-[#555555] text-[16px] leading-[1.6] max-w-[600px]">
-            {hasConnected
-              ? 'Antwork is already wired into your AI. Install it in another tool if you like — it works across all of them simultaneously.'
-              : 'Antwork plugs into your AI as an MCP server. Once connected, you can post, schedule, and reply across every social platform — just by asking.'}
+            {hasConnected ? t('bodyConnected') : t('bodyIdle')}
           </p>
         </div>
 

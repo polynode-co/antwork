@@ -4472,6 +4472,10 @@
           "description": "track engagement, impressions, and top-performing content across every connected account."
         }
       }
+    },
+    "workspaceSetup": {
+      "loading": "Setting up your workspace",
+      "error": "Could not set up your workspace. Please try again."
     }
   },
   "onboardingSocials": {
@@ -7487,7 +7491,8 @@
       "waitingFor": "Waiting for {name} to finish connecting…",
       "stalledTitle": "Still nothing from {name}",
       "stalledBody": "Two things usually cause this: the connector was added but not authorized (finish the sign-in step in {name}), or the server URL was pasted with a character missing. Antwork keeps listening — this panel updates the moment it connects.",
-      "stalledHelpLink": "Connection troubleshooting"
+      "stalledHelpLink": "Connection troubleshooting",
+      "closeLabel": "Close"
     },
     "installInstructions": {
       "copy": "Copy",
@@ -7602,6 +7607,16 @@
       },
       "footerHint": "Drag to reschedule",
       "confirm": "Scheduled · Thu 15:00 · LinkedIn"
+    },
+    "connectAiScreen": {
+      "eyebrowIdle": "CONNECT YOUR AI",
+      "eyebrowConnected": "YOU'RE CONNECTED  ·  ADD ANOTHER?",
+      "headingIdle": "Pick the AI you<br></br>already use.",
+      "headingConnected": "Add another AI?",
+      "bodyIdle": "Antwork plugs into your AI as an MCP server. Once connected, you can post, schedule, and reply across every social platform — just by asking.",
+      "bodyConnected": "Antwork is already wired into your AI. Install it in another tool if you like — it works across all of them simultaneously.",
+      "actionDone": "Done",
+      "actionSkip": "Skip for now"
     }
   }
 }
