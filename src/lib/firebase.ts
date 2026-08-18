@@ -1,6 +1,14 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import {
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
+  browserSessionPersistence,
+  getAuth,
+  GoogleAuthProvider,
+  inMemoryPersistence,
+  initializeAuth,
+} from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getConfig } from "./config";
@@ -27,7 +35,42 @@ try {
   }
   
   app = initializeApp(firebaseConfig);
-  authInstance = getAuth(app);
+  // Auth state is persisted to localStorage, NOT IndexedDB, on purpose.
+  //
+  // `@firebase/auth` 1.13.4 (firebase 12.17.1, pulled in by the 2026-08-17
+  // dependency batch) added an `isHiding` guard to its IndexedDB persistence:
+  // when the document goes hidden it closes the database and makes `_openDb`
+  // throw `Database is closing/hidden` until the tab is visible again.
+  //
+  // `signInWithPopup` hides the opener tab by definition — the popup takes
+  // focus, so `visibilityState` is `hidden` at exactly the moment Firebase
+  // writes the signed-in user. All three of its internal retries run while the
+  // guard is still set, so the write never lands and sign-in rejects.
+  //
+  // localStorage has no open/close lifecycle, so the failing code path is never
+  // reached. Do NOT put `indexedDBLocalPersistence` back at the head of this
+  // list: Firebase picks a persistence by an availability probe at init, while
+  // the tab is still visible, and would select it again and fail later mid-write.
+  //
+  // `browserPopupRedirectResolver` is required — `initializeAuth` does not
+  // install a default resolver, and `signInWithPopup` fails without one.
+  //
+  // This module is evaluated on the server too, where the browser persistences
+  // are not real class definitions and `initializeAuth` throws
+  // "INTERNAL ASSERTION FAILED: Expected a class definition", taking every
+  // route that imports this file down with it. The server has no auth state to
+  // persist and never opens a popup, so it keeps the plain `getAuth`.
+  authInstance =
+    typeof window === "undefined"
+      ? getAuth(app)
+      : initializeAuth(app, {
+          persistence: [
+            browserLocalPersistence,
+            browserSessionPersistence,
+            inMemoryPersistence,
+          ],
+          popupRedirectResolver: browserPopupRedirectResolver,
+        });
   dbInstance = getFirestore(app);
   storageInstance = getStorage(app);
 } catch (error) {
