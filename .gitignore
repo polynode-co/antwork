@@ -260,6 +260,12 @@ infographic-assets/
 !.claude/settings.json
 !.claude/commands/
 !.claude/agents/
+# Skills are per-user by default (the vendored marketplace ones are installed from
+# skills-lock.json, not committed). Whitelist only the ones a workflow needs on the
+# runner: signal-triage.yml invokes /signal-triage after checkout, so it has to ship.
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/signal-triage/
 
 .cursor/*
 !.cursor/mcp.json
