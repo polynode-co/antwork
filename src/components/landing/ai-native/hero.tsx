@@ -125,6 +125,26 @@ export function Hero() {
     <section className="relative isolate px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 md:gap-8 min-h-[calc(100svh-73px)] py-10 md:py-12 justify-center">
       <HeroGrid />
       <HeroDecorations />
+
+      {/* Uneed "Product of the Day" award — self-hosted so it survives the
+          badge host going away, and links back to the listing. */}
+      <a
+        href="https://www.uneed.best/tool/antwork"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="transition-transform hover:-translate-y-0.5"
+        aria-label={t('awardAlt')}
+      >
+        <Image
+          src="/uneed-product-of-the-day.png"
+          alt={t('awardAlt')}
+          width={639}
+          height={171}
+          priority
+          className="h-auto w-[190px] md:w-[215px]"
+        />
+      </a>
+
       {/* Headline */}
       <h1 className="font-semibold text-[#1A1A1A] text-center text-[36px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
         {headlineLines.map((line, i) => (
