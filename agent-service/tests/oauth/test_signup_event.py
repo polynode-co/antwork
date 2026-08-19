@@ -1,0 +1,178 @@
+"""The MCP-first half of the `sign_up` event.
+
+Before this, `sign_up` only ever fired from the browser. An account that came
+into existence at the OAuth token exchange — someone who connected an AI client
+and never opened the web app — entered the activation funnel at step 2, with
+nothing above it. The funnel's first step therefore missed every MCP-first
+account.
+
+`users/{uid}.signupEventCapturedAt` is what makes two emitters for one event
+safe; these tests pin that the router respects it and that the ordering the
+funnel depends on holds.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+from unittest.mock import MagicMock
+
+import pytest
+
+from app.analytics import events
+from app.oauth import router
+
+
+def _auth_request(verifier: str, user_id: str = "mcp-user"):
+    digest = hashlib.sha256(verifier.encode()).digest()
+    challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+    return {
+        "client_id": "client-1",
+        "redirect_uri": "https://claude.ai/callback",
+        "code_challenge": challenge,
+        "user_id": user_id,
+        "scope": "read write",
+    }
+
+
+@pytest.fixture
+def harness(monkeypatch):
+    """Stub every collaborator of `_handle_authorization_code` but analytics."""
+    verifier = "a-code-verifier-long-enough-to-be-real"
+
+    monkeypatch.setattr(router, "consume_auth_request", lambda code: _auth_request(verifier))
+    monkeypatch.setattr(router, "create_access_token", lambda *a, **k: "access-token")
+    monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: None)
+    monkeypatch.setattr(router, "has_live_grant", lambda *a, **k: False)
+    monkeypatch.setattr(router, "get_client", lambda cid: {"client_name": "Claude"})
+
+    auth_user = MagicMock()
+    provider = MagicMock()
+    provider.provider_id = "google.com"
+    auth_user.provider_data = [provider]
+    monkeypatch.setattr(router, "get_firebase_user", lambda uid: auth_user)
+
+    captured: list[tuple] = []
+
+    def _capture(distinct_id, event, properties=None, set_properties=None, set_once_properties=None):
+        captured.append((event, properties or {}, set_properties or {}))
+
+    monkeypatch.setattr(router.analytics, "capture", _capture)
+
+    body = router.TokenRequest(
+        grant_type="authorization_code",
+        code="the-code",
+        code_verifier=verifier,
+        client_id="client-1",
+    )
+    return body, captured, monkeypatch
+
+
+class TestMcpFirstSignup:
+    def test_emits_sign_up_when_the_account_was_born_here(self, harness):
+        body, captured, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
+        mp.setattr(
+            router,
+            "claim_signup_event",
+            lambda uid: {
+                "email": "new@user.com",
+                "displayName": "New User",
+                "attribution": {},
+            },
+        )
+
+        router._handle_authorization_code(body)
+
+        names = [event for event, _, _ in captured]
+        assert events.SIGN_UP in names
+
+    def test_sign_up_precedes_ai_client_connected(self, harness):
+        # PostHog funnels are ordered by timestamp. Step 1 arriving after step 2
+        # would drop the user from the funnel entirely.
+        body, captured, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
+        mp.setattr(
+            router,
+            "claim_signup_event",
+            lambda uid: {"email": "a@b.com", "displayName": "A", "attribution": {}},
+        )
+
+        router._handle_authorization_code(body)
+
+        names = [event for event, _, _ in captured]
+        assert names.index(events.SIGN_UP) < names.index(events.AI_CLIENT_CONNECTED)
+
+    def test_marks_the_surface_and_attaches_an_email(self, harness):
+        # An MCP-first person record carries no email until this fires, which is
+        # what makes such a signup unfindable in PostHog.
+        body, captured, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
+        mp.setattr(
+            router,
+            "claim_signup_event",
+            lambda uid: {"email": "a@b.com", "displayName": "A", "attribution": {}},
+        )
+
+        router._handle_authorization_code(body)
+
+        _, props, person = next(c for c in captured if c[0] == events.SIGN_UP)
+        assert props["signup_surface"] == "mcp"
+        assert props["method"] == "google"
+        assert person["email"] == "a@b.com"
+
+    def test_carries_web_attribution_when_the_user_did_visit_first(self, harness):
+        body, captured, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
+        mp.setattr(
+            router,
+            "claim_signup_event",
+            lambda uid: {
+                "email": "a@b.com",
+                "displayName": "A",
+                "attribution": {"channel": "referral", "source": "uneed.best"},
+            },
+        )
+
+        router._handle_authorization_code(body)
+
+        _, props, _ = next(c for c in captured if c[0] == events.SIGN_UP)
+        assert props["channel"] == "referral"
+        assert props["source"] == "uneed.best"
+
+
+class TestNoDoubleCount:
+    def test_silent_for_an_existing_web_account(self, harness):
+        # `has_email` means the web app already created the profile — and
+        # already fired `sign_up` from the welcome-email route.
+        body, captured, mp = harness
+        claim = MagicMock()
+        mp.setattr(router, "ensure_user_profile", lambda uid: "has_email")
+        mp.setattr(router, "claim_signup_event", claim)
+
+        router._handle_authorization_code(body)
+
+        assert events.SIGN_UP not in [event for event, _, _ in captured]
+        claim.assert_not_called()  # not even a read on the common path
+
+    def test_silent_when_the_latch_is_already_claimed(self, harness):
+        # Belt and braces: even on the MCP-first branch, a claim that loses the
+        # race must not produce an event.
+        body, captured, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
+        mp.setattr(router, "claim_signup_event", lambda uid: None)
+
+        router._handle_authorization_code(body)
+
+        assert events.SIGN_UP not in [event for event, _, _ in captured]
+
+    def test_still_connects_the_client_when_signup_capture_is_skipped(self, harness):
+        # The activation event must never depend on the signup event.
+        body, captured, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "has_email")
+        mp.setattr(router, "claim_signup_event", lambda uid: None)
+
+        result = router._handle_authorization_code(body)
+
+        assert result["access_token"] == "access-token"
+        assert events.AI_CLIENT_CONNECTED in [event for event, _, _ in captured]

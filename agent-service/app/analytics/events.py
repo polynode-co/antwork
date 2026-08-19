@@ -10,6 +10,20 @@ Never build an event name by interpolation. The web app shipped
 """
 
 # Activation
+
+# The first step of the activation funnel, and the only event in this file with
+# an emitter on both sides of the product. That is normally the thing this
+# module warns against — but an account can come into existence in either half,
+# and a `sign_up` that fires only for web signups undercounts by exactly the
+# MCP-first population, who are the users this product was repositioned around.
+#
+# Made safe by a shared durable latch rather than by convention: both emitters
+# claim `users/{uid}.signupEventCapturedAt` in a transaction before sending, so
+# whichever surface reaches an account first wins and the other is a no-op. See
+# `claim_signup_event` here and `captureSignUpOnce` in `src/lib/signup-event.ts`.
+# Do NOT add a third emitter without going through the same claim.
+SIGN_UP = "sign_up"
+
 AI_CLIENT_CONNECTED = "ai_client_connected"
 MCP_SESSION_STARTED = "mcp_session_started"
 

@@ -156,8 +156,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // Give PostHog/GA an explicit conversion event so the anonymous
         // visitor -> signup funnel can be broken down by the same channel
         // that just landed on the user doc.
+        const signupProviderId = user.providerData[0]?.providerId ?? 'unknown';
+
         if (shouldTrackSignup) {
-          analytics.trackSignUp(user.providerData[0]?.providerId ?? 'unknown', {
+          analytics.trackSignUp(signupProviderId, {
             channel: attribution?.first.channel ?? 'unknown',
             source: attribution?.first.source ?? null,
             campaign: attribution?.first.campaign ?? null,
@@ -189,7 +191,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${token}`,
             },
-            body: JSON.stringify({ email, displayName: displayName || '', locale: emailLocale }),
+            body: JSON.stringify({
+              email,
+              displayName: displayName || '',
+              locale: emailLocale,
+              // The admin notification used to hardcode `Method: email`, so
+              // every signup looked like a magic link — Google ones
+              providerId: signupProviderId,
+            }),
           }).catch((err) => reportHandledError(err, 'auth.welcome_email'));
         }
       } catch (error) {

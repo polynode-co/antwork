@@ -15,8 +15,8 @@ from pydantic import BaseModel
 
 from app import analytics
 from app.analytics import events
-from app.firestore.client import verify_firebase_id_token
-from app.firestore.users import ensure_user_profile
+from app.firestore.client import get_firebase_user, verify_firebase_id_token
+from app.firestore.users import auth_method_for, claim_signup_event, ensure_user_profile
 from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token
 from app.oauth.storage import (
     consume_auth_request,
@@ -351,13 +351,60 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     # that was its only caller; `get_client` carries the same field.
     client_name = (get_client(body.client_id) or {}).get("client_name", "Unknown")
 
-    # Step 1 of activation, and the single event this product most needed.
+    # `profile_status == "backfilled"` identifies an MCP-first user: one whose
+    # account came into existence here rather than in the web app. They used to
+    # produce no `sign_up` at all, so the activation funnel started one step
+    # short of the population this product was repositioned around — every
+    # MCP-first user entered at `ai_client_connected` with nothing above it.
+    #
+    # Emitted before `ai_client_connected` so the funnel's steps land in order,
+    # and gated on the claim so the web half cannot also count this account. The
+    # extra Auth read costs one round-trip once per account, ever.
+    if profile_status == "backfilled":
+        claim = claim_signup_event(user_id)
+        if claim:
+            try:
+                method, provider_id = auth_method_for(get_firebase_user(user_id))
+            except Exception:
+                # error-reporting: log-only — an unlabelled method is worth far
+                # more than a dropped signup.
+                method, provider_id = "unknown", "unknown"
+            attribution = claim["attribution"]
+            analytics.capture(
+                distinct_id=user_id,
+                event=events.SIGN_UP,
+                properties={
+                    "method": method,
+                    "provider_id": provider_id,
+                    # No browser session exists for these users, so without this
+                    # the two signup origins are indistinguishable downstream.
+                    "signup_surface": "mcp",
+                    # Present only if a web visit preceded the MCP connection.
+                    # `createUserProfile` is the only writer of this field.
+                    "channel": attribution.get("channel") or "unknown",
+                    "source": attribution.get("source"),
+                    "campaign": attribution.get("campaign"),
+                    "landing_path": attribution.get("landingPath"),
+                },
+                set_properties={
+                    # An MCP-first person record has no email until this fires,
+                    # which is what makes such a signup unfindable in PostHog.
+                    "email": claim["email"],
+                    "name": claim["displayName"],
+                },
+                set_once_properties={
+                    "signup_channel": attribution.get("channel") or "unknown",
+                    "signup_source": attribution.get("source"),
+                    "signup_campaign": attribution.get("campaign"),
+                    "signup_landing_path": attribution.get("landingPath"),
+                    "signup_surface": "mcp",
+                },
+            )
+
+    # Step 2 of activation, and the single event this product most needed.
     # Everything before it (consent screen, OAuth redirect) is measurable from
     # the browser; this is the point where an AI client is actually connected,
-    # and nothing observed it. `profile_status == "backfilled"` additionally
-    # identifies an MCP-first user — one whose account came into existence here
-    # rather than in the web app, and who therefore never fires `sign_up`
-    # (auth-context.tsx deliberately suppresses it for them).
+    # and nothing observed it.
     analytics.capture(
         distinct_id=user_id,
         event=events.AI_CLIENT_CONNECTED,

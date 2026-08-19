@@ -7,10 +7,81 @@ from datetime import datetime, timezone
 from typing import Any
 
 from firebase_admin import auth as firebase_auth
+from google.cloud import firestore
 
 from .client import get_db, get_firebase_user
 
 logger = logging.getLogger(__name__)
+
+# Mirrors `normalizeAuthMethod` in `src/lib/auth-method.ts`. Kept as a literal
+# mirror rather than shared, for the same reason `events.py` mirrors
+# `events.ts`: the two halves write into one PostHog project, and a `method`
+# label that drifts between them splits a funnel instead of failing.
+#
+# `password` maps to `email` because that is the provider Firebase attaches to
+# an email-link (magic link) sign-in. Email/password itself was removed in the
+# passwordless pivot, so the value now means magic link and nothing else.
+_AUTH_METHODS = {
+    "google.com": "google",
+    "password": "email",
+    "emailLink": "email",
+    "github.com": "github",
+}
+
+
+def normalize_auth_method(provider_id: str | None) -> str:
+    """Collapse a Firebase ``providerId`` onto the funnel's ``method`` vocabulary."""
+    if not provider_id:
+        return "unknown"
+    return _AUTH_METHODS.get(provider_id, provider_id)
+
+
+def auth_method_for(user: firebase_auth.UserRecord) -> tuple[str, str]:
+    """``(method, provider_id)`` for an Auth record, both normalized and raw."""
+    providers = getattr(user, "provider_data", None) or []
+    provider_id = getattr(providers[0], "provider_id", None) if providers else None
+    return normalize_auth_method(provider_id), provider_id or "unknown"
+
+
+def claim_signup_event(user_id: str) -> dict[str, Any] | None:
+    """Claim the right to emit ``sign_up`` for this account, exactly once ever.
+
+    Returns the profile fields the event needs on a successful claim, or ``None``
+    when the event has already been sent (by either surface) or the document is
+    gone. Never raises: a failed claim must not break token issuance.
+
+    The latch is ``users/{uid}.signupEventCapturedAt``, a field nothing else
+    writes. The web half claims the same field from
+    ``src/lib/signup-event.ts``, which is what makes two emitters for one event
+    safe — see the note on ``SIGN_UP`` in ``app/analytics/events.py``.
+    """
+    try:
+        db = get_db()
+        doc_ref = db.collection("users").document(user_id)
+        transaction = db.transaction()
+
+        @firestore.transactional
+        def _claim(tx, ref):
+            snap = ref.get(transaction=tx)
+            if not snap.exists:
+                return None
+            data = snap.to_dict() or {}
+            if data.get("signupEventCapturedAt"):
+                return None
+            tx.update(ref, {"signupEventCapturedAt": firestore.SERVER_TIMESTAMP})
+            return {
+                "email": data.get("email"),
+                "displayName": data.get("displayName"),
+                "attribution": (data.get("attribution") or {}).get("first") or {},
+            }
+
+        return _claim(transaction, doc_ref)
+    except Exception as e:
+        # error-reporting: log-only — losing one signup event is a worse trade
+        # than failing an OAuth token exchange, and reporting a failure in the
+        # analytics path needs the analytics path.
+        logger.warning("[claim_signup_event] failed for uid=%s: %s", user_id, e)
+        return None
 
 
 def _profile_updates_from_auth(user: firebase_auth.UserRecord) -> dict[str, Any]:
