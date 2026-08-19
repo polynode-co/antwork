@@ -1,0 +1,114 @@
+import type { CaptureResult } from 'posthog-js'
+
+import { detectAutomation } from '@/lib/automation-detection'
+
+/**
+ * The `before_send` hook, shared by every `posthog.init` in the app.
+ *
+ * Two inits exist: the normal one in `posthog-provider.tsx`, and a minimal
+ * fallback in `crash-reporting.ts` for `global-error.tsx`, which runs when a
+ * root or locale layout throws and the provider never mounts. Both MUST pass
+ * this same function.
+ *
+ * Keeping the hook in one place is the point. When it lived inline in the
+ * provider, the crash init had none, so exceptions from the most severe
+ * boundary in the app skipped every capture-time filter AND every property
+ * stamp: an unactionable `ChunkLoadError` from that path still opened an issue,
+ * and a genuine layout crash arrived with no environment and no release to tie
+ * it to a commit. A filter added in one init only would have the same blind
+ * spot again.
+ *
+ * `before_send` runs on every event unconditionally, including the ones the SDK
+ * sends itself before any effect of ours has fired. That is why the property
+ * stamps live here and not in `posthog.register()`, whose super properties are
+ * cleared by `posthog.reset()` and never re-applied to an already-loaded SDK —
+ * exactly how `app_env` went missing for whole sessions before.
+ */
+export function createBeforeSend(appEnv: string) {
+  return (event: CaptureResult | null): CaptureResult | null => {
+    if (event?.event === '$exception') {
+      const list = (event.properties?.$exception_list ?? []) as Array<{
+        type?: string
+        value?: string
+      }>
+
+      // Drop the browser's opaque cross-origin "Script error." at capture time.
+      // When a script from another origin throws without CORS opt-in, the
+      // browser hands window.onerror a synthetic error carrying no message,
+      // file, line, or stack — so it can never be debugged, yet
+      // capture_unhandled_errors files each one as a first-class issue that
+      // pollutes the inbox the signal scouts read. We set crossOrigin="anonymous"
+      // on the GSI and gtag loaders so a real third-party failure arrives
+      // de-anonymised with a stack; anything still reaching here as
+      // "Script error." is by definition unactionable.
+      //
+      // Filtered in the SDK, not in a PostHog project filter, on purpose:
+      // project-level filters do not apply to raw HogQL.
+      const isOpaque = list.some(
+        (e) => (e?.value ?? '').trim().replace(/\.$/, '') === 'Script error'
+      )
+      if (isOpaque) return null
+
+      // Drop the client's own webpack chunk-load failure. A slow network (the
+      // "timeout" variant) or a chunk file swapped out by a Cloud Run deploy
+      // under a tab that stayed open makes an already-loaded page ask for a
+      // chunk it can no longer fetch. The stack is pure framework, a reload
+      // recovers the user, and no line of our code can prevent it — yet
+      // capture_unhandled_rejections files each one as a first-class issue that
+      // the signal scouts read.
+      //
+      // Match on the type, never the message: the message carries the chunk id,
+      // so matching it would put that id into the fingerprint and file a fresh
+      // issue per chunk. Same treatment as "Script error." above.
+      const isChunkLoad = list.some((e) => e?.type === 'ChunkLoadError')
+      if (isChunkLoad) return null
+
+      // Drop the browser's aborted-request rejection. When the user navigates
+      // away, the browser cancels the in-flight fetch and rejects with a
+      // DOMException reading "AbortError: The user aborted a request."
+      // capture_unhandled_rejections files it, but isNetworkFailure in
+      // client-failure.ts already classifies AbortError as a product event, not
+      // a defect — the request never happened, the event carries no stack, and
+      // no line of our code can act on it.
+      //
+      // Match on the value prefix, not the type: the type is DOMException, so a
+      // type match would miss it. The message is constant and carries no id, so
+      // the fingerprint stays stable. Same treatment as "Script error." and
+      // ChunkLoadError above.
+      const isAborted = list.some((e) => (e?.value ?? '').startsWith('AbortError'))
+      if (isAborted) return null
+    }
+
+    // Tag automated traffic, do NOT drop it. See automation-detection.ts for
+    // why, and for what this replaces.
+    //
+    // Both properties are stamped on every event, never just on bots. If only
+    // bots carried them, a null would mean "human OR captured before this
+    // shipped", and this project has already been burned twice by a filter
+    // whose rollout boundary was invisible in the data. It also puts both into
+    // the project taxonomy on day one — `$virt_is_bot` is absent from it, and
+    // every query against that property warns as a result.
+    if (event) {
+      const automation = detectAutomation()
+      event.properties = {
+        ...event.properties,
+        is_automated: automation.isAutomated,
+        automation_reason: automation.reason,
+        // The environment (dev/prd) and the deploy this came from. Stamped here,
+        // not via `posthog.register()`: a super property is cleared by
+        // `posthog.reset()` and `loaded` does not run again on an already-loaded
+        // SDK, which is exactly how `app_env` went missing for whole sessions.
+        //
+        // Browser events carried no release at all until now, and a comment in
+        // `server-error-reporting.ts` asserted they did: the source-map upload
+        // stamps a `releaseVersion` on the SYMBOL SET, which is what makes frames
+        // de-minify, but it never touches the event. So an issue could not be
+        // tied to the commit that introduced it. Symbolication does not depend on
+        // this — that matches on chunk ids.
+        app_env: appEnv,
+        $release: process.env.NEXT_PUBLIC_COMMIT_SHA,
+      }
+    }
+    return event
+  }
+}
