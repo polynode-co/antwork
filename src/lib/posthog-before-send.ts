@@ -107,6 +107,30 @@ export function createBeforeSend(appEnv: string) {
         // this — that matches on chunk ids.
         app_env: appEnv,
         $release: process.env.NEXT_PUBLIC_COMMIT_SHA,
+        // A bot gets events, never a person record.
+        //
+        // `person_profiles: 'always'` in the provider exists so PostHog stamps
+        // `$initial_referring_domain` / `$initial_utm_*` on the anonymous person
+        // and carries them onto the identified one at signup — acquisition
+        // attribution that `identified_only` could never produce, because a
+        // visitor who never signs up has no person to stamp. Left alone, that
+        // flag also mints a person for every crawler, which is exactly the
+        // count inflation (crawler pageviews reading as "users") that made
+        // someone set `identified_only` in the first place.
+        //
+        // Suppressing the profile per event fixes the inflation without
+        // reintroducing a drop: the event still arrives, still carries
+        // `is_automated`, and still appears in the `human_events` view, so the
+        // Saturday Lighthouse analysis and every bot query keep working. Only
+        // the person record is withheld. Tagged, never dropped — same contract
+        // as above.
+        //
+        // Written ONLY for bots, never `true` for humans. This hook is shared
+        // with the crash init in `crash-reporting.ts`, which is deliberately
+        // still `identified_only`; forcing `true` here would override that and
+        // mint a person for every anonymous crash. Withholding the property
+        // lets each init's own `person_profiles` setting decide.
+        ...(automation.isAutomated ? { $process_person_profile: false } : {}),
       }
     }
     return event

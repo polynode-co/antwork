@@ -43,6 +43,12 @@ export function reportCrash(error: unknown, boundary: string): void {
         // The SDK batches by default, and this page is one reload away from
         // being gone. Send immediately.
         request_batching: false,
+        // Stays `identified_only` while the normal provider moves to `always`,
+        // and the difference is deliberate. This init runs only when a root or
+        // locale layout threw before the provider ever mounted. There is no
+        // acquisition question to answer on that path — nothing to attribute, no
+        // funnel to enter — so minting a person for an anonymous crash would add
+        // a record that exists solely because the app broke.
         person_profiles: 'identified_only',
         // Same filters and property stamps as the normal init. Without it, this
         // path files unactionable exceptions (ChunkLoadError, Script error) as

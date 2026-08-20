@@ -80,12 +80,21 @@ export function PostHog() {
         // available from Search Console and PageSpeed.
         web_vitals: false,
       },
-      // Only create person profiles for identified users. Left unset, the SDK
-      // defaults to `always` and mints one for every anonymous marketing
-      // pageview — which is why crawler pageviews showed as "users".
-      // Anonymous events are still captured, and still stitch to the person on
-      // identify, so funnels are unaffected.
-      person_profiles: 'identified_only',
+      // Create a person profile for every visitor, so acquisition attribution
+      // exists at all.
+      //
+      // This was `identified_only`, because `always` minted a person for every
+      // anonymous marketing pageview and crawler pageviews read as "users".
+      //
+      // The reason to flip: under `identified_only` a visitor who never signs
+      // up has no person, so PostHog never stamps `$initial_referring_domain` /
+      // `$initial_utm_*` on anything, and there is nothing for `identify` to
+      // carry onto the user at signup. So no person records
+      // carried an initial referrer, while people
+      // be hand-rolled into `attribution.ts` and parked on the Firestore user
+      // doc. Anonymous events do stitch to the person on identify — person
+      // PROPERTIES set before the profile exists do not.
+      person_profiles: 'always',
       // Capture pageviews automatically
       capture_pageview: false, // We'll handle pageviews manually for Next.js App Router
       capture_pageleave: true,
