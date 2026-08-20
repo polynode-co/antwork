@@ -20,11 +20,6 @@ import { UserProfile } from '@/types/user';
 import { analytics, posthogAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
 import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
-import {
-  encodeAttrParam,
-  readAttributionForSignup,
-  restoreAttributionFromParam,
-} from '@/lib/attribution';
 import { getConfig } from '@/lib/config';
 import { AllowlistRejectedError } from '@/lib/auth-error';
 
@@ -124,10 +119,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (needsProfileWrite) {
       const { displayName, email, photoURL, uid } = user;
       const createdAt = new Date();
-      // Only stamp acquisition on a genuinely new doc. A skeleton doc means
-      // the user first arrived over MCP, so this browser session isn't where
-      // they came from — leave it unattributed rather than record a fiction.
-      const attribution = isBrandNewProfile ? readAttributionForSignup() : null;
 
       try {
         // Use merge to preserve any fields already written by the Stripe
@@ -146,33 +137,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
           // existing doc is denied outright (#641). Never clobber the plan of a pre-existing
           // (possibly paying) doc we are only backfilling an email into.
           ...(!docExists ? { plan: 'free', subscriptionStatus: 'active' } : {}),
-          ...(attribution ? { attribution } : {}),
           // Latch the signup BEFORE emitting, in the same write that creates
           // the profile. A later auth-state pass reads it and skips.
           ...(shouldTrackSignup ? { signupTrackedAt: createdAt } : {}),
           ...additionalData,
         }, { merge: true });
 
-        // Give PostHog/GA an explicit conversion event so the anonymous
-        // visitor -> signup funnel can be broken down by the same channel
-        // that just landed on the user doc.
+        // The GA4 conversion. PostHog's `sign_up` comes from the server (see
+        // `analytics.trackSignUp`), and acquisition is no longer passed here:
+        // PostHog stamps `$initial_referring_domain` / `$initial_utm_*` on the
+        // anonymous person itself, and the `identify` below carries them onto
+        // this user. Channel now comes from PostHog, not from a copy we kept.
         const signupProviderId = user.providerData[0]?.providerId ?? 'unknown';
 
         if (shouldTrackSignup) {
-          analytics.trackSignUp(signupProviderId, {
-            channel: attribution?.first.channel ?? 'unknown',
-            source: attribution?.first.source ?? null,
-            campaign: attribution?.first.campaign ?? null,
-            landing_path: attribution?.first.landingPath ?? null,
-          });
-          if (attribution) {
-            posthogAnalytics.setPersonProperties({
-              signup_channel: attribution.first.channel,
-              signup_source: attribution.first.source,
-              signup_campaign: attribution.first.campaign,
-              signup_landing_path: attribution.first.landingPath,
-            });
-          }
+          analytics.trackSignUp(signupProviderId);
         }
 
         // Send welcome email only for genuinely new users (fire-and-forget).
@@ -254,11 +233,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
     }
 
-    // Carry first-touch attribution through the email so it survives the link
-    // being opened in a different browser, where localStorage is empty.
-    const attr = encodeAttrParam();
-    if (attr) finishUrl.searchParams.set('attr', attr);
-
     await sendSignInLinkToEmail(auth, email, {
       url: finishUrl.toString(),
       handleCodeInApp: true,
@@ -290,13 +264,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     if (!isAllowedUser(email)) {
       throw new AllowlistRejectedError();
-    }
-
-    // Seed attribution from the link before sign-in, so it's in place by the
-    // time onAuthStateChanged runs createUserProfile. No-op when this browser
-    // already has its own (richer) copy.
-    if (typeof window !== 'undefined') {
-      restoreAttributionFromParam(new URLSearchParams(window.location.search).get('attr'));
     }
 
     const result = await signInWithEmailLink(auth, email, href);

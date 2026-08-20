@@ -1,7 +1,3 @@
-import type { UserAttribution } from '@/lib/attribution';
-
-export type { AttributionTouch, UserAttribution } from '@/lib/attribution';
-
 export interface UserProfile {
   // Firebase Auth fields
   uid: string;
@@ -18,10 +14,6 @@ export interface UserProfile {
   
   // Onboarding information
   industry?: string;
-
-  // Acquisition attribution — first/last touch captured in the browser and
-  // stamped once at signup. Write-once: never updated for a returning user.
-  attribution?: UserAttribution;
 
   // Trial information
   trialStartDate?: Date;

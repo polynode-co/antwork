@@ -33,9 +33,11 @@ export type SignupSurface = 'web' | 'mcp'
  * first wins and the other becomes a no-op. The Python half is
  * `claim_signup_event` in `agent-service/app/firestore/users.py`.
  *
- * Attribution is read from the user document rather than from the caller: it is
- * already persisted by `createUserProfile`, so it cannot be shaped by a request
- * body and it survives the browser that wrote it.
+ * Acquisition attribution is NOT carried here. It used to be read off
+ * `users/{uid}.attribution`, a browser-captured copy this project maintained
+ * because `person_profiles: 'identified_only'` left PostHog with no anonymous
+ * person to stamp. That flag is now `'always'`, so PostHog records first touch
+ * itself and `identify` merges it onto the user at signup.
  *
  * Never throws — a signup must not fail because analytics did.
  */
@@ -59,7 +61,6 @@ export async function captureSignUpOnce(
       return {
         email: data?.email as string | undefined,
         displayName: data?.displayName as string | undefined,
-        first: data?.attribution?.first as Record<string, unknown> | undefined,
       }
     })
 
@@ -80,10 +81,6 @@ export async function captureSignUpOnce(
         // has no browser session to attribute, so without this the two origins
         // are indistinguishable in the funnel.
         signup_surface: options.surface,
-        channel: claim.first?.channel ?? 'unknown',
-        source: claim.first?.source ?? null,
-        campaign: claim.first?.campaign ?? null,
-        landing_path: claim.first?.landingPath ?? null,
       },
       {
         // Without these the person record has no email, which is exactly what
@@ -92,13 +89,12 @@ export async function captureSignUpOnce(
           email: claim.email ?? null,
           name: claim.displayName ?? null,
         },
-        // First-touch acquisition. `setOnce` so a later server event cannot
-        // overwrite the channel someone actually arrived through.
+        // Acquisition is deliberately NOT set here. PostHog owns first touch
+        // now: `person_profiles: 'always'` gives the anonymous visitor a person,
+        // the SDK stamps `$initial_referring_domain` / `$initial_utm_*` on it,
+        // and `identify` at signup carries those onto this user. A server-side
+        // `setOnce` would race that merge and could pin a worse value first.
         setOnce: {
-          signup_channel: claim.first?.channel ?? 'unknown',
-          signup_source: claim.first?.source ?? null,
-          signup_campaign: claim.first?.campaign ?? null,
-          signup_landing_path: claim.first?.landingPath ?? null,
           signup_surface: options.surface,
         },
       },

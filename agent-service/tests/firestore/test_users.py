@@ -160,7 +160,6 @@ class TestClaimSignupEvent:
             {
                 "email": "a@b.com",
                 "displayName": "Ann",
-                "attribution": {"first": {"channel": "referral", "source": "uneed.best"}},
             },
         )
         monkeypatch.setattr(users, "get_db", lambda: mock_db)
@@ -169,7 +168,7 @@ class TestClaimSignupEvent:
 
         assert claim is not None
         assert claim["email"] == "a@b.com"
-        assert claim["attribution"]["channel"] == "referral"
+        assert claim["displayName"] == "Ann"
 
     def test_returns_none_when_already_captured(self, monkeypatch):
         # The web half got there first. Firing again would double the funnel's
@@ -196,12 +195,14 @@ class TestClaimSignupEvent:
         monkeypatch.setattr(users, "get_db", boom)
         assert users.claim_signup_event("u1") is None
 
-    def test_tolerates_a_document_with_no_attribution(self, monkeypatch):
-        # MCP-first users typically never visited the web app, so there is no
-        # first-touch record to read.
-        mock_db, _ = self._db_with(True, {"email": "a@b.com"})
+    def test_claims_no_acquisition_fields(self, monkeypatch):
+        # Acquisition is PostHog's now. Even a document that still carries a
+        # legacy `attribution` map must not feed it back into the event.
+        mock_db, _ = self._db_with(
+            True, {"email": "a@b.com", "attribution": {"first": {"channel": "referral"}}}
+        )
         monkeypatch.setattr(users, "get_db", lambda: mock_db)
 
         claim = users.claim_signup_event("u1")
         assert claim is not None
-        assert claim["attribution"] == {}
+        assert "attribution" not in claim
