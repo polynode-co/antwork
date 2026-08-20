@@ -37,6 +37,18 @@ export const onRequestError: Instrumentation.onRequestError = async (
   request,
   context
 ) => {
+  const { nextBadRequestReason } = await import('@/lib/next-request-fault')
+
+  // A request Next answered itself because it was malformed — a stale prefetch,
+  // a truncating proxy, a crawler replaying a partial RSC request. No line of our
+  // code would change, so it is a log line, not an `$exception` for the automated
+  // repair loop to open a throwaway issue on.
+  const badRequest = nextBadRequestReason(err)
+  if (badRequest) {
+    console.warn(`[route.bad-request] ${badRequest}`, { path: request.path })
+    return
+  }
+
   const { reportServerError } = await import('@/lib/server-error-reporting')
 
   // `routerKind` is "App Router" / "Pages Router", so a bare `toLowerCase()`
