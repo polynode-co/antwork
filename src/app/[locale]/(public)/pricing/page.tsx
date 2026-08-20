@@ -14,6 +14,8 @@ import { StripeService } from '@/services/stripe-service';
 import { Loader2, CreditCard, ArrowRight, ShieldCheck, Check } from 'lucide-react';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
+import { raisedClass, raisedCardClass } from '@/components/ui/raised-button';
+import { Faq as HouseFaq, Eyebrow } from '@/components/marketing/page-sections';
 
 const paidPlanOrder: ('pro')[] = ['pro'];
 
@@ -84,7 +86,7 @@ export default function PricingPage() {
 
   const renderPlanButton = (planId: 'pro') => {
     const status = getPlanStatus(planId);
-    const baseClass = 'inline-flex items-center justify-center gap-2 w-full py-3.5 font-sans text-[14px] font-semibold bg-[#FF6D1F] text-[#FDFCF9] hover:bg-[#FF6D1F]/90 transition-colors';
+    const baseClass = raisedClass('primary', 'justify-center gap-2 w-full py-3.5 font-sans text-[14px] font-semibold');
 
     if (status === 'current') {
       return (
@@ -137,6 +139,7 @@ export default function PricingPage() {
       <main>
         {/* Hero */}
         <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-24 pb-16 md:pb-20">
+          <Eyebrow>{tNew('eyebrow')}</Eyebrow>
           <h1 className="font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1100px]">
             {headlineLines.map((line, i) => (
               <React.Fragment key={i}>
@@ -154,7 +157,7 @@ export default function PricingPage() {
             ))}
           </p>
           <div className="flex items-center gap-2.5 pt-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#FF6D1F]" />
             <span className="font-sans text-[13px] font-medium text-[#777777]">
               {tNew('trust')}
             </span>
@@ -165,7 +168,7 @@ export default function PricingPage() {
         <section className="px-6 md:px-12 lg:px-[72px] pb-24 md:pb-28 border-t border-[#E5E2DC]">
           <div className="max-w-[1280px] mx-auto pt-16 md:pt-20 flex flex-col items-center gap-12">
             {/* Billing cycle toggle */}
-            <div className="inline-flex items-center bg-[#FAF7F1] border border-[#E5E2DC] p-1">
+            <div className="inline-flex items-center bg-[#FAF7F1] border-[1.5px] border-[#1A1A1A] p-1">
               <button
                 onClick={() => setBillingCycle('monthly')}
                 className={`font-sans text-[13px] px-5 py-2 transition-colors ${
@@ -193,10 +196,13 @@ export default function PricingPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-[820px]">
               {/* Free tier */}
-              <div className="flex flex-col gap-6 p-8 bg-[#FDFCF9] border border-[#E5E2DC]">
+              <div className={raisedCardClass('flex flex-col gap-6 p-7 md:p-8')}>
                 <div className="flex flex-col gap-5">
-                  <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#777777]">
-                    {t('freeTier.name').toUpperCase()}
+                  <span className="flex items-center gap-3">
+                    <span className="w-4 h-px bg-[#FF6D1F]" />
+                    <span className="font-sans text-[11px] font-bold tracking-[0.25em] uppercase text-[#FF6D1F]">
+                      {t('freeTier.name')}
+                    </span>
                   </span>
                   <div className="flex items-end gap-1.5">
                     <span className="text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">
@@ -210,14 +216,14 @@ export default function PricingPage() {
                     {t('freeTier.desc')}
                   </p>
                   {currentPlan === 'free' ? (
-                    <button disabled className="inline-flex items-center justify-center w-full py-3.5 font-sans text-[14px] font-semibold border border-[#E5E2DC] text-[#777777] opacity-60 cursor-not-allowed">
+                    <button disabled className={raisedClass('neutral', 'justify-center w-full py-3.5 font-sans text-[14px] font-semibold')}>
                       {t('cardLabels.currentPlan')}
                     </button>
                   ) : hasPlan ? (
                     <button
                       onClick={() => handleOpenCustomerPortal('free')}
                       disabled={loadingPortal === 'free'}
-                      className="inline-flex items-center justify-center gap-2 w-full py-3.5 font-sans text-[14px] font-semibold border border-[#1A1A1A] text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-[#FDFCF9] transition-colors"
+                      className={raisedClass('neutral', 'justify-center gap-2 w-full py-3.5 font-sans text-[14px] font-semibold')}
                     >
                       {loadingPortal === 'free' ? (
                         <><Loader2 className="w-4 h-4 animate-spin" />{t('buttons.loading')}</>
@@ -228,7 +234,7 @@ export default function PricingPage() {
                   ) : (
                     <button
                       onClick={() => router.push('/login')}
-                      className="inline-flex items-center justify-center w-full py-3.5 font-sans text-[14px] font-semibold border border-[#1A1A1A] text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-[#FDFCF9] transition-colors"
+                      className={raisedClass('neutral', 'justify-center w-full py-3.5 font-sans text-[14px] font-semibold')}
                     >
                       {t('freeTier.cta')}
                     </button>
@@ -262,11 +268,17 @@ export default function PricingPage() {
                 return (
                   <div
                     key={planId}
-                    className="relative flex flex-col gap-6 p-8 bg-[#FDFCF9] border border-[#E5E2DC]"
+                    className={raisedCardClass('relative flex flex-col gap-6 p-7 md:p-8')}
                   >
+                    <span className="absolute -top-3 right-6 bg-[#FF6D1F] text-white font-sans text-[10px] font-bold tracking-[0.22em] px-3 py-1.5 border-[1.5px] border-[#1A1A1A]">
+                      {tNew('popular')}
+                    </span>
                     <div className="flex flex-col gap-5">
-                      <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#777777]">
-                        {t(`tierLabels.${tierKey}`).toUpperCase()}
+                      <span className="flex items-center gap-3">
+                        <span className="w-4 h-px bg-[#FF6D1F]" />
+                        <span className="font-sans text-[11px] font-bold tracking-[0.25em] uppercase text-[#FF6D1F]">
+                          {t(`tierLabels.${tierKey}`)}
+                        </span>
                       </span>
                       <div className="flex items-end gap-1.5">
                         {billingCycle === 'yearly' ? (
@@ -324,37 +336,13 @@ export default function PricingPage() {
           </div>
         </section>
 
-        {/* FAQ */}
-        <section className="bg-[#FAF7F1] px-6 md:px-12 lg:px-[72px] py-24 md:py-28">
-          <div className="max-w-[860px] mx-auto flex flex-col gap-14">
-            <div className="flex flex-col items-center gap-5 text-center">
-              <h2 className="font-semibold text-[#1A1A1A] text-[36px] md:text-[48px] lg:text-[54px] leading-[1.05] tracking-[-0.02em]">
-                {faqHeadlineLines.map((line, i) => (
-                  <React.Fragment key={i}>
-                    {line}
-                    {i < faqHeadlineLines.length - 1 && <br className="hidden sm:block" />}
-                  </React.Fragment>
-                ))}
-              </h2>
-            </div>
-            <div className="flex flex-col">
-              {FAQS.map((faq, i) => (
-                <div
-                  key={faq.q}
-                  className={`flex flex-col gap-3.5 py-7 border-t border-[#E5E2DC] ${
-                    i === FAQS.length - 1 ? 'border-b' : ''
-                  }`}
-                >
-                  <h3 className="font-semibold text-[20px] md:text-[22px] tracking-[-0.012em] text-[#1A1A1A]">
-                    {faq.q}
-                  </h3>
-                  <p className="font-sans text-[15px] text-[#555555] leading-[1.65]">
-                    {faq.a}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
+        {/* FAQ — the site-wide <details> accordion, same device as the feature
+            and solution pages. This was a bespoke always-open list. */}
+        <section className="bg-[#FAF7F1] border-t border-[#E5E2DC] px-6 md:px-12 lg:px-[72px] py-24 md:py-28">
+          <HouseFaq
+            title={faqHeadlineLines.join(' ')}
+            items={FAQS.map((faq) => ({ question: faq.q, answer: faq.a }))}
+          />
         </section>
       </main>
 

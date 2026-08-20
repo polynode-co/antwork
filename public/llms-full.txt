@@ -138,20 +138,14 @@ Best for: Agencies with multiple clients
 
 ## Target Audiences
 
-### Agencies (https://antwork.io/solutions/agencies)
-Social media management software for agencies managing multiple clients. Multi-workspace architecture allows isolated brand management per client with team collaboration features.
+### Agencies & community managers (https://antwork.io/solutions/agencies)
+For anyone running accounts that belong to someone else, several at once. One workspace per client walls off accounts, calendar, media and voice profile, so brands never bleed into each other. Reviewers are added per workspace and can see only that client. Covers agencies, freelancers and in-house community managers, who share the same problem regardless of how they are employed.
 
-### Small Businesses (https://antwork.io/solutions/businesses)
-AI brand voice tool for small businesses that automates social media content creation while maintaining brand consistency. No social media expertise required.
+### Businesses & startups (https://antwork.io/solutions/businesses)
+For companies where social matters but is nobody's main job. Write a week of posts in one sitting from the AI assistant you already use, then let it publish on its own. Includes the moments that actually matter for a young company: launch day, building in public, hiring, customer stories and recurring updates.
 
-### Startups (https://antwork.io/solutions/startups)
-AI-powered content marketing for startups. Fast brand setup, automated content generation, and multi-platform publishing to maximize reach with minimal resources.
-
-### Content Creators (https://antwork.io/solutions/content-creators)
-AI content creation tools for creators. Generate platform-specific content that matches your personal brand voice across all your social channels.
-
-### Community Managers (https://antwork.io/solutions/community-managers)
-AI post generator and community management tools. Streamline content creation and scheduling across multiple platforms and communities.
+### Content creators (https://antwork.io/solutions/content-creators)
+For creators who are the brand. Turn one video, newsletter or long post into a week of platform-shaped posts, each written from a voice profile derived from what you have actually published rather than from a prompt.
 
 ---
 

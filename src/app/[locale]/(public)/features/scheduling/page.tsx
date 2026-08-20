@@ -88,6 +88,7 @@ export default async function SchedulingFeaturePage({
   return (
     <>
       <SchedulingFeature
+        locale={locale}
         hero={{
           title: String(t('hero.title')),
           subtitle: String(t('hero.subtitle')),

@@ -282,6 +282,44 @@ const nextConfig = {
         destination: '/:locale/features/voice-profiles',
         permanent: true,
       },
+      // Solutions merged 2026-08-20. Five audience pages shared one template and
+      // restated each other. Community managers do the same job as
+      // agencies (accounts that belong to someone else), and startups have the
+      // same problem as any small company (social is nobody's main job). Both
+      // vocabularies survive in the copy and FAQs of the pages that absorbed them.
+      // The /solutions index is gone: it was a hub with three cards and no
+      // content of its own, and the landing section at /#use-cases now does
+      // that job in the page people actually land on. Same move as /features.
+      {
+        source: '/solutions',
+        destination: '/#use-cases',
+        permanent: true,
+      },
+      {
+        source: '/:locale/solutions',
+        destination: '/:locale/#use-cases',
+        permanent: true,
+      },
+      {
+        source: '/solutions/community-managers',
+        destination: '/solutions/agencies',
+        permanent: true,
+      },
+      {
+        source: '/:locale/solutions/community-managers',
+        destination: '/:locale/solutions/agencies',
+        permanent: true,
+      },
+      {
+        source: '/solutions/startups',
+        destination: '/solutions/businesses',
+        permanent: true,
+      },
+      {
+        source: '/:locale/solutions/startups',
+        destination: '/:locale/solutions/businesses',
+        permanent: true,
+      },
       {
         source: '/platforms',
         destination: '/socials',

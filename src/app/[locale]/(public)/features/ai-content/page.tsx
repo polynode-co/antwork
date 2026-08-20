@@ -94,6 +94,7 @@ export default async function AIContentFeaturePage({
   return (
     <>
       <AiContentFeature
+        locale={locale}
         hero={{
           title: String(t('hero.title')),
           subtitle: String(t('hero.subtitle')),

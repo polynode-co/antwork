@@ -22,11 +22,9 @@ import {
   PanelsTopLeft,
   PenLine,
   Plug,
-  Rocket,
   ShieldCheck,
   Sparkles,
   Type,
-  Users,
   Workflow,
   Wrench,
 } from 'lucide-react'
@@ -116,10 +114,8 @@ export function LandingFooter() {
       title: t('sections.solutions'),
       links: [
         { label: t('links.solutions.agencies'), href: '/solutions/agencies', icon: Building2 },
-        { label: t('links.solutions.startups'), href: '/solutions/startups', icon: Rocket },
         { label: t('links.solutions.businesses'), href: '/solutions/businesses', icon: Briefcase },
         { label: t('links.solutions.contentCreators'), href: '/solutions/content-creators', icon: PenLine },
-        { label: t('links.solutions.communityManagers'), href: '/solutions/community-managers', icon: Users },
       ],
     },
     {

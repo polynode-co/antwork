@@ -5,12 +5,17 @@ import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Check } from 'lucide-react'
 import { PLANS } from '@/components/pricing/plan-data'
-import { raisedClass } from '@/components/ui/raised-button'
+import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 
 /**
  * Landing pricing section — a slim, static two-tier teaser (Free + Pro).
  * Prices come from the shared PLANS source of truth; feature copy is
  * localized. The full toggle / Stripe flow lives on /pricing, linked below.
+ *
+ * Cards carry `raisedCardClass` like every other card on the site. They used to
+ * hand-roll the border and shadow, which left the free tier flat and the pro
+ * tier raised but static — the one place on the landing where a card did not
+ * lift. The "popular" marker is the badge, not a different card treatment.
  */
 export function Pricing() {
   const t = useTranslations('aiNative.pricing')
@@ -35,9 +40,9 @@ export function Pricing() {
 
   return (
     <section id="pricing" className="px-6 md:px-12 lg:px-[72px] py-24 md:py-28 border-t border-[#E5E2DC]">
-      {/* Heading */}
+      {/* Heading — same scale as the feature and audience grids above. */}
       <div className="flex flex-col items-center gap-5 mb-12 md:mb-16 text-center">
-        <h2 className="font-semibold text-[#1A1A1A] text-[36px] md:text-[48px] lg:text-[54px] leading-[1.05] tracking-[-0.02em]">
+        <h2 className="font-semibold text-[#1A1A1A] text-[32px] md:text-[44px] lg:text-[52px] leading-[1.1] tracking-[-0.015em] max-w-[820px]">
           {headlineLines.map((line, i) => (
             <React.Fragment key={i}>
               {line}
@@ -45,28 +50,27 @@ export function Pricing() {
             </React.Fragment>
           ))}
         </h2>
-        <p className="font-sans text-[#555555] text-[15px] md:text-[16px] leading-[1.6] max-w-[560px]">
+        <p className="font-sans text-[#555555] text-[15px] md:text-[17px] leading-[1.65] max-w-[620px]">
           {t('description')}
         </p>
       </div>
 
       {/* Tiers */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-[820px] mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 w-full max-w-[820px] mx-auto">
         {tiers.map((tier) => (
-          <div
-            key={tier.id}
-            className={`relative flex flex-col gap-6 p-8 bg-[#FDFCF9] border ${
-              tier.popular ? 'border-[#1A1A1A] shadow-[0_3px_0_0_#525252]' : 'border-[#E5E2DC]'
-            }`}
-          >
+          <div key={tier.id} className={raisedCardClass('relative flex flex-col gap-6 p-7 md:p-8')}>
             {tier.popular && (
               <span className="absolute -top-3 right-6 bg-[#FF6D1F] text-white font-sans text-[10px] font-bold tracking-[0.22em] px-3 py-1.5 border-[1.5px] border-[#1A1A1A]">
                 {t('popular')}
               </span>
             )}
             <div className="flex flex-col gap-5">
-              <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#777777]">
-                {t(`${tier.id}.name`).toUpperCase()}
+              {/* Same in-card label device as StepList's "STEP 01". */}
+              <span className="flex items-center gap-3">
+                <span className="w-4 h-px bg-[#FF6D1F]" />
+                <span className="font-sans text-[11px] font-bold tracking-[0.25em] uppercase text-[#FF6D1F]">
+                  {t(`${tier.id}.name`)}
+                </span>
               </span>
               <div className="flex items-end gap-1.5">
                 <span className="text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#1A1A1A]">

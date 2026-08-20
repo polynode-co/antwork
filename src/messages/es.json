@@ -923,7 +923,7 @@
         "badge": "// ahora con acceso mcp + api",
         "title": "construye con antwork.",
         "subtitle": "infraestructura de redes sociales para agentes de ia y desarrolladores.\npaga por lo que uses. escala sin límites.",
-        "ctaPrimary": "$ empieza gratis",
+        "ctaPrimary": "Empieza gratis",
         "ctaSecondary": "// lee la documentación"
       },
       "metrics": {
@@ -941,7 +941,7 @@
         "name": "gratis",
         "price": "$0",
         "desc": "explora la api gratis.",
-        "cta": "$ empieza gratis",
+        "cta": "Empieza gratis",
         "includes": "incluye:",
         "features": {
           "socialAccounts": "2 cuentas sociales",
@@ -975,7 +975,7 @@
       "finalCta": {
         "title": "¿listo para construir?",
         "subtitle": "conéctate en segundos. sin tarjeta de crédito.",
-        "primary": "$ empieza gratis",
+        "primary": "Empieza gratis",
         "secondary": "// habla con ventas"
       },
       "errors": {
@@ -5143,459 +5143,6 @@
       "terms": "Términos"
     }
   },
-  "solutions": {
-    "template": {
-      "challengesEyebrow": "Dolor → promesa",
-      "challengesHeadline": "Dónde se atascan {audience}.",
-      "theProblem": "El dolor",
-      "ourSolution": "Lo que hace Antwork",
-      "useCasesEyebrow": "Prompts que puedes lanzar ya",
-      "useCasesHeadline": "Lo que {audience} hacen con Antwork.",
-      "useCasesIntro": "Prompts reales que puedes pegar en Claude, ChatGPT, Cursor o cualquier IA con MCP. Antwork gestiona la llamada API, el formato, la programación y la entrega.",
-      "featuresEyebrow": "Lo que obtienes",
-      "featuresHeadline": "Hecho para {audience}.",
-      "benefitsEyebrow": "Por qué {audience} eligen Antwork",
-      "benefitsHeadline": "Qué cambia cuando te pasas.",
-      "faqEyebrow": "FAQ",
-      "faqHeadline": "Lo que {audience} preguntan antes de registrarse.",
-      "finalEyebrow": "Listo",
-      "finalHeadline": "Gestiona tus redes desde tu IA hoy.",
-      "finalSubtitle": "Sin tarjeta de crédito. El plan gratis sigue gratis. OAuth en un clic.",
-      "pricingCta": "Ver precios",
-      "challengesTitle": "Desafíos Que Resolvemos para {audience}",
-      "featuresTitle": "Funcionalidades para {audience}",
-      "benefitsTitle": "Por Qué {audience} Eligen Antwork",
-      "ctaTitle": "¿Listo para Transformar Tus Redes Sociales?",
-      "ctaSubtitle": "Únete a {audience} que ya usan Antwork para escalar su presencia en redes sociales"
-    },
-    "meta": {
-      "title": "Soluciones para Agencias, SaaS y Marcas | Antwork",
-      "description": "Soluciones de gestión de redes sociales para agencias, empresas SaaS y marcas. Espacios de trabajo múltiples con contenido generado por IA."
-    },
-    "hero": {
-      "title": "Soluciones Construidas para Tu Equipo",
-      "description": "Ya seas una agencia gestionando múltiples clientes, una empresa SaaS con múltiples productos, o una marca escalando tu presencia - te tenemos cubierto."
-    },
-    "learnMore": "Más información",
-    "index": {
-      "meta": {
-        "title": "Soluciones | Antwork",
-        "description": "Encuentra la solución de Antwork pensada para cómo trabaja tu equipo: agencias, empresas, startups, creadores de contenido y community managers."
-      },
-      "hero": {
-        "title": "Una solución para cómo trabajas",
-        "description": "Ya sea que gestiones clientes, construyas una startup o hagas crecer una marca, conecta tu IA y deja que Antwork se encargue de las redes sociales."
-      }
-    },
-    "list": {
-      "agencies": {
-        "title": "Para Agencias",
-        "description": "Gestiona clientes ilimitados con espacios de trabajo separados, voces de marca y estrategias de contenido.",
-        "highlight1": "Espacios de trabajo de clientes ilimitados",
-        "highlight2": "ADN de marca individual por cliente",
-        "highlight3": "Funciones de colaboración en equipo"
-      },
-      "saas": {
-        "title": "Para Empresas SaaS",
-        "description": "Gestiona múltiples productos con identidades de marca distintas desde un solo panel.",
-        "highlight1": "Gestión de múltiples productos",
-        "highlight2": "Voces de marca separadas por producto",
-        "highlight3": "Campañas de lanzamiento coordinadas"
-      },
-      "brands": {
-        "title": "Para Marcas",
-        "description": "Escala tu presencia en redes sociales en 8 plataformas con mensajes de marca consistentes.",
-        "highlight1": "Consistencia de marca a escala",
-        "highlight2": "Gestión de 8 plataformas",
-        "highlight3": "Seguridad de nivel empresarial"
-      }
-    },
-    "benefits": {
-      "title": "Por Qué los Equipos Eligen Antwork",
-      "description": "Construido para equipos que necesitan gestionar múltiples marcas o productos de manera eficiente",
-      "benefit1": {
-        "title": "Ahorra 15-20 Horas Por Semana",
-        "description": "Automatiza la generación de contenido, programación y publicación en todas las plataformas"
-      },
-      "benefit2": {
-        "title": "Mantén la Consistencia de Marca",
-        "description": "La IA aprende la voz única de cada marca y la mantiene en todo el contenido"
-      },
-      "benefit3": {
-        "title": "Escala Sin Contratar",
-        "description": "Gestiona más clientes o productos sin aumentar el personal"
-      },
-      "benefit4": {
-        "title": "Un Panel para Todo",
-        "description": "No más cambios entre herramientas - gestiona todas las marcas desde un solo lugar"
-      }
-    },
-    "agencies": {
-      "meta": {
-        "title": "Gestión de Redes Sociales para Agencias | Antwork",
-        "description": "Gestiona clientes ilimitados con voces de marca individuales, colaboración en equipo y contenido automatizado. Para agencias que escalan.",
-        "keywords": "gestión de redes sociales para agencias, herramienta de redes sociales para agencias, software de gestión de redes sociales, community manager agencia"
-      },
-      "tagline": "Construido para Agencias que Gestionan Múltiples Clientes",
-      "audience": "Agencias",
-      "description": "Deja de hacer malabares con herramientas e inicios de sesión. Gestiona todos tus clientes desde un panel con IA que aprende la voz única de cada marca.",
-      "cta": "Comenzar a Gestionar Clientes",
-      "challenges": {
-        "challenge1": {
-          "problem": "Cambiar entre múltiples herramientas y cuentas desperdicia horas cada día",
-          "solution": "Un panel para todos los clientes. Cambia espacios de trabajo con un clic, sin necesidad de volver a iniciar sesión"
-        },
-        "challenge2": {
-          "problem": "La voz de marca de cada cliente es diferente, haciendo que la creación de contenido consuma tiempo",
-          "solution": "La IA aprende la marca de cada cliente desde su sitio web. Genera contenido acorde a la marca de cada cliente al instante"
-        },
-        "challenge3": {
-          "problem": "Los miembros del equipo necesitan acceso a clientes específicos sin ver todo",
-          "solution": "Permisos granulares. Asigna miembros del equipo a clientes específicos con acceso basado en roles"
-        },
-        "challenge4": {
-          "problem": "Los clientes quieren flujos de aprobación pero la mayoría de las herramientas lo hacen complicado",
-          "solution": "Sistema de revisión y aprobación integrado. Los clientes pueden revisar publicaciones antes de que se publiquen"
-        }
-      },
-      "features": {
-        "feature1": {
-          "title": "Espacios de Trabajo de Clientes Ilimitados",
-          "description": "Crea espacios de trabajo separados para cada cliente con contenido aislado, ADN de marca y cuentas sociales"
-        },
-        "feature2": {
-          "title": "Aprendizaje de Marca Individual",
-          "description": "La IA extrae voz de marca, colores y audiencia del sitio web de cada cliente automáticamente"
-        },
-        "feature3": {
-          "title": "Colaboración en Equipo",
-          "description": "Asigna miembros del equipo a clientes específicos con permisos basados en roles y flujos de aprobación"
-        },
-        "feature4": {
-          "title": "Listo para Marca Blanca",
-          "description": "Presenta contenido a clientes sin marca Antwork (próximamente)"
-        },
-        "feature5": {
-          "title": "Generación de Contenido en Masa",
-          "description": "Genera más de 30 publicaciones por campaña para múltiples clientes simultáneamente"
-        },
-        "feature6": {
-          "title": "Informes de Cliente",
-          "description": "Informes de rendimiento por cliente mostrando compromiso, alcance y análisis de publicaciones"
-        }
-      },
-      "benefits": {
-        "benefit1": {
-          "title": "Acepta Más Clientes",
-          "description": "Gestiona 2-3 veces más clientes con el mismo tamaño de equipo usando automatización de IA"
-        },
-        "benefit2": {
-          "title": "Incorporación Más Rápida",
-          "description": "Extrae ADN de marca del sitio web del cliente en 30 segundos en lugar de horas de talleres de marca"
-        },
-        "benefit3": {
-          "title": "Calidad Consistente",
-          "description": "La IA asegura que cada publicación coincida con la voz de marca del cliente, reduciendo revisiones"
-        },
-        "benefit4": {
-          "title": "Márgenes Más Altos",
-          "description": "Reduce el tiempo dedicado a la creación de contenido, aumenta la rentabilidad por cliente"
-        }
-      }
-    },
-    "communityManagers": {
-      "meta": {
-        "title": "Herramientas para Community Manager con IA | Antwork",
-        "description": "Herramientas para community manager con IA: crea contenido, calendario editorial y publica en 8+ plataformas. Ideal para freelance. Empieza gratis.",
-        "keywords": "community manager, herramientas community manager, gestión de redes sociales, contenido para redes sociales, crear contenido para redes sociales, calendario de contenido, marketing en redes sociales, programar publicaciones, community manager freelance, identidad de marca, estrategia de redes sociales, herramientas para community manager, creación de contenido para redes sociales"
-      },
-      "tagline": "Herramientas de Gestión de Redes Sociales con IA para Community Managers",
-      "audience": "Community Managers",
-      "description": "Deja de pasar horas escribiendo posts para cada plataforma. La IA aprende tu identidad de marca y genera contenido para redes sociales en segundos. Calendario de contenido, programar publicaciones y marketing en redes sociales desde una sola herramienta. Ideal para community manager freelance y equipos.",
-      "cta": "Empieza Gratis",
-      "challenges": {
-        "challenge1": {
-          "problem": "Crear contenido para redes sociales único para 8+ plataformas cada día consume horas de tu semana como community manager",
-          "solution": "La IA genera contenido para redes sociales optimizado por plataforma con tu identidad de marca. Una idea se convierte en 8 posts listos para publicar en segundos"
-        },
-        "challenge2": {
-          "problem": "Mantener la identidad de marca consistente en todas las plataformas mientras adaptas el tono para cada audiencia es agotador",
-          "solution": "La IA aprende tu identidad de marca desde tu sitio web. Cada post suena como tú — profesional en LinkedIn, casual en Instagram, directo en X — automáticamente"
-        },
-        "challenge3": {
-          "problem": "Saltar entre herramientas de programación, creación de contenido y analítica pierde tiempo y complica la gestión de redes sociales",
-          "solution": "Una herramienta de gestión de redes sociales para todo. Crea contenido, programa publicaciones y publica en todas las plataformas desde un solo dashboard"
-        },
-        "challenge4": {
-          "problem": "Generar ideas de contenido para redes sociales frescas día tras día lleva al agotamiento creativo del community manager",
-          "solution": "La IA genera campañas completas de marketing en redes sociales con 30+ ideas de posts desde un solo tema. Semanas de contenido creadas en minutos"
-        }
-      },
-      "features": {
-        "feature1": {
-          "title": "Crear Contenido para Redes Sociales con IA",
-          "description": "Genera posts para LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads y Pinterest. La herramienta de creación de contenido para redes sociales que realmente suena como tu marca."
-        },
-        "feature2": {
-          "title": "Extracción de Identidad de Marca con IA",
-          "description": "La IA extrae tu identidad de marca — voz, tono, colores y audiencia — desde tu sitio web en 30 segundos. Todo el contenido mantiene tu marca sin guías manuales de estilo."
-        },
-        "feature3": {
-          "title": "Calendario de Contenido y Programar Publicaciones",
-          "description": "Calendario de contenido visual para programar publicaciones en 8+ plataformas. Sugerencias de horarios óptimos y programación masiva. La herramienta esencial para todo community manager."
-        },
-        "feature4": {
-          "title": "Herramientas de Creación de Contenido",
-          "description": "Crea posts de texto, añade imágenes y formatea contenido para cada plataforma. El chat con IA te ayuda a refinar posts a través de conversación — sin necesidad de diseñador."
-        },
-        "feature5": {
-          "title": "Generador de Campañas de Marketing en Redes Sociales",
-          "description": "Convierte un tema en una campaña completa de marketing en redes sociales. La IA crea 30+ posts con diferentes ángulos, todos alineados con tu identidad de marca y estrategia de redes sociales."
-        },
-        "feature6": {
-          "title": "Publicación Multi-Plataforma",
-          "description": "Publica el mismo contenido para redes sociales optimizado para cada plataforma simultáneamente. Límites de caracteres, estrategias de hashtags y formato manejados automáticamente."
-        }
-      },
-      "benefits": {
-        "benefit1": {
-          "title": "Ahorra 15+ Horas por Semana",
-          "description": "La creación de contenido para redes sociales con IA reemplaza horas de escritura, formato y programación. Enfócate en la estrategia de redes sociales en vez de producir contenido manualmente."
-        },
-        "benefit2": {
-          "title": "Nunca Te Quedes Sin Ideas de Contenido",
-          "description": "La IA genera ideas de contenido para redes sociales ilimitadas y campañas completas desde tu identidad de marca. El agotamiento creativo del community manager queda en el pasado."
-        },
-        "benefit3": {
-          "title": "Identidad de Marca Consistente en Todas Partes",
-          "description": "La IA mantiene tu identidad de marca en cada plataforma y post. Tu comunidad reconoce tu marca ya sea en LinkedIn o TikTok."
-        },
-        "benefit4": {
-          "title": "Gestión de Redes Sociales desde Un Solo Lugar",
-          "description": "Una herramienta de gestión de redes sociales en vez de cinco. Crea contenido, programa publicaciones y publica en 8+ plataformas desde un solo dashboard para community managers."
-        }
-      }
-    },
-    "startups": {
-      "meta": {
-        "title": "Redes Sociales para Startups con IA | Antwork",
-        "description": "Gestión de redes sociales para startups. La IA aprende tu marca, genera campañas y publica en 8+ plataformas. Ahorra 15h/semana. Empieza gratis.",
-        "keywords": "redes sociales para emprendedores, marketing digital para startups, gestión de redes sociales para pymes, redes sociales para pymes, marketing en redes sociales para startups, contenido para redes sociales startups, estrategia de redes sociales para emprendedores, community manager para startups, identidad de marca startup, herramienta redes sociales emprendedores"
-      },
-      "tagline": "Gestión de Redes Sociales para Startups y Emprendedores",
-      "audience": "Startups",
-      "description": "Estás construyendo un producto, no una agencia de contenido. La IA aprende tu identidad de marca y gestiona tu marketing en redes sociales para que te enfoques en lo importante — lanzar tu producto.",
-      "cta": "Empieza Gratis",
-      "challenges": {
-        "challenge1": {
-          "problem": "Sin community manager dedicado — los fundadores hacen todo, incluyendo marketing digital y redes sociales",
-          "solution": "La IA se convierte en tu equipo de redes sociales. Ingresa la URL de tu web y aprende tu identidad de marca, audiencia y tono en 30 segundos"
-        },
-        "challenge2": {
-          "problem": "Publicar de forma inconsistente mata el crecimiento — semanas de silencio seguidas de ráfagas aleatorias de actividad",
-          "solution": "Calendario de contenido con campañas generadas por IA para publicar de forma consistente. Programa semanas de contenido para redes sociales en minutos"
-        },
-        "challenge3": {
-          "problem": "Cada euro y minuto cuenta — no puedes justificar herramientas de gestión de redes sociales caras o contratar una agencia",
-          "solution": "Una herramienta asequible reemplaza todo tu stack de redes sociales. Creación de contenido, programación y publicación en todas las plataformas desde un solo dashboard"
-        },
-        "challenge4": {
-          "problem": "Necesitas construir reconocimiento de marca rápido pero no sabes qué contenido conecta con tu audiencia",
-          "solution": "La IA genera campañas de marketing digital adaptadas a la audiencia de tu startup. 30+ posts por campaña con diferentes enfoques para probar qué funciona"
-        }
-      },
-      "features": {
-        "feature1": {
-          "title": "Identidad de Marca en 30 Segundos",
-          "description": "Pega la URL de tu web. La IA extrae tu identidad de marca — colores, voz, audiencia y mensajes. Sin necesidad de manual de marca. Perfecto para startups en etapa temprana."
-        },
-        "feature2": {
-          "title": "Campañas de Marketing Digital con IA",
-          "description": "Convierte un tema en una campaña completa de marketing en redes sociales. La IA crea 30+ posts con diferentes ángulos y formatos — todo con la voz de tu startup."
-        },
-        "feature3": {
-          "title": "Publicación en 8+ Plataformas",
-          "description": "Publica en LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads desde un solo lugar. Cada post se optimiza automáticamente para el formato de cada plataforma."
-        },
-        "feature4": {
-          "title": "Calendario de Contenido para Redes Sociales",
-          "description": "Visualiza toda tu estrategia de redes sociales en un calendario de contenido. Arrastra, suelta y reprograma posts. Nunca dejes huecos en tu contenido."
-        },
-        "feature5": {
-          "title": "Consistencia en Tu Identidad de Marca",
-          "description": "La IA mantiene la voz de tu startup en todas las plataformas y publicaciones. Tu marca suena igual en LinkedIn, Instagram o TikTok."
-        },
-        "feature6": {
-          "title": "Generador de Campañas de Lanzamiento",
-          "description": "¿Lanzando un producto o feature? Genera una campaña coordinada en todas las plataformas. Teasers pre-lanzamiento, anuncios del día D y contenido de seguimiento — todo con tu identidad de marca."
-        }
-      },
-      "benefits": {
-        "benefit1": {
-          "title": "Ahorra 15+ Horas Por Semana",
-          "description": "Deja de invertir tiempo de fundador en crear contenido para redes sociales. La IA genera, formatea y programa todo. Redirige esas horas a construir tu producto."
-        },
-        "benefit2": {
-          "title": "Construye Reconocimiento de Marca Rápido",
-          "description": "Marketing en redes sociales consistente y de calidad en 8+ plataformas construye la presencia de tu startup. La IA asegura que siempre seas visible para tu audiencia objetivo."
-        },
-        "benefit3": {
-          "title": "Reemplaza Todo Tu Stack de Redes Sociales",
-          "description": "Una herramienta de gestión de redes sociales para creación de contenido, programación y publicación multiplataforma. Todo lo que tu startup necesita en un solo dashboard."
-        },
-        "benefit4": {
-          "title": "Escala Contenido Sin Escalar Equipo",
-          "description": "Pasa de cero a publicaciones consistentes en todas las plataformas sin contratar un community manager. La IA escala tu marketing digital conforme crece tu startup."
-        }
-      }
-    },
-    "contentCreators": {
-      "meta": {
-        "title": "Herramientas para Creadores de Contenido | Antwork",
-        "description": "Herramientas para creadores de contenido con IA: genera posts para 8+ redes sociales, campañas y programación en un solo lugar. Empieza gratis.",
-        "keywords": "herramientas para creadores de contenido, creación de contenido para redes sociales, creador de contenido redes sociales, herramientas de gestión de redes sociales, software de gestión de redes sociales, herramientas para crear contenido en redes sociales, creación de contenido digital para redes sociales, herramientas redes sociales, programar publicaciones en redes sociales, herramientas de ia para redes sociales"
-      },
-      "tagline": "Herramientas para Creadores de Contenido en Redes Sociales",
-      "audience": "Creadores de Contenido",
-      "description": "Tú creas las ideas — la IA hace el resto. Herramientas para creadores de contenido que aprenden tu voz, generan posts para cada plataforma y publican en todas partes para que te enfoques en lo que mejor haces: crear.",
-      "cta": "Empezar a Crear Gratis",
-      "challenges": {
-        "challenge1": {
-          "problem": "Pasas horas reformateando el mismo contenido para diferentes plataformas — LinkedIn necesita un formato diferente a Instagram, TikTok o X",
-          "solution": "La IA adapta tu contenido para cada plataforma automáticamente. Escribe una vez, publica en todas con formato optimizado, hashtags y límites de caracteres"
-        },
-        "challenge2": {
-          "problem": "Agotamiento creativo — necesitar ideas frescas constantemente mientras mantienes un calendario de publicaciones consistente",
-          "solution": "La IA genera ideas ilimitadas y campañas completas de creación de contenido para redes sociales. Convierte una idea en 30+ posts con diferentes ángulos y enfoques"
-        },
-        "challenge3": {
-          "problem": "Gestionar 5+ cuentas de redes sociales es un trabajo a tiempo completo además de crear contenido",
-          "solution": "Un dashboard para todas tus plataformas. Herramientas para creadores de contenido que gestionan programación, publicación y calendario de contenido en LinkedIn, Instagram, TikTok, X y 4 más"
-        },
-        "challenge4": {
-          "problem": "Tu contenido suena diferente en cada plataforma — tus seguidores no reconocen tu voz en todos los canales",
-          "solution": "La IA aprende tu voz única de creador y la mantiene en todas partes. Tu marca suena como tú, ya sea un artículo en LinkedIn o un caption en Instagram"
-        }
-      },
-      "features": {
-        "feature1": {
-          "title": "Aprendizaje de Voz de Marca con IA",
-          "description": "Pega tu web o perfil social. La IA extrae tu voz única de creador — tono, estilo y mensajes. Todo tu contenido suena auténticamente como tú. Las mejores herramientas para creadores de contenido empiezan por entender tu voz."
-        },
-        "feature2": {
-          "title": "Creación de Contenido para Redes Sociales con IA",
-          "description": "Genera semanas de contenido para redes sociales en minutos. La IA crea posts optimizados para cada plataforma con el tono, hashtags y formato correctos. Herramientas de creación de contenido digital que entienden tu nicho."
-        },
-        "feature3": {
-          "title": "Publicación Multiplataforma",
-          "description": "Publica en LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads desde un solo lugar. Las herramientas para crear contenido en redes sociales no deberían significar cambiar entre 8 apps diferentes."
-        },
-        "feature4": {
-          "title": "Calendario de Contenido y Programación",
-          "description": "Visualiza toda tu estrategia de contenido en un calendario visual. Programa publicaciones en los horarios óptimos para cada plataforma. Nunca pierdas una ventana de publicación ni rompas tu racha de consistencia."
-        },
-        "feature5": {
-          "title": "Generador de Campañas de Contenido",
-          "description": "Convierte un tema en una campaña completa de contenido para redes sociales. La IA crea 30+ posts con diferentes ganchos, ángulos y formatos — todo con tu voz de creador."
-        },
-        "feature6": {
-          "title": "Adaptación de Contenido Multiplataforma",
-          "description": "Escribe una vez, publica en todas partes. La IA adapta tu contenido automáticamente para cada plataforma — convirtiendo un post largo de LinkedIn en un tweet, un caption de Instagram y un guión de TikTok."
-        }
-      },
-      "benefits": {
-        "benefit1": {
-          "title": "Ahorra 15+ Horas Por Semana",
-          "description": "Deja de invertir tiempo de creador en formatear y programar. La creación de contenido para redes sociales con IA se encarga del trabajo repetitivo para que te enfoques en crear contenido original."
-        },
-        "benefit2": {
-          "title": "Nunca Te Quedes Sin Ideas de Contenido",
-          "description": "La IA genera variaciones ilimitadas de contenido a partir de tus ideas existentes. Las herramientas para creadores de contenido convierten bloqueos creativos en inspiración con ángulos que no habías considerado."
-        },
-        "benefit3": {
-          "title": "Voz Consistente en Todas las Plataformas",
-          "description": "Tu audiencia te reconoce ya sea que te encuentren en LinkedIn, Instagram o TikTok. La IA mantiene tu voz única de creador en todas las plataformas y publicaciones."
-        },
-        "benefit4": {
-          "title": "Crece Tu Audiencia en Todas Partes",
-          "description": "Ten presencia en 8+ plataformas de redes sociales sin 8x el trabajo. Software de gestión de redes sociales que te ayuda a alcanzar nuevas audiencias manteniendo calidad y consistencia."
-        }
-      }
-    },
-    "businesses": {
-      "meta": {
-        "title": "Redes Sociales para Empresas y Negocios | Antwork",
-        "description": "Gestión de redes sociales para empresas. La IA aprende tu marca, crea contenido y publica en 8+ plataformas. Simplificado. Empieza gratis.",
-        "keywords": "gestión de redes sociales para empresas, manejo de redes sociales para empresas, redes sociales para negocios, gestión redes sociales, marketing en redes sociales para empresas, herramienta de redes sociales para empresas, redes sociales para pequeños negocios, publicidad en redes sociales, manejo de redes sociales para negocios, identidad de marca redes sociales"
-      },
-      "tagline": "Gestión de Redes Sociales para Empresas",
-      "audience": "Empresas",
-      "description": "Diriges un negocio, no una agencia de redes sociales. La IA aprende tu identidad de marca y se encarga de la creación de contenido, programación y publicación en todas las plataformas — para que te enfoques en hacer crecer tu empresa.",
-      "cta": "Empieza Gratis",
-      "challenges": {
-        "challenge1": {
-          "problem": "Sin tiempo ni presupuesto para un community manager dedicado — tú manejas todo, incluidas las redes sociales",
-          "solution": "La IA se convierte en tu equipo de gestión de redes sociales. Ingresa la URL de tu web y aprende tu identidad de marca, audiencia y tono en 30 segundos"
-        },
-        "challenge2": {
-          "problem": "Publicar de forma inconsistente daña tu marca — semanas de silencio seguidas de posts aleatorios que no conectan",
-          "solution": "Calendario de contenido con campañas generadas por IA mantiene tu marca visible. Programa semanas de contenido para redes sociales en minutos con gestión de marca consistente"
-        },
-        "challenge3": {
-          "problem": "El manejo de redes sociales en múltiples plataformas es abrumador — cada una necesita contenido y formato diferente",
-          "solution": "Una herramienta de gestión de redes sociales para todas las plataformas. Crea una vez, publica en todas. La IA optimiza cada post para LinkedIn, Instagram, Facebook, TikTok y 4 más"
-        },
-        "challenge4": {
-          "problem": "Sabes que las redes sociales importan para tu negocio pero no sabes qué contenido publicar ni cuándo",
-          "solution": "La IA genera campañas completas de marketing en redes sociales adaptadas a tu empresa. 30+ posts por campaña con diferentes enfoques, todo con tu identidad de marca"
-        }
-      },
-      "features": {
-        "feature1": {
-          "title": "Identidad de Marca Instantánea",
-          "description": "Pega la URL de tu web. La IA extrae tu identidad de marca — colores, tono, audiencia y mensajes. Sin manual de marca necesario. Tu gestión de redes sociales para empresas empieza en 30 segundos."
-        },
-        "feature2": {
-          "title": "Creación de Contenido con IA",
-          "description": "Genera semanas de contenido para redes sociales en minutos. La IA crea posts con tu voz de marca, hashtags y formato adaptado a cada plataforma. La mejor herramienta de redes sociales para empresas."
-        },
-        "feature3": {
-          "title": "Publicación en 8+ Plataformas",
-          "description": "Publica en LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads desde un solo dashboard. El manejo de redes sociales para empresas no debería requerir cambiar entre aplicaciones."
-        },
-        "feature4": {
-          "title": "Calendario de Contenido y Programación",
-          "description": "Visualiza toda tu estrategia de redes sociales en un calendario de contenido visual. Programa publicaciones en horarios óptimos. Nunca dejes huecos en tu contenido."
-        },
-        "feature5": {
-          "title": "Generador de Campañas de Marketing",
-          "description": "Convierte un tema en una campaña completa de marketing en redes sociales para tu empresa. La IA crea 30+ posts con diferentes enfoques y formatos — todo manteniendo tu identidad de marca."
-        },
-        "feature6": {
-          "title": "Consistencia de Marca en Todas las Plataformas",
-          "description": "La IA mantiene tu voz de marca en todas las plataformas y publicaciones. Ya sea un artículo profesional en LinkedIn o una historia casual en Instagram, la gestión de tu marca en redes sociales se mantiene consistente."
-        }
-      },
-      "benefits": {
-        "benefit1": {
-          "title": "Ahorra 15+ Horas Por Semana",
-          "description": "Deja de invertir horas de trabajo en crear contenido para redes sociales. La IA genera, formatea y programa todo. Redirige ese tiempo a atender clientes y hacer crecer tu negocio."
-        },
-        "benefit2": {
-          "title": "Presencia de Marca Profesional en Todas Partes",
-          "description": "Contenido de calidad y consistente en 8+ plataformas de redes sociales construye confianza con tu audiencia. La IA asegura que tu gestión de marca en redes sociales luzca profesional — incluso sin un equipo dedicado."
-        },
-        "benefit3": {
-          "title": "Una Herramienta Reemplaza Todo Tu Stack",
-          "description": "La única herramienta de gestión de redes sociales para empresas que necesitas. Creación de contenido, programación, publicación multiplataforma y gestión de marca — todo en un dashboard asequible."
-        },
-        "benefit4": {
-          "title": "Crece Sin Contratar",
-          "description": "Escala tu presencia en redes sociales en todas las plataformas sin contratar un community manager. Gestión de redes sociales para empresas potenciada por IA que crece contigo."
-        }
-      }
-    }
-  },
   "features": {
     "learnMore": "Más información",
     "aiContent": {
@@ -6895,7 +6442,8 @@
         "pricing": "Precios",
         "examples": "Ejemplos",
         "changelog": "Novedades",
-        "features": "Funciones"
+        "features": "Funciones",
+        "solutions": "Para quién es"
       },
       "signIn": "Iniciar sesión",
       "connectYourAi": "Conecta tu IA",
@@ -6906,7 +6454,7 @@
       "sections": {
         "product": "Producto",
         "features": "Funciones",
-        "solutions": "Soluciones",
+        "solutions": "Para quién es",
         "platforms": "Plataformas",
         "freeTools": "Herramientas gratis",
         "company": "Empresa"
@@ -6934,10 +6482,8 @@
         },
         "solutions": {
           "agencies": "Agencias",
-          "startups": "Startups",
           "businesses": "Empresas",
-          "contentCreators": "Creadores de contenido",
-          "communityManagers": "Community managers"
+          "contentCreators": "Creadores de contenido"
         },
         "tools": {
           "all": "Todas las herramientas",
@@ -7031,6 +6577,25 @@
         }
       },
       "learnMore": "Ver más"
+    },
+    "solutionsGrid": {
+      "title": "Pensado para quien lleva las redes.",
+      "subtitle": "Lo que hace difíciles las redes depende de quién las lleve. Elige la que se parezca a tu situación, no a tu cargo.",
+      "learnMore": "Ver más",
+      "items": {
+        "agencies": {
+          "title": "Agencias y community managers",
+          "description": "Varios clientes, varias voces y una aprobación que no depende de ti."
+        },
+        "businesses": {
+          "title": "Empresas y startups",
+          "description": "Las redes importan, pero no son el trabajo principal de nadie ni caben en la semana."
+        },
+        "creators": {
+          "title": "Creadores de contenido",
+          "description": "La marca eres tú, así que sonar genérico cuesta más que publicar menos."
+        }
+      }
     },
     "demo": {
       "eyebrow": "VELO EN ACCIÓN",
@@ -7578,7 +7143,8 @@
           "q": "¿Y si me quedo corto a mitad de mes?",
           "a": "Te avisaremos al 80% de cualquier límite. Las mejoras se prorratean. Las bajadas y reembolsos también — no creemos en la permanencia."
         }
-      }
+      },
+      "popular": "MÁS POPULAR"
     },
     "blogListingCta": {
       "eyebrow": "YA QUE ESTÁS AQUÍ",

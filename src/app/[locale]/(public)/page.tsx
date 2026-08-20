@@ -9,6 +9,8 @@ import { Hero } from '@/components/landing/ai-native/hero';
 import { VideoShowcase } from '@/components/landing/ai-native/video-showcase';
 import { HowItWorks } from '@/components/landing/ai-native/how-it-works';
 import { FeatureGrid } from '@/components/landing/ai-native/feature-grid';
+import { SolutionsGrid } from '@/components/landing/ai-native/solutions-grid';
+import { HashScroll } from '@/components/landing/ai-native/hash-scroll';
 import { WallOfLove } from '@/components/landing/ai-native/wall-of-love';
 import { Pricing } from '@/components/landing/ai-native/pricing';
 import { Faq } from '@/components/landing/ai-native/faq';
@@ -43,11 +45,13 @@ export default async function LandingPage({
 
   return (
     <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <HashScroll />
       <LandingHeader />
       <main>
         <Hero />
         <VideoShowcase />
         <HowItWorks />
+        <SolutionsGrid />
         <FeatureGrid />
         <WallOfLove />
         <Pricing />
