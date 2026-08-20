@@ -78,7 +78,6 @@ class TestMcpFirstSignup:
             lambda uid: {
                 "email": "new@user.com",
                 "displayName": "New User",
-                "attribution": {},
             },
         )
 
@@ -95,7 +94,7 @@ class TestMcpFirstSignup:
         mp.setattr(
             router,
             "claim_signup_event",
-            lambda uid: {"email": "a@b.com", "displayName": "A", "attribution": {}},
+            lambda uid: {"email": "a@b.com", "displayName": "A"},
         )
 
         router._handle_authorization_code(body)
@@ -111,7 +110,7 @@ class TestMcpFirstSignup:
         mp.setattr(
             router,
             "claim_signup_event",
-            lambda uid: {"email": "a@b.com", "displayName": "A", "attribution": {}},
+            lambda uid: {"email": "a@b.com", "displayName": "A"},
         )
 
         router._handle_authorization_code(body)
@@ -121,24 +120,24 @@ class TestMcpFirstSignup:
         assert props["method"] == "google"
         assert person["email"] == "a@b.com"
 
-    def test_carries_web_attribution_when_the_user_did_visit_first(self, harness):
+    def test_sends_no_acquisition_properties(self, harness):
+        # An MCP-first user has no browser session, so there is nothing truthful
+        # to attribute from here. Absent beats fabricated: a "channel" invented
+        # server-side would be indistinguishable from one PostHog measured.
         body, captured, mp = harness
         mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
         mp.setattr(
             router,
             "claim_signup_event",
-            lambda uid: {
-                "email": "a@b.com",
-                "displayName": "A",
-                "attribution": {"channel": "referral", "source": "uneed.best"},
-            },
+            lambda uid: {"email": "a@b.com", "displayName": "A"},
         )
 
         router._handle_authorization_code(body)
 
-        _, props, _ = next(c for c in captured if c[0] == events.SIGN_UP)
-        assert props["channel"] == "referral"
-        assert props["source"] == "uneed.best"
+        _, props, person = next(c for c in captured if c[0] == events.SIGN_UP)
+        assert "channel" not in props
+        assert "source" not in props
+        assert "signup_channel" not in (person or {})
 
 
 class TestNoDoubleCount:

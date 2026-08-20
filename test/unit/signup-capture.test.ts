@@ -122,10 +122,14 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(set.slice(0, set.indexOf('}'))).toContain('email')
   })
 
-  it('reads attribution from the user document, not the request body', () => {
-    // Server-persisted, so it cannot be shaped by the caller and survives the
-    // browser that wrote it.
-    expect(HELPER).toContain('data?.attribution?.first')
+  it('carries no acquisition properties of its own', () => {
+    // PostHog owns first touch now: `person_profiles: 'always'` gives the
+    // anonymous visitor a person, the SDK stamps $initial_referring_domain on
+    // it, and `identify` merges it onto the user at signup. A server-side
+    // setOnce here would race that merge and could pin a worse value first.
+    expect(HELPER).not.toContain('data?.attribution')
+    expect(HELPER).not.toContain('signup_channel:')
+    expect(HELPER).not.toContain('landing_path:')
   })
 })
 

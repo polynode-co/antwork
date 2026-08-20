@@ -1,6 +1,17 @@
 import type { CaptureResult } from 'posthog-js'
 
 import { createBeforeSend } from '@/lib/posthog-before-send'
+import { detectAutomation } from '@/lib/automation-detection'
+
+// Mocked so the bot branch is reachable. The real `detectAutomation` reads
+// `navigator`, and these tests run under `jest-environment-node`, where it
+// short-circuits to "human" — so without this the automated path could never
+// be exercised at all.
+jest.mock('@/lib/automation-detection', () => ({
+  detectAutomation: jest.fn(() => ({ isAutomated: false, reason: null })),
+}))
+
+const mockDetect = detectAutomation as jest.MockedFunction<typeof detectAutomation>
 
 /**
  * Guards the shared `before_send`.
@@ -49,5 +60,46 @@ describe('createBeforeSend', () => {
   it('stamps non-exception events too', () => {
     const pageview = { event: '$pageview', properties: {} } as unknown as CaptureResult
     expect(beforeSend(pageview)?.properties).toMatchObject({ app_env: 'prd' })
+  })
+})
+
+/**
+ * The person-profile half of the automation tag.
+ *
+ * `person_profiles: 'always'` in the provider is what finally gives PostHog an
+ * anonymous person to stamp `$initial_referring_domain` on, which is the whole
+ * point of switching it. It also mints a person for every crawler unless
+ * something stops it — the count inflation that made someone pick
+ * `identified_only` in the first place. These tests hold the thing that stops it.
+ */
+describe('createBeforeSend and person profiles', () => {
+  const beforeSend = createBeforeSend('prd')
+  const pageview = () => ({ event: '$pageview', properties: {} }) as unknown as CaptureResult
+
+  afterEach(() => {
+    mockDetect.mockReturnValue({ isAutomated: false, reason: null })
+  })
+
+  it('withholds the person profile from automated traffic', () => {
+    mockDetect.mockReturnValue({ isAutomated: true, reason: 'user_agent' })
+    expect(beforeSend(pageview())?.properties).toMatchObject({
+      is_automated: true,
+      $process_person_profile: false,
+    })
+  })
+
+  it('still captures the automated event rather than dropping it', () => {
+    // Tagged, never dropped. A drop is what made prd unverifiable twice before,
+    // and it would take the event out of the `human_events` view that the
+    // Saturday Lighthouse analysis reads.
+    mockDetect.mockReturnValue({ isAutomated: true, reason: 'user_agent' })
+    expect(beforeSend(pageview())).not.toBeNull()
+  })
+
+  it('leaves the property unset for humans, so each init decides', () => {
+    // Never `true`. This hook is shared with the crash init in
+    // `crash-reporting.ts`, which stays `identified_only` on purpose — writing
+    // `true` here would override it and mint a person for anonymous crashes.
+    expect(beforeSend(pageview())?.properties).not.toHaveProperty('$process_person_profile')
   })
 })

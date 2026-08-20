@@ -369,7 +369,6 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
                 # error-reporting: log-only — an unlabelled method is worth far
                 # more than a dropped signup.
                 method, provider_id = "unknown", "unknown"
-            attribution = claim["attribution"]
             analytics.capture(
                 distinct_id=user_id,
                 event=events.SIGN_UP,
@@ -379,12 +378,6 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
                     # No browser session exists for these users, so without this
                     # the two signup origins are indistinguishable downstream.
                     "signup_surface": "mcp",
-                    # Present only if a web visit preceded the MCP connection.
-                    # `createUserProfile` is the only writer of this field.
-                    "channel": attribution.get("channel") or "unknown",
-                    "source": attribution.get("source"),
-                    "campaign": attribution.get("campaign"),
-                    "landing_path": attribution.get("landingPath"),
                 },
                 set_properties={
                     # An MCP-first person record has no email until this fires,
@@ -392,11 +385,11 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
                     "email": claim["email"],
                     "name": claim["displayName"],
                 },
+                # No acquisition properties. PostHog owns first touch now, via
+                # `person_profiles: 'always'` in the web app. An MCP-first user
+                # has no browser session at all, so there is nothing truthful to
+                # send from here — better an absent channel than a fabricated one.
                 set_once_properties={
-                    "signup_channel": attribution.get("channel") or "unknown",
-                    "signup_source": attribution.get("source"),
-                    "signup_campaign": attribution.get("campaign"),
-                    "signup_landing_path": attribution.get("landingPath"),
                     "signup_surface": "mcp",
                 },
             )

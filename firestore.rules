@@ -24,18 +24,14 @@ service cloud.firestore {
       // fields — those are set server-side only (Stripe webhook, workspace ops).
       // Without this guard a client could grant itself a paid plan via
       // updateDoc(users/<uid>, {subscriptionStatus: 'active'}).
-      // Acquisition attribution is write-once: settable while absent (the
-      // signup write is a merge, which is an *update* when a skeleton doc
-      // already exists), never rewritable afterwards.
-      //
-      // `signupTrackedAt` is write-once for the same reason: it is the latch
-      // that keeps the `sign_up` analytics event to one per account. If a
-      // client could clear it, it could re-fire the conversion event at will.
+      // `signupTrackedAt` is write-once: it is the latch that keeps the
+      // `sign_up` analytics event to one per account, and the signup write is a
+      // merge, which is an *update* when a skeleton doc already exists — so the
+      // first write has to stay open. If a client could clear it, it could
+      // re-fire the conversion event at will.
       allow update: if isOwner(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['subscriptionStatus', 'stripeCustomerId', 'role']) &&
-        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['attribution'])
-         || !('attribution' in resource.data)) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
          || !('signupTrackedAt' in resource.data));
       

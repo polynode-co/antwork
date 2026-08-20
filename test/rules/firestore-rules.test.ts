@@ -175,30 +175,6 @@ describe('users', () => {
     );
   });
 
-  // Attribution is write-once: settable while absent, never rewritable. The
-  // signup write is a merge, which is an *update* when a skeleton doc already
-  // exists, so this path has to stay open for first write.
-  it('allows setting attribution when it is absent', async () => {
-    await assertSucceeds(
-      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
-        attribution: { first: 'google', last: 'google' },
-      })
-    );
-  });
-
-  it('denies overwriting attribution once present', async () => {
-    await seed(env, async (db) => {
-      await updateDoc(doc(db, `users/${OWNER}`), {
-        attribution: { first: 'google', last: 'google' },
-      });
-    });
-    await assertFails(
-      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {
-        attribution: { first: 'forged', last: 'forged' },
-      })
-    );
-  });
-
   // `signupTrackedAt` is the latch that keeps the `sign_up` conversion event to
   // one per account. It has to be settable on the signup write (a merge, so an
   // update when a skeleton doc already exists) and immutable afterwards — a

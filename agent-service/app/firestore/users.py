@@ -72,7 +72,6 @@ def claim_signup_event(user_id: str) -> dict[str, Any] | None:
             return {
                 "email": data.get("email"),
                 "displayName": data.get("displayName"),
-                "attribution": (data.get("attribution") or {}).get("first") or {},
             }
 
         return _claim(transaction, doc_ref)
