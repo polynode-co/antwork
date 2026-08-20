@@ -90,3 +90,118 @@ class TestEnsureUserProfile:
         monkeypatch.setattr(users, "get_db", _boom)
         # Sits on the hot token-exchange path — must swallow and report "error".
         assert users.ensure_user_profile("u1") == "error"
+
+
+def _provider(provider_id: str):
+    p = MagicMock()
+    p.provider_id = provider_id
+    return p
+
+
+class TestNormalizeAuthMethod:
+    """Mirrors `test/unit/signup-capture.test.ts` on the web side.
+
+    The two halves emit the same `sign_up` event into the same PostHog project,
+    so a `method` label that drifts between them splits the funnel instead of
+    failing loudly.
+    """
+
+    def test_maps_provider_ids_to_the_funnel_vocabulary(self):
+        assert users.normalize_auth_method("google.com") == "google"
+        assert users.normalize_auth_method("github.com") == "github"
+
+    def test_reports_the_magic_link_as_email(self):
+        # Firebase attaches the `password` provider to an email-link sign-in,
+        # and email/password itself was removed in the passwordless pivot.
+        assert users.normalize_auth_method("password") == "email"
+        assert users.normalize_auth_method("emailLink") == "email"
+
+    def test_never_returns_an_empty_method(self):
+        # An unlabelled row in a method breakdown reads as a bug.
+        assert users.normalize_auth_method(None) == "unknown"
+        assert users.normalize_auth_method("") == "unknown"
+
+    def test_passes_an_unknown_provider_through(self):
+        assert users.normalize_auth_method("apple.com") == "apple.com"
+
+    def test_auth_method_for_reads_the_first_provider(self):
+        user = MagicMock()
+        user.provider_data = [_provider("google.com")]
+        assert users.auth_method_for(user) == ("google", "google.com")
+
+    def test_auth_method_for_tolerates_no_providers(self):
+        user = MagicMock()
+        user.provider_data = []
+        assert users.auth_method_for(user) == ("unknown", "unknown")
+
+
+class TestClaimSignupEvent:
+    """`sign_up` is the denominator of every funnel, and it has two emitters.
+
+    `users/{uid}.signupEventCapturedAt` is the only thing stopping a web signup
+    and an MCP-first signup from both counting the same account.
+    """
+
+    def _db_with(self, exists: bool, data: dict | None):
+        mock_db = MagicMock()
+        snap = MagicMock()
+        snap.exists = exists
+        snap.to_dict.return_value = data
+        doc_ref = mock_db.collection.return_value.document.return_value
+        doc_ref.get.return_value = snap
+        # `@firestore.transactional` calls the wrapped function with the
+        # transaction; the real begin/commit round-trip is not under test here.
+        mock_db.transaction.return_value = MagicMock()
+        return mock_db, doc_ref
+
+    def test_returns_profile_and_latches_on_first_claim(self, monkeypatch):
+        mock_db, doc_ref = self._db_with(
+            True,
+            {
+                "email": "a@b.com",
+                "displayName": "Ann",
+                "attribution": {"first": {"channel": "referral", "source": "uneed.best"}},
+            },
+        )
+        monkeypatch.setattr(users, "get_db", lambda: mock_db)
+
+        claim = users.claim_signup_event("u1")
+
+        assert claim is not None
+        assert claim["email"] == "a@b.com"
+        assert claim["attribution"]["channel"] == "referral"
+
+    def test_returns_none_when_already_captured(self, monkeypatch):
+        # The web half got there first. Firing again would double the funnel's
+        # first step for this account.
+        mock_db, _ = self._db_with(
+            True, {"email": "a@b.com", "signupEventCapturedAt": "2026-08-19T00:00:00Z"}
+        )
+        monkeypatch.setattr(users, "get_db", lambda: mock_db)
+
+        assert users.claim_signup_event("u1") is None
+
+    def test_returns_none_when_document_missing(self, monkeypatch):
+        mock_db, _ = self._db_with(False, None)
+        monkeypatch.setattr(users, "get_db", lambda: mock_db)
+
+        assert users.claim_signup_event("u1") is None
+
+    def test_never_raises(self, monkeypatch):
+        # Sits on the OAuth token-exchange path. Losing one analytics event is a
+        # far better trade than failing token issuance.
+        def boom():
+            raise RuntimeError("firestore down")
+
+        monkeypatch.setattr(users, "get_db", boom)
+        assert users.claim_signup_event("u1") is None
+
+    def test_tolerates_a_document_with_no_attribution(self, monkeypatch):
+        # MCP-first users typically never visited the web app, so there is no
+        # first-touch record to read.
+        mock_db, _ = self._db_with(True, {"email": "a@b.com"})
+        monkeypatch.setattr(users, "get_db", lambda: mock_db)
+
+        claim = users.claim_signup_event("u1")
+        assert claim is not None
+        assert claim["attribution"] == {}

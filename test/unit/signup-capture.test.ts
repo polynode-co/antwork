@@ -1,0 +1,156 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import { normalizeAuthMethod } from '@/lib/auth-method'
+
+/**
+ * `sign_up` is the denominator of every funnel in the project, so it has two
+ * failure modes and both have happened:
+ *
+ *  - Undercount. On 2026-08-18 a real prd signup produced zero PostHog events.
+ *    The Firestore writes and the welcome-email fetch all landed in the same
+ *    browser tick as the capture, so only delivery to eu.posthog.com was lost.
+ *    Fixed by emitting the event server-side from a first-party API route.
+ *  - Overcount. That route is called fire-and-forget from a client guard that
+ *    stays true for a whole session, so it can be hit twice.
+ *
+ * These tests pin the two invariants that keep either from coming back.
+ */
+
+const CLIENT = readFileSync(join(process.cwd(), 'src/lib/analytics.ts'), 'utf8')
+const ROUTE = readFileSync(
+  join(process.cwd(), 'src/app/api/user/send-welcome-email/route.ts'),
+  'utf8'
+)
+const HELPER = readFileSync(join(process.cwd(), 'src/lib/signup-event.ts'), 'utf8')
+const PY_EVENTS = readFileSync(
+  join(process.cwd(), 'agent-service/app/analytics/events.py'),
+  'utf8'
+)
+const PY_USERS = readFileSync(
+  join(process.cwd(), 'agent-service/app/firestore/users.py'),
+  'utf8'
+)
+
+describe('normalizeAuthMethod', () => {
+  it('maps Firebase provider ids onto the sign-in funnel vocabulary', () => {
+    // `sign_in_attempted` / `_completed` / `_failed` all fire 'google' or
+    // 'email'. `sign_up` used to pass Firebase's raw value through, so the
+    // funnel could not be broken down by method at all.
+    expect(normalizeAuthMethod('google.com')).toBe('google')
+    expect(normalizeAuthMethod('github.com')).toBe('github')
+  })
+
+  it('reports the magic link as email', () => {
+    // Firebase attaches the `password` provider to an email-link sign-in.
+    // Email/password itself was removed in the passwordless pivot, so this
+    // value now means magic link and nothing else.
+    expect(normalizeAuthMethod('password')).toBe('email')
+    expect(normalizeAuthMethod('emailLink')).toBe('email')
+  })
+
+  it('never returns an empty method', () => {
+    // An unlabelled row in a method breakdown is indistinguishable from a bug.
+    expect(normalizeAuthMethod(undefined)).toBe('unknown')
+    expect(normalizeAuthMethod(null)).toBe('unknown')
+    expect(normalizeAuthMethod('')).toBe('unknown')
+  })
+
+  it('passes an unrecognized provider through rather than hiding it', () => {
+    expect(normalizeAuthMethod('apple.com')).toBe('apple.com')
+  })
+})
+
+describe('sign_up is emitted exactly once, from the server', () => {
+  it('does not send a second copy from the browser', () => {
+    // `trackEvent` fans out to GA4 *and* PostHog. `trackSignUp` must use the
+    // GA4-only leg, or every signup is counted twice in PostHog.
+    const fn = CLIENT.slice(CLIENT.indexOf('trackSignUp:'))
+    const body = fn.slice(0, fn.indexOf('\n  },'))
+    expect(body).toContain('trackGa4(EVENTS.SIGN_UP')
+    expect(body).not.toContain('trackEvent(EVENTS.SIGN_UP')
+  })
+
+  it('keeps the GA4 conversion in the browser session that caused it', () => {
+    // The ad platform needs it client-side; only PostHog moved to the server.
+    expect(CLIENT).toContain('export function trackGa4')
+  })
+
+  it('claims the durable latch before capturing', () => {
+    // Ordering matters. Capturing first and latching afterwards would double
+    // count on any retry that beat the write.
+    const latchAt = HELPER.indexOf('signupEventCapturedAt: FieldValue.serverTimestamp()')
+    const captureAt = HELPER.indexOf('await captureServer(')
+    expect(latchAt).toBeGreaterThan(-1)
+    expect(captureAt).toBeGreaterThan(-1)
+    expect(latchAt).toBeLessThan(captureAt)
+  })
+
+  it('claims the latch transactionally and bails when already set', () => {
+    expect(HELPER).toContain('runTransaction')
+    expect(HELPER).toContain('data?.signupEventCapturedAt')
+  })
+
+  it('awaits the capture before returning', () => {
+    // Cloud Run pulls CPU once the response is written, so an un-awaited send
+    // is routinely lost — the same reason captureServer documents its await.
+    expect(ROUTE).toContain('await captureSignUpOnce(')
+  })
+
+  it('captures before the email sends, which can throw', () => {
+    // This route is the only web emitter of `sign_up`, its caller fires it once
+    // per genuinely new profile and never retries, and a Resend outage makes
+    // the sends below reject. Behind them, one failed send loses the signup
+    // permanently — the same undercount the move to the server was meant to end.
+    const captureAt = ROUTE.indexOf('await captureSignUpOnce(')
+    const firstSendAt = ROUTE.indexOf('await EmailService.')
+    expect(captureAt).toBeGreaterThan(-1)
+    expect(firstSendAt).toBeGreaterThan(-1)
+    expect(captureAt).toBeLessThan(firstSendAt)
+  })
+
+  it('records which surface the account was born in', () => {
+    // Web and MCP-first are otherwise indistinguishable downstream, because an
+    // MCP-first user has no browser session to attribute.
+    expect(ROUTE).toContain("surface: 'web'")
+    expect(HELPER).toContain('signup_surface')
+  })
+
+  it('attaches an email to the person', () => {
+    // The blocked-browser signup was unfindable in PostHog precisely because
+    // no person record carried its email.
+    const set = HELPER.slice(HELPER.indexOf('set: {'))
+    expect(set.slice(0, set.indexOf('}'))).toContain('email')
+  })
+
+  it('reads attribution from the user document, not the request body', () => {
+    // Server-persisted, so it cannot be shaped by the caller and survives the
+    // browser that wrote it.
+    expect(HELPER).toContain('data?.attribution?.first')
+  })
+})
+
+/**
+ * The second emitter. `sign_up` is the only event with a producer on both sides
+ * of the product, because an account can come into existence in either — and a
+ * browser-only `sign_up` undercounted by exactly the MCP-first population.
+ */
+describe('the agent-service half claims the same latch', () => {
+  it('emits the same event name', () => {
+    // A name that drifts between the two halves splits the funnel silently
+    // rather than failing.
+    expect(PY_EVENTS).toContain('SIGN_UP = "sign_up"')
+  })
+
+  it('guards on the same Firestore field', () => {
+    expect(PY_USERS).toContain('signupEventCapturedAt')
+    expect(HELPER).toContain('signupEventCapturedAt')
+  })
+
+  it('mirrors the method vocabulary exactly', () => {
+    // Same three mappings as normalizeAuthMethod, or a method breakdown shows
+    // 'google' and 'google.com' as two different things.
+    expect(PY_USERS).toContain('"google.com": "google"')
+    expect(PY_USERS).toContain('"password": "email"')
+    expect(PY_USERS).toContain('"github.com": "github"')
+  })
+})
