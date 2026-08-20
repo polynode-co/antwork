@@ -98,6 +98,40 @@ def _profile_updates_from_auth(user: firebase_auth.UserRecord) -> dict[str, Any]
     return updates
 
 
+def get_user_identity(user_id: str) -> dict[str, Any]:
+    """Email and display name for a user, from the Firestore user doc.
+
+    Used to put an identity on the PostHog person for users who never touch the
+    web app. The browser is normally what sets this (`auth-context.tsx` calls
+    `identify(uid, {email, displayName})`), so a user who only ever connects an
+    AI client had a person record keyed by a bare Firebase UID and nothing else.
+
+    Reads the doc rather than Auth because `ensure_user_profile` runs first on
+    the same request and has already reconciled it against Auth, so this costs
+    one Firestore read instead of a second Auth round-trip.
+
+    Best-effort: returns ``{}`` rather than raising, since a missing analytics
+    label must never cost a user their connection.
+    """
+    try:
+        snap = get_db().collection("users").document(user_id).get()
+        if not snap.exists:
+            return {}
+        data = snap.to_dict() or {}
+        identity: dict[str, Any] = {}
+        # Only non-empty values. Sending "" would blank a good value the
+        # browser had already set on the person.
+        if data.get("email"):
+            identity["email"] = data["email"]
+        if data.get("displayName"):
+            identity["name"] = data["displayName"]
+        return identity
+    except Exception:
+        # error-reporting: log-only — degrades a person property, nothing else.
+        logger.warning("[get_user_identity] lookup failed for uid=%s", user_id)
+        return {}
+
+
 def ensure_user_profile(user_id: str) -> str:
     """Backfill a user doc's email/profile from Firebase Auth when missing.
 

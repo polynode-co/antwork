@@ -206,3 +206,43 @@ class TestClaimSignupEvent:
         claim = users.claim_signup_event("u1")
         assert claim is not None
         assert "attribution" not in claim
+
+
+class TestGetUserIdentity:
+    """The person properties an MCP-only user would otherwise never get.
+
+    The browser is normally what puts an email on the PostHog person
+    (`auth-context.tsx` -> identify). A user who connects an AI client and never
+    loads the web app had a person record keyed by a bare Firebase UID, so these
+    values are read server-side at token exchange instead.
+    """
+
+    def test_returns_email_and_name(self, monkeypatch):
+        mock_db, _ = _mock_db(True, {"email": "a@b.com", "displayName": "Ann"})
+        monkeypatch.setattr(users, "get_db", lambda: mock_db)
+
+        assert users.get_user_identity("u1") == {"email": "a@b.com", "name": "Ann"}
+
+    def test_omits_blank_values(self, monkeypatch):
+        # An empty string sent as `$set` would blank a good value the browser
+        # had already put on the person, which is worse than sending nothing.
+        mock_db, _ = _mock_db(True, {"email": "a@b.com", "displayName": ""})
+        monkeypatch.setattr(users, "get_db", lambda: mock_db)
+
+        assert users.get_user_identity("u1") == {"email": "a@b.com"}
+
+    def test_missing_doc_yields_nothing(self, monkeypatch):
+        mock_db, _ = _mock_db(False, None)
+        monkeypatch.setattr(users, "get_db", lambda: mock_db)
+
+        assert users.get_user_identity("u1") == {}
+
+    def test_never_raises(self, monkeypatch):
+        # Sits on the OAuth token-exchange path: a Firestore blip must cost an
+        # analytics label, never the user's connection.
+        def boom():
+            raise RuntimeError("firestore down")
+
+        monkeypatch.setattr(users, "get_db", boom)
+
+        assert users.get_user_identity("u1") == {}

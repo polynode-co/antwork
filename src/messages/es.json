@@ -182,8 +182,7 @@
       ],
       "subtitle": "Antwork te ayuda a crear contenido para redes sociales alineado con tu marca que suena como tú, no como texto genérico de ChatGPT. Genera publicaciones para más de 8 plataformas, revísalas y prográmalas.",
       "platforms": "Publica en todas las plataformas principales",
-      "watchDemo": "Ver Demo de 60 Segundos",
-      "poweredBy": "Construido con Google Gemini"
+      "watchDemo": "Ver Demo de 60 Segundos"
     },
     "brandDnaDemo": {
       "badge": "Extracción de Marca",
@@ -1067,7 +1066,9 @@
             "Tipo y versión del navegador",
             "Archivos de registro e informes de errores",
             "Datos de colaboración de espacios de trabajo y equipos",
-            "Cargas de medios y uso de almacenamiento"
+            "Cargas de medios y uso de almacenamiento",
+            "Eventos de analítica de producto asociados al identificador de tu cuenta (PostHog, Google Analytics)",
+            "Grabaciones de sesión de tu uso de la web y de la app, con los campos de formulario enmascarados (PostHog)"
           ]
         }
       },
@@ -1115,13 +1116,14 @@
         "serviceProviders": {
           "title": "4.1 Proveedores de Servicios",
           "items": [
-            "Google Cloud Platform (alojamiento, infraestructura y Cloud Tasks para publicación programada)",
+            "Google Cloud Platform (alojamiento, infraestructura y Cloud Tasks para la publicación programada)",
             "Firebase (autenticación y base de datos)",
-            "Google Gemini API (generación de contenido con IA)",
+            "PostHog (analítica de producto y grabación de sesiones)",
+            "Google Analytics (analítica web)",
             "Stripe (procesamiento de pagos)",
             "Plataformas de redes sociales (APIs de LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads y TikTok)"
           ],
-          "note": "Cuando usamos servicios de IA de terceros, los datos de tu perfil de marca se envían a estos servicios para generar contenido personalizado. Nos aseguramos de que los datos se procesen de forma segura y de acuerdo con nuestros compromisos de privacidad."
+          "note": "Antwork no ejecuta su propio modelo de IA y no envía tu contenido a un proveedor de IA. La redacción ocurre dentro del asistente de IA que conectas tú, que accede a tu espacio de trabajo con el permiso que le diste y bajo los términos de ese proveedor. Los encargados del tratamiento listados arriba reciben solo los datos que cada uno necesita para su función."
         },
         "legalRequirements": {
           "title": "4.2 Requisitos Legales",
@@ -1237,46 +1239,54 @@
         "services": [
           {
             "name": "LinkedIn:",
-            "link": "Política de Privacidad de LinkedIn"
+            "link": "Política de privacidad de LinkedIn"
           },
           {
             "name": "X (Twitter):",
-            "link": "Política de Privacidad de X"
+            "link": "Política de privacidad de X"
           },
           {
             "name": "YouTube:",
-            "link": "Política de Privacidad de Google"
+            "link": "Política de privacidad de Google"
           },
           {
             "name": "Facebook:",
-            "link": "Política de Privacidad de Facebook"
+            "link": "Política de privacidad de Facebook"
           },
           {
             "name": "Instagram:",
-            "link": "Política de Privacidad de Instagram"
+            "link": "Política de privacidad de Instagram"
           },
           {
             "name": "Pinterest:",
-            "link": "Política de Privacidad de Pinterest"
+            "link": "Política de privacidad de Pinterest"
           },
           {
             "name": "Threads:",
-            "link": "Política de Privacidad de Threads"
+            "link": "Política de privacidad de Threads"
           },
           {
             "name": "TikTok:",
-            "link": "Política de Privacidad de TikTok"
+            "link": "Política de privacidad de TikTok"
           },
           {
-            "name": "Google Cloud (Gemini API):",
-            "link": "Política de Privacidad de Google"
+            "name": "Google Cloud (alojamiento, autenticación y base de datos):",
+            "link": "Política de privacidad de Google"
+          },
+          {
+            "name": "PostHog (analítica de producto y grabación de sesiones):",
+            "link": "Política de privacidad de PostHog"
+          },
+          {
+            "name": "Google Analytics:",
+            "link": "Política de privacidad de Google"
           },
           {
             "name": "Stripe:",
-            "link": "Política de Privacidad de Stripe"
+            "link": "Política de privacidad de Stripe"
           }
         ],
-        "note": "Cuando usas nuestras funciones de generación de contenido con IA, los datos de tu perfil de marca son procesados por Google Gemini API. Por favor revisa la política de privacidad de Google para entender cómo manejan tus datos."
+        "note": "Usamos PostHog y Google Analytics para entender cómo se usa la plataforma. PostHog además graba sesiones de navegación en nuestra web y en la app para poder diagnosticar problemas; los campos de formulario van enmascarados y no registramos lo que escribes en ellos. Los eventos de analítica se asocian al identificador de tu cuenta, y tu email y tu nombre se vinculan a ese identificador para poder darte soporte. No vendemos estos datos ni los usamos para publicidad."
       },
       "aiConnectors": {
         "title": "Conectores con asistentes de IA",
