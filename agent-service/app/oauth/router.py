@@ -7,6 +7,7 @@ import logging
 import os
 import secrets
 from datetime import datetime, timezone
+from typing import Any
 from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, Header, HTTPException, Request
@@ -16,7 +17,12 @@ from pydantic import BaseModel
 from app import analytics
 from app.analytics import events
 from app.firestore.client import get_firebase_user, verify_firebase_id_token
-from app.firestore.users import auth_method_for, claim_signup_event, ensure_user_profile
+from app.firestore.users import (
+    auth_method_for,
+    claim_signup_event,
+    ensure_user_profile,
+    get_user_identity,
+)
 from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token
 from app.oauth.storage import (
     consume_auth_request,
@@ -398,6 +404,20 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     # Everything before it (consent screen, OAuth redirect) is measurable from
     # the browser; this is the point where an AI client is actually connected,
     # and nothing observed it.
+    # Identity on every connect, not just the MCP-first signup above. A user who
+    # signed up in the browser but then only ever uses Antwork through their AI
+    # still had a person record with no email, because the browser is what
+    # normally sets it and they never load the app. Observed in prd: an account with many
+    # `mcp_session_started` and no other event of any kind.
+    #
+    # `$set` rather than `$set_once` so the value tracks Firebase if the user
+    # changes their email, and to match what the browser's `identify` does.
+    person_properties: dict[str, Any] = {
+        "mcp_connected": True,
+        "mcp_client_name": client_name,
+    }
+    person_properties.update(get_user_identity(user_id))
+
     analytics.capture(
         distinct_id=user_id,
         event=events.AI_CLIENT_CONNECTED,
@@ -408,10 +428,7 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
             "profile_status": profile_status,
             "scope": scope,
         },
-        set_properties={
-            "mcp_connected": True,
-            "mcp_client_name": client_name,
-        },
+        set_properties=person_properties,
         set_once_properties={"mcp_first_connected_at": _utcnow_iso()},
     )
 

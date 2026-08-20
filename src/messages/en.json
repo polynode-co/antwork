@@ -182,8 +182,7 @@
       ],
       "subtitle": "Antwork helps you create on-brand social content that sounds like you, not generic ChatGPT-like copy. Generate posts for 8+ platforms, review them, and publish on schedule.",
       "platforms": "Publish to all major platforms",
-      "watchDemo": "Watch 60-Second Demo",
-      "poweredBy": "Built with Google Gemini"
+      "watchDemo": "Watch 60-Second Demo"
     },
     "brandDnaDemo": {
       "badge": "Brand Extraction",
@@ -1067,7 +1066,9 @@
             "Browser type and version",
             "Log files and error reports",
             "Workspace and team collaboration data",
-            "Media uploads and storage usage"
+            "Media uploads and storage usage",
+            "Product analytics events tied to your account identifier (PostHog, Google Analytics)",
+            "Session recordings of your use of our website and app, with input fields masked (PostHog)"
           ]
         }
       },
@@ -1117,11 +1118,12 @@
           "items": [
             "Google Cloud Platform (hosting, infrastructure, and Cloud Tasks for scheduled publishing)",
             "Firebase (authentication and database)",
-            "Google Gemini API (AI content generation)",
+            "PostHog (product analytics and session recording)",
+            "Google Analytics (website analytics)",
             "Stripe (payment processing)",
             "Social media platforms (LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads, and TikTok APIs)"
           ],
-          "note": "When we use third-party AI services, your brand profile data is sent to these services to generate personalized content. We ensure that data is processed securely and in accordance with our privacy commitments."
+          "note": "Antwork does not run its own AI model and does not send your content to an AI vendor. Drafting happens inside the AI assistant you connect yourself, which reads your workspace through the access you granted it and under that provider's own terms. The processors listed above receive only the data each one needs to do its job."
         },
         "legalRequirements": {
           "title": "4.2 Legal Requirements",
@@ -1268,7 +1270,15 @@
             "link": "TikTok Privacy Policy"
           },
           {
-            "name": "Google Cloud (Gemini API):",
+            "name": "Google Cloud (hosting, authentication and database):",
+            "link": "Google Privacy Policy"
+          },
+          {
+            "name": "PostHog (product analytics and session recording):",
+            "link": "PostHog Privacy Policy"
+          },
+          {
+            "name": "Google Analytics:",
             "link": "Google Privacy Policy"
           },
           {
@@ -1276,7 +1286,7 @@
             "link": "Stripe Privacy Policy"
           }
         ],
-        "note": "When you use our AI content generation features, your brand profile data is processed by Google Gemini API. Please review Google's privacy policy to understand how they handle your data."
+        "note": "We use PostHog and Google Analytics to understand how the platform is used. PostHog also records browsing sessions on our website and app so we can diagnose problems; input fields are masked and we do not record what you type into them. Analytics events are linked to your account identifier, and your email and name are attached to that identifier so we can support you. We do not sell this data or use it for advertising."
       },
       "aiConnectors": {
         "title": "AI assistant connectors",

@@ -37,6 +37,13 @@ export default async function PrivacyPolicyPage({
   const t = createTranslator(messages, 'privacy');
   const tSections = createTranslator(messages, 'privacy.sections');
 
+  // Every processor that actually receives data, which is the only useful
+  // version of this list. PostHog and Google Analytics were missing while
+  // "Google Cloud (Gemini API)" was still listed, and Antwork stopped running
+  // Gemini/Vertex entirely — so the policy named a vendor it does not use and
+  // omitted the two that see the most.
+  const serviceLabels = tSections.raw('thirdPartyServices.services') as Array<{ name: string; link: string }>;
+
   const thirdPartyServices = [
     { name: 'LinkedIn', url: 'https://www.linkedin.com/legal/privacy-policy' },
     { name: 'X (Twitter)', url: 'https://twitter.com/privacy' },
@@ -46,7 +53,9 @@ export default async function PrivacyPolicyPage({
     { name: 'Pinterest', url: 'https://policy.pinterest.com/privacy-policy' },
     { name: 'Threads', url: 'https://www.threads.net/privacy' },
     { name: 'TikTok', url: 'https://www.tiktok.com/legal/privacy-policy' },
-    { name: 'Google Cloud (Gemini API)', url: 'https://policies.google.com/privacy' },
+    { name: 'Google Cloud (hosting, authentication and database)', url: 'https://policies.google.com/privacy' },
+    { name: 'PostHog (product analytics and session recording)', url: 'https://posthog.com/privacy' },
+    { name: 'Google Analytics', url: 'https://policies.google.com/privacy' },
     { name: 'Stripe', url: 'https://stripe.com/privacy' },
   ];
 
@@ -159,11 +168,17 @@ export default async function PrivacyPolicyPage({
       content: (
         <>
           <P>{tSections('thirdPartyServices.intro')}</P>
-          <List items={thirdPartyServices.map(s => (
-            <><strong className="text-[#9CA3AF]">{s.name}:</strong>{' '}
-              <a href={s.url} className="text-palette-orange hover:underline" target="_blank" rel="noopener noreferrer">privacy policy</a>
-            </>
-          ))} />
+          <List items={thirdPartyServices.map((s, i) => {
+            // Names and link text come from the message files so /es reads in
+            // Spanish. The local array above owns the URLs and the order; the
+            // two lists are index-matched and must stay the same length.
+            const localized = serviceLabels[i];
+            return (
+              <><strong className="text-[#9CA3AF]">{localized?.name ?? `${s.name}:`}</strong>{' '}
+                <a href={s.url} className="text-palette-orange hover:underline" target="_blank" rel="noopener noreferrer">{localized?.link ?? 'privacy policy'}</a>
+              </>
+            );
+          })} />
           <P>{tSections('thirdPartyServices.note')}</P>
         </>
       ),
