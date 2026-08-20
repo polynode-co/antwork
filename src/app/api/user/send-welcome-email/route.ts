@@ -18,6 +18,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
 
+    // BEFORE the emails, and awaited.
+    //
+    // Awaited because Cloud Run stops giving the instance CPU once the response
+    // is written, so an un-awaited capture is routinely lost.
+    //
+    // First because the sends below can throw — a Resend outage, a rejected
+    // address — and this route is the ONLY web emitter of `sign_up`. Behind the
+    // emails, one failed send would lose the signup permanently: the caller in
+    // `auth-context` fires this once per genuinely new profile and never
+    // retries, and the funnel's first step would silently undercount, which is
+    // the exact defect this emitter was moved server-side to fix.
+    //
+    // Safe to run first because `captureSignUpOnce` never throws and latches on
+    // the user document, so a retry cannot double-count.
+    await captureSignUpOnce(authResult.userId, { providerId, surface: 'web' });
+
     await EmailService.sendWelcomeEmail({
       email,
       displayName: displayName || 'there',
@@ -34,10 +50,6 @@ export async function POST(request: NextRequest) {
       signupMethod: normalizeAuthMethod(providerId),
       timestamp: new Date().toISOString(),
     });
-
-    // Last, and awaited: Cloud Run stops giving the instance CPU once the
-    // response is written, so an un-awaited capture is routinely lost.
-    await captureSignUpOnce(authResult.userId, { providerId, surface: 'web' });
 
     return NextResponse.json({ success: true });
   } catch (error) {

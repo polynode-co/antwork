@@ -96,6 +96,18 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(ROUTE).toContain('await captureSignUpOnce(')
   })
 
+  it('captures before the email sends, which can throw', () => {
+    // This route is the only web emitter of `sign_up`, its caller fires it once
+    // per genuinely new profile and never retries, and a Resend outage makes
+    // the sends below reject. Behind them, one failed send loses the signup
+    // permanently — the same undercount the move to the server was meant to end.
+    const captureAt = ROUTE.indexOf('await captureSignUpOnce(')
+    const firstSendAt = ROUTE.indexOf('await EmailService.')
+    expect(captureAt).toBeGreaterThan(-1)
+    expect(firstSendAt).toBeGreaterThan(-1)
+    expect(captureAt).toBeLessThan(firstSendAt)
+  })
+
   it('records which surface the account was born in', () => {
     // Web and MCP-first are otherwise indistinguishable downstream, because an
     // MCP-first user has no browser session to attribute.
