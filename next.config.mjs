@@ -42,12 +42,15 @@ const nextConfig = {
   // Enable standalone output for Docker builds
   output: 'standalone',
 
-  // Type-checking and linting run as a dedicated parallel `verify` step in Cloud Build
-  // (terraform/app/build.tf), which gates the Cloud Run deploy. Running them again here
+  // Type-checking runs as a dedicated parallel `verify` step in Cloud Build
+  // (terraform/app/build.tf), which gates the Cloud Run deploy. Running it again here
   // would repeat ~69s of work serially inside the image build for no extra safety.
   // Locally, use `npm run type-check` / `npm run lint`.
+  //
+  // The `eslint` key is GONE, not merely unset: Next 16 removed both `next lint`
+  // and this option, and `next build` no longer runs ESLint at all. Linting is
+  // `eslint .` (flat config in eslint.config.mjs), run by the same verify step.
   typescript: { ignoreBuildErrors: true },
-  eslint: { ignoreDuringBuilds: true },
 
   // Optimize performance
   // NOTE: `swcMinify` was removed here — SWC minification is unconditional from
@@ -108,69 +111,14 @@ const nextConfig = {
     },
   }),
 
-  webpack: (config, { isServer }) => {
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      '@': path.join(process.cwd(), 'src'),
-    };
-    
-    // Exclude Node.js built-ins from client-side bundles
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        net: false,
-        tls: false,
-        child_process: false,
-        http2: false,
-        crypto: false,
-        stream: false,
-        url: false,
-        zlib: false,
-        http: false,
-        https: false,
-        assert: false,
-        os: false,
-        path: false,
-      };
-    }
-    
-    // Suppress webpack cache warnings for next-intl dynamic imports
-    // These warnings are harmless and occur because webpack can't statically 
-    // analyze dynamic imports in next-intl's extractor
-    config.infrastructureLogging = {
-      ...config.infrastructureLogging,
-      level: 'error', // Only show errors, suppress warnings
-    };
-    
-    // Suppress specific warnings via webpack's ignoreWarnings (webpack 5 feature)
-    if (!config.ignoreWarnings) {
-      config.ignoreWarnings = [];
-    }
-    config.ignoreWarnings.push(
-      {
-        module: /next-intl/,
-        message: /Parsing of .*for build dependencies failed/,
-      },
-      {
-        message: /Build dependencies behind this expression are ignored/,
-      }
-    );
-    
-    // Show all errors at once (don't stop on first error)
-    config.stats = {
-      ...config.stats,
-      all: false,
-      errors: true,
-      errorDetails: true,
-      warnings: true,
-    };
-    
-    // Don't bail on first error - continue to show all errors
-    config.bail = false;
-    
-    return config;
-  },
+  // No `webpack` config. Next 16 runs Turbopack for BOTH `next dev` and
+  // `next build`, so a webpack function is dead code unless someone passes
+  // `--webpack`. The one this replaced set an `@` alias (tsconfig `paths`
+  // already covers it), `resolve.fallback` stubs for ~14 Node builtins, and
+  // next-intl warning suppression. A full Turbopack build with it removed
+  // compiles all 132 pages, so none of it was load-bearing — and leaving inert
+  // config that looks live is how you get someone "fixing" a file that never runs.
+
   
   // Add HTTP headers for performance
   // Only apply aggressive caching in production (prd) to allow hot reloading in dev/stg
@@ -448,6 +396,12 @@ const nextConfig = {
   // Image optimization
   images: {
     unoptimized: false,
+
+    // Next 16 changed this default from "allow anything" to `[75]`, and coerces
+    // any other value to the nearest allowed one. `connected-social-account.tsx`
+    // asks for 95 on avatars; without listing it the image silently degrades.
+    qualities: [75, 95],
+
     remotePatterns: [
       {
         protocol: 'https',

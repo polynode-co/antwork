@@ -36,7 +36,14 @@ export default async function RootLayout({
   const locale = headersList.get('x-locale') || 'en'
   
   return (
-    <html lang={locale} suppressHydrationWarning>
+    // `data-scroll-behavior="smooth"` opts back into Next's scroll override.
+    // globals.css sets `html { scroll-behavior: smooth }` for in-page anchors;
+    // Next 15 silently forced it to `auto` during route transitions so
+    // navigation jumped instantly. Next 16 stopped doing that unless this
+    // attribute is present, which would make every route change animate-scroll
+    // the full page height. See hash-scroll.tsx, which exists because of the
+    // same CSS rule.
+    <html lang={locale} suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
         {/* Theme bootstrap script removed — the AI-first redesign is committed
             cream and there's no dark/light toggle. Stripping this prevents a
