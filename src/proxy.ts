@@ -1,26 +1,35 @@
 import createMiddleware from 'next-intl/middleware'
 import { NextRequest, NextResponse } from 'next/server'
 import { routing } from './i18n/routing'
+import { reportServerError } from '@/lib/server-error-reporting'
 
 // Create the next-intl middleware
 const intlMiddleware = createMiddleware(routing)
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   try {
     return await handleRequest(request)
   } catch (error) {
-    // error-reporting: log-only — and it has to be. This runs on the EDGE
-    // runtime, where `posthog-node` cannot go: `reportServerError` dynamically
-    // imports it, so calling it here would throw inside the reporter. The
-    // process handlers in `instrumentation-node.ts` are node-only too
-    // (`instrumentation.ts` returns early off-node), so nothing else covers
-    // this path either.
+    // Reported, finally. As `middleware.ts` this ran on the EDGE runtime, where
+    // `posthog-node` cannot go — `reportServerError` dynamically imports it, so
+    // calling it there would have thrown inside the reporter. The matcher takes
+    // nearly every path, and a failure here could only reach `console.error`.
     //
-    // Rethrown, so the failure is at least loud: Next answers 500 and the throw
-    // reaches Cloud Run's request log with a stack. This is the highest-traffic
-    // uninstrumented code in the repo, and closing it properly needs a raw
-    // fetch to the capture endpoint rather than the SDK.
-    console.error('[middleware] unhandled failure', request.nextUrl.pathname, error)
+    // `proxy` runs on the Node runtime and cannot be configured otherwise, so
+    // the SDK works here and no raw fetch to the capture endpoint is needed.
+    //
+    // Awaited before the rethrow: Cloud Run stops giving the instance CPU once
+    // the response is written, and a 500 is written the moment this throws.
+    //
+    // No `distinctId` — auth is resolved downstream, so at this point the
+    // request carries a session cookie at best and nothing this code can turn
+    // into a Firebase UID.
+    await reportServerError(error, 'proxy.unhandled', {
+      pathname: request.nextUrl.pathname,
+    })
+
+    // Still rethrown. Next answers 500 and the throw reaches Cloud Run's request
+    // log with a stack; reporting it should not also swallow it.
     throw error
   }
 }
