@@ -85,12 +85,26 @@ describe('onRequestError', () => {
     })
   })
 
-  it('does not filter or sample', async () => {
+  it('does not filter or sample a genuine error', async () => {
     // Whatever Next hands over gets reported. A non-Error value is coerced by
     // `reportServerError`, not dropped here.
     await onRequestError('a string rejection' as unknown as Error, request, context())
 
     expect(reported).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('client-caused bad requests', () => {
+  beforeEach(() => reported.mockClear())
+
+  it('does not file an issue for a malformed router-state header', async () => {
+    // Next answered this request itself; no line of our code would change, so it
+    // is a log line, not an `$exception` the automated repair loop picks up.
+    const error = new Error('The router state header was sent but could not be parsed.')
+
+    await onRequestError(error, request, context())
+
+    expect(reported).not.toHaveBeenCalled()
   })
 })
 
