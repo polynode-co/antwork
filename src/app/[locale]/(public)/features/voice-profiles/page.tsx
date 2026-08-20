@@ -172,6 +172,7 @@ export default async function VoiceProfilesFeaturePage({
   return (
     <>
       <VoiceProfilesFeature
+        locale={locale}
         hero={{ title: heroTitle, subtitle: heroSubtitle, cta: heroCta }}
         howItWorks={{ title: howItWorksTitle, steps: howItWorksSteps }}
         highlights={{ title: highlightsTitle, items: highlights }}

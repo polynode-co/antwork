@@ -6,7 +6,7 @@ import { Link } from '@/i18n/routing'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { ConnectPageClient } from '@/components/landing/ai-native/connect-page-client'
-import { Section, SectionHeading, StepList, Faq } from '@/components/features/feature-sections'
+import { Section, SectionHeading, StepList, Faq } from '@/components/marketing/page-sections'
 
 export const revalidate = 3600
 
@@ -118,7 +118,7 @@ export default async function ConnectPage({
       <Section tinted>
         <div className="max-w-5xl mx-auto flex flex-col gap-10">
           <SectionHeading title={howItWorksTitle} />
-          <StepList steps={howItWorksSteps} />
+          <StepList steps={howItWorksSteps} locale={locale} />
         </div>
       </Section>
 

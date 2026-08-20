@@ -13,6 +13,7 @@ import {
   Workflow,
   Sparkles,
   CircleDollarSign,
+  Users,
 } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
@@ -41,6 +42,7 @@ export function LandingHeader() {
   // the same thing at both ends of the page.
   const navLinks = [
     { href: '/#how-it-works', label: t('nav.howItWorks'), icon: Workflow },
+    { href: '/#use-cases', label: t('nav.solutions'), icon: Users },
     { href: '/#features', label: t('nav.features'), icon: Sparkles },
     { href: '/pricing', label: t('nav.pricing'), icon: CircleDollarSign },
   ]

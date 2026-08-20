@@ -12,13 +12,11 @@ Antwork is a social media management tool that extracts your brand identity (voi
 - [Scheduling](https://antwork.io/features/scheduling): Social media scheduler — content calendar and automated publishing
 - [AI Agent](https://antwork.io/features/ai-agent): Chat-based AI brand assistant for social media
 
-## Solutions
+## Who it's for
 
-- [Agencies](https://antwork.io/solutions/agencies): Multi-client social media management for agencies
-- [Businesses](https://antwork.io/solutions/businesses): AI brand voice tool for small businesses
-- [Startups](https://antwork.io/solutions/startups): AI-powered content marketing for startups
-- [Content Creators](https://antwork.io/solutions/content-creators): AI content creation tools for creators
-- [Community Managers](https://antwork.io/solutions/community-managers): AI post generator and community management tools
+- [Agencies & community managers](https://antwork.io/solutions/agencies): Running social for clients or communities that belong to someone else, several at once, each with its own voice and its own sign-off
+- [Businesses & startups](https://antwork.io/solutions/businesses): Companies where social matters but is nobody's main job, including launch days, building in public and hiring
+- [Content creators](https://antwork.io/solutions/content-creators): Creators who are the brand, turning one thing they made into a week of posts without losing their own voice
 
 ## Pricing
 

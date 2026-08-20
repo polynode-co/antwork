@@ -18,17 +18,18 @@ import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { CalendarDemo } from '@/components/landing/ai-native/calendar-demo'
 import {
-  FeatureHero,
+  PageHero,
   Section,
   SectionHeading,
   StepList,
   CardGrid,
   Faq,
-  RelatedFeatures,
-  FeatureCta,
-} from '@/components/features/feature-sections'
+  RelatedLinks,
+  PageCta,
+} from '@/components/marketing/page-sections'
 
 export interface SchedulingFeatureProps {
+  locale: string
   hero: { title: string; subtitle: string; cta: string }
   howItWorks: { title: string; steps: Array<{ title: string; description: string }> }
   highlights: { title: string; subtitle?: string; items: Array<{ title: string; description: string }> }
@@ -41,25 +42,27 @@ export function SchedulingFeature(p: SchedulingFeatureProps) {
   const router = useRouter()
   const { user } = useAuth()
   const go = () => router.push(user ? '/home' : '/login')
+  const locale = p.locale
 
   return (
     <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen flex flex-col">
       <LandingHeader />
       <main className="flex-1">
-        <FeatureHero
+        <PageHero
           icon={Calendar}
           eyebrow="Scheduling"
           title={p.hero.title}
           subtitle={p.hero.subtitle}
           cta={p.hero.cta}
           onCta={go}
+          locale={locale}
           lead={<CalendarDemo />}
         />
 
         <Section tinted>
           <div className="max-w-5xl mx-auto flex flex-col gap-10">
             <SectionHeading title={p.howItWorks.title} />
-            <StepList steps={p.howItWorks.steps} />
+            <StepList steps={p.howItWorks.steps} locale={locale} />
           </div>
         </Section>
 
@@ -75,11 +78,15 @@ export function SchedulingFeature(p: SchedulingFeatureProps) {
         </Section>
 
         <Section>
-          <RelatedFeatures title={p.related.title} features={p.related.features} />
+          <RelatedLinks
+            title={p.related.title}
+            items={p.related.features.map((f) => ({ ...f, href: `/features/${f.slug}` }))}
+            locale={locale}
+          />
         </Section>
 
         <Section className="!pt-0">
-          <FeatureCta
+          <PageCta
             title={p.cta.title}
             description={p.cta.description}
             button={p.cta.button}

@@ -37,7 +37,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   return (
     <>
       <McpAppsFeature
-        isEs={isEs}
+        locale={locale}
         hero={c.hero}
         howItWorks={c.howItWorks}
         highlights={c.highlights}
