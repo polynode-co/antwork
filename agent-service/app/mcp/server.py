@@ -186,8 +186,19 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
     return wid
 
 
-async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
+async def _stamp_connections(
+    payload: dict, wid: str, *, with_accounts: bool = False
+) -> dict[str, Any]:
     """Annotate a tool response with workspace-context freshness signals.
+
+    `with_accounts=True` loads the workspace's social accounts when this
+    request hasn't already, instead of only peeking. Pass it from tools whose
+    iframe renders a platform picker (post-card, posts-table): peeking alone
+    can only ever hit when the same request already called
+    `list_social_accounts` — i.e. exactly when the iframe didn't need the
+    piggyback — so the payload was always absent for the tools that mount UI,
+    and every mount paid a full `list_social_accounts` round-trip instead.
+    One Firestore read here replaces an entire extra MCP call.
 
     Adds:
       - `connectionsModifiedAt`: workspace's social-account mutation stamp
@@ -271,6 +282,16 @@ async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
     # didn't already owe. Kept lean (no tokens, no avatars) because this rides
     # on results the model reads too.
     cached_accounts = peek_social_accounts(wid)
+    if cached_accounts is None and with_accounts:
+        try:
+            cached_accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+            cache_social_accounts(wid, cached_accounts)
+        except Exception as e:
+            # error-reporting: log-only — same contract as the header above.
+            # The iframe falls back to fetching, which is what it did before
+            # this existed, so a failure here costs a round-trip, not the render.
+            logger.warning("[MCP _stamp_connections] account preload failed: %s", e)
+            cached_accounts = None
     if cached_accounts is not None:
         payload["workspaceAccounts"] = [
             {
@@ -1117,7 +1138,9 @@ async def list_posts(
         return wid
     clamped_limit = min(max(1, limit), 50)
     posts = await asyncio.to_thread(get_workspace_posts, wid, limit=clamped_limit, status=status)
-    return await _stamp_connections({"posts": posts, "totalCount": len(posts)}, wid)
+    return await _stamp_connections(
+        {"posts": posts, "totalCount": len(posts)}, wid, with_accounts=True
+    )
 
 
 @mcp.tool(annotations=_annot("List connected social accounts", read_only=True))
@@ -2332,7 +2355,7 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
     # path without a wasted `request_upload_url` round-trip on iframe-capable
     # hosts (where the post-card's Add media button is the better default).
     post["hostSupportsUi"] = host_supports_ui()
-    return post
+    return await _stamp_connections(post, user_wid, with_accounts=True)
 
 
 _POST_HISTORY_FIELDS: list[tuple[str, str]] = [
@@ -2695,7 +2718,7 @@ async def create_post(
                 "workspace brand context and ask the user about preferred tone "
                 "if unsure."
             )
-        return result
+        return await _stamp_connections(result, wid, with_accounts=True)
     except Exception as e:
         logger.error("[MCP create_post] Error: %s", e, exc_info=True)
         return {"error": "Failed to create post."}
@@ -2864,7 +2887,7 @@ async def update_post_tool(
         )
         if title_notice:
             response["derivedTitle"] = title_notice
-        return response
+        return await _stamp_connections(response, wid, with_accounts=True)
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e, exc_info=True)
         return {"error": "Failed to update post."}
@@ -3383,7 +3406,7 @@ async def duplicate_post(
         "campaignId": new_campaign_id,
         **_char_limit_info(platform, new_text),
     }
-    return result
+    return await _stamp_connections(result, wid, with_accounts=True)
 
 
 # ---------------------------------------------------------------------------
@@ -4104,6 +4127,7 @@ async def search_posts(
     return await _stamp_connections(
         {"posts": results, "totalCount": len(results), "query": query},
         wid,
+        with_accounts=True,
     )
 
 
@@ -4176,6 +4200,7 @@ async def get_calendar(
             "workspaceId": wid,
         },
         wid,
+        with_accounts=True,
     )
 
 
