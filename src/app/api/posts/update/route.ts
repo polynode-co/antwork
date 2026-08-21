@@ -9,6 +9,7 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { serverErrorResponse } from '@/lib/api-error';
+import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
 
 const adminDb = getAdminDb();
 
@@ -323,8 +324,49 @@ export async function PUT(request: NextRequest) {
       // For draft posts, don't create/update a Cloud Task yet.
     }
 
-    // Update the post
-    await postRef.update(updateData);
+    // Update the post. A transition into `scheduled` is a commitment and goes
+    // through the quota choke point; everything else is a plain write. Without
+    // this branch, saving a draft and then flipping it to scheduled here was a
+    // complete bypass of the limit.
+    const becomesCommitted =
+      updateData.status === 'scheduled' || updateData.status === 'published';
+
+    if (becomesCommitted) {
+      const deliverAt =
+        (updateData.scheduledFor as admin.firestore.Timestamp | undefined)?.toDate?.() ??
+        (postData?.scheduledFor as admin.firestore.Timestamp | undefined)?.toDate?.() ??
+        new Date();
+
+      try {
+        await commitPost({
+          postId,
+          ownerId: authenticatedUserId,
+          workspaceId: postData?.workspaceId as string,
+          toStatus: updateData.status as 'scheduled' | 'published',
+          deliverAt,
+          surface: 'web_update',
+          fields: updateData,
+        });
+      } catch (error) {
+        if (error instanceof PostQuotaExceededError) {
+          // error-reporting: log-only — a plan limit refusal, answered with a 429 —
+          // a product outcome, not a defect
+          return NextResponse.json(
+            {
+              error: `You've used all ${error.quota.limit} posts on the ${error.quota.plan} plan for this cycle. Upgrade, or delete a scheduled post to free a slot.`,
+              code: 'post_quota_exceeded',
+              used: error.quota.used,
+              limit: error.quota.limit,
+              cycleEnd: error.quota.cycle.end.toISOString(),
+            },
+            { status: 429 }
+          );
+        }
+        throw error;
+      }
+    } else {
+      await postRef.update(updateData);
+    }
 
     return NextResponse.json({
       success: true,

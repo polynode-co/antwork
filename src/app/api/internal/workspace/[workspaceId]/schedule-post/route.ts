@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
+import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
 
 const adminDb = getAdminDb();
 
@@ -54,6 +55,26 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
     }
 
+    // Commit before minting the task. The other order mints a task first and
+    // would leave a live publish scheduled for a post the quota just refused.
+    try {
+      await commitPost({
+        postId,
+        ownerId: postData.ownerId as string,
+        workspaceId: params.workspaceId,
+        toStatus: 'scheduled',
+        deliverAt: scheduleDate,
+        surface: 'internal_schedule',
+      });
+    } catch (error) {
+      if (error instanceof PostQuotaExceededError) {
+        // error-reporting: log-only — a plan limit refusal, answered with a 429 —
+        // a product outcome, not a defect
+        return NextResponse.json({ ...quotaRefusalPayload(error), postId }, { status: 429 });
+      }
+      throw error;
+    }
+
     // Cancel existing Cloud Task if rescheduling
     const existingTask = postData.cloudTaskName as string | undefined;
     if (existingTask) {
@@ -68,8 +89,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     );
 
     await adminDb.collection('posts').doc(postId).update({
-      status: 'scheduled',
-      scheduledFor: scheduleDate,
       cloudTaskName,
       updatedAt: new Date(),
     });

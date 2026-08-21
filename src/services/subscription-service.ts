@@ -22,7 +22,7 @@ export interface UserSubscription {
 
 export interface SubscriptionLimits {
   maxSocialAccounts: number | null; // null means unlimited
-  maxScheduledPosts: number | null; // null means unlimited
+  maxPostsPerCycle: number | null; // null means unlimited
 }
 
 export class SubscriptionService {

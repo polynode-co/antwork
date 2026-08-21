@@ -6,6 +6,7 @@ Uses OIDC identity tokens in production, dummy tokens in local dev.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -15,6 +16,9 @@ from app.config import NEXTJS_INTERNAL_URL
 logger = logging.getLogger(__name__)
 
 _LOCAL_DEV = NEXTJS_INTERNAL_URL.startswith("http://localhost")
+
+# Same shape mcp_results uses to tell a machine code from prose.
+_MACHINE_CODE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 
 
 def _get_oidc_token(audience: str) -> str:
@@ -34,6 +38,21 @@ def _get_headers() -> dict[str, str]:
     return headers
 
 
+class InternalRefusal(RuntimeError):
+    """A deliberate product refusal from a Next.js internal endpoint.
+
+    Distinct from a transport or server failure: the endpoint understood the
+    request and declined it, and the JSON body carries a machine code the MCP
+    tool re-emits verbatim. Collapsing these into a bare RuntimeError, as this
+    module used to, stripped the code and the model saw only "Failed to
+    schedule post X" — which it answers by retrying, once per remaining slot.
+    """
+
+    def __init__(self, payload: dict[str, Any]):
+        super().__init__(payload.get("message") or payload.get("error") or "Refused")
+        self.payload = payload
+
+
 def _call(url: str, payload: dict[str, Any]) -> dict[str, Any]:
     """POST to a Next.js internal endpoint and return the JSON response."""
     resp = httpx.post(url, json=payload, headers=_get_headers(), timeout=30)
@@ -48,7 +67,12 @@ def _call(url: str, payload: dict[str, Any]) -> dict[str, Any]:
         )
         raise RuntimeError(f"Internal service returned status {resp.status_code}")
     if resp.status_code >= 400:
-        error_msg = data.get("error", f"Status {resp.status_code}")
+        # A machine code in `error` marks a refusal the model can act on. Anything
+        # else is a failure and keeps the old flattened shape.
+        error_value = data.get("error")
+        if isinstance(error_value, str) and _MACHINE_CODE.match(error_value):
+            raise InternalRefusal(data)
+        error_msg = error_value or f"Status {resp.status_code}"
         raise RuntimeError(error_msg)
     return data
 

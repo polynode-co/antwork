@@ -7,13 +7,13 @@
  * 2. Actually enforced in the backend
  */
 
-import { PLAN_LIMITS, type PlanType } from './plan-limits';
+import { getPlanLimits, type PlanType } from './plan-limits';
 
 export type SubscriptionPlan = PlanType;
 
 export interface SubscriptionLimits {
   maxSocialAccounts: number | null; // null means unlimited
-  maxScheduledPosts: number | null; // null means unlimited
+  maxPostsPerCycle: number | null; // null means unlimited
 }
 
 /**
@@ -22,10 +22,14 @@ export interface SubscriptionLimits {
  * Numeric limits are imported from the centralized PLAN_LIMITS
  */
 export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimits {
-  const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.free;
+  // Resolved through getPlanLimits rather than indexed directly. A raw index
+  // misses the legacy plan names still on live documents: `starter` indexes to
+  // undefined and fell back to free here, while getPlanLimits maps it to pro. The
+  // UI was showing free allowances to legacy paid users.
+  const limits = getPlanLimits(plan);
 
   return {
     maxSocialAccounts: limits.socialAccounts,
-    maxScheduledPosts: limits.scheduledPosts,
+    maxPostsPerCycle: limits.postsPerCycle,
   };
 }

@@ -54,7 +54,15 @@ beforeEach(async () => {
     await setDoc(doc(db, 'posts/post_1'), {
       ownerId: OWNER,
       workspaceId: WS,
+      status: 'draft',
       content: { text: 'hello' },
+    });
+    await setDoc(doc(db, 'posts/post_scheduled'), {
+      ownerId: OWNER,
+      workspaceId: WS,
+      status: 'scheduled',
+      cloudTaskName: 'projects/p/locations/l/queues/q/tasks/t',
+      content: { text: 'queued' },
     });
     await setDoc(doc(db, 'posts/post_campaign'), {
       ownerId: OWNER,
@@ -285,7 +293,73 @@ describe('posts', () => {
       setDoc(doc(asUser(env, MEMBER), 'posts/post_new'), {
         ownerId: MEMBER,
         workspaceId: WS,
+        status: 'draft',
         content: { text: 'new' },
+      })
+    );
+  });
+
+  // Committing a post consumes plan quota, which is enforced server-side in
+  // commitPost. If the browser could write these statuses, the quota would hold
+  // on every path except the one anyone can reach from the console.
+  it('denies the author flipping their own post to scheduled', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
+        status: 'scheduled',
+      })
+    );
+  });
+
+  it('denies the author flipping their own post to published', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
+        status: 'published',
+        publishedAt: new Date(),
+      })
+    );
+  });
+
+  it('lets the author move a post back to draft', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_scheduled'), {
+        status: 'draft',
+      })
+    );
+  });
+
+  it('denies the author forging the delivery record of a scheduled post', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_scheduled'), {
+        cloudTaskName: 'projects/p/locations/l/queues/q/tasks/forged',
+      })
+    );
+  });
+
+  it('denies the author reassigning a post to someone else', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
+        ownerId: MEMBER,
+      })
+    );
+  });
+
+  it('denies creating a post that is already committed', async () => {
+    await assertFails(
+      setDoc(doc(asUser(env, MEMBER), 'posts/post_committed'), {
+        ownerId: MEMBER,
+        workspaceId: WS,
+        status: 'scheduled',
+        content: { text: 'skipping the queue' },
+      })
+    );
+  });
+
+  it('denies creating a post with no status at all', async () => {
+    await assertFails(
+      setDoc(doc(asUser(env, MEMBER), 'posts/post_statusless'), {
+        ownerId: MEMBER,
+        workspaceId: WS,
+        content: { text: 'no status' },
       })
     );
   });
@@ -295,6 +369,7 @@ describe('posts', () => {
       setDoc(doc(asUser(env, OUTSIDER), 'posts/post_bad'), {
         ownerId: OUTSIDER,
         workspaceId: WS,
+        status: 'draft',
         content: { text: 'intruder' },
       })
     );

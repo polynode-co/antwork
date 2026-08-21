@@ -6,7 +6,7 @@ import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platform
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
-import { checkMonthlyPostLimit } from '@/lib/quota-helpers';
+import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { serverErrorResponse } from '@/lib/api-error';
@@ -37,19 +37,8 @@ export async function POST(request: NextRequest) {
     // So all validations below apply to both actions equally
     const isDraft = status === 'draft';
 
-    // Check monthly post limit (skip for drafts)
-    if (!isDraft) {
-      try {
-        await checkMonthlyPostLimit(authenticatedUserId);
-      } catch (error) {
-        // error-reporting: log-only — a plan limit refusal, answered with a 429 —
-        // a product outcome, not a defect
-        return NextResponse.json(
-          { error: error instanceof Error ? error.message : 'Monthly post limit reached' },
-          { status: 429 }
-        );
-      }
-    }
+    // Quota is enforced inside commitPost at the moment of the write, not here:
+    // a pre-flight check cannot see the write it is guarding.
     if (!userId || !workspaceId || !scheduledFor || platforms === undefined) {
       return NextResponse.json(
         { error: 'Missing required fields' },
@@ -430,8 +419,42 @@ export async function POST(request: NextRequest) {
       postData.campaignId = campaignId;
     }
 
-    const postRef = await adminDb.collection('posts').add(postData);
-    const postId = postRef.id;
+    let postId: string;
+    if (isDraft) {
+      // Drafts are free and never touch the quota, so they keep the plain write.
+      postId = (await adminDb.collection('posts').add(postData)).id;
+    } else {
+      try {
+        const committed = await commitPost({
+          ownerId: authenticatedUserId,
+          workspaceId,
+          toStatus: 'scheduled',
+          deliverAt: scheduledDate,
+          surface: 'web_create',
+          fields: postData,
+        });
+        postId = committed.postId;
+      } catch (error) {
+        if (error instanceof PostQuotaExceededError) {
+          // error-reporting: log-only — a plan limit refusal, answered with a 429 —
+          // a product outcome, not a defect
+          return NextResponse.json(
+            {
+              // Compose renders `error` straight into a toast, so it stays a
+              // human sentence. The machine code goes in its own field.
+              error: `You've used all ${error.quota.limit} posts on the ${error.quota.plan} plan for this cycle. Upgrade, or delete a scheduled post to free a slot.`,
+              code: 'post_quota_exceeded',
+              used: error.quota.used,
+              limit: error.quota.limit,
+              cycleEnd: error.quota.cycle.end.toISOString(),
+            },
+            { status: 429 }
+          );
+        }
+        throw error;
+      }
+    }
+    const postRef = adminDb.collection('posts').doc(postId);
 
     // Only schedule a Cloud Task for scheduled posts (not drafts). Single-account
     // posts derive the platform from the bound account; we wrote it above.

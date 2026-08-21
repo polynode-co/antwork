@@ -92,6 +92,19 @@ export const EVENTS = {
   // from one that was silently dropped.
   POST_SCHEDULED: 'post_scheduled',
 
+  // Plan limits.
+  //
+  // Emitted from exactly one function (`recordQuotaOutcome` in quota-helpers) and
+  // only from this side. Every MCP commit path round-trips to a Next.js route, so
+  // the agent service never needs its own emitter and the double-count problem
+  // that dogged `sign_up` cannot arise here.
+  //
+  // Fires only when a limit is actually hit, so volume tracks refusals rather than
+  // every successful post. `surface` distinguishes MCP from web, which is the
+  // breakdown that matters: enforcement used to cover only the web create route,
+  // // and posts are created elsewhere too.
+  QUOTA_LIMIT_REACHED: 'quota_limit_reached',
+
   // Breakage
   POST_PUBLISH_FAILED: 'post_publish_failed',
   CLIENT_FLOW_FAILED: 'client_flow_failed',

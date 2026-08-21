@@ -50,7 +50,20 @@ _MAX_MESSAGE_CHARS = 300
 _MACHINE_CODE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 
 # Codes the product emits on purpose. Everything else is `unexpected`.
-_EXPECTED_CODES = frozenset({"over_character_limit", "account_needs_reconnect"})
+#
+# `post_quota_exceeded` originates in Next.js (commit-post.ts) and reaches here
+# through nextjs_client.InternalRefusal. It is a plan limit doing its job, so it
+# must not be scored as a defect — omitting it would file a PostHog issue on
+# every legitimate refusal, and free-plan users hitting their cap is the expected
+# steady state rather than an incident.
+_EXPECTED_CODES = frozenset(
+    {
+        "over_character_limit",
+        "account_needs_reconnect",
+        "post_quota_exceeded",
+        "scheduled_time_required",
+    }
+)
 
 # Prose refusals that are equally deliberate — the model asked for something
 # that is not there, or left out a required argument.

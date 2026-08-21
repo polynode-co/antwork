@@ -9,17 +9,17 @@ export type PlanType = 'free' | 'pro';
 
 export interface PlanLimits {
   socialAccounts: number | null; // null means unlimited
-  scheduledPosts: number | null; // null means unlimited
+  postsPerCycle: number | null; // null means unlimited
 }
 
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   free: {
     socialAccounts: 2,
-    scheduledPosts: 20,
+    postsPerCycle: 20,
   },
   pro: {
     socialAccounts: null, // unlimited
-    scheduledPosts: null, // unlimited
+    postsPerCycle: null, // unlimited
   },
 };
 

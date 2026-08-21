@@ -213,18 +213,11 @@ export class DatabaseService {
 
 
   // Scheduled Posts operations
-  static async createScheduledPost(userId: string, data: CreateScheduledPostData): Promise<string> {
-    const postData = {
-      ...data,
-      ownerId: userId,
-      status: 'scheduled' as const,
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now()
-    };
-    
-    const docRef = await addDoc(collection(db, 'posts'), postData);
-    return docRef.id;
-  }
+  //
+  // `createScheduledPost` used to live here. It wrote `status: 'scheduled'`
+  // straight from the browser, which both bypassed the plan quota and skipped
+  // minting a Cloud Task. It had no callers, and the tightened /posts rules now
+  // reject a client-side create in any status but draft.
 
   static async getScheduledPostsByWorkspace(workspaceId: string): Promise<ScheduledPost[]> {
     console.log('[DatabaseService] Fetching posts for workspaceId:', workspaceId);
