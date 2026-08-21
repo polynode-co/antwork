@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import {
   ALargeSmall,
   AudioLines,
+  BookOpen,
   Briefcase,
   Building2,
   Calculator,
@@ -97,6 +98,12 @@ export function LandingFooter() {
         { label: t('links.howItWorks'), href: '/#how-it-works', icon: Workflow },
         { label: t('links.integrations'), href: '/#integrations', icon: Plug },
         { label: t('links.pricing'), href: '/pricing', icon: CircleDollarSign },
+        // The only site-wide link into /docs/mcp. Before this the docs cluster
+        // had no inbound link at all from the marketing site: the one href in
+        // install-panel.tsx lives inside StalledStatus, which renders only
+        // after an install attempt stalls, and the /connect FAQ mentioned the
+        // path as prose rather than a link.
+        { label: t('links.docs'), href: '/docs/mcp', icon: BookOpen },
       ],
     },
     {
