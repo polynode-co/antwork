@@ -537,7 +537,7 @@
         },
         {
           "question": "¿Hay una plan gratuito?",
-          "answer": "Sí — Antwork tiene un plan gratuito con 2 cuentas sociales y 20 posts/mes. Sin tarjeta de crédito. Mejora cuando quieras.",
+          "answer": "Sí — Antwork tiene un plan gratuito con 1 espacio de trabajo, 2 cuentas sociales y 20 posts/mes. Sin tarjeta de crédito. Mejora cuando quieras.",
           "popular": true
         },
         {
@@ -944,7 +944,8 @@
         "includes": "incluye:",
         "features": {
           "socialAccounts": "2 cuentas sociales",
-          "posts": "20 posts / mes"
+          "posts": "20 posts / mes",
+          "workspaces": "1 espacio de trabajo"
         },
         "stillFree": "sigue siendo gratis :)"
       },
@@ -954,7 +955,8 @@
       "planFeatures": {
         "pro": {
           "socialAccounts": "cuentas sociales ilimitadas",
-          "posts": "posts ilimitados"
+          "posts": "posts ilimitados",
+          "workspaces": "espacios de trabajo ilimitados"
         }
       },
       "tierLabels": {
@@ -6593,7 +6595,8 @@
         "desc": "Para creadores que exploran la plataforma.",
         "cta": "Empieza gratis",
         "f1": "2 cuentas sociales",
-        "f2": "20 publicaciones / mes"
+        "f2": "20 publicaciones / mes",
+        "f3": "1 espacio de trabajo"
       },
       "pro": {
         "name": "Pro",
@@ -6601,7 +6604,8 @@
         "cta": "Hazte Pro",
         "f1": "Cuentas sociales ilimitadas",
         "f2": "Publicaciones ilimitadas",
-        "f3": "Cancela cuando quieras"
+        "f3": "Espacios de trabajo ilimitados",
+        "f4": "Cancela cuando quieras"
       }
     },
     "videoShowcase": {

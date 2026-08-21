@@ -22,6 +22,7 @@ const paidPlanOrder: ('pro')[] = ['pro'];
 const FEATURE_ROWS = [
   'socialAccounts',
   'posts',
+  'workspaces',
 ] as const;
 
 type FeatureRow = (typeof FEATURE_ROWS)[number];
@@ -31,10 +32,12 @@ const FEATURE_I18N_MAP: Record<PlanId, Record<FeatureRow, string | null>> = {
   free: {
     socialAccounts: 'freeTier.features.socialAccounts',
     posts: 'freeTier.features.posts',
+    workspaces: 'freeTier.features.workspaces',
   },
   pro: {
     socialAccounts: 'planFeatures.pro.socialAccounts',
     posts: 'planFeatures.pro.posts',
+    workspaces: 'planFeatures.pro.workspaces',
   },
 };
 

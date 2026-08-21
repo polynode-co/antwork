@@ -77,6 +77,17 @@ def _call(url: str, payload: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+def get_post_quota(user_id: str) -> dict[str, Any]:
+    """Read a user's post-quota position from Next.js.
+
+    Served by the app rather than computed here on purpose: the limits and the
+    counting rule live in one place, and a number shown to the user that can
+    drift from the number the enforcement uses is worse than no number.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/user/{user_id}/quota"
+    return _call(url, {})
+
+
 def publish_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     """Call Next.js to publish a post immediately via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/publish-post"

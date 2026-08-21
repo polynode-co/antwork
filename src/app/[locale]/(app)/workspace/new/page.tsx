@@ -46,9 +46,25 @@ export default function NewWorkspacePage() {
 
     const provisionWorkspace = async () => {
       try {
-        const workspaceId = await DatabaseService.createWorkspace(user.uid, {
-          name: 'My brand',
+        // Server-side so the plan's workspace limit is actually enforced;
+        // Firestore rules cannot count documents, so a client write could never
+        // be checked.
+        const createToken = await user.getIdToken()
+        const createRes = await fetch('/api/workspaces', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${createToken}`,
+          },
+          body: JSON.stringify({ name: 'My brand' }),
         })
+        if (!createRes.ok) {
+          // error-reporting: log-only — the throw below carries the failure;
+          // this only decides whether we can name a reason in it.
+          const failure = await createRes.json().catch(() => ({}))
+          throw new Error(failure.error || 'Failed to create workspace')
+        }
+        const { workspaceId } = await createRes.json()
 
         if (needsFreeTrial) {
           try {

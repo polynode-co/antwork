@@ -74,42 +74,10 @@ function removeUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> 
 
 export class DatabaseService {
   // Workspace operations
-  static async createWorkspace(userId: string, data: CreateWorkspaceData): Promise<string> {
-    // Note: Workspace limit checking is done server-side in the create workspace form/API
-    const now = Timestamp.now();
-    const workspaceData = removeUndefined({
-      name: data.name,
-      ownerId: userId,
-      members: [userId],
-      isActive: true,
-      // Monotonic counter bumped by updateWorkspace; surfaced in MCP
-      // responses so host-memory caches invalidate on brand edits.
-      brandVersion: 1,
-      memberDetails: [
-        {
-          userId,
-          role: 'owner',
-          addedAt: now,
-          addedBy: userId,
-        }
-      ],
-      createdAt: now,
-      updatedAt: now,
-      settings: {
-        allowMemberInvites: true,
-        socialMediaConnections: {
-          x: false,
-          linkedin: false,
-          facebook: false,
-          threads: false
-        },
-        ...data.settings
-      }
-    });
-    
-    const docRef = await addDoc(collection(db, 'workspaces'), workspaceData);
-    return docRef.id;
-  }
+  // `createWorkspace` used to live here. It created workspaces straight from the
+  // browser, which meant the plan's workspace limit had nowhere to be enforced:
+  // Firestore rules cannot count documents. Creation now goes through
+  // POST /api/workspaces.
 
   static async getWorkspacesByUser(userId: string): Promise<Workspace[]> {
     const q = query(

@@ -27,14 +27,14 @@ export function Pricing() {
       price: PLANS.free.monthlyPrice,
       popular: false,
       href: '/connect',
-      featureKeys: ['free.f1', 'free.f2'] as const,
+      featureKeys: ['free.f1', 'free.f2', 'free.f3'] as const,
     },
     {
       id: 'pro' as const,
       price: PLANS.pro.monthlyPrice,
       popular: true,
       href: '/pricing',
-      featureKeys: ['pro.f1', 'pro.f2', 'pro.f3'] as const,
+      featureKeys: ['pro.f1', 'pro.f2', 'pro.f3', 'pro.f4'] as const,
     },
   ]
 
