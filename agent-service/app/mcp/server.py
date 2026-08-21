@@ -2819,12 +2819,48 @@ async def update_post_tool(
         else:
             reschedule_needed = True
 
+    # A status of `scheduled` is a commitment: it consumes plan quota and needs a
+    # Cloud Task. Both live behind the Next.js schedule endpoint, so route there
+    # even when the time did not move. Writing it directly here used to skip both,
+    # producing a post that showed as scheduled and never published.
+    commits_post = status in ("scheduled", "published")
+    if commits_post and not reschedule_needed:
+        stored_iso = post.get("scheduledFor") if isinstance(post, dict) else None
+        stored_dt = None
+        if stored_iso:
+            try:
+                stored_dt = datetime.fromisoformat(stored_iso)
+            except (ValueError, TypeError):
+                # error-reporting: log-only — an unparseable stored date is
+                # handled by the refusal just below, which tells the model to
+                # pass an explicit scheduled_for.
+                stored_dt = None
+
+        # The schedule endpoint rejects a past time, and an old draft's stored
+        # `scheduledFor` is usually its creation instant. Refuse here with a code
+        # the model can act on rather than letting that surface as a bare 400.
+        now = datetime.now(timezone.utc)
+        if stored_dt is not None and stored_dt.tzinfo is None:
+            stored_dt = stored_dt.replace(tzinfo=timezone.utc)
+        if stored_dt is None or stored_dt <= now:
+            return {
+                "error": "scheduled_time_required",
+                "message": (
+                    "This post has no usable future scheduled time, so it cannot "
+                    "be scheduled. Call update_post again with an explicit "
+                    "scheduled_for (ISO 8601, in the future)."
+                ),
+                "postId": post_id,
+            }
+
+        scheduled_for = stored_dt.isoformat()
+        reschedule_needed = True
+
     try:
         # First, write all field updates EXCEPT scheduled_for when we're going
-        # to reschedule. The Next.js schedule endpoint owns Cloud Tasks state
-        # and the "scheduled" status flip — calling it again here would
-        # double-write. When the time hasn't changed we apply `status` directly
-        # since we're not calling the schedule endpoint at all.
+        # to reschedule. The Next.js schedule endpoint owns Cloud Tasks state,
+        # the "scheduled" status flip and the quota check — calling it again
+        # here would double-write.
         await asyncio.to_thread(
             update_post,
             post_id=post_id,
@@ -2835,7 +2871,7 @@ async def update_post_tool(
             campaign_id=campaign_id,
             hashtags=hashtags,
             goal=goal,
-            status=status if not reschedule_needed else None,
+            status=None if (commits_post or reschedule_needed) else status,
             scheduled_for=None,
         )
 
@@ -2847,6 +2883,12 @@ async def update_post_tool(
                 await asyncio.to_thread(
                     nextjs_client.schedule_post, wid, post_id, scheduled_for
                 )
+            except nextjs_client.InternalRefusal as refusal:
+                # error-reporting: log-only — refusal tier. A plan limit declining
+                # a request is a product outcome, not a defect.
+                # Re-emit the payload so the model can tell the user precisely
+                # what happened instead of retrying against a wall.
+                return {**refusal.payload, "postId": post_id}
             except Exception as task_err:
                 logger.error("[MCP update_post] Reschedule failed: %s", task_err, exc_info=True)
                 return {
@@ -3085,6 +3127,11 @@ async def publish_post(post_id: str, workspace_id: str | None = None) -> dict[st
 
     try:
         queue_result = await asyncio.to_thread(nextjs_client.publish_post, wid, post_id)
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier. A plan limit declining a
+        # request is a product outcome, not a defect; the payload is the answer.
+        # Re-emit it so the model reports the real reason instead of retrying.
+        return {**refusal.payload, "postId": post_id}
     except Exception as e:
         logger.error("[MCP publish_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to publish post {post_id}."}
@@ -3180,6 +3227,11 @@ async def schedule_post(
 
     try:
         result = await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for)
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier. A plan limit declining a
+        # request is a product outcome, not a defect; the payload is the answer.
+        # Re-emit it so the model reports the real reason instead of retrying.
+        return {**refusal.payload, "postId": post_id}
     except Exception as e:
         logger.error("[MCP schedule_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to schedule post {post_id} for {scheduled_for}."}
@@ -3211,6 +3263,11 @@ async def retry_failed_post(post_id: str, workspace_id: str | None = None) -> di
 
     try:
         return await asyncio.to_thread(nextjs_client.retry_post, wid, post_id)
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier. A plan limit declining a
+        # request is a product outcome, not a defect; the payload is the answer.
+        # Re-emit it so the model reports the real reason instead of retrying.
+        return {**refusal.payload, "postId": post_id}
     except Exception as e:
         logger.error("[MCP retry_failed_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to retry post {post_id}."}

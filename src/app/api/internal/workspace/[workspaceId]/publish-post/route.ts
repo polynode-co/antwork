@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { serverErrorResponse } from '@/lib/api-error';
+import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
 
 const adminDb = getAdminDb();
 
@@ -46,17 +47,36 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
     }
 
+    // Commit before minting the task, so a refused post never gets a live
+    // publish queued behind it.
+    const deliverAt = new Date();
+    try {
+      await commitPost({
+        postId,
+        ownerId: postData.ownerId as string,
+        workspaceId: params.workspaceId,
+        toStatus: 'scheduled',
+        deliverAt,
+        surface: 'internal_publish',
+      });
+    } catch (error) {
+      if (error instanceof PostQuotaExceededError) {
+        // error-reporting: log-only — a plan limit refusal, answered with a 429 —
+        // a product outcome, not a defect
+        return NextResponse.json({ ...quotaRefusalPayload(error), postId }, { status: 429 });
+      }
+      throw error;
+    }
+
     // Schedule immediate publish via Cloud Tasks (single-account: one task).
     const cloudTaskName = await CloudTasksService.schedulePost(
       postId,
-      new Date(),
+      deliverAt,
       platform,
       true, // publishNow
     );
 
     await adminDb.collection('posts').doc(postId).update({
-      status: 'scheduled',
-      scheduledFor: new Date(),
       cloudTaskName,
       updatedAt: new Date(),
     });

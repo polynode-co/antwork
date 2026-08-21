@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { serverErrorResponse } from '@/lib/api-error';
+import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
 
 const adminDb = getAdminDb();
 
@@ -63,6 +64,30 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const scheduledFor = new Date();
     scheduledFor.setMinutes(scheduledFor.getMinutes() + 1);
 
+    // A retry is failed -> scheduled, and failed posts hold no slot, so this
+    // genuinely consumes one. Commit before minting the task.
+    try {
+      await commitPost({
+        postId,
+        ownerId: postData.ownerId as string,
+        workspaceId: params.workspaceId,
+        toStatus: 'scheduled',
+        deliverAt: scheduledFor,
+        surface: 'internal_retry',
+        fields: {
+          platformStatus: admin.firestore.FieldValue.delete(),
+          errorMessage: admin.firestore.FieldValue.delete(),
+        },
+      });
+    } catch (error) {
+      if (error instanceof PostQuotaExceededError) {
+        // error-reporting: log-only — a plan limit refusal, answered with a 429 —
+        // a product outcome, not a defect
+        return NextResponse.json({ ...quotaRefusalPayload(error), postId }, { status: 429 });
+      }
+      throw error;
+    }
+
     const cloudTaskName = await CloudTasksService.schedulePost(
       postId,
       scheduledFor,
@@ -71,10 +96,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     );
 
     await postDoc.ref.update({
-      status: 'scheduled',
-      scheduledFor: admin.firestore.Timestamp.fromDate(scheduledFor),
-      platformStatus: admin.firestore.FieldValue.delete(),
-      errorMessage: admin.firestore.FieldValue.delete(),
       cloudTaskName,
       updatedAt: admin.firestore.Timestamp.now(),
     });

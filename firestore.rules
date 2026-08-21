@@ -55,8 +55,22 @@ service cloud.firestore {
       allow read: if isAuthenticated() && 
         request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
       
-      // Posts can be updated only by the original author
-      allow update: if isAuthenticated() && isOwner(resource.data.ownerId);
+      // Posts can be updated only by the original author, and only in ways that
+      // cannot commit a post or forge its delivery record.
+      //
+      // Committing a post (scheduled / published) consumes plan quota, so it has
+      // to happen server-side through commitPost. Without this clause the browser
+      // could flip status directly and no server check could see it — the quota
+      // would be enforced on every path except the one anybody could reach from
+      // the console. The only live client write is saveDraftPost, which writes
+      // status 'draft' and touches none of the guarded fields.
+      allow update: if isAuthenticated() && isOwner(resource.data.ownerId) &&
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['ownerId', 'workspaceId', 'publishedAt', 'cloudTaskName', 'platformStatus', 'createdVia']) &&
+        (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) ||
+          request.resource.data.status == 'draft'
+        );
       
       // Posts can be deleted by:
       // 1. The original author (ownerId)
@@ -83,9 +97,11 @@ service cloud.firestore {
         request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members
       );
 
-      // A user must be a member of a workspace to create a post in it.
+      // A user must be a member of a workspace to create a post in it, and may
+      // only create it as a draft. Committing goes through the server.
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
+        request.resource.data.status == 'draft' &&
         request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
     }
 

@@ -404,6 +404,12 @@ def get_published_posts_for_account(
     return posts
 
 
+# Statuses this module may write directly. Drafts are free and have no Next.js
+# endpoint of their own; everything else is a commitment routed through the app.
+_DIRECT_WRITABLE_STATUSES = frozenset({"draft"})
+_COMMITTING_STATUSES = frozenset({"scheduled", "published"})
+
+
 def create_draft_post(
     *,
     workspace_id: str,
@@ -503,6 +509,19 @@ def update_post(
     if goal is not None:
         update_data["goal"] = goal
     if status is not None:
+        # Only drafts may be written from here. `scheduled` and `published` are
+        # commitments that consume plan quota, and the quota lives in one place
+        # server-side (src/lib/posts/commit-post.ts). This path wrote them
+        # straight to Firestore, which bypassed the limit entirely and — when no
+        # reschedule was needed — also skipped minting the Cloud Task, leaving a
+        # post that showed as scheduled and never published.
+        if status not in _DIRECT_WRITABLE_STATUSES:
+            raise ValueError(
+                f"Cannot write status {status!r} directly. Committing statuses "
+                f"({', '.join(sorted(_COMMITTING_STATUSES))}) must go through the "
+                "Next.js schedule-post / publish-post endpoints so plan quota is "
+                "enforced and a Cloud Task is minted."
+            )
         update_data["status"] = status
     if scheduled_for is not None:
         update_data["scheduledFor"] = datetime.fromisoformat(scheduled_for)

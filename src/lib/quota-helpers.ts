@@ -1,30 +1,94 @@
 /**
  * Quota Helper Functions
  * Centralized functions for checking and enforcing quota limits
- * 
+ *
  * NOTE: This file uses Firebase Admin SDK and must only be used server-side
  */
 
 import { getAdminDb } from './firebase-admin';
-import { type PlanType, getPlanLimits, normalizePlan } from './plan-limits';
+import { type PlanType, getPlanLimits, resolveEntitledPlan } from './plan-limits';
+import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
+import { captureServer } from './server-analytics';
+import { reportServerError } from './server-error-reporting';
+import { EVENTS } from './events';
+
+/** Statuses that consume a post slot. Drafts and failures are free. */
+export const COMMITTED_STATUSES = ['scheduled', 'published'] as const;
+
+/** Which code path asked. Passed explicitly by callers; never inferred. */
+export type QuotaSurface =
+  | 'web_create'
+  | 'web_update'
+  | 'internal_schedule'
+  | 'internal_publish'
+  | 'internal_retry';
+
+export interface QuotaSnapshot {
+  plan: PlanType;
+  used: number;
+  /** null = unlimited. */
+  limit: number | null;
+  remaining: number | null;
+  cycle: BillingCycle;
+  /**
+   * The count could not be taken because its composite index is missing or still
+   * building. Usage reads as zero and the caller should let the write through.
+   */
+  indexUnavailable?: boolean;
+}
+
+/** Firestore reports a missing or still-building composite index as FAILED_PRECONDITION (gRPC 9). */
+function isMissingIndex(error: unknown): boolean {
+  const code = (error as { code?: number | string })?.code;
+  if (code === 9 || code === 'failed-precondition') return true;
+  const message = error instanceof Error ? error.message : '';
+  return message.includes('requires an index');
+}
+
+function toDate(value: unknown): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return value;
+  if (typeof value === 'object' && value !== null && 'toDate' in value) {
+    const converted = (value as { toDate: () => Date }).toDate();
+    return Number.isNaN(converted.getTime()) ? null : converted;
+  }
+  const parsed = new Date(value as string);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
 
 /**
- * Get effective plan for a user.
+ * Resolve what a user is entitled to, from their own document.
  *
- * Delegates legacy-name handling to normalizePlan so there is exactly one mapping in
- * the codebase. This previously kept its own list (solo / grow / scale) which had
- * drifted in both directions: it named `scale`, which is not a plan, and
- * `starter`, `growth` and `business` were
- * mapped to free here but to pro by getPlanLimits' fallback. The two paths disagreed
- * about the same user, so the usage screen and the quota check could contradict
- * each other.
+ * Honours `subscriptionStatus` via resolveEntitledPlan rather than reading `plan`
+ * alone. The two used to disagree: this file mapped a cancelled `pro` user to pro
+ * while SubscriptionService.getEffectivePlan mapped them to free, so entitlement
+ * depended on which one you happened to ask.
  */
-async function getEffectivePlan(userId: string): Promise<PlanType> {
-  const adminDb = getAdminDb();
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
+export async function getEffectivePlan(userId: string): Promise<PlanType> {
+  return planFromUser(await readUser(userId));
+}
 
-  return normalizePlan(userData?.plan as string | undefined);
+async function readUser(
+  userId: string,
+  readWithin?: FirebaseFirestore.Transaction
+): Promise<FirebaseFirestore.DocumentData | undefined> {
+  const ref = getAdminDb().collection('users').doc(userId);
+  const doc = readWithin ? await readWithin.get(ref) : await ref.get();
+  return doc.data();
+}
+
+function planFromUser(userData: FirebaseFirestore.DocumentData | undefined): PlanType {
+  return resolveEntitledPlan(
+    userData?.plan as string | undefined,
+    userData?.subscriptionStatus as string | undefined
+  );
+}
+
+function cycleFromUser(userData: FirebaseFirestore.DocumentData | undefined, now: Date): BillingCycle {
+  return resolveBillingCycle({
+    currentPeriodStart: toDate(userData?.currentPeriodStart),
+    now,
+  });
 }
 
 /**
@@ -39,6 +103,124 @@ async function hasCompletedOnboarding(userId: string): Promise<boolean> {
   // User has completed onboarding if they have a subscription status (set by Stripe webhook)
   const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
   return subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
+}
+
+/** Resolve the cycle a user's usage is measured over. */
+export async function resolveUserCycle(userId: string, now = new Date()): Promise<BillingCycle> {
+  return cycleFromUser(await readUser(userId), now);
+}
+
+/**
+ * Count the posts occupying a slot in `cycle`.
+ *
+ * Bucketed on `scheduledFor`, the post's delivery time, not on when it was
+ * committed. That matches how "20 posts / month" reads, and it means scheduling
+ * four weeks of content draws from the cycles those posts land in rather than
+ * draining today's. Every commit path writes `scheduledFor`, so no fallback
+ * field and no backfill are needed.
+ *
+ * `readWithin` lets the caller run this inside a transaction, which is what makes
+ * concurrent batch scheduling safe.
+ */
+export async function countCommittedPosts(
+  userId: string,
+  cycle: BillingCycle,
+  options: {
+    limit?: number | null;
+    readWithin?: FirebaseFirestore.Transaction;
+  } = {}
+): Promise<number> {
+  const adminDb = getAdminDb();
+
+  let query = adminDb
+    .collection('posts')
+    .where('ownerId', '==', userId)
+    .where('status', 'in', COMMITTED_STATUSES)
+    .where('scheduledFor', '>=', cycle.start)
+    .where('scheduledFor', '<', cycle.end);
+
+  // One document past the limit is all the answer needs, and it bounds the read
+  // set of the surrounding transaction. Without a limit this is still small: it
+  // only ever runs for capped plans.
+  if (typeof options.limit === 'number') {
+    query = query.limit(options.limit + 1);
+  }
+
+  const snapshot = options.readWithin ? await options.readWithin.get(query) : await query.get();
+
+  // Soft deletes are filtered here rather than in the query: only published posts
+  // are soft-deleted (delete-post.ts hard-deletes everything else), Firestore has
+  // no clean "field is absent or null" predicate, and the result set is bounded.
+  return snapshot.docs.filter((doc) => !doc.get('deletedAt')).length;
+}
+
+/** Read a user's post-quota position without committing anything. */
+export async function getPostQuotaSnapshot(
+  userId: string,
+  options: { readWithin?: FirebaseFirestore.Transaction; now?: Date } = {}
+): Promise<QuotaSnapshot> {
+  // One read of the user document serves both the plan and the cycle. Inside a
+  // transaction it also has to be a transaction read, or the count is checked
+  // against an entitlement nobody locked.
+  const userData = await readUser(userId, options.readWithin);
+  const plan = planFromUser(userData);
+  const limit = getPlanLimits(plan).postsPerCycle;
+  const cycle = cycleFromUser(userData, options.now ?? new Date());
+
+  if (limit === null) {
+    return { plan, used: 0, limit: null, remaining: null, cycle };
+  }
+
+  try {
+    const used = await countCommittedPosts(userId, cycle, {
+      limit,
+      readWithin: options.readWithin,
+    });
+
+    return { plan, used, limit, remaining: Math.max(0, limit - used), cycle };
+  } catch (error) {
+    if (!isMissingIndex(error)) throw error;
+
+    // The app and the index deploy on independent Cloud Build chains, and a
+    // composite index keeps building after the deploy call returns, so there is a
+    // window where this query cannot run. Failing closed here would mean nobody on
+    // the free plan can post at all; failing open means the cap is briefly
+    // unenforced. Reported, not swallowed — an index missing for longer than a
+    // deploy is a defect, and this is the only thing that would surface it.
+    await reportServerError(error, 'quota.count_index_unavailable', {
+      distinctId: userId,
+    });
+
+    return { plan, used: 0, limit, remaining: limit, cycle, indexUnavailable: true };
+  }
+}
+
+/**
+ * The single emitter for quota outcomes.
+ *
+ * Fires only when a limit is actually reached, so volume tracks refusals (real or
+ * would-be) rather than every successful post.
+ */
+export async function recordQuotaOutcome(input: {
+  userId: string;
+  quota: 'posts_per_cycle' | 'social_accounts';
+  plan: PlanType;
+  used: number;
+  limit: number;
+  surface?: QuotaSurface;
+  cycle?: BillingCycle;
+  postId?: string;
+}): Promise<void> {
+  await captureServer(input.userId, EVENTS.QUOTA_LIMIT_REACHED, {
+    quota: input.quota,
+    plan: input.plan,
+    used: input.used,
+    limit: input.limit,
+    surface: input.surface,
+    cycle_start: input.cycle?.start.toISOString(),
+    cycle_end: input.cycle?.end.toISOString(),
+    post_id: input.postId,
+  });
 }
 
 /**
@@ -59,10 +241,10 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
       .where('ownerId', '==', userId)
       .where('isActive', '==', true)
       .get();
-    
+
     const currentCount = accountsSnapshot.size;
     const onboardingLimit = 5; // Starter plan limit
-    
+
     if (currentCount >= onboardingLimit) {
       throw new Error(
         `Please complete onboarding to connect more accounts. You can connect up to ${onboardingLimit} accounts during setup.`
@@ -70,10 +252,10 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
     }
     return;
   }
-  
+
   // Get effective plan (starter for trial users, actual plan otherwise)
   const plan = await getEffectivePlan(userId);
-  
+
   // After onboarding, enforce plan limits based on the user's effective plan
   const accountsSnapshot = await adminDb
     .collection('social_accounts')
@@ -88,77 +270,17 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
   if (limit === null) return;
 
   if (currentCount >= limit) {
+    // Reported so both quotas show up in the same insight.
+    await recordQuotaOutcome({
+      userId,
+      quota: 'social_accounts',
+      plan,
+      used: currentCount,
+      limit,
+    });
+
     throw new Error(
       `Social account limit reached. Your ${plan} plan allows ${limit} social account${limit === 1 ? '' : 's'}. Please upgrade to connect more accounts.`
     );
   }
 }
-
-/**
- * Resolve the billing cycle start date from user data.
- * Priority: currentPeriodStart (Stripe) > trialStartDate > createdAt > calendar month start
- */
-function resolveBillingCycleStart(userData: FirebaseFirestore.DocumentData | undefined): Date {
-  // 1. Stripe billing cycle start (most accurate)
-  if (userData?.currentPeriodStart) {
-    const ts = userData.currentPeriodStart;
-    return typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
-  }
-
-  // 2. Trial start date (set when free trial is activated)
-  if (userData?.trialStartDate) {
-    const ts = userData.trialStartDate;
-    return typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
-  }
-
-  // 3. Account creation date
-  if (userData?.createdAt) {
-    const ts = userData.createdAt;
-    return typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
-  }
-
-  // 4. Last resort: start of current calendar month
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), 1);
-}
-
-/**
- * Check if user can publish a new post (monthly post limit).
- * Counts posts published in the current billing cycle.
- * @throws Error if limit is reached
- */
-export async function checkMonthlyPostLimit(userId: string): Promise<void> {
-  const adminDb = getAdminDb();
-
-  // Get effective plan
-  const plan = await getEffectivePlan(userId);
-
-  const limit = getPlanLimits(plan).scheduledPosts;
-
-  // Unlimited for pro and business plans
-  if (limit === null) {
-    return;
-  }
-
-  // Get billing cycle start from user's subscription
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  const cycleStart = resolveBillingCycleStart(userData);
-
-  // Count posts published since cycle start
-  const postsSnapshot = await adminDb
-    .collection('posts')
-    .where('ownerId', '==', userId)
-    .where('status', '==', 'published')
-    .where('createdAt', '>=', cycleStart)
-    .get();
-
-  const currentCount = postsSnapshot.size;
-
-  if (currentCount >= limit) {
-    throw new Error(
-      `Monthly post limit reached (${currentCount}/${limit}). Upgrade your plan for more posts.`
-    );
-  }
-}
-

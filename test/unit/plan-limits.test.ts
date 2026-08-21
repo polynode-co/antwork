@@ -47,7 +47,7 @@ describe('getPlanLimits', () => {
   it('returns the free allowance for free', () => {
     expect(getPlanLimits('free')).toEqual(PLAN_LIMITS.free);
     expect(getPlanLimits('free').socialAccounts).toBe(2);
-    expect(getPlanLimits('free').scheduledPosts).toBe(20);
+    expect(getPlanLimits('free').postsPerCycle).toBe(20);
   });
 
   it('returns unlimited for pro and for legacy paid names', () => {
@@ -75,7 +75,7 @@ describe('resolveEntitledPlan', () => {
     // test is what stops a future refactor from silently downgrading it.
     expect(resolveEntitledPlan('solo', 'active')).toBe('pro');
     expect(getPlanLimits(resolveEntitledPlan('solo', 'active')).socialAccounts).toBeNull();
-    expect(getPlanLimits(resolveEntitledPlan('solo', 'active')).scheduledPosts).toBeNull();
+    expect(getPlanLimits(resolveEntitledPlan('solo', 'active')).postsPerCycle).toBeNull();
 
     // The founder account, same shape on a different legacy name.
     expect(resolveEntitledPlan('grow', 'active')).toBe('pro');
