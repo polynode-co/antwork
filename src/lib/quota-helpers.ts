@@ -203,7 +203,7 @@ export async function getPostQuotaSnapshot(
  */
 export async function recordQuotaOutcome(input: {
   userId: string;
-  quota: 'posts_per_cycle' | 'social_accounts';
+  quota: 'posts_per_cycle' | 'social_accounts' | 'workspaces';
   plan: PlanType;
   used: number;
   limit: number;
@@ -221,6 +221,67 @@ export async function recordQuotaOutcome(input: {
     cycle_end: input.cycle?.end.toISOString(),
     post_id: input.postId,
   });
+}
+
+/** Active workspaces this user owns, and what their plan allows. */
+export async function getWorkspaceQuota(
+  userId: string
+): Promise<{ plan: PlanType; used: number; limit: number | null; remaining: number | null }> {
+  const adminDb = getAdminDb();
+  const plan = planFromUser(await readUser(userId));
+  const limit = getPlanLimits(plan).workspaces;
+
+  if (limit === null) {
+    return { plan, used: 0, limit: null, remaining: null };
+  }
+
+  // Ownership, not membership: being invited into someone else's workspace does
+  // not spend your own allowance.
+  const snapshot = await adminDb
+    .collection('workspaces')
+    .where('ownerId', '==', userId)
+    .where('isActive', '==', true)
+    .limit(limit + 1)
+    .get();
+
+  const used = snapshot.size;
+  return { plan, used, limit, remaining: Math.max(0, limit - used) };
+}
+
+export class WorkspaceLimitReachedError extends Error {
+  readonly plan: PlanType;
+  readonly used: number;
+  readonly limit: number;
+
+  constructor(plan: PlanType, used: number, limit: number) {
+    super(
+      `Workspace limit reached (${used}/${limit}). The ${plan} plan allows ${limit} workspace${limit === 1 ? '' : 's'}.`
+    );
+    this.name = 'WorkspaceLimitReachedError';
+    this.plan = plan;
+    this.used = used;
+    this.limit = limit;
+  }
+}
+
+/**
+ * Check whether the user may own another workspace.
+ *
+ * @throws WorkspaceLimitReachedError when the allowance is spent.
+ */
+export async function checkWorkspaceLimit(userId: string): Promise<void> {
+  const { plan, used, limit } = await getWorkspaceQuota(userId);
+  if (limit === null || used < limit) return;
+
+  await recordQuotaOutcome({
+    userId,
+    quota: 'workspaces',
+    plan,
+    used,
+    limit,
+  });
+
+  throw new WorkspaceLimitReachedError(plan, used, limit);
 }
 
 /**

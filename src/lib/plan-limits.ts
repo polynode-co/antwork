@@ -10,16 +10,21 @@ export type PlanType = 'free' | 'pro';
 export interface PlanLimits {
   socialAccounts: number | null; // null means unlimited
   postsPerCycle: number | null; // null means unlimited
+  workspaces: number | null; // null means unlimited
 }
 
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   free: {
     socialAccounts: 2,
     postsPerCycle: 20,
+    // One workspace. Every free owner already has exactly one, so this codifies
+    // what the tier is rather than taking anything away.
+    workspaces: 1,
   },
   pro: {
     socialAccounts: null, // unlimited
     postsPerCycle: null, // unlimited
+    workspaces: null, // unlimited
   },
 };
 

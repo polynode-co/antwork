@@ -333,6 +333,19 @@ def _validate_platforms(platforms: list[str] | None) -> str | None:
     return None
 
 
+def _build_upgrade_url() -> str:
+    """Where to send a user whose plan has run out.
+
+    Built from NEXTJS_PUBLIC_URL rather than hardcoded, so dev refusals point at
+    dev. Mirrors _build_reauth_url below, minus the minted token: pricing is
+    public.
+    """
+    from app.config import NEXTJS_PUBLIC_URL
+
+    base = NEXTJS_PUBLIC_URL.rstrip("/")
+    return f"{base}/pricing?ref=mcp_quota"
+
+
 def _build_reauth_url(
     wid: str,
     user_id: str,
@@ -919,7 +932,7 @@ async def whoami() -> dict[str, Any]:
     if not doc.exists:
         return {"userId": user_id, "error": "User profile not found."}
     data = doc.to_dict() or {}
-    return {
+    result: dict[str, Any] = {
         "userId": user_id,
         "email": data.get("email", ""),
         "displayName": data.get("displayName", ""),
@@ -927,6 +940,51 @@ async def whoami() -> dict[str, Any]:
         "subscriptionStatus": data.get("subscriptionStatus", ""),
         "defaultWorkspaceId": data.get("defaultWorkspaceId") or None,
     }
+
+    # How much room is left before the plan's post limit refuses a commit.
+    #
+    # There is no usage display anywhere in the product, so without this the
+    # first signal a user gets that the cap exists is a refusal — and it lands
+    # mid-batch, because the calendar flow drafts every slot before scheduling
+    # any of them. Carrying the numbers here lets the model say "two slots left
+    # in August" before it starts, instead of walking back five drafts.
+    #
+    # Best-effort by design: whoami is called by everything, and a quota read is
+    # never worth failing it over.
+    try:
+        quota = await asyncio.to_thread(nextjs_client.get_post_quota, user_id)
+    except Exception as quota_err:
+        # error-reporting: log-only — advisory data. whoami's own answer is
+        # still correct without it, and the enforcement does not depend on it.
+        logger.warning("[MCP whoami] Quota lookup failed: %s", quota_err)
+    else:
+        post_limit = quota.get("limit")
+        posts: dict[str, Any] = {
+            "used": quota.get("used"),
+            "limit": post_limit,
+            "remaining": quota.get("remaining"),
+            "cycleEnd": quota.get("cycleEnd"),
+            "unlimited": post_limit is None,
+        }
+        if quota.get("indexUnavailable"):
+            # `used` is not a real count in this state; say so rather than let
+            # the model report zero usage as fact.
+            posts["usageUnavailable"] = True
+
+        workspaces = quota.get("workspaces") or {}
+        workspace_limit = workspaces.get("limit")
+
+        result["quota"] = {
+            "posts": posts,
+            "workspaces": {
+                "used": workspaces.get("used"),
+                "limit": workspace_limit,
+                "remaining": workspaces.get("remaining"),
+                "unlimited": workspace_limit is None,
+            },
+        }
+
+    return result
 
 
 @mcp.tool(annotations=_annot("List workspaces", read_only=True))
@@ -1086,6 +1144,39 @@ async def create_workspace(
         return {"error": "Workspace name must be 50 characters or fewer."}
 
     user_id = get_user_id()
+
+    # Ask the app whether this user may own another workspace. The limit and the
+    # count both live there, so this stays a question rather than a second
+    # implementation that can drift from the enforced one.
+    #
+    # Check-then-act, not a reservation: two concurrent create_workspace calls
+    # could both pass. The allowance is one and creation is human-paced, so the
+    # race is theoretical; a transaction here would mean moving workspace
+    # creation itself into Next.js for no other benefit.
+    try:
+        quota = await asyncio.to_thread(nextjs_client.get_post_quota, user_id)
+    except Exception as quota_err:
+        # error-reporting: log-only — a quota lookup that cannot run must not
+        # block creation; the web route enforces the same limit on its own path.
+        logger.warning("[MCP create_workspace] Quota lookup failed: %s", quota_err)
+    else:
+        workspaces = quota.get("workspaces") or {}
+        limit = workspaces.get("limit")
+        used = workspaces.get("used")
+        if limit is not None and used is not None and used >= limit:
+            return {
+                "error": "workspace_limit_reached",
+                "message": (
+                    f"The {quota.get('plan', 'free')} plan includes {limit} "
+                    f"workspace{'' if limit == 1 else 's'}, and {used} "
+                    f"{'is' if used == 1 else 'are'} in use. Tell the user they "
+                    "need to upgrade to run a second brand or client space."
+                ),
+                "used": used,
+                "limit": limit,
+                "upgradeUrl": _build_upgrade_url(),
+            }
+
     try:
         workspace_id = await asyncio.to_thread(
             _create_workspace, user_id, trimmed

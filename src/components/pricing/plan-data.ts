@@ -9,6 +9,7 @@ export const PLANS = {
     features: [
       '2 social accounts',
       '20 posts / month',
+      '1 workspace',
     ],
     isPopular: false,
   },
@@ -16,12 +17,13 @@ export const PLANS = {
     id: 'pro' as const,
     name: 'Pro',
     description: 'Everything, no limits',
-    onboardingDescription: 'Unlimited social accounts and posts',
+    onboardingDescription: 'Unlimited social accounts, posts and workspaces',
     monthlyPrice: 19,
     yearlyPrice: 182, // ~$15/mo — save 20%
     features: [
       'Unlimited social accounts',
       'Unlimited posts',
+      'Unlimited workspaces',
     ],
     isPopular: false,
   },

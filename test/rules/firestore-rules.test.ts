@@ -234,8 +234,11 @@ describe('workspaces', () => {
     await assertFails(getDoc(doc(asAnon(env), `workspaces/${WS}`)));
   });
 
-  it('lets a user create a workspace they own and belong to', async () => {
-    await assertSucceeds(
+  // Creation moved to POST /api/workspaces, because the plan's workspace limit
+  // has nowhere else to live: rules cannot count documents, so a client-side
+  // create is unbounded by construction.
+  it('denies creating a workspace from the client, even one you own', async () => {
+    await assertFails(
       setDoc(doc(asUser(env, OUTSIDER), 'workspaces/ws_new'), {
         ownerId: OUTSIDER,
         members: [OUTSIDER],

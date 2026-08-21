@@ -570,7 +570,7 @@
         },
         {
           "question": "Is there a free plan?",
-          "answer": "Yes — Antwork has a free plan with 2 social accounts and 20 posts/month. No credit card required. Upgrade anytime.",
+          "answer": "Yes — Antwork has a free plan with 1 workspace, 2 social accounts and 20 posts/month. No credit card required. Upgrade anytime.",
           "popular": true
         },
         {
@@ -944,7 +944,8 @@
         "includes": "includes:",
         "features": {
           "socialAccounts": "2 social accounts",
-          "posts": "20 posts / month"
+          "posts": "20 posts / month",
+          "workspaces": "1 workspace"
         },
         "stillFree": "still free :)"
       },
@@ -954,7 +955,8 @@
       "planFeatures": {
         "pro": {
           "socialAccounts": "unlimited social accounts",
-          "posts": "unlimited posts"
+          "posts": "unlimited posts",
+          "workspaces": "unlimited workspaces"
         }
       },
       "tierLabels": {
@@ -6593,7 +6595,8 @@
         "desc": "For creators exploring the platform.",
         "cta": "Start free",
         "f1": "2 social accounts",
-        "f2": "20 posts / month"
+        "f2": "20 posts / month",
+        "f3": "1 workspace"
       },
       "pro": {
         "name": "Pro",
@@ -6601,7 +6604,8 @@
         "cta": "Go Pro",
         "f1": "Unlimited social accounts",
         "f2": "Unlimited posts",
-        "f3": "Cancel anytime"
+        "f3": "Unlimited workspaces",
+        "f4": "Cancel anytime"
       }
     },
     "videoShowcase": {
@@ -7088,7 +7092,7 @@
         },
         {
           "question": "Is there a free plan?",
-          "answer": "Yes. The free plan includes 2 social accounts and 20 posts per month, no credit card required. Your first posts are on us."
+          "answer": "Yes. The free plan includes 1 workspace, 2 social accounts and 20 posts per month, no credit card required. Your first posts are on us."
         }
       ],
       "ctaText": "Still have a question? Connect your AI and see for yourself.",
