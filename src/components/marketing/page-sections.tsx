@@ -293,7 +293,16 @@ export function ProblemPromise({
   )
 }
 
-export function Faq({ title, items }: { title: string; items: Array<{ question: string; answer: string }> }) {
+// `answer` is a ReactNode rather than a string so a caller can put a link
+// inside one. Every other caller passes a plain translated string, which is
+// still valid — this only widens what is accepted.
+export function Faq({
+  title,
+  items,
+}: {
+  title: string
+  items: Array<{ question: string; answer: React.ReactNode }>
+}) {
   return (
     <div className="max-w-3xl mx-auto flex flex-col gap-8">
       <SectionHeading title={title} />
