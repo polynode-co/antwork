@@ -1598,10 +1598,8 @@
     },
     "quickStart": {
       "title": "Quick start",
-      "intro": "Every supported MCP client follows the same shape: register the server URL, then approve OAuth in your browser when prompted. The exact install affordance differs per client — pick yours below.",
-      "prerequisiteLabel": "Prerequisite",
-      "learnMore": "Learn more",
-      "deeplinkNote": "One click — your client will open and ask you to confirm the install."
+      "intro": "Every supported MCP client follows the same shape: register the server URL, then approve OAuth in your browser when prompted. The exact install affordance differs per client.",
+      "perClientIntro": "Pick your client for step-by-step setup:"
     },
     "authentication": {
       "title": "Authentication",
@@ -1946,6 +1944,67 @@
         "OAuth 2.1 with PKCE, dynamic client registration (RFC 7591), token revocation (RFC 7009).",
         "Per-platform `accountResults` returned from `publish_post` and `get_post` so multi-account workspaces show the correct publishing account in UI."
       ]
+    },
+    "contact": {
+      "title": "Contact",
+      "subtitle": "Questions, integration help, or bugs? Reach out.",
+      "location": "Antwork · Spain · EU"
+    }
+  },
+  "docsMcpClient": {
+    "meta": {
+      "title": "Connect Antwork to {client} — MCP setup",
+      "description": "Step-by-step setup for the Antwork MCP server in {client}. Draft, schedule and publish social posts to eight networks without leaving your AI assistant."
+    },
+    "header": {
+      "eyebrow": "Developer Docs",
+      "title": "Connect Antwork to {client}",
+      "subtitle": "Add the Antwork MCP server to {client}, approve OAuth once, and draft, schedule and publish social posts without leaving the chat.",
+      "lastUpdated": "August 21, 2026"
+    },
+    "install": {
+      "title": "Install in {client}",
+      "intro": "Register the Antwork server URL in {client}, then approve OAuth in your browser when prompted. That is the whole setup — nothing to download, no API key to paste.",
+      "prerequisiteLabel": "Prerequisite",
+      "learnMore": "Learn more",
+      "deeplinkNote": "One click — your client will open and ask you to confirm the install.",
+      "signupFirstStrong": "Create your workspace first.",
+      "signupFirst": "OAuth needs an Antwork account to attach the connection to. Sign up at"
+    },
+    "server": {
+      "title": "Server details",
+      "urlLabel": "Server URL",
+      "nameLabel": "Server name",
+      "detail": "The server speaks Streamable HTTP and authenticates with OAuth 2.1, using dynamic client registration and PKCE. {client} handles the token exchange for you — all you see is a browser consent screen."
+    },
+    "usage": {
+      "title": "What to ask {client} once it is connected",
+      "intro": "Antwork exposes 40 tools. You never call them directly — you describe what you want and {client} picks the right ones. Worth trying first:",
+      "prompts": [
+        "Draft a LinkedIn post about the feature I just shipped, in my usual voice.",
+        "Schedule that for Tuesday at 9am and show me the week's calendar.",
+        "What were my three best performing posts last month, and what did they have in common?",
+        "Turn this blog post into a thread for X and a shorter version for Threads.",
+        "Which of my connected accounts have not posted in the last two weeks?"
+      ],
+      "outro": "Drafting never publishes on its own. Creating a post and sending it are separate steps, so you always get to read a draft before it goes out."
+    },
+    "troubleshooting": {
+      "title": "If it does not work",
+      "intro": "The three things that go wrong most often when connecting {client}:",
+      "notListed": "Antwork's tools do not appear — restart {client} after installing. Most clients only read their MCP configuration at startup.",
+      "authLoop": "The consent screen keeps reappearing — the session expired or the grant was revoked. Approve it once more; grants last 30 days and refresh silently while you keep using them.",
+      "noAccounts": "The tools answer but report no accounts — the workspace exists, but no social account is connected to it yet. Connect one in the Antwork web app first.",
+      "seeReference": "For OAuth scopes, the full tool catalog and the rest of the troubleshooting list, see the"
+    },
+    "otherClients": {
+      "title": "Other clients",
+      "intro": "The same server works everywhere. Setup for the rest:"
+    },
+    "crossLinks": {
+      "reference": "Full MCP server reference",
+      "marketing": "Connect your AI",
+      "privacy": "Privacy policy"
     },
     "contact": {
       "title": "Contact",

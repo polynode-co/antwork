@@ -1598,10 +1598,8 @@
     },
     "quickStart": {
       "title": "Inicio rápido",
-      "intro": "Cada cliente MCP soportado sigue el mismo patrón: registra la URL del servidor y aprueba OAuth en tu navegador cuando se te pida. La forma exacta de instalar varía por cliente — elige el tuyo abajo.",
-      "prerequisiteLabel": "Requisito previo",
-      "learnMore": "Más información",
-      "deeplinkNote": "Un solo clic — tu cliente se abrirá y te pedirá confirmar la instalación."
+      "intro": "Cada cliente MCP soportado sigue el mismo patrón: registra la URL del servidor y aprueba OAuth en tu navegador cuando se te pida. La forma exacta de instalar varía según el cliente.",
+      "perClientIntro": "Elige tu cliente para ver la configuración paso a paso:"
     },
     "authentication": {
       "title": "Autenticación",
@@ -1950,6 +1948,67 @@
     "contact": {
       "title": "Contacto",
       "subtitle": "¿Preguntas, ayuda con la integración o bugs? Escríbenos.",
+      "location": "Antwork · España · UE"
+    }
+  },
+  "docsMcpClient": {
+    "meta": {
+      "title": "Conecta Antwork con {client} — configuración MCP",
+      "description": "Configuración paso a paso del servidor MCP de Antwork en {client}. Redacta, programa y publica en ocho redes sociales sin salir de tu asistente de IA."
+    },
+    "header": {
+      "eyebrow": "Documentación para desarrolladores",
+      "title": "Conecta Antwork con {client}",
+      "subtitle": "Añade el servidor MCP de Antwork a {client}, aprueba OAuth una vez y redacta, programa y publica sin salir del chat.",
+      "lastUpdated": "21 de agosto de 2026"
+    },
+    "install": {
+      "title": "Instalación en {client}",
+      "intro": "Registra la URL del servidor de Antwork en {client} y aprueba OAuth en el navegador cuando te lo pida. Eso es toda la configuración — no hay nada que descargar ni ninguna clave de API que pegar.",
+      "prerequisiteLabel": "Requisito previo",
+      "learnMore": "Más información",
+      "deeplinkNote": "Un clic — tu cliente se abrirá y te pedirá confirmar la instalación.",
+      "signupFirstStrong": "Crea antes tu espacio de trabajo.",
+      "signupFirst": "OAuth necesita una cuenta de Antwork a la que asociar la conexión. Regístrate en"
+    },
+    "server": {
+      "title": "Datos del servidor",
+      "urlLabel": "URL del servidor",
+      "nameLabel": "Nombre del servidor",
+      "detail": "El servidor usa Streamable HTTP y se autentica con OAuth 2.1, mediante registro dinámico de cliente y PKCE. {client} se encarga del intercambio de tokens — tú solo ves una pantalla de consentimiento en el navegador."
+    },
+    "usage": {
+      "title": "Qué pedirle a {client} una vez conectado",
+      "intro": "Antwork expone 40 herramientas. Nunca las invocas directamente: describes lo que quieres y {client} elige las adecuadas. Para empezar:",
+      "prompts": [
+        "Redacta un post de LinkedIn sobre la función que acabo de lanzar, con mi voz habitual.",
+        "Prográmalo para el martes a las 9:00 y enséñame el calendario de la semana.",
+        "¿Cuáles fueron mis tres mejores publicaciones del mes pasado y qué tenían en común?",
+        "Convierte este artículo del blog en un hilo para X y una versión más corta para Threads.",
+        "¿Qué cuentas conectadas llevan más de dos semanas sin publicar?"
+      ],
+      "outro": "Redactar nunca publica por su cuenta. Crear una publicación y enviarla son pasos distintos, así que siempre puedes leer el borrador antes de que salga."
+    },
+    "troubleshooting": {
+      "title": "Si no funciona",
+      "intro": "Los tres fallos más habituales al conectar {client}:",
+      "notListed": "Las herramientas de Antwork no aparecen — reinicia {client} después de instalar. La mayoría de clientes solo leen su configuración MCP al arrancar.",
+      "authLoop": "La pantalla de consentimiento reaparece una y otra vez — la sesión caducó o se revocó el permiso. Apruébalo otra vez; los permisos duran 30 días y se renuevan solos mientras sigas usándolos.",
+      "noAccounts": "Las herramientas responden pero dicen que no hay cuentas — el espacio de trabajo existe, pero aún no tiene ninguna cuenta social conectada. Conecta una en la aplicación web de Antwork.",
+      "seeReference": "Para los scopes de OAuth, el catálogo completo de herramientas y el resto de la guía de resolución de problemas, consulta la"
+    },
+    "otherClients": {
+      "title": "Otros clientes",
+      "intro": "El mismo servidor funciona en todos. Configuración para el resto:"
+    },
+    "crossLinks": {
+      "reference": "Referencia completa del servidor MCP",
+      "marketing": "Conecta tu IA",
+      "privacy": "Política de privacidad"
+    },
+    "contact": {
+      "title": "Contacto",
+      "subtitle": "¿Dudas, ayuda con la integración o errores? Escríbenos.",
       "location": "Antwork · España · UE"
     }
   },
