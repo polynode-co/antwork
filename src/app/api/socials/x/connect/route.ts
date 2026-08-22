@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminDb } from '@/lib/firebase-admin'
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token'
+import { captureSocialConnectStarted } from '@/lib/social-connect-analytics'
 
 function base64UrlEncode(buffer: ArrayBuffer): string {
   const bytes = Buffer.from(buffer)
@@ -85,6 +86,17 @@ export async function GET(request: NextRequest) {
   )}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(
     state
   )}&code_challenge=${encodeURIComponent(codeChallenge)}&code_challenge_method=S256&force_login=true`
+
+  // Intent, recorded before we hand off to x. Without this the
+  // consent-screen drop-off is invisible: a user who never clicked and a
+  // user who clicked and bailed both produce no event at all.
+  await captureSocialConnectStarted({
+    userId,
+    workspaceId,
+    platform: 'x',
+    isReconnect: reauthenticate,
+    surface: mcpClaims ? 'mcp' : 'web',
+  })
 
   return NextResponse.redirect(authUrl)
 }

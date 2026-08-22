@@ -59,10 +59,16 @@ export function useSocialAccounts() {
             expiresAt: data.expiresAt?.toDate(),
             voiceProfileStatus: data.voiceProfileStatus,
             voicePostCount: data.voicePostCount,
+            tokenHealthStatus: data.tokenHealthStatus,
           } as SocialAccount
         })
 
-        setSocialAccounts(accounts)
+        // Accounts needing reconnection stay active (so they remain visible and
+        // recoverable on the Socials page) but must not be selectable as publish
+        // targets — publishing to one fails at the platform.
+        setSocialAccounts(
+          accounts.filter((a) => a.tokenHealthStatus !== 'needs_reconnection')
+        )
         setLoading(false)
       },
       (error) => {

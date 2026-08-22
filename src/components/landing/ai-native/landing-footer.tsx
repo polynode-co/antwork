@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import {
   ALargeSmall,
   AudioLines,
+  Blocks,
   BookOpen,
   Briefcase,
   Building2,
@@ -13,6 +14,7 @@ import {
   CalendarClock,
   ChartNoAxesColumn,
   CircleDollarSign,
+  Code,
   Crop,
   FileText,
   GitCompare,
@@ -76,7 +78,12 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
 
   if (link.external) {
     return (
-      <a href={link.href} className={className}>
+      <a
+        href={link.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+      >
         {body}
       </a>
     )
@@ -104,6 +111,7 @@ export function LandingFooter() {
         // after an install attempt stalls, and the /connect FAQ mentioned the
         // path as prose rather than a link.
         { label: t('links.docs'), href: '/docs/mcp', icon: BookOpen },
+        { label: t('links.skills'), href: '/skills', icon: Blocks },
       ],
     },
     {
@@ -156,6 +164,14 @@ export function LandingFooter() {
       links: [
         { label: t('links.blog'), href: '/blog', icon: Newspaper },
         { label: t('links.compare'), href: '/compare', icon: GitCompare },
+        // Plain `Code`, not a GitHub mark: lucide dropped its brand icons (see
+        // the note on FooterLink.icon) and there is no github logo in public/.
+        {
+          label: t('links.github'),
+          href: 'https://github.com/iker-gonzalez/antwork-skills',
+          external: true,
+          icon: Code,
+        },
         { label: t('links.contact'), href: '/contact', icon: Mail },
         { label: t('links.privacy'), href: '/privacy', icon: ShieldCheck },
         { label: t('links.terms'), href: '/terms', icon: FileText },

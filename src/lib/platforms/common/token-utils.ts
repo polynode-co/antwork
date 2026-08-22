@@ -15,8 +15,13 @@ export function getTokenExpirationBuffer(platform: string): number {
       return 7 * 24 * 60; // 7 days buffer (tokens expire in 60 days)
     case 'threads':
       return 7 * 24 * 60; // 7 days buffer (tokens expire in 60 days)
+    case 'linkedin':
+    case 'pinterest':
+      return 7 * 24 * 60; // 7 days buffer (LinkedIn tokens expire in 60 days)
     default:
-      return 5; // Default 5 minutes buffer
+      // 7 days, not minutes: a daily cron with a minutes-wide window can only
+      // refresh a token that happens to expire inside that window, i.e. never.
+      return 7 * 24 * 60;
   }
 }
 

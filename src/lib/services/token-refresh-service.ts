@@ -33,13 +33,13 @@ const REFRESH_FUNCTIONS: Record<string, (account: SocialAccount) => Promise<stri
  * Platform-specific expiration check functions
  */
 const EXPIRATION_CHECK_FUNCTIONS: Record<string, (account: SocialAccount) => boolean> = {
-  linkedin: (account) => isTokenExpired(account, 5),
+  linkedin: (account) => isTokenExpired(account, 7 * 24 * 60),
   x: isXTokenExpired,
   youtube: isYouTubeTokenExpired,
   instagram: isInstagramTokenExpired,
   threads: isThreadsTokenExpired,
   tiktok: (account) => isTokenExpired(account, 30 * 24 * 60), // 30 days buffer (refresh token expires in 1 year)
-  pinterest: (account) => isTokenExpired(account, 5),
+  pinterest: (account) => isTokenExpired(account, 7 * 24 * 60),
   // Facebook: long-lived tokens, no expiration check needed
 };
 
@@ -200,8 +200,11 @@ export async function refreshAccountToken(account: SocialAccount): Promise<{ suc
         errorMessage.includes('invalid_grant');
     
     if (needsReconnection) {
+      // Deliberately does NOT set isActive = false. Deactivating hides the account
+      // from the Socials page (which filters on isActive), and that page holds the
+      // only Reconnect button — so the user could never recover it. tokenHealthStatus
+      // alone marks it dead; the publishable set filters on that instead.
       updateData.tokenHealthStatus = 'needs_reconnection';
-      updateData.isActive = false;
     } else {
       updateData.tokenHealthStatus = 'expired';
     }

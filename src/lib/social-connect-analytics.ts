@@ -69,6 +69,54 @@ async function countActiveAccounts(workspaceId: string): Promise<number | null> 
   }
 }
 
+/**
+ * Activation step 2, the intent half.
+ *
+ * Fires in the connect route immediately before the redirect to the provider,
+ * so it records "the user asked to connect X" independently of whether the
+ * provider, the user, or our callback ever completes it. Paired with
+ * `social_account_connected`, the gap between the two is the consent-screen
+ * drop-off — the thing `social_account_connected` alone cannot show, because an
+ * absent event looks identical whether nobody clicked or everybody bounced.
+ *
+ * Deliberately emitted after the workspaceId/userId guard and after the
+ * onboarding account-limit pre-check, so it counts only attempts that actually
+ * reached the provider. An attempt rejected by our own 400 or bounced to
+ * `?error=account_limit_reached` never saw a consent screen and would pollute
+ * the denominator it exists to provide.
+ */
+export async function captureSocialConnectStarted(args: {
+  userId: string
+  workspaceId: string
+  platform: string
+  /** Repairing an existing connection rather than making a new one. */
+  isReconnect: boolean
+  /**
+   * Where the user initiated from. `mcp` means they followed a connect link
+   * minted for an AI client (an mcpToken was present and verified) rather than
+   * clicking in the web app.
+   *
+   * Named `surface`, not `via`, on purpose: `social_account_connected` already
+   * carries a `via` on a different axis (which callback path completed it), and
+   * reusing the name for a different question makes breakdowns of the pair
+   * silently meaningless.
+   */
+  surface: 'web' | 'mcp'
+}): Promise<void> {
+  try {
+    await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_STARTED, {
+      platform: args.platform,
+      workspace_id: args.workspaceId,
+      is_reconnect: args.isReconnect,
+      surface: args.surface,
+    })
+  } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
+    console.error('[social-connect-analytics] start capture failed', error)
+  }
+}
+
 /** Never throws. A failed capture must not break an OAuth callback. */
 export async function captureSocialConnected(ctx: SocialConnectContext): Promise<void> {
   try {
