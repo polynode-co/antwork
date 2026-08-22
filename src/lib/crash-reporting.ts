@@ -36,6 +36,9 @@ export function reportCrash(error: unknown, boundary: string): void {
     if (!isPostHogReady()) {
       posthog.init(apiKey, {
         api_host: config.analytics.posthog.host,
+        // Same reason as the normal init in posthog-provider.tsx: once ingest
+        // is proxied, `api_host` no longer serves the app UI.
+        ui_host: config.analytics.posthog.uiHost,
         autocapture: false,
         capture_pageview: false,
         capture_pageleave: false,

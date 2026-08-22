@@ -29,6 +29,10 @@ export function PostHog() {
     // Initialize PostHog
     posthog.init(config.analytics.posthog.apiKey, {
       api_host: config.analytics.posthog.host,
+      // Required as soon as `api_host` is our own proxy domain. `api_host`
+      // alone makes the SDK assume ingest and UI live together, so the toolbar
+      // and replay links would point at the proxy, which serves no app.
+      ui_host: config.analytics.posthog.uiHost,
       // Filters unactionable exceptions and stamps `is_automated`, `app_env`,
       // and `$release` on every event. Shared with the crash-path init in
       // `crash-reporting.ts` so both apply the same rules. See
