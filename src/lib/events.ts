@@ -60,6 +60,22 @@ export const EVENTS = {
   // the actual drop-off this funnel was missing.
   AI_CONNECT_ATTEMPTED: 'ai_connect_attempted',
   AI_CONNECT_STALLED: 'ai_connect_stalled',
+  // The intent half of the pair below, emitted by the connect route just before
+  // it hands the user to the provider's consent screen.
+  //
+  // Without it `social_account_connected` has no denominator, and the two
+  // diagnoses it has to separate need opposite fixes. For a user with a workspace and no
+  // social account, nothing could say whether they never clicked Connect (a first-run problem
+  // — they never found
+  // it) or clicked and bounced off the provider (a scope/consent problem —
+  // LinkedIn alone requests nine scopes, including partner-gated
+  // rw_organization_admin, which asks a solo creator for admin rights over
+  // company pages they may not have).
+  //
+  // started >> connected means the consent screen is the wall. started ≈ 0 means
+  // the button is. The callbacks were verified not to be throwing, so this is
+  // the only remaining way to tell them apart.
+  SOCIAL_CONNECT_STARTED: 'social_connect_started',
   // Emitted by the OAuth callback that writes the account, NOT the browser.
   // It used to fire from whichever page the browser happened to land on, and
   // the eight callbacks redirect to three different destinations — so six of

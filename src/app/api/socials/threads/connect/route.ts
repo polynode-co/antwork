@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyIdToken, getAdminDb } from '@/lib/firebase-admin';
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
+import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 
 export const dynamic = 'force-dynamic';
 
@@ -104,6 +105,17 @@ export async function GET(request: NextRequest) {
     // Force user to enter email/login instead of auto-selecting logged-in account
     // auth_type=reauthenticate forces the login screen to appear
     authUrl.searchParams.set('auth_type', 'reauthenticate');
+
+    // Intent, recorded before we hand off to threads. Without this the
+    // consent-screen drop-off is invisible: a user who never clicked and a
+    // user who clicked and bailed both produce no event at all.
+    await captureSocialConnectStarted({
+      userId,
+      workspaceId,
+      platform: 'threads',
+      isReconnect: reauthenticate,
+      surface: mcpClaims ? 'mcp' : 'web',
+    });
 
     return NextResponse.redirect(authUrl.toString());
 

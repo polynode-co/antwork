@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
+import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -73,6 +74,17 @@ export async function GET(request: NextRequest) {
     `&response_type=code` +
     `&scope=${encodeURIComponent(scope)}` +
     `&state=${encodeURIComponent(state)}`;
+
+  // Intent, recorded before we hand off to tiktok. Without this the
+  // consent-screen drop-off is invisible: a user who never clicked and a
+  // user who clicked and bailed both produce no event at all.
+  await captureSocialConnectStarted({
+    userId,
+    workspaceId,
+    platform: 'tiktok',
+    isReconnect: reauthenticate,
+    surface: mcpClaims ? 'mcp' : 'web',
+  });
 
   return NextResponse.redirect(authUrl);
 }
