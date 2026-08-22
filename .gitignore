@@ -267,6 +267,14 @@ infographic-assets/
 .claude/skills/*
 !.claude/skills/signal-triage/
 
+# Skills vendored from a provider's /.well-known registry (currently the Stripe
+# docs set). `skills/` is only symlinks into `.agents/skills/`, and `.kiro/skills`
+# is the same tree under another assistant's name — all three are reinstalled from
+# skills-lock.json, so committing them would vendor 350K of someone else's docs.
+.agents/
+.kiro/
+/skills/
+
 .cursor/*
 !.cursor/mcp.json
 !.cursor/environment.json
