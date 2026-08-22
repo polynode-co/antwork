@@ -1,0 +1,162 @@
+import fs from 'fs'
+import path from 'path'
+import {
+  AUTOMATION_MATRIX,
+  CLIENT_ANGLE,
+  PLATFORM_ANGLE,
+  getClientFacts,
+  getPlatformFacts,
+  isAutomationPair,
+} from '@/lib/automation-pages'
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import { MCP_CLIENTS } from '@/lib/mcp-install'
+
+const LOCALES = ['en', 'es'] as const
+
+describe('/automate/<client>/<platform> content', () => {
+  it('has locale-complete content for every declared pair', () => {
+    // A pair reaching generateStaticParams without both locales renders a page
+    // that throws at build time, not a page in English. The bilingual rule for
+    // public routes has to hold before the route exists, not after.
+    for (const { client, platform } of AUTOMATION_MATRIX) {
+      for (const locale of LOCALES) {
+        expect(CLIENT_ANGLE[client]?.[locale]).toBeDefined()
+        expect(PLATFORM_ANGLE[platform]?.[locale]).toBeDefined()
+      }
+    }
+  })
+
+  it('only declares pairs whose client actually exists', () => {
+    const known = new Set(MCP_CLIENTS.map((c) => c.id))
+    for (const { client } of AUTOMATION_MATRIX) {
+      expect(known.has(client)).toBe(true)
+    }
+  })
+
+  it('rejects pairs that were never declared', () => {
+    expect(isAutomationPair('openclaw', 'linkedin')).toBe(true)
+    expect(isAutomationPair('openclaw', 'tiktok')).toBe(false)
+    expect(isAutomationPair('cursor', 'linkedin')).toBe(false)
+  })
+})
+
+describe('numbers are derived, never typed', () => {
+  // The reason this test exists: the character-limit table was hand-written in
+  // three skill files and published TikTok as 4000 when the enforced cap is
+  // 2200. Anything a reader could act on has to come from platform-rules.json,
+  // which is what the publishers validate against.
+  it('reports the same text limit the server enforces', () => {
+    for (const { platform } of AUTOMATION_MATRIX) {
+      expect(getPlatformFacts(platform).textLimit).toBe(PLATFORM_TEXT_LIMITS[platform])
+    }
+  })
+
+  it('does not hardcode a limit or media size in the page source', () => {
+    const page = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/app/[locale]/(public)/automate/[client]/[platform]/page.tsx'
+      ),
+      'utf8'
+    )
+    // Every enforced limit, in both the bare and thousands-separated forms a
+    // human would actually type. `3000` and `3,000` are the same mistake.
+    const limits = Object.values(PLATFORM_TEXT_LIMITS)
+    const forms = limits.flatMap((n) => [
+      String(n),
+      n.toLocaleString('en-US'),
+      n.toLocaleString('es-ES'),
+    ])
+    const pattern = new RegExp(
+      `(?<![\\d.])(${[...new Set(forms)].map((f) => f.replace('.', '\\.')).join('|')})(?![\\d.])`,
+      'g'
+    )
+    expect(page.match(pattern) ?? []).toEqual([])
+  })
+
+  it('localises the derived media ceilings', () => {
+    // Caught on the first render: the resolution/duration column was built with
+    // hardcoded English ("up to 1920x1080 · 30 min max") and shipped untranslated
+    // onto the Spanish page, which is exactly the English-only public content the
+    // bilingual rule forbids. Derived strings need a locale as much as prose does.
+    const en = getPlatformFacts('linkedin', 'en').media.map((m) => m.ceiling).join(' ')
+    const es = getPlatformFacts('linkedin', 'es').media.map((m) => m.ceiling).join(' ')
+    expect(en).toContain('up to')
+    expect(es).not.toContain('up to')
+    expect(es).toContain('hasta')
+    expect(en).not.toContain('hasta')
+  })
+
+  it('builds a media table from the rules file', () => {
+    const facts = getPlatformFacts('linkedin')
+    const types = facts.media.map((m) => m.type)
+    // LinkedIn is the only supported platform that takes a document.
+    expect(types).toContain('document')
+    expect(facts.canMixImageAndVideo).toBe(false)
+    expect(facts.canMixDocumentWithMedia).toBe(true)
+    expect(facts.maxTotalItems).toBeGreaterThan(0)
+  })
+})
+
+describe('every page earns its own existence', () => {
+  // The failure mode these pages invite is 128 URLs that differ by a
+  // find-and-replace of the platform name. A page with nothing platform-specific
+  // to say should not ship.
+  it('gives each platform at least three facts unique to it', () => {
+    for (const { platform } of AUTOMATION_MATRIX) {
+      for (const locale of LOCALES) {
+        expect(PLATFORM_ANGLE[platform][locale].only.length).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  it('does not reuse the same body copy across two platforms', () => {
+    const seen = new Map<string, string>()
+    for (const platform of Object.keys(PLATFORM_ANGLE)) {
+      for (const locale of LOCALES) {
+        for (const item of PLATFORM_ANGLE[platform][locale].only) {
+          const key = `${locale}:${item.body}`
+          const prior = seen.get(key)
+          expect(prior ?? platform).toBe(platform)
+          seen.set(key, platform)
+        }
+      }
+    }
+  })
+
+  it('shapes the example prompts around the platform', () => {
+    for (const { platform } of AUTOMATION_MATRIX) {
+      const facts = getPlatformFacts(platform)
+      for (const locale of LOCALES) {
+        const prompts = PLATFORM_ANGLE[platform][locale].prompts
+        expect(prompts.length).toBeGreaterThanOrEqual(3)
+        // At least one prompt has to name the platform, or it is generic copy
+        // that would read identically on any other page.
+        expect(
+          prompts.some((p) => p.toLowerCase().includes(facts.displayName.toLowerCase()))
+        ).toBe(true)
+      }
+    }
+  })
+})
+
+describe('install instructions come from the client registry', () => {
+  it('uses the same command the docs page shows', () => {
+    const facts = getClientFacts('openclaw')
+    const meta = MCP_CLIENTS.find((c) => c.id === 'openclaw')!
+    expect(meta.install.kind).toBe('command')
+    if (meta.install.kind === 'command') {
+      expect(facts.install).toBe(meta.install.command)
+    }
+  })
+
+  it('never presents an API key, because there is not one', () => {
+    // The wedge against every other social MCP server is that connecting does
+    // not involve pasting a key into a URL. If that ever stops being true the
+    // copy on these pages is wrong.
+    for (const { client } of AUTOMATION_MATRIX) {
+      expect(getClientFacts(client).install.toLowerCase()).not.toContain('api_key')
+      expect(getClientFacts(client).install.toLowerCase()).not.toContain('apikey')
+    }
+  })
+})

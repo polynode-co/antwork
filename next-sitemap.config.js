@@ -286,6 +286,41 @@ module.exports = {
         // the other locale that did not exist, so each one was a 404. Those
         // URLs now 301 to /blog via next.config.mjs.
 
+        // Add the agent x platform landing pages (/automate/<client>/<platform>).
+        // Same reason as the /docs/mcp block above: the route is dynamic, so the
+        // (public) directory scan skips it. Pairs are parsed out of
+        // AUTOMATION_MATRIX rather than duplicated here, so adding a pair to that
+        // array is the only edit needed to get it indexed.
+        const automationSrc = fs.readFileSync(
+          path.join(process.cwd(), 'src', 'lib', 'automation-pages.ts'),
+          'utf8'
+        );
+        const matrixBlock = automationSrc.slice(
+          automationSrc.indexOf('AUTOMATION_MATRIX'),
+          automationSrc.indexOf('export function isAutomationPair')
+        );
+        const automationPairs = Array.from(
+          matrixBlock.matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9-]+)'\s*\}/g)
+        ).map((m) => ({ client: m[1], platform: m[2] }));
+        if (automationPairs.length === 0) {
+          throw new Error(
+            'next-sitemap: parsed zero pairs from AUTOMATION_MATRIX in ' +
+            'src/lib/automation-pages.ts — /automate/<client>/<platform> would ' +
+            'silently drop out of the sitemap.'
+          );
+        }
+        for (const locale of locales) {
+          for (const { client, platform } of automationPairs) {
+            const base = `/automate/${client}/${platform}`;
+            paths.push({
+              loc: locale === 'en' ? base : `/${locale}${base}`,
+              lastmod: new Date().toISOString(),
+              changefreq: 'monthly',
+              priority: 0.8,
+            });
+          }
+        }
+
         // Add comparison articles dynamically (/compare/[slug])
         for (const locale of locales) {
           const compareDir = path.join(process.cwd(), 'content', 'compare', locale);
