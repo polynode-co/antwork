@@ -20,6 +20,12 @@ export interface AppConfig {
     posthog: {
       apiKey: string | null;
       host: string; // Ingest host. EU-hosted org, so 'https://eu.i.posthog.com'
+      // App host, for links the SDK renders rather than requests it makes:
+      // toolbar, replay deep-links, the "view in PostHog" affordances. Only
+      // diverges from `host` once ingest is proxied through our own domain,
+      // which is exactly when getting it wrong sends those links to a host
+      // that serves no UI. Not env-driven: the org is EU-hosted, full stop.
+      uiHost: string;
     };
   };
 }
@@ -71,7 +77,8 @@ export function getConfig(): AppConfig {
           // The organization is EU-hosted. The US default was only ever
           // harmless because the env var is always set in deployed
           // environments; unset locally it silently pointed at the wrong region.
-          host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com'
+          host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
+          uiHost: 'https://eu.posthog.com'
         }
       }
     };
@@ -105,7 +112,8 @@ export function getConfig(): AppConfig {
       ga4MeasurementId: 'G-B2213CVP3E', // GA4 tracking for production
       posthog: {
         apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
-        host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com'
+        host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
+        uiHost: 'https://eu.posthog.com'
       }
     }
   };
