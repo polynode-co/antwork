@@ -3,9 +3,9 @@
   "name": "io.antwork/social",
   "title": "Antwork",
   "description": "Draft, schedule, and publish social posts for your workspace straight from your AI.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "repository": {
-    "url": "https://github.com/polynode-co/antwork",
+    "url": "https://github.com/iker-gonzalez/antwork-skills",
     "source": "github"
   },
   "remotes": [
