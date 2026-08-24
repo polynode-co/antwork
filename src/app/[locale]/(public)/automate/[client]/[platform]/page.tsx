@@ -462,6 +462,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           {/* Up-link to the hub. Postiz's equivalent leaf pages have no path
               back to their agent hub at all, which strands them one click from
               the rest of the cluster. */}
+          <OnwardLink href="/automate" label={t.linkIndex} />
           <OnwardLink href={`/automate/${client}`} label={t.linkHub(c.name)} />
           <OnwardLink href={`/docs/mcp/${client}`} label={t.linkClientDocs(c.name)} />
           <OnwardLink href={`/socials/${platform}`} label={t.linkPlatform(p.displayName)} />
@@ -499,7 +500,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         data={[
           breadcrumbStructuredData([
             { name: 'Antwork', url: `${siteConfig.url}${localePath}` },
-            { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate/${client}` },
+            { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate` },
+            { name: c.name, url: `${siteConfig.url}${localePath}/automate/${client}` },
             { name: title, url: `${siteConfig.url}${localePath}/automate/${client}/${platform}` },
           ]),
           faqStructuredData(faq),
@@ -735,6 +737,7 @@ const LABELS = {
     limitsSource:
       'These numbers are read at build time from the same rules file the publishers validate against, so this page cannot claim a limit the server does not enforce.',
     faqTitle: 'Questions',
+    linkIndex: 'All agents',
     linkHub: (c: string) => `All platforms for ${c}`,
     linkClientDocs: (c: string) => `Full ${c} setup`,
     linkPlatform: (p: string) => `Antwork for ${p}`,
@@ -808,6 +811,7 @@ const LABELS = {
     limitsSource:
       'Estos números se leen en tiempo de compilación del mismo archivo de reglas contra el que validan los publicadores, así que esta página no puede afirmar un límite que el servidor no aplique.',
     faqTitle: 'Preguntas',
+    linkIndex: 'Todos los agentes',
     linkHub: (c: string) => `Todas las plataformas de ${c}`,
     linkClientDocs: (c: string) => `Configuración completa de ${c}`,
     linkPlatform: (p: string) => `Antwork para ${p}`,

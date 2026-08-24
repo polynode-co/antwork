@@ -80,6 +80,14 @@ describe('/automate link graph', () => {
       expect([...hrefs].sort()).toEqual([...automationClients()].sort())
     })
 
+    // Found by crawling the built site: the index had no contextual inbound
+    // link at all, only the sitewide footer, which is the weakest kind. The
+    // cluster's own pages have to point back up to its head.
+    it('hubs and leaves link up to the index', () => {
+      expect(read(HUB_ROUTE)).toContain('href="/automate"')
+      expect(read(LEAF_ROUTE)).toContain('href="/automate"')
+    })
+
     it('the index route exists', () => {
       expect(existsSync(INDEX_ROUTE)).toBe(true)
     })
