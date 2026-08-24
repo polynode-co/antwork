@@ -35,8 +35,12 @@ describe('/automate/<client>/<platform> content', () => {
 
   it('rejects pairs that were never declared', () => {
     expect(isAutomationPair('openclaw', 'linkedin')).toBe(true)
-    expect(isAutomationPair('openclaw', 'tiktok')).toBe(false)
+    // A client with no pairs at all, and a platform that is not one. Both must
+    // stay undeclared for this to mean anything — pick a different pair here
+    // rather than deleting the assertion when the matrix grows.
     expect(isAutomationPair('cursor', 'linkedin')).toBe(false)
+    expect(isAutomationPair('chatgpt', 'tiktok')).toBe(false)
+    expect(isAutomationPair('openclaw', 'mastodon')).toBe(false)
   })
 })
 
@@ -51,14 +55,13 @@ describe('numbers are derived, never typed', () => {
     }
   })
 
-  it('does not hardcode a limit or media size in the page source', () => {
-    const page = fs.readFileSync(
-      path.join(
-        process.cwd(),
-        'src/app/[locale]/(public)/automate/[client]/[platform]/page.tsx'
-      ),
-      'utf8'
-    )
+  it.each([
+    ['leaf', 'src/app/[locale]/(public)/automate/[client]/[platform]/page.tsx'],
+    // The hub renders each platform's lede and could just as easily grow a
+    // "3,000 characters" of its own.
+    ['hub', 'src/app/[locale]/(public)/automate/[client]/page.tsx'],
+  ])('does not hardcode a limit or media size in the %s page source', (_name, route) => {
+    const page = fs.readFileSync(path.join(process.cwd(), route), 'utf8')
     // Every enforced limit, in both the bare and thousands-separated forms a
     // human would actually type. `3000` and `3,000` are the same mistake.
     const limits = Object.values(PLATFORM_TEXT_LIMITS)

@@ -1999,6 +1999,11 @@
       "noAccounts": "The tools answer but report no accounts — the workspace exists, but no social account is connected to it yet. Connect one in the Antwork web app first.",
       "seeReference": "For OAuth scopes, the full tool catalog and the rest of the troubleshooting list, see the"
     },
+    "automate": {
+      "title": "Post to a specific platform",
+      "intro": "Each platform has its own limits, media rules and quirks. These pages cover what changes when {client} is driving that one.",
+      "linkLabel": "Automate {platform} with {client}"
+    },
     "otherClients": {
       "title": "Other clients",
       "intro": "The same server works everywhere. Setup for the rest:"
@@ -4846,6 +4851,9 @@
       "useCasesIntro": "These are real prompts you can paste into Claude, ChatGPT, Cursor, or any MCP-aware AI. Antwork handles the API call, formatting, scheduling, and delivery confirmation.",
       "specsEyebrow": "Platform specs",
       "specsHeadline": "What {platform} accepts",
+      "automateHeadline": "Drive {platform} from your AI agent",
+      "automateSubtitle": "Antwork connects over MCP, so the assistant you already work in can draft, schedule and publish here. One-click OAuth, no API key.",
+      "automateLinkLabel": "Post to {platform} from {client}",
       "otherEyebrow": "Cross-post",
       "otherHeadline": "Write once, ship everywhere.",
       "otherSubtitle": "Antwork connects to every major social network. Same prompt, different platform — adapted automatically.",
@@ -6538,6 +6546,7 @@
         "pricing": "Pricing",
         "docs": "Docs",
         "skills": "Agent skills",
+        "automate": "Automate with OpenClaw",
         "github": "GitHub",
         "blog": "Blog",
         "changelog": "Changelog",

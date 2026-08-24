@@ -267,6 +267,12 @@ infographic-assets/
 .claude/skills/*
 !.claude/skills/signal-triage/
 
+# Seeded design canvas — 2.2 MB of editor payload wrapped around the artboards.
+# The `.dc.html` sources and canvas.json beside it are the real inputs; this file
+# is regenerated from them on every change and published as an Artifact.
+/design/*.html
+!/design/*.dc.html
+
 # Skills vendored from a provider's /.well-known registry (currently the Stripe
 # docs set). `skills/` is only symlinks into `.agents/skills/`, and `.kiro/skills`
 # is the same tree under another assistant's name — all three are reinstalled from

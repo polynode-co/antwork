@@ -1999,6 +1999,11 @@
       "noAccounts": "Las herramientas responden pero dicen que no hay cuentas — el espacio de trabajo existe, pero aún no tiene ninguna cuenta social conectada. Conecta una en la aplicación web de Antwork.",
       "seeReference": "Para los scopes de OAuth, el catálogo completo de herramientas y el resto de la guía de resolución de problemas, consulta la"
     },
+    "automate": {
+      "title": "Publicar en una plataforma concreta",
+      "intro": "Cada plataforma tiene sus propios límites, reglas de medios y particularidades. Estas páginas cubren qué cambia cuando es {client} quien la maneja.",
+      "linkLabel": "Automatiza {platform} con {client}"
+    },
     "otherClients": {
       "title": "Otros clientes",
       "intro": "El mismo servidor funciona en todos. Configuración para el resto:"
@@ -4304,6 +4309,9 @@
       "useCasesIntro": "Son prompts reales que puedes pegar en Claude, ChatGPT, Cursor o cualquier IA con MCP. Antwork gestiona la llamada API, el formato, la programación y la confirmación de entrega.",
       "specsEyebrow": "Specs de la plataforma",
       "specsHeadline": "Qué acepta {platform}",
+      "automateHeadline": "Maneja {platform} desde tu agente de IA",
+      "automateSubtitle": "Antwork se conecta por MCP, así que el asistente en el que ya trabajas puede redactar, programar y publicar aquí. OAuth en un clic, sin claves de API.",
+      "automateLinkLabel": "Publica en {platform} desde {client}",
       "otherEyebrow": "Cross-post",
       "otherHeadline": "Escribe una vez, publica en todas.",
       "otherSubtitle": "Antwork se conecta a todas las grandes redes sociales. Mismo prompt, distinta plataforma — adaptado automáticamente.",
@@ -6538,6 +6546,7 @@
         "pricing": "Precios",
         "docs": "Documentación",
         "skills": "Skills para agentes",
+        "automate": "Automatiza con OpenClaw",
         "github": "GitHub",
         "blog": "Blog",
         "changelog": "Novedades",

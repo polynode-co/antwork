@@ -9,7 +9,19 @@ function resolveLocale<T extends { en: string; es: string }>(obj: T, locale: str
   return locale === 'es' ? obj.es : obj.en
 }
 
-export function SocialPlatformPage({ slug }: { slug: string }) {
+/**
+ * `automations` is threaded through from the route rather than resolved here.
+ * This component is a client component, so importing `automation-pages.ts`
+ * would pull the matrix, `mcp-install.ts` and `platform-rules.json` into every
+ * socials page bundle for the sake of one link.
+ */
+export function SocialPlatformPage({
+  slug,
+  automations,
+}: {
+  slug: string
+  automations?: { client: string; name: string; href: string }[]
+}) {
   const locale = useLocale()
   const config = getPlatformConfig(slug)
   if (!config) return null
@@ -35,6 +47,7 @@ export function SocialPlatformPage({ slug }: { slug: string }) {
         value: s.value,
       }))}
       otherPlatforms={otherPlatforms}
+      automations={automations}
     />
   )
 }

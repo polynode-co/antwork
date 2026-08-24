@@ -10,6 +10,10 @@ import {
   siteConfig,
 } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
+import { LandingHeader } from '@/components/landing/ai-native/landing-header'
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
+import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
+import { ArrowRight, Check, Info } from 'lucide-react'
 import {
   AUTOMATION_MATRIX,
   CLIENT_ANGLE,
@@ -103,201 +107,379 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const faq = buildFaq(l, c.name, p.displayName, p.textLimit)
 
+  const sampleDraft = t.sampleDraft(p.displayName)
+
   return (
-    <>
-      <main className="bg-[#FDFCF9] px-6 md:px-12 lg:px-[72px] py-20 md:py-28">
-        <div className="max-w-[820px] mx-auto flex flex-col gap-16">
-          <header className="flex flex-col gap-5">
-            <p className="font-sans text-[13px] uppercase tracking-[0.12em] text-[#A8A29B]">
-              {t.eyebrow}
-            </p>
-            <h1 className="text-[38px] md:text-[52px] font-bold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
-              {title}
+    // Header and footer are not decoration here: this page shipped without
+    // either, which left it outside the site's link graph entirely — no inbound
+    // links and no outbound ones beyond its own three pills.
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <LandingHeader />
+
+      {/* Hero. Asymmetric on purpose: the headline carries the query this page
+          exists to answer, and the install line sits beside it rather than
+          below, because "one command" is the whole pitch. */}
+      <section className="px-6 md:px-12 lg:px-[72px] pt-14 md:pt-20">
+        <div className="flex items-baseline gap-4 mb-7">
+          <span className="font-mono text-[12px] font-bold tracking-[0.28em] text-[#FF6D1F] uppercase">
+            {t.eyebrow}
+          </span>
+          <span className="grow h-px bg-[#EAE7E0]" />
+          <span className="font-mono text-[12px] tracking-[0.1em] text-[#A8A29B] hidden sm:inline">
+            {client} &nbsp;×&nbsp; {platform}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          <div className="lg:col-span-7 flex flex-col gap-6">
+            <h1 className="text-[42px] md:text-[62px] lg:text-[78px] font-extrabold tracking-[-0.035em] leading-[0.98]">
+              {t.h1Lead(p.displayName)}{' '}
+              <span className="text-[#FF6D1F]">{c.name}</span>
             </h1>
-            <p className="font-sans text-[17px] leading-[1.7] text-[#555555]">
+            <p className="font-sans text-[17px] md:text-[20px] leading-[1.55] text-[#333333] max-w-[36ch]">
               {platformAngle.lede}
             </p>
-            <p className="font-sans text-[15.5px] leading-[1.75] text-[#666666]">
-              {clientAngle.lede}
-            </p>
-          </header>
+          </div>
 
+          <div className="lg:col-span-5 flex flex-col gap-5">
+            <div className={raisedCardClass('bg-[#1A1A1A] p-6')}>
+              <div className="flex items-center justify-between mb-4">
+                <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
+                  {t.oneCommand}
+                </span>
+                <span className="flex gap-1.5" aria-hidden="true">
+                  <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
+                  <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
+                  <span className="w-[7px] h-[7px] rounded-full bg-[#FF6D1F]" />
+                </span>
+              </div>
+              {/* Wraps rather than scrolls: the command is long enough to clip on
+                  a desktop card, and a scrollbar inside the hero hides the half
+                  of it that names the auth mode. */}
+              <pre className="font-mono text-[13px] leading-[1.75] text-[#FDFCF9] whitespace-pre-wrap break-all">
+                <code>
+                  <span className="text-[#FF6D1F]">$ </span>
+                  {c.install}
+                </code>
+              </pre>
+            </div>
+            <div className="flex gap-3 items-start">
+              <Check
+                aria-hidden="true"
+                className="w-[18px] h-[18px] text-[#FF6D1F] shrink-0 mt-0.5"
+                strokeWidth={2.2}
+              />
+              <p className="font-sans text-[14.5px] leading-[1.6] text-[#555555]">
+                {clientAngle.lede}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Body. The rail is the terminal-ish device that holds the long page
+          together; it is desktop-only because on a phone it would cost a
+          screenful before any content. */}
+      <div className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 grid grid-cols-1 lg:grid-cols-[172px_minmax(0,1fr)] lg:gap-[72px]">
+        <aside className="hidden lg:flex flex-col gap-3.5 font-mono text-[11px] tracking-[0.12em] uppercase sticky top-24 self-start">
+          <span className="text-[#A8A29B]">{t.railTitle}</span>
+          <span className="h-px bg-[#EAE7E0]" />
+          {SECTION_IDS.map((id, i) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="text-[#A8A29B] hover:text-[#1A1A1A] transition-colors"
+            >
+              {String(i + 1).padStart(2, '0')} &nbsp;{t.rail[id]}
+            </a>
+          ))}
+        </aside>
+
+        <div className="flex flex-col gap-20 md:gap-24">
           {/* Quick start */}
-          <section className="flex flex-col gap-5">
-            <h2 className="text-[26px] font-bold text-[#1A1A1A] tracking-[-0.01em]">
-              {t.quickStart}
-            </h2>
-            <pre className="overflow-x-auto rounded-lg bg-[#1A1A1A] px-5 py-4 font-mono text-[13.5px] leading-[1.8] text-[#FDFCF9]">
-              <code>{c.install}</code>
-            </pre>
-            <ol className="flex flex-col gap-4">
+          <section id="connect" className="flex flex-col gap-7 scroll-mt-24">
+            <SectionHead title={t.quickStart} />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {clientAngle.steps.map((step, i) => (
-                <li key={step.title} className="flex gap-3">
-                  <span className="font-mono text-[13px] text-[#A8A29B] pt-[3px]">
+                <div
+                  key={step.title}
+                  className={raisedCardClass('bg-[#FDFCF9] p-6 flex flex-col gap-3')}
+                >
+                  <span className="font-mono text-[26px] font-bold text-[#FF6D1F] leading-none">
                     {String(i + 1).padStart(2, '0')}
                   </span>
-                  <span className="flex flex-col gap-1">
-                    <span className="font-sans text-[15.5px] font-semibold text-[#1A1A1A]">
-                      {step.title}
-                    </span>
-                    <span className="font-sans text-[15px] leading-[1.7] text-[#555555]">
-                      {step.body}
-                    </span>
+                  <span className="font-sans text-[17px] font-semibold">{step.title}</span>
+                  <span className="font-sans text-[14.5px] leading-[1.65] text-[#555555]">
+                    {step.body}
                   </span>
-                </li>
+                </div>
               ))}
-            </ol>
+            </div>
           </section>
 
           {/* Prompts */}
-          <section className="flex flex-col gap-5">
-            <h2 className="text-[26px] font-bold text-[#1A1A1A] tracking-[-0.01em]">
-              {t.promptsTitle(p.displayName)}
-            </h2>
-            <ul className="flex flex-col gap-3">
+          <section id="prompts" className="flex flex-col gap-7 scroll-mt-24">
+            <SectionHead title={t.promptsTitle(p.displayName)} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {platformAngle.prompts.map((prompt) => (
-                <li
+                <div
                   key={prompt}
-                  className="rounded-lg border border-[#EAE7E0] bg-white px-5 py-4 font-sans text-[15px] leading-[1.65] text-[#333333]"
+                  className="flex gap-3.5 items-start bg-white border border-[#EAE7E0] border-l-[3px] border-l-[#FF6D1F] px-5 py-5"
                 >
-                  &ldquo;{prompt}&rdquo;
-                </li>
+                  <span className="font-mono text-[18px] text-[#FF6D1F] leading-[1.3]" aria-hidden="true">
+                    ›
+                  </span>
+                  <span className="font-sans text-[15.5px] leading-[1.6] text-[#333333]">
+                    {prompt}
+                  </span>
+                </div>
               ))}
-            </ul>
+            </div>
           </section>
 
-          {/* The differentiator */}
-          <section className="flex flex-col gap-5">
-            <h2 className="text-[26px] font-bold text-[#1A1A1A] tracking-[-0.01em]">
-              {t.panelsTitle}
-            </h2>
-            <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555]">
-              {t.panelsBody(c.name)}
-            </p>
-            <ul className="flex flex-col gap-2.5">
-              {t.panels.map((panel) => (
-                <li key={panel} className="font-sans text-[15px] leading-[1.7] text-[#555555]">
-                  — {panel}
-                </li>
-              ))}
-            </ul>
+          {/* The differentiator. Shown rather than described: this is the one
+              claim no competitor can make, and five bullets did not carry it. */}
+          <section id="panels" className="flex flex-col gap-7 scroll-mt-24">
+            <SectionHead title={t.panelsTitle} />
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-10 items-start">
+              <div className="flex flex-col gap-5">
+                <p className="font-sans text-[17px] leading-[1.7] text-[#555555]">
+                  {t.panelsBody(c.name)}
+                </p>
+                <ul className="flex flex-col">
+                  {t.panels.map((panel, i) => (
+                    <li
+                      key={panel}
+                      className="flex gap-3.5 py-3.5 border-t border-[#EAE7E0] last:border-b"
+                    >
+                      <span className="font-mono text-[11px] text-[#FF6D1F] pt-1">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      <span className="font-sans text-[15px] leading-[1.6] text-[#333333]">
+                        {panel}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* A still of the post-card iframe. Not a screenshot: a real
+                  render, so it stays honest when the panel changes. */}
+              <div className="flex flex-col gap-2.5">
+                <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-[#A8A29B] uppercase">
+                  {t.renderedInChat}
+                </span>
+                <div className={raisedCardClass('bg-white overflow-hidden')}>
+                  <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-[#EAE7E0] bg-[#FAF7F1]">
+                    <span className="font-sans text-[13.5px] font-semibold">
+                      {t.draftLabel(p.displayName)}
+                    </span>
+                    <span className="ml-auto font-mono text-[11px] text-[#A8A29B]">
+                      {sampleDraft.length.toLocaleString(isEs ? 'es-ES' : 'en-US')} /{' '}
+                      {p.textLimit.toLocaleString(isEs ? 'es-ES' : 'en-US')}
+                    </span>
+                  </div>
+                  <p className="px-4 py-4 font-sans text-[14px] leading-[1.7] text-[#333333] whitespace-pre-line">
+                    {sampleDraft}
+                  </p>
+                  <div className="flex items-center gap-2.5 px-4 py-3.5 border-t border-[#EAE7E0]">
+                    <span className={raisedClass('primary', 'px-4 py-2 font-sans text-[13px] font-semibold')}>
+                      {t.publishBtn}
+                    </span>
+                    <span className={raisedClass('neutral', 'px-4 py-2 font-sans text-[13px] font-semibold')}>
+                      {t.scheduleBtn}
+                    </span>
+                    <span className="ml-auto font-mono text-[11px] text-[#A8A29B]">
+                      {t.editInPlace}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </section>
 
           {/* Platform-only facts */}
-          <section className="flex flex-col gap-5">
-            <h2 className="text-[26px] font-bold text-[#1A1A1A] tracking-[-0.01em]">
-              {t.onlyTitle(p.displayName)}
-            </h2>
-            <div className="flex flex-col gap-6">
+          <section id="only" className="flex flex-col gap-7 scroll-mt-24">
+            <SectionHead title={t.onlyTitle(p.displayName)} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {platformAngle.only.map((item) => (
-                <div key={item.title} className="flex flex-col gap-1.5">
-                  <h3 className="font-sans text-[15.5px] font-semibold text-[#1A1A1A]">
-                    {item.title}
-                  </h3>
-                  <p className="font-sans text-[15px] leading-[1.75] text-[#555555]">
-                    {item.body}
-                  </p>
+                <div
+                  key={item.title}
+                  className={raisedCardClass('bg-[#FDFCF9] p-6 md:p-7 flex flex-col gap-3')}
+                >
+                  <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
+                    {t.onlyHere}
+                  </span>
+                  <h3 className="text-[20px] font-bold tracking-[-0.015em]">{item.title}</h3>
+                  <p className="font-sans text-[15px] leading-[1.65] text-[#555555]">{item.body}</p>
                 </div>
               ))}
             </div>
           </section>
 
           {/* Derived limits */}
-          <section className="flex flex-col gap-5">
-            <h2 className="text-[26px] font-bold text-[#1A1A1A] tracking-[-0.01em]">
-              {t.limitsTitle(p.displayName)}
-            </h2>
+          <section id="limits" className="flex flex-col gap-7 scroll-mt-24">
+            <SectionHead title={t.limitsTitle(p.displayName)} />
+
+            <div className="grid grid-cols-2 md:grid-cols-3 border-[1.5px] border-[#1A1A1A] bg-white">
+              <Stat
+                label={t.statChars}
+                value={p.textLimit.toLocaleString(isEs ? 'es-ES' : 'en-US')}
+                className="border-r border-[#EAE7E0]"
+              />
+              <Stat
+                label={t.statMedia}
+                value={String(p.maxTotalItems)}
+                className="md:border-r border-[#EAE7E0]"
+              />
+              <Stat
+                label={t.statCounting}
+                value={p.weightedCounting ? t.countingWeighted : t.countingCodePoints}
+                className="col-span-2 md:col-span-1 border-t md:border-t-0 border-[#EAE7E0]"
+              />
+            </div>
+
+            {/* The prose the stat strip cannot carry. `weighted` explains what
+                the COUNTING cell means, and `derivedTitle` is the only place
+                YouTube's title-from-body rule appears at all — both were lost
+                for a moment when this section became a stat strip. */}
             <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555]">
               {t.limitsBody(p.textLimit.toLocaleString(isEs ? 'es-ES' : 'en-US'))}
               {p.weightedCounting ? ` ${t.weighted}` : ''}
               {p.derivedTitleLimit ? ` ${t.derivedTitle(p.derivedTitleLimit)}` : ''}
             </p>
 
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse font-sans text-[14.5px]">
-                <thead>
-                  <tr className="border-b border-[#EAE7E0] text-left text-[#A8A29B]">
-                    <th className="py-2.5 pr-4 font-medium">{t.colType}</th>
-                    <th className="py-2.5 pr-4 font-medium">{t.colFormats}</th>
-                    <th className="py-2.5 pr-4 font-medium">{t.colMaxSize}</th>
-                    <th className="py-2.5 pr-4 font-medium">{t.colPerPost}</th>
-                    <th className="py-2.5 font-medium">{t.colCeiling}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {p.media.map((row) => (
-                    <tr key={row.type} className="border-b border-[#F0EDE7] text-[#555555]">
-                      <td className="py-2.5 pr-4 text-[#1A1A1A]">{t.mediaType[row.type]}</td>
-                      <td className="py-2.5 pr-4 font-mono text-[13px]">{row.extensions}</td>
-                      <td className="py-2.5 pr-4">{row.maxSize}</td>
-                      <td className="py-2.5 pr-4">{row.maxItems}</td>
-                      <td className="py-2.5">{row.ceiling || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {/* Desktop: one ruled table. Phone: a card per media type — five
+                columns cannot survive 390px and a scroller hides the ceiling. */}
+            <div className="hidden md:block font-mono text-[13px]">
+              <div className="grid grid-cols-[130px_minmax(0,1.4fr)_110px_110px_minmax(0,1.6fr)] py-3 border-b-[1.5px] border-[#1A1A1A] font-sans text-[10px] font-bold tracking-[0.2em] text-[#A8A29B] uppercase">
+                <span>{t.colType}</span>
+                <span>{t.colFormats}</span>
+                <span>{t.colMaxSize}</span>
+                <span>{t.colPerPost}</span>
+                <span>{t.colCeiling}</span>
+              </div>
+              {p.media.map((row) => (
+                <div
+                  key={row.type}
+                  className="grid grid-cols-[130px_minmax(0,1.4fr)_110px_110px_minmax(0,1.6fr)] py-4 border-b border-[#EAE7E0] items-center"
+                >
+                  <span className="font-sans text-[15px] font-semibold text-[#1A1A1A]">
+                    {t.mediaType[row.type]}
+                  </span>
+                  <span className="text-[#555555]">{row.extensions}</span>
+                  <span>{row.maxSize}</span>
+                  <span>{row.maxItems}</span>
+                  <span className="text-[#555555]">{row.ceiling || '—'}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="md:hidden flex flex-col gap-3">
+              {p.media.map((row) => (
+                <div key={row.type} className="border border-[#EAE7E0] bg-white px-4 py-4 flex flex-col gap-2.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-sans text-[16px] font-bold">{t.mediaType[row.type]}</span>
+                    <span className="font-mono text-[12px] text-[#555555]">{row.extensions}</span>
+                  </div>
+                  <dl className="flex flex-col gap-1.5 font-mono text-[12px]">
+                    <div className="flex justify-between border-t border-[#EAE7E0] pt-1.5">
+                      <dt className="text-[#A8A29B] uppercase">{t.colMaxSize}</dt>
+                      <dd>{row.maxSize}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-[#A8A29B] uppercase">{t.colPerPost}</dt>
+                      <dd>{row.maxItems}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-[#A8A29B] uppercase">{t.colCeiling}</dt>
+                      <dd className="text-right">{row.ceiling || '—'}</dd>
+                    </div>
+                  </dl>
+                </div>
+              ))}
             </div>
 
             <ul className="flex flex-col gap-2 font-sans text-[14.5px] leading-[1.7] text-[#666666]">
               <li>— {t.maxTotal(p.maxTotalItems)}</li>
-              <li>
-                —{' '}
-                {p.canMixImageAndVideo ? t.mixImageVideoYes : t.mixImageVideoNo}
-              </li>
+              <li>— {p.canMixImageAndVideo ? t.mixImageVideoYes : t.mixImageVideoNo}</li>
               {p.media.some((m) => m.type === 'document') ? (
-                <li>
-                  —{' '}
-                  {p.canMixDocumentWithMedia ? t.mixDocYes : t.mixDocNo}
-                </li>
+                <li>— {p.canMixDocumentWithMedia ? t.mixDocYes : t.mixDocNo}</li>
               ) : null}
             </ul>
-            <p className="font-sans text-[13.5px] leading-[1.7] text-[#8C867E]">
-              {t.limitsSource}
-            </p>
+
+            <div className="flex gap-3 items-start bg-[#FAF7F1] border-l-[3px] border-[#FF6D1F] px-5 py-4">
+              <Info aria-hidden="true" className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2} />
+              <p className="font-sans text-[13.5px] leading-[1.6] text-[#555555]">{t.limitsSource}</p>
+            </div>
           </section>
 
           {/* FAQ */}
-          <section className="flex flex-col gap-5">
-            <h2 className="text-[26px] font-bold text-[#1A1A1A] tracking-[-0.01em]">
-              {t.faqTitle}
-            </h2>
-            <dl className="flex flex-col gap-6">
+          <section id="questions" className="flex flex-col gap-7 scroll-mt-24">
+            <SectionHead title={t.faqTitle} />
+            <dl className="flex flex-col">
               {faq.map((item) => (
-                <div key={item.question} className="flex flex-col gap-1.5">
-                  <dt className="font-sans text-[15.5px] font-semibold text-[#1A1A1A]">
+                <div
+                  key={item.question}
+                  className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-2 md:gap-10 py-6 border-t border-[#EAE7E0] last:border-b"
+                >
+                  <dt className="font-sans text-[17px] font-semibold tracking-[-0.01em]">
                     {item.question}
                   </dt>
-                  <dd className="font-sans text-[15px] leading-[1.75] text-[#555555]">
+                  <dd className="font-sans text-[15.5px] leading-[1.7] text-[#555555]">
                     {item.answer}
                   </dd>
                 </div>
               ))}
             </dl>
           </section>
-
-          {/* Onward links */}
-          <section className="flex flex-wrap gap-3 border-t border-[#EAE7E0] pt-8">
-            <Link
-              href={`/docs/mcp/${client}` as never}
-              className="inline-flex items-center rounded-lg border border-[#EAE7E0] bg-white px-5 py-3 font-sans text-[14px] font-medium text-[#1A1A1A] hover:border-[#A8A29B] transition-colors"
-            >
-              {t.linkClientDocs(c.name)}
-            </Link>
-            <Link
-              href={`/socials/${platform}` as never}
-              className="inline-flex items-center rounded-lg border border-[#EAE7E0] bg-white px-5 py-3 font-sans text-[14px] font-medium text-[#1A1A1A] hover:border-[#A8A29B] transition-colors"
-            >
-              {t.linkPlatform(p.displayName)}
-            </Link>
-            <Link
-              href="/skills"
-              className="inline-flex items-center rounded-lg border border-[#EAE7E0] bg-white px-5 py-3 font-sans text-[14px] font-medium text-[#1A1A1A] hover:border-[#A8A29B] transition-colors"
-            >
-              {t.linkSkills}
-            </Link>
-          </section>
         </div>
-      </main>
+      </div>
+
+      {/* Onward links */}
+      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24">
+        <div className="flex items-center gap-4 mb-6">
+          <span className="font-mono text-[11px] font-bold tracking-[0.24em] text-[#A8A29B] uppercase">
+            {t.keepGoing}
+          </span>
+          <span className="grow h-px bg-[#EAE7E0]" />
+        </div>
+        <div className="flex flex-wrap gap-3.5">
+          {/* Up-link to the hub. Postiz's equivalent leaf pages have no path
+              back to their agent hub at all, which strands them one click from
+              the rest of the cluster. */}
+          <OnwardLink href={`/automate/${client}`} label={t.linkHub(c.name)} />
+          <OnwardLink href={`/docs/mcp/${client}`} label={t.linkClientDocs(c.name)} />
+          <OnwardLink href={`/socials/${platform}`} label={t.linkPlatform(p.displayName)} />
+          <OnwardLink href="/skills" label={t.linkSkills} />
+        </div>
+      </section>
+
+      {/* Closing CTA */}
+      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24 pb-20 md:pb-24">
+        <div className="bg-[#1A1A1A] text-[#FDFCF9] px-8 md:px-14 py-12 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
+          <div className="flex flex-col gap-3 max-w-[640px]">
+            <h2 className="text-[30px] md:text-[42px] font-bold tracking-[-0.03em] leading-[1.05]">
+              {t.ctaTitle(c.name)}
+            </h2>
+            <p className="font-sans text-[16px] leading-[1.6] text-[#FDFCF9]/70">
+              {t.ctaBody(p.displayName)}
+            </p>
+          </div>
+          <Link
+            href="/connect"
+            className={raisedClass(
+              'primary',
+              'shrink-0 gap-2.5 px-7 py-4 font-sans text-[16px] font-semibold border-[#FDFCF9]'
+            )}
+          >
+            {t.ctaButton}
+            <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
+          </Link>
+        </div>
+      </section>
+
+      <LandingFooter />
 
       <StructuredData
         data={[
@@ -309,7 +491,58 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           faqStructuredData(faq),
         ]}
       />
-    </>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Page-local pieces                                                           */
+/* -------------------------------------------------------------------------- */
+
+const SECTION_IDS = ['connect', 'prompts', 'panels', 'only', 'limits', 'questions'] as const
+
+/** Section head: an orange tick over the heading, the cluster's one motif. */
+function SectionHead({ title }: { title: string }) {
+  return (
+    <div className="flex flex-col gap-3.5">
+      <span className="w-7 h-0.5 bg-[#FF6D1F]" aria-hidden="true" />
+      <h2 className="text-[28px] md:text-[38px] font-bold tracking-[-0.025em] leading-[1.1]">
+        {title}
+      </h2>
+    </div>
+  )
+}
+
+function Stat({
+  label,
+  value,
+  className,
+}: {
+  label: string
+  value: string
+  className?: string
+}) {
+  return (
+    <div className={`px-6 py-5 flex flex-col gap-1.5 ${className ?? ''}`}>
+      <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-[#A8A29B] uppercase">
+        {label}
+      </span>
+      <span className="text-[26px] md:text-[34px] font-bold tracking-[-0.03em] leading-none">
+        {value}
+      </span>
+    </div>
+  )
+}
+
+function OnwardLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href as never}
+      className={raisedClass('neutral', 'gap-2.5 px-5 py-3.5 font-sans text-[14.5px] font-medium')}
+    >
+      {label}
+      <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 text-[#FF6D1F]" strokeWidth={2.5} />
+    </Link>
   )
 }
 
@@ -320,6 +553,37 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 const LABELS = {
   en: {
     eyebrow: 'Automate',
+    h1Lead: (p: string) => `Automate ${p} with`,
+    oneCommand: 'One command',
+    railTitle: 'On this page',
+    rail: {
+      connect: 'Connect',
+      prompts: 'Prompts',
+      panels: 'Panels',
+      only: 'Only here',
+      limits: 'Limits',
+      questions: 'Questions',
+    },
+    renderedInChat: 'Rendered in the chat',
+    draftLabel: (p: string) => `Draft · ${p}`,
+    publishBtn: 'Publish',
+    scheduleBtn: 'Schedule',
+    editInPlace: 'edit in place',
+    // Illustrative, and deliberately about a real thing that happened rather
+    // than lorem: the panel is the product, so a hollow draft undersells it.
+    sampleDraft: (p: string) =>
+      `Shipped something small this week that fixed a big thing. Our token refresh ran daily but checked ${p} against a five minute expiry window, so it could only ever catch a token that happened to die inside those five minutes.\n\nIt never did. Accounts just went quiet.`,
+    onlyHere: 'Only here',
+    statChars: 'Max characters',
+    statMedia: 'Media per post',
+    statCounting: 'Counting',
+    countingWeighted: 'weighted',
+    countingCodePoints: 'code points',
+    keepGoing: 'Keep going',
+    ctaTitle: (c: string) => `Never leave ${c} to post again.`,
+    ctaBody: (p: string) =>
+      `One command, one consent screen, and ${p} is something you can just ask for.`,
+    ctaButton: 'Connect your AI',
     quickStart: 'Connect it',
     promptsTitle: (p: string) => `What you can say once ${p} is connected`,
     panelsTitle: 'You see it before it goes out',
@@ -353,12 +617,42 @@ const LABELS = {
     limitsSource:
       'These numbers are read at build time from the same rules file the publishers validate against, so this page cannot claim a limit the server does not enforce.',
     faqTitle: 'Questions',
+    linkHub: (c: string) => `All platforms for ${c}`,
     linkClientDocs: (c: string) => `Full ${c} setup`,
     linkPlatform: (p: string) => `Antwork for ${p}`,
     linkSkills: 'Open-source agent skills',
   },
   es: {
     eyebrow: 'Automatiza',
+    h1Lead: (p: string) => `Automatiza ${p} con`,
+    oneCommand: 'Un comando',
+    railTitle: 'En esta página',
+    rail: {
+      connect: 'Conectar',
+      prompts: 'Prompts',
+      panels: 'Paneles',
+      only: 'Solo aquí',
+      limits: 'Límites',
+      questions: 'Preguntas',
+    },
+    renderedInChat: 'Renderizado en el chat',
+    draftLabel: (p: string) => `Borrador · ${p}`,
+    publishBtn: 'Publicar',
+    scheduleBtn: 'Programar',
+    editInPlace: 'editar ahí mismo',
+    sampleDraft: (p: string) =>
+      `Esta semana lancé algo pequeño que arreglaba algo grande. Nuestro refresco de tokens corría a diario pero comprobaba ${p} contra una ventana de caducidad de cinco minutos, así que solo podía pillar un token que muriera justo dentro de esos cinco minutos.\n\nNunca pasó. Las cuentas simplemente se quedaban mudas.`,
+    onlyHere: 'Solo aquí',
+    statChars: 'Caracteres máx.',
+    statMedia: 'Medios por post',
+    statCounting: 'Recuento',
+    countingWeighted: 'con pesos',
+    countingCodePoints: 'code points',
+    keepGoing: 'Sigue',
+    ctaTitle: (c: string) => `No vuelvas a salir de ${c} para publicar.`,
+    ctaBody: (p: string) =>
+      `Un comando, una pantalla de consentimiento, y ${p} pasa a ser algo que simplemente pides.`,
+    ctaButton: 'Conecta tu IA',
     quickStart: 'Conéctalo',
     promptsTitle: (p: string) => `Qué puedes pedir una vez conectado ${p}`,
     panelsTitle: 'Lo ves antes de que salga',
@@ -392,6 +686,7 @@ const LABELS = {
     limitsSource:
       'Estos números se leen en tiempo de compilación del mismo archivo de reglas contra el que validan los publicadores, así que esta página no puede afirmar un límite que el servidor no aplique.',
     faqTitle: 'Preguntas',
+    linkHub: (c: string) => `Todas las plataformas de ${c}`,
     linkClientDocs: (c: string) => `Configuración completa de ${c}`,
     linkPlatform: (p: string) => `Antwork para ${p}`,
     linkSkills: 'Skills de agente de código abierto',
