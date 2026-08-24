@@ -275,6 +275,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           <span className="grow h-px bg-[#EAE7E0]" />
         </div>
         <div className="flex flex-wrap gap-3.5">
+          <OnwardLink href="/automate" label={t.linkIndex} />
           <OnwardLink href={`/docs/mcp/${client}`} label={t.linkClientDocs(c.name)} />
           <OnwardLink href="/socials" label={t.linkSocials} />
           <OnwardLink href="/skills" label={t.linkSkills} />
@@ -308,6 +309,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       <StructuredData
         data={breadcrumbStructuredData([
           { name: 'Antwork', url: `${siteConfig.url}${localePath}` },
+          { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate` },
           { name: title, url: `${siteConfig.url}${localePath}/automate/${client}` },
         ])}
       />
@@ -431,6 +433,7 @@ const LABELS = {
     liveCount: (n: number) => `${n} live`,
     readMore: 'Read more',
     keepGoing: 'Keep going',
+    linkIndex: 'All agents',
     linkClientDocs: (c: string) => `Full ${c} setup`,
     linkSocials: 'All platforms',
     linkSkills: 'Open-source agent skills',
@@ -456,6 +459,7 @@ const LABELS = {
     liveCount: (n: number) => `${n} disponibles`,
     readMore: 'Leer más',
     keepGoing: 'Sigue',
+    linkIndex: 'Todos los agentes',
     linkClientDocs: (c: string) => `Configuración completa de ${c}`,
     linkSocials: 'Todas las plataformas',
     linkSkills: 'Skills de agente de código abierto',
