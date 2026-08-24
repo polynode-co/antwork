@@ -40,19 +40,6 @@ const PLATFORMS = [
  * Ordered social-first because a connected account is what everything else needs: an
  * account can reach a workspace and never connect anything, and
  * connecting is best done in the first session.
- *
- * The step you are on is explicit state, advanced only by a click. It used to
- * be derived — the first step that was neither done nor skipped — which meant
- * readiness silently drove navigation, and that was wrong twice over:
- *
- *   - connecting one social account ended the social step instantly, so there
- *     was no way to connect a second one.
- *   - for anyone who already had an AI client and a post, that single
- *     connection satisfied all three steps at once and the whole sequence
- *     closed itself on the spot.
- *
- * Readiness is still tracked, but only to decide what to show: a tick, a
- * Continue button, an account list. Moving on is the user's call.
  */
 export function SetupSequence() {
   const t = useTranslations('onboardingSequence')
@@ -61,8 +48,8 @@ export function SetupSequence() {
   const { currentWorkspace, scheduledPosts } = useWorkspace()
   const workspaceId = currentWorkspace?.id ?? ''
 
-  // Realtime (onSnapshot), which is what lets a connection show up here while
-  // the OAuth popup is still open — no postMessage plumbing needed.
+  // Realtime (onSnapshot), which is what lets the social step resolve itself
+  // while the OAuth popup is still open — no postMessage plumbing needed.
   const { socialAccounts } = useSocialAccounts()
   const mcpClients = useConnectedClientsPolling('authenticated')
 
@@ -73,19 +60,24 @@ export function SetupSequence() {
     [scheduledPosts, workspaceId]
   )
 
-  const [stepIndex, setStepIndex] = useState(0)
   const [skipped, setSkipped] = useState<StepKey[]>([])
   const popupRef = useRef<Window | null>(null)
   const closingRef = useRef(false)
   const announcedRef = useRef<Set<StepKey>>(new Set())
 
   const ready: Record<StepKey, boolean> = { social: socialReady, ai: aiReady, post: postReady }
-  const active: StepKey | null = STEP_ORDER[stepIndex] ?? null
   const doneKeys = STEP_ORDER.filter((k) => ready[k])
+
+  // Derived, not stored. The step you are on is simply the first one that is
+  // neither done nor skipped, so it moves on its own when the social listener
+  // or the AI poll flips a step ready — no effect writing state to chase them.
+  // null means there is nothing left to ask for.
+  const active = STEP_ORDER.find((k) => !ready[k] && !skipped.includes(k)) ?? null
+  const stepIndex = active ? STEP_ORDER.indexOf(active) : STEP_ORDER.length
 
   /** Close out the sequence. Idempotent server-side, so double-fires are safe. */
   const finish = useCallback(
-    async (outcome: 'completed' | 'skipped', skippedNow: StepKey[]) => {
+    async (outcome: 'completed' | 'skipped') => {
       if (closingRef.current) return
       closingRef.current = true
       try {
@@ -96,7 +88,7 @@ export function SetupSequence() {
             'Content-Type': 'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({ outcome, stepsDone: doneKeys, stepsSkipped: skippedNow }),
+          body: JSON.stringify({ outcome, stepsDone: doneKeys, stepsSkipped: skipped }),
         })
       } catch {
         // error-reporting: log-only — the stamp is a convenience. If it fails the
@@ -105,12 +97,11 @@ export function SetupSequence() {
       }
       router.replace(workspaceId ? `/workspace/${workspaceId}/dashboard` : '/home')
     },
-    [user, doneKeys, router, workspaceId]
+    [user, doneKeys, skipped, router, workspaceId]
   )
 
-  // Announce each step exactly once as it actually completes. This is the real
-  // activation signal — it fires when the connection lands, not when the user
-  // clicks past it — so navigation below deliberately does not emit 'done'.
+  // Announce each step exactly once as it completes. Analytics only, no state,
+  // so this stays a legitimate effect rather than a render-loop.
   useEffect(() => {
     for (const k of STEP_ORDER) {
       if (ready[k] && !announcedRef.current.has(k)) {
@@ -121,29 +112,15 @@ export function SetupSequence() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [socialReady, aiReady, postReady])
 
-  // The OAuth callbacks all redirect to the workspace dashboard and none of
-  // them know about this page, so the popup ends up parked there. Once the new
-  // account shows up on the snapshot the popup has done its job.
+  // Nothing left to ask for: everything is either done or skipped.
   useEffect(() => {
-    if (socialAccounts.length > 0) popupRef.current?.close()
-  }, [socialAccounts.length])
+    if (active === null) void finish(doneKeys.length === STEP_ORDER.length ? 'completed' : 'skipped')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active])
 
-  // Don't leave an orphaned OAuth window behind.
-  useEffect(() => () => popupRef.current?.close(), [])
-
-  /** Leave the current step. Only ever called from a click. */
-  const leave = (from: StepKey, skip: boolean) => {
-    const skippedNow = skip ? [...skipped, from] : skipped
-    if (skip) {
-      trackEvent(EVENTS.ONBOARDING_STEP, { step: from, outcome: 'skipped' })
-      setSkipped(skippedNow)
-    }
-    const next = stepIndex + 1
-    if (next >= STEP_ORDER.length) {
-      void finish(skippedNow.length === 0 ? 'completed' : 'skipped', skippedNow)
-      return
-    }
-    setStepIndex(next)
+  const skip = (from: StepKey) => {
+    trackEvent(EVENTS.ONBOARDING_STEP, { step: from, outcome: 'skipped' })
+    setSkipped((s) => (s.includes(from) ? s : [...s, from]))
   }
 
   const connectSocial = async (platform: (typeof PLATFORMS)[number]) => {
@@ -166,8 +143,11 @@ export function SetupSequence() {
       url.searchParams.set('token', await user.getIdToken())
     }
 
-    // Popup, so the sequence survives the round trip and the user can come
-    // straight back for another account.
+    // Popup, so the sequence survives the round trip. The eight OAuth callbacks
+    // all redirect to the workspace dashboard on success and none of them know
+    // about this page; rather than teach all of them a return path, the popup
+    // absorbs that redirect and the realtime account listener above notices the
+    // new account in this window.
     const popup = window.open(url.toString(), 'antwork_oauth', 'width=600,height=760')
     if (!popup) {
       // Blocked. Fall back to navigating this tab. The user lands on the
@@ -180,15 +160,19 @@ export function SetupSequence() {
     popupRef.current = popup
   }
 
+  // Don't leave an orphaned OAuth window behind.
+  useEffect(() => () => popupRef.current?.close(), [])
+
   const steps: Record<StepKey, { title: string; body: string; skip: string }> = {
     social: { title: t('social.title'), body: t('social.body'), skip: t('skip') },
     ai: { title: t('ai.title'), body: t('ai.body'), skip: t('skip') },
     post: { title: t('post.title'), body: t('post.body'), skip: t('skipAll') },
   }
 
-  // finish() has been called and is redirecting; hold the frame rather than
-  // flashing an empty sequence.
+  // Nothing left to ask for. The effect above is already closing out and
+  // redirecting, so hold the frame rather than flashing an empty sequence.
   if (!active) return <BrandedLoading />
+
 
   return (
     <div className="min-h-screen bg-[#FDFCF9] text-[#1A1A1A] flex flex-col items-center px-6 py-12">
@@ -211,23 +195,10 @@ export function SetupSequence() {
         <p className="text-[#555555] text-[17px] leading-relaxed mb-8">{steps[active].body}</p>
 
         {active === 'social' && (
-          <div className="mb-8">
-            <div className="grid grid-cols-4 gap-3">
-              {PLATFORMS.map((p) => (
-                <SocialIconButton key={p} platform={p} onConnect={() => connectSocial(p)} />
-              ))}
-            </div>
-            {socialReady && (
-              <div className="mt-5">
-                <p className="text-[15px] font-medium mb-1">
-                  {t('social.connected', { n: socialAccounts.length })}
-                </p>
-                <p className="text-[15px] text-[#555555]">
-                  {socialAccounts.map((a) => a.accountName).join(', ')}
-                </p>
-                <p className="text-[15px] text-[#555555] mt-2">{t('social.moreHint')}</p>
-              </div>
-            )}
+          <div className="grid grid-cols-4 gap-3 mb-8">
+            {PLATFORMS.map((p) => (
+              <SocialIconButton key={p} platform={p} onConnect={() => connectSocial(p)} />
+            ))}
           </div>
         )}
 
@@ -241,7 +212,8 @@ export function SetupSequence() {
           <Button
             className="mb-8 bg-[#1A1A1A] text-[#FAF7F1] hover:bg-[#333]"
             onClick={() => {
-              void finish('completed', skipped)
+              trackEvent(EVENTS.ONBOARDING_STEP, { step: 'post', outcome: 'done' })
+              void finish('completed')
               router.push(`/workspace/${workspaceId}/compose` as never)
             }}
           >
@@ -250,18 +222,10 @@ export function SetupSequence() {
         )}
 
         <div className="flex items-center gap-4">
-          {active !== 'post' && ready[active] && (
-            <Button
-              className="bg-[#1A1A1A] text-[#FAF7F1] hover:bg-[#333]"
-              onClick={() => leave(active, false)}
-            >
-              {t('continue')}
-            </Button>
-          )}
           <button
             type="button"
-            onClick={() => leave(active, true)}
-            className="text-[15px] text-[#555555] underline underline-offset-4 hover:text-[#1A1A1A]"
+            onClick={() => skip(active)}
+                        className="text-[15px] text-[#555555] underline underline-offset-4 hover:text-[#1A1A1A] disabled:opacity-50"
           >
             {steps[active].skip}
           </button>

@@ -7527,9 +7527,7 @@
     "notReady": "Still setting up your workspace. Give it a second and try again.",
     "social": {
       "title": "Connect a social account",
-      "body": "Pick where you want to post. Antwork needs at least one account connected before it has anywhere to publish, and it reads that account's recent posts to learn how you write. This takes about thirty seconds.",
-      "connected": "{n, plural, =1 {# account connected} other {# accounts connected}}",
-      "moreHint": "Connect as many as you like, then continue."
+      "body": "Pick where you want to post. Antwork needs at least one account connected before it has anywhere to publish, and it reads that account's recent posts to learn how you write. This takes about thirty seconds."
     },
     "ai": {
       "title": "Connect your AI",
@@ -7539,7 +7537,6 @@
       "title": "Write your first post",
       "body": "Everything is wired up. Open the composer, or just ask your AI for a post about what you are working on.",
       "cta": "Open the composer"
-    },
-    "continue": "Continue"
+    }
   }
 }
