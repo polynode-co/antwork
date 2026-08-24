@@ -304,12 +304,12 @@ export function Faq({
   items: Array<{ question: string; answer: React.ReactNode }>
 }) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 w-full max-w-[900px] mx-auto">
       <SectionHeading title={title} />
       <div className="flex flex-col">
         {items.map((item, i) => (
           <details key={i} className="group border-b" style={{ borderColor: RULE }}>
-            <summary className="flex items-center justify-between gap-4 cursor-pointer list-none py-5 max-w-[900px]">
+            <summary className="flex items-center justify-between gap-4 cursor-pointer list-none py-5">
               <span className="font-sans text-[16px] font-semibold text-[#1A1A1A]">
                 {item.question}
               </span>

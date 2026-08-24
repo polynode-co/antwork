@@ -55,8 +55,12 @@ type FooterLink = {
    * which carry their shape in colour rather than in the alpha — flattened to
    * ink, Claude and Cursor become solid squares and OpenClaw and Claude Code
    * become blobs.
+   *
+   * `ink-strong` is `ink` at a heavier resting weight. The default 35% suits a
+   * solid glyph like Threads; a thin stroke like the Windsurf mark all but
+   * disappears at it and needs the extra weight to read at 15px.
    */
-  logoTone?: 'ink' | 'gray'
+  logoTone?: 'ink' | 'ink-strong' | 'gray'
 }
 
 function FooterLinkItem({ link }: { link: FooterLink }) {
@@ -85,7 +89,9 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
           className={`w-[15px] h-[15px] shrink-0 object-contain transition-opacity ${
             link.logoTone === 'gray'
               ? 'grayscale opacity-75 group-hover:opacity-100'
-              : 'brightness-0 opacity-35 group-hover:opacity-70'
+              : link.logoTone === 'ink-strong'
+                ? 'brightness-0 opacity-65 group-hover:opacity-100'
+                : 'brightness-0 opacity-35 group-hover:opacity-70'
           }`}
         />
       ) : null}
@@ -193,8 +199,14 @@ export function LandingFooter() {
         { label: 'VS Code', href: '/automate/vscode', logo: '/vscode-logo.png', logoTone: 'gray' },
         // The exception: this mark is white on transparency, so grayscale
         // leaves it white and it disappears on the cream footer. Ink is what
-        // makes it visible at all.
-        { label: 'Windsurf', href: '/automate/windsurf', logo: '/mcp-clients/windsurf-logo.png' },
+        // makes it visible at all, and it is a thin enough stroke to need the
+        // heavier weight to hold its own next to the seven grey marks.
+        {
+          label: 'Windsurf',
+          href: '/automate/windsurf',
+          logo: '/mcp-clients/windsurf-logo.png',
+          logoTone: 'ink-strong',
+        },
         { label: 'Gemini CLI', href: '/automate/gemini-cli', logo: '/mcp-clients/gemini-logo.png', logoTone: 'gray' },
       ],
     },
