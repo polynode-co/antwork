@@ -77,6 +77,23 @@ export function createBeforeSend(appEnv: string) {
       // ChunkLoadError above.
       const isAborted = list.some((e) => (e?.value ?? '').startsWith('AbortError'))
       if (isAborted) return null
+
+      // Drop the injected browser-extension rejection. A content script the
+      // visitor's extension injects rejects a promise with a plain object, so
+      // posthog-js wraps it as a non-Error rejection reading "Object Not Found
+      // Matching Id:N, MethodName:update, ParamCount:4". The signature appears
+      // nowhere in our code — no line of ours can act on it — yet
+      // capture_unhandled_rejections files each one as a first-class issue that
+      // the signal scouts read.
+      //
+      // Match on the constant substring, never the trailing `Id:N` counter: the
+      // counter changes per occurrence, so matching it would put it into the
+      // fingerprint and file a fresh issue per id. Same treatment as "Script
+      // error.", ChunkLoadError, and AbortError above.
+      const isExtensionNoise = list.some((e) =>
+        (e?.value ?? '').includes('Object Not Found Matching Id')
+      )
+      if (isExtensionNoise) return null
     }
 
     // Tag automated traffic, do NOT drop it. See automation-detection.ts for
