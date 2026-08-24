@@ -108,9 +108,12 @@ export default async function CliDocsPage({
       content: (
         <>
           <P>{renderInlineCode(t('install.intro'))}</P>
-          <Sub>{t('install.notPublishedTitle')}</Sub>
-          <Callout>{renderInlineCode(t('install.notPublishedBody'))}</Callout>
+          <Pre>npm install -g antwork</Pre>
+          <Sub>{t('install.verifyTitle')}</Sub>
+          <Pre>{'antwork --version'}</Pre>
+          <P>{renderInlineCode(t('install.verifyNote'))}</P>
           <Sub>{t('install.fromSourceTitle')}</Sub>
+          <P>{renderInlineCode(t('install.fromSourceBody'))}</P>
           <Pre>
             {[
               'git clone https://github.com/polynode-co/antwork.git',
@@ -119,12 +122,6 @@ export default async function CliDocsPage({
               'cd packages/cli && npm link',
             ].join('\n')}
           </Pre>
-          <P>{renderInlineCode(t('install.fromSourceBody'))}</P>
-          <Sub>{t('install.npmTitle')}</Sub>
-          <Pre>npm install -g antwork</Pre>
-          <Sub>{t('install.verifyTitle')}</Sub>
-          <Pre>{'antwork --version'}</Pre>
-          <P>{renderInlineCode(t('install.verifyNote'))}</P>
         </>
       ),
     },

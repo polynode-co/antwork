@@ -3,20 +3,17 @@
 Drive [Antwork](https://antwork.io) from your terminal. Draft, schedule and publish social posts
 without opening an AI host.
 
-## Status
-
-**Not published to npm yet**, so `npm install -g antwork` does not work. Build from this
-repository until the first release:
-
 ```bash
-npm ci && npm run cli:build     # from the repo root; dist/ is not committed
-cd packages/cli && npm link     # puts a real `antwork` on your PATH
+npm install -g antwork
 antwork login
 antwork whoami
 ```
 
-Beyond that: `login`, `whoami`, `tools` and the raw `tool` escape hatch work. The designed verbs
-(`post`, `schedule`, `accounts`, `calendar`) are next. Until 1.0 the flag surface may change.
+## Status
+
+Early. `login`, `whoami`, `tools` and the raw `tool` escape hatch work. The designed verbs
+(`post`, `schedule`, `accounts`, `calendar`) are next. Until 1.0 the flag surface may change —
+though the exit codes and `--json` shape are already treated as a contract.
 
 ## Commands
 

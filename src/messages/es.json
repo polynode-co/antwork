@@ -1984,11 +1984,8 @@
       "intro": "Node 20.9 o superior. El paquete no tiene dependencias en tiempo de ejecución, así que no arrastra nada más.",
       "verifyTitle": "Comprobar",
       "verifyNote": "Si `antwork` no aparece tras instalarlo, tu carpeta global de binarios de npm no está en el `PATH`. `npm prefix -g` indica dónde se instaló.",
-      "notPublishedTitle": "Todavía no está en npm",
-      "notPublishedBody": "Aún no se ha publicado la primera versión, así que `npm install -g antwork` todavía no funciona. Hasta entonces, compílala desde el repositorio: la CLI está en `packages/cli`.",
-      "fromSourceTitle": "Compilar desde el código",
-      "fromSourceBody": "`dist/` no está en el repositorio, así que compila una vez tras clonar. Después, `npm link` deja un comando `antwork` real en tu PATH, igual que una instalación publicada.",
-      "npmTitle": "Cuando se publique"
+      "fromSourceTitle": "O compílala desde el código",
+      "fromSourceBody": "La CLI está en `packages/cli` del repositorio de antwork.io. `dist/` no se versiona, así que compila una vez tras clonar; después `npm link` deja un comando `antwork` real en tu PATH, igual que la instalación publicada."
     },
     "quickStart": {
       "title": "Primeros pasos",
