@@ -41,6 +41,22 @@ type FooterLink = {
    */
   icon?: LucideIcon
   logo?: string
+  /**
+   * How to mute the mark. Both keep the footer monochrome; they differ in what
+   * they do to a mark that has more than one colour in it.
+   *
+   * `ink` (the default) is `brightness-0`: every opaque pixel becomes black.
+   * Right for the platform marks, which are single-colour glyphs on
+   * transparency, and for any white-on-transparent mark that would otherwise
+   * vanish on cream.
+   *
+   * `gray` is `grayscale`: colours collapse to their luminance, so a light
+   * glyph on a dark tile stays light on dark. Needed for the agent marks,
+   * which carry their shape in colour rather than in the alpha — flattened to
+   * ink, Claude and Cursor become solid squares and OpenClaw and Claude Code
+   * become blobs.
+   */
+  logoTone?: 'ink' | 'gray'
 }
 
 function FooterLinkItem({ link }: { link: FooterLink }) {
@@ -66,7 +82,11 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
           // `unoptimized` because `dangerouslyAllowSVG` is off in next.config —
           // the same reason `posts-to-grid.tsx` renders these marks this way.
           unoptimized
-          className="w-[15px] h-[15px] shrink-0 object-contain brightness-0 opacity-35 group-hover:opacity-70 transition-opacity"
+          className={`w-[15px] h-[15px] shrink-0 object-contain transition-opacity ${
+            link.logoTone === 'gray'
+              ? 'grayscale opacity-75 group-hover:opacity-100'
+              : 'brightness-0 opacity-35 group-hover:opacity-70'
+          }`}
         />
       ) : null}
       <span>{link.label}</span>
@@ -160,18 +180,19 @@ export function LandingFooter() {
       // `automation-linking.test.ts` asserts this list matches the routes.
       title: t('sections.agents'),
       links: [
-        // `claude-mark.svg`, not `claude-logo.svg`: the latter is the asterisk on
-        // a filled #D97757 tile, and this column flattens every mark to ink, so
-        // the tile would come out as a solid black square. Same trap as the
-        // Threads logo two columns over.
-        { label: 'Claude', href: '/automate/claude-desktop', logo: '/mcp-clients/claude-mark.svg' },
-        { label: 'ChatGPT', href: '/automate/chatgpt', logo: '/mcp-clients/chatgpt-logo.png' },
-        { label: 'Claude Code', href: '/automate/claude-code', logo: '/claude-code-bot-icon.png' },
-        { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png' },
-        { label: 'Cursor', href: '/automate/cursor', logo: '/cursor-logo.png' },
-        { label: 'VS Code', href: '/automate/vscode', logo: '/vscode-logo.png' },
+        // Grayscale rather than ink, so the contrast inside each mark survives
+        // and the shape stays readable at 15px.
+        { label: 'Claude', href: '/automate/claude-desktop', logo: '/mcp-clients/claude-logo.svg', logoTone: 'gray' },
+        { label: 'ChatGPT', href: '/automate/chatgpt', logo: '/mcp-clients/chatgpt-logo.png', logoTone: 'gray' },
+        { label: 'Claude Code', href: '/automate/claude-code', logo: '/claude-code-bot-icon.png', logoTone: 'gray' },
+        { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png', logoTone: 'gray' },
+        { label: 'Cursor', href: '/automate/cursor', logo: '/cursor-logo.png', logoTone: 'gray' },
+        { label: 'VS Code', href: '/automate/vscode', logo: '/vscode-logo.png', logoTone: 'gray' },
+        // The exception: this mark is white on transparency, so grayscale
+        // leaves it white and it disappears on the cream footer. Ink is what
+        // makes it visible at all.
         { label: 'Windsurf', href: '/automate/windsurf', logo: '/mcp-clients/windsurf-logo.png' },
-        { label: 'Gemini CLI', href: '/automate/gemini-cli', logo: '/mcp-clients/gemini-logo.png' },
+        { label: 'Gemini CLI', href: '/automate/gemini-cli', logo: '/mcp-clients/gemini-logo.png', logoTone: 'gray' },
       ],
     },
     {
