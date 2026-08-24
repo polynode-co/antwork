@@ -7458,5 +7458,24 @@
     "firstPromptExample": "Draft a LinkedIn post about the project I'm working on right now",
     "copyPrompt": "Copy prompt",
     "copiedPrompt": "Copied"
+  },
+  "onboardingSequence": {
+    "progress": "Step {n} of 3",
+    "skip": "Skip for now",
+    "skipAll": "Skip and go to my workspace",
+    "popupBlocked": "Your browser blocked the popup, so we are opening it in this tab instead.",
+    "social": {
+      "title": "Connect a social account",
+      "body": "Pick where you want to post. Antwork needs at least one account connected before it has anywhere to publish, and it reads that account's recent posts to learn how you write. This takes about thirty seconds."
+    },
+    "ai": {
+      "title": "Connect your AI",
+      "body": "Add Antwork to the AI you already use, like Claude or ChatGPT. After this you can draft, schedule and publish just by asking, without opening a dashboard."
+    },
+    "post": {
+      "title": "Write your first post",
+      "body": "Everything is wired up. Open the composer, or just ask your AI for a post about what you are working on.",
+      "cta": "Open the composer"
+    }
   }
 }

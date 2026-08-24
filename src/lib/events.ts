@@ -108,6 +108,20 @@ export const EVENTS = {
   // from one that was silently dropped.
   POST_SCHEDULED: 'post_scheduled',
 
+  // The post-signup setup sequence.
+  //
+  // ONBOARDING_STEP is per step, carrying the step key and whether it was done
+  // or skipped, so the drop-off inside the sequence is visible rather than just
+  // its outcome. ONBOARDING_FINISHED closes it out once per account, emitted
+  // server-side from `api/user/onboarding` alongside the durable stamp.
+  //
+  // This is the step that decides whether a signup becomes a user: an account can reach a
+  // workspace and connect nothing. Measuring it
+  // from the browser is how `sign_up` and `social_account_connected` both ended
+  // up with no data, so the closing event is server-side by construction.
+  ONBOARDING_STEP: 'onboarding_step',
+  ONBOARDING_FINISHED: 'onboarding_finished',
+
   // Plan limits.
   //
   // Emitted from exactly one function (`recordQuotaOutcome` in quota-helpers) and

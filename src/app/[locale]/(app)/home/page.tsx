@@ -181,6 +181,20 @@ function HomeRedirectContent() {
           sessionStorage.removeItem(`onboarding_loop_detected_${user.uid}`);
         }
 
+        // A brand-new account goes through the setup sequence first. Gated on
+        // the durable stamp rather than on "is this the first session", so a
+        // user who closes the tab halfway gets it again, and anyone who
+        // finished or skipped never does.
+        //
+        // This is the only place that routes into it: a check in the (app)
+        // layout would bounce every deep link (including the ones in our own
+        // onboarding emails) back to the sequence, which is the hard gate this
+        // is deliberately not.
+        if (!userProfile?.onboardingCompletedAt) {
+          router.replace('/onboarding');
+          return;
+        }
+
         // Preserve showTour parameter if present
         const redirectUrl = `/workspace/${targetWorkspace.id}/dashboard`;
         const finalUrl = showTour === 'true' ? `${redirectUrl}?showTour=true` : redirectUrl;
