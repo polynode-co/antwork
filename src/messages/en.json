@@ -7231,7 +7231,31 @@
           "a": "You'll get a heads-up at 80% of any limit. Upgrades are pro-rated. Downgrades and refunds are pro-rated too — we don't believe in lock-in."
         }
       },
-      "popular": "MOST POPULAR"
+      "popular": "MOST POPULAR",
+      "meters": {
+        "freeLabel": "EVERYTHING YOU NEED, UP TO A POINT",
+        "proLabel": "THE SAME THREE THINGS, WITH NO CEILING",
+        "ceilingRemoved": "CEILING REMOVED",
+        "unlimited": "Unlimited",
+        "freeStopsAt": "free stops at {limit}",
+        "rows": {
+          "socialAccounts": "Social accounts",
+          "posts": "Posts / month",
+          "workspaces": "Workspaces"
+        }
+      },
+      "everyPlan": {
+        "label": "EVERY PLAN INCLUDES",
+        "items": {
+          "platforms": "Every platform Antwork supports",
+          "voice": "Voice profiles per account",
+          "tools": "The full MCP tool catalogue"
+        }
+      },
+      "cta": {
+        "free": "Start free",
+        "pro": "Upgrade to Pro"
+      }
     },
     "blogListingCta": {
       "eyebrow": "WHILE YOU'RE HERE",
