@@ -60,4 +60,13 @@ export default [
       'react-hooks/static-components': 'warn',
     },
   },
+  {
+    // A Node CLI, not a React app: the Next rule sets above assume JSX and an
+    // app/ or pages/ tree, and fire spuriously on plain Node modules.
+    files: ['packages/cli/src/**/*.ts'],
+    rules: {
+      '@next/next/no-html-link-for-pages': 'off',
+      '@next/next/no-img-element': 'off',
+    },
+  },
 ]

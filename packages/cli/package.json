@@ -1,0 +1,49 @@
+{
+  "name": "antwork",
+  "version": "0.1.0",
+  "description": "Drive Antwork from your terminal — draft, schedule and publish social posts over Antwork's MCP server.",
+  "type": "module",
+  "bin": {
+    "antwork": "dist/index.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "build": "tsc && chmod +x dist/index.js",
+    "type-check": "tsc --noEmit",
+    "test": "echo \"CLI tests run from the repo root: npm test\" && exit 1",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "antwork",
+    "social-media",
+    "mcp",
+    "model-context-protocol",
+    "cli"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://antwork.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/polynode-co/antwork.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/polynode-co/antwork/issues"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

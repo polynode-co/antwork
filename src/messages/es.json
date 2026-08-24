@@ -1571,6 +1571,7 @@
       "lastUpdated": "13 de mayo de 2026"
     },
     "crossLinks": {
+      "cli": "CLI de Antwork",
       "marketing": "Conecta tu IA (marketing)",
       "privacy": "Política de privacidad",
       "terms": "Términos de servicio"
@@ -1951,6 +1952,175 @@
       "title": "Contacto",
       "subtitle": "¿Preguntas, ayuda con la integración o bugs? Escríbenos.",
       "location": "Antwork · España · UE"
+    }
+  },
+  "docsCli": {
+    "meta": {
+      "title": "Antwork CLI — publica desde tu terminal",
+      "description": "Instala la CLI de Antwork para redactar, programar y publicar en redes sociales desde la línea de comandos. Inicio de sesión en el navegador, sin claves de API ni dependencias."
+    },
+    "header": {
+      "eyebrow": "DOCS",
+      "title": "Antwork CLI",
+      "subtitle": "Redacta, programa y publica desde la terminal, sin abrir un asistente de IA. Inicia sesión una vez en el navegador y automatiza el resto.",
+      "lastUpdated": "24 de agosto de 2026"
+    },
+    "overview": {
+      "title": "Resumen",
+      "intro": "La CLI de Antwork es un cliente de línea de comandos para el mismo servidor MCP con el que habla tu asistente de IA. Sirve para cuando prefieres una terminal a una ventana de chat: enviar un borrador desde un archivo, revisar tu cuota antes de un lanzamiento o conectar Antwork a un script que ya tienes.",
+      "statusTitle": "Estado",
+      "statusBody": "Todavía temprano. Hoy funcionan `login`, `whoami`, `tools` y la pasarela directa `tool`. Los atajos para publicar y programar llegan después. Hasta la versión 1.0 las opciones pueden cambiar.",
+      "notForTitle": "Lo que no es",
+      "notForItems": [
+        "No sustituye a la integración con IA: redactar con tu propia voz sigue funcionando mejor desde un asistente que puede leer tu perfil de voz.",
+        "No se puede usar en CI ni en cron. Abajo, en Automatización, está el motivo y qué haría falta cambiar.",
+        "No es una forma de evitar iniciar sesión. No hay claves de API."
+      ]
+    },
+    "install": {
+      "title": "Instalación",
+      "intro": "Node 20.9 o superior. El paquete no tiene dependencias en tiempo de ejecución, así que no arrastra nada más.",
+      "verifyTitle": "Comprobar",
+      "verifyNote": "Si `antwork` no aparece tras instalarlo, tu carpeta global de binarios de npm no está en el `PATH`. `npm prefix -g` indica dónde se instaló."
+    },
+    "quickStart": {
+      "title": "Primeros pasos",
+      "step1Title": "1. Inicia sesión",
+      "step1Body": "Esto abre tu navegador. Aprueba la solicitud y la terminal continúa sola: no hay ningún código que copiar de vuelta.",
+      "step2Title": "2. Comprueba que funcionó",
+      "step2Body": "Deberías ver tu plan, tu espacio de trabajo y cuánta cuota de publicaciones llevas gastada este ciclo.",
+      "step3Title": "3. Explora",
+      "step3Body": "Todas las herramientas del servidor MCP son accesibles desde la CLI, tengan atajo o no."
+    },
+    "commands": {
+      "title": "Comandos",
+      "intro": "Opciones globales: `--json` para salida procesable por máquinas, además de `--version` y `--help`.",
+      "rows": [
+        {
+          "name": "antwork login",
+          "kind": "write",
+          "desc": "Inicia sesión en el navegador y guarda un token de actualización."
+        },
+        {
+          "name": "antwork logout",
+          "kind": "write",
+          "desc": "Borra las credenciales guardadas en este equipo."
+        },
+        {
+          "name": "antwork whoami",
+          "kind": "read",
+          "desc": "Tu plan, espacio de trabajo por defecto y cuota de publicaciones del ciclo."
+        },
+        {
+          "name": "antwork tools",
+          "kind": "read",
+          "desc": "Lista todas las herramientas del servidor, con una descripción breve."
+        },
+        {
+          "name": "antwork tool <nombre>",
+          "desc": "Llama a cualquier herramienta directamente. Ver Llamar a herramientas más abajo."
+        }
+      ],
+      "outputTitle": "Salida y códigos de salida",
+      "outputBody": "Los datos van a stdout y todo lo demás a stderr, así que `antwork whoami --json | jq` siempre funciona. Los códigos de salida forman parte del contrato:",
+      "exitRows": [
+        "`0` — correcto",
+        "`1` — la operación falló (cuota agotada, cuenta desconectada, id incorrecto)",
+        "`2` — uso incorrecto (opción desconocida, `key=value` mal formado)"
+      ]
+    },
+    "toolsSection": {
+      "title": "Llamar a herramientas",
+      "intro": "El servidor expone unas cuarenta herramientas y la CLI solo da atajo a las habituales. `antwork tool` llega al resto, así que nunca hay nada inaccesible por falta de un subcomando.",
+      "typingTitle": "Cómo se interpretan los valores",
+      "typingBody": "Los valores se interpretan por su forma, no adivinando desde un esquema:",
+      "typingRows": [
+        "`true`, `false` y `null` se convierten en esos literales.",
+        "Los enteros simples se convierten en números, pero solo si la conversión no pierde información: un id como `0123` sigue siendo texto.",
+        "Los valores que empiezan por `[` o `{` se interpretan como JSON, y si falla se quedan como texto.",
+        "`@archivo.json` se lee del disco y se interpreta. Úsalo para los argumentos que no encajan en una opción.",
+        "Cualquier otra cosa se queda como texto."
+      ],
+      "escapeNote": "Antepón una barra invertida para forzar texto: `text=\\true` y `handle=\\@antwork`.",
+      "schemaNote": "Los nombres y argumentos de las herramientas vienen del servidor, no de esta CLI, así que pueden cambiar sin una versión nueva. `antwork tools` siempre refleja lo que hay en producción."
+    },
+    "auth": {
+      "title": "Autenticación",
+      "intro": "`antwork login` usa el flujo OAuth estándar para aplicaciones nativas. La CLI abre un escuchador en tu propio equipo, se registra, te lleva a Antwork en el navegador e intercambia el código devuelto con PKCE. Ninguna contraseña llega a la CLI y no hay nada que copiar y pegar.",
+      "storageTitle": "Dónde se guardan las credenciales",
+      "storageBody": "Se escribe un token de actualización —no una contraseña— en `~/.antwork/credentials.json` con permisos `0600`.",
+      "securityTitle": "Trata ese archivo como una contraseña",
+      "securityBody": "Ese token da acceso completo a tu cuenta de Antwork, incluida la publicación en tus cuentas conectadas. Trátalo como tratas `~/.aws/credentials`. `antwork logout` lo borra y puedes revocar la CLI desde los ajustes de IA conectadas cuando quieras.",
+      "lifetimeTitle": "Cuánto dura la sesión",
+      "lifetimeBody": "Los tokens de acceso duran cinco minutos y se renuevan solos. El token de actualización dura treinta días y se renueva cada vez que se usa, así que una CLI que uses cada semana no vuelve a pedirte iniciar sesión. Si la dejas un mes, sí."
+    },
+    "remote": {
+      "title": "Iniciar sesión por SSH",
+      "intro": "En una máquina remota o dentro de un contenedor de desarrollo el navegador se ejecuta en tu portátil, pero la respuesta del inicio de sesión va a la máquina remota, así que el flujo normal no puede terminar. Fija el puerto y redirígelo:",
+      "note": "Vale cualquier puerto libre, siempre que uses el mismo número en ambos comandos."
+    },
+    "automation": {
+      "title": "Automatización y CI",
+      "intro": "La CLI no funciona desatendida, y eso es una característica del servidor, no un olvido aquí.",
+      "body": "El servidor de autorización de Antwork solo ofrece los flujos de código de autorización y de actualización. No hay flujo de código de dispositivo, ni credenciales de cliente, ni claves de API, así que todo primer inicio de sesión necesita a una persona con un navegador.",
+      "warningTitle": "No pongas un token de actualización en CI",
+      "warningBody": "Rota cada vez que se usa, así que la primera ejecución lo consumiría y la segunda fallaría. Dar soporte real a la automatización requiere un tipo de flujo nuevo en el servidor; está en la hoja de ruta, no a un truco de distancia."
+    },
+    "environment": {
+      "title": "Variables de entorno",
+      "rows": [
+        {
+          "name": "ANTWORK_MCP_URL",
+          "desc": "Apunta la CLI a otro servidor. Por defecto, el de producción."
+        },
+        {
+          "name": "ANTWORK_CREDENTIALS",
+          "desc": "Mueve el archivo de credenciales fuera de `~/.antwork/credentials.json`."
+        },
+        {
+          "name": "ANTWORK_CALLBACK_PORT",
+          "desc": "Fija el puerto de respuesta del inicio de sesión, para redirigirlo por SSH."
+        },
+        {
+          "name": "ANTWORK_DEBUG",
+          "desc": "Muestra la traza completa cuando algo falla."
+        }
+      ]
+    },
+    "troubleshooting": {
+      "title": "Resolución de problemas",
+      "items": [
+        {
+          "title": "«No has iniciado sesión» justo después de iniciar sesión",
+          "body": "El archivo de credenciales se escribe al iniciar sesión; si `ANTWORK_CREDENTIALS` está definida en una terminal y no en otra, cada una ve un archivo distinto. `antwork whoami --json` indica a qué servidor pertenece el token guardado."
+        },
+        {
+          "title": "«La sesión ha caducado»",
+          "body": "El token de actualización pasó treinta días sin usarse, o se revocó desde los ajustes de IA conectadas. Ejecuta `antwork login` otra vez."
+        },
+        {
+          "title": "El navegador se abre pero la terminal no continúa",
+          "body": "Hay algo entre el navegador y el escuchador local, normalmente una sesión remota. Mira Iniciar sesión por SSH más arriba."
+        },
+        {
+          "title": "Una herramienta dice que falta un permiso",
+          "body": "Publicar y subir medios necesitan permisos concedidos al iniciar sesión. Si iniciaste sesión antes de que se pidieran, ejecuta `antwork login` de nuevo para volver a concederlos."
+        },
+        {
+          "title": "«MCP endpoint not found»",
+          "body": "Si has puesto `ANTWORK_MCP_URL` a mano, quita la barra final. El servidor compara la ruta exacta y una barra de más da un 404 que parece una caída."
+        }
+      ]
+    },
+    "contact": {
+      "title": "Contacto",
+      "subtitle": "¿Errores, comandos que faltan o algo que debería ser más fácil? Cuéntamelo.",
+      "location": "Antwork · España · UE"
+    },
+    "crossLinks": {
+      "mcp": "Referencia del servidor MCP",
+      "connect": "Conectar un asistente de IA",
+      "terms": "Términos del servicio"
     }
   },
   "docsMcpClient": {
@@ -6542,10 +6712,10 @@
       "links": {
         "howItWorks": "Cómo funciona",
         "useCases": "Casos de uso",
-        "integrations": "Integraciones",
         "examples": "Ejemplos",
         "pricing": "Precios",
         "docs": "Documentación",
+        "cli": "CLI",
         "skills": "Skills para agentes",
         "automate": "Automatiza con IA",
         "github": "GitHub",

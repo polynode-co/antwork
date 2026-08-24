@@ -1571,6 +1571,7 @@
       "lastUpdated": "May 13, 2026"
     },
     "crossLinks": {
+      "cli": "Antwork CLI",
       "marketing": "Connect your AI (marketing)",
       "privacy": "Privacy policy",
       "terms": "Terms of service"
@@ -1951,6 +1952,175 @@
       "title": "Contact",
       "subtitle": "Questions, integration help, or bugs? Reach out.",
       "location": "Antwork · Spain · EU"
+    }
+  },
+  "docsCli": {
+    "meta": {
+      "title": "Antwork CLI — post from your terminal",
+      "description": "Install the Antwork CLI to draft, schedule and publish social posts from the command line. Browser sign-in, no API keys, no runtime dependencies."
+    },
+    "header": {
+      "eyebrow": "DOCS",
+      "title": "Antwork CLI",
+      "subtitle": "Draft, schedule and publish from a terminal, without opening an AI host. Sign in once through your browser, then script it.",
+      "lastUpdated": "August 24, 2026"
+    },
+    "overview": {
+      "title": "Overview",
+      "intro": "The Antwork CLI is a small command-line client for the same MCP server your AI assistant talks to. It is for the times you want a terminal instead of a chat window: piping a draft out of a file, checking your quota before a launch, or wiring Antwork into a shell script you already have.",
+      "statusTitle": "Status",
+      "statusBody": "Early. `login`, `whoami`, `tools` and the raw `tool` passthrough work today. The shorthand verbs for posting and scheduling are next. Until version 1.0 the flag surface may change.",
+      "notForTitle": "What it is not",
+      "notForItems": [
+        "Not a replacement for the AI integration — drafting in your own voice still works best through an assistant that can read your voice profile.",
+        "Not usable in CI or cron. See Automation below for why, and what would have to change.",
+        "Not a way to avoid signing in. There are no API keys."
+      ]
+    },
+    "install": {
+      "title": "Install",
+      "intro": "Node 20.9 or newer. The package has no runtime dependencies, so nothing else is pulled in.",
+      "verifyTitle": "Verify",
+      "verifyNote": "If `antwork` is not found after installing, your npm global bin directory is not on `PATH`. `npm prefix -g` prints where it went."
+    },
+    "quickStart": {
+      "title": "Quick start",
+      "step1Title": "1. Sign in",
+      "step1Body": "This opens your browser. Approve the request and the terminal continues on its own — there is no code to copy back.",
+      "step2Title": "2. Confirm it worked",
+      "step2Body": "You should see your plan, your workspace and how much of your posting quota this cycle has used.",
+      "step3Title": "3. Look around",
+      "step3Body": "Every tool the MCP server exposes is reachable from the CLI, whether or not it has a shorthand yet."
+    },
+    "commands": {
+      "title": "Commands",
+      "intro": "Global flags: `--json` for machine-readable output, plus `--version` and `--help`.",
+      "rows": [
+        {
+          "name": "antwork login",
+          "kind": "write",
+          "desc": "Sign in through your browser and store a refresh token."
+        },
+        {
+          "name": "antwork logout",
+          "kind": "write",
+          "desc": "Delete the stored credentials from this machine."
+        },
+        {
+          "name": "antwork whoami",
+          "kind": "read",
+          "desc": "Your plan, default workspace and post quota for the cycle."
+        },
+        {
+          "name": "antwork tools",
+          "kind": "read",
+          "desc": "List every tool the server exposes, with a one-line summary."
+        },
+        {
+          "name": "antwork tool <name>",
+          "desc": "Call any tool directly. See Calling tools directly below."
+        }
+      ],
+      "outputTitle": "Output and exit codes",
+      "outputBody": "Data goes to stdout, everything else to stderr, so `antwork whoami --json | jq` always works. Exit codes are part of the contract:",
+      "exitRows": [
+        "`0` — success",
+        "`1` — the operation failed (quota reached, account disconnected, bad id)",
+        "`2` — you used it wrong (unknown flag, malformed `key=value`)"
+      ]
+    },
+    "toolsSection": {
+      "title": "Calling tools directly",
+      "intro": "The server exposes about forty tools and the CLI only gives shorthand to the common ones. `antwork tool` reaches the rest, so nothing is ever locked away behind a missing subcommand.",
+      "typingTitle": "How values are typed",
+      "typingBody": "Values are typed by shape rather than guessed from a schema:",
+      "typingRows": [
+        "`true`, `false` and `null` become those literals.",
+        "Plain integers become numbers — but only when the round trip is lossless, so an id like `0123` stays a string.",
+        "Values starting with `[` or `{` are parsed as JSON, falling back to a string if that fails.",
+        "`@file.json` is read from disk and parsed. Use it for the arguments that resist flags.",
+        "Anything else stays a string."
+      ],
+      "escapeNote": "Prefix a value with a backslash to force it to a string: `text=\\true` and `handle=\\@antwork`.",
+      "schemaNote": "The tool names and arguments come from the server, not from this CLI, so they can change without a new release. `antwork tools` always reflects what is live."
+    },
+    "auth": {
+      "title": "Authentication",
+      "intro": "`antwork login` runs the standard OAuth flow for native apps. The CLI opens a listener on your own machine, registers itself, sends you to Antwork in a browser, and exchanges the returned code using PKCE. No password ever reaches the CLI, and there is nothing to copy and paste.",
+      "storageTitle": "Where credentials live",
+      "storageBody": "A refresh token — not a password — is written to `~/.antwork/credentials.json` with file mode `0600`.",
+      "securityTitle": "Treat that file like a password",
+      "securityBody": "That token grants full access to your Antwork account, including publishing to connected social accounts. Treat it the way you treat `~/.aws/credentials`. `antwork logout` deletes it, and you can revoke the CLI from your connected-AI settings at any time.",
+      "lifetimeTitle": "How long sign-in lasts",
+      "lifetimeBody": "Access tokens last five minutes and refresh automatically. The refresh token lasts thirty days and renews every time it is used, so a CLI you touch weekly never asks you to sign in again. Leave it a month and it will."
+    },
+    "remote": {
+      "title": "Signing in over SSH",
+      "intro": "On a remote box or inside a dev container the browser runs on your laptop, but the sign-in callback goes to the remote machine — so the normal flow cannot finish. Pin the port and forward it:",
+      "note": "Any free port works, as long as the same number is used in both commands."
+    },
+    "automation": {
+      "title": "Automation and CI",
+      "intro": "The CLI does not work unattended, and this is a property of the server rather than an omission here.",
+      "body": "Antwork's authorization server offers only the authorization-code and refresh-token grants. There is no device-code flow, no client-credentials grant and no API keys, so every first sign-in needs a human at a browser.",
+      "warningTitle": "Do not put a refresh token in CI",
+      "warningBody": "It rotates on every use, so the first pipeline run would consume it and the second would fail. Supporting automation properly needs a new grant type on the server; it is on the roadmap rather than a workaround away."
+    },
+    "environment": {
+      "title": "Environment variables",
+      "rows": [
+        {
+          "name": "ANTWORK_MCP_URL",
+          "desc": "Point the CLI at a different server. Defaults to the production endpoint."
+        },
+        {
+          "name": "ANTWORK_CREDENTIALS",
+          "desc": "Move the credentials file somewhere other than `~/.antwork/credentials.json`."
+        },
+        {
+          "name": "ANTWORK_CALLBACK_PORT",
+          "desc": "Pin the sign-in callback port, for SSH forwarding."
+        },
+        {
+          "name": "ANTWORK_DEBUG",
+          "desc": "Print a stack trace when something fails."
+        }
+      ]
+    },
+    "troubleshooting": {
+      "title": "Troubleshooting",
+      "items": [
+        {
+          "title": "\"Not signed in\" straight after signing in",
+          "body": "The credentials file is written on sign-in; if `ANTWORK_CREDENTIALS` is set in one shell and not another, each shell sees a different file. `antwork whoami --json` reports which server the stored token belongs to."
+        },
+        {
+          "title": "\"Session expired\"",
+          "body": "The refresh token passed thirty days without use, or it was revoked from your connected-AI settings. Run `antwork login` again."
+        },
+        {
+          "title": "The browser opens but the terminal never continues",
+          "body": "Something is between the browser and the loopback listener — commonly a remote shell. See Signing in over SSH above."
+        },
+        {
+          "title": "A tool reports a missing scope",
+          "body": "Publishing and media upload need scopes granted at sign-in. If you signed in before those were requested, run `antwork login` again to re-consent."
+        },
+        {
+          "title": "\"MCP endpoint not found\"",
+          "body": "If you set `ANTWORK_MCP_URL` by hand, drop any trailing slash. The server matches the path exactly and a trailing slash produces a 404 that looks like an outage."
+        }
+      ]
+    },
+    "contact": {
+      "title": "Contact",
+      "subtitle": "Bugs, missing commands, or something that should be easier? Tell me.",
+      "location": "Antwork · Spain · EU"
+    },
+    "crossLinks": {
+      "mcp": "MCP server reference",
+      "connect": "Connect an AI assistant",
+      "terms": "Terms of service"
     }
   },
   "docsMcpClient": {
@@ -6542,10 +6712,10 @@
       "links": {
         "howItWorks": "How it works",
         "useCases": "Use cases",
-        "integrations": "Integrations",
         "examples": "Examples",
         "pricing": "Pricing",
         "docs": "Docs",
+        "cli": "CLI",
         "skills": "Agent skills",
         "automate": "Automate with AI",
         "github": "GitHub",

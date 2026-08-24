@@ -22,9 +22,9 @@ import {
   Newspaper,
   PanelsTopLeft,
   PenLine,
-  Plug,
   ShieldCheck,
   Sparkles,
+  Terminal,
   Workflow,
   Wrench,
 } from 'lucide-react'
@@ -120,7 +120,6 @@ export function LandingFooter() {
       title: t('sections.product'),
       links: [
         { label: t('links.howItWorks'), href: '/#how-it-works', icon: Workflow },
-        { label: t('links.integrations'), href: '/#integrations', icon: Plug },
         { label: t('links.pricing'), href: '/pricing', icon: CircleDollarSign },
         // The only site-wide link into /docs/mcp. Before this the docs cluster
         // had no inbound link at all from the marketing site: the one href in
@@ -128,6 +127,10 @@ export function LandingFooter() {
         // after an install attempt stalls, and the /connect FAQ mentioned the
         // path as prose rather than a link.
         { label: t('links.docs'), href: '/docs/mcp', icon: BookOpen },
+        // Likewise the only site-wide link into /docs/cli. The CLI page shipped
+        // reachable from llms.txt and the sitemap but from no human-facing link
+        // at all, which is the same hole this column was created to close.
+        { label: t('links.cli'), href: '/docs/cli', icon: Terminal },
         { label: t('links.skills'), href: '/skills', icon: Blocks },
         // The only site-wide link into /automate, for the same reason the
         // /docs/mcp entry above exists. It points at the index rather than a
