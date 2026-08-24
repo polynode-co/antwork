@@ -236,6 +236,10 @@ export default async function McpClientDocsPage({
         contactSectionLabel={t('contact.title')}
         crossLinks={[
           { href: '/docs/mcp', label: t('crossLinks.reference') },
+          // The install steps above describe adding the skill; nothing linked
+          // to it, so /skills took 73 inbound links from the automate cluster
+          // and none from the docs that tell you to install it.
+          { href: '/skills', label: t('crossLinks.skills') },
           { href: '/connect', label: t('crossLinks.marketing') },
           { href: '/privacy', label: t('crossLinks.privacy') },
         ]}

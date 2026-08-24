@@ -9,6 +9,10 @@ import {
   siteConfig,
 } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
+import { LandingHeader } from '@/components/landing/ai-native/landing-header';
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
+import { raisedClass, raisedCardClass } from '@/components/ui/raised-button';
+import { ArrowRight, Info } from 'lucide-react';
 
 export const revalidate = 3600;
 
@@ -61,93 +65,176 @@ export default async function Page({
   const localePath = isEs ? '/es' : '';
 
   return (
-    <>
-      <main className="bg-[#FDFCF9] px-6 md:px-12 lg:px-[72px] py-20 md:py-28">
-        <div className="max-w-[820px] mx-auto flex flex-col gap-16">
-          {/* Hero */}
-          <header className="flex flex-col gap-5">
-            <p className="font-sans text-[13px] uppercase tracking-[0.12em] text-[#A8A29B]">
+    // Header and footer were both missing. With 73 contextual inbound links
+    // from the automate cluster and zero outbound, this page was a sink: every
+    // link the cluster spent on it flowed in and stopped.
+    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      <LandingHeader />
+
+      <section className="px-6 md:px-12 lg:px-[72px] pt-14 md:pt-20">
+        <div className="max-w-[1200px] mx-auto flex flex-col gap-6">
+          <div className="flex items-baseline gap-4">
+            <span className="font-mono text-[12px] font-bold tracking-[0.28em] text-[#FF6D1F] uppercase">
               {c.eyebrow}
-            </p>
-            <h1 className="text-[38px] md:text-[52px] font-bold text-[#1A1A1A] tracking-[-0.02em] leading-[1.1]">
-              {c.title}
-            </h1>
-            <p className="font-sans text-[17px] leading-[1.7] text-[#555555]">
-              {c.subtitle}
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <a
-                href={REPO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center rounded-lg bg-[#1A1A1A] px-5 py-3 font-sans text-[14px] font-medium text-[#FDFCF9] hover:bg-[#333333] transition-colors"
-              >
-                {c.ctaRepo}
-              </a>
-              <Link
-                href="/docs/mcp"
-                className="inline-flex items-center rounded-lg border border-[#EAE7E0] bg-white px-5 py-3 font-sans text-[14px] font-medium text-[#1A1A1A] hover:border-[#A8A29B] transition-colors"
-              >
-                {c.ctaDocs}
-              </Link>
+            </span>
+            <span className="grow h-px bg-[#EAE7E0]" />
+            <span className="font-mono text-[12px] tracking-[0.1em] text-[#A8A29B] hidden sm:inline">
+              iker-gonzalez/antwork-skills
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            <div className="lg:col-span-7 flex flex-col gap-6">
+              <h1 className="text-[42px] md:text-[62px] lg:text-[74px] font-extrabold tracking-[-0.035em] leading-[0.98]">
+                {c.titleLead} <span className="text-[#FF6D1F]">{c.titleAccent}</span>
+              </h1>
+              <p className="font-sans text-[17px] md:text-[20px] leading-[1.55] text-[#333333] max-w-[52ch]">
+                {c.subtitle}
+              </p>
+              <div className="flex flex-wrap items-center gap-3.5">
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={raisedClass(
+                    'primary',
+                    'gap-2.5 px-6 py-3.5 font-sans text-[15px] font-semibold'
+                  )}
+                >
+                  {c.ctaRepo}
+                  <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
+                </a>
+                <Link
+                  href="/connect"
+                  className={raisedClass(
+                    'neutral',
+                    'gap-2.5 px-6 py-3.5 font-sans text-[15px] font-medium'
+                  )}
+                >
+                  {c.ctaDocs}
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="w-3.5 h-3.5 text-[#FF6D1F]"
+                    strokeWidth={2.5}
+                  />
+                </Link>
+              </div>
             </div>
-          </header>
 
-          {/* Install */}
-          <section className="flex flex-col gap-5">
-            <h2 className="text-[26px] font-bold text-[#1A1A1A] tracking-[-0.01em]">
-              {c.install.title}
-            </h2>
-            <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555]">
-              {c.install.body}
-            </p>
-            <pre className="overflow-x-auto rounded-lg bg-[#1A1A1A] px-5 py-4 font-mono text-[13.5px] leading-[1.8] text-[#FDFCF9]">
-              <code>{c.install.code}</code>
-            </pre>
-            <p className="font-sans text-[14px] leading-[1.7] text-[#777777]">
-              {c.install.note}
-            </p>
-          </section>
+            <div className="lg:col-span-5 flex flex-col gap-5">
+              <div className={raisedCardClass('bg-[#1A1A1A] p-6')}>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
+                    {c.install.title}
+                  </span>
+                  <span className="flex gap-1.5" aria-hidden="true">
+                    <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
+                    <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
+                    <span className="w-[7px] h-[7px] rounded-full bg-[#FF6D1F]" />
+                  </span>
+                </div>
+                <pre className="font-mono text-[13px] leading-[1.85] text-[#FDFCF9] whitespace-pre-wrap break-all">
+                  <code>{c.install.code}</code>
+                </pre>
+              </div>
+              <p className="font-sans text-[14.5px] leading-[1.6] text-[#555555]">
+                {c.install.body}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-          {/* What's in it */}
-          <section className="flex flex-col gap-5">
-            <h2 className="text-[26px] font-bold text-[#1A1A1A] tracking-[-0.01em]">
-              {c.contents.title}
-            </h2>
-            <ul className="flex flex-col gap-4">
+      <div className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24">
+        <div className="max-w-[1200px] mx-auto flex flex-col gap-20 md:gap-24">
+          <section className="flex flex-col gap-7">
+            <SectionHead title={c.contents.title} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {c.contents.items.map((item) => (
-                <li key={item.name} className="flex flex-col gap-1">
-                  <span className="font-mono text-[13.5px] text-[#1A1A1A]">
+                <div
+                  key={item.name}
+                  className={raisedCardClass('bg-[#FDFCF9] p-6 flex flex-col gap-3')}
+                >
+                  <span className="font-mono text-[13px] text-[#FF6D1F] leading-[1.5]">
                     {item.name}
                   </span>
                   <span className="font-sans text-[15px] leading-[1.7] text-[#555555]">
                     {item.description}
                   </span>
-                </li>
+                </div>
               ))}
-            </ul>
+            </div>
+            <div className="flex gap-3 items-start bg-[#FAF7F1] border-l-[3px] border-[#FF6D1F] px-5 py-4">
+              <Info
+                aria-hidden="true"
+                className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5"
+                strokeWidth={2}
+              />
+              <p className="font-sans text-[13.5px] leading-[1.65] text-[#555555]">
+                {c.install.note}
+              </p>
+            </div>
           </section>
 
-          {/* FAQ */}
-          <section className="flex flex-col gap-5">
-            <h2 className="text-[26px] font-bold text-[#1A1A1A] tracking-[-0.01em]">
-              {c.faq.title}
-            </h2>
-            <dl className="flex flex-col gap-6">
+          <section className="flex flex-col gap-7">
+            <SectionHead title={c.faq.title} />
+            <dl className="flex flex-col">
               {c.faq.items.map((item) => (
-                <div key={item.question} className="flex flex-col gap-1.5">
-                  <dt className="font-sans text-[15.5px] font-semibold text-[#1A1A1A]">
+                <div
+                  key={item.question}
+                  className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-2 md:gap-10 py-6 border-t border-[#EAE7E0] last:border-b"
+                >
+                  <dt className="font-sans text-[17px] font-semibold tracking-[-0.01em]">
                     {item.question}
                   </dt>
-                  <dd className="font-sans text-[15px] leading-[1.75] text-[#555555]">
+                  <dd className="font-sans text-[15.5px] leading-[1.7] text-[#555555]">
                     {item.answer}
                   </dd>
                 </div>
               ))}
             </dl>
           </section>
+
+          {/* The way out. The FAQ already tells the reader every assistant has
+              its own setup page; these are those pages. */}
+          <section className="flex flex-col gap-6">
+            <div className="flex items-center gap-4">
+              <span className="font-mono text-[11px] font-bold tracking-[0.24em] text-[#A8A29B] uppercase">
+                {c.keepGoing}
+              </span>
+              <span className="grow h-px bg-[#EAE7E0]" />
+            </div>
+            <div className="flex flex-wrap gap-3.5">
+              <OnwardLink href="/automate" label={c.onward.index} />
+              <OnwardLink href="/docs/mcp" label={c.onward.docs} />
+              <OnwardLink href="/socials" label={c.onward.socials} />
+            </div>
+          </section>
         </div>
-      </main>
+      </div>
+
+      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24 pb-20 md:pb-24">
+        <div className="max-w-[1200px] mx-auto bg-[#1A1A1A] text-[#FDFCF9] px-8 md:px-14 py-12 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
+          <div className="flex flex-col gap-3 max-w-[640px]">
+            <h2 className="text-[30px] md:text-[42px] font-bold tracking-[-0.03em] leading-[1.05]">
+              {c.ctaTitle}
+            </h2>
+            <p className="font-sans text-[16px] leading-[1.6] text-[#FDFCF9]/70">{c.ctaBody}</p>
+          </div>
+          <Link
+            href="/connect"
+            className={raisedClass(
+              'primary',
+              'shrink-0 gap-2.5 px-7 py-4 font-sans text-[16px] font-semibold border-[#FDFCF9]'
+            )}
+          >
+            {c.ctaDocs}
+            <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
+          </Link>
+        </div>
+      </section>
+
+      <LandingFooter />
 
       <StructuredData
         data={[
@@ -158,7 +245,30 @@ export default async function Page({
           faqStructuredData(c.faq.items),
         ]}
       />
-    </>
+    </div>
+  );
+}
+
+function SectionHead({ title }: { title: string }) {
+  return (
+    <div className="flex flex-col gap-3.5">
+      <span className="w-7 h-0.5 bg-[#FF6D1F]" aria-hidden="true" />
+      <h2 className="text-[28px] md:text-[38px] font-bold tracking-[-0.025em] leading-[1.1]">
+        {title}
+      </h2>
+    </div>
+  );
+}
+
+function OnwardLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href as never}
+      className={raisedClass('neutral', 'gap-2.5 px-5 py-3.5 font-sans text-[14.5px] font-medium')}
+    >
+      {label}
+      <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 text-[#FF6D1F]" strokeWidth={2.5} />
+    </Link>
   );
 }
 
@@ -179,6 +289,19 @@ const CONTENT = {
   en: {
     eyebrow: 'Open source · MIT',
     title: 'Agent skills for Antwork',
+    // The h1 is split so the product name can take the accent colour; `title`
+    // stays whole for the breadcrumb and metadata.
+    titleLead: 'Agent skills for',
+    titleAccent: 'Antwork',
+    keepGoing: 'Keep going',
+    onward: {
+      index: 'Every AI you can connect',
+      docs: 'Connection reference',
+      socials: 'All platforms',
+    },
+    ctaTitle: 'The skills are free. So is getting started.',
+    ctaBody:
+      'Install the plugin, approve one consent screen, and your assistant can draft, schedule and publish for you.',
     subtitle:
       'Antwork is an MCP server, so any AI can already call it. The skills are the missing half: they teach your assistant the right tool order, the draft-then-publish two-step, and the per-platform limits — so the post ships correctly the first time.',
     ctaRepo: 'View on GitHub',
@@ -255,6 +378,17 @@ const CONTENT = {
   },
   es: {
     eyebrow: 'Código abierto · MIT',
+    titleLead: 'Skills de agente para',
+    titleAccent: 'Antwork',
+    keepGoing: 'Sigue',
+    onward: {
+      index: 'Todas las IA que puedes conectar',
+      docs: 'Referencia de conexión',
+      socials: 'Todas las plataformas',
+    },
+    ctaTitle: 'Las skills son gratis. Empezar también.',
+    ctaBody:
+      'Instala el plugin, aprueba una pantalla de consentimiento, y tu asistente puede redactar, programar y publicar por ti.',
     title: 'Skills de Antwork para agentes',
     subtitle:
       'Antwork es un servidor MCP, así que cualquier IA puede llamarlo. Las skills son la otra mitad: le enseñan a tu asistente el orden correcto de herramientas, el paso doble de borrador y publicación, y los límites de cada plataforma, para que el post salga bien a la primera.',
