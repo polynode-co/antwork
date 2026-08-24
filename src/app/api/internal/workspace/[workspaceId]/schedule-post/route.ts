@@ -4,6 +4,8 @@ import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 
 const adminDb = getAdminDb();
 
@@ -91,6 +93,23 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     await adminDb.collection('posts').doc(postId).update({
       cloudTaskName,
       updatedAt: new Date(),
+    });
+
+    // The funnel's middle step, for the OTHER path into it. `posts/create`
+    // emits this too, but only when a post is created with `scheduledFor` in
+    // the same call. The documented MCP two-step — `create_post` then
+    // `schedule_post` — lands here instead and emitted nothing, so
+    // `post_scheduled` never fired for them, though each had fired
+    // `post_created`. Same property set as the create-route emit so the two
+    // aggregate cleanly; `publish_now` is always false because this route
+    // rejects a `scheduledFor` that is not in the future.
+    await captureServer(postData.ownerId as string, EVENTS.POST_SCHEDULED, {
+      post_id: postId,
+      workspace_id: params.workspaceId,
+      platform,
+      publish_now: false,
+      campaign_id: (postData.campaignId as string | undefined) ?? null,
+      scheduled_for: scheduleDate.toISOString(),
     });
 
     return NextResponse.json({
