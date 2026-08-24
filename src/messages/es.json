@@ -7231,7 +7231,31 @@
           "a": "Te avisaremos al 80% de cualquier límite. Las mejoras se prorratean. Las bajadas y reembolsos también — no creemos en la permanencia."
         }
       },
-      "popular": "MÁS POPULAR"
+      "popular": "MÁS POPULAR",
+      "meters": {
+        "freeLabel": "TODO LO QUE NECESITAS, HASTA UN LÍMITE",
+        "proLabel": "LAS MISMAS TRES COSAS, SIN LÍMITE",
+        "ceilingRemoved": "SIN LÍMITE",
+        "unlimited": "Ilimitado",
+        "freeStopsAt": "gratis se detiene en {limit}",
+        "rows": {
+          "socialAccounts": "Cuentas sociales",
+          "posts": "Publicaciones / mes",
+          "workspaces": "Espacios de trabajo"
+        }
+      },
+      "everyPlan": {
+        "label": "INCLUIDO EN TODOS LOS PLANES",
+        "items": {
+          "platforms": "Todas las plataformas que admite Antwork",
+          "voice": "Perfiles de voz por cuenta",
+          "tools": "El catálogo completo de herramientas MCP"
+        }
+      },
+      "cta": {
+        "free": "Empieza gratis",
+        "pro": "Pasar a Pro"
+      }
     },
     "blogListingCta": {
       "eyebrow": "YA QUE ESTÁS AQUÍ",
