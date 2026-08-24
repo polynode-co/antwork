@@ -7524,12 +7524,9 @@
     "skip": "Omitir por ahora",
     "skipAll": "Omitir e ir a mi espacio de trabajo",
     "popupBlocked": "Tu navegador ha bloqueado la ventana emergente, así que la abrimos en esta pestaña.",
-    "notReady": "Todavía estamos preparando tu espacio de trabajo. Espera un momento e inténtalo de nuevo.",
     "social": {
       "title": "Conecta una cuenta social",
-      "body": "Elige dónde quieres publicar. Antwork necesita al menos una cuenta conectada para tener dónde publicar, y lee las publicaciones recientes de esa cuenta para aprender cómo escribes. Tarda unos treinta segundos.",
-      "connected": "{n, plural, =1 {# cuenta conectada} other {# cuentas conectadas}}",
-      "moreHint": "Conecta las que quieras y luego continúa."
+      "body": "Elige dónde quieres publicar. Antwork necesita al menos una cuenta conectada para tener dónde publicar, y lee las publicaciones recientes de esa cuenta para aprender cómo escribes. Tarda unos treinta segundos."
     },
     "ai": {
       "title": "Conecta tu IA",
@@ -7539,7 +7536,6 @@
       "title": "Escribe tu primera publicación",
       "body": "Ya está todo listo. Abre el editor, o simplemente pide a tu IA una publicación sobre lo que estás haciendo.",
       "cta": "Abrir el editor"
-    },
-    "continue": "Continuar"
+    }
   }
 }
