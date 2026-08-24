@@ -4,19 +4,16 @@ import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import {
-  ALargeSmall,
   AudioLines,
   Blocks,
   Bot,
   BookOpen,
   Briefcase,
   Building2,
-  Calculator,
   CalendarClock,
   ChartNoAxesColumn,
   CircleDollarSign,
   Code,
-  Crop,
   FileText,
   GitCompare,
   LayoutGrid,
@@ -28,7 +25,6 @@ import {
   Plug,
   ShieldCheck,
   Sparkles,
-  Type,
   Workflow,
   Wrench,
 } from 'lucide-react'
@@ -118,6 +114,7 @@ export function LandingFooter() {
         // hub or a leaf, so this row never needs editing as clients and pairs
         // land behind it.
         { label: t('links.automate'), href: '/automate', icon: Bot },
+        { label: t('links.freeTools'), href: '/tools', icon: Wrench },
       ],
     },
     {
@@ -156,13 +153,25 @@ export function LandingFooter() {
       ],
     },
     {
-      title: t('sections.freeTools'),
+      // One row per agent, mirroring the platforms column above it. The two
+      // together are the footer's whole statement: these AIs, those networks.
+      // Hardcoded rather than derived from MCP_CLIENTS so the footer does not
+      // pull the automate data into every page's bundle for eight links —
+      // `automation-linking.test.ts` asserts this list matches the routes.
+      title: t('sections.agents'),
       links: [
-        { label: t('links.tools.all'), href: '/tools', icon: Wrench },
-        { label: t('links.tools.characterCounter'), href: '/tools/character-counter', icon: Type },
-        { label: t('links.tools.engagementCalculator'), href: '/tools/engagement-calculator', icon: Calculator },
-        { label: t('links.tools.fontGenerator'), href: '/tools/font-generator', icon: ALargeSmall },
-        { label: t('links.tools.imageSizeGuide'), href: '/tools/image-size-guide', icon: Crop },
+        // `claude-mark.svg`, not `claude-logo.svg`: the latter is the asterisk on
+        // a filled #D97757 tile, and this column flattens every mark to ink, so
+        // the tile would come out as a solid black square. Same trap as the
+        // Threads logo two columns over.
+        { label: 'Claude', href: '/automate/claude-desktop', logo: '/mcp-clients/claude-mark.svg' },
+        { label: 'ChatGPT', href: '/automate/chatgpt', logo: '/mcp-clients/chatgpt-logo.png' },
+        { label: 'Claude Code', href: '/automate/claude-code', logo: '/claude-code-bot-icon.png' },
+        { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png' },
+        { label: 'Cursor', href: '/automate/cursor', logo: '/cursor-logo.png' },
+        { label: 'VS Code', href: '/automate/vscode', logo: '/vscode-logo.png' },
+        { label: 'Windsurf', href: '/automate/windsurf', logo: '/mcp-clients/windsurf-logo.png' },
+        { label: 'Gemini CLI', href: '/automate/gemini-cli', logo: '/mcp-clients/gemini-logo.png' },
       ],
     },
     {

@@ -10,7 +10,6 @@ import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
-import { getPlatformConfig } from '@/components/socials/platform-data'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   CLIENT_ANGLE,
@@ -18,6 +17,8 @@ import {
   automationClients,
   automationPlatformsForClient,
   getClientFacts,
+  getClientMark,
+  getPlatformMark,
   hasAutomationClient,
   type AutomationLocale,
 } from '@/lib/automation-pages'
@@ -106,6 +107,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const c = getClientFacts(client as McpClientId)
   const clientAngle = CLIENT_ANGLE[client][l]
   const t = LABELS[l]
+  const clientMark = getClientMark(client)
 
   const title = isEs ? `Automatiza tus redes con ${c.name}` : `Automate your socials with ${c.name}`
 
@@ -114,7 +116,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const platforms = automationPlatformsForClient(client).map((p) => ({
     ...p,
     lede: PLATFORM_ANGLE[p.platform][l].lede,
-    logo: FLATTENABLE_LOGO[p.platform] ?? getPlatformConfig(p.platform)?.logo,
+    mark: getPlatformMark(p.platform),
     limit: PLATFORM_TEXT_LIMITS[p.platform].toLocaleString(isEs ? 'es-ES' : 'en-US'),
   }))
 
@@ -140,6 +142,20 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           <div className="lg:col-span-7 flex flex-col gap-6">
+            {clientMark ? (
+              <span className="inline-flex items-center justify-center w-[52px] h-[52px] bg-white border-[1.5px] border-[#1A1A1A]">
+                <Image
+                  src={clientMark.src}
+                  alt=""
+                  aria-hidden
+                  width={26}
+                  height={26}
+                  className={`w-[26px] h-[26px] object-contain ${
+                    clientMark.invert ? 'brightness-0' : ''
+                  }`}
+                />
+              </span>
+            ) : null}
             <h1 className="text-[42px] md:text-[62px] lg:text-[78px] font-extrabold tracking-[-0.035em] leading-[0.98]">
               {t.h1Lead}{' '}
               <span className="text-[#FF6D1F]">{c.name}</span>
@@ -217,19 +233,16 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               )}
             >
               <div className="flex items-center gap-3">
-                {p.logo ? (
+                {p.mark ? (
                   <Image
-                    src={p.logo}
+                    src={p.mark.src}
                     alt=""
-                    aria-hidden="true"
+                    aria-hidden
                     width={22}
                     height={22}
-                    // `unoptimized` because `dangerouslyAllowSVG` is off in
-                    // next.config, and `brightness-0` so eight brand marks do
-                    // not turn the grid into a sticker sheet — the same
-                    // treatment the footer uses.
-                    unoptimized
-                    className="w-[22px] h-[22px] shrink-0 object-contain brightness-0 opacity-80"
+                    className={`w-[22px] h-[22px] shrink-0 object-contain ${
+                      p.mark.invert ? 'brightness-0' : ''
+                    }`}
                   />
                 ) : null}
                 <span className="text-[21px] font-bold tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">
@@ -305,16 +318,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 /* -------------------------------------------------------------------------- */
 /* Page-local pieces                                                           */
 /* -------------------------------------------------------------------------- */
-
-/**
- * Marks rendered with `brightness-0` need to be a glyph on transparency, not a
- * filled tile. `platform-data.ts` points Instagram at the full-colour 2022 mark,
- * which flattens to a solid black square — the footer already sidesteps this by
- * using the outline SVG, and so does this grid.
- */
-const FLATTENABLE_LOGO: Record<string, string> = {
-  instagram: '/instagram-logo.svg',
-}
 
 /** Same three install shapes the leaf renders — see the note there. */
 function InstallBlock({

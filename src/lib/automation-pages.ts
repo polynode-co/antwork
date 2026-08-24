@@ -28,6 +28,7 @@ import {
   type Platform,
 } from '@/lib/platforms/common/text-validations'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
+import { getPlatformConfig } from '@/components/socials/platform-data'
 
 export type AutomationLocale = 'en' | 'es'
 
@@ -1129,4 +1130,45 @@ export function automationClientsForPlatform(platform: string): AutomationClient
       href: `/automate/${pair.client}/${platform}`,
     }
   })
+}
+
+/* -------------------------------------------------------------------------- */
+/* Marks                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export interface Mark {
+  src: string
+  /**
+   * True for a mark that is white-on-transparent and would be invisible on the
+   * cream ground, so it needs flattening to ink. Everything else keeps its own
+   * colour: flattening all of them turned filled marks into black squares.
+   */
+  invert: boolean
+}
+
+/**
+ * Platform marks that do not survive `brightness-0`.
+ *
+ * `platform-data.ts` points Instagram at the full-colour 2022 tile, which
+ * flattens to a solid black square. The footer already sidesteps this with the
+ * outline SVG; this is the same substitution, in one place, for every page in
+ * the cluster that draws a platform mark.
+ */
+const PLATFORM_MARK_OVERRIDE: Record<string, string> = {
+  instagram: '/instagram-logo.svg',
+}
+
+/** The mark for a platform, or null when there is no asset for it. */
+export function getPlatformMark(platform: string): Mark | null {
+  const src = PLATFORM_MARK_OVERRIDE[platform] ?? getPlatformConfig(platform)?.logo
+  if (!src) return null
+  // Threads ships as a white glyph; everything else here is full colour.
+  return { src, invert: platform === 'threads' }
+}
+
+/** The mark for an MCP client, or null when there is no asset for it. */
+export function getClientMark(client: string): Mark | null {
+  const meta = MCP_CLIENTS.find((c) => c.id === client)
+  if (!meta?.logo) return null
+  return { src: meta.logo, invert: meta.invert ?? false }
 }

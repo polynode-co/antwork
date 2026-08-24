@@ -15,9 +15,9 @@ import {
   automationClients,
   automationPlatformsForClient,
   getClientFacts,
+  getClientMark,
   type AutomationLocale,
 } from '@/lib/automation-pages'
-import { MCP_CLIENTS } from '@/lib/mcp-install'
 
 export const revalidate = 3600
 
@@ -76,15 +76,10 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
 
   const clients = automationClients().map((id) => {
     const facts = getClientFacts(id)
-    const meta = MCP_CLIENTS.find((c) => c.id === id)
     return {
       id,
       name: facts.name,
-      logo: meta?.logo,
-      // `invert` flags marks that are white-on-transparent (ChatGPT, Windsurf)
-      // and would be invisible on cream. Everything else keeps its own colour —
-      // flattening all eight turned the filled Claude mark into a black square.
-      invert: meta?.invert ?? false,
+      mark: getClientMark(id),
       installKind: facts.installKind,
       platforms: automationPlatformsForClient(id).length,
       rendersPanels: CLIENT_ANGLE[id][l].rendersPanels,
@@ -127,14 +122,16 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
               className={raisedCardClass('group bg-[#FDFCF9] p-6 flex flex-col gap-4')}
             >
               <div className="flex items-center gap-3">
-                {c.logo ? (
+                {c.mark ? (
                   <Image
-                    src={c.logo}
+                    src={c.mark.src}
                     alt=""
                     aria-hidden
                     width={24}
                     height={24}
-                    className={`w-6 h-6 shrink-0 object-contain ${c.invert ? 'brightness-0' : ''}`}
+                    className={`w-6 h-6 shrink-0 object-contain ${
+                      c.mark.invert ? 'brightness-0' : ''
+                    }`}
                   />
                 ) : null}
                 <span className="text-[19px] font-bold tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">

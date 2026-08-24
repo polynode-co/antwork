@@ -9,6 +9,7 @@ import {
   breadcrumbStructuredData,
   siteConfig,
 } from '@/lib/seo'
+import Image from 'next/image'
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
@@ -19,7 +20,9 @@ import {
   CLIENT_ANGLE,
   PLATFORM_ANGLE,
   getClientFacts,
+  getClientMark,
   getPlatformFacts,
+  getPlatformMark,
   isAutomationPair,
   type AutomationLocale,
 } from '@/lib/automation-pages'
@@ -109,6 +112,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const sampleDraft = t.sampleDraft(p.displayName)
   const sectionIds = sectionIdsFor(clientAngle.rendersPanels)
+  const clientMark = getClientMark(client)
+  const platformMark = getPlatformMark(platform)
 
   return (
     // Header and footer are not decoration here: this page shipped without
@@ -133,6 +138,19 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           <div className="lg:col-span-7 flex flex-col gap-6">
+            {/* The intersection, drawn. This page exists because two things
+                meet on it, and until now the only thing saying so was a mono
+                line of slugs. */}
+            <div className="flex items-center gap-4">
+              <Mark mark={clientMark} label={c.name} />
+              <span
+                className="font-mono text-[20px] text-[#FF6D1F] leading-none"
+                aria-hidden="true"
+              >
+                ×
+              </span>
+              <Mark mark={platformMark} label={p.displayName} />
+            </div>
             <h1 className="text-[42px] md:text-[62px] lg:text-[78px] font-extrabold tracking-[-0.035em] leading-[0.98]">
               {t.h1Lead(p.displayName)}{' '}
               <span className="text-[#FF6D1F]">{c.name}</span>
@@ -580,6 +598,32 @@ function InstallBlock({
         </code>
       </pre>
     </div>
+  )
+}
+
+/**
+ * One mark in a bordered tile. Falls back to the first letter of the name so a
+ * missing asset leaves a deliberate-looking initial rather than a gap.
+ */
+function Mark({ mark, label }: { mark: { src: string; invert: boolean } | null; label: string }) {
+  return (
+    <span
+      className="inline-flex items-center justify-center w-[52px] h-[52px] bg-white border-[1.5px] border-[#1A1A1A]"
+      title={label}
+    >
+      {mark ? (
+        <Image
+          src={mark.src}
+          alt=""
+          aria-hidden
+          width={26}
+          height={26}
+          className={`w-[26px] h-[26px] object-contain ${mark.invert ? 'brightness-0' : ''}`}
+        />
+      ) : (
+        <span className="font-mono text-[18px] font-bold text-[#1A1A1A]">{label.charAt(0)}</span>
+      )}
+    </span>
   )
 }
 

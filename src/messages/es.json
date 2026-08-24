@@ -6535,7 +6535,7 @@
         "features": "Funciones",
         "solutions": "Para quién es",
         "platforms": "Plataformas",
-        "freeTools": "Herramientas gratis",
+        "agents": "Agentes",
         "company": "Empresa"
       },
       "links": {
@@ -6574,7 +6574,8 @@
           "engagementCalculator": "Calculadora de engagement",
           "fontGenerator": "Generador de fuentes",
           "imageSizeGuide": "Guía de tamaños de imagen"
-        }
+        },
+        "freeTools": "Herramientas gratis"
       },
       "tagline": "Redes sociales, dentro de tu IA.",
       "copyright": "© 2026 Antwork by Polynode Technologies",

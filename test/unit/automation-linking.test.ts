@@ -70,6 +70,16 @@ describe('/automate link graph', () => {
       expect(read(FOOTER)).toContain("href: '/automate'")
     })
 
+    // The footer's agent column is hardcoded so the automate data stays out of
+    // every page's bundle. That trade is only safe if drift is caught here.
+    it('every agent the footer lists has a hub route', () => {
+      const hrefs = Array.from(read(FOOTER).matchAll(/href: '\/automate\/([a-z0-9-]+)'/g)).map(
+        (m) => m[1]
+      )
+      expect(hrefs.length).toBeGreaterThan(0)
+      expect([...hrefs].sort()).toEqual([...automationClients()].sort())
+    })
+
     it('the index route exists', () => {
       expect(existsSync(INDEX_ROUTE)).toBe(true)
     })
