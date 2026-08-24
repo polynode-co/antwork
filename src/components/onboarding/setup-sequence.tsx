@@ -124,15 +124,7 @@ export function SetupSequence() {
   }
 
   const connectSocial = async (platform: (typeof PLATFORMS)[number]) => {
-    if (!user?.uid || !workspaceId) {
-      // Say something. This used to `return` on its own, so when the page
-      // rendered before a workspace was selected every platform button was a
-      // dead click with no error, no network request and nothing in the
-      // console. The page now gates on a resolved workspace, but a silent
-      // no-op is the wrong failure mode to leave lying around.
-      toast.error(t('notReady'))
-      return
-    }
+    if (!user?.uid || !workspaceId) return
     const url = new URL(`/api/socials/${platform}/connect`, window.location.origin)
     url.searchParams.set('workspaceId', workspaceId)
     url.searchParams.set('userId', user.uid)
