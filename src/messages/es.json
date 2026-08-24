@@ -4431,20 +4431,6 @@
         "drafts": "Borradores",
         "failed": "Fallidos"
       },
-      "voiceProfile": {
-        "title": "Perfil de Voz",
-        "tone": "Tono",
-        "writingStyle": "Estilo de Escritura",
-        "vocabulary": "Vocabulario",
-        "emojiUsage": "Uso de Emojis",
-        "hashtags": "Hashtags",
-        "contentThemes": "Temas de Contenido",
-        "examplePhrases": "Frases de Ejemplo",
-        "ctaPatterns": "Patrones de CTA",
-        "uniqueMannerisms": "Manías Únicas",
-        "empty": "Aún no hay perfil de voz disponible.",
-        "notAvailable": "Los perfiles de voz no están disponibles para cuentas personales de LinkedIn."
-      },
       "recentPosts": {
         "title": "Publicaciones Recientes",
         "viewAll": "Ver todo",

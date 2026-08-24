@@ -535,15 +535,12 @@ mcp = MCPServer(
         "this on linkedin') and they have more than one account on that "
         "platform, ASK which account before drafting — don't guess.\n"
         "- VOICE IS MANDATORY: before you write copy for ANY account, call "
-        "get_post_context(platform, account_id) for THAT SPECIFIC account and "
-        "draft in the voice it returns. Voice is per-account — a LinkedIn org "
-        "page and a personal profile have different voices, so load it FRESH "
-        "for each target account, every drafting session. Never reuse one "
-        "account's voice for another, and never skip straight to create_post "
-        "from memory. If get_post_context returns voiceStale, run the "
-        "prepare_voice_analysis → save_voice_analysis pair first. create_post "
-        "echoes the account's voice back with a reminder — if a draft doesn't "
-        "match it, delete and redraft.\n"
+        "get_post_context(platform, account_id) for THAT SPECIFIC account. It "
+        "returns that account's own recent posts — those ARE the voice. Read "
+        "them and match them. Voice is per-account: a LinkedIn org page and a "
+        "personal profile sound different, so load them FRESH for each target "
+        "account, every drafting session. Never reuse one account's voice for "
+        "another, and never skip straight to create_post from memory.\n"
         "- create_post only creates a DRAFT. It does NOT publish or schedule.\n"
         "- To schedule: call create_post, then call schedule_post with the returned postId.\n"
         "- To publish now: call create_post, then call publish_post with the returned postId.\n"
@@ -600,25 +597,19 @@ mcp = MCPServer(
         "Writing on-brand posts:\n"
         "- You write the copy yourself. Antwork does not generate content server-side.\n"
         "- Before drafting, call `get_post_context(platform, account_id?)` ONCE. "
-        "It returns a single bundle with the workspace's brand identity (name, "
-        "website, logoUrl, brandVersion), the target account, a slim "
-        "single-locale voice profile (tone, style, emoji / hashtag policy, CTA "
-        "pattern, up to 3 example phrases, mannerisms), and the last 3 posts on "
-        "that account so you don't repeat themes. Use it to ground the copy — "
-        "do not hallucinate URLs, product names, or stats.\n"
-        "- If `voiceStale` is true (or `voice` is null) in `get_post_context` "
-        "and the user actually has posts on this account, run the two-step "
-        "extraction yourself BEFORE drafting:\n"
-        "    1. `prepare_voice_analysis(platform, account_id?)` — returns "
-        "the posts and the schema for the analysis.\n"
-        "    2. Analyze those posts yourself (your native capabilities — "
-        "Antwork does not run Gemini for this). Keep examplePhrases in "
-        "their original language.\n"
-        "    3. `save_voice_analysis(account_id, analysis)` — persists the "
-        "profile.\n"
-        "  Then call `get_post_context` again (or proceed if you've kept the "
-        "new analysis in working memory) and draft. Skip the two-step dance "
-        "if `voiceStale=false` — the cached voice is fine.\n"
+        "It returns a single bundle: the workspace's brand identity (name, "
+        "website, logoUrl, brandVersion), the target account, and up to 15 of "
+        "that account's own recent posts with their engagement metrics. Use it "
+        "to ground the copy — do not hallucinate URLs, product names, or stats.\n"
+        "- THE RECENT POSTS ARE THE VOICE. There is no stored voice profile to "
+        "fetch or refresh. Read those posts and infer how this account writes: "
+        "sentence length, hooks, emoji and hashtag habits, how it opens and "
+        "closes, words it never uses. Weight the ones that performed better — "
+        "each post carries its metrics. Then write something new in that voice, "
+        "on a theme those posts have not already covered.\n"
+        "- If `recentPosts` is empty, this account has no history to imitate. "
+        "Say so and ask the user for 3-5 sample posts, or for the tone they "
+        "want, rather than inventing a voice.\n"
         "- Then call create_post with the text you wrote. Follow up with schedule_post or publish_post.\n"
         "- Memory hint: the `workspace` block from `get_post_context` is safe to "
         "cache in host memory keyed by `antwork:ws:<workspaceId>:brand`. "
@@ -1130,7 +1121,7 @@ async def create_workspace(
     """Create a new workspace owned by the authenticated user.
 
     Use this when the user wants a separate brand / client / project space —
-    each workspace has its own connected social accounts, voice profiles,
+    each workspace has its own connected social accounts,
     posts, and media library. Subsequent tool calls can target the new
     workspace by passing `workspace_id` (its returned ID or its name).
 
@@ -1585,27 +1576,14 @@ async def get_workspace_settings_tool(workspace_id: str | None = None) -> dict[s
     return await asyncio.to_thread(get_workspace_settings, wid)
 
 
-# Shape the host LLM must return in `save_voice_analysis`. Surfaced inside
-# `prepare_voice_analysis` so the model has the schema right next to the
-# posts it's analyzing — no guessing.
-_VOICE_ANALYSIS_SCHEMA: dict[str, Any] = {
-    "toneDescriptors": "string[] — 3-5 adjectives (e.g. conversational, witty, direct)",
-    "writingStyle": "string — 2-3 sentence digest of the overall writing style",
-    "vocabularyLevel": "string — one of: casual | professional | technical | mixed",
-    "sentenceStructure": "string — description of typical sentence patterns",
-    "emojiUsage": "string — one of: never | rare | moderate | frequent",
-    "hashtagStyle": "string — description of hashtag usage patterns",
-    "ctaPatterns": "string — how the author typically ends posts or drives action",
-    "contentThemes": "string[] — 3-5 recurring topics or themes",
-    "examplePhrases": "string[] — 3-5 representative phrases, KEPT IN THEIR ORIGINAL LANGUAGE",
-    "uniqueMannerisms": "string — distinctive writing habits, catchphrases, or patterns",
-}
-
-_VOICE_ANALYSIS_STR_FIELDS = (
-    "writingStyle", "vocabularyLevel", "sentenceStructure", "emojiUsage",
-    "hashtagStyle", "ctaPatterns", "uniqueMannerisms",
-)
-_VOICE_ANALYSIS_LIST_FIELDS = ("toneDescriptors", "contentThemes", "examplePhrases")
+# How much history `get_post_context` hands the model to read voice from.
+#
+# Three posts (the previous value) is enough to avoid repeating a theme and
+# nowhere near enough to imitate how someone writes. Fifteen full posts is,
+# and it is bounded per post so a Facebook account — 63k characters allowed —
+# cannot spend the host's whole context window on one field.
+_CONTEXT_POST_COUNT = 15
+_CONTEXT_POST_CHARS = 600
 
 
 def _active_platform_accounts(wid: str, platform: str) -> list[dict]:
@@ -1634,11 +1612,10 @@ def _active_platform_accounts(wid: str, platform: str) -> list[dict]:
     return candidates
 
 
-def _resolve_voice_account(wid: str, platform: str, account_id: str | None) -> dict:
-    """Resolve the target social account for voice / drafting tools.
+def _resolve_account_for_platform(wid: str, platform: str, account_id: str | None) -> dict:
+    """Resolve the target social account for the drafting tools.
 
-    Used by `prepare_voice_analysis`, `save_voice_analysis`, and
-    `get_post_context`. Returns the account dict on success, or an error dict
+    Used by `get_post_context`. Returns the account dict on success, or an error dict
     (identified by an `"error"` key) the caller should return verbatim.
 
     When `account_id` is None and the workspace has MORE THAN ONE active
@@ -1683,341 +1660,6 @@ def _resolve_voice_account(wid: str, platform: str, account_id: str | None) -> d
     return candidates[0]
 
 
-@mcp.tool(annotations=_annot("Prepare voice-analysis input"))
-@requires("write")
-async def prepare_voice_analysis(
-    platform: str,
-    account_id: str | None = None,
-    max_posts: int = 50,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Step 1 of voice-profile extraction. Returns the posts + schema YOU
-    (the host LLM) should analyze yourself, then write back via
-    `save_voice_analysis`.
-
-    USE THIS WHEN: `get_post_context` returned `voiceStale: true` (or null
-    voice) and you're about to draft a post for that account. It's also how
-    you (re)build the profile on demand at the user's request
-    ("re-extract my LinkedIn voice").
-
-    Antwork no longer runs Vertex on its side for voice analysis. You do
-    the analysis using your native capabilities — no Gemini, no separate
-    model. Then call `save_voice_analysis` with the JSON matching `schema`.
-
-    Source-of-truth rules (READ BEFORE EXPLAINING RESULTS TO THE USER):
-      - For most accounts, `posts` are pulled live from the platform's API.
-      - For LinkedIn PERSONAL accounts, LinkedIn does not expose an API
-        for an account to read its own posts (`r_member_social` scope is
-        closed). This tool transparently falls back to posts the user has
-        published through Antwork to that account. When that happens, the
-        response carries `unsupportedFetch: true`, a human-readable
-        `unsupportedReason`, and a `sourceNote` explaining the caveat.
-        DO NOT tell the user "no posts came back" — explain the LinkedIn
-        limitation honestly so they don't think their connection is broken.
-      - If BOTH the platform API AND the Antwork DB return nothing (e.g.
-        a LinkedIn personal account that hasn't published anything through
-        Antwork yet), the response has `posts: []`, `unsupportedFetch:
-        true`, and an `instruction` describing what to tell the user. Skip
-        save_voice_analysis in that case.
-
-    What this tool returns:
-      - `accountId` / `platform` / `accountName` / `accountHandle` — the
-        target account context (echo `accountId` back to save_voice_analysis)
-      - `posts` — up to `max_posts` recent published posts (text + date +
-        engagement metrics) for you to analyze
-      - `schema` — required field shape for `save_voice_analysis.analysis`
-      - `instruction` — terse playbook of what to do next
-      - `unsupportedFetch`, `unsupportedReason`, `sourceNote` — present only
-        when the platform API can't enumerate own posts and we fell back to
-        Antwork's DB. Surface these honestly to the user.
-
-    Drafting protocol when voice is stale:
-      1. Call prepare_voice_analysis
-      2. Read the posts, derive the voice profile in your head against
-         `schema` (keep examplePhrases in their ORIGINAL language)
-      3. Call save_voice_analysis with the result
-      4. Draft the post using the new voice context
-
-    Args:
-        platform: Platform key ("linkedin", "x", "facebook", "instagram",
-            "threads", "tiktok", "youtube", "pinterest").
-        account_id: Specific social account ID. Optional — if omitted,
-            picks the most recently connected active account for the
-            platform in this workspace.
-        max_posts: How many recent posts to ship for analysis (default 50,
-            clamped 5-100).
-        workspace_id: Workspace ID or name. Optional if user has only one
-            workspace.
-    """
-    from datetime import datetime, timezone
-
-    from app.firestore.social_accounts import safe_update_social_account
-
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    err = _validate_platforms([platform])
-    if err:
-        return {"error": err}
-
-    max_posts = min(max(5, max_posts), 100)
-
-    account = await asyncio.to_thread(_resolve_voice_account, wid, platform, account_id)
-    if account.get("error"):
-        return account
-
-    sid = account["id"]
-
-    # Mark the account as analyzing so the UI badge shows the in-progress
-    # state until save_voice_analysis completes.
-    await asyncio.to_thread(
-        safe_update_social_account,
-        sid,
-        {
-            "voiceProfileStatus": "analyzing",
-            "voiceGenerationStartedAt": datetime.now(timezone.utc),
-        },
-    )
-
-    posts: list[dict] = []
-    source_note: str | None = None
-    unsupported_reason = _fetch_unsupported_reason(account)
-
-    if unsupported_reason:
-        # Platform API can't enumerate this account's own posts (currently:
-        # LinkedIn personal accounts — r_member_social closed). Fall back to
-        # the posts the workspace published THROUGH Antwork to this account.
-        # The signal is partial (only Antwork-authored content), but it's the
-        # only source we have; analyze it and tell the LLM the caveat.
-        try:
-            db_posts = await asyncio.to_thread(
-                get_published_posts_for_account, wid, sid, platform, limit=max_posts
-            )
-        except Exception as e:
-            logger.error(
-                "[MCP prepare_voice_analysis] DB fallback failed: %s", e, exc_info=True
-            )
-            db_posts = []
-        for p in db_posts:
-            text = (p.get("text") or "").strip()
-            if not text:
-                continue
-            posts.append({
-                "text": text,
-                "publishedAt": p.get("publishedAt"),
-                "metrics": p.get("metrics") or {},
-            })
-        source_note = (
-            f"{unsupported_reason} Analyzing posts published through Antwork "
-            "to this account instead — partial signal (only what the user "
-            "wrote here, not their full posting history)."
-        )
-    else:
-        # Normal path — fetch live from the platform. We bypass `post_cache`
-        # because voice analysis wants the full text, not the cached snippet
-        # shape used by recent-posts surfaces.
-        try:
-            posts_raw = await asyncio.to_thread(
-                nextjs_client.fetch_posts, wid, sid, platform, max_posts
-            )
-        except Exception as e:
-            logger.error("[MCP prepare_voice_analysis] fetch failed: %s", e, exc_info=True)
-            await asyncio.to_thread(
-                safe_update_social_account, sid, {"voiceProfileStatus": "failed"}
-            )
-            return {"error": "Failed to fetch recent posts from the platform."}
-        for p in posts_raw:
-            text = (p.get("text") or "").strip()
-            if not text:
-                continue
-            posts.append({
-                "text": text,
-                "publishedAt": p.get("publishedAt"),
-                "metrics": p.get("engagementMetrics") or {},
-            })
-
-    if not posts:
-        # Nothing to analyze — mark completed with empty so the UI doesn't
-        # spin forever. Instruction varies by why we couldn't get content:
-        # an unsupported-fetch account with empty DB is the LinkedIn-personal
-        # "no posts published through Antwork yet" case, which has a very
-        # specific explanation the LLM should surface verbatim instead of
-        # the generic "no posts" message.
-        await asyncio.to_thread(
-            safe_update_social_account,
-            sid,
-            {
-                "voiceProfileStatus": "completed",
-                "voiceAnalysis": None,
-                "voicePostCount": 0,
-                "lastVoiceSyncAt": datetime.now(timezone.utc),
-            },
-        )
-        if unsupported_reason:
-            instruction = (
-                f"{unsupported_reason} The user also hasn't published any "
-                "posts through Antwork to this account yet, so there's no "
-                "stored content to fall back on. DON'T dead-end with 'the API "
-                "doesn't provide a way' — instead, ask the user to paste 3-10 "
-                "of their recent LinkedIn posts straight into the chat, then "
-                "analyze that text yourself and call save_voice_analysis("
-                "accountId, analysis) with the result (pass THIS accountId). "
-                "Posts the user pastes are a perfectly good voice source. "
-                "Briefly mention the platform limitation first so they "
-                "understand why you're asking and don't think their account is "
-                "broken. (The profile will also fill in automatically as they "
-                "publish through Antwork.)"
-            )
-        else:
-            instruction = (
-                "No recent posts found for this account. Skip "
-                "save_voice_analysis — draft with the brand context alone "
-                "(workspace name + website) and ask the user about their "
-                "preferred tone if needed."
-            )
-        return {
-            "platform": platform,
-            "accountId": sid,
-            "accountName": account.get("accountName", ""),
-            "accountHandle": account.get("accountHandle", ""),
-            "posts": [],
-            "schema": _VOICE_ANALYSIS_SCHEMA,
-            "unsupportedFetch": bool(unsupported_reason),
-            "unsupportedReason": unsupported_reason,
-            "instruction": instruction,
-        }
-
-    response: dict[str, Any] = {
-        "platform": platform,
-        "accountId": sid,
-        "accountName": account.get("accountName", ""),
-        "accountHandle": account.get("accountHandle", ""),
-        "posts": posts,
-        "schema": _VOICE_ANALYSIS_SCHEMA,
-        "instruction": (
-            "Analyze these posts and call save_voice_analysis(accountId, "
-            "analysis) with JSON matching `schema`. Write all analysis "
-            "fields in English. Keep examplePhrases in the post's ORIGINAL "
-            "language — do not translate them. Aim for 3-5 entries in each "
-            "list field. Don't paraphrase quotes; pick lines that actually "
-            "appear in the posts."
-            + (
-                " IMPORTANT: when you tell the user about the resulting voice "
-                f"profile, prefix with: \"{source_note}\""
-                if source_note
-                else ""
-            )
-        ),
-    }
-    if source_note:
-        response["sourceNote"] = source_note
-        response["unsupportedFetch"] = True
-        response["unsupportedReason"] = unsupported_reason
-    return response
-
-
-def _validate_voice_analysis(analysis: Any) -> str | None:
-    """Return an error message if `analysis` isn't a usable voice payload.
-
-    Light-touch — the host LLM is trusted to produce the right shape; this
-    catches obvious mistakes (wrong type, missing keys, oversized strings).
-    """
-    if not isinstance(analysis, dict):
-        return "`analysis` must be an object."
-
-    for field in _VOICE_ANALYSIS_STR_FIELDS:
-        val = analysis.get(field)
-        if not isinstance(val, str) or not val.strip():
-            return f"`analysis.{field}` must be a non-empty string."
-        if len(val) > 2000:
-            return f"`analysis.{field}` is too long (max 2000 chars)."
-
-    for field in _VOICE_ANALYSIS_LIST_FIELDS:
-        val = analysis.get(field)
-        if not isinstance(val, list):
-            return f"`analysis.{field}` must be a list."
-        if not val:
-            return f"`analysis.{field}` must contain at least one entry."
-        for entry in val:
-            if not isinstance(entry, str) or not entry.strip():
-                return f"`analysis.{field}` entries must be non-empty strings."
-            if len(entry) > 500:
-                return f"`analysis.{field}` entry too long (max 500 chars)."
-
-    return None
-
-
-@mcp.tool(annotations=_annot("Save voice analysis", destructive=True))
-@requires("write")
-async def save_voice_analysis(
-    account_id: str,
-    analysis: dict[str, Any],
-    post_count: int | None = None,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Step 2 of voice-profile extraction. Persists the analysis you
-    produced in response to `prepare_voice_analysis`.
-
-    Call this with EXACTLY the `accountId` returned by prepare_voice_analysis
-    and an `analysis` object matching the `schema` from that call. The
-    server validates the shape and stores the profile on the social account.
-
-    Args:
-        account_id: Social account ID from prepare_voice_analysis.
-        analysis: Voice profile object matching the schema returned by
-            prepare_voice_analysis. All string fields required; list fields
-            require ≥1 entry.
-        post_count: Number of posts you analyzed (for telemetry). Optional.
-        workspace_id: Workspace ID or name. Optional if user has only one
-            workspace.
-    """
-    from datetime import datetime, timezone
-
-    from app.firestore.social_accounts import get_social_account, safe_update_social_account
-
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    account = await asyncio.to_thread(get_social_account, account_id)
-    if not account or account.get("workspaceId") != wid or not account.get("isActive"):
-        return {"error": "Account not found in this workspace."}
-
-    err = _validate_voice_analysis(analysis)
-    if err:
-        await asyncio.to_thread(
-            safe_update_social_account, account_id, {"voiceProfileStatus": "failed"}
-        )
-        return {"error": err}
-
-    # Trim each list to a sane size to stop a chatty LLM from writing
-    # 50-item arrays. Mirrors the slim shape the bundle expects anyway.
-    trimmed: dict[str, Any] = {}
-    for field in _VOICE_ANALYSIS_STR_FIELDS:
-        trimmed[field] = analysis[field].strip()
-    for field in _VOICE_ANALYSIS_LIST_FIELDS:
-        trimmed[field] = [e.strip() for e in analysis[field][:5]]
-
-    now = datetime.now(timezone.utc)
-    update: dict[str, Any] = {
-        "voiceProfileStatus": "completed",
-        "voiceAnalysis": trimmed,
-        "lastVoiceSyncAt": now,
-    }
-    if isinstance(post_count, int) and post_count >= 0:
-        update["voicePostCount"] = post_count
-
-    await asyncio.to_thread(safe_update_social_account, account_id, update)
-
-    return {
-        "success": True,
-        "accountId": account_id,
-        "platform": account.get("platform"),
-        "savedAt": now.isoformat(),
-    }
-
-
 @mcp.tool(annotations=_annot("Get post-drafting context", read_only=True))
 @requires("read")
 async def get_post_context(
@@ -2033,13 +1675,11 @@ async def get_post_context(
 
       - `workspace`: name, website, logoUrl, brandVersion
       - `account`: platform, accountId, accountName, accountHandle
-      - `voice`: slim single-locale voice profile (tone, style, emoji /
-        hashtag policy, CTA pattern, up to 3 example phrases, mannerisms)
-      - `recentPosts`: last 3 published posts on this account (for
-        anti-repetition + thematic continuity)
-      - `voiceStale`, `voiceLastSyncAt`: signal if the voice profile is
-        older than 30 days. To re-extract, run `prepare_voice_analysis` →
-        analyze the returned posts yourself → `save_voice_analysis`.
+      - `recentPosts`: up to 15 recent published posts on this account, each
+        with its engagement metrics. These ARE the voice — read them and
+        match how the account writes, weighting the ones that performed.
+        They also tell you which themes not to repeat. Empty means no
+        history to imitate: ask the user for samples instead of inventing.
       - `hostSupportsUi`: True when the host renders MCP-App iframes
         (claude.ai etc). Use for media-attach routing later in the flow:
         on UI hosts, `get_post`/`create_post` render an Add media button
@@ -2061,10 +1701,6 @@ async def get_post_context(
         workspace_id: Workspace ID or name. Optional if user has only one
             workspace.
     """
-    from datetime import datetime, timedelta, timezone
-
-    from app.firestore.voice_profiles import slim_voice_analysis
-
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -2073,7 +1709,7 @@ async def get_post_context(
     if err:
         return {"error": err}
 
-    account = await asyncio.to_thread(_resolve_voice_account, wid, platform, account_id)
+    account = await asyncio.to_thread(_resolve_account_for_platform, wid, platform, account_id)
     if account.get("error"):
         return account
 
@@ -2082,25 +1718,51 @@ async def get_post_context(
     if not workspace:
         return {"error": "Workspace not found."}
 
-    last_sync = account.get("lastVoiceSyncAt")
-    last_sync_dt = last_sync if hasattr(last_sync, "timestamp") else None
-    voice_stale = (
-        account.get("voiceProfileStatus") != "completed"
-        or last_sync_dt is None
-        or last_sync_dt < datetime.now(timezone.utc) - timedelta(days=30)
-    )
-
-    # Pull the last 3 published posts on this account so the model can avoid
-    # repeating themes. Reuses the same cached fetcher fetch_platform_posts
-    # uses; failure is silent — drafting can still proceed without recency.
+    # The account's own recent posts ARE the voice. There is no stored profile
+    # any more: the two-step prepare/save extraction it depended on ran end to
+    # end only when triggered, and nothing triggered it except a model
+    # choosing to take a three-round-trip detour mid-conversation. Handing over
+    # the posts themselves removes the trigger problem entirely, and the model
+    # reads voice from them better than a 10-field summary conveyed it.
+    #
+    # 15, not 3: three posts is enough to avoid repeating a theme and not
+    # enough to imitate a voice. `engagementMetrics` rides along so the model
+    # can weight the ones that actually worked.
     recent_posts: list[dict] = []
     try:
-        fetched = await _fetch_recent_posts_for_platforms(
-            wid, [account], [platform], max_posts_per_account=3
-        )
-        for post in fetched.get(sid, [])[:3]:
+        fetched: list[dict] = []
+        unsupported_reason = _fetch_unsupported_reason(account)
+        if unsupported_reason:
+            # LinkedIn personal accounts can't be read back from the platform
+            # (r_member_social is closed), so fall back to what this workspace
+            # published THROUGH Antwork. Partial signal, but it is the only
+            # source — and without it the platform this cluster leads with
+            # would get no voice at all.
+            db_posts = await asyncio.to_thread(
+                get_published_posts_for_account, wid, sid, platform, limit=_CONTEXT_POST_COUNT
+            )
+            fetched = [
+                {
+                    "text": p.get("text") or "",
+                    "publishedAt": p.get("publishedAt"),
+                    "engagementMetrics": p.get("metrics") or {},
+                }
+                for p in db_posts
+            ]
+        else:
+            by_account = await _fetch_recent_posts_for_platforms(
+                wid, [account], [platform], max_posts_per_account=_CONTEXT_POST_COUNT
+            )
+            fetched = by_account.get(sid, [])
+
+        for post in fetched[:_CONTEXT_POST_COUNT]:
+            text = (post.get("text") or "").strip()
+            if not text:
+                continue
             recent_posts.append({
-                "text": post.get("text", ""),
+                # Bounded so a Facebook account (63k character limit) can't
+                # blow the host's context window on this one field.
+                "text": text[:_CONTEXT_POST_CHARS],
                 "publishedAt": post.get("publishedAt"),
                 "metrics": post.get("engagementMetrics") or {},
             })
@@ -2127,9 +1789,6 @@ async def get_post_context(
             # hard-block on this; surfacing it here lets the LLM catch it earlier.
             "tokenHealthStatus": account.get("tokenHealthStatus") or "healthy",
         },
-        "voice": slim_voice_analysis(account.get("voiceAnalysis")),
-        "voiceLastSyncAt": last_sync_dt.isoformat() if last_sync_dt else None,
-        "voiceStale": voice_stale,
         "recentPosts": recent_posts,
         # True when the host renders MCP-App iframes (claude.ai etc). Lets the
         # model pick the right media-attach path without trial-and-error: on
@@ -2616,10 +2275,10 @@ async def create_post(
         the account. If you don't know which account the user means and there
         are multiple on the platform, ASK before drafting.
       - PRECONDITION: call `get_post_context(platform, account_id)` for THIS
-        account first and write in the voice it returns. Voice is per-account
-        (a LinkedIn org page and a personal profile differ) — load it fresh per
-        target account. This response echoes the account's voice back under
-        `voiceProfile`; if the draft doesn't match it, delete and redraft.
+        account first and write in the voice of the recent posts it returns.
+        Voice is per-account (a LinkedIn org page and a personal profile
+        differ) — load it fresh per target account. If the draft doesn't sound
+        like those posts, delete and redraft.
 
     Media requirements (check BEFORE you draft):
       - TikTok and YouTube publish VIDEO ONLY — a text post, or one with just
@@ -2664,7 +2323,6 @@ async def create_post(
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     from app.firestore.social_accounts import get_social_account
-    from app.firestore.voice_profiles import slim_voice_analysis
 
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -2784,31 +2442,20 @@ async def create_post(
             )
 
         # Brand-voice safety net. Every draft MUST be written in THIS account's
-        # voice — the happy path loads it via get_post_context first, but the
-        # model sometimes skips that and drafts off-voice. There's no reliable
-        # per-conversation server state to hard-block on (context is per-request;
-        # user_id spans all conversations), so instead we attach the account's
-        # voice to this response — it's then unavoidably in context at draft
-        # time — and tell the model to self-check and redraft if the copy is off.
-        voice = slim_voice_analysis(account.get("voiceAnalysis"))
-        if voice:
-            result["voiceProfile"] = voice
-            result["voiceReminder"] = (
-                "This is the saved brand voice for THIS account. The draft above "
-                "must match it — tone, style, emoji/hashtag policy, CTA pattern. "
-                "If you wrote it without loading this voice first (via "
-                "get_post_context), compare now: if it's off-voice, delete it "
-                "(delete_post) and redraft on-voice. Apply this same voice to "
-                "every other draft for this account."
-            )
-        else:
-            result["voiceReminder"] = (
-                "No brand-voice profile exists for this account yet, so this "
-                "draft isn't voice-grounded. Run prepare_voice_analysis to build "
-                "one (so future drafts stay on-voice); for now draft from the "
-                "workspace brand context and ask the user about preferred tone "
-                "if unsure."
-            )
+        # voice — the happy path loads the account's recent posts via
+        # get_post_context first, but the model sometimes skips that and drafts
+        # off-voice from memory. There's no reliable per-conversation server
+        # state to hard-block on (context is per-request; user_id spans all
+        # conversations), so instead we attach a reminder to this response —
+        # unavoidably in context at draft time — and tell the model to
+        # self-check and redraft if the copy is off.
+        result["voiceReminder"] = (
+            "The voice for THIS account is the account's own recent posts, "
+            "returned by get_post_context. If you drafted without loading them "
+            "first, load them now and compare: if the copy doesn't sound like "
+            "that account, delete it (delete_post) and redraft. Voice is "
+            "per-account — never reuse one account's voice for another."
+        )
         return await _stamp_connections(result, wid, with_accounts=True)
     except Exception as e:
         logger.error("[MCP create_post] Error: %s", e, exc_info=True)
@@ -4173,7 +3820,7 @@ async def _fetch_recent_posts_for_platforms(
         platform = account["platform"]
         account_id = account["id"]
 
-        cached = post_cache.get(workspace_id, account_id)
+        cached = post_cache.get(workspace_id, account_id, min_count=max_posts_per_account)
         if cached is not None:
             result[account_id] = cached
             return

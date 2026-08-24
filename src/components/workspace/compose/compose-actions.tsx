@@ -927,7 +927,6 @@ export function ComposeActions({
                       selectable={false}
                       borderColor={isSelected ? 'border-palette-gold' : undefined}
                       hideSelectedIndicator={true}
-                      hideVoiceProfileStatus={true}
                     />
                   </button>
                   <span className="text-xs text-center max-w-[60px] truncate text-gray-700 dark:text-white">
@@ -999,7 +998,6 @@ export function ComposeActions({
                       selectable={false}
                       borderColor={isSelected ? 'border-palette-gold' : undefined}
                       hideSelectedIndicator={true}
-                      hideVoiceProfileStatus={true}
                     />
                     {/* Validation indicator - shows check or X based on validation status */}
                     {isSelected && (

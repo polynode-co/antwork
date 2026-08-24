@@ -89,7 +89,8 @@ async function getFetcher(platform: string): Promise<FetcherModule | null> {
  * POST /api/internal/workspace/[workspaceId]/fetch-posts
  *
  * Internal endpoint called by the Python agent service to fetch posts
- * for voice profile generation. Handles token refresh and platform API calls.
+ * so the model can read the account's voice from them. Handles token refresh
+ * and platform API calls.
  *
  * Auth: X-Internal-Secret header must match INTERNAL_SECRET env var.
  */

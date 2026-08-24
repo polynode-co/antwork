@@ -242,26 +242,14 @@ export interface SocialAccount {
   facebookPageName?: string; // Facebook Page name (for Instagram accounts connected via Facebook)
   mainAccessToken?: string; // Main access token (for Instagram accounts connected via Facebook Pages)
   appScopedUserId?: string; // App-scoped user ID (for Facebook/Instagram/Threads data deletion matching)
-  // Voice profile (inline — lives with the account, no separate collection)
-  voiceProfileStatus?: 'fetching' | 'analyzing' | 'completed' | 'failed';
-  voiceAnalysis?: {
-    toneDescriptors: string[];
-    writingStyle: string;
-    vocabularyLevel: string;
-    sentenceStructure: string;
-    emojiUsage: string;
-    hashtagStyle: string;
-    ctaPatterns: string;
-    contentThemes: string[];
-    examplePhrases: string[];
-    uniqueMannerisms: string;
-  };
-  voicePostCount?: number;
-  lastVoiceSyncAt?: Date;
-  voiceGenerationStartedAt?: Date;
+  // The voice-profile fields (voiceAnalysis, voiceProfileStatus,
+  // voicePostCount, lastVoiceSyncAt, voiceGenerationStartedAt) were dropped
+  // from this type when the extraction pipeline was removed. The data is left
+  // in Firestore untouched — nothing reads or writes it now, and typing it
+  // would invite something to start again.
 }
 
-// In-memory type for fetched posts used during voice analysis
+// In-memory type for posts fetched back from a platform.
 export interface PlatformPost {
   id: string;
   workspaceId: string;
@@ -275,12 +263,6 @@ export interface PlatformPost {
   fetchedAt: Date;
   permalink?: string;
 }
-
-// VoiceProfile is now stored inline on SocialAccount (voiceAnalysis field).
-// This type alias is kept for backward compatibility with code that references it.
-export type VoiceProfile = Pick<SocialAccount,
-  'platform' | 'accountName' | 'accountHandle' | 'voiceAnalysis' | 'voicePostCount' | 'lastVoiceSyncAt'
-> & { id: string };
 
 // Helper types for creating new documents
 export interface CreateWorkspaceData {

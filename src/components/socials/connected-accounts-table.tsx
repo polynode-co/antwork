@@ -110,54 +110,6 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
   }
 };
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const getVoiceProfileBadge = (status?: string, postCount?: number, options?: { notAvailable?: boolean }) => {
-  if (options?.notAvailable && !status) {
-    return (
-      <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-400 dark:text-palette-cream/40 border-gray-200 dark:border-palette-cream/20">
-        <MicOff className="w-3 h-3 mr-1" />
-        Not available
-      </Badge>
-    );
-  }
-  switch (status) {
-    case 'fetching':
-      return (
-        <Badge className="bg-blue-100 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700">
-          <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-          Fetching posts
-        </Badge>
-      );
-    case 'analyzing':
-      return (
-        <Badge className="bg-blue-100 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700">
-          <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-          Analyzing voice
-        </Badge>
-      );
-    case 'completed':
-      return (
-        <Badge className="bg-green-100 hover:bg-green-100 dark:bg-green-900/30 dark:hover:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700">
-          <Mic className="w-3 h-3 mr-1" />
-          {postCount ? `Ready · ${postCount} posts` : 'Ready'}
-        </Badge>
-      );
-    case 'failed':
-      return (
-        <Badge className="bg-red-100 hover:bg-red-100 dark:bg-red-900/30 dark:hover:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700">
-          <AlertCircle className="w-3 h-3 mr-1" />
-          Failed
-        </Badge>
-      );
-    default:
-      return (
-        <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-500 dark:text-palette-cream/50 border-gray-200 dark:border-palette-cream/20">
-          <MicOff className="w-3 h-3 mr-1" />
-          Not started
-        </Badge>
-      );
-  }
-};
 
 const formatDate = (date?: Date, locale?: string): string => {
   if (!date) return '—';

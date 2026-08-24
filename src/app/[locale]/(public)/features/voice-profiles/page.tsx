@@ -9,12 +9,12 @@ export const revalidate = 3600;
 
 const META = {
   en: {
-    title: 'Voice Profiles — Per-Platform Voice Learning | Antwork',
-    description: 'Antwork analyzes your top-performing posts on each platform and builds a voice profile. Drafts sound like you, not like generic AI.',
+    title: 'Voice Profiles — Per-Account Voice | Antwork',
+    description: 'Antwork hands your AI the recent posts from the account you are writing for, with how each performed. Drafts sound like that account, not like generic AI.',
   },
   es: {
-    title: 'Voice Profiles — Voz por Plataforma | Antwork',
-    description: 'Antwork analiza tus posts con mejor rendimiento en cada plataforma y construye un perfil de voz. Los borradores suenan a ti, no a IA genérica.',
+    title: 'Voice Profiles — Voz por Cuenta | Antwork',
+    description: 'Antwork entrega a tu IA los posts recientes de la cuenta para la que escribes, con lo que rindió cada uno. Los borradores suenan a esa cuenta, no a IA genérica.',
   },
 };
 
@@ -48,11 +48,11 @@ export default async function VoiceProfilesFeaturePage({
   const meta = META[locale as keyof typeof META] || META.en;
 
   const heroTitle = isEs
-    ? 'Una voz por cuenta conectada. Aprendida sola.'
-    : 'One voice per connected account. Learned automatically.';
+    ? 'Una voz por cuenta. Leída de lo que ya has publicado ahí.'
+    : 'One voice per account. Read from what you already posted there.';
   const heroSubtitle = isEs
-    ? 'Cada cuenta de redes sociales que conectas tiene su propio perfil de voz. Antwork lee los posts existentes de esa cuenta concreta — no de "la plataforma" en abstracto — y modela tu voz real ahí. Tu LinkedIn personal y tu página de empresa son distintos. Tus dos cuentas de X son distintas. La IA escribe usando el perfil correcto en cada caso.'
-    : 'Every social account you connect gets its own voice profile. Antwork reads the existing posts on that specific account — not from "the platform" in the abstract — and models your real voice there. Your personal LinkedIn and your company page are different. Your two X accounts are different. The AI drafts using the right profile in each case.';
+    ? 'Cuando pides un borrador, Antwork entrega a tu IA los posts recientes de esa cuenta concreta — no de "la plataforma" en abstracto — con lo que rindió cada uno. Tu IA lee cómo escribes ahí y escribe igual. Tu LinkedIn personal y tu página de empresa son cuentas distintas y suenan distinto.'
+    : 'When you ask for a draft, Antwork hands your AI the recent posts from that specific account — not from "the platform" in the abstract — along with how each one performed. Your AI reads how you write there and writes like that. Your personal LinkedIn and your company page are different accounts and they sound different.';
   const heroCta = isEs ? 'Empieza gratis' : 'Start free';
 
   const howItWorksTitle = isEs ? 'Cómo se construye tu voz.' : 'How your voice gets built.';
@@ -62,36 +62,36 @@ export default async function VoiceProfilesFeaturePage({
       icon: 'Search' as const,
       title: isEs ? 'Conecta una cuenta' : 'Connect an account',
       description: isEs
-        ? 'En cuanto autorizas una cuenta vía OAuth, Antwork lee los posts existentes de esa cuenta concreta y los pasa por Vertex AI para extraer patrones. Cada cuenta que conectes activa su propio análisis.'
-        : 'As soon as you authorize an account via OAuth, Antwork reads the existing posts on that specific account and runs them through Vertex AI to extract patterns. Every account you connect triggers its own analysis.',
+        ? 'Autorizas la cuenta por OAuth una vez. No hay nada que esperar ni ningún análisis que se ejecute: la voz se lee en el momento de escribir, con lo que haya publicado en esa cuenta ese día.'
+        : 'You authorize the account once over OAuth. There is nothing to wait for and no analysis job to run — the voice is read at drafting time, from whatever that account has published by then.',
     },
     {
       number: 2,
       icon: 'PenTool' as const,
-      title: isEs ? 'Se construye un perfil por cuenta' : 'A profile is built per account',
+      title: isEs ? 'Tu IA lee esa cuenta' : 'Your AI reads that account',
       description: isEs
-        ? 'Tono, longitud de frase, ganchos típicos, palabras que evitas, emoji o no, capitalización, expresiones internas. Un perfil independiente por cada cuenta — tu LinkedIn personal no se mezcla con tu página de empresa.'
-        : 'Tone, sentence length, typical hooks, words you avoid, emoji or not, capitalization, in-jokes. One independent profile per account — your personal LinkedIn doesn\'t bleed into your company page.',
+        ? 'Al pedir un borrador, Antwork entrega hasta 15 posts recientes de esa cuenta con sus métricas. Tono, longitud de frase, ganchos, emoji o no, cómo abres y cierras: tu IA lo saca de ahí, no de un resumen.'
+        : 'When you ask for a draft, Antwork hands over up to 15 recent posts from that account with their metrics. Tone, sentence length, hooks, emoji or not, how you open and close — your AI takes it from the posts themselves, not from a summary of them.',
     },
     {
       number: 3,
       icon: 'Wand2' as const,
-      title: isEs ? 'Cada draft usa el perfil correcto' : 'Every draft uses the right profile',
+      title: isEs ? 'Cada borrador usa la cuenta correcta' : 'Every draft uses the right account',
       description: isEs
-        ? 'Cuando tu IA te pide publicar en una cuenta, Antwork inyecta el perfil de voz de esa cuenta concreta. La voz cambia con la cuenta de destino, no con la plataforma.'
-        : 'When your AI asks to post to an account, Antwork injects the voice profile for that specific account. Voice changes with the destination account, not just the platform.',
+        ? 'La voz cambia con la cuenta de destino, no con la plataforma. Dos cuentas de LinkedIn en el mismo espacio de trabajo se leen por separado, cada una con su propio historial.'
+        : 'Voice changes with the destination account, not just the platform. Two LinkedIn accounts in the same workspace are read separately, each from its own history.',
     },
   ];
 
   const highlightsTitle = isEs
-    ? 'Por qué un perfil por plataforma cambia el resultado.'
-    : 'Why one profile per platform changes the output.';
+    ? 'Por qué leer la cuenta cambia el resultado.'
+    : 'Why reading the account changes the output.';
   const highlights = [
     { icon: 'Globe' as const, title: isEs ? 'Una voz por cuenta' : 'One voice per account', description: isEs ? 'Cada cuenta conectada tiene su propio perfil. Tu LinkedIn personal y tu página de empresa son cuentas distintas y suenan distinto.' : 'Each connected account has its own profile. Your personal LinkedIn and your company page are different accounts and they sound different.' },
-    { icon: 'BarChart3' as const, title: isEs ? 'Sesgo a lo que funciona' : 'Bias toward what works', description: isEs ? 'Pondera tus posts top — tus ganchos con más impresiones pesan más que tu post medio. La IA aprende de tu mejor versión.' : 'Weights your top posts — your highest-impression hooks count more than your average post. The AI learns from your best self.' },
-    { icon: 'RefreshCw' as const, title: isEs ? 'Se actualiza solo' : 'Auto-refreshes', description: isEs ? 'Re-fetch periódico cuando publicas más. Tu voz evoluciona; el perfil también.' : 'Periodic re-fetch as you publish more. Your voice evolves; the profile evolves with it.' },
-    { icon: 'Eye' as const, title: isEs ? 'Visible y editable' : 'Visible and editable', description: isEs ? 'Puedes leer el perfil generado, fijar reglas, prohibir palabras concretas, o pegar tus propios ejemplos como referencia.' : 'You can read the generated profile, pin rules, ban specific words, or paste your own samples as reference.' },
-    { icon: 'Shield' as const, title: isEs ? 'Filtra tells de IA' : 'Filters AI tells', description: isEs ? 'Em-dashes en exceso, "delve", "in summary", relleno corporativo: todo bloqueado salvo que esté en tu voz original.' : 'Excessive em-dashes, "delve", "in summary", corporate filler: all filtered out unless they\'re in your real voice.' },
+    { icon: 'BarChart3' as const, title: isEs ? 'Con las métricas al lado' : 'Performance comes with it', description: isEs ? 'Cada post llega con sus métricas, así que tu IA puede fijarse más en los que funcionaron que en el post medio.' : 'Every post arrives with its engagement metrics, so your AI can lean on the ones that actually worked rather than your average post.' },
+    { icon: 'RefreshCw' as const, title: isEs ? 'Siempre al día' : 'Always current', description: isEs ? 'No hay perfil guardado que se quede viejo. Se lee en el momento, así que tu voz de hoy es la que se usa hoy.' : 'There is no saved profile to go stale. It is read at drafting time, so the voice used today is the one you write in today.' },
+    { icon: 'Eye' as const, title: isEs ? 'Puedes dirigirlo' : 'You can steer it', description: isEs ? 'Es una conversación con tu IA: dile "menos formal", "sin emoji", o pégale tres posts de referencia y los usará en ese borrador.' : 'It is a conversation with your AI: say "less formal", "no emoji", or paste three reference posts and it will use them for that draft.' },
+    { icon: 'Shield' as const, title: isEs ? 'Sin voz genérica' : 'No house voice', description: isEs ? 'Antwork no impone un tono propio ni reescribe lo que tu IA produce. El único modelo de tu voz son tus propios posts.' : 'Antwork imposes no tone of its own and never rewrites what your AI produces. The only model of your voice is your own posts.' },
     { icon: 'Users' as const, title: isEs ? 'Multi-cuenta' : 'Multi-account', description: isEs ? '¿Varias cuentas en la misma plataforma? Cada cuenta tiene su perfil. Lo que aprende una no contamina a otra.' : 'Multiple accounts on the same platform? Each account has its own profile. What one learns doesn\'t leak into another.' },
   ];
 
@@ -134,18 +134,18 @@ export default async function VoiceProfilesFeaturePage({
   const faqTitle = isEs ? 'Lo que la gente pregunta.' : 'What people ask.';
   const faqItems = isEs
     ? [
-        { question: '¿Qué pasa si la cuenta que conecto todavía no tiene posts?', answer: 'Sin posts existentes en esa cuenta, no hay perfil de voz que extraer. Tienes dos opciones: pegar 3–5 posts de referencia manualmente, o (si has dado tu web) Antwork usa el ADN de marca como voz inicial. En cuanto empieces a publicar, el perfil de la cuenta toma el relevo.' },
-        { question: '¿Necesito proporcionar una web?', answer: 'No es obligatorio. La web es opcional — si la das, Antwork extrae un ADN de marca que sirve como voz por defecto cuando una cuenta nueva todavía no tiene historial. Si no la das, los voice profiles funcionan igual sobre cuentas con posts existentes.' },
-        { question: '¿Lo puedo ajustar manualmente?', answer: 'Sí — cada perfil es editable. Puedes añadir reglas ("nunca uses emoji"), pegar 3–5 posts como referencia, o cambiar el tono globalmente.' },
-        { question: '¿Mi voz se mezcla con la de otros usuarios?', answer: 'No. Cada cuenta tiene su propio perfil. El modelo no entrena con tus posts; simplemente los lee a la hora de generar drafts y descarta el contexto al terminar.' },
-        { question: '¿Cuánto tiempo tarda en construirse?', answer: 'Entre 30 segundos y un par de minutos por cuenta, según el volumen de posts existentes. Es por cuenta — conectar 3 cuentas dispara 3 análisis en paralelo.' },
+        { question: '¿Qué pasa si la cuenta que conecto todavía no tiene posts?', answer: 'Entonces no hay nada que imitar, y tu IA te lo dirá en vez de inventarse una voz. Pégale 3–5 posts de referencia en el chat, o dile el tono que quieres, y escribirá con eso.' },
+        { question: '¿Lo puedo ajustar?', answer: 'Sí, hablando con tu IA. Dile "menos formal", "sin emoji" o "usa estos tres posts como referencia" y lo aplica a ese borrador. No hay un perfil guardado que editar en la web.' },
+        { question: '¿Mi voz se mezcla con la de otros usuarios?', answer: 'No. Cada cuenta se lee por separado, y solo en el momento de escribir. El modelo no entrena con tus posts: los lee para ese borrador y descarta el contexto al terminar.' },
+        { question: '¿Cuánto tarda?', answer: 'Nada que esperar. No hay ningún análisis en segundo plano: los posts se recuperan cuando pides el borrador, en la misma llamada.' },
+        { question: '¿Y LinkedIn personal?', answer: 'LinkedIn no deja que una cuenta personal lea sus propios posts por API. Ahí Antwork usa lo que hayas publicado a esa cuenta a través de Antwork — señal parcial, pero es la que hay, y tu IA te avisa de la diferencia.' },
       ]
     : [
-        { question: 'What if the account I connect has no posts yet?', answer: 'With no existing posts on that account, there\'s no voice to extract. Two options: paste 3–5 reference posts manually, or (if you provided a website) Antwork falls back to your Brand DNA as the starting voice. Once you start publishing, the account\'s real profile takes over.' },
-        { question: 'Do I need to provide a website?', answer: 'No, it\'s optional. The website is only used to seed an initial Brand DNA, which acts as a default voice when a freshly connected account has no history yet. Skip it and voice profiles still work fine on accounts that already have posts.' },
-        { question: 'Can I tweak it manually?', answer: 'Yes — every profile is editable. You can add rules ("never use emoji"), paste 3–5 posts as reference, or shift tone globally.' },
-        { question: 'Does my voice mix with other users\' voices?', answer: 'No. Each account has its own profile. The model doesn\'t train on your posts; it just reads them at generation time and discards the context after.' },
-        { question: 'How long does it take to build?', answer: 'Between 30 seconds and a couple of minutes per account, depending on the volume of existing posts. It\'s per account — connecting 3 accounts triggers 3 parallel analyses.' },
+        { question: 'What if the account I connect has no posts yet?', answer: 'Then there is nothing to imitate, and your AI will say so rather than invent a voice. Paste 3–5 reference posts into the chat, or tell it the tone you want, and it will write from that.' },
+        { question: 'Can I tweak it?', answer: 'Yes, by talking to your AI. Say "less formal", "no emoji", or "use these three posts as reference" and it applies to that draft. There is no saved profile to edit in the web app.' },
+        { question: 'Does my voice mix with other users\' voices?', answer: 'No. Each account is read separately, and only at drafting time. The model doesn\'t train on your posts — it reads them for that draft and discards the context after.' },
+        { question: 'How long does it take?', answer: 'Nothing to wait for. There is no background analysis: the posts are fetched when you ask for the draft, in the same call.' },
+        { question: 'What about personal LinkedIn?', answer: 'LinkedIn does not let a personal account read its own posts back over the API. There, Antwork uses what you have published to that account through Antwork instead — partial signal, but it is what exists, and your AI will tell you the difference.' },
       ];
 
   const relatedFeatures = [
