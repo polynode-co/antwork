@@ -265,6 +265,8 @@ export default async function CliDocsPage({
       contactLocation={t('contact.location')}
       contactSectionLabel={t('contact.title')}
       crossLinks={[
+        { href: '/automate', label: t('crossLinks.automate') },
+        { href: '/socials', label: t('crossLinks.socials') },
         { href: '/docs/mcp', label: t('crossLinks.mcp') },
         { href: '/connect', label: t('crossLinks.connect') },
         { href: '/terms', label: t('crossLinks.terms') },

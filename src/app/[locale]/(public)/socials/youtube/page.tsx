@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { SocialPlatformPage } from '@/components/socials/social-platform-page';
-import { automationClientsForPlatform } from '@/lib/automation-pages';
+import { automationClientsForPlatform, getPlatformFacts } from '@/lib/automation-pages';
 
 export const revalidate = 3600;
 
@@ -42,6 +42,7 @@ export default async function YouTubeSocialPage({
     <SocialPlatformPage
       slug="youtube"
       automations={automationClientsForPlatform('youtube')}
+      facts={getPlatformFacts('youtube', locale === 'es' ? 'es' : 'en')}
     />
   );
 }

@@ -1574,7 +1574,9 @@
       "cli": "CLI de Antwork",
       "marketing": "Conecta tu IA (marketing)",
       "privacy": "Política de privacidad",
-      "terms": "Términos de servicio"
+      "terms": "Términos de servicio",
+      "automate": "Qué puedes automatizar",
+      "socials": "Todas las plataformas"
     },
     "callouts": {
       "signupFirst": "El paso de consentimiento OAuth requiere una cuenta de Antwork. Si aún no te has registrado, hazlo en antwork.io/connect (plan gratuito disponible) antes de añadir el conector.",
@@ -2125,7 +2127,9 @@
     "crossLinks": {
       "mcp": "Referencia del servidor MCP",
       "connect": "Conectar un asistente de IA",
-      "terms": "Términos del servicio"
+      "terms": "Términos del servicio",
+      "automate": "Qué puedes automatizar",
+      "socials": "Todas las plataformas"
     }
   },
   "docsMcpClient": {
@@ -4490,7 +4494,35 @@
       "otherTitle": "También disponible en {count} plataformas más.",
       "ctaTitle": "¿Listo para publicar en {platform}?",
       "ctaSubtitle": "Empieza gratis. Sin tarjeta de crédito.",
-      "ctaDocsplatform": "Ver docs de {platform}"
+      "ctaDocsplatform": "Ver docs de {platform}",
+      "limitsHeadline": "Límites de {platform}, tal y como los aplica el servidor",
+      "limitsIntro": "Las publicaciones tienen un tope de {limit} caracteres, y se aplica al programar o publicar: no se recorta en silencio.",
+      "weighted": "X cuenta con pesos en vez de por carácter: cada URL cuenta como 23 sin importar su longitud, y los caracteres no latinos cuentan doble.",
+      "derivedTitle": "Los primeros {n} caracteres del cuerpo se convierten además en el título del vídeo.",
+      "statChars": "Caracteres máx.",
+      "statMedia": "Medios por post",
+      "statCounting": "Recuento",
+      "countingWeighted": "con pesos",
+      "countingCodePoints": "code points",
+      "colType": "Tipo",
+      "colFormats": "Formatos",
+      "colMaxSize": "Tamaño máx.",
+      "colPerPost": "Por post",
+      "colCeiling": "Tope",
+      "mediaImage": "Imagen",
+      "mediaGif": "GIF",
+      "mediaVideo": "Vídeo",
+      "mediaDocument": "Documento",
+      "maxTotal": "{n} elementos multimedia por publicación, en total.",
+      "mixImageVideoYes": "Imágenes y vídeo pueden ir en la misma publicación.",
+      "mixImageVideoNo": "Imágenes y vídeo nunca pueden ir en la misma publicación. Si pides ambos hay que dividirlo en dos.",
+      "mixDocYes": "Un documento se puede adjuntar junto a imágenes.",
+      "mixDocNo": "Un documento no se puede adjuntar junto a otros medios.",
+      "limitsSource": "Estos números se leen en tiempo de compilación del mismo archivo de reglas contra el que validan los publicadores, así que esta página no puede afirmar un límite que el servidor no aplique.",
+      "keepGoing": "Sigue",
+      "linkAutomate": "Todas las IA que puedes conectar",
+      "linkDocs": "Referencia de conexión",
+      "linkSkills": "Skills de agente de código abierto"
     },
     "features": {
       "title": "Por Qué Elegir Gestión Multiplataforma",
@@ -4777,7 +4809,31 @@
       "ctaTitle": "Gestiona todas tus redes desde tu IA.",
       "ctaSubtitle": "El plan gratis sigue gratis. Sin tarjeta de crédito. Conecta cualquier plataforma en un clic.",
       "ctaStart": "Empieza gratis",
-      "ctaPricing": "Ver precios"
+      "ctaPricing": "Ver precios",
+      "statPlatforms": "Plataformas",
+      "statAgents": "Clientes de IA",
+      "statPairs": "Guías de conexión",
+      "gridIntro": "Cada página de plataforma recoge los límites que Antwork aplica antes de publicar: cuántos caracteres admite el texto, cuántos archivos caben en una publicación, y qué formatos y duraciones acepta la red. Los números de abajo se leen del mismo archivo de reglas contra el que validan los publicadores, así que un borrador que pasa aquí pasa allí.",
+      "factChars": "Caracteres",
+      "factMedia": "Archivos / post",
+      "limitsNote": "Los límites cambian cuando la red los cambia. Antwork los lee en tiempo de compilación en vez de repetirlos de memoria, así que esta página no puede prometer un techo que el publicador vaya a rechazar.",
+      "howHeadline": "Cómo sale una publicación.",
+      "howIntro": "Cuatro pasos, y solo el primero ocurre en el navegador. Todo lo demás sucede desde la IA con la que ya hablas.",
+      "step1Title": "Conecta la cuenta",
+      "step1Body": "Un OAuth por cuenta, desde la app de Antwork. Los tokens se guardan por cuenta y se renuevan de forma programada, así que una conexión hecha una vez sigue funcionando sin volver a iniciar sesión. Las cuentas personales y de marca de una misma red se mantienen separadas.",
+      "step2Title": "Pídeselo a tu agente",
+      "step2Body": "Claude, Cursor, ChatGPT o cualquier otro cliente MCP se conecta a Antwork y recibe las herramientas más el contexto del workspace: quién eres, qué cuentas están activas y las publicaciones recientes de la cuenta para la que escribes. El encargo lo das en lenguaje normal.",
+      "step3Title": "El borrador se comprueba contra la red",
+      "step3Body": "Antes de que nada salga de tu workspace, el texto se mide contra el límite de caracteres de esa plataforma, y los adjuntos contra sus reglas de medios: número, tipo, tamaño, duración y si imagen y vídeo pueden convivir en un mismo post. Un borrador que incumple una regla vuelve para corregirse, no a la red.",
+      "step4Title": "Programa, publica, mide",
+      "step4Body": "Apruébalo y sale ahora, o elige una hora y se encola. Las publicaciones vuelven con sus métricas, así que el siguiente borrador se escribe sobre lo que funcionó de verdad y no sobre lo que recuerdas que funcionó.",
+      "agentsHeadline": "Gobiérnalas desde tu propia IA.",
+      "agentsIntro": "Antwork no trae su propio chat. Se conecta al asistente que ya usas, y cada uno de estos tiene una guía con el paso de instalación exacto y los prompts que funcionan en cada red.",
+      "keepGoing": "Sigue por aquí",
+      "linkAutomate": "Todas las guías de automatización",
+      "linkDocs": "Conectar por MCP",
+      "linkSkills": "Skills de agente open source",
+      "linkPricing": "Precios"
     }
   },
   "calendarPage": {

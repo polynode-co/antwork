@@ -9,8 +9,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   ArrowLeft,
-  Mic,
-  MicOff,
   FileText,
   Settings,
   Heart,
@@ -145,14 +143,12 @@ export function SocialAccountDetail({
   locale,
 }: SocialAccountDetailProps) {
   const t = useTranslations('socials.accountDetail')
-  const tVoice = useTranslations('socials.accountDetail.voiceProfile')
   const tPosts = useTranslations('socials.accountDetail.recentPosts')
   const tStats = useTranslations('socials.accountDetail.stats')
 
   const platformIcon = getPlatformIcon(account.platform)
   const profileImageUrl = account.profileImageUrl ? getImageUrl(account.profileImageUrl) : null
   const shouldUseUnoptimized = ['tiktok', 'instagram', 'facebook'].includes(account.platform)
-  const isLinkedInPersonal = account.platform === 'linkedin' && account.accountType === 'personal'
 
   const sortedPosts = [...posts]
     .sort((a, b) => {
@@ -389,14 +385,4 @@ export function SocialAccountDetail({
   )
 }
 
-function VoiceSection({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-semibold text-gray-400 dark:text-palette-cream/40 uppercase tracking-wider">
-        {label}
-      </span>
-      {children}
-    </div>
-  )
-}
 

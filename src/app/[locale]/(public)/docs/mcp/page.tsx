@@ -324,6 +324,8 @@ export default async function McpDocsPage({
       contactLocation={t('contact.location')}
       contactSectionLabel={t('contact.title')}
       crossLinks={[
+        { href: '/automate', label: t('crossLinks.automate') },
+        { href: '/socials', label: t('crossLinks.socials') },
         { href: '/docs/cli', label: t('crossLinks.cli') },
         { href: '/connect', label: t('crossLinks.marketing') },
         { href: '/privacy', label: t('crossLinks.privacy') },
