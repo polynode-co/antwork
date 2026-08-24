@@ -1576,7 +1576,8 @@
       "privacy": "Privacy policy",
       "terms": "Terms of service",
       "automate": "What you can automate",
-      "socials": "All supported platforms"
+      "socials": "All supported platforms",
+      "index": "All documentation"
     },
     "callouts": {
       "signupFirst": "The OAuth consent step requires an Antwork account. If you haven't signed up, do that at antwork.io/connect (free plan available) before adding the connector.",
@@ -2126,7 +2127,8 @@
       "connect": "Connect an AI assistant",
       "terms": "Terms of service",
       "automate": "What you can automate",
-      "socials": "All supported platforms"
+      "socials": "All supported platforms",
+      "index": "All documentation"
     }
   },
   "docsMcpClient": {

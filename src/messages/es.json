@@ -1576,7 +1576,8 @@
       "privacy": "Política de privacidad",
       "terms": "Términos de servicio",
       "automate": "Qué puedes automatizar",
-      "socials": "Todas las plataformas"
+      "socials": "Todas las plataformas",
+      "index": "Toda la documentación"
     },
     "callouts": {
       "signupFirst": "El paso de consentimiento OAuth requiere una cuenta de Antwork. Si aún no te has registrado, hazlo en antwork.io/connect (plan gratuito disponible) antes de añadir el conector.",
@@ -2126,7 +2127,8 @@
       "connect": "Conectar un asistente de IA",
       "terms": "Términos del servicio",
       "automate": "Qué puedes automatizar",
-      "socials": "Todas las plataformas"
+      "socials": "Todas las plataformas",
+      "index": "Toda la documentación"
     }
   },
   "docsMcpClient": {
