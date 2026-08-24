@@ -94,7 +94,7 @@ export function ContentCreatorsSolution(p: ContentCreatorsSolutionProps) {
 
         {/* The objection, answered before anything is sold. */}
         <Section tinted>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.voice.title} subtitle={p.voice.subtitle} />
             <VoiceCompareDemo
               genericLabel={p.voice.genericLabel}
@@ -107,14 +107,14 @@ export function ContentCreatorsSolution(p: ContentCreatorsSolutionProps) {
         </Section>
 
         <Section>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.repurpose.title} subtitle={p.repurpose.subtitle} />
             <StepList steps={p.repurpose.steps} locale={locale} />
           </div>
         </Section>
 
         <Section tinted>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.reclaim.title} subtitle={p.reclaim.subtitle} />
             <CardGrid items={p.reclaim.items} columns="sm:grid-cols-2" />
           </div>

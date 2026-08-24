@@ -73,7 +73,7 @@ export function SocialsHubPage({ facts, agents, pairCount }: SocialsHubPageProps
       {/* Hero. Claim on the left, the numbers the publishers enforce on the
           right — same shape as /automate and the platform pages. */}
       <section className="px-6 md:px-12 lg:px-[72px] pt-14 md:pt-20">
-        <div className="max-w-[1200px] mx-auto flex flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <div className="flex items-baseline gap-4">
             <span className="font-mono text-[12px] font-bold tracking-[0.28em] text-[#FF6D1F] uppercase">
               {t('hub.label')}
@@ -135,7 +135,7 @@ export function SocialsHubPage({ facts, agents, pairCount }: SocialsHubPageProps
       </section>
 
       <div className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24">
-        <div className="max-w-[1200px] mx-auto flex flex-col gap-20 md:gap-24">
+        <div className="flex flex-col gap-20 md:gap-24">
           {/* Platform grid — each card carries the two numbers that decide
               whether a draft is publishable, so the grid is not eight
               identical marketing tiles. */}
@@ -290,7 +290,7 @@ export function SocialsHubPage({ facts, agents, pairCount }: SocialsHubPageProps
 
       {/* Final CTA */}
       <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24 pb-20 md:pb-24">
-        <div className="max-w-[1200px] mx-auto bg-[#1A1A1A] text-[#FDFCF9] px-8 md:px-14 py-12 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <div className="bg-[#1A1A1A] text-[#FDFCF9] px-8 md:px-14 py-12 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="flex flex-col gap-3 max-w-[640px]">
             <h2 className="text-[30px] md:text-[42px] font-bold tracking-[-0.03em] leading-[1.05]">
               {t('hub.ctaTitle')}

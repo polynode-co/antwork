@@ -82,21 +82,21 @@ export function AgenciesSolution(p: AgenciesSolutionProps) {
         />
 
         <Section tinted>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.setup.title} subtitle={p.setup.subtitle} />
             <StepList steps={p.setup.steps} locale={locale} />
           </div>
         </Section>
 
         <Section>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.approval.title} subtitle={p.approval.subtitle} />
             <CardGrid items={p.approval.items} columns="sm:grid-cols-2" />
           </div>
         </Section>
 
         <Section tinted>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.reporting.title} subtitle={p.reporting.subtitle} />
             <MetricsDemo
               label={p.reporting.label}
