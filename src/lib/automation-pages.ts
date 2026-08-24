@@ -42,6 +42,13 @@ export type AutomationLocale = 'en' | 'es'
  */
 export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: Platform }> = [
   { client: 'openclaw', platform: 'linkedin' },
+  { client: 'openclaw', platform: 'x' },
+  { client: 'openclaw', platform: 'instagram' },
+  { client: 'openclaw', platform: 'threads' },
+  { client: 'openclaw', platform: 'tiktok' },
+  { client: 'openclaw', platform: 'youtube' },
+  { client: 'openclaw', platform: 'facebook' },
+  { client: 'openclaw', platform: 'pinterest' },
 ]
 
 export function isAutomationPair(client: string, platform: string): boolean {
@@ -293,4 +300,465 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
     },
   },
+  x: {
+    en: {
+      lede: 'X is the only platform that does not count characters the way you do, and the only one where a GIF is its own kind of attachment.',
+      only: [
+        {
+          title: 'The counter does not match yours',
+          body: 'X weighs characters rather than counting them. Every URL counts as 23 however long it is, and anything outside the Latin range counts double. Antwork counts the same way the server does, so a draft that fits here is a draft that posts.',
+        },
+        {
+          title: 'A GIF is not an image',
+          body: 'X is the only platform where Antwork treats GIF as its own media type with its own ceiling: one per post, up to 15 MB, and never beside a photo or a video.',
+        },
+        {
+          title: 'Four slots, and they do not mix',
+          body: 'Up to four images in a post, but images and video can never share one. Ask for both and the agent splits them before it drafts rather than failing at publish.',
+        },
+        {
+          title: 'It takes a PDF, but on its own',
+          body: 'X accepts a document post up to 100 MB. Unlike LinkedIn it cannot ride alongside images, so a document here is the whole post or none of it.',
+        },
+      ],
+      prompts: [
+        'Draft an X (Twitter) post about what we shipped this week and keep it inside the limit once the link is counted.',
+        'Turn the opening of this blog post into something for X, in my voice, no hashtags.',
+        'Attach this GIF to the X draft and schedule it for tomorrow morning.',
+        'How did my last five posts on X do? Show me impressions and engagement.',
+      ],
+    },
+    es: {
+      lede: 'X es la única plataforma que no cuenta los caracteres como los cuentas tú, y la única donde un GIF es un tipo de adjunto propio.',
+      only: [
+        {
+          title: 'El contador no coincide con el tuyo',
+          body: 'X pondera los caracteres en vez de contarlos. Cada URL cuenta como 23 sin importar su longitud, y todo lo que queda fuera del rango latino cuenta doble. Antwork cuenta igual que el servidor, así que un borrador que cabe aquí es un borrador que se publica.',
+        },
+        {
+          title: 'Un GIF no es una imagen',
+          body: 'X es la única plataforma donde Antwork trata el GIF como un tipo de medio propio con su propio tope: uno por publicación, hasta 15 MB, y nunca junto a una foto o un vídeo.',
+        },
+        {
+          title: 'Cuatro huecos, y no se mezclan',
+          body: 'Hasta cuatro imágenes por publicación, pero imágenes y vídeo nunca comparten una. Si pides ambos, el agente los separa antes de redactar en lugar de fallar al publicar.',
+        },
+        {
+          title: 'Acepta un PDF, pero solo',
+          body: 'X admite publicaciones de documento de hasta 100 MB. A diferencia de LinkedIn, no puede ir junto a imágenes, así que aquí un documento es toda la publicación o nada.',
+        },
+      ],
+      prompts: [
+        'Redacta un post de X (Twitter) sobre lo que lanzamos esta semana y que quepa en el límite una vez contado el enlace.',
+        'Convierte la entradilla de este artículo en algo para X, con mi voz y sin hashtags.',
+        'Adjunta este GIF al borrador de X y prográmalo para mañana por la mañana.',
+        '¿Qué tal fueron mis últimos cinco posts en X? Enséñame impresiones y engagement.',
+      ],
+    },
+  },
+  facebook: {
+    en: {
+      lede: 'Facebook gives you more room than every other platform here combined, and the smallest image ceiling of any of them.',
+      only: [
+        {
+          title: 'Room you will never fill',
+          body: 'Facebook takes sixty three thousand characters, more than twenty times what LinkedIn allows. The agent writes to what the post needs rather than to a ceiling, because here the ceiling is not a real constraint.',
+        },
+        {
+          title: 'The image ceiling is link-preview sized',
+          body: "Facebook's image ceiling is 1200 by 630, the smallest of any platform Antwork posts to. Anything larger leans on their resize, so the agent says so before it attaches rather than after it looks soft in the feed.",
+        },
+        {
+          title: 'It takes formats nothing else will',
+          body: 'Facebook is the only platform here that accepts .bmp, it takes .webp, and it will read nine different video containers. If you have an awkward file left over from somewhere else, this is where it goes through.',
+        },
+        {
+          title: 'Ten images, or one video',
+          body: 'A post can carry ten images. It cannot carry images and a video at once, so a mixed batch becomes two posts and the agent tells you which is which.',
+        },
+      ],
+      prompts: [
+        'Write a Facebook post about this announcement, long form, in my voice.',
+        'Take these six product photos and put them in one Facebook post scheduled for Thursday.',
+        'Rewrite my last Facebook post as something shorter and show me both.',
+        'What has performed best on Facebook over the last month?',
+      ],
+    },
+    es: {
+      lede: 'Facebook te da más espacio que todas las demás plataformas de aquí juntas, y el tope de imagen más pequeño de todas ellas.',
+      only: [
+        {
+          title: 'Espacio que nunca vas a llenar',
+          body: 'Facebook admite sesenta y tres mil caracteres, más de veinte veces lo que permite LinkedIn. El agente escribe lo que la publicación necesita en vez de escribir hasta el tope, porque aquí el tope no es una restricción real.',
+        },
+        {
+          title: 'El tope de imagen es de vista previa',
+          body: 'El tope de imagen de Facebook es 1200 por 630, el más pequeño de todas las plataformas donde publica Antwork. Cualquier cosa mayor depende de su redimensionado, así que el agente te avisa antes de adjuntar y no después de que se vea blanda en el feed.',
+        },
+        {
+          title: 'Acepta formatos que no acepta nadie más',
+          body: 'Facebook es la única plataforma de aquí que admite .bmp, acepta .webp y lee nueve contenedores de vídeo distintos. Si te ha quedado un archivo raro de otro sitio, este es el lugar donde entra.',
+        },
+        {
+          title: 'Diez imágenes, o un vídeo',
+          body: 'Una publicación puede llevar diez imágenes. No puede llevar imágenes y un vídeo a la vez, así que un lote mixto se convierte en dos publicaciones y el agente te dice cuál es cuál.',
+        },
+      ],
+      prompts: [
+        'Escribe un post de Facebook sobre este anuncio, en formato largo y con mi voz.',
+        'Coge estas seis fotos de producto y ponlas en una sola publicación de Facebook programada para el jueves.',
+        'Reescribe mi último post de Facebook en algo más corto y enséñame los dos.',
+        '¿Qué ha funcionado mejor en Facebook el último mes?',
+      ],
+    },
+  },
+  instagram: {
+    en: {
+      lede: 'Instagram is one of only two places here where images and video can share a post, and the only one that will not take a PNG.',
+      only: [
+        {
+          title: 'JPEG only',
+          body: 'Instagram accepts .jpg and .jpeg and nothing else. A PNG, which is what most design tools export by default, is refused. Antwork checks the extension when you attach rather than letting you find out at publish.',
+        },
+        {
+          title: 'A carousel does not have to be all one thing',
+          body: 'Up to ten items in a post, and they can be images and video together. Most platforms here force you to pick one kind; this is not one of them.',
+        },
+        {
+          title: 'There is no landscape',
+          body: 'Image ratios are 4:5, 1:1 and 1.91:1, and video is 9:16, 1:1 or 4:5. Nothing 16:9 fits, so a cut made for YouTube needs recutting before it comes here.',
+        },
+        {
+          title: 'Fifteen minutes, ten times over',
+          body: 'Each video can run fifteen minutes at 300 MB, and ten of them can sit in one post. The limit you will hit first is almost never the length.',
+        },
+      ],
+      prompts: [
+        'Draft an Instagram caption for this photo in my voice, with three hashtags at the end.',
+        'Turn this carousel of five images into an Instagram post and schedule it for Saturday.',
+        'Rewrite my last Instagram caption with a stronger first line.',
+        'Which of my Instagram posts got the most engagement this month?',
+      ],
+    },
+    es: {
+      lede: 'Instagram es uno de los dos únicos sitios de aquí donde imágenes y vídeo comparten publicación, y el único que no acepta un PNG.',
+      only: [
+        {
+          title: 'Solo JPEG',
+          body: 'Instagram admite .jpg y .jpeg y nada más. Un PNG, que es lo que exporta por defecto la mayoría de herramientas de diseño, se rechaza. Antwork comprueba la extensión al adjuntar en vez de dejar que te enteres al publicar.',
+        },
+        {
+          title: 'Un carrusel no tiene que ser todo de lo mismo',
+          body: 'Hasta diez elementos por publicación, y pueden ser imágenes y vídeo juntos. Casi todas las plataformas de aquí te obligan a elegir un tipo; esta no.',
+        },
+        {
+          title: 'Aquí no hay apaisado',
+          body: 'Las proporciones de imagen son 4:5, 1:1 y 1.91:1, y las de vídeo 9:16, 1:1 o 4:5. Nada en 16:9 encaja, así que un montaje hecho para YouTube hay que recortarlo antes de traerlo.',
+        },
+        {
+          title: 'Quince minutos, diez veces',
+          body: 'Cada vídeo puede durar quince minutos con 300 MB, y caben diez en una publicación. El límite con el que chocarás primero casi nunca es la duración.',
+        },
+      ],
+      prompts: [
+        'Redacta un pie de foto de Instagram para esta imagen con mi voz y tres hashtags al final.',
+        'Convierte este carrusel de cinco imágenes en una publicación de Instagram y prográmala para el sábado.',
+        'Reescribe mi último pie de Instagram con una primera línea más fuerte.',
+        '¿Cuál de mis publicaciones de Instagram tuvo más engagement este mes?',
+      ],
+    },
+  },
+  threads: {
+    en: {
+      lede: 'Threads carries twice as much media in a single post as anything else here, on one of the tightest text limits.',
+      only: [
+        {
+          title: 'Twenty items in one post',
+          body: 'Twenty images or videos, mixed however you like. Nothing else Antwork posts to comes close; the next highest stops at ten, and most stop at one.',
+        },
+        {
+          title: 'The text is the caption, not the post',
+          body: 'Five hundred characters is the second tightest limit here. The agent drafts to it instead of writing long and trimming, because on Threads the media carries the post and the text introduces it.',
+        },
+        {
+          title: 'The largest payload Antwork will build',
+          body: 'Each video can run five minutes at 1 GB, and there can be twenty of them. No other post this platform builds can be that big.',
+        },
+        {
+          title: 'The same shapes Instagram takes',
+          body: 'Video ratios are 9:16, 1:1 and 4:5, matching Instagram exactly. A cut made for one reposts to the other without recutting, which is the usual reason to run them as a pair.',
+        },
+      ],
+      prompts: [
+        'Draft a Threads post introducing this set of screenshots, short, in my voice.',
+        'Take the Instagram caption I just approved and rework it for Threads.',
+        'Post this to Threads and schedule the same media for Instagram an hour later.',
+        'What did my last few Threads posts do?',
+      ],
+    },
+    es: {
+      lede: 'Threads lleva el doble de medios en una sola publicación que cualquier otra de aquí, con uno de los límites de texto más estrechos.',
+      only: [
+        {
+          title: 'Veinte elementos en una publicación',
+          body: 'Veinte imágenes o vídeos, mezclados como quieras. Nada de donde publica Antwork se acerca: la siguiente se queda en diez, y la mayoría en uno.',
+        },
+        {
+          title: 'El texto es el pie, no la publicación',
+          body: 'Quinientos caracteres es el segundo límite más estrecho de aquí. El agente redacta a esa medida en vez de escribir largo y recortar, porque en Threads los medios sostienen la publicación y el texto la presenta.',
+        },
+        {
+          title: 'La carga más grande que construye Antwork',
+          body: 'Cada vídeo puede durar cinco minutos con 1 GB, y puede haber veinte. Ninguna otra publicación que arme esta plataforma llega a ese tamaño.',
+        },
+        {
+          title: 'Las mismas proporciones que Instagram',
+          body: 'Las proporciones de vídeo son 9:16, 1:1 y 4:5, exactamente las de Instagram. Un montaje hecho para una se republica en la otra sin recortar, que es la razón habitual para llevarlas en pareja.',
+        },
+      ],
+      prompts: [
+        'Redacta un post de Threads que presente estas capturas, corto y con mi voz.',
+        'Coge el pie de Instagram que acabo de aprobar y adáptalo para Threads.',
+        'Publica esto en Threads y programa los mismos medios para Instagram una hora después.',
+        '¿Qué tal fueron mis últimos posts en Threads?',
+      ],
+    },
+  },
+  tiktok: {
+    en: {
+      lede: 'TikTok is the only video platform here that will take a landscape or a square cut, not just a vertical one.',
+      only: [
+        {
+          title: 'It is not vertical-only',
+          body: 'TikTok accepts 9:16, 16:9 and 1:1. YouTube Shorts takes 9:16 and nothing else, so a cut that posts here will not always go straight to Shorts, and the agent checks before it tries.',
+        },
+        {
+          title: 'One video, and that is the whole post',
+          body: 'No images, no carousel, no text-only post. If you ask for a set, the agent tells you at the drafting step rather than building something the publisher will reject.',
+        },
+        {
+          title: 'The largest frame of any platform here',
+          body: 'Up to 4096 by 4096, the highest resolution ceiling Antwork will accept anywhere, with ten minutes of runtime at 4 GB. Nothing you export will be too detailed for it.',
+        },
+        {
+          title: 'More caption than the format suggests',
+          body: 'The caption runs to 2,200 characters, the same as Instagram. Most captions stay short, which is most of the reason a written hook does well here.',
+        },
+      ],
+      prompts: [
+        'Write a TikTok caption for this video in my voice, with a hook in the first line.',
+        'Schedule this TikTok for Friday evening and tell me why that slot.',
+        'Take the hook from my best TikTok and write three more like it.',
+        'How are my TikTok posts doing compared to last month?',
+      ],
+    },
+    es: {
+      lede: 'TikTok es la única plataforma de vídeo de aquí que acepta un montaje apaisado o cuadrado, no solo vertical.',
+      only: [
+        {
+          title: 'No es solo vertical',
+          body: 'TikTok admite 9:16, 16:9 y 1:1. YouTube Shorts solo admite 9:16, así que un montaje que entra aquí no siempre sirve tal cual para Shorts, y el agente lo comprueba antes de intentarlo.',
+        },
+        {
+          title: 'Un vídeo, y esa es toda la publicación',
+          body: 'Ni imágenes, ni carrusel, ni publicación solo de texto. Si pides un conjunto, el agente te lo dice al redactar en vez de armar algo que el publicador va a rechazar.',
+        },
+        {
+          title: 'El fotograma más grande de todas las de aquí',
+          body: 'Hasta 4096 por 4096, el tope de resolución más alto que Antwork acepta en ningún sitio, con diez minutos de duración y 4 GB. Nada de lo que exportes le va a resultar demasiado detallado.',
+        },
+        {
+          title: 'Más pie del que parece',
+          body: 'El pie llega a 2.200 caracteres, igual que Instagram. Casi nadie lo usa, que es buena parte de por qué aquí funciona un gancho escrito.',
+        },
+      ],
+      prompts: [
+        'Escribe un pie de TikTok para este vídeo con mi voz y un gancho en la primera línea.',
+        'Programa este TikTok para el viernes por la tarde y dime por qué esa franja.',
+        'Coge el gancho de mi mejor TikTok y escribe tres más en esa línea.',
+        '¿Cómo van mis publicaciones de TikTok comparadas con el mes pasado?',
+      ],
+    },
+  },
+  youtube: {
+    en: {
+      lede: 'YouTube is the only platform where the first line of what you write silently becomes the title of the video.',
+      only: [
+        {
+          title: 'The first hundred characters are the title',
+          body: 'YouTube takes the opening 100 characters of the body as the video title. It is the only platform Antwork posts to that derives a second field out of your text, so the agent writes that first line to stand on its own.',
+        },
+        {
+          title: 'Three minutes, and that is a hard stop',
+          body: 'Shorts ends at three minutes, the shortest runtime ceiling of anything here. Past that it is not a Short, and Antwork will not pretend otherwise.',
+        },
+        {
+          title: 'Vertical or nothing',
+          body: '9:16 is the only ratio accepted. A landscape or square cut is refused outright, which is the usual reason a video that posted to TikTok will not come here unchanged.',
+        },
+        {
+          title: 'The file size is effectively unlimited',
+          body: 'Up to 256 GB per video, roughly a thousand times what Instagram allows. Whatever came out of your editor goes up without a re-encode.',
+        },
+      ],
+      prompts: [
+        'Write the description for this YouTube Shorts video, and make the first line work as the title.',
+        'Schedule this Short for Sunday morning and use my usual voice.',
+        'Rewrite the first line of my last YouTube Shorts post so it reads better as a title.',
+        'How many views did my last five Shorts get?',
+      ],
+    },
+    es: {
+      lede: 'YouTube es la única plataforma donde la primera línea de lo que escribes se convierte en silencio en el título del vídeo.',
+      only: [
+        {
+          title: 'Los primeros cien caracteres son el título',
+          body: 'YouTube toma los primeros 100 caracteres del cuerpo como título del vídeo. Es la única plataforma donde publica Antwork que deriva un segundo campo de tu texto, así que el agente escribe esa primera línea para que se sostenga sola.',
+        },
+        {
+          title: 'Tres minutos, y es un corte duro',
+          body: 'Shorts termina a los tres minutos, el tope de duración más corto de todo lo de aquí. Por encima de eso no es un Short, y Antwork no va a fingir lo contrario.',
+        },
+        {
+          title: 'Vertical o nada',
+          body: '9:16 es la única proporción admitida. Un montaje apaisado o cuadrado se rechaza sin más, que es la razón habitual de que un vídeo que entró en TikTok no venga aquí sin tocarlo.',
+        },
+        {
+          title: 'El tamaño de archivo es prácticamente ilimitado',
+          body: 'Hasta 256 GB por vídeo, unas mil veces lo que permite Instagram. Lo que haya salido de tu editor sube sin recodificar.',
+        },
+      ],
+      prompts: [
+        'Escribe la descripción de este vídeo de YouTube Shorts y haz que la primera línea funcione como título.',
+        'Programa este Short para el domingo por la mañana con mi voz de siempre.',
+        'Reescribe la primera línea de mi último Short para que se lea mejor como título.',
+        '¿Cuántas visualizaciones tuvieron mis últimos cinco Shorts?',
+      ],
+    },
+  },
+  pinterest: {
+    en: {
+      lede: 'Pinterest is the only platform here shaped for a tall 2:3 image, and the only one that will take a 32 MB one.',
+      only: [
+        {
+          title: 'Two by three',
+          body: 'The pin ratio is 2:3 — taller than Instagram’s 4:5 and unlike anything else Antwork posts to. A square crop will publish, but it will not look like a pin next to the ones around it.',
+        },
+        {
+          title: 'Thirty two megabytes for one image',
+          body: 'The largest single image any platform here accepts, four times what Instagram allows. A detailed chart or infographic survives the upload without being flattened.',
+        },
+        {
+          title: 'One pin is one thing',
+          body: 'A pin holds one image or one video, never a set. Hand the agent a batch and it makes separate pins rather than building a carousel Pinterest will not take.',
+        },
+        {
+          title: 'The description is read by search, not by scrollers',
+          body: 'Eight hundred characters, and Pinterest indexes them. The agent writes the description to be found later rather than to be read in the moment, which is the opposite of how it writes everywhere else.',
+        },
+      ],
+      prompts: [
+        'Write the description for this Pinterest pin so it gets found in search.',
+        'Turn this infographic into a Pinterest pin and schedule it for next Tuesday.',
+        'Take these four images and make them four separate Pinterest pins.',
+        'Which of my Pinterest pins is getting the most saves?',
+      ],
+    },
+    es: {
+      lede: 'Pinterest es la única plataforma de aquí pensada para una imagen vertical 2:3, y la única que acepta una de 32 MB.',
+      only: [
+        {
+          title: 'Dos por tres',
+          body: 'La proporción del pin es 2:3, más alta que el 4:5 de Instagram y distinta de todo lo demás donde publica Antwork. Un recorte cuadrado se publica, pero no parecerá un pin al lado de los que lo rodean.',
+        },
+        {
+          title: 'Treinta y dos megabytes para una imagen',
+          body: 'La imagen suelta más grande que acepta cualquier plataforma de aquí, cuatro veces lo que permite Instagram. Un gráfico detallado o una infografía sobreviven a la subida sin aplanarse.',
+        },
+        {
+          title: 'Un pin es una sola cosa',
+          body: 'Un pin lleva una imagen o un vídeo, nunca un conjunto. Dale un lote al agente y hará pines separados en vez de armar un carrusel que Pinterest no admite.',
+        },
+        {
+          title: 'La descripción la lee el buscador, no quien pasa el dedo',
+          body: 'Ochocientos caracteres, y Pinterest los indexa. El agente escribe la descripción para que se encuentre después y no para que se lea en el momento, que es justo lo contrario de como escribe en el resto.',
+        },
+      ],
+      prompts: [
+        'Escribe la descripción de este pin de Pinterest para que se encuentre en búsquedas.',
+        'Convierte esta infografía en un pin de Pinterest y prográmalo para el martes que viene.',
+        'Coge estas cuatro imágenes y haz cuatro pines de Pinterest por separado.',
+        '¿Cuál de mis pines de Pinterest está teniendo más guardados?',
+      ],
+    },
+  },
+}
+
+/* -------------------------------------------------------------------------- */
+/* Link helpers                                                                */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * Deliberately at the end of the file. `next-sitemap.config.js` slices this
+ * source between the literals `AUTOMATION_MATRIX` and
+ * `export function isAutomationPair` to parse the pairs, so anything added
+ * between those two changes what its regex sees. Everything down here is
+ * outside that window.
+ *
+ * These exist so the hub route, the two parent pages, the sitemap and the tests
+ * all derive their links from the matrix rather than each keeping their own
+ * copy of it — an orphan is what happens when one of those copies is forgotten.
+ */
+
+/** Distinct clients that have at least one pair, in MCP_CLIENTS order. */
+export function automationClients(): McpClientId[] {
+  return MCP_CLIENTS.map((c) => c.id).filter((id) =>
+    AUTOMATION_MATRIX.some((pair) => pair.client === id)
+  )
+}
+
+export function hasAutomationClient(client: string): boolean {
+  return AUTOMATION_MATRIX.some((pair) => pair.client === client)
+}
+
+export interface AutomationPlatformLink {
+  platform: Platform
+  /** Display name from the rules file, e.g. "X (Twitter)". */
+  displayName: string
+  href: string
+}
+
+/** The platforms a given client can drive, for the hub grid and the docs page. */
+export function automationPlatformsForClient(client: string): AutomationPlatformLink[] {
+  return AUTOMATION_MATRIX.filter((pair) => pair.client === client).map((pair) => ({
+    platform: pair.platform,
+    displayName: getPlatformFacts(pair.platform).displayName,
+    href: `/automate/${client}/${pair.platform}`,
+  }))
+}
+
+export interface AutomationClientLink {
+  client: McpClientId
+  name: string
+  href: string
+}
+
+/**
+ * The clients that can drive a given platform, for `/socials/<platform>`.
+ *
+ * Returns [] for a platform with no pair, and the socials template renders
+ * nothing rather than an empty heading.
+ */
+export function automationClientsForPlatform(platform: string): AutomationClientLink[] {
+  return AUTOMATION_MATRIX.filter((pair) => pair.platform === platform).map((pair) => {
+    const meta = MCP_CLIENTS.find((c) => c.id === pair.client)
+    if (!meta) {
+      throw new Error(`automation-pages: unknown MCP client "${pair.client}"`)
+    }
+    return {
+      client: pair.client,
+      name: meta.name,
+      href: `/automate/${pair.client}/${platform}`,
+    }
+  })
 }

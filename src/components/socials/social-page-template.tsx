@@ -29,6 +29,13 @@ interface OtherPlatform {
   unoptimized?: boolean
 }
 
+/** One `/automate/<client>/<platform>` page that exists for this platform. */
+interface AutomationLink {
+  client: string
+  name: string
+  href: string
+}
+
 interface SocialPageProps {
   platformName: string
   platformLogo: string
@@ -40,6 +47,12 @@ interface SocialPageProps {
   useCases: UseCaseProps[]
   specs: PlatformSpec[]
   otherPlatforms: OtherPlatform[]
+  /**
+   * Resolved by the route (a server component) rather than here, so
+   * `automation-pages.ts` and the rules file it reads stay out of this
+   * client bundle. Empty for the 7 platforms with no pair yet.
+   */
+  automations?: AutomationLink[]
 }
 
 
@@ -53,6 +66,7 @@ export function SocialPageTemplate({
   useCases,
   specs,
   otherPlatforms,
+  automations = [],
 }: SocialPageProps) {
   const router = useRouter()
   const { user } = useAuth()
@@ -183,6 +197,38 @@ export function SocialPageTemplate({
           </div>
         </div>
       </section>
+
+      {/* Drive it from an agent.
+          Sits between the specs and the other-platform grid on purpose: this is
+          "here is how you actually use it" before "here is what else we do".
+          Renders nothing when the platform has no /automate pair — an empty
+          heading would be worse than no section. */}
+      {automations.length > 0 && (
+        <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20">
+          <div className="max-w-5xl mx-auto flex flex-col gap-8">
+            <div className="flex flex-col gap-3 max-w-xl">
+              <h2 className="text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
+                {t('automateHeadline', { platform: platformName })}
+              </h2>
+              <p className="font-sans text-[14px] text-[#555555]">{t('automateSubtitle')}</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {automations.map((a) => (
+                <Link
+                  key={a.href}
+                  href={a.href as never}
+                  className="group inline-flex items-center gap-2 px-5 py-4 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors"
+                >
+                  <span className="font-sans text-[14px] font-medium text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
+                    {t('automateLinkLabel', { platform: platformName, client: a.name })}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#FF6D1F] group-hover:translate-x-1 transition-transform" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Other platforms */}
       <section className="px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-[#FAF7F1] border-y border-[#E5E2DC]">

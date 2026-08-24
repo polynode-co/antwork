@@ -309,7 +309,21 @@ module.exports = {
             'silently drop out of the sitemap.'
           );
         }
+        // The per-client hubs (/automate/<client>). Derived from the same
+        // pairs so a hub can never be advertised for a client with no pages —
+        // the leaf breadcrumbs point at these, and before the route existed
+        // that crumb named a URL that 404s.
+        const automationHubs = [...new Set(automationPairs.map((p) => p.client))];
         for (const locale of locales) {
+          for (const client of automationHubs) {
+            const base = `/automate/${client}`;
+            paths.push({
+              loc: locale === 'en' ? base : `/${locale}${base}`,
+              lastmod: new Date().toISOString(),
+              changefreq: 'monthly',
+              priority: 0.8,
+            });
+          }
           for (const { client, platform } of automationPairs) {
             const base = `/automate/${client}/${platform}`;
             paths.push({

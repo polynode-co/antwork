@@ -18,6 +18,7 @@ import {
 import { ClientInstallBlock } from '@/components/docs/client-install-block'
 import { McpClientGrid } from '@/components/docs/mcp-client-grid'
 import { MCP_CLIENTS, ANTWORK_MCP_URL, ANTWORK_MCP_NAME } from '@/lib/mcp-install'
+import { automationPlatformsForClient } from '@/lib/automation-pages'
 import { locales } from '@/i18n/config'
 
 // Cache for an hour, matching the parent reference page — docs change slowly.
@@ -94,6 +95,8 @@ export default async function McpClientDocsPage({
     { name: 'Docs', url: `${siteConfig.url}${localePath}/docs/mcp` },
     { name: t('header.title', { client: client.name }), url: pageUrl },
   ])
+
+  const automationPlatforms = automationPlatformsForClient(client.id)
 
   const sections: DocsSection[] = [
     {
@@ -172,6 +175,37 @@ export default async function McpClientDocsPage({
         </>
       ),
     },
+    // Reciprocal edge into /automate/<client>/<platform>. Those pages have
+    // linked here since they shipped; nothing linked back, so the pair was a
+    // one-way street and the automate cluster had no inbound link at all.
+    // Rendered only for clients that have pairs.
+    ...(automationPlatforms.length > 0
+      ? [
+          {
+            id: 'automate',
+            title: t('automate.title'),
+            content: (
+              <>
+                <P>{t('automate.intro', { client: client.name })}</P>
+                <List
+                  items={automationPlatforms.map((p) => (
+                    <Link
+                      key={p.href}
+                      href={p.href as never}
+                      className="text-[#FF6D1F] underline hover:no-underline"
+                    >
+                      {t('automate.linkLabel', {
+                        platform: p.displayName,
+                        client: client.name,
+                      })}
+                    </Link>
+                  ))}
+                />
+              </>
+            ),
+          },
+        ]
+      : []),
     {
       id: 'other-clients',
       title: t('otherClients.title'),

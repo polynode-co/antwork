@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { SocialPlatformPage } from '@/components/socials/social-platform-page';
+import { automationClientsForPlatform } from '@/lib/automation-pages';
 
 export const revalidate = 3600;
 
@@ -37,5 +38,10 @@ export default async function TikTokSocialPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  return <SocialPlatformPage slug="tiktok" />;
+  return (
+    <SocialPlatformPage
+      slug="tiktok"
+      automations={automationClientsForPlatform('tiktok')}
+    />
+  );
 }
