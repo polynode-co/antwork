@@ -3,7 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Check, MoreVertical, RefreshCw, KeyRound, Unlink, Loader2 } from 'lucide-react';
+import { Check, MoreVertical, RefreshCw, KeyRound, Unlink } from 'lucide-react';
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { getImageUrl } from '@/lib/image-utils';

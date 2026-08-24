@@ -31,6 +31,10 @@ const FOOTER = join(root, 'src/components/landing/ai-native/landing-footer.tsx')
 const SOCIALS_TEMPLATE = join(root, 'src/components/socials/social-page-template.tsx')
 const DOCS_CLIENT_ROUTE = join(root, 'src/app/[locale]/(public)/docs/mcp/[client]/page.tsx')
 const SITEMAP_CONFIG = join(root, 'next-sitemap.config.js')
+const SOCIALS_HUB = join(root, 'src/components/socials/socials-hub-page.tsx')
+const SOCIALS_HUB_ROUTE = join(root, 'src/app/[locale]/(public)/socials/page.tsx')
+const DOCS_MCP_ROUTE = join(root, 'src/app/[locale]/(public)/docs/mcp/page.tsx')
+const DOCS_CLI_ROUTE = join(root, 'src/app/[locale]/(public)/docs/cli/page.tsx')
 
 const read = (p: string) => readFileSync(p, 'utf8')
 
@@ -159,6 +163,53 @@ describe('/automate link graph', () => {
       // Every platform in the rules file now has a pair, so this guards the
       // render-nothing path with a platform Antwork does not post to at all.
       expect(automationClientsForPlatform('mastodon')).toEqual([])
+    })
+  })
+
+
+  /**
+   * The second half of the graph. `/socials` reached its own eight children
+   * and `/pricing` and nothing else, and `/docs/mcp` took links from both hubs
+   * without returning one, so the reference was a sink. Both hubs now point at
+   * each other's members, not just at each other.
+   */
+  describe('cross-cluster edges', () => {
+    it('the socials hub links to every agent hub', () => {
+      const src = read(SOCIALS_HUB)
+      // Rendered from the `agents` prop rather than a literal list, so assert
+      // the route builds that prop from the matrix.
+      expect(src).toContain('agents.map')
+      const route = read(SOCIALS_HUB_ROUTE)
+      expect(route).toContain('automationClients()')
+      expect(route).toContain('`/automate/${client}`')
+    })
+
+    it('the socials hub carries the onward row', () => {
+      const src = read(SOCIALS_HUB)
+      for (const href of ['/automate', '/docs/mcp', '/skills', '/pricing']) {
+        expect(src).toContain(`href="${href}"`)
+      }
+    })
+
+    it('the socials hub numbers come from the rules file', () => {
+      const route = read(SOCIALS_HUB_ROUTE)
+      expect(route).toContain('getPlatformFacts(')
+      // A literal ceiling on the hub is the drift this replaced.
+      expect(read(SOCIALS_HUB)).not.toMatch(/textLimit:\s*\d/)
+    })
+
+    it('the automate index links down to each platform page', () => {
+      const src = read(INDEX_ROUTE)
+      expect(src).toContain('`/socials/${slug}`')
+      expect(src).toContain('getPlatformFacts(')
+    })
+
+    it('the docs reference links back to both hubs', () => {
+      for (const route of [DOCS_MCP_ROUTE, DOCS_CLI_ROUTE]) {
+        const src = read(route)
+        expect(src).toContain("href: '/automate'")
+        expect(src).toContain("href: '/socials'")
+      }
     })
   })
 

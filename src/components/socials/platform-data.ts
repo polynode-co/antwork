@@ -11,7 +11,6 @@ export interface PlatformConfig {
   useCases: UseCase[]
   features: { icon: 'publish' | 'schedule' | 'analytics' | 'ai' | 'media' | 'multi'; title: { en: string; es: string }; description: { en: string; es: string } }[]
   steps: { title: { en: string; es: string }; description: { en: string; es: string } }[]
-  specs: { label: { en: string; es: string }; value: string }[]
 }
 
 /** A platform-specific AI prompt and the outcome Antwork produces. */
@@ -63,12 +62,6 @@ const allPlatforms: PlatformConfig[] = [
       { title: { en: 'create or generate content', es: 'crea o genera contenido' }, description: { en: 'write your own post or let the ai generate linkedin-optimized content using your brand voice.', es: 'escribe tu propio post o deja que la ia genere contenido optimizado para linkedin con tu voz de marca.' } },
       { title: { en: 'publish or schedule', es: 'publica o programa' }, description: { en: 'publish now or schedule for the optimal time. antwork handles the linkedin api call and confirms delivery.', es: 'publica ahora o programa para el mejor momento. antwork gestiona la llamada api de linkedin y confirma la entrega.' } },
     ],
-    specs: [
-      { label: { en: 'max characters', es: 'caracteres máx.' }, value: '3,000' },
-      { label: { en: 'images per post', es: 'imágenes por post' }, value: 'up to 20' },
-      { label: { en: 'video max length', es: 'duración máx. vídeo' }, value: '10 min' },
-      { label: { en: 'supported formats', es: 'formatos soportados' }, value: 'text, image, video, document' },
-    ],
   },
   {
     name: 'X',
@@ -111,12 +104,6 @@ const allPlatforms: PlatformConfig[] = [
       { title: { en: 'connect your account', es: 'conecta tu cuenta' }, description: { en: 'authorize your x account in one click via oauth.', es: 'autoriza tu cuenta de x en un clic vía oauth.' } },
       { title: { en: 'create or generate content', es: 'crea o genera contenido' }, description: { en: 'write your tweet or let the ai craft x-optimized content with your brand voice.', es: 'escribe tu tweet o deja que la ia cree contenido optimizado para x con tu voz de marca.' } },
       { title: { en: 'publish or schedule', es: 'publica o programa' }, description: { en: 'post now or schedule for later. antwork handles the x api and confirms delivery.', es: 'publica ahora o programa. antwork gestiona la api de x y confirma la entrega.' } },
-    ],
-    specs: [
-      { label: { en: 'max characters', es: 'caracteres máx.' }, value: '280' },
-      { label: { en: 'images per post', es: 'imágenes por post' }, value: 'up to 4' },
-      { label: { en: 'video max length', es: 'duración máx. vídeo' }, value: '2 min 20s' },
-      { label: { en: 'supported formats', es: 'formatos soportados' }, value: 'text, image, gif, video' },
     ],
   },
   {
@@ -161,12 +148,6 @@ const allPlatforms: PlatformConfig[] = [
       { title: { en: 'create or generate content', es: 'crea o genera contenido' }, description: { en: 'upload your media and write captions, or let the ai generate instagram-ready content.', es: 'sube tus medios y escribe descripciones, o deja que la ia genere contenido listo para instagram.' } },
       { title: { en: 'publish or schedule', es: 'publica o programa' }, description: { en: 'publish immediately or schedule for the perfect time. antwork handles the instagram api.', es: 'publica inmediatamente o programa para el momento perfecto. antwork gestiona la api de instagram.' } },
     ],
-    specs: [
-      { label: { en: 'max characters', es: 'caracteres máx.' }, value: '2,200' },
-      { label: { en: 'carousel slides', es: 'slides de carrusel' }, value: 'up to 10' },
-      { label: { en: 'reels max length', es: 'duración máx. reels' }, value: '15 min' },
-      { label: { en: 'supported formats', es: 'formatos soportados' }, value: 'image, carousel, reel' },
-    ],
   },
   {
     name: 'Facebook',
@@ -208,12 +189,6 @@ const allPlatforms: PlatformConfig[] = [
       { title: { en: 'connect your page', es: 'conecta tu página' }, description: { en: 'authorize your facebook page in one click via facebook login.', es: 'autoriza tu página de facebook en un clic vía facebook login.' } },
       { title: { en: 'create or generate content', es: 'crea o genera contenido' }, description: { en: 'write your post or let the ai generate facebook-optimized content using your brand voice.', es: 'escribe tu post o deja que la ia genere contenido optimizado para facebook con tu voz de marca.' } },
       { title: { en: 'publish or schedule', es: 'publica o programa' }, description: { en: 'publish now or schedule. antwork handles the facebook api and confirms delivery.', es: 'publica ahora o programa. antwork gestiona la api de facebook y confirma la entrega.' } },
-    ],
-    specs: [
-      { label: { en: 'max characters', es: 'caracteres máx.' }, value: '63,206' },
-      { label: { en: 'images per post', es: 'imágenes por post' }, value: 'up to 10' },
-      { label: { en: 'video max length', es: 'duración máx. vídeo' }, value: '240 min' },
-      { label: { en: 'supported formats', es: 'formatos soportados' }, value: 'text, image, video, link' },
     ],
   },
   {
@@ -257,14 +232,6 @@ const allPlatforms: PlatformConfig[] = [
       { title: { en: 'create or generate content', es: 'crea o genera contenido' }, description: { en: 'write your community post or let the ai generate engaging content for your subscribers.', es: 'escribe tu post de comunidad o deja que la ia genere contenido atractivo para tus suscriptores.' } },
       { title: { en: 'publish or schedule', es: 'publica o programa' }, description: { en: 'publish now or schedule. antwork handles the youtube api and confirms delivery.', es: 'publica ahora o programa. antwork gestiona la api de youtube y confirma la entrega.' } },
     ],
-    specs: [
-      { label: { en: 'max characters', es: 'caracteres máx.' }, value: '5,000' },
-      { label: { en: 'images per post', es: 'imágenes por post' }, value: '1' },
-      { label: { en: 'post types', es: 'tipos de post' }, value: 'text, image, video' },
-      { label: { en: 'video formats', es: 'formatos de video' }, value: 'MP4, MOV, AVI, WMV, WebM' },
-      { label: { en: 'max video size', es: 'tamaño máx. video' }, value: '256 GB' },
-      { label: { en: 'requirements', es: 'requisitos' }, value: '500+ subscribers' },
-    ],
   },
   {
     name: 'TikTok',
@@ -307,12 +274,6 @@ const allPlatforms: PlatformConfig[] = [
       { title: { en: 'connect your account', es: 'conecta tu cuenta' }, description: { en: 'authorize your tiktok account via oauth.', es: 'autoriza tu cuenta de tiktok vía oauth.' } },
       { title: { en: 'upload your video', es: 'sube tu vídeo' }, description: { en: 'upload your video and add a caption, or let the ai generate an optimized description.', es: 'sube tu vídeo y añade una descripción, o deja que la ia genere una descripción optimizada.' } },
       { title: { en: 'publish or schedule', es: 'publica o programa' }, description: { en: 'publish now or schedule. antwork handles the tiktok api and confirms delivery.', es: 'publica ahora o programa. antwork gestiona la api de tiktok y confirma la entrega.' } },
-    ],
-    specs: [
-      { label: { en: 'max characters', es: 'caracteres máx.' }, value: '2,200' },
-      { label: { en: 'video max length', es: 'duración máx. vídeo' }, value: '10 min' },
-      { label: { en: 'video max size', es: 'tamaño máx. vídeo' }, value: '4 GB' },
-      { label: { en: 'supported formats', es: 'formatos soportados' }, value: 'video (mp4, webm)' },
     ],
   },
   {
@@ -358,12 +319,6 @@ const allPlatforms: PlatformConfig[] = [
       { title: { en: 'create or generate content', es: 'crea o genera contenido' }, description: { en: 'write your post or let the ai generate threads-optimized content.', es: 'escribe tu post o deja que la ia genere contenido optimizado para threads.' } },
       { title: { en: 'publish or schedule', es: 'publica o programa' }, description: { en: 'publish now or schedule. antwork handles the threads api and confirms delivery.', es: 'publica ahora o programa. antwork gestiona la api de threads y confirma la entrega.' } },
     ],
-    specs: [
-      { label: { en: 'max characters', es: 'caracteres máx.' }, value: '500' },
-      { label: { en: 'images per post', es: 'imágenes por post' }, value: 'up to 10' },
-      { label: { en: 'video max length', es: 'duración máx. vídeo' }, value: '5 min' },
-      { label: { en: 'supported formats', es: 'formatos soportados' }, value: 'text, image, video, carousel' },
-    ],
   },
   {
     name: 'Pinterest',
@@ -405,12 +360,6 @@ const allPlatforms: PlatformConfig[] = [
       { title: { en: 'connect your account', es: 'conecta tu cuenta' }, description: { en: 'authorize your pinterest business account via oauth.', es: 'autoriza tu cuenta business de pinterest vía oauth.' } },
       { title: { en: 'create your pin', es: 'crea tu pin' }, description: { en: 'upload an image, add a title and description, or let the ai generate optimized copy.', es: 'sube una imagen, añade título y descripción, o deja que la ia genere textos optimizados.' } },
       { title: { en: 'publish or schedule', es: 'publica o programa' }, description: { en: 'publish now or schedule. antwork handles the pinterest api and confirms delivery.', es: 'publica ahora o programa. antwork gestiona la api de pinterest y confirma la entrega.' } },
-    ],
-    specs: [
-      { label: { en: 'title max chars', es: 'caracteres máx. título' }, value: '100' },
-      { label: { en: 'description max', es: 'descripción máx.' }, value: '500' },
-      { label: { en: 'recommended ratio', es: 'ratio recomendado' }, value: '2:3' },
-      { label: { en: 'supported formats', es: 'formatos soportados' }, value: 'image, video pin' },
     ],
   },
 ]

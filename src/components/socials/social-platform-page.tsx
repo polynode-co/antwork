@@ -4,6 +4,7 @@ import React from 'react'
 import { useLocale } from 'next-intl'
 import { SocialPageTemplate } from './social-page-template'
 import { getPlatformConfig, getOtherPlatforms } from './platform-data'
+import type { PlatformFacts } from '@/lib/automation-pages'
 
 function resolveLocale<T extends { en: string; es: string }>(obj: T, locale: string): string {
   return locale === 'es' ? obj.es : obj.en
@@ -18,9 +19,11 @@ function resolveLocale<T extends { en: string; es: string }>(obj: T, locale: str
 export function SocialPlatformPage({
   slug,
   automations,
+  facts,
 }: {
   slug: string
   automations?: { client: string; name: string; href: string }[]
+  facts: PlatformFacts
 }) {
   const locale = useLocale()
   const config = getPlatformConfig(slug)
@@ -42,12 +45,9 @@ export function SocialPlatformPage({
         prompt: resolveLocale(uc.prompt, locale),
         outcome: resolveLocale(uc.outcome, locale),
       }))}
-      specs={config.specs.map((s) => ({
-        label: resolveLocale(s.label, locale),
-        value: s.value,
-      }))}
       otherPlatforms={otherPlatforms}
       automations={automations}
+      facts={facts}
     />
   )
 }

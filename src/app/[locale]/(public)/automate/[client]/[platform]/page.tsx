@@ -331,103 +331,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             </div>
           </section>
 
-          {/* Derived limits */}
-          <section id="limits" className="flex flex-col gap-7 scroll-mt-24">
-            <SectionHead title={t.limitsTitle(p.displayName)} />
-
-            <div className="grid grid-cols-2 md:grid-cols-3 border-[1.5px] border-[#1A1A1A] bg-white">
-              <Stat
-                label={t.statChars}
-                value={p.textLimit.toLocaleString(isEs ? 'es-ES' : 'en-US')}
-                className="border-r border-[#EAE7E0]"
-              />
-              <Stat
-                label={t.statMedia}
-                value={String(p.maxTotalItems)}
-                className="md:border-r border-[#EAE7E0]"
-              />
-              <Stat
-                label={t.statCounting}
-                value={p.weightedCounting ? t.countingWeighted : t.countingCodePoints}
-                className="col-span-2 md:col-span-1 border-t md:border-t-0 border-[#EAE7E0]"
-              />
-            </div>
-
-            {/* The prose the stat strip cannot carry. `weighted` explains what
-                the COUNTING cell means, and `derivedTitle` is the only place
-                YouTube's title-from-body rule appears at all — both were lost
-                for a moment when this section became a stat strip. */}
-            <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555]">
-              {t.limitsBody(p.textLimit.toLocaleString(isEs ? 'es-ES' : 'en-US'))}
-              {p.weightedCounting ? ` ${t.weighted}` : ''}
-              {p.derivedTitleLimit ? ` ${t.derivedTitle(p.derivedTitleLimit)}` : ''}
-            </p>
-
-            {/* Desktop: one ruled table. Phone: a card per media type — five
-                columns cannot survive 390px and a scroller hides the ceiling. */}
-            <div className="hidden md:block font-mono text-[13px]">
-              <div className="grid grid-cols-[130px_minmax(0,1.4fr)_110px_110px_minmax(0,1.6fr)] py-3 border-b-[1.5px] border-[#1A1A1A] font-sans text-[10px] font-bold tracking-[0.2em] text-[#A8A29B] uppercase">
-                <span>{t.colType}</span>
-                <span>{t.colFormats}</span>
-                <span>{t.colMaxSize}</span>
-                <span>{t.colPerPost}</span>
-                <span>{t.colCeiling}</span>
-              </div>
-              {p.media.map((row) => (
-                <div
-                  key={row.type}
-                  className="grid grid-cols-[130px_minmax(0,1.4fr)_110px_110px_minmax(0,1.6fr)] py-4 border-b border-[#EAE7E0] items-center"
-                >
-                  <span className="font-sans text-[15px] font-semibold text-[#1A1A1A]">
-                    {t.mediaType[row.type]}
-                  </span>
-                  <span className="text-[#555555]">{row.extensions}</span>
-                  <span>{row.maxSize}</span>
-                  <span>{row.maxItems}</span>
-                  <span className="text-[#555555]">{row.ceiling || '—'}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="md:hidden flex flex-col gap-3">
-              {p.media.map((row) => (
-                <div key={row.type} className="border border-[#EAE7E0] bg-white px-4 py-4 flex flex-col gap-2.5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-sans text-[16px] font-bold">{t.mediaType[row.type]}</span>
-                    <span className="font-mono text-[12px] text-[#555555]">{row.extensions}</span>
-                  </div>
-                  <dl className="flex flex-col gap-1.5 font-mono text-[12px]">
-                    <div className="flex justify-between border-t border-[#EAE7E0] pt-1.5">
-                      <dt className="text-[#A8A29B] uppercase">{t.colMaxSize}</dt>
-                      <dd>{row.maxSize}</dd>
-                    </div>
-                    <div className="flex justify-between">
-                      <dt className="text-[#A8A29B] uppercase">{t.colPerPost}</dt>
-                      <dd>{row.maxItems}</dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-[#A8A29B] uppercase">{t.colCeiling}</dt>
-                      <dd className="text-right">{row.ceiling || '—'}</dd>
-                    </div>
-                  </dl>
-                </div>
-              ))}
-            </div>
-
-            <ul className="flex flex-col gap-2 font-sans text-[14.5px] leading-[1.7] text-[#666666]">
-              <li>— {t.maxTotal(p.maxTotalItems)}</li>
-              <li>— {p.canMixImageAndVideo ? t.mixImageVideoYes : t.mixImageVideoNo}</li>
-              {p.media.some((m) => m.type === 'document') ? (
-                <li>— {p.canMixDocumentWithMedia ? t.mixDocYes : t.mixDocNo}</li>
-              ) : null}
-            </ul>
-
-            <div className="flex gap-3 items-start bg-[#FAF7F1] border-l-[3px] border-[#FF6D1F] px-5 py-4">
-              <Info aria-hidden="true" className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2} />
-              <p className="font-sans text-[13.5px] leading-[1.6] text-[#555555]">{t.limitsSource}</p>
-            </div>
-          </section>
-
           {/* FAQ */}
           <section id="questions" className="flex flex-col gap-7 scroll-mt-24">
             <SectionHead title={t.faqTitle} />
@@ -515,7 +418,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 /* Page-local pieces                                                           */
 /* -------------------------------------------------------------------------- */
 
-type SectionId = 'connect' | 'prompts' | 'panels' | 'only' | 'limits' | 'questions'
+type SectionId = 'connect' | 'prompts' | 'panels' | 'only' | 'questions'
 
 /**
  * The rail must list what the page actually renders. The panels section is
@@ -524,8 +427,8 @@ type SectionId = 'connect' | 'prompts' | 'panels' | 'only' | 'limits' | 'questio
  */
 function sectionIdsFor(rendersPanels: boolean): SectionId[] {
   return rendersPanels
-    ? ['connect', 'prompts', 'panels', 'only', 'limits', 'questions']
-    : ['connect', 'prompts', 'only', 'limits', 'questions']
+    ? ['connect', 'prompts', 'panels', 'only', 'questions']
+    : ['connect', 'prompts', 'only', 'questions']
 }
 
 /** Section head: an orange tick over the heading, the cluster's one motif. */
@@ -629,26 +532,6 @@ function Mark({ mark, label }: { mark: { src: string; invert: boolean } | null; 
   )
 }
 
-function Stat({
-  label,
-  value,
-  className,
-}: {
-  label: string
-  value: string
-  className?: string
-}) {
-  return (
-    <div className={`px-6 py-5 flex flex-col gap-1.5 ${className ?? ''}`}>
-      <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-[#A8A29B] uppercase">
-        {label}
-      </span>
-      <span className="text-[26px] md:text-[34px] font-bold tracking-[-0.03em] leading-none">
-        {value}
-      </span>
-    </div>
-  )
-}
 
 function OnwardLink({ href, label }: { href: string; label: string }) {
   return (
@@ -694,11 +577,6 @@ const LABELS = {
     sampleDraft: (p: string) =>
       `Shipped something small this week that fixed a big thing. Our token refresh ran daily but checked ${p} against a five minute expiry window, so it could only ever catch a token that happened to die inside those five minutes.\n\nIt never did. Accounts just went quiet.`,
     onlyHere: 'Only here',
-    statChars: 'Max characters',
-    statMedia: 'Media per post',
-    statCounting: 'Counting',
-    countingWeighted: 'weighted',
-    countingCodePoints: 'code points',
     keepGoing: 'Keep going',
     ctaTitle: (c: string) => `Never leave ${c} to post again.`,
     ctaBody: (p: string) =>
@@ -717,30 +595,11 @@ const LABELS = {
       'A table of recent posts you can click into',
     ],
     onlyTitle: (p: string) => `What is different about ${p}`,
-    limitsTitle: (p: string) => `${p} limits, as the server enforces them`,
-    limitsBody: (n: string) =>
-      `Posts are capped at ${n} characters, and the cap is enforced when you schedule or publish, not silently truncated.`,
-    weighted: 'X counts weighted rather than by character: every URL counts as 23 regardless of length, and non-Latin characters count double.',
-    derivedTitle: (n: number) =>
-      `Note that the first ${n} characters of the body also become the video title.`,
-    colType: 'Type',
-    colFormats: 'Formats',
-    colMaxSize: 'Max size',
-    colPerPost: 'Per post',
-    colCeiling: 'Ceiling',
-    mediaType: { image: 'Image', gif: 'GIF', video: 'Video', document: 'Document' },
-    maxTotal: (n: number) => `${n} media items per post, in total.`,
-    mixImageVideoYes: 'Images and video can share a post.',
-    mixImageVideoNo: 'Images and video can never share a post. Ask for both and it has to be split into two.',
-    mixDocYes: 'A document can be attached alongside images.',
-    mixDocNo: 'A document cannot be attached alongside other media.',
-    limitsSource:
-      'These numbers are read at build time from the same rules file the publishers validate against, so this page cannot claim a limit the server does not enforce.',
     faqTitle: 'Questions',
     linkIndex: 'All agents',
     linkHub: (c: string) => `All platforms for ${c}`,
     linkClientDocs: (c: string) => `Full ${c} setup`,
-    linkPlatform: (p: string) => `Antwork for ${p}`,
+    linkPlatform: (p: string) => `${p} limits and media rules`,
     linkSkills: 'Open-source agent skills',
   },
   es: {
@@ -768,11 +627,6 @@ const LABELS = {
     sampleDraft: (p: string) =>
       `Esta semana lancé algo pequeño que arreglaba algo grande. Nuestro refresco de tokens corría a diario pero comprobaba ${p} contra una ventana de caducidad de cinco minutos, así que solo podía pillar un token que muriera justo dentro de esos cinco minutos.\n\nNunca pasó. Las cuentas simplemente se quedaban mudas.`,
     onlyHere: 'Solo aquí',
-    statChars: 'Caracteres máx.',
-    statMedia: 'Medios por post',
-    statCounting: 'Recuento',
-    countingWeighted: 'con pesos',
-    countingCodePoints: 'code points',
     keepGoing: 'Sigue',
     ctaTitle: (c: string) => `No vuelvas a salir de ${c} para publicar.`,
     ctaBody: (p: string) =>
@@ -791,30 +645,11 @@ const LABELS = {
       'Una tabla de publicaciones recientes en la que puedes entrar',
     ],
     onlyTitle: (p: string) => `Qué tiene ${p} de distinto`,
-    limitsTitle: (p: string) => `Límites de ${p}, tal y como los aplica el servidor`,
-    limitsBody: (n: string) =>
-      `Las publicaciones tienen un tope de ${n} caracteres, y se aplica al programar o publicar: no se recorta en silencio.`,
-    weighted: 'X cuenta con pesos en vez de por carácter: cada URL cuenta como 23 sin importar su longitud, y los caracteres no latinos cuentan doble.',
-    derivedTitle: (n: number) =>
-      `Ten en cuenta que los primeros ${n} caracteres del cuerpo se convierten además en el título del vídeo.`,
-    colType: 'Tipo',
-    colFormats: 'Formatos',
-    colMaxSize: 'Tamaño máx.',
-    colPerPost: 'Por post',
-    colCeiling: 'Tope',
-    mediaType: { image: 'Imagen', gif: 'GIF', video: 'Vídeo', document: 'Documento' },
-    maxTotal: (n: number) => `${n} elementos multimedia por publicación, en total.`,
-    mixImageVideoYes: 'Imágenes y vídeo pueden ir en la misma publicación.',
-    mixImageVideoNo: 'Imágenes y vídeo nunca pueden ir en la misma publicación. Si pides ambos hay que dividirlo en dos.',
-    mixDocYes: 'Un documento se puede adjuntar junto a imágenes.',
-    mixDocNo: 'Un documento no se puede adjuntar junto a otros medios.',
-    limitsSource:
-      'Estos números se leen en tiempo de compilación del mismo archivo de reglas contra el que validan los publicadores, así que esta página no puede afirmar un límite que el servidor no aplique.',
     faqTitle: 'Preguntas',
     linkIndex: 'Todos los agentes',
     linkHub: (c: string) => `Todas las plataformas de ${c}`,
     linkClientDocs: (c: string) => `Configuración completa de ${c}`,
-    linkPlatform: (p: string) => `Antwork para ${p}`,
+    linkPlatform: (p: string) => `Límites y reglas de medios de ${p}`,
     linkSkills: 'Skills de agente de código abierto',
   },
 } as const

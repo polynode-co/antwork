@@ -1574,7 +1574,9 @@
       "cli": "Antwork CLI",
       "marketing": "Connect your AI (marketing)",
       "privacy": "Privacy policy",
-      "terms": "Terms of service"
+      "terms": "Terms of service",
+      "automate": "What you can automate",
+      "socials": "All supported platforms"
     },
     "callouts": {
       "signupFirst": "The OAuth consent step requires an Antwork account. If you haven't signed up, do that at antwork.io/connect (free plan available) before adding the connector.",
@@ -2120,7 +2122,9 @@
     "crossLinks": {
       "mcp": "MCP server reference",
       "connect": "Connect an AI assistant",
-      "terms": "Terms of service"
+      "terms": "Terms of service",
+      "automate": "What you can automate",
+      "socials": "All supported platforms"
     }
   },
   "docsMcpClient": {
@@ -5027,7 +5031,35 @@
       "otherTitle": "Also available on {count} other platforms.",
       "ctaTitle": "Ready to publish on {platform}?",
       "ctaSubtitle": "Start free. No credit card required.",
-      "ctaDocsplatform": "View {platform} docs"
+      "ctaDocsplatform": "View {platform} docs",
+      "limitsHeadline": "{platform} limits, as the server enforces them",
+      "limitsIntro": "Posts are capped at {limit} characters, and the cap is enforced when you schedule or publish, not silently truncated.",
+      "weighted": "X counts weighted rather than by character: every URL counts as 23 regardless of length, and non-Latin characters count double.",
+      "derivedTitle": "The first {n} characters of the body also become the video title.",
+      "statChars": "Max characters",
+      "statMedia": "Media per post",
+      "statCounting": "Counting",
+      "countingWeighted": "weighted",
+      "countingCodePoints": "code points",
+      "colType": "Type",
+      "colFormats": "Formats",
+      "colMaxSize": "Max size",
+      "colPerPost": "Per post",
+      "colCeiling": "Ceiling",
+      "mediaImage": "Image",
+      "mediaGif": "GIF",
+      "mediaVideo": "Video",
+      "mediaDocument": "Document",
+      "maxTotal": "{n} media items per post, in total.",
+      "mixImageVideoYes": "Images and video can share a post.",
+      "mixImageVideoNo": "Images and video can never share a post. Ask for both and it has to be split into two.",
+      "mixDocYes": "A document can be attached alongside images.",
+      "mixDocNo": "A document cannot be attached alongside other media.",
+      "limitsSource": "These numbers are read at build time from the same rules file the publishers validate against, so this page cannot claim a limit the server does not enforce.",
+      "keepGoing": "Keep going",
+      "linkAutomate": "Every AI you can connect",
+      "linkDocs": "Connection reference",
+      "linkSkills": "Open-source agent skills"
     },
     "features": {
       "title": "Why Choose Multi-Platform Management",
@@ -5314,7 +5346,31 @@
       "ctaTitle": "Run all your social media from your AI.",
       "ctaSubtitle": "Free plan stays free. No credit card. Connect any platform in one click.",
       "ctaStart": "Start free",
-      "ctaPricing": "See pricing"
+      "ctaPricing": "See pricing",
+      "statPlatforms": "Platforms",
+      "statAgents": "AI clients",
+      "statPairs": "Setup guides",
+      "gridIntro": "Each platform page carries the limits Antwork enforces before it publishes: how many characters the body can hold, how many media items fit in one post, which file types and durations the network accepts. The numbers below are read from the same rules file the publishers validate against, so a draft that passes here passes there.",
+      "factChars": "Characters",
+      "factMedia": "Media / post",
+      "limitsNote": "Limits change when a network changes them. Antwork reads them at build time rather than repeating them from memory, so a page here cannot promise a ceiling the publisher will reject.",
+      "howHeadline": "How a post gets out.",
+      "howIntro": "Four steps, and only the first one happens in a browser. Everything after it runs from whatever AI client you already talk to.",
+      "step1Title": "Connect the account",
+      "step1Body": "One OAuth handshake per account, from the Antwork app. Tokens are stored per account and refreshed on a schedule, so a connection made once keeps working without you signing in again. Personal and brand accounts on the same network stay separate.",
+      "step2Title": "Ask your agent",
+      "step2Body": "Claude, Cursor, ChatGPT or any other MCP client connects to Antwork and gets the tools plus the workspace context: who you are, which accounts are live, and the recent posts on the account you are drafting for. You write the brief in plain language.",
+      "step3Title": "The draft is checked against the network",
+      "step3Body": "Before anything leaves your workspace the text is measured against that platform's character limit, and the attachments against its media rules — count, type, size, duration, and whether images and video can share a post. A draft that breaks a rule comes back to be fixed, not to the network.",
+      "step4Title": "Schedule, publish, measure",
+      "step4Body": "Approve and it goes out now, or pick a time and it queues. Published posts come back with their metrics attached, so the next draft can be written against what actually performed rather than what you remember performing.",
+      "agentsHeadline": "Drive them from your own AI.",
+      "agentsIntro": "Antwork does not ship a chat box. It connects to the assistant you already use, and each of these has a setup guide with the exact install step and the prompts that work on each network.",
+      "keepGoing": "Keep going",
+      "linkAutomate": "All automation guides",
+      "linkDocs": "Connect over MCP",
+      "linkSkills": "Open-source agent skills",
+      "linkPricing": "Pricing"
     }
   },
   "contact": {
