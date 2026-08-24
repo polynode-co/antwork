@@ -17,7 +17,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
  */
 export default function NewWorkspacePage() {
   const t = useTranslations('onboarding.workspaceSetup')
-  const { user, loading: authLoading } = useAuth()
+  const { user, userProfile, loading: authLoading } = useAuth()
   const { workspaces, loading: workspaceLoading } = useWorkspace()
   const { subscription, loading: subscriptionLoading } = useSubscription()
   const creatingRef = useRef(false)
@@ -81,7 +81,15 @@ export default function NewWorkspacePage() {
         }
 
         navigatedRef.current = true
-        window.location.href = `/workspace/${workspaceId}/dashboard`
+        // Straight into the setup sequence, not the dashboard. This is the only
+        // path a brand-new account actually takes: /home sends anyone with no
+        // workspace here, and this page hard-navigates away, so /home never gets
+        // a second look at them and its own onboarding check never runs. Guarded
+        // on the stamp anyway, for the rarer case of someone who finished the
+        // sequence, deleted every workspace, and provisioned a fresh one.
+        window.location.href = userProfile?.onboardingCompletedAt
+          ? `/workspace/${workspaceId}/dashboard`
+          : '/onboarding'
       } catch (error) {
         // Reported: this is first-run onboarding. The user is stuck at the door
         // and the toast below cannot say why.
@@ -92,7 +100,7 @@ export default function NewWorkspacePage() {
     }
 
     provisionWorkspace()
-  }, [authLoading, workspaceLoading, subscriptionLoading, user, workspaces, subscription, errorMessage])
+  }, [authLoading, workspaceLoading, subscriptionLoading, user, userProfile, workspaces, subscription, errorMessage])
 
   return <BrandedLoading message={t('loading')} />
 }
