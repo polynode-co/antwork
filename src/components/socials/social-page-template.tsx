@@ -66,6 +66,7 @@ interface SocialPageProps {
 export function SocialPageTemplate({
   platformName,
   platformLogo,
+  platformLogoInvert,
   platformLogoUnoptimized,
   title,
   subtitle,
@@ -122,7 +123,9 @@ export function SocialPageTemplate({
                   aria-hidden
                   width={26}
                   height={26}
-                  className="object-contain w-[26px] h-[26px]"
+                  className={`object-contain w-[26px] h-[26px] ${
+                    platformLogoInvert ? 'brightness-0' : ''
+                  }`}
                   unoptimized={platformLogoUnoptimized}
                 />
               </span>
@@ -345,7 +348,7 @@ export function SocialPageTemplate({
                     aria-hidden
                     width={24}
                     height={24}
-                    className="object-contain"
+                    className={`object-contain ${p.invert ? 'brightness-0' : ''}`}
                     unoptimized={p.unoptimized}
                   />
                   <span className="font-sans text-[12px] font-medium group-hover:text-[#FF6D1F] transition-colors">

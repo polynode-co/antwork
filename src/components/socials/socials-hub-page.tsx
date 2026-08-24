@@ -19,7 +19,7 @@ const platforms = [
   { name: 'Facebook', slug: 'facebook', logo: '/facebook-logo.svg', descKey: 'list.facebook' as const },
   { name: 'YouTube', slug: 'youtube', logo: '/youtube-logo.svg', descKey: 'list.youtube' as const },
   { name: 'TikTok', slug: 'tiktok', logo: '/tiktok-logo.svg', descKey: 'list.tiktok' as const },
-  { name: 'Threads', slug: 'threads', logo: '/threads-logo.webp', unoptimized: true, descKey: 'list.threads' as const },
+  { name: 'Threads', slug: 'threads', logo: '/threads-white-icon.webp', invert: true, unoptimized: true, descKey: 'list.threads' as const },
   { name: 'Pinterest', slug: 'pinterest', logo: '/pinterest-logo.svg', descKey: 'list.pinterest' as const },
 ]
 
@@ -159,7 +159,9 @@ export function SocialsHubPage({ facts, agents, pairCount }: SocialsHubPageProps
                           aria-hidden
                           width={22}
                           height={22}
-                          className="object-contain w-[22px] h-[22px]"
+                          className={`object-contain w-[22px] h-[22px] ${
+                            'invert' in p && p.invert ? 'brightness-0' : ''
+                          }`}
                           unoptimized={p.unoptimized}
                         />
                       </span>

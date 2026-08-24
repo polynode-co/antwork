@@ -280,7 +280,10 @@ const allPlatforms: PlatformConfig[] = [
     name: 'Threads',
     slug: 'threads',
     logo: '/threads-white-icon.webp',
-    logoInvert: false,
+    // Pure white on transparent: it disappears on the cream ground unless it
+    // is flattened to ink. The full-colour `threads-logo.webp` is a filled
+    // black tile and turns into a black square under the same treatment.
+    logoInvert: true,
     logoUnoptimized: true,
     color: '#000000',
     eyebrow: { en: 'Antwork × Threads', es: 'Antwork × Threads' },
@@ -377,7 +380,7 @@ export function getOtherPlatforms(currentSlug: string) {
     facebook: { logo: '/facebook-logo.svg' },
     youtube: { logo: '/youtube-logo.svg' },
     tiktok: { logo: '/tiktok-logo.svg', invert: true },
-    threads: { logo: '/threads-white-icon.webp', unoptimized: true },
+    threads: { logo: '/threads-white-icon.webp', invert: true, unoptimized: true },
     pinterest: { logo: '/pinterest-logo.svg' },
   }
   return others.map((p) => ({
