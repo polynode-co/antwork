@@ -138,7 +138,7 @@ export function PageHero({
   return (
     <section className="relative px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-16 md:pb-20 overflow-hidden">
       <DotGrid />
-      <div className="relative max-w-5xl mx-auto flex flex-col gap-6 items-start">
+      <div className="relative flex flex-col gap-6 items-start">
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center justify-center w-9 h-9 shrink-0 bg-[#FFF1E8] border-[1.5px] border-[#1A1A1A]">
             <Icon className="w-4 h-4" style={{ color: ORANGE }} strokeWidth={2} />
@@ -304,12 +304,12 @@ export function Faq({
   items: Array<{ question: string; answer: React.ReactNode }>
 }) {
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <SectionHeading title={title} />
       <div className="flex flex-col">
         {items.map((item, i) => (
           <details key={i} className="group border-b" style={{ borderColor: RULE }}>
-            <summary className="flex items-center justify-between gap-4 cursor-pointer list-none py-5">
+            <summary className="flex items-center justify-between gap-4 cursor-pointer list-none py-5 max-w-[900px]">
               <span className="font-sans text-[16px] font-semibold text-[#1A1A1A]">
                 {item.question}
               </span>
@@ -346,7 +346,7 @@ export function RelatedLinks({
 }) {
   const l = labelsFor(locale)
   return (
-    <div className="max-w-5xl mx-auto flex flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <SectionHeading title={title} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
         {items.map((item) => (
@@ -386,7 +386,7 @@ export function PageCta({
   onClick: () => void
 }) {
   return (
-    <div className="max-w-5xl mx-auto">
+    <div>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 px-6 md:px-10 py-8 md:py-10 bg-[#1A1A1A] text-[#FDFCF9]">
         <div className="flex flex-col gap-2 max-w-xl">
           <h2 className="font-semibold text-[24px] md:text-[30px] leading-[1.15] tracking-[-0.015em]">

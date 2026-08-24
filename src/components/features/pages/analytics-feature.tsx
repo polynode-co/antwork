@@ -61,14 +61,14 @@ export function AnalyticsFeature(p: AnalyticsFeatureProps) {
         />
 
         <Section tinted>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.howItWorks.title} />
             <StepList steps={p.howItWorks.steps} locale={locale} />
           </div>
         </Section>
 
         <Section>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.highlights.title} />
             <CardGrid items={p.highlights.items} columns="sm:grid-cols-2" />
           </div>

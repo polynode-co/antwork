@@ -84,7 +84,7 @@ export function BusinessesSolution(p: BusinessesSolutionProps) {
         />
 
         <Section tinted>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.stuck.title} subtitle={p.stuck.subtitle} />
             <ProblemPromise
               items={p.stuck.items}
@@ -95,21 +95,21 @@ export function BusinessesSolution(p: BusinessesSolutionProps) {
         </Section>
 
         <Section>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.howItWorks.title} subtitle={p.howItWorks.subtitle} />
             <StepList steps={p.howItWorks.steps} locale={locale} />
           </div>
         </Section>
 
         <Section tinted>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.moments.title} subtitle={p.moments.subtitle} />
             <CardGrid items={p.moments.items} />
           </div>
         </Section>
 
         <Section>
-          <div className="max-w-5xl mx-auto flex flex-col gap-10">
+          <div className="flex flex-col gap-10">
             <SectionHeading title={p.safety.title} subtitle={p.safety.subtitle} />
             <CardGrid items={p.safety.items} columns="sm:grid-cols-2" />
           </div>
