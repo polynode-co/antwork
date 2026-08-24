@@ -159,7 +159,7 @@ export default async function CliDocsPage({
             {[
               'antwork tool list_posts status=draft limit=20',
               'antwork tool get_post_context platform=linkedin',
-              'antwork tool save_voice_analysis analysis=@analysis.json',
+              'antwork tool attach_media post_id=abc123 media_urls=@media.json',
             ].join('\n')}
           </Pre>
           <Sub>{t('toolsSection.typingTitle')}</Sub>
