@@ -23,6 +23,21 @@ import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
 import { getConfig } from '@/lib/config';
 import { AllowlistRejectedError } from '@/lib/auth-error';
 
+/**
+ * A Firestore rules refusal, as opposed to a network or client fault.
+ *
+ * Firestore reports these as `permission-denied` on a FirebaseError; the SDK
+ * does not export a type guard, and the message alone ("Missing or insufficient
+ * permissions.") is not something to match on.
+ */
+function isPermissionDenied(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { code?: unknown }).code === 'permission-denied'
+  );
+}
+
 // localStorage key holding the email a magic link was sent to, so the
 // /auth/finish callback can complete sign-in without re-prompting (Firebase
 // requires the original email to redeem the link).
@@ -181,6 +196,31 @@ export function AuthProvider({ children }: AuthProviderProps) {
           }).catch((err) => reportHandledError(err, 'auth.welcome_email'));
         }
       } catch (error) {
+        // Losing the create race is normal, not a failure.
+        //
+        // `onAuthStateChanged` fires several times during an OAuth signup (three
+        // times inside 300ms, measured in dev on 2026-08-02) and every open tab
+        // runs this too. They all read the document before any of them writes,
+        // so they all believe it is absent and all send the create-only fields.
+        // One wins. For everyone else the document now exists, so the identical
+        // write is an UPDATE carrying `subscriptionStatus` and a second
+        // `signupTrackedAt` -- both of which the rules deny on purpose, and both
+        // of which this code is right to be forbidden from setting.
+        //
+        // Rethrowing turned that into a broken login: the profile never
+        // resolved, so the app bounced the user back to /login while the account
+        // and its document existed and were perfectly healthy. Re-read instead,
+        // and if another pass got there first, carry on.
+        if (isPermissionDenied(error)) {
+          const settled = await getDoc(userRef);
+          if (settled.exists() && settled.data()?.email) {
+            // error-reporting: log-only -- another pass won and the profile is
+            // complete. Nothing is wrong and there is no line of our code to
+            // change, so this must not open an issue.
+            console.info('[auth] profile write lost the create race; using the winner');
+            return fetchUserProfile(user.uid);
+          }
+        }
         // The signup-blocking one: a new session can hit "Missing or
         // insufficient permissions" here, seconds before its user is created.
         reportHandledError(error, 'auth.create_user_profile', {
