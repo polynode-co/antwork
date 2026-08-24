@@ -1981,7 +1981,12 @@
       "title": "Install",
       "intro": "Node 20.9 or newer. The package has no runtime dependencies, so nothing else is pulled in.",
       "verifyTitle": "Verify",
-      "verifyNote": "If `antwork` is not found after installing, your npm global bin directory is not on `PATH`. `npm prefix -g` prints where it went."
+      "verifyNote": "If `antwork` is not found after installing, your npm global bin directory is not on `PATH`. `npm prefix -g` prints where it went.",
+      "notPublishedTitle": "Not on npm yet",
+      "notPublishedBody": "The first release has not been published, so `npm install -g antwork` does not work yet. Until it does, build it from the repository — the CLI ships in `packages/cli`.",
+      "fromSourceTitle": "Build from source",
+      "fromSourceBody": "`dist/` is not committed, so build once after cloning. `npm link` then puts a real `antwork` command on your PATH, exactly as a published install would.",
+      "npmTitle": "Once published"
     },
     "quickStart": {
       "title": "Quick start",

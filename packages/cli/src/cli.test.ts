@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { parseToolArgs } from './args.js'
 import { mcpUrl } from './config.js'
-import { challengeFor, pkce } from './oauth.js'
+import { LOGIN_TIMEOUT_MS, challengeFor, pkce } from './oauth.js'
 import * as store from './store.js'
 
 describe('PKCE', () => {
@@ -27,6 +27,24 @@ describe('PKCE', () => {
   it('never repeats a verifier', () => {
     const seen = new Set(Array.from({ length: 50 }, () => pkce().verifier))
     expect(seen.size).toBe(50)
+  })
+})
+
+describe('login timeout', () => {
+  // The server's authorization code expires after 10 minutes
+  // (AUTH_CODE_TTL in agent-service/app/oauth/storage.py). The listener has to
+  // give up before that, or the user sits through a wait that could never have
+  // succeeded and then gets an expiry error instead of a timeout one.
+  const SERVER_AUTH_CODE_TTL_MS = 10 * 60 * 1000
+
+  it('gives up before the authorization code expires server-side', () => {
+    expect(LOGIN_TIMEOUT_MS).toBeLessThan(SERVER_AUTH_CODE_TTL_MS)
+  })
+
+  it('waits long enough for a human to actually sign in', () => {
+    // Consent can involve a magic-link round trip through email, so anything
+    // under a minute would fail people who are doing nothing wrong.
+    expect(LOGIN_TIMEOUT_MS).toBeGreaterThanOrEqual(60_000)
   })
 })
 
