@@ -7525,6 +7525,7 @@
     "skip": "Skip for now",
     "skipAll": "Skip and go to my workspace",
     "popupBlocked": "Your browser blocked the popup, so we are opening it in this tab instead.",
+    "notReady": "Still setting up your workspace. Give it a second and try again.",
     "social": {
       "title": "Connect a social account",
       "body": "Pick where you want to post. Antwork needs at least one account connected before it has anywhere to publish, and it reads that account's recent posts to learn how you write. This takes about thirty seconds."

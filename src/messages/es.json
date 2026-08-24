@@ -7525,6 +7525,7 @@
     "skip": "Omitir por ahora",
     "skipAll": "Omitir e ir a mi espacio de trabajo",
     "popupBlocked": "Tu navegador ha bloqueado la ventana emergente, así que la abrimos en esta pestaña.",
+    "notReady": "Todavía estamos preparando tu espacio de trabajo. Espera un momento e inténtalo de nuevo.",
     "social": {
       "title": "Conecta una cuenta social",
       "body": "Elige dónde quieres publicar. Antwork necesita al menos una cuenta conectada para tener dónde publicar, y lee las publicaciones recientes de esa cuenta para aprender cómo escribes. Tarda unos treinta segundos."
