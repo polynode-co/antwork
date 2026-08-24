@@ -63,7 +63,7 @@ Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads
 ## For developers
 
 - [MCP server reference](https://antwork.io/docs/mcp): Full tool catalogue, OAuth scopes, and setup for any MCP-aware client. The server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE — there are no API keys.
-- [Antwork CLI](https://antwork.io/docs/cli): `npm install -g antwork` — draft, schedule and publish from a terminal. Signs in through the browser; not usable in CI, because the authorization server has no device-code or client-credentials grant.
+- [Antwork CLI](https://antwork.io/docs/cli): Draft, schedule and publish from a terminal. Not yet published to npm — build it from `packages/cli` in the antwork.io repository. Signs in through the browser; not usable in CI, because the authorization server has no device-code or client-credentials grant.
 - [Connect an AI assistant](https://antwork.io/connect): One-click install for Claude, ChatGPT, Cursor, VS Code, Windsurf, Gemini CLI and others.
 - [Agent skills](https://antwork.io/skills): Open-source Claude Code plugin wrapping the MCP tools in higher-level workflows.
 

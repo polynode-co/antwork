@@ -12,6 +12,15 @@ export interface Endpoints {
   registration: string
 }
 
+/**
+ * How long the loopback listener waits for the browser to come back.
+ *
+ * Kept below the server's 10-minute authorization-code TTL so the CLI always
+ * gives up while the code is still redeemable, rather than appearing to hang
+ * and then failing for a second, confusing reason.
+ */
+export const LOGIN_TIMEOUT_MS = 5 * 60 * 1000
+
 /** base64url with no padding — what RFC 7636 expects for the challenge. */
 function b64url(input: Buffer): string {
   return input.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -135,6 +144,31 @@ export async function login(): Promise<{ scope: string }> {
   const state = b64url(randomBytes(16))
 
   const received = await new Promise<{ code: string; clientId: string }>((resolve, reject) => {
+    /**
+     * Give up if nobody ever approves.
+     *
+     * Without this the process waits on the listener forever — closing the
+     * browser tab, or walking away, leaves a hung command with no output and no
+     * exit. Five minutes sits comfortably inside the authorization code's
+     * 10-minute TTL, so the timeout always fires while the code could still
+     * have been redeemed, never after it silently expired.
+     *
+     * `unref()` so the timer alone cannot hold the process open once the
+     * listener has closed.
+     */
+    const timeout = setTimeout(() => {
+      server.close()
+      reject(new Error('Login timed out after 5 minutes. Run `antwork login` again.'))
+    }, LOGIN_TIMEOUT_MS)
+    timeout.unref()
+
+    /** Every exit from this promise goes through here, so the timer cannot leak. */
+    const finish = (fn: () => void) => {
+      clearTimeout(timeout)
+      server.close()
+      fn()
+    }
+
     const server = createServer((req, res) => {
       const url = new URL(req.url ?? '/', 'http://127.0.0.1')
       if (url.pathname !== '/callback') {
@@ -144,26 +178,23 @@ export async function login(): Promise<{ scope: string }> {
       const err = url.searchParams.get('error')
       if (err) {
         res.writeHead(200, { 'Content-Type': 'text/html' }).end(DONE_PAGE(`Authorization failed: ${err}`))
-        server.close()
-        reject(new Error(`Authorization denied: ${err}`))
+        finish(() => reject(new Error(`Authorization denied: ${err}`)))
         return
       }
       const code = url.searchParams.get('code')
       const returned = url.searchParams.get('state') ?? ''
       if (!code || !sameState(returned, state)) {
         res.writeHead(400, { 'Content-Type': 'text/html' }).end(DONE_PAGE('Invalid response. Nothing was changed.'))
-        server.close()
-        reject(new Error('Authorization response failed the state check'))
+        finish(() => reject(new Error('Authorization response failed the state check')))
         return
       }
       res.writeHead(200, { 'Content-Type': 'text/html' }).end(DONE_PAGE('Signed in to Antwork.'))
-      server.close()
-      resolve({ code, clientId: pendingClientId })
+      finish(() => resolve({ code, clientId: pendingClientId }))
     })
 
     let pendingClientId = ''
 
-    server.on('error', reject)
+    server.on('error', (error) => finish(() => reject(error)))
     // Port 0 = let the OS pick. We learn it from `address()` after listening,
     // which is the whole reason registration happens inside this callback.
     //
@@ -196,10 +227,7 @@ export async function login(): Promise<{ scope: string }> {
           process.stderr.write(`Opening your browser to sign in.\nIf it does not open: ${authUrl}\n`)
           openBrowser(authUrl.toString())
         })
-        .catch((error) => {
-          server.close()
-          reject(error)
-        })
+        .catch((error) => finish(() => reject(error)))
     })
   })
 
