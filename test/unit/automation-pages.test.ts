@@ -35,12 +35,13 @@ describe('/automate/<client>/<platform> content', () => {
 
   it('rejects pairs that were never declared', () => {
     expect(isAutomationPair('openclaw', 'linkedin')).toBe(true)
-    // A client with no pairs at all, and a platform that is not one. Both must
-    // stay undeclared for this to mean anything — pick a different pair here
-    // rather than deleting the assertion when the matrix grows.
-    expect(isAutomationPair('cursor', 'linkedin')).toBe(false)
-    expect(isAutomationPair('chatgpt', 'tiktok')).toBe(false)
+    expect(isAutomationPair('cursor', 'linkedin')).toBe(true)
+    // The matrix is the full cross product now, so the only pairs left to
+    // reject are ones outside it entirely: a client we do not document and a
+    // platform we do not post to.
+    expect(isAutomationPair('copilot', 'linkedin')).toBe(false)
     expect(isAutomationPair('openclaw', 'mastodon')).toBe(false)
+    expect(isAutomationPair('copilot', 'mastodon')).toBe(false)
   })
 })
 

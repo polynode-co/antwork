@@ -3,7 +3,7 @@ import { Metadata } from 'next'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Info } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
@@ -150,27 +150,16 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-5">
-            <div className={raisedCardClass('bg-[#1A1A1A] p-6')}>
-              <div className="flex items-center justify-between mb-4">
-                <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
-                  {t.oneCommand}
-                </span>
-                <span className="flex gap-1.5" aria-hidden="true">
-                  <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
-                  <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
-                  <span className="w-[7px] h-[7px] rounded-full bg-[#FF6D1F]" />
-                </span>
+            <InstallBlock facts={c} labels={t} />
+
+            {clientAngle.prerequisite ? (
+              <div className="flex gap-3 items-start bg-[#FAF7F1] border-l-[3px] border-[#FF6D1F] px-4 py-3">
+                <Info aria-hidden="true" className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2} />
+                <p className="font-sans text-[13.5px] leading-[1.6] text-[#555555]">
+                  {clientAngle.prerequisite}
+                </p>
               </div>
-              {/* Wraps rather than scrolls: the command is long enough to clip on
-                  a desktop card, and a scrollbar inside the hero hides the half
-                  of it that names the auth mode. */}
-              <pre className="font-mono text-[13px] leading-[1.75] text-[#FDFCF9] whitespace-pre-wrap break-all">
-                <code>
-                  <span className="text-[#FF6D1F]">$ </span>
-                  {c.install}
-                </code>
-              </pre>
-            </div>
+            ) : null}
 
             <div className="flex gap-6">
               <HeroStat value={String(platformCount)} label={t.statPlatforms} />
@@ -327,6 +316,59 @@ const FLATTENABLE_LOGO: Record<string, string> = {
   instagram: '/instagram-logo.svg',
 }
 
+/** Same three install shapes the leaf renders — see the note there. */
+function InstallBlock({
+  facts,
+  labels,
+}: {
+  facts: ReturnType<typeof getClientFacts>
+  labels: (typeof LABELS)['en'] | (typeof LABELS)['es']
+}) {
+  if (facts.installKind === 'deeplink') {
+    return (
+      <div className={raisedCardClass('bg-[#1A1A1A] p-6 flex flex-col gap-4')}>
+        <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
+          {labels.oneClick}
+        </span>
+        <a
+          href={facts.deeplinkUrl}
+          className={raisedClass(
+            'primary',
+            'self-start gap-2.5 px-5 py-3 font-sans text-[14.5px] font-semibold'
+          )}
+        >
+          {labels.installButton(facts.name)}
+          <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />
+        </a>
+        <span className="font-mono text-[11px] leading-[1.6] text-[#A8A29B]">
+          {labels.deeplinkNote}
+        </span>
+      </div>
+    )
+  }
+
+  return (
+    <div className={raisedCardClass('bg-[#1A1A1A] p-6')}>
+      <div className="flex items-center justify-between mb-4">
+        <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
+          {facts.installKind === 'command' ? labels.oneCommand : labels.onePaste}
+        </span>
+        <span className="flex gap-1.5" aria-hidden="true">
+          <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
+          <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
+          <span className="w-[7px] h-[7px] rounded-full bg-[#FF6D1F]" />
+        </span>
+      </div>
+      <pre className="font-mono text-[13px] leading-[1.75] text-[#FDFCF9] whitespace-pre-wrap break-all">
+        <code>
+          {facts.installKind === 'command' ? <span className="text-[#FF6D1F]">$ </span> : null}
+          {facts.install}
+        </code>
+      </pre>
+    </div>
+  )
+}
+
 function SectionHead({ title }: { title: string }) {
   return (
     <div className="flex flex-col gap-3.5">
@@ -373,6 +415,10 @@ const LABELS = {
     eyebrow: 'Automate',
     h1Lead: 'Automate your socials with',
     oneCommand: 'One command',
+    onePaste: 'One value to paste',
+    oneClick: 'One click',
+    installButton: (c: string) => `Add to ${c}`,
+    deeplinkNote: 'the server name and URL travel inside the link',
     statPlatforms: 'Platforms',
     statKeys: 'API keys',
     statFree: 'To start',
@@ -394,6 +440,10 @@ const LABELS = {
     eyebrow: 'Automatiza',
     h1Lead: 'Automatiza tus redes con',
     oneCommand: 'Un comando',
+    onePaste: 'Un valor que pegar',
+    oneClick: 'Un clic',
+    installButton: (c: string) => `Añadir a ${c}`,
+    deeplinkNote: 'el nombre del servidor y la URL van dentro del enlace',
     statPlatforms: 'Plataformas',
     statKeys: 'Claves de API',
     statFree: 'Para empezar',

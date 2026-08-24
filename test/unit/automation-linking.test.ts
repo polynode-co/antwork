@@ -24,6 +24,7 @@ import {
  */
 
 const root = process.cwd()
+const INDEX_ROUTE = join(root, 'src/app/[locale]/(public)/automate/page.tsx')
 const HUB_ROUTE = join(root, 'src/app/[locale]/(public)/automate/[client]/page.tsx')
 const LEAF_ROUTE = join(root, 'src/app/[locale]/(public)/automate/[client]/[platform]/page.tsx')
 const FOOTER = join(root, 'src/components/landing/ai-native/landing-footer.tsx')
@@ -60,13 +61,21 @@ describe('/automate link graph', () => {
 
   describe('site-wide entry point', () => {
     it('the footer links into the cluster', () => {
-      expect(read(FOOTER)).toContain('/automate/')
+      expect(read(FOOTER)).toContain('/automate')
     })
 
-    it('the footer target is a client that actually has pages', () => {
-      const match = read(FOOTER).match(/href: '\/automate\/([a-z0-9-]+)'/)
-      expect(match).not.toBeNull()
-      expect(automationClients()).toContain(match![1])
+    // The footer points at the index, not a hub or a leaf, so it needs no edit
+    // as clients and pairs land behind it.
+    it('the footer target is the cluster index', () => {
+      expect(read(FOOTER)).toContain("href: '/automate'")
+    })
+
+    it('the index route exists', () => {
+      expect(existsSync(INDEX_ROUTE)).toBe(true)
+    })
+
+    it('the index is generated from the matrix, not a hardcoded list', () => {
+      expect(read(INDEX_ROUTE)).toContain('automationClients')
     })
   })
 

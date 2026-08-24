@@ -114,11 +114,10 @@ export function LandingFooter() {
         { label: t('links.docs'), href: '/docs/mcp', icon: BookOpen },
         { label: t('links.skills'), href: '/skills', icon: Blocks },
         // The only site-wide link into /automate, for the same reason the
-        // /docs/mcp entry above exists. It points at the client hub rather
-        // than a leaf so this row does not need editing every time a pair
-        // lands; when a second client gets pairs, add an /automate index and
-        // repoint here instead of accumulating one row per client.
-        { label: t('links.automate'), href: '/automate/openclaw', icon: Bot },
+        // /docs/mcp entry above exists. It points at the index rather than a
+        // hub or a leaf, so this row never needs editing as clients and pairs
+        // land behind it.
+        { label: t('links.automate'), href: '/automate', icon: Bot },
       ],
     },
     {

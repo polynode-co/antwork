@@ -34,13 +34,45 @@ export type AutomationLocale = 'en' | 'es'
 /**
  * The pairs that have hand-written, locale-complete content.
  *
- * Deliberately NOT the full cross product of MCP_CLIENTS x platforms. That is
- * 8 x 8 x 2 locales = 128 pages, which at this depth of content would be
- * templated filler — and this repo has already paid for auto-emitted pages
- * once, in the self-inflicted 404s the `/blog/tags/<tag>` archives caused.
- * Go deep on the clients that actually send traffic instead.
+ * This IS now the full cross product: 8 clients x 8 platforms x 2 locales = 128
+ * pages. An earlier version of this comment argued against exactly that, and
+ * the argument still has force — read it before adding a ninth client.
+ *
+ * What makes the cross product defensible here is that both halves are real
+ * content rather than a template: `PLATFORM_ANGLE` carries four facts true of
+ * that platform and no other, and `CLIENT_ANGLE` carries that client's actual
+ * install shape, its plan gate, and whether it renders Antwork's iframes at
+ * all. What it does NOT fix is that the platform half is identical across the
+ * eight clients that share a platform — eight pages repeat the same four
+ * LinkedIn facts, the same four prompts and the same limits table. If these
+ * pages underperform, that duplication is the first thing to look at, and the
+ * cheapest fix is cutting clients rather than rewriting copy.
  */
 export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: Platform }> = [
+  { client: 'claude-desktop', platform: 'linkedin' },
+  { client: 'claude-desktop', platform: 'x' },
+  { client: 'claude-desktop', platform: 'instagram' },
+  { client: 'claude-desktop', platform: 'threads' },
+  { client: 'claude-desktop', platform: 'tiktok' },
+  { client: 'claude-desktop', platform: 'youtube' },
+  { client: 'claude-desktop', platform: 'facebook' },
+  { client: 'claude-desktop', platform: 'pinterest' },
+  { client: 'chatgpt', platform: 'linkedin' },
+  { client: 'chatgpt', platform: 'x' },
+  { client: 'chatgpt', platform: 'instagram' },
+  { client: 'chatgpt', platform: 'threads' },
+  { client: 'chatgpt', platform: 'tiktok' },
+  { client: 'chatgpt', platform: 'youtube' },
+  { client: 'chatgpt', platform: 'facebook' },
+  { client: 'chatgpt', platform: 'pinterest' },
+  { client: 'claude-code', platform: 'linkedin' },
+  { client: 'claude-code', platform: 'x' },
+  { client: 'claude-code', platform: 'instagram' },
+  { client: 'claude-code', platform: 'threads' },
+  { client: 'claude-code', platform: 'tiktok' },
+  { client: 'claude-code', platform: 'youtube' },
+  { client: 'claude-code', platform: 'facebook' },
+  { client: 'claude-code', platform: 'pinterest' },
   { client: 'openclaw', platform: 'linkedin' },
   { client: 'openclaw', platform: 'x' },
   { client: 'openclaw', platform: 'instagram' },
@@ -49,6 +81,38 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'openclaw', platform: 'youtube' },
   { client: 'openclaw', platform: 'facebook' },
   { client: 'openclaw', platform: 'pinterest' },
+  { client: 'cursor', platform: 'linkedin' },
+  { client: 'cursor', platform: 'x' },
+  { client: 'cursor', platform: 'instagram' },
+  { client: 'cursor', platform: 'threads' },
+  { client: 'cursor', platform: 'tiktok' },
+  { client: 'cursor', platform: 'youtube' },
+  { client: 'cursor', platform: 'facebook' },
+  { client: 'cursor', platform: 'pinterest' },
+  { client: 'vscode', platform: 'linkedin' },
+  { client: 'vscode', platform: 'x' },
+  { client: 'vscode', platform: 'instagram' },
+  { client: 'vscode', platform: 'threads' },
+  { client: 'vscode', platform: 'tiktok' },
+  { client: 'vscode', platform: 'youtube' },
+  { client: 'vscode', platform: 'facebook' },
+  { client: 'vscode', platform: 'pinterest' },
+  { client: 'windsurf', platform: 'linkedin' },
+  { client: 'windsurf', platform: 'x' },
+  { client: 'windsurf', platform: 'instagram' },
+  { client: 'windsurf', platform: 'threads' },
+  { client: 'windsurf', platform: 'tiktok' },
+  { client: 'windsurf', platform: 'youtube' },
+  { client: 'windsurf', platform: 'facebook' },
+  { client: 'windsurf', platform: 'pinterest' },
+  { client: 'gemini-cli', platform: 'linkedin' },
+  { client: 'gemini-cli', platform: 'x' },
+  { client: 'gemini-cli', platform: 'instagram' },
+  { client: 'gemini-cli', platform: 'threads' },
+  { client: 'gemini-cli', platform: 'tiktok' },
+  { client: 'gemini-cli', platform: 'youtube' },
+  { client: 'gemini-cli', platform: 'facebook' },
+  { client: 'gemini-cli', platform: 'pinterest' },
 ]
 
 export function isAutomationPair(client: string, platform: string): boolean {
@@ -159,9 +223,23 @@ export function getPlatformFacts(
 
 export interface ClientFacts {
   name: string
-  /** The literal thing the reader runs or pastes. */
+  /**
+   * The literal thing the reader runs or pastes — EMPTY for a deeplink client,
+   * where there is no such thing.
+   */
   install: string
-  installKind: 'command' | 'paste'
+  /**
+   * Three shapes, not two.
+   *
+   * `deeplink` used to be folded into `paste`, which made the page render
+   * `cursor://anysphere.cursor-deeplink/mcp/install?...<base64>` inside a `$`
+   * prompt as though someone were meant to type it. Nobody pastes a deeplink;
+   * they click it. The page renders a button for this kind instead of a
+   * terminal block.
+   */
+  installKind: 'command' | 'paste' | 'deeplink'
+  /** Set for `deeplink` clients: the URL the button points at. */
+  deeplinkUrl?: string
 }
 
 export function getClientFacts(client: McpClientId): ClientFacts {
@@ -180,9 +258,10 @@ export function getClientFacts(client: McpClientId): ClientFacts {
     return { name: meta.name, install: install.config, installKind: 'paste' }
   }
   if (install.kind === 'deeplink-copy') {
+    // The clipboard value IS the thing you paste, so this stays a paste.
     return { name: meta.name, install: install.clipboardValue, installKind: 'paste' }
   }
-  return { name: meta.name, install: install.url, installKind: 'paste' }
+  return { name: meta.name, install: '', installKind: 'deeplink', deeplinkUrl: install.url }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -202,12 +281,26 @@ export interface ClientAngle {
   lede: string
   /** Steps after the install line. */
   steps: { title: string; body: string }[]
+  /**
+   * Whether this client renders Antwork's MCP-App iframes — the post card,
+   * calendar and media grid — as clickable UI.
+   *
+   * Gating matters because the claim is otherwise false. "You see it before it
+   * goes out" describes real panels rendered inside the client; a terminal or
+   * an IDE chat pane shows the tool result as text. Saying otherwise on a
+   * public page would be marketing something the reader will not get, so this
+   * defaults to off and is turned on only per client.
+   */
+  rendersPanels: boolean
+  /** The client-side gate, where one exists — a plan or an extension. */
+  prerequisite?: string
 }
 
 export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>> = {
   openclaw: {
     en: {
       lede: 'OpenClaw connects to Antwork over MCP with a browser OAuth prompt. There is no API key to generate, copy, or paste into a URL.',
+      rendersPanels: true,
       steps: [
         {
           title: 'Approve in the browser',
@@ -225,6 +318,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
     },
     es: {
       lede: 'OpenClaw se conecta a Antwork por MCP con una autorización OAuth en el navegador. No hay ninguna clave de API que generar, copiar ni pegar en una URL.',
+      rendersPanels: true,
       steps: [
         {
           title: 'Autoriza en el navegador',
@@ -237,6 +331,280 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         {
           title: 'Añade la skill (opcional)',
           body: 'clawhub install iker-gonzalez/antwork enseña al agente el orden correcto de herramientas: recuperar contexto, redactar y después programar o publicar como segundo paso explícito.',
+        },
+      ],
+    },
+  },
+  'claude-desktop': {
+    en: {
+      lede: 'Claude connects to Antwork as a custom connector: one URL pasted into the Add custom connector dialog, then a browser authorization. The same connector works in Claude Desktop once you are signed in.',
+      rendersPanels: true,
+      prerequisite: 'Custom connectors need Claude Pro, Max, Team or Enterprise.',
+      steps: [
+        {
+          title: 'Open the connector dialog',
+          body: 'Claude opens its Add custom connector dialog with the MCP URL already on your clipboard, so there is nothing to retype.',
+        },
+        {
+          title: 'Name it and paste the URL',
+          body: 'Set the name to antwork, paste the URL into Remote MCP server URL, leave Advanced settings empty, and click Add.',
+        },
+        {
+          title: 'Authorize, then connect the social account',
+          body: 'Approving the OAuth screen makes the connection live. Ask Claude to connect your account and it renders a panel with a button per platform.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Claude se conecta a Antwork como conector personalizado: pegas una URL en el diálogo de conector personalizado y autorizas en el navegador. El mismo conector funciona en Claude Desktop una vez has iniciado sesión.',
+      rendersPanels: true,
+      prerequisite: 'Los conectores personalizados requieren Claude Pro, Max, Team o Enterprise.',
+      steps: [
+        {
+          title: 'Abre el diálogo de conector',
+          body: 'Claude abre su diálogo de conector personalizado con la URL del MCP ya en el portapapeles, así que no hay nada que reescribir.',
+        },
+        {
+          title: 'Ponle nombre y pega la URL',
+          body: 'Pon antwork como nombre, pega la URL en Remote MCP server URL, deja Advanced settings vacío y pulsa Add.',
+        },
+        {
+          title: 'Autoriza y conecta la cuenta social',
+          body: 'Al aprobar la pantalla de OAuth la conexión queda activa. Pide a Claude que conecte tu cuenta y renderiza un panel con un botón por plataforma.',
+        },
+      ],
+    },
+  },
+  chatgpt: {
+    en: {
+      lede: 'ChatGPT reaches Antwork through a custom app in Developer mode. It is the longest setup of any client here, and the only one where you build the connector yourself rather than pasting a single line.',
+      rendersPanels: false,
+      prerequisite: 'Custom connectors are a paid ChatGPT feature, and Developer mode has to be switched on first.',
+      steps: [
+        {
+          title: 'Turn on Developer mode',
+          body: 'Settings, then Apps & Connectors, then Advanced settings. Custom connectors do not appear at all until this is on, which is the usual reason the option seems to be missing.',
+        },
+        {
+          title: 'Create the app',
+          body: 'Back in Apps & Connectors, click Create app. Name it antwork, paste the MCP server URL, set the connection to OAuth, confirm and create.',
+        },
+        {
+          title: 'Turn on memory, then authorize',
+          body: 'Switch on "Reference memories and chats" so ChatGPT keeps your brand voice across conversations, then sign in to authorize Antwork.',
+        },
+      ],
+    },
+    es: {
+      lede: 'ChatGPT llega a Antwork mediante una app personalizada en modo desarrollador. Es la configuración más larga de todos los clientes de aquí, y el único donde construyes el conector tú en vez de pegar una sola línea.',
+      rendersPanels: false,
+      prerequisite: 'Los conectores personalizados son una función de pago de ChatGPT, y hay que activar antes el modo desarrollador.',
+      steps: [
+        {
+          title: 'Activa el modo desarrollador',
+          body: 'Ajustes, luego Apps y conectores, luego Ajustes avanzados. Los conectores personalizados no aparecen hasta que esto está activo, que es la razón habitual de que la opción parezca no existir.',
+        },
+        {
+          title: 'Crea la app',
+          body: 'De vuelta en Apps y conectores, pulsa Crear app. Ponle antwork, pega la URL del servidor MCP, elige OAuth como conexión, confirma y créala.',
+        },
+        {
+          title: 'Activa la memoria y autoriza',
+          body: 'Activa "Referenciar memorias y chats" para que ChatGPT mantenga tu voz de marca entre conversaciones, y después inicia sesión para autorizar Antwork.',
+        },
+      ],
+    },
+  },
+  'claude-code': {
+    en: {
+      lede: 'Claude Code adds Antwork with one command and authorizes with a slash command. Nothing leaves the terminal, and there is no API key at any point.',
+      rendersPanels: false,
+      prerequisite: 'Needs Claude Pro, Max, Team, or an API key.',
+      steps: [
+        {
+          title: 'Authorize with /mcp',
+          body: 'Type /mcp inside Claude Code and pick antwork. It opens an OAuth consent screen in your browser; approving it makes the connection live and the token refreshes itself.',
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Claude Code to connect your account and it returns a connect link per platform. Authorize once and Antwork holds and refreshes that token for you.',
+        },
+        {
+          title: 'Add the skill (optional)',
+          body: 'The open-source Antwork skill teaches the agent the right tool order — pull context, draft, then schedule or publish as a second explicit step.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Claude Code añade Antwork con un comando y autoriza con un comando de barra. Nada sale de la terminal, y en ningún momento hay una clave de API.',
+      rendersPanels: false,
+      prerequisite: 'Requiere Claude Pro, Max, Team o una clave de API.',
+      steps: [
+        {
+          title: 'Autoriza con /mcp',
+          body: 'Escribe /mcp dentro de Claude Code y elige antwork. Abre una pantalla de consentimiento OAuth en el navegador; al aprobarla la conexión queda activa y el token se renueva solo.',
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide a Claude Code que conecte tu cuenta y te devuelve un enlace de conexión por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
+        },
+        {
+          title: 'Añade la skill (opcional)',
+          body: 'La skill de Antwork de código abierto enseña al agente el orden correcto de herramientas: recuperar contexto, redactar y después programar o publicar como segundo paso explícito.',
+        },
+      ],
+    },
+  },
+  cursor: {
+    en: {
+      lede: 'Cursor installs Antwork from a single click. It is the shortest setup of any client here — no command, no config file, no URL to copy.',
+      rendersPanels: false,
+      steps: [
+        {
+          title: 'Click Add to Cursor',
+          body: 'Cursor opens and asks you to confirm the install. There is nothing to paste: the server name and URL travel inside the link.',
+        },
+        {
+          title: 'Authorize in the browser',
+          body: 'The first Antwork tool call opens an OAuth consent screen. Approve it once and the token refreshes itself from then on.',
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Cursor to connect your account and it returns a connect link per platform. Antwork holds and refreshes that token so publishing does not silently break weeks later.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Cursor instala Antwork con un solo clic. Es la configuración más corta de todos los clientes de aquí: sin comando, sin archivo de configuración y sin URL que copiar.',
+      rendersPanels: false,
+      steps: [
+        {
+          title: 'Pulsa Añadir a Cursor',
+          body: 'Cursor se abre y te pide confirmar la instalación. No hay nada que pegar: el nombre del servidor y la URL viajan dentro del enlace.',
+        },
+        {
+          title: 'Autoriza en el navegador',
+          body: 'La primera llamada a una herramienta de Antwork abre una pantalla de consentimiento OAuth. Apruébala una vez y a partir de ahí el token se renueva solo.',
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide a Cursor que conecte tu cuenta y te devuelve un enlace de conexión por plataforma. Antwork guarda y renueva ese token para que la publicación no se rompa en silencio semanas después.',
+        },
+      ],
+    },
+  },
+  vscode: {
+    en: {
+      lede: 'VS Code installs Antwork from a single click, straight into the Copilot chat MCP servers. The one thing that catches people is the extension it rides on.',
+      rendersPanels: false,
+      prerequisite: 'MCP servers in VS Code run through GitHub Copilot, so the extension has to be installed and signed in.',
+      steps: [
+        {
+          title: 'Click Add to VS Code',
+          body: 'VS Code opens and prompts you to confirm. The server name, URL and HTTP transport are all carried in the link, so nothing is typed.',
+        },
+        {
+          title: 'Authorize in the browser',
+          body: 'The first tool call opens an OAuth consent screen. There is no API key to generate or store in your settings file.',
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Copilot chat to connect your account and it returns a connect link per platform. Authorize once and Antwork keeps that token alive.',
+        },
+      ],
+    },
+    es: {
+      lede: 'VS Code instala Antwork con un solo clic, directamente en los servidores MCP del chat de Copilot. Lo único que despista es la extensión sobre la que va.',
+      rendersPanels: false,
+      prerequisite: 'Los servidores MCP en VS Code funcionan a través de GitHub Copilot, así que la extensión tiene que estar instalada y con sesión iniciada.',
+      steps: [
+        {
+          title: 'Pulsa Añadir a VS Code',
+          body: 'VS Code se abre y te pide confirmar. El nombre del servidor, la URL y el transporte HTTP van dentro del enlace, así que no se escribe nada.',
+        },
+        {
+          title: 'Autoriza en el navegador',
+          body: 'La primera llamada a una herramienta abre una pantalla de consentimiento OAuth. No hay clave de API que generar ni que guardar en tu archivo de ajustes.',
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide al chat de Copilot que conecte tu cuenta y te devuelve un enlace de conexión por plataforma. Autorizas una vez y Antwork mantiene vivo ese token.',
+        },
+      ],
+    },
+  },
+  windsurf: {
+    en: {
+      lede: 'Windsurf takes Antwork as a config snippet. It is the only client here where you edit the raw MCP configuration by hand rather than clicking or running anything.',
+      rendersPanels: false,
+      steps: [
+        {
+          title: 'Open the raw MCP config',
+          body: 'Settings, then MCP servers, then Edit raw config. Windsurf keeps its servers in one JSON object rather than adding them one at a time.',
+        },
+        {
+          title: 'Paste the snippet inside mcpServers',
+          body: 'Drop it in alongside anything already there. Only the antwork entry is new; nothing else in the file needs touching.',
+        },
+        {
+          title: 'Authorize, then connect the social account',
+          body: 'The first tool call opens an OAuth consent screen in your browser. Approve it, then ask Windsurf to connect your account.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Windsurf acepta Antwork como un fragmento de configuración. Es el único cliente de aquí donde editas la configuración MCP en bruto a mano en vez de pulsar o ejecutar algo.',
+      rendersPanels: false,
+      steps: [
+        {
+          title: 'Abre la configuración MCP en bruto',
+          body: 'Ajustes, luego servidores MCP, luego Editar configuración en bruto. Windsurf guarda sus servidores en un único objeto JSON en vez de añadirlos de uno en uno.',
+        },
+        {
+          title: 'Pega el fragmento dentro de mcpServers',
+          body: 'Colócalo junto a lo que ya haya. Solo la entrada antwork es nueva; no hace falta tocar nada más del archivo.',
+        },
+        {
+          title: 'Autoriza y conecta la cuenta social',
+          body: 'La primera llamada a una herramienta abre una pantalla de consentimiento OAuth en el navegador. Apruébala y después pide a Windsurf que conecte tu cuenta.',
+        },
+      ],
+    },
+  },
+  'gemini-cli': {
+    en: {
+      lede: 'Gemini CLI adds Antwork over HTTP with one command, then authorizes with its own slash command. Two lines and you are posting from the terminal.',
+      rendersPanels: false,
+      steps: [
+        {
+          title: 'Authorize with /mcp auth',
+          body: 'Run /mcp auth antwork inside the Gemini CLI. It opens an OAuth consent screen in your browser; there is no key to paste into a config file.',
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask it to connect your account and it returns a connect link per platform. Authorize once and Antwork refreshes that token for you.',
+        },
+        {
+          title: 'Draft, then publish as a second step',
+          body: 'Drafting and publishing are separate tool calls. The agent writes first and only publishes when you say so, which matters more in a terminal where there is no card to review.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Gemini CLI añade Antwork por HTTP con un comando y luego autoriza con su propio comando de barra. Dos líneas y ya estás publicando desde la terminal.',
+      rendersPanels: false,
+      steps: [
+        {
+          title: 'Autoriza con /mcp auth',
+          body: 'Ejecuta /mcp auth antwork dentro de Gemini CLI. Abre una pantalla de consentimiento OAuth en el navegador; no hay ninguna clave que pegar en un archivo de configuración.',
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pídele que conecte tu cuenta y te devuelve un enlace de conexión por plataforma. Autorizas una vez y Antwork renueva ese token por ti.',
+        },
+        {
+          title: 'Redacta, y publica como segundo paso',
+          body: 'Redactar y publicar son llamadas distintas. El agente escribe primero y solo publica cuando se lo dices, algo que importa más en una terminal donde no hay tarjeta que revisar.',
         },
       ],
     },
