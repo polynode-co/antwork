@@ -7458,5 +7458,24 @@
     "firstPromptExample": "Redacta una publicación de LinkedIn sobre el proyecto en el que estoy trabajando ahora mismo",
     "copyPrompt": "Copiar prompt",
     "copiedPrompt": "Copiado"
+  },
+  "onboardingSequence": {
+    "progress": "Paso {n} de 3",
+    "skip": "Omitir por ahora",
+    "skipAll": "Omitir e ir a mi espacio de trabajo",
+    "popupBlocked": "Tu navegador ha bloqueado la ventana emergente, así que la abrimos en esta pestaña.",
+    "social": {
+      "title": "Conecta una cuenta social",
+      "body": "Elige dónde quieres publicar. Antwork necesita al menos una cuenta conectada para tener dónde publicar, y lee las publicaciones recientes de esa cuenta para aprender cómo escribes. Tarda unos treinta segundos."
+    },
+    "ai": {
+      "title": "Conecta tu IA",
+      "body": "Añade Antwork a la IA que ya usas, como Claude o ChatGPT. Después podrás redactar, programar y publicar solo con pedirlo, sin abrir ningún panel."
+    },
+    "post": {
+      "title": "Escribe tu primera publicación",
+      "body": "Ya está todo listo. Abre el editor, o simplemente pide a tu IA una publicación sobre lo que estás haciendo.",
+      "cta": "Abrir el editor"
+    }
   }
 }

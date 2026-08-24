@@ -41,6 +41,19 @@ export interface UserProfile {
    */
   signupTrackedAt?: Date;
 
+  /**
+   * Set once the user has been through the post-signup setup sequence, either
+   * by finishing it or by skipping out of it.
+   *
+   * A durable field rather than localStorage because the sequence must not
+   * reappear on a second device, and because "did they see it" is a question
+   * worth being able to answer in the funnel later. Absence means never shown,
+   * so existing accounts are not sent back through it — `/home` also requires
+   * the account to have nothing set up before routing there, so anyone who is
+   * already running skips it on both counts.
+   */
+  onboardingCompletedAt?: Date;
+
   // Metadata
   createdAt?: Date;
   updatedAt?: Date;
