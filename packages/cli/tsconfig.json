@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    // Deliberately NOT extending the root tsconfig. That one is `noEmit` with
+    // `moduleResolution: "bundler"` and `target: ES2017` — it exists to type-check
+    // a Next.js app that a bundler resolves, so it can neither emit nor resolve
+    // like Node. Same reason the MCP-App packages carry their own.
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "declaration": false,
+    "sourceMap": false,
+    "removeComments": false
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts", "dist"]
+}

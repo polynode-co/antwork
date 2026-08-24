@@ -11,6 +11,11 @@ const customJestConfig = {
   testEnvironment: 'jest-environment-node',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    // packages/cli compiles with `module: nodenext`, so its relative imports
+    // carry `.js` extensions. Jest does not substitute `.js` -> `.ts`, so strip
+    // it. Harmless for src/: Next code never writes extensions on relative
+    // imports, so this pattern cannot match there.
+    '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   testMatch: [
     '**/__tests__/**/*.[jt]s?(x)',
@@ -19,6 +24,9 @@ const customJestConfig = {
   testPathIgnorePatterns: [
     '/node_modules/',
     '/.next/',
+    // Compiled CLI output. Gitignored, but present locally after `npm run
+    // cli:build`; without this jest collects the duplicates and fails on raw ESM.
+    '/packages/cli/dist/',
     // E2E tests are only run when RUN_E2E_TESTS=true
     ...(process.env.RUN_E2E_TESTS === 'true' ? [] : ['/test/e2e/']),
     // Rules tests need the Firestore emulator. `npm run test:rules` starts it

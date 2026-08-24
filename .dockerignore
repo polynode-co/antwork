@@ -93,3 +93,7 @@ logs
 # Storybook build outputs
 .out
 .storybook-out 
+
+# The npm CLI is not an input to the app image. `COPY . .` in the builder stage
+# would put it in the build context and invalidate that layer on every CLI edit.
+packages
