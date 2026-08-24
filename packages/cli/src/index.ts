@@ -128,8 +128,20 @@ async function main(): Promise<number> {
   }
 }
 
+/**
+ * Set `exitCode` and let the process end on its own — never `process.exit()`.
+ *
+ * When stdout is a pipe rather than a TTY, Node's writes are asynchronous, and
+ * `process.exit()` tears the process down without flushing them. `antwork tools
+ * --json | jq` truncated at exactly 64 KB — one pipe buffer — producing invalid
+ * JSON, while the same command to a terminal looked perfect. Any command whose
+ * output exceeds the buffer is affected, so this is a property of the exit, not
+ * of `tools`.
+ */
 main()
-  .then((code) => process.exit(code))
+  .then((code) => {
+    process.exitCode = code
+  })
   .catch((error: unknown) => {
     // A ToolError is the product saying no — a quota, a missing scope, a bad id.
     // Those are the user's problem to fix and a stack trace only buries the
@@ -140,5 +152,5 @@ main()
       process.stderr.write(`${(error as Error).message ?? String(error)}\n`)
       if (process.env.ANTWORK_DEBUG) process.stderr.write(`${(error as Error).stack}\n`)
     }
-    process.exit(1)
+    process.exitCode = 1
   })
