@@ -1,6 +1,8 @@
 import React from 'react'
 import { Link } from '@/i18n/routing'
-import { LegalToc } from '@/components/legal/legal-toc'
+import { ArrowRight, Info } from 'lucide-react'
+import { DocsToc } from '@/components/docs/docs-toc'
+import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 
@@ -35,13 +37,20 @@ interface DocsPageLayoutProps {
 }
 
 /**
- * Documentation page layout — cream/Playfair editorial header + sticky TOC +
- * serif body. Mirrors the legal-page layout's visual language so legal and
- * docs feel like one editorial system, but uses docs-specific eyebrow text
- * and configurable cross-links instead of legal's hardcoded Privacy/Terms.
+ * Documentation page layout.
  *
- * Reuses `LegalToc` since the scroll-spy logic is identical — the only
- * difference vs the legal layout is presentation.
+ * Shares its vocabulary with the `/automate` cluster rather than with the legal
+ * pages: mono numbered rail, one orange tick per section head, display type at
+ * the top, and the raised treatment from `raised-button.tsx` on anything that
+ * reads as a card. The two clusters link into each other constantly, and a
+ * reader crossing from `/automate/cursor` to `/docs/mcp/cursor` should not feel
+ * the seam.
+ *
+ * Legal keeps `LegalToc` and its own look; only the scroll-spy shape is shared,
+ * deliberately duplicated in `DocsToc` so neither drags the other along.
+ *
+ * `eyebrow` is rendered here for the first time — both docs pages have always
+ * passed it and the layout dropped it on the floor.
  */
 export function DocsPageLayout({
   eyebrow = 'Docs',
@@ -62,89 +71,103 @@ export function DocsPageLayout({
     <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
       <LandingHeader />
 
-      {/* Editorial hero */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24 pb-12 md:pb-16">
-        <div className="max-w-[1200px] mx-auto flex flex-col gap-5">
-          <h1 className="font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] lg:text-[64px] leading-[1.04] tracking-[-0.025em] max-w-[900px]">
+      <section className="px-6 md:px-12 lg:px-[72px] pt-14 md:pt-20 pb-12 md:pb-16">
+        <div className="max-w-[1200px] mx-auto flex flex-col gap-6">
+          <div className="flex items-baseline gap-4">
+            <span className="font-mono text-[12px] font-bold tracking-[0.28em] text-[#FF6D1F] uppercase">
+              {eyebrow}
+            </span>
+            <span className="grow h-px bg-[#EAE7E0]" />
+            {lastUpdated ? (
+              <span className="font-mono text-[12px] tracking-[0.1em] text-[#A8A29B] hidden sm:inline">
+                {lastUpdatedLabel}: {lastUpdated}
+              </span>
+            ) : null}
+          </div>
+          <h1 className="text-[42px] md:text-[62px] lg:text-[74px] font-extrabold tracking-[-0.035em] leading-[0.98] max-w-[16ch]">
             {title}
           </h1>
-          <p className="font-sans text-[#555555] text-[15px] md:text-[17px] leading-[1.6] max-w-[680px]">
+          <p className="font-sans text-[17px] md:text-[20px] leading-[1.55] text-[#333333] max-w-[52ch]">
             {subtitle}
           </p>
-          {lastUpdated ? (
-            <div className="flex items-center gap-3 pt-2 font-sans text-[12px] text-[#777777]">
-              <span>{lastUpdatedLabel}: {lastUpdated}</span>
-              <span className="text-[#CCCCCC]">·</span>
-              <span className="text-[#FF6D1F] font-semibold">antwork.io</span>
-            </div>
-          ) : null}
         </div>
       </section>
 
-      <div className="border-t border-[#E5E2DC]" />
-
-      {/* Body: TOC + content */}
-      <div className="max-w-[1200px] mx-auto px-6 md:px-12 lg:px-[72px] py-12 flex gap-12 lg:gap-16">
-        <LegalToc
+      <div className="max-w-[1200px] mx-auto px-6 md:px-12 lg:px-[72px] pb-8 flex gap-12 lg:gap-[72px]">
+        <DocsToc
           items={sections.map((s) => ({ id: s.id, title: s.title, subItems: s.subItems }))}
           contactLabel={contactSectionLabel}
           headerLabel={tocHeaderLabel}
         />
 
-        <main className="flex-1 min-w-0 max-w-[760px]">
-          {sections.map((section, idx) => (
-            <React.Fragment key={section.id}>
-              {idx > 0 && <hr className="my-14 border-[#E5E2DC]" />}
-              <section id={section.id} className="scroll-mt-[120px]">
-                <h2 className="font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.018em] leading-[1.15] mb-5">
-                  {section.title}
-                </h2>
-                <div className="flex flex-col gap-4">{section.content}</div>
-              </section>
-            </React.Fragment>
+        {/* Rules between sections are gone: the orange tick over each head does
+            that job, and stacked hairlines fought the rail for attention. */}
+        <main className="flex-1 min-w-0 max-w-[780px] flex flex-col gap-20 md:gap-24">
+          {sections.map((section) => (
+            <section key={section.id} id={section.id} className="scroll-mt-24 flex flex-col gap-7">
+              <SectionHead title={section.title} />
+              <div className="flex flex-col gap-4">{section.content}</div>
+            </section>
           ))}
 
-          {/* Contact block */}
-          <hr className="my-14 border-[#E5E2DC]" />
-          <section id="contact" className="scroll-mt-[120px]">
-            <h2 className="font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.018em] leading-[1.15] mb-5">
-              {contactTitle}
-            </h2>
-            <p className="font-sans text-[15px] text-[#555555] leading-[1.65] mb-5">
-              {contactSubtitle}
-            </p>
-            <div className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 flex flex-col gap-1.5">
+          <section id="contact" className="scroll-mt-24 flex flex-col gap-7">
+            <SectionHead title={contactTitle} />
+            <p className="font-sans text-[15.5px] leading-[1.7] text-[#555555]">{contactSubtitle}</p>
+            <div className={raisedCardClass('bg-[#FDFCF9] p-6 flex flex-col gap-1.5')}>
               <a
                 href={`mailto:${contactEmail}`}
-                className="font-sans text-[15px] font-semibold text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
+                className="font-sans text-[16px] font-semibold text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
               >
                 {contactEmail}
               </a>
-              <p className="font-sans text-[12px] text-[#777777]">{contactLocation}</p>
+              <p className="font-mono text-[11px] tracking-[0.1em] text-[#A8A29B] uppercase">
+                {contactLocation}
+              </p>
             </div>
           </section>
 
-          {/* Cross-links */}
           {crossLinks && crossLinks.length > 0 ? (
-            <>
-              <hr className="my-14 border-[#E5E2DC]" />
-              <div className="flex items-center gap-6 flex-wrap">
+            <div className="flex flex-col gap-6">
+              <span className="h-px bg-[#EAE7E0]" />
+              <div className="flex flex-wrap gap-3.5">
                 {crossLinks.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="font-sans text-[13px] text-[#777777] hover:text-[#FF6D1F] transition-colors"
+                    className={raisedClass(
+                      'neutral',
+                      'gap-2.5 px-5 py-3.5 font-sans text-[14.5px] font-medium'
+                    )}
                   >
                     {link.label}
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="w-3.5 h-3.5 text-[#FF6D1F]"
+                      strokeWidth={2.5}
+                    />
                   </Link>
                 ))}
               </div>
-            </>
+            </div>
           ) : null}
         </main>
       </div>
 
+      <div className="h-20 md:h-24" />
+
       <LandingFooter />
+    </div>
+  )
+}
+
+/** The cluster's one motif: an orange tick over the heading. */
+function SectionHead({ title }: { title: string }) {
+  return (
+    <div className="flex flex-col gap-3.5">
+      <span className="w-7 h-0.5 bg-[#FF6D1F]" aria-hidden="true" />
+      <h2 className="text-[28px] md:text-[38px] font-bold tracking-[-0.025em] leading-[1.1]">
+        {title}
+      </h2>
     </div>
   )
 }
@@ -152,16 +175,14 @@ export function DocsPageLayout({
 /** Body paragraph */
 export function P({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-sans text-[15px] text-[#1A1A1A] leading-[1.7]">{children}</p>
+    <p className="font-sans text-[15.5px] text-[#555555] leading-[1.75]">{children}</p>
   )
 }
 
 /** Subsection heading */
 export function Sub({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="font-semibold text-[20px] text-[#1A1A1A] tracking-[-0.012em] pt-4">
-      {children}
-    </h3>
+    <h3 className="text-[20px] font-bold text-[#1A1A1A] tracking-[-0.015em] pt-4">{children}</h3>
   )
 }
 
@@ -170,9 +191,9 @@ export function List({ items }: { items: React.ReactNode[] }) {
   return (
     <ul className="flex flex-col gap-2.5">
       {items.map((item, i) => (
-        <li key={i} className="flex items-start gap-2.5">
-          <span className="font-sans text-[15px] text-[#FF6D1F] leading-[1.7] mt-0">›</span>
-          <span className="font-sans text-[15px] text-[#1A1A1A] leading-[1.7]">{item}</span>
+        <li key={i} className="flex items-start gap-3">
+          <span className="font-mono text-[15px] text-[#FF6D1F] leading-[1.7]">›</span>
+          <span className="font-sans text-[15.5px] text-[#555555] leading-[1.75]">{item}</span>
         </li>
       ))}
     </ul>
@@ -182,9 +203,9 @@ export function List({ items }: { items: React.ReactNode[] }) {
 /** Warning / heads-up callout. */
 export function Callout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex gap-3 p-4 bg-[#FFF6E5] border border-[#F5D38B] items-start">
-      <span className="font-sans text-[14px] font-bold text-[#B8730A]">!</span>
-      <span className="font-sans text-[14px] text-[#5C4A1F] leading-[1.65]">{children}</span>
+    <div className="flex gap-3 items-start bg-[#FAF7F1] border-l-[3px] border-[#FF6D1F] px-5 py-4">
+      <Info aria-hidden="true" className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2} />
+      <span className="font-sans text-[14px] text-[#555555] leading-[1.65]">{children}</span>
     </div>
   )
 }
@@ -192,7 +213,7 @@ export function Callout({ children }: { children: React.ReactNode }) {
 /** Inline code (e.g. for tool names, paths). */
 export function Code({ children }: { children: React.ReactNode }) {
   return (
-    <code className="font-mono text-[13px] bg-[#F4F1EA] text-[#1A1A1A] px-1.5 py-0.5 border border-[#E5E2DC]">
+    <code className="font-mono text-[13px] bg-[#F4F1EA] text-[#1A1A1A] px-1.5 py-0.5 border border-[#EAE7E0]">
       {children}
     </code>
   )
@@ -201,7 +222,7 @@ export function Code({ children }: { children: React.ReactNode }) {
 /** Block-level code (config snippets, URLs). */
 export function Pre({ children }: { children: React.ReactNode }) {
   return (
-    <pre className="font-mono text-[13px] bg-[#1A1A1A] text-[#F0EBE0] p-4 overflow-x-auto leading-[1.6] whitespace-pre-wrap break-words">
+    <pre className={raisedCardClass('font-mono text-[13px] bg-[#1A1A1A] text-[#FDFCF9] p-5 leading-[1.75] whitespace-pre-wrap break-words')}>
       {children}
     </pre>
   )
@@ -235,18 +256,18 @@ export function ToolTable({
       ? 'text-[#3B5C3B] bg-[#EEF5EE] border-[#C9DDC9]'
       : 'text-[#555555] bg-[#F4F1EA] border-[#E5E2DC]'
   return (
-    <div className="border border-[#E5E2DC] overflow-x-auto">
+    <div className="overflow-x-auto border-t-[1.5px] border-[#1A1A1A]">
       <table className="w-full text-left">
         <tbody>
-          {rows.map((row, i) => (
-            <tr key={row.name} className={i > 0 ? 'border-t border-[#E5E2DC]' : ''}>
-              <td className="font-mono text-[13px] text-[#1A1A1A] px-4 py-3 align-top whitespace-nowrap">
+          {rows.map((row) => (
+            <tr key={row.name} className="border-b border-[#EAE7E0]">
+              <td className="font-mono text-[13px] text-[#1A1A1A] pr-4 py-4 align-top whitespace-nowrap">
                 {row.name}
               </td>
-              <td className="px-4 py-3 align-top w-[100px]">
+              <td className="pr-4 py-4 align-top w-[110px]">
                 {row.kind ? (
                   <span
-                    className={`inline-block font-sans text-[10px] font-semibold tracking-[0.1em] uppercase px-1.5 py-0.5 border ${kindClass(
+                    className={`inline-block font-mono text-[10px] font-bold tracking-[0.16em] uppercase px-1.5 py-0.5 border ${kindClass(
                       row.kind,
                     )}`}
                   >
@@ -254,7 +275,7 @@ export function ToolTable({
                   </span>
                 ) : null}
               </td>
-              <td className="font-sans text-[14px] text-[#555555] leading-[1.6] px-4 py-3 align-top">
+              <td className="font-sans text-[14px] text-[#555555] leading-[1.65] py-4 align-top">
                 {renderDesc(row.desc)}
               </td>
             </tr>
