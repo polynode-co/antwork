@@ -103,9 +103,9 @@
     "@swc/helpers": "0.5.5"
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^5.0.1",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@jest/globals": "^30.4.1",
-    "@posthog/nextjs-config": "^1.9.69",
+    "@posthog/nextjs-config": "^1.9.70",
     "@types/jest": "^29.5.12",
     "@types/mdx": "^2.0.14",
     "@types/node": "^20.0.0",
@@ -115,7 +115,7 @@
     "autoprefixer": "^10.5.4",
     "concurrently": "^8.2.2",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.3.1",
+    "eslint-config-next": "^16.3.2",
     "jest": "^29.7.0",
     "jest-environment-node": "^30.4.1",
     "knip": "^6.32.2",
