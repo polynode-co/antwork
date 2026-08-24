@@ -1571,6 +1571,7 @@
       "lastUpdated": "13 de mayo de 2026"
     },
     "crossLinks": {
+      "cli": "CLI de Antwork",
       "marketing": "Conecta tu IA (marketing)",
       "privacy": "Política de privacidad",
       "terms": "Términos de servicio"
@@ -6711,10 +6712,10 @@
       "links": {
         "howItWorks": "Cómo funciona",
         "useCases": "Casos de uso",
-        "integrations": "Integraciones",
         "examples": "Ejemplos",
         "pricing": "Precios",
         "docs": "Documentación",
+        "cli": "CLI",
         "skills": "Skills para agentes",
         "automate": "Automatiza con IA",
         "github": "GitHub",
