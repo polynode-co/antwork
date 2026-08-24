@@ -4261,20 +4261,6 @@
         "drafts": "Drafts",
         "failed": "Failed"
       },
-      "voiceProfile": {
-        "title": "Voice Profile",
-        "tone": "Tone",
-        "writingStyle": "Writing Style",
-        "vocabulary": "Vocabulary",
-        "emojiUsage": "Emoji Usage",
-        "hashtags": "Hashtags",
-        "contentThemes": "Content Themes",
-        "examplePhrases": "Example Phrases",
-        "ctaPatterns": "CTA Patterns",
-        "uniqueMannerisms": "Unique Mannerisms",
-        "empty": "No voice profile available yet.",
-        "notAvailable": "Voice profiles are not available for LinkedIn personal accounts."
-      },
       "recentPosts": {
         "title": "Recent Posts",
         "viewAll": "View all",

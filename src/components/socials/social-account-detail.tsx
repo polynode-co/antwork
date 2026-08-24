@@ -153,7 +153,6 @@ export function SocialAccountDetail({
   const profileImageUrl = account.profileImageUrl ? getImageUrl(account.profileImageUrl) : null
   const shouldUseUnoptimized = ['tiktok', 'instagram', 'facebook'].includes(account.platform)
   const isLinkedInPersonal = account.platform === 'linkedin' && account.accountType === 'personal'
-  const voiceAvailable = account.voiceProfileStatus === 'completed' && account.voiceAnalysis
 
   const sortedPosts = [...posts]
     .sort((a, b) => {
@@ -309,42 +308,10 @@ export function SocialAccountDetail({
         ))}
       </div>
 
-      {/* Two Column Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Voice Profile Card */}
-        <div className="rounded-lg bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10 overflow-hidden">
-          {/* Card Header */}
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-palette-cream/10">
-            <div className="flex items-center gap-2.5">
-              <Mic className="w-4 h-4 text-amber-500 dark:text-palette-gold" />
-              <h2 className="text-base font-semibold text-gray-900 dark:text-palette-cream">{tVoice('title')}</h2>
-            </div>
-            {voiceAvailable && (
-              <Badge className="bg-green-100 hover:bg-green-100 dark:bg-green-900/30 dark:hover:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700">
-                <Mic className="w-3 h-3 mr-1" />
-                Ready {account.voicePostCount ? `\u00B7 ${account.voicePostCount} posts` : ''}
-              </Badge>
-            )}
-          </div>
-
-          {/* Card Body */}
-          <div className="p-5">
-            {isLinkedInPersonal ? (
-              <div className="flex flex-col items-center gap-3 py-8 text-center">
-                <MicOff className="w-8 h-8 text-gray-400 dark:text-palette-cream/30" />
-                <p className="text-sm text-gray-500 dark:text-palette-cream/50">{tVoice('notAvailable')}</p>
-              </div>
-            ) : !voiceAvailable ? (
-              <div className="flex flex-col items-center gap-3 py-8 text-center">
-                <MicOff className="w-8 h-8 text-gray-400 dark:text-palette-cream/30" />
-                <p className="text-sm text-gray-500 dark:text-palette-cream/50">{tVoice('empty')}</p>
-              </div>
-            ) : (
-              <VoiceProfileContent analysis={account.voiceAnalysis!} tVoice={tVoice} />
-            )}
-          </div>
-        </div>
-
+      {/* Recent posts are the only card here now. The Voice Profile card was
+          removed with the stored profile: nothing writes voiceAnalysis any
+          more, so it would have shown a frozen snapshot forever. */}
+      <div className="grid grid-cols-1 gap-6">
         {/* Recent Posts Card */}
         <div className="rounded-lg bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10 overflow-hidden">
           {/* Card Header */}
@@ -433,101 +400,3 @@ function VoiceSection({ label, children }: { label: string; children: React.Reac
   )
 }
 
-function VoiceProfileContent({
-  analysis,
-  tVoice,
-}: {
-  analysis: NonNullable<SocialAccount['voiceAnalysis']>
-  tVoice: (key: string) => string
-}) {
-  const {
-    toneDescriptors: tones,
-    writingStyle,
-    vocabularyLevel,
-    emojiUsage,
-    hashtagStyle,
-    contentThemes,
-    examplePhrases,
-    ctaPatterns,
-    uniqueMannerisms,
-  } = analysis
-
-  return (
-    <div className="flex flex-col gap-5">
-      {/* Tone */}
-      <VoiceSection label={tVoice('tone')}>
-        <div className="flex flex-wrap gap-2">
-          {tones.map((tone) => (
-            <span
-              key={tone}
-              className="px-3 py-1 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700/50"
-            >
-              {tone}
-            </span>
-          ))}
-        </div>
-      </VoiceSection>
-
-      {/* Writing Style */}
-      <VoiceSection label={tVoice('writingStyle')}>
-        <p className="text-sm text-gray-600 dark:text-palette-cream/70 leading-relaxed">
-          {writingStyle}
-        </p>
-      </VoiceSection>
-
-      {/* Metadata Row */}
-      <div className="grid grid-cols-3 gap-4">
-        <VoiceSection label={tVoice('vocabulary')}>
-          <p className="text-sm text-gray-900 dark:text-palette-cream">{vocabularyLevel}</p>
-        </VoiceSection>
-        <VoiceSection label={tVoice('emojiUsage')}>
-          <p className="text-sm text-gray-900 dark:text-palette-cream">{emojiUsage}</p>
-        </VoiceSection>
-        <VoiceSection label={tVoice('hashtags')}>
-          <p className="text-sm text-gray-900 dark:text-palette-cream">{hashtagStyle}</p>
-        </VoiceSection>
-      </div>
-
-      {/* Content Themes */}
-      <VoiceSection label={tVoice('contentThemes')}>
-        <div className="flex flex-wrap gap-2">
-          {contentThemes.map((theme) => (
-            <span
-              key={theme}
-              className="px-3 py-1 rounded-full text-xs font-medium bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700/50"
-            >
-              {theme}
-            </span>
-          ))}
-        </div>
-      </VoiceSection>
-
-      {/* Example Phrases */}
-      {examplePhrases.length > 0 && (
-        <VoiceSection label={tVoice('examplePhrases')}>
-          <div className="flex flex-col gap-2">
-            {examplePhrases.slice(0, 3).map((phrase, i) => (
-              <p key={i} className="text-sm text-gray-600 dark:text-palette-cream/70 italic pl-3 border-l-2 border-amber-400 dark:border-palette-gold">
-                &ldquo;{phrase}&rdquo;
-              </p>
-            ))}
-          </div>
-        </VoiceSection>
-      )}
-
-      {/* CTA Patterns */}
-      <VoiceSection label={tVoice('ctaPatterns')}>
-        <p className="text-sm text-gray-600 dark:text-palette-cream/70 leading-relaxed">
-          {ctaPatterns}
-        </p>
-      </VoiceSection>
-
-      {/* Unique Mannerisms */}
-      <VoiceSection label={tVoice('uniqueMannerisms')}>
-        <p className="text-sm text-gray-600 dark:text-palette-cream/70 leading-relaxed">
-          {uniqueMannerisms}
-        </p>
-      </VoiceSection>
-    </div>
-  )
-}

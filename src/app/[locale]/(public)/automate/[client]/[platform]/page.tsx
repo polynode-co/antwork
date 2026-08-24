@@ -843,7 +843,7 @@ function buildFaq(
       },
       {
         question: `¿Suena el texto a IA?`,
-        answer: `Antwork aprende un perfil de voz por cada cuenta conectada leyendo lo que ya has publicado en ella, y el agente redacta desde ese perfil. En ${platformName} eso incluye la longitud que el formato premia, hasta ${textLimit.toLocaleString('es-ES')} caracteres.`,
+        answer: `Antwork le pasa al agente los posts recientes de esa cuenta, con lo que rindió cada uno, y el agente escribe igual. En ${platformName} eso incluye la longitud que el formato premia, hasta ${textLimit.toLocaleString('es-ES')} caracteres.`,
       },
     ]
   }
@@ -865,7 +865,7 @@ function buildFaq(
     },
     {
       question: 'Does the writing sound like AI?',
-      answer: `Antwork learns a voice profile per connected account by reading what you have already published there, and the agent drafts from that profile. On ${platformName} that includes writing to the length the format rewards, up to ${textLimit.toLocaleString('en-US')} characters.`,
+      answer: `Antwork hands the agent that account's recent posts, along with how each performed, and the agent writes to match them. On ${platformName} that includes writing to the length the format rewards, up to ${textLimit.toLocaleString('en-US')} characters.`,
     },
   ]
 }

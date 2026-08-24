@@ -57,8 +57,6 @@ export function useSocialAccounts() {
             accessToken: data.accessToken,
             refreshToken: data.refreshToken,
             expiresAt: data.expiresAt?.toDate(),
-            voiceProfileStatus: data.voiceProfileStatus,
-            voicePostCount: data.voicePostCount,
             tokenHealthStatus: data.tokenHealthStatus,
           } as SocialAccount
         })
