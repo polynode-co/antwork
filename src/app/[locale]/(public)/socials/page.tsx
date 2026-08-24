@@ -58,11 +58,13 @@ export default async function SocialsPage({
   const clients = automationClients();
   const agents = clients.map((client) => {
     const meta = MCP_CLIENTS.find((c) => c.id === client);
+    const mark = getClientMark(client);
     return {
       client,
       name: meta?.name ?? client,
       href: `/automate/${client}`,
-      logo: getClientMark(client)?.src ?? null,
+      logo: mark?.src ?? null,
+      logoInvert: mark?.invert ?? false,
     };
   });
 

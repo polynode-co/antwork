@@ -34,6 +34,8 @@ export interface HubAgent {
   name: string
   href: string
   logo: string | null
+  /** The mark is white-on-transparent and needs flattening to ink on cream. */
+  logoInvert: boolean
 }
 
 interface SocialsHubPageProps {
@@ -253,7 +255,9 @@ export function SocialsHubPage({ facts, agents, pairCount }: SocialsHubPageProps
                         aria-hidden
                         width={20}
                         height={20}
-                        className="object-contain shrink-0 grayscale opacity-75"
+                        className={`object-contain shrink-0 ${
+                          a.logoInvert ? 'brightness-0' : ''
+                        }`}
                         unoptimized
                       />
                     ) : null}
