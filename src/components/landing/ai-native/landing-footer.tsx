@@ -4,19 +4,16 @@ import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import {
-  ALargeSmall,
   AudioLines,
   Blocks,
   Bot,
   BookOpen,
   Briefcase,
   Building2,
-  Calculator,
   CalendarClock,
   ChartNoAxesColumn,
   CircleDollarSign,
   Code,
-  Crop,
   FileText,
   GitCompare,
   LayoutGrid,
@@ -28,7 +25,6 @@ import {
   Plug,
   ShieldCheck,
   Sparkles,
-  Type,
   Workflow,
   Wrench,
 } from 'lucide-react'
@@ -45,6 +41,22 @@ type FooterLink = {
    */
   icon?: LucideIcon
   logo?: string
+  /**
+   * How to mute the mark. Both keep the footer monochrome; they differ in what
+   * they do to a mark that has more than one colour in it.
+   *
+   * `ink` (the default) is `brightness-0`: every opaque pixel becomes black.
+   * Right for the platform marks, which are single-colour glyphs on
+   * transparency, and for any white-on-transparent mark that would otherwise
+   * vanish on cream.
+   *
+   * `gray` is `grayscale`: colours collapse to their luminance, so a light
+   * glyph on a dark tile stays light on dark. Needed for the agent marks,
+   * which carry their shape in colour rather than in the alpha — flattened to
+   * ink, Claude and Cursor become solid squares and OpenClaw and Claude Code
+   * become blobs.
+   */
+  logoTone?: 'ink' | 'gray'
 }
 
 function FooterLinkItem({ link }: { link: FooterLink }) {
@@ -70,7 +82,11 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
           // `unoptimized` because `dangerouslyAllowSVG` is off in next.config —
           // the same reason `posts-to-grid.tsx` renders these marks this way.
           unoptimized
-          className="w-[15px] h-[15px] shrink-0 object-contain brightness-0 opacity-35 group-hover:opacity-70 transition-opacity"
+          className={`w-[15px] h-[15px] shrink-0 object-contain transition-opacity ${
+            link.logoTone === 'gray'
+              ? 'grayscale opacity-75 group-hover:opacity-100'
+              : 'brightness-0 opacity-35 group-hover:opacity-70'
+          }`}
         />
       ) : null}
       <span>{link.label}</span>
@@ -114,11 +130,11 @@ export function LandingFooter() {
         { label: t('links.docs'), href: '/docs/mcp', icon: BookOpen },
         { label: t('links.skills'), href: '/skills', icon: Blocks },
         // The only site-wide link into /automate, for the same reason the
-        // /docs/mcp entry above exists. It points at the client hub rather
-        // than a leaf so this row does not need editing every time a pair
-        // lands; when a second client gets pairs, add an /automate index and
-        // repoint here instead of accumulating one row per client.
-        { label: t('links.automate'), href: '/automate/openclaw', icon: Bot },
+        // /docs/mcp entry above exists. It points at the index rather than a
+        // hub or a leaf, so this row never needs editing as clients and pairs
+        // land behind it.
+        { label: t('links.automate'), href: '/automate', icon: Bot },
+        { label: t('links.freeTools'), href: '/tools', icon: Wrench },
       ],
     },
     {
@@ -157,13 +173,26 @@ export function LandingFooter() {
       ],
     },
     {
-      title: t('sections.freeTools'),
+      // One row per agent, mirroring the platforms column above it. The two
+      // together are the footer's whole statement: these AIs, those networks.
+      // Hardcoded rather than derived from MCP_CLIENTS so the footer does not
+      // pull the automate data into every page's bundle for eight links —
+      // `automation-linking.test.ts` asserts this list matches the routes.
+      title: t('sections.agents'),
       links: [
-        { label: t('links.tools.all'), href: '/tools', icon: Wrench },
-        { label: t('links.tools.characterCounter'), href: '/tools/character-counter', icon: Type },
-        { label: t('links.tools.engagementCalculator'), href: '/tools/engagement-calculator', icon: Calculator },
-        { label: t('links.tools.fontGenerator'), href: '/tools/font-generator', icon: ALargeSmall },
-        { label: t('links.tools.imageSizeGuide'), href: '/tools/image-size-guide', icon: Crop },
+        // Grayscale rather than ink, so the contrast inside each mark survives
+        // and the shape stays readable at 15px.
+        { label: 'Claude', href: '/automate/claude-desktop', logo: '/mcp-clients/claude-logo.svg', logoTone: 'gray' },
+        { label: 'ChatGPT', href: '/automate/chatgpt', logo: '/mcp-clients/chatgpt-logo.png', logoTone: 'gray' },
+        { label: 'Claude Code', href: '/automate/claude-code', logo: '/claude-code-bot-icon.png', logoTone: 'gray' },
+        { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png', logoTone: 'gray' },
+        { label: 'Cursor', href: '/automate/cursor', logo: '/cursor-logo.png', logoTone: 'gray' },
+        { label: 'VS Code', href: '/automate/vscode', logo: '/vscode-logo.png', logoTone: 'gray' },
+        // The exception: this mark is white on transparency, so grayscale
+        // leaves it white and it disappears on the cream footer. Ink is what
+        // makes it visible at all.
+        { label: 'Windsurf', href: '/automate/windsurf', logo: '/mcp-clients/windsurf-logo.png' },
+        { label: 'Gemini CLI', href: '/automate/gemini-cli', logo: '/mcp-clients/gemini-logo.png', logoTone: 'gray' },
       ],
     },
     {

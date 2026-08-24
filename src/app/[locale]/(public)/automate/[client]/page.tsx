@@ -3,14 +3,13 @@ import { Metadata } from 'next'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Info } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
-import { getPlatformConfig } from '@/components/socials/platform-data'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   CLIENT_ANGLE,
@@ -18,6 +17,8 @@ import {
   automationClients,
   automationPlatformsForClient,
   getClientFacts,
+  getClientMark,
+  getPlatformMark,
   hasAutomationClient,
   type AutomationLocale,
 } from '@/lib/automation-pages'
@@ -106,6 +107,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const c = getClientFacts(client as McpClientId)
   const clientAngle = CLIENT_ANGLE[client][l]
   const t = LABELS[l]
+  const clientMark = getClientMark(client)
 
   const title = isEs ? `Automatiza tus redes con ${c.name}` : `Automate your socials with ${c.name}`
 
@@ -114,7 +116,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const platforms = automationPlatformsForClient(client).map((p) => ({
     ...p,
     lede: PLATFORM_ANGLE[p.platform][l].lede,
-    logo: FLATTENABLE_LOGO[p.platform] ?? getPlatformConfig(p.platform)?.logo,
+    mark: getPlatformMark(p.platform),
     limit: PLATFORM_TEXT_LIMITS[p.platform].toLocaleString(isEs ? 'es-ES' : 'en-US'),
   }))
 
@@ -140,6 +142,20 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           <div className="lg:col-span-7 flex flex-col gap-6">
+            {clientMark ? (
+              <span className="inline-flex items-center justify-center w-[52px] h-[52px] bg-white border-[1.5px] border-[#1A1A1A]">
+                <Image
+                  src={clientMark.src}
+                  alt=""
+                  aria-hidden
+                  width={26}
+                  height={26}
+                  className={`w-[26px] h-[26px] object-contain ${
+                    clientMark.invert ? 'brightness-0' : ''
+                  }`}
+                />
+              </span>
+            ) : null}
             <h1 className="text-[42px] md:text-[62px] lg:text-[78px] font-extrabold tracking-[-0.035em] leading-[0.98]">
               {t.h1Lead}{' '}
               <span className="text-[#FF6D1F]">{c.name}</span>
@@ -150,27 +166,16 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-5">
-            <div className={raisedCardClass('bg-[#1A1A1A] p-6')}>
-              <div className="flex items-center justify-between mb-4">
-                <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
-                  {t.oneCommand}
-                </span>
-                <span className="flex gap-1.5" aria-hidden="true">
-                  <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
-                  <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
-                  <span className="w-[7px] h-[7px] rounded-full bg-[#FF6D1F]" />
-                </span>
+            <InstallBlock facts={c} labels={t} />
+
+            {clientAngle.prerequisite ? (
+              <div className="flex gap-3 items-start bg-[#FAF7F1] border-l-[3px] border-[#FF6D1F] px-4 py-3">
+                <Info aria-hidden="true" className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2} />
+                <p className="font-sans text-[13.5px] leading-[1.6] text-[#555555]">
+                  {clientAngle.prerequisite}
+                </p>
               </div>
-              {/* Wraps rather than scrolls: the command is long enough to clip on
-                  a desktop card, and a scrollbar inside the hero hides the half
-                  of it that names the auth mode. */}
-              <pre className="font-mono text-[13px] leading-[1.75] text-[#FDFCF9] whitespace-pre-wrap break-all">
-                <code>
-                  <span className="text-[#FF6D1F]">$ </span>
-                  {c.install}
-                </code>
-              </pre>
-            </div>
+            ) : null}
 
             <div className="flex gap-6">
               <HeroStat value={String(platformCount)} label={t.statPlatforms} />
@@ -228,19 +233,16 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               )}
             >
               <div className="flex items-center gap-3">
-                {p.logo ? (
+                {p.mark ? (
                   <Image
-                    src={p.logo}
+                    src={p.mark.src}
                     alt=""
-                    aria-hidden="true"
+                    aria-hidden
                     width={22}
                     height={22}
-                    // `unoptimized` because `dangerouslyAllowSVG` is off in
-                    // next.config, and `brightness-0` so eight brand marks do
-                    // not turn the grid into a sticker sheet — the same
-                    // treatment the footer uses.
-                    unoptimized
-                    className="w-[22px] h-[22px] shrink-0 object-contain brightness-0 opacity-80"
+                    className={`w-[22px] h-[22px] shrink-0 object-contain ${
+                      p.mark.invert ? 'brightness-0' : ''
+                    }`}
                   />
                 ) : null}
                 <span className="text-[21px] font-bold tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">
@@ -273,6 +275,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           <span className="grow h-px bg-[#EAE7E0]" />
         </div>
         <div className="flex flex-wrap gap-3.5">
+          <OnwardLink href="/automate" label={t.linkIndex} />
           <OnwardLink href={`/docs/mcp/${client}`} label={t.linkClientDocs(c.name)} />
           <OnwardLink href="/socials" label={t.linkSocials} />
           <OnwardLink href="/skills" label={t.linkSkills} />
@@ -306,6 +309,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       <StructuredData
         data={breadcrumbStructuredData([
           { name: 'Antwork', url: `${siteConfig.url}${localePath}` },
+          { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate` },
           { name: title, url: `${siteConfig.url}${localePath}/automate/${client}` },
         ])}
       />
@@ -317,14 +321,57 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 /* Page-local pieces                                                           */
 /* -------------------------------------------------------------------------- */
 
-/**
- * Marks rendered with `brightness-0` need to be a glyph on transparency, not a
- * filled tile. `platform-data.ts` points Instagram at the full-colour 2022 mark,
- * which flattens to a solid black square — the footer already sidesteps this by
- * using the outline SVG, and so does this grid.
- */
-const FLATTENABLE_LOGO: Record<string, string> = {
-  instagram: '/instagram-logo.svg',
+/** Same three install shapes the leaf renders — see the note there. */
+function InstallBlock({
+  facts,
+  labels,
+}: {
+  facts: ReturnType<typeof getClientFacts>
+  labels: (typeof LABELS)['en'] | (typeof LABELS)['es']
+}) {
+  if (facts.installKind === 'deeplink') {
+    return (
+      <div className={raisedCardClass('bg-[#1A1A1A] p-6 flex flex-col gap-4')}>
+        <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
+          {labels.oneClick}
+        </span>
+        <a
+          href={facts.deeplinkUrl}
+          className={raisedClass(
+            'primary',
+            'self-start gap-2.5 px-5 py-3 font-sans text-[14.5px] font-semibold'
+          )}
+        >
+          {labels.installButton(facts.name)}
+          <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />
+        </a>
+        <span className="font-mono text-[11px] leading-[1.6] text-[#A8A29B]">
+          {labels.deeplinkNote}
+        </span>
+      </div>
+    )
+  }
+
+  return (
+    <div className={raisedCardClass('bg-[#1A1A1A] p-6')}>
+      <div className="flex items-center justify-between mb-4">
+        <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
+          {facts.installKind === 'command' ? labels.oneCommand : labels.onePaste}
+        </span>
+        <span className="flex gap-1.5" aria-hidden="true">
+          <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
+          <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
+          <span className="w-[7px] h-[7px] rounded-full bg-[#FF6D1F]" />
+        </span>
+      </div>
+      <pre className="font-mono text-[13px] leading-[1.75] text-[#FDFCF9] whitespace-pre-wrap break-all">
+        <code>
+          {facts.installKind === 'command' ? <span className="text-[#FF6D1F]">$ </span> : null}
+          {facts.install}
+        </code>
+      </pre>
+    </div>
+  )
 }
 
 function SectionHead({ title }: { title: string }) {
@@ -373,6 +420,10 @@ const LABELS = {
     eyebrow: 'Automate',
     h1Lead: 'Automate your socials with',
     oneCommand: 'One command',
+    onePaste: 'One value to paste',
+    oneClick: 'One click',
+    installButton: (c: string) => `Add to ${c}`,
+    deeplinkNote: 'the server name and URL travel inside the link',
     statPlatforms: 'Platforms',
     statKeys: 'API keys',
     statFree: 'To start',
@@ -382,6 +433,7 @@ const LABELS = {
     liveCount: (n: number) => `${n} live`,
     readMore: 'Read more',
     keepGoing: 'Keep going',
+    linkIndex: 'All agents',
     linkClientDocs: (c: string) => `Full ${c} setup`,
     linkSocials: 'All platforms',
     linkSkills: 'Open-source agent skills',
@@ -394,6 +446,10 @@ const LABELS = {
     eyebrow: 'Automatiza',
     h1Lead: 'Automatiza tus redes con',
     oneCommand: 'Un comando',
+    onePaste: 'Un valor que pegar',
+    oneClick: 'Un clic',
+    installButton: (c: string) => `Añadir a ${c}`,
+    deeplinkNote: 'el nombre del servidor y la URL van dentro del enlace',
     statPlatforms: 'Plataformas',
     statKeys: 'Claves de API',
     statFree: 'Para empezar',
@@ -403,6 +459,7 @@ const LABELS = {
     liveCount: (n: number) => `${n} disponibles`,
     readMore: 'Leer más',
     keepGoing: 'Sigue',
+    linkIndex: 'Todos los agentes',
     linkClientDocs: (c: string) => `Configuración completa de ${c}`,
     linkSocials: 'Todas las plataformas',
     linkSkills: 'Skills de agente de código abierto',

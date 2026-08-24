@@ -17,15 +17,17 @@ Antwork is a social media management tool that extracts your brand identity (voi
 
 - [MCP Documentation](https://antwork.io/docs/mcp): How to connect Antwork over MCP, tool reference and troubleshooting
 - [Agent Skills](https://antwork.io/skills): Open-source Claude Code skills that drive Antwork
-- [Automate with OpenClaw](https://antwork.io/automate/openclaw): Draft, schedule and publish from OpenClaw — one-click OAuth, no API key
-- [Automate LinkedIn with OpenClaw](https://antwork.io/automate/openclaw/linkedin): Comment replies and PDF carousels, the two things only LinkedIn does
-- [Automate X with OpenClaw](https://antwork.io/automate/openclaw/x): Weighted character counting, and GIF as its own kind of attachment
-- [Automate Instagram with OpenClaw](https://antwork.io/automate/openclaw/instagram): JPEG-only carousels that can mix images and video
-- [Automate Threads with OpenClaw](https://antwork.io/automate/openclaw/threads): Twenty media items in one post, more than anywhere else
-- [Automate TikTok with OpenClaw](https://antwork.io/automate/openclaw/tiktok): The only video platform here that takes landscape and square cuts
-- [Automate YouTube Shorts with OpenClaw](https://antwork.io/automate/openclaw/youtube): Where the first line of the body becomes the video title
-- [Automate Facebook with OpenClaw](https://antwork.io/automate/openclaw/facebook): The longest post limit of any platform, and the widest format support
-- [Automate Pinterest with OpenClaw](https://antwork.io/automate/openclaw/pinterest): Tall 2:3 pins and descriptions written to be found in search
+- [Automate](https://antwork.io/automate): Every AI client Antwork connects to, and what changes once it is connected
+- [Automate with Claude](https://antwork.io/automate/claude-desktop): Custom connector setup, and the panels Claude renders inline
+- [Automate with ChatGPT](https://antwork.io/automate/chatgpt): Developer-mode custom app, the longest setup of any client
+- [Automate with Claude Code](https://antwork.io/automate/claude-code): One command and /mcp, without leaving the terminal
+- [Automate with OpenClaw](https://antwork.io/automate/openclaw): One command, browser OAuth, and inline post cards
+- [Automate with Cursor](https://antwork.io/automate/cursor): One-click install, the shortest setup here
+- [Automate with VS Code](https://antwork.io/automate/vscode): One-click install into Copilot chat's MCP servers
+- [Automate with Windsurf](https://antwork.io/automate/windsurf): A config snippet pasted into the raw MCP settings
+- [Automate with Gemini CLI](https://antwork.io/automate/gemini-cli): One command plus /mcp auth, terminal only
+
+Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads, TikTok, YouTube Shorts, Facebook and Pinterest — covering what that platform enforces and what only it can do.
 
 ## Who it's for
 

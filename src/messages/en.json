@@ -6535,7 +6535,7 @@
         "features": "Features",
         "solutions": "Who it's for",
         "platforms": "Platforms",
-        "freeTools": "Free Tools",
+        "agents": "Agents",
         "company": "Company"
       },
       "links": {
@@ -6546,7 +6546,7 @@
         "pricing": "Pricing",
         "docs": "Docs",
         "skills": "Agent skills",
-        "automate": "Automate with OpenClaw",
+        "automate": "Automate with AI",
         "github": "GitHub",
         "blog": "Blog",
         "changelog": "Changelog",
@@ -6574,7 +6574,8 @@
           "engagementCalculator": "Engagement calculator",
           "fontGenerator": "Font generator",
           "imageSizeGuide": "Image size guide"
-        }
+        },
+        "freeTools": "Free tools"
       },
       "tagline": "Social media, inside your AI.",
       "copyright": "© 2026 Antwork by Polynode Technologies",

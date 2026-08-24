@@ -9,6 +9,7 @@ import {
   breadcrumbStructuredData,
   siteConfig,
 } from '@/lib/seo'
+import Image from 'next/image'
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
@@ -19,7 +20,9 @@ import {
   CLIENT_ANGLE,
   PLATFORM_ANGLE,
   getClientFacts,
+  getClientMark,
   getPlatformFacts,
+  getPlatformMark,
   isAutomationPair,
   type AutomationLocale,
 } from '@/lib/automation-pages'
@@ -108,6 +111,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const faq = buildFaq(l, c.name, p.displayName, p.textLimit)
 
   const sampleDraft = t.sampleDraft(p.displayName)
+  const sectionIds = sectionIdsFor(clientAngle.rendersPanels)
+  const clientMark = getClientMark(client)
+  const platformMark = getPlatformMark(platform)
 
   return (
     // Header and footer are not decoration here: this page shipped without
@@ -132,6 +138,19 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           <div className="lg:col-span-7 flex flex-col gap-6">
+            {/* The intersection, drawn. This page exists because two things
+                meet on it, and until now the only thing saying so was a mono
+                line of slugs. */}
+            <div className="flex items-center gap-4">
+              <Mark mark={clientMark} label={c.name} />
+              <span
+                className="font-mono text-[20px] text-[#FF6D1F] leading-none"
+                aria-hidden="true"
+              >
+                ×
+              </span>
+              <Mark mark={platformMark} label={p.displayName} />
+            </div>
             <h1 className="text-[42px] md:text-[62px] lg:text-[78px] font-extrabold tracking-[-0.035em] leading-[0.98]">
               {t.h1Lead(p.displayName)}{' '}
               <span className="text-[#FF6D1F]">{c.name}</span>
@@ -142,27 +161,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-5">
-            <div className={raisedCardClass('bg-[#1A1A1A] p-6')}>
-              <div className="flex items-center justify-between mb-4">
-                <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
-                  {t.oneCommand}
-                </span>
-                <span className="flex gap-1.5" aria-hidden="true">
-                  <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
-                  <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
-                  <span className="w-[7px] h-[7px] rounded-full bg-[#FF6D1F]" />
-                </span>
-              </div>
-              {/* Wraps rather than scrolls: the command is long enough to clip on
-                  a desktop card, and a scrollbar inside the hero hides the half
-                  of it that names the auth mode. */}
-              <pre className="font-mono text-[13px] leading-[1.75] text-[#FDFCF9] whitespace-pre-wrap break-all">
-                <code>
-                  <span className="text-[#FF6D1F]">$ </span>
-                  {c.install}
-                </code>
-              </pre>
-            </div>
+            <InstallBlock facts={c} labels={t} />
             <div className="flex gap-3 items-start">
               <Check
                 aria-hidden="true"
@@ -173,6 +172,16 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 {clientAngle.lede}
               </p>
             </div>
+            {/* The client-side gate, where there is one. Cheaper to read here
+                than to discover after following four setup steps. */}
+            {clientAngle.prerequisite ? (
+              <div className="flex gap-3 items-start bg-[#FAF7F1] border-l-[3px] border-[#FF6D1F] px-4 py-3">
+                <Info aria-hidden="true" className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2} />
+                <p className="font-sans text-[13.5px] leading-[1.6] text-[#555555]">
+                  {clientAngle.prerequisite}
+                </p>
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
@@ -184,7 +193,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         <aside className="hidden lg:flex flex-col gap-3.5 font-mono text-[11px] tracking-[0.12em] uppercase sticky top-24 self-start">
           <span className="text-[#A8A29B]">{t.railTitle}</span>
           <span className="h-px bg-[#EAE7E0]" />
-          {SECTION_IDS.map((id, i) => (
+          {sectionIds.map((id, i) => (
             <a
               key={id}
               href={`#${id}`}
@@ -238,7 +247,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </section>
 
           {/* The differentiator. Shown rather than described: this is the one
-              claim no competitor can make, and five bullets did not carry it. */}
+              claim no competitor can make, and five bullets did not carry it.
+              Rendered only where the client actually draws the iframes — in a
+              terminal or an IDE chat pane it would be describing something the
+              reader will never see. */}
+          {clientAngle.rendersPanels ? (
           <section id="panels" className="flex flex-col gap-7 scroll-mt-24">
             <SectionHead title={t.panelsTitle} />
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-10 items-start">
@@ -297,6 +310,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               </div>
             </div>
           </section>
+          ) : null}
 
           {/* Platform-only facts */}
           <section id="only" className="flex flex-col gap-7 scroll-mt-24">
@@ -448,6 +462,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           {/* Up-link to the hub. Postiz's equivalent leaf pages have no path
               back to their agent hub at all, which strands them one click from
               the rest of the cluster. */}
+          <OnwardLink href="/automate" label={t.linkIndex} />
           <OnwardLink href={`/automate/${client}`} label={t.linkHub(c.name)} />
           <OnwardLink href={`/docs/mcp/${client}`} label={t.linkClientDocs(c.name)} />
           <OnwardLink href={`/socials/${platform}`} label={t.linkPlatform(p.displayName)} />
@@ -485,7 +500,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         data={[
           breadcrumbStructuredData([
             { name: 'Antwork', url: `${siteConfig.url}${localePath}` },
-            { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate/${client}` },
+            { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate` },
+            { name: c.name, url: `${siteConfig.url}${localePath}/automate/${client}` },
             { name: title, url: `${siteConfig.url}${localePath}/automate/${client}/${platform}` },
           ]),
           faqStructuredData(faq),
@@ -499,7 +515,18 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 /* Page-local pieces                                                           */
 /* -------------------------------------------------------------------------- */
 
-const SECTION_IDS = ['connect', 'prompts', 'panels', 'only', 'limits', 'questions'] as const
+type SectionId = 'connect' | 'prompts' | 'panels' | 'only' | 'limits' | 'questions'
+
+/**
+ * The rail must list what the page actually renders. The panels section is
+ * conditional, so a static list would number the rail wrong on every client
+ * that does not render Antwork's iframes.
+ */
+function sectionIdsFor(rendersPanels: boolean): SectionId[] {
+  return rendersPanels
+    ? ['connect', 'prompts', 'panels', 'only', 'limits', 'questions']
+    : ['connect', 'prompts', 'only', 'limits', 'questions']
+}
 
 /** Section head: an orange tick over the heading, the cluster's one motif. */
 function SectionHead({ title }: { title: string }) {
@@ -510,6 +537,95 @@ function SectionHead({ title }: { title: string }) {
         {title}
       </h2>
     </div>
+  )
+}
+
+/**
+ * Three install shapes, three renderings.
+ *
+ * A `command` is a terminal line, a `paste` is a value you copy, and a
+ * `deeplink` is a button. Folding the third into the second is what produced a
+ * `cursor://...<base64>` string sitting behind a `$` prompt as though it were
+ * something to type.
+ */
+function InstallBlock({
+  facts,
+  labels,
+}: {
+  facts: ReturnType<typeof getClientFacts>
+  labels: (typeof LABELS)['en'] | (typeof LABELS)['es']
+}) {
+  if (facts.installKind === 'deeplink') {
+    return (
+      <div className={raisedCardClass('bg-[#1A1A1A] p-6 flex flex-col gap-4')}>
+        <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
+          {labels.oneClick}
+        </span>
+        <a
+          href={facts.deeplinkUrl}
+          className={raisedClass(
+            'primary',
+            'self-start gap-2.5 px-5 py-3 font-sans text-[14.5px] font-semibold'
+          )}
+        >
+          {labels.installButton(facts.name)}
+          <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />
+        </a>
+        <span className="font-mono text-[11px] leading-[1.6] text-[#A8A29B]">
+          {labels.deeplinkNote}
+        </span>
+      </div>
+    )
+  }
+
+  return (
+    <div className={raisedCardClass('bg-[#1A1A1A] p-6')}>
+      <div className="flex items-center justify-between mb-4">
+        <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
+          {facts.installKind === 'command' ? labels.oneCommand : labels.onePaste}
+        </span>
+        <span className="flex gap-1.5" aria-hidden="true">
+          <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
+          <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
+          <span className="w-[7px] h-[7px] rounded-full bg-[#FF6D1F]" />
+        </span>
+      </div>
+      {/* Wraps rather than scrolls: the command is long enough to clip on a
+          desktop card, and a scrollbar inside the hero hides the half of it
+          that names the auth mode. */}
+      <pre className="font-mono text-[13px] leading-[1.75] text-[#FDFCF9] whitespace-pre-wrap break-all">
+        <code>
+          {facts.installKind === 'command' ? <span className="text-[#FF6D1F]">$ </span> : null}
+          {facts.install}
+        </code>
+      </pre>
+    </div>
+  )
+}
+
+/**
+ * One mark in a bordered tile. Falls back to the first letter of the name so a
+ * missing asset leaves a deliberate-looking initial rather than a gap.
+ */
+function Mark({ mark, label }: { mark: { src: string; invert: boolean } | null; label: string }) {
+  return (
+    <span
+      className="inline-flex items-center justify-center w-[52px] h-[52px] bg-white border-[1.5px] border-[#1A1A1A]"
+      title={label}
+    >
+      {mark ? (
+        <Image
+          src={mark.src}
+          alt=""
+          aria-hidden
+          width={26}
+          height={26}
+          className={`w-[26px] h-[26px] object-contain ${mark.invert ? 'brightness-0' : ''}`}
+        />
+      ) : (
+        <span className="font-mono text-[18px] font-bold text-[#1A1A1A]">{label.charAt(0)}</span>
+      )}
+    </span>
   )
 }
 
@@ -555,6 +671,10 @@ const LABELS = {
     eyebrow: 'Automate',
     h1Lead: (p: string) => `Automate ${p} with`,
     oneCommand: 'One command',
+    onePaste: 'One value to paste',
+    oneClick: 'One click',
+    installButton: (c: string) => `Add to ${c}`,
+    deeplinkNote: 'the server name and URL travel inside the link',
     railTitle: 'On this page',
     rail: {
       connect: 'Connect',
@@ -617,6 +737,7 @@ const LABELS = {
     limitsSource:
       'These numbers are read at build time from the same rules file the publishers validate against, so this page cannot claim a limit the server does not enforce.',
     faqTitle: 'Questions',
+    linkIndex: 'All agents',
     linkHub: (c: string) => `All platforms for ${c}`,
     linkClientDocs: (c: string) => `Full ${c} setup`,
     linkPlatform: (p: string) => `Antwork for ${p}`,
@@ -626,6 +747,10 @@ const LABELS = {
     eyebrow: 'Automatiza',
     h1Lead: (p: string) => `Automatiza ${p} con`,
     oneCommand: 'Un comando',
+    onePaste: 'Un valor que pegar',
+    oneClick: 'Un clic',
+    installButton: (c: string) => `Añadir a ${c}`,
+    deeplinkNote: 'el nombre del servidor y la URL van dentro del enlace',
     railTitle: 'En esta página',
     rail: {
       connect: 'Conectar',
@@ -686,6 +811,7 @@ const LABELS = {
     limitsSource:
       'Estos números se leen en tiempo de compilación del mismo archivo de reglas contra el que validan los publicadores, así que esta página no puede afirmar un límite que el servidor no aplique.',
     faqTitle: 'Preguntas',
+    linkIndex: 'Todos los agentes',
     linkHub: (c: string) => `Todas las plataformas de ${c}`,
     linkClientDocs: (c: string) => `Configuración completa de ${c}`,
     linkPlatform: (p: string) => `Antwork para ${p}`,
