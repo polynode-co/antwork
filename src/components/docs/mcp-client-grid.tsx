@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { raisedCardClass } from '@/components/ui/raised-button'
 import { Link } from '@/i18n/routing'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 
@@ -27,7 +28,7 @@ export function McpClientGrid({ exclude }: { exclude?: McpClientId }) {
         <li key={client.id}>
           <Link
             href={`/docs/mcp/${client.id}`}
-            className="group flex items-center gap-3 p-3.5 border border-[#E5E2DC] bg-[#FDFCF9] hover:border-[#FF6D1F] hover:bg-[#FAF7F1] transition-colors"
+            className={raisedCardClass('group flex items-center gap-3 p-4 bg-[#FDFCF9]')}
           >
             {/* Decorative: the client name sits immediately beside it, so an alt
                 text here would just make screen readers say it twice.
