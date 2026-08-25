@@ -1,17 +1,29 @@
 #!/bin/bash
 # Run both Next.js frontend and Python agent service locally.
-# Usage: ./dev.sh [--ngrok]
+# Usage: ./dev.sh [--local]
 #
-# --ngrok exposes BOTH the frontend (:3000) and the agent service (:8081)
-# through ngrok. Requires the ngrok agent (>= v3) to be installed and an
-# authtoken configured (`ngrok config add-authtoken <token>`).
+# By default BOTH the frontend (:3000) and the agent service (:8081) are
+# exposed through ngrok, and the browser opens the public frontend URL rather
+# than localhost. Tunnelling is the default because the things most worth
+# testing locally do not work without a URL reachable from outside this
+# machine: MCP OAuth discovery, the Claude connector handshake, and the eight
+# social OAuth callbacks.
+#
+# --local (alias --no-ngrok) skips the tunnels and serves plain localhost.
+# --ngrok is still accepted so existing muscle memory keeps working; it is the
+# default now, so passing it does nothing.
+#
+# Needs the ngrok agent (>= v3) with an authtoken configured
+# (`ngrok config add-authtoken <token>`). If either is missing this falls back
+# to localhost with a warning instead of refusing to start.
 
 set -e
 
-USE_NGROK=false
+USE_NGROK=true
 for arg in "$@"; do
   case $arg in
     --ngrok) USE_NGROK=true ;;
+    --local|--no-ngrok) USE_NGROK=false ;;
   esac
 done
 
@@ -148,6 +160,66 @@ if [ "$FRONTEND_PORT" != "3000" ]; then
   echo "Port 3000 is busy; using :$FRONTEND_PORT for the frontend instead."
 fi
 
+# ---------------------------------------------------------------------------
+# ngrok availability
+# ---------------------------------------------------------------------------
+# Resolved here rather than inside the tunnel block further down, because the
+# agent service starts before that block and needs OAUTH_ISSUER /
+# NEXTJS_PUBLIC_URL to already reflect whether we are tunnelling.
+#
+# A missing agent or authtoken downgrades to localhost instead of exiting.
+# Now that tunnelling is the default, "ngrok isn't set up" is a reason to serve
+# locally, not a reason to refuse to start the dev environment.
+NGROK_USER_CONFIG=""
+NGROK_TOKEN=""
+
+resolve_ngrok_token() {
+  if ! command -v ngrok &>/dev/null; then
+    echo "Warning: ngrok is not installed; serving on localhost instead."
+    echo "         Install from https://ngrok.com/download, or pass --local to silence this."
+    return 1
+  fi
+
+  local candidate
+  for candidate in \
+    "$HOME/Library/Application Support/ngrok/ngrok.yml" \
+    "$HOME/.config/ngrok/ngrok.yml" \
+    "$HOME/.ngrok2/ngrok.yml"; do
+    if [ -f "$candidate" ]; then
+      NGROK_USER_CONFIG="$candidate"
+      break
+    fi
+  done
+  if [ -z "$NGROK_USER_CONFIG" ]; then
+    echo "Warning: no ngrok authtoken found; serving on localhost instead."
+    echo "         Run: ngrok config add-authtoken <token>"
+    return 1
+  fi
+
+  # Pull ONLY the authtoken out of the user's config. We never hand that config
+  # to `ngrok start` — merging configs makes tunnel definitions collide and
+  # only one tunnel ends up running.
+  NGROK_TOKEN=$(python3 -c "
+import re, sys
+with open('$NGROK_USER_CONFIG') as f:
+    for line in f:
+        m = re.match(r'^\s*authtoken\s*:\s*(.+?)\s*\$', line)
+        if m:
+            print(m.group(1).strip().strip('\"').strip(\"'\"))
+            break
+")
+  if [ -z "$NGROK_TOKEN" ]; then
+    echo "Warning: could not read an authtoken from $NGROK_USER_CONFIG; serving on localhost instead."
+    return 1
+  fi
+
+  return 0
+}
+
+if [ "$USE_NGROK" = true ]; then
+  resolve_ngrok_token || USE_NGROK=false
+fi
+
 # Resolve public URLs up front so the agent service inherits them via env vars.
 # The agent service uses OAUTH_ISSUER and NEXTJS_PUBLIC_URL to advertise correct
 # OAuth discovery metadata to MCP clients. If these point at production while
@@ -186,42 +258,9 @@ PIDS+=($!)
 
 # Ngrok tunnel (both frontend and agent service)
 if [ "$USE_NGROK" = true ]; then
-  if ! command -v ngrok &>/dev/null; then
-    echo "Error: ngrok is not installed. Install it from https://ngrok.com/download"
-    exit 1
-  fi
-
-  # Resolve the user's existing ngrok config and pull only the authtoken.
-  # We do NOT pass the user's config to `ngrok start` — merging configs makes
-  # tunnel definitions collide and only one tunnel ends up running.
-  NGROK_USER_CONFIG=""
-  for candidate in \
-    "$HOME/Library/Application Support/ngrok/ngrok.yml" \
-    "$HOME/.config/ngrok/ngrok.yml" \
-    "$HOME/.ngrok2/ngrok.yml"; do
-    if [ -f "$candidate" ]; then
-      NGROK_USER_CONFIG="$candidate"
-      break
-    fi
-  done
-  if [ -z "$NGROK_USER_CONFIG" ]; then
-    echo "Error: ngrok authtoken not found. Run: ngrok config add-authtoken <token>"
-    exit 1
-  fi
-
-  NGROK_TOKEN=$(python3 -c "
-import re, sys
-with open('$NGROK_USER_CONFIG') as f:
-    for line in f:
-        m = re.match(r'^\s*authtoken\s*:\s*(.+?)\s*\$', line)
-        if m:
-            print(m.group(1).strip().strip('\"').strip(\"'\"))
-            break
-")
-  if [ -z "$NGROK_TOKEN" ]; then
-    echo "Error: could not read authtoken from $NGROK_USER_CONFIG"
-    exit 1
-  fi
+  # `resolve_ngrok_token` already ran, before the agent service started, so the
+  # agent has the right OAUTH_ISSUER. NGROK_TOKEN is populated by now — if it
+  # could not be, USE_NGROK was flipped to false and we are not in this branch.
 
   # Reserved ngrok domains.
   # Override in .env if you want different domains.
@@ -347,8 +386,16 @@ else
 fi
 
 echo ""
-echo "Frontend:      http://localhost:$FRONTEND_PORT"
-echo "Agent service: http://localhost:8081"
+if [ "$USE_NGROK" = true ]; then
+  # Public URLs lead: they are what the browser opens and what OAuth callbacks
+  # and MCP clients have to be pointed at. Localhost is still printed because
+  # it is what you attach a debugger or curl to.
+  echo "Frontend:      $NGROK_FRONTEND_URL  (local: http://localhost:$FRONTEND_PORT)"
+  echo "Agent service: $NGROK_AGENT_URL  (local: http://localhost:8081)"
+else
+  echo "Frontend:      http://localhost:$FRONTEND_PORT"
+  echo "Agent service: http://localhost:8081"
+fi
 
 # Open ngrok frontend URL in browser once Next.js is ready
 if [ "$USE_NGROK" = true ] && [ -n "$NGROK_FRONTEND_URL" ]; then
