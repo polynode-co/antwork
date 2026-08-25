@@ -3,6 +3,9 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import type { PostMetrics } from '@/types/database';
 import { serverErrorResponse } from '@/lib/api-error';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { captureSystemEvent } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,10 +66,40 @@ export async function GET(request: NextRequest) {
           results.push({ date: dateKey, workspaces: 0, posts: 0, error: err instanceof Error ? err.message : String(err) });
         }
       }
+      const failedDates = results.filter(r => r.error);
+      await captureSystemEvent('daily_rollup', EVENTS.CRON_RUN_COMPLETED, {
+        backfill: true,
+        days: backfillDays,
+        succeeded: results.length - failedDates.length,
+        failed: failedDates.length,
+        workspaces: results.reduce((n, r) => n + r.workspaces, 0),
+      });
+
+      // A backfill that failed on every date returned 200 with the failures
+      // buried in the response body, which nothing reads.
+      if (failedDates.length === results.length) {
+        await reportServerError(
+          new Error(`Daily rollup backfill failed on all ${results.length} dates`),
+          'cron.daily_rollup.no_progress',
+          { days: backfillDays },
+        );
+      }
+
       return NextResponse.json({ success: true, backfill: true, days: backfillDays, results });
     }
 
     const result = await runRollupForDate(targetDate);
+
+    await captureSystemEvent('daily_rollup', EVENTS.CRON_RUN_COMPLETED, {
+      backfill: false,
+      target_date: result.targetDate,
+      workspaces: result.workspacesProcessed,
+      posts: result.postsProcessed,
+      // True when metrics_history held nothing for the target date at all,
+      // which means the upstream refresh cron did not run or wrote nothing.
+      no_snapshots: Boolean(result.message),
+    });
+
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.daily_rollup', {
