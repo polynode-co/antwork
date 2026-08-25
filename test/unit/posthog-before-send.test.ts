@@ -45,6 +45,18 @@ describe('createBeforeSend', () => {
     expect(beforeSend(exception([{ type: 'DOMException', value }]))).toBeNull()
   })
 
+  it('drops the injected browser-extension rejection by value substring', () => {
+    const value =
+      'Non-Error promise rejection captured with value: Object Not Found Matching Id:10, MethodName:update, ParamCount:4'
+    expect(beforeSend(exception([{ value }]))).toBeNull()
+  })
+
+  it('drops the extension rejection regardless of the trailing Id counter', () => {
+    const value =
+      'Non-Error promise rejection captured with value: Object Not Found Matching Id:42, MethodName:update, ParamCount:4'
+    expect(beforeSend(exception([{ value }]))).toBeNull()
+  })
+
   it('keeps a real exception and stamps env, release, and automation', () => {
     process.env.NEXT_PUBLIC_COMMIT_SHA = 'abc123'
     const result = beforeSend(exception([{ type: 'TypeError', value: 'x is undefined' }]))
