@@ -42,6 +42,7 @@ module.exports = {
         // The "automate" surface palette, shared with the marketing site.
         // Same hexes those pages already write inline — see src/lib/colors.ts.
         paper: surfaceColors.paper,
+        shell: surfaceColors.shell,
         band: surfaceColors.band,
         rule: {
           DEFAULT: surfaceColors.rule,

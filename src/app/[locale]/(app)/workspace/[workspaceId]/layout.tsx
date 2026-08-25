@@ -90,7 +90,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
           via !important. Drop the `!` once we upgrade tailwind-merge. */}
       <SidebarProvider className="!min-h-0 h-full flex-1 overflow-hidden">
         <AppSidebar />
-        <SidebarInset className="bg-[#FDFCF9] min-h-0 h-full overflow-auto rounded-tr-2xl">
+        <SidebarInset className="bg-paper min-h-0 h-full overflow-auto">
           {/* The only chrome on mobile: TopBar is hidden below md, so this bar
               carries both the sidebar opener (the sidebar becomes an off-canvas
               Sheet under 768px) and the account menu. The trigger cannot live

@@ -4,7 +4,7 @@ import * as React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { Plus, LogOut, CreditCard, Settings } from "lucide-react"
+import { Plus } from "lucide-react"
 import {
   DndContext,
   closestCenter,
@@ -27,130 +27,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { cn, getInitials } from "@/lib/utils"
 import { useAuth } from "@/components/auth/auth-context"
-import { useTranslations } from "next-intl"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { getImageUrl } from "@/lib/image-utils"
-import { UserSettingsModal } from "@/components/settings/user-settings-modal"
+import { UserMenu } from "@/components/navigation/top-bar"
 
 
-function UserAvatarMenu() {
-  const { user, userProfile, logout } = useAuth()
-  const router = useRouter()
-  const tNav = useTranslations("navigation")
-  const [logoutLoading, setLogoutLoading] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-
-  const displayName = userProfile?.displayName || user?.displayName || "User"
-  const userEmail = user?.email || ""
-  const avatarUrl = userProfile?.photoURL || user?.photoURL || ""
-
-  const handleLogout = async () => {
-    if (logoutLoading) return
-    setLogoutLoading(true)
-    try {
-      await logout()
-      router.push("/")
-    } catch {
-      // error-reporting: log-only — navigating home regardless; the session is
-      // cleared server-side on the next request.
-      router.push("/")
-    } finally {
-      setLogoutLoading(false)
-    }
-  }
-
-  if (!user) return null
-
-  const dropdownItemClasses =
-    "cursor-pointer font-sans text-[13px] rounded-none text-[#1A1A1A] focus:bg-[#FAF7F1] focus:text-[#1A1A1A] hover:bg-[#FAF7F1] py-2.5 px-3.5 gap-2.5 [&_svg]:size-3.5 [&_svg]:text-[#6B6B6B]"
-
-  return (
-    <>
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          aria-label={displayName}
-          className="flex items-center justify-center w-10 h-10 rounded-[10px] border border-[#E5E2DC] hover:border-[#C4BFB6] hover:bg-[#F5F2EC] transition-all overflow-hidden"
-        >
-          <Avatar className="w-full h-full rounded-[8px]">
-            {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-            <AvatarFallback className="rounded-[8px] bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[11px] font-semibold">
-              {getInitials(displayName)}
-            </AvatarFallback>
-          </Avatar>
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side="right"
-        align="end"
-        sideOffset={8}
-        className="w-64 rounded-none border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] p-0 shadow-[0_18px_50px_-12px_rgba(26,26,26,0.18)]"
-      >
-        <DropdownMenuLabel className="p-0 font-normal">
-          <div className="flex items-center gap-2.5 px-3 py-3 border-b border-[#E5E2DC]">
-            <Avatar className="h-8 w-8 border border-[#E5E2DC]">
-              {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-              <AvatarFallback className="bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[10px] font-semibold">
-                {getInitials(displayName)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0 leading-tight">
-              <div className="truncate font-sans text-[13px] font-semibold text-[#1A1A1A]">
-                {displayName}
-              </div>
-              {userEmail && (
-                <div className="truncate font-sans text-[11px] text-[#777777]">
-                  {userEmail}
-                </div>
-              )}
-            </div>
-          </div>
-        </DropdownMenuLabel>
-        <DropdownMenuGroup className="py-1.5">
-          <DropdownMenuItem
-            onClick={() => setSettingsOpen(true)}
-            className={dropdownItemClasses}
-          >
-            <Settings />
-            {tNav("settings")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => router.push("/billing")}
-            className={dropdownItemClasses}
-          >
-            <CreditCard />
-            {tNav("billing")}
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator className="bg-[#E5E2DC] my-0" />
-        <DropdownMenuItem
-          onClick={handleLogout}
-          disabled={logoutLoading}
-          className={cn(
-            dropdownItemClasses,
-            "my-1.5 hover:!text-[#B91C1C] focus:!text-[#B91C1C] [&_svg]:hover:!text-[#B91C1C] [&_svg]:focus:!text-[#B91C1C]"
-          )}
-        >
-          <LogOut />
-          {logoutLoading ? tNav("loggingOut") : tNav("signOut")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-    <UserSettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
-    </>
-  )
-}
 
 function CreateWorkspaceButton() {
   const router = useRouter()
@@ -160,7 +42,7 @@ function CreateWorkspaceButton() {
       <TooltipTrigger asChild>
         <button
           onClick={() => router.push('/workspace/new')}
-          className="flex items-center justify-center w-10 h-10 rounded-[10px] border border-dashed border-[#C4BFB6] hover:border-[#777777] hover:bg-[#F5F2EC] transition-all"
+          className="flex items-center justify-center w-10 h-10  border border-dashed border-[#C4BFB6] hover:border-[#777777] hover:bg-[#F5F2EC] transition-all"
           aria-label="Create workspace"
         >
           <Plus className="h-4 w-4 text-[#777777]" strokeWidth={1.75} />
@@ -207,9 +89,9 @@ function SortableWorkspaceItem({
   // Inactive: subtle cream surface that hover-lifts; matches the sidebar palette.
   const buttonClass = isActive
     ? logo
-      ? 'bg-[#FDFCF9] border-2 border-[#FF6D1F]'
-      : 'bg-[#FF6D1F] border-2 border-[#FF6D1F]'
-    : 'bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#C4BFB6] hover:bg-[#F5F2EC]'
+      ? 'bg-flame-tint border-[1.5px] border-ink'
+      : 'bg-flame border-[1.5px] border-ink'
+    : 'bg-paper border border-rule hover:border-ink hover:bg-band'
 
   const fallbackClass = isActive
     ? logo
@@ -226,9 +108,9 @@ function SortableWorkspaceItem({
           {...attributes}
           {...listeners}
           onClick={onClick}
-          className={`relative flex items-center justify-center w-10 h-10 rounded-[10px] transition-all touch-none cursor-grab active:cursor-grabbing ${buttonClass}`}
+          className={`relative flex items-center justify-center w-10 h-10  transition-all touch-none cursor-grab active:cursor-grabbing ${buttonClass}`}
         >
-          <Avatar className="w-full h-full rounded-[8px]">
+          <Avatar className="w-full h-full ">
             {logo ? (
               <AvatarImage
                 src={getImageUrl(logo)}
@@ -236,7 +118,7 @@ function SortableWorkspaceItem({
                 className="object-contain p-1"
               />
             ) : null}
-            <AvatarFallback className={`rounded-[8px] font-sans text-[13px] font-bold ${fallbackClass}`}>
+            <AvatarFallback className={` font-sans text-[13px] font-bold ${fallbackClass}`}>
               {initial}
             </AvatarFallback>
           </Avatar>
@@ -345,7 +227,7 @@ export function WorkspaceRail() {
 
         {/* Divider */}
         {workspaces.length > 0 && (
-          <div className="w-5 h-px bg-[#E5E2DC] my-1" />
+          <div className="w-5 h-px bg-rule my-1" />
         )}
 
         {/* Add workspace */}
@@ -353,7 +235,7 @@ export function WorkspaceRail() {
       </div>
 
       {/* User avatar with dropdown */}
-      <UserAvatarMenu />
+      <UserMenu />
     </div>
   )
 }

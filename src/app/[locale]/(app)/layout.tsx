@@ -38,7 +38,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
 
   return (
     <TooltipProvider delayDuration={0}>
-      <div className="flex flex-row h-svh w-full overflow-hidden bg-[#F0ECE3]">
+      <div className="flex flex-row h-svh w-full overflow-hidden bg-shell">
         {showRail && <WorkspaceRail />}
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
           <TopBar />

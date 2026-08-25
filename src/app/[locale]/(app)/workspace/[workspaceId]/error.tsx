@@ -1,11 +1,11 @@
 'use client'
 
 import React, { useEffect } from 'react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertCircle } from 'lucide-react'
 
 import { isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting'
+import { RaisedButton } from '@/components/ui/raised-button'
+import { IconTile, readoutClass, firmPanelClass } from '@/components/ui/app-surface'
 
 export default function Error({
   error,
@@ -21,46 +21,48 @@ export default function Error({
     reportBoundaryError(error, 'WorkspaceRouteError', null)
   }, [error])
 
+  const showDetail =
+    process.env.NODE_ENV === 'development' &&
+    error.message &&
+    !isNextInternalContextError(error)
+
   return (
-    <div className="flex items-center justify-center min-h-screen p-4 bg-white">
-      <Card className="w-full max-w-md border-gray-200">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <AlertCircle className="h-5 w-5 text-red-500"/>
-            <CardTitle className="text-gray-900">Something went wrong</CardTitle>
-          </div>
-          <CardDescription className="text-gray-600">
+    <div className="flex items-center justify-center min-h-full p-4 bg-paper">
+      <div className={firmPanelClass('w-full max-w-md p-6 flex flex-col gap-4')}>
+        <IconTile icon={AlertCircle} size="sm" />
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-sans font-semibold text-[18px] tracking-[-0.015em] text-ink">
+            Something went wrong
+          </h1>
+          <p className="font-sans text-[13px] leading-[1.55] text-ink-muted">
             An error occurred while loading this page.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {process.env.NODE_ENV === 'development' && error.message && !isNextInternalContextError(error) && (
-            <div className="p-3 bg-gray-100 rounded-md border border-gray-200">
-              <p className="text-sm font-mono text-gray-700 break-all">
-                {error.message}
-              </p>
-            </div>
-          )}
-          <div className="flex gap-2">
-            <Button onClick={reset} className="bg-black text-white hover:bg-gray-800">
-              Try again
-            </Button>
-            <Button 
-              onClick={() => {
-                if (typeof window !== 'undefined') {
-                  window.location.href = '/home'
-                }
-              }} 
-              className="bg-black text-white hover:bg-gray-800"
-            >
-              Go to Home
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+          </p>
+        </div>
+
+        {showDetail && (
+          <p className={readoutClass('font-mono text-[12px] break-all')}>{error.message}</p>
+        )}
+
+        <div className="flex flex-wrap gap-3">
+          <RaisedButton
+            variant="primary"
+            onClick={reset}
+            className="px-5 py-2.5 font-sans text-[13px] font-semibold"
+          >
+            Try again
+          </RaisedButton>
+          <RaisedButton
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.location.href = '/home'
+              }
+            }}
+            className="px-5 py-2.5 font-sans text-[13px] font-medium"
+          >
+            Go to Home
+          </RaisedButton>
+        </div>
+      </div>
     </div>
   )
 }
-
-
-

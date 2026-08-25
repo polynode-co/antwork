@@ -51,14 +51,14 @@ function NavLink({
     <button
       onClick={onClick}
       className={[
-        "relative flex items-center gap-3 w-full pl-3 pr-3 py-2 transition-colors text-left rounded-md",
+        "relative flex items-center gap-3 w-full pl-3 pr-3 py-2 transition-colors text-left",
         isActive
-          ? "bg-[#FFF1E6] text-[#1A1A1A] font-semibold"
+          ? "bg-flame-tint text-ink font-semibold"
           : "text-[#1A1A1A] hover:bg-[#1A1A1A]/[0.04]",
       ].join(" ")}
     >
       {isActive && (
-        <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-[#FF6D1F] rounded-r" />
+        <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-flame" />
       )}
       <item.icon
         className={`h-4 w-4 shrink-0 ${isActive ? "text-[#FF6D1F]" : ""}`}
@@ -133,7 +133,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     // has today, so nothing changes above 768px.
     <Sidebar
       collapsible={isMobile ? "offcanvas" : "none"}
-      className="bg-[#FAF7F1] border-r border-[#E5E2DC] h-full flex flex-col rounded-tl-2xl overflow-hidden"
+      className="bg-[#FAF7F1] border-r border-[#E5E2DC] h-full flex flex-col overflow-hidden"
       {...props}
     >
       <SidebarHeader className="relative flex flex-row items-center gap-2 px-4 py-4 h-14 border-b border-[#E5E2DC] bg-[#FAF7F1] shrink-0">
@@ -144,11 +144,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               alt={currentWorkspace.name}
               width={36}
               height={36}
-              className="w-9 h-9 object-contain rounded"
+              className="w-9 h-9 object-contain"
               unoptimized
             />
           ) : (
-            <div className="flex items-center justify-center w-9 h-9 rounded bg-[#FF6D1F] text-[16px] font-bold text-[#1A1A1A]">
+            <div className="flex items-center justify-center w-9 h-9 bg-flame text-[16px] font-bold text-ink">
               {workspaceInitial}
             </div>
           )}

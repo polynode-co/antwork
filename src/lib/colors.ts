@@ -51,6 +51,8 @@ export const paletteAliases = {
 export const surfaceColors = {
   /** Page ground. */
   paper: '#FDFCF9',
+  /** The ground *behind* the app: rail and top bar, one step down from paper. */
+  shell: '#F0ECE3',
   /** Tinted band: table headers, inset readouts, alternating sections. */
   band: '#FAF7F1',
   /** Hairline rule. */
