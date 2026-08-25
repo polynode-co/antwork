@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${errorMessage}`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=${errorMessage}`
       : `${process.env.APP_URL}/home?error=${errorMessage}`;
     
     return NextResponse.redirect(redirectUrl);
@@ -326,7 +326,7 @@ export async function GET(request: NextRequest) {
             reason: 'account_limit_reached',
           });
           return NextResponse.redirect(
-            `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${encodeURIComponent(errorMessage)}`
+            `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=${encodeURIComponent(errorMessage)}`
           );
         }
 
@@ -376,7 +376,7 @@ export async function GET(request: NextRequest) {
 
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding
-      ? `/workspace/${workspaceId}/dashboard?success=instagram_connected`
+      ? `/workspace/${workspaceId}/analytics?success=instagram_connected`
       : `/workspace/${workspaceId}/connections?success=instagram_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
@@ -395,7 +395,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${encodeURIComponent(error instanceof Error ? error.message : 'connection_failed')}`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=${encodeURIComponent(error instanceof Error ? error.message : 'connection_failed')}`
       : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }

@@ -19,7 +19,7 @@ export default function ConnectAiPage() {
   return (
     <ConnectAiScreen
       workspaceId={workspaceId}
-      continueHref={workspaceId ? `/workspace/${workspaceId}/dashboard` : '/home'}
+      continueHref={workspaceId ? `/workspace/${workspaceId}/analytics` : '/home'}
     />
   )
 }

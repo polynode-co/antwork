@@ -93,7 +93,7 @@ function HomeRedirectContent() {
 
         // No analytics here. This claimed that platforms without an account
         // picker "finish their OAuth here" — they do not, and never did: every
-        // callback redirects to /workspace/{id}/dashboard or
+        // callback redirects to /workspace/{id}/analytics or
         // /workspace/{id}/socials, so nothing ever reached this branch with a
         // `_connected` param and `social_account_connected` could not fire
         // from here. The event now comes from the callback that writes the
@@ -197,7 +197,7 @@ function HomeRedirectContent() {
         }
 
         // Preserve showTour parameter if present
-        const redirectUrl = `/workspace/${targetWorkspace.id}/dashboard`;
+        const redirectUrl = `/workspace/${targetWorkspace.id}/analytics`;
         const finalUrl = showTour === 'true' ? `${redirectUrl}?showTour=true` : redirectUrl;
         router.replace(finalUrl);
       } else {

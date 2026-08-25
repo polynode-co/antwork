@@ -125,7 +125,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       const next = workspaces.find((ws) => ws.id !== deletedId) ?? null
       if (next) {
         await setCurrentWorkspace(next)
-        router.push(`/workspace/${next.id}/dashboard`)
+        router.push(`/workspace/${next.id}/analytics`)
       } else {
         await setCurrentWorkspace(null)
         router.push('/home')

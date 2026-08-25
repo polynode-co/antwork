@@ -276,7 +276,7 @@ export default function SocialAccountSelectPage() {
         sessionId,
       });
       toast.error(`Failed to load ${config.accountLabelPlural.toLowerCase()}. Please try connecting again.`);
-      router.push(`/workspace/${workspaceId}/dashboard`);
+      router.push(`/workspace/${workspaceId}/analytics`);
     } finally {
       clearTimeout(timeout);
       setLoading(false);
@@ -286,7 +286,7 @@ export default function SocialAccountSelectPage() {
   useEffect(() => {
     if (!isValidPlatform) {
       toast.error('Invalid platform');
-      router.push(`/workspace/${workspaceId}/dashboard`);
+      router.push(`/workspace/${workspaceId}/analytics`);
     }
   }, [isValidPlatform, router, workspaceId]);
 
@@ -298,7 +298,7 @@ export default function SocialAccountSelectPage() {
     const sessionIdParam = searchParams.get('sessionId');
     if (!sessionIdParam) {
       toast.error('Invalid session. Please try connecting again.');
-      router.push(`/workspace/${workspaceId}/dashboard`);
+      router.push(`/workspace/${workspaceId}/analytics`);
       return;
     }
 
@@ -377,7 +377,7 @@ export default function SocialAccountSelectPage() {
       // this page is not a reliable observer of a server-side write.
       toast.success(config.successMessage(selectedAccounts.size));
       if (responseData.onboarding) {
-        router.push(`/workspace/${workspaceId}/dashboard?success=${platform}_connected`);
+        router.push(`/workspace/${workspaceId}/analytics?success=${platform}_connected`);
       } else {
         router.push(`/workspace/${workspaceId}/connections?success=${platform}_connected`);
       }
@@ -414,7 +414,7 @@ export default function SocialAccountSelectPage() {
             <p className="font-sans text-[13px] text-[#555555] leading-relaxed">{config.noAccountsMessage}</p>
           </div>
           <button
-            onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
+            onClick={() => router.push(`/workspace/${workspaceId}/analytics`)}
             className="font-sans text-[13px] font-semibold text-[#FDFCF9] bg-[#1A1A1A] hover:bg-[#1A1A1A]/90 transition-colors px-4 py-2"
           >
             {isOnboarding ? 'Back to onboarding' : 'Back to social accounts'}
@@ -470,7 +470,7 @@ export default function SocialAccountSelectPage() {
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-2.5">
               <button
-                onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
+                onClick={() => router.push(`/workspace/${workspaceId}/analytics`)}
                 className="p-1 -ml-1 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#F5F0E5] transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />

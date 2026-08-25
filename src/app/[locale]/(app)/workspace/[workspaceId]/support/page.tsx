@@ -12,7 +12,7 @@ export default function SupportPage() {
   const workspaceId = params.workspaceId as string
 
   useEffect(() => {
-    router.replace(`/workspace/${workspaceId}/dashboard`)
+    router.replace(`/workspace/${workspaceId}/analytics`)
   }, [router, workspaceId])
 
   return (

@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=x_auth_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=x_auth_failed`
       : `${process.env.APP_URL}/home?error=x_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
     if (!tokenResp.ok) {
       const txt = await tokenResp.text()
       console.error('X token exchange failed', txt)
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${stateData.workspaceId}/dashboard?error=token_exchange_failed`)
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${stateData.workspaceId}/analytics?error=token_exchange_failed`)
     }
 
     const tokenData = await tokenResp.json() as {
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
     if (!meResp.ok) {
       const t = await meResp.text()
       console.error('X users/me failed', t)
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=profile_fetch_failed`)
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=profile_fetch_failed`)
     }
     const me = await meResp.json() as { data: { id: string; name: string; username: string; profile_image_url?: string } }
 
@@ -187,7 +187,7 @@ export async function GET(request: NextRequest) {
           reason: 'account_limit_reached',
         });
         return NextResponse.redirect(
-          `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${encodeURIComponent(errorMessage)}`
+          `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=${encodeURIComponent(errorMessage)}`
         );
       }
 
@@ -220,7 +220,7 @@ export async function GET(request: NextRequest) {
 
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding
-      ? `/workspace/${workspaceId}/dashboard?success=x_connected`
+      ? `/workspace/${workspaceId}/analytics?success=x_connected`
       : `/workspace/${workspaceId}/connections?success=x_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`)
   } catch (e) {
@@ -239,7 +239,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed`
       : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }

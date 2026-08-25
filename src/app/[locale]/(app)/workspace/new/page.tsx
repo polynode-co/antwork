@@ -168,7 +168,7 @@ export default function NewWorkspacePage() {
               {workspaces.length > 0 && (
                 <RaisedButton
                   onClick={() => {
-                    window.location.href = `/workspace/${workspaces[0].id}/dashboard`
+                    window.location.href = `/workspace/${workspaces[0].id}/analytics`
                   }}
                   className="px-5 py-2.5 font-sans text-[13px] font-medium"
                 >
