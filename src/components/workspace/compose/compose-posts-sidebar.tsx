@@ -221,7 +221,7 @@ export function ComposePostsSidebar({ posts, selectedPostId, onPostSelect, onClo
   )
 
   return (
-    <div className="hidden md:flex fixed top-[3.5rem] left-0 z-30 w-[13rem] h-[calc(100vh-3.5rem)] bg-paper border-r border-rule text-ink flex-col overflow-hidden">
+    <div className="hidden md:flex fixed top-0 left-0 z-30 w-[13rem] h-svh bg-paper border-r border-rule text-ink flex-col overflow-hidden">
       {/* Rail toggle on right edge */}
       {onClose && (
         <button
