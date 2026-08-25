@@ -181,6 +181,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
           const emailLocale = pathLocale === 'es' ? 'es' : 'en';
           fetch('/api/user/send-welcome-email', {
             method: 'POST',
+            // A new user lands on /workspace/new and often navigates away at
+            // once. Without `keepalive` the browser cancels this fire-and-forget
+            // request as `TypeError: Failed to fetch`, and the welcome email —
+            // the first-touch email for the signup — is silently lost.
+            keepalive: true,
             headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${token}`,
@@ -193,7 +198,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
               // every signup looked like a magic link — Google ones
               providerId: signupProviderId,
             }),
-          }).catch((err) => reportHandledError(err, 'auth.welcome_email'));
+            // A cancelled request is a network outcome, not our defect. Route it
+            // through the classifier so it counts as `client_flow_failed`
+            // instead of opening an issue the repair loop would close.
+          }).catch((err) => reportClientFailure(err, 'auth.welcome_email'));
         }
       } catch (error) {
         // Losing the create race is normal, not a failure.
