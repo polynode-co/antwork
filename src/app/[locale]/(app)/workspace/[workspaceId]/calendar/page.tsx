@@ -20,6 +20,7 @@ import { getPostPlatformAccounts, getPostOverallStatus, getPlatformStatus } from
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { cn } from '@/lib/utils'
 
 export default function WorkspaceCalendar() {
   const {
@@ -770,22 +771,23 @@ export default function WorkspaceCalendar() {
             <div className="flex">
               <button
                 onClick={() => setAggregationMode('aggregated')}
-                className={`px-3 py-1 text-xs font-medium transition-colors ${
+                className={cn(
+                  'px-3 py-1.5 font-sans text-[12px] font-medium transition-colors border',
                   aggregationMode === 'aggregated'
-                    ? 'text-flame'
-                    : 'text-[#555555] hover:text-[#999999]'
-                }`}
+                    ? 'bg-ink text-paper border-ink'
+                    : 'bg-paper text-ink-soft border-rule hover:border-ink hover:text-ink'
+                )}
               >
                 {t('aggregationMode.aggregated') || 'Aggregated'}
               </button>
-              <span className="text-ink-faint">/</span>
-              <button
+                            <button
                 onClick={() => setAggregationMode('publications')}
-                className={`px-3 py-1 text-xs font-medium transition-colors ${
+                className={cn(
+                  'px-3 py-1.5 font-sans text-[12px] font-medium transition-colors border border-l-0',
                   aggregationMode === 'publications'
-                    ? 'text-flame'
-                    : 'text-[#555555] hover:text-[#999999]'
-                }`}
+                    ? 'bg-ink text-paper border-ink'
+                    : 'bg-paper text-ink-soft border-rule hover:border-ink hover:text-ink'
+                )}
               >
                 {t('aggregationMode.publications') || 'Posts'}
               </button>
@@ -797,22 +799,23 @@ export default function WorkspaceCalendar() {
             <div className="flex">
               <button
                 onClick={() => setViewMode('month')}
-                className={`px-3 py-1 text-xs font-medium transition-colors ${
+                className={cn(
+                  'px-3 py-1.5 font-sans text-[12px] font-medium transition-colors border',
                   viewMode === 'month'
-                    ? 'text-flame'
-                    : 'text-[#555555] hover:text-[#999999]'
-                }`}
+                    ? 'bg-ink text-paper border-ink'
+                    : 'bg-paper text-ink-soft border-rule hover:border-ink hover:text-ink'
+                )}
               >
                 {t('viewModes.month')}
               </button>
-              <span className="text-ink-faint">/</span>
-              <button
+                            <button
                 onClick={() => setViewMode('week')}
-                className={`px-3 py-1 text-xs font-medium transition-colors ${
+                className={cn(
+                  'px-3 py-1.5 font-sans text-[12px] font-medium transition-colors border border-l-0',
                   viewMode === 'week'
-                    ? 'text-flame'
-                    : 'text-[#555555] hover:text-[#999999]'
-                }`}
+                    ? 'bg-ink text-paper border-ink'
+                    : 'bg-paper text-ink-soft border-rule hover:border-ink hover:text-ink'
+                )}
               >
                 {t('viewModes.week')}
               </button>
@@ -822,7 +825,7 @@ export default function WorkspaceCalendar() {
       </header>
 
       {/* Calendar Grid */}
-      <div data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 px-2 sm:px-4 md:px-8 overflow-hidden">
+      <div data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 overflow-hidden">
         {/* Days header */}
         {viewMode === 'month' ? (
           <div className="grid grid-cols-7 border-b border-[#E5E2DC] shrink-0 bg-[#FAF7F1]">
@@ -885,7 +888,7 @@ export default function WorkspaceCalendar() {
                               ? 'text-[#999999]'
                               : 'text-[#1A1A1A]'
                             : 'text-[#BBBBBB]'
-                        } ${isToday ? 'bg-[#FF6D1F] text-[#1A1A1A] rounded-full w-5 h-5 md:w-7 md:h-7 flex items-center justify-center text-[10px] md:text-xs font-bold' : ''}`}
+                        } ${isToday ? 'bg-flame text-ink w-5 h-5 md:w-6 md:h-6 flex items-center justify-center text-[10px] md:text-xs font-bold' : ''}`}
                       >
                         {day.date}
                       </span>
@@ -1174,7 +1177,7 @@ export default function WorkspaceCalendar() {
                     }`}>
                       <span className={
                         isToday
-                          ? 'bg-[#FF6D1F] text-[#1A1A1A] rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold'
+                          ? 'bg-flame text-ink w-6 h-6 flex items-center justify-center text-xs font-bold'
                           : isPast
                             ? 'text-[#999999]'
                             : 'text-[#1A1A1A]'

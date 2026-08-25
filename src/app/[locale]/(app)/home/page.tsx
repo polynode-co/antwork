@@ -47,7 +47,6 @@ function HomeRedirectContent() {
       const error = searchParams.get('error');
       const message = searchParams.get('message');
       const workspaceId = searchParams.get('workspaceId');
-      const showTour = searchParams.get('showTour');
 
       if (success && !toastShownRef.current) {
         toastShownRef.current = true;
@@ -181,25 +180,17 @@ function HomeRedirectContent() {
           sessionStorage.removeItem(`onboarding_loop_detected_${user.uid}`);
         }
 
-        // An account that has not finished setup lands on Connections, not the
-        // dashboard — same destination `workspace/new` uses for a first
-        // session, so the landing page does not change out from under someone
-        // who closes the tab and comes back. Gated on the durable stamp, which
-        // the Connections page sets once a social account exists.
+        // Connections is where a workspace opens, for every account rather than
+        // just unfinished ones. It is the first item in the nav and the page
+        // that answers "is this thing working" — which AIs are attached, which
+        // accounts can publish, whether anything is unhealthy. Analytics used
+        // to hold this slot and was the wrong choice for it: on a young account
+        // every number there is a dash, and on an established one it is a place
+        // you go to look something up rather than the room you walk into.
         //
-        // This is deliberately not the full-screen `/onboarding` sequence: that
-        // takes the whole viewport and hides the nav. Connections is a normal
-        // page inside the shell, so nothing here is a gate — the sidebar still
-        // works and a deep link still resolves.
-        if (!userProfile?.onboardingCompletedAt) {
-          router.replace(`/workspace/${targetWorkspace.id}/connections`);
-          return;
-        }
-
-        // Preserve showTour parameter if present
-        const redirectUrl = `/workspace/${targetWorkspace.id}/analytics`;
-        const finalUrl = showTour === 'true' ? `${redirectUrl}?showTour=true` : redirectUrl;
-        router.replace(finalUrl);
+        // No gate either way. The sidebar works, and a deep link to any page
+        // still resolves — this only decides where a bare /home ends up.
+        router.replace(`/workspace/${targetWorkspace.id}/connections`);
       } else {
         // Recovery: workspaces.length > 0 was true above, so this branch should
         // only fire if every workspace failed to resolve (e.g. transient error).

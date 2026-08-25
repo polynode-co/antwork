@@ -202,7 +202,7 @@ export default function WorkspacePage() {
 
   if (loading || !currentWorkspace) {
     return (
-      <div className="flex items-center justify-center h-full w-full bg-[#FDFCF9]">
+      <div className="flex items-center justify-center h-full w-full bg-paper">
         <BrandedLoading />
       </div>
     )
@@ -216,7 +216,7 @@ export default function WorkspacePage() {
   })
 
   return (
-    <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
+    <div className="flex-1 overflow-auto bg-paper text-ink">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-10 py-8 md:py-10 flex flex-col gap-6">
         {/* Header — logo + name + edit pencil + website + date */}
         <header className="flex items-center justify-between gap-4 flex-wrap">
@@ -231,7 +231,7 @@ export default function WorkspacePage() {
                 unoptimized
               />
             ) : (
-              <div className="w-12 h-12 flex items-center justify-center bg-[#FF6D1F]/10 text-[#FF6D1F] text-[20px] font-bold shrink-0">
+              <div className="w-12 h-12 flex items-center justify-center bg-flame/10 text-flame text-[20px] font-bold shrink-0">
                 {currentWorkspace.name.charAt(0).toUpperCase()}
               </div>
             )}
@@ -243,7 +243,7 @@ export default function WorkspacePage() {
                 type="button"
                 onClick={() => setIdentityModalOpen(true)}
                 aria-label="Edit workspace identity"
-                className="inline-flex items-center justify-center w-7 h-7 text-[#777777] hover:text-[#FF6D1F] hover:bg-[#FAF7F1] transition-colors"
+                className="inline-flex items-center justify-center w-7 h-7 text-ink-muted hover:text-flame hover:bg-band transition-colors"
               >
                 <Pencil className="w-3 h-3" strokeWidth={2} />
               </button>
@@ -256,7 +256,7 @@ export default function WorkspacePage() {
                   }
                   target="_blank"
                   rel="noreferrer"
-                  className="font-mono text-[11.5px] text-[#777777] hover:text-[#FF6D1F] transition-colors truncate"
+                  className="font-mono text-[11.5px] text-ink-muted hover:text-flame transition-colors truncate"
                 >
                   {currentWorkspace.website}
                 </a>
@@ -264,13 +264,13 @@ export default function WorkspacePage() {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <span className="hidden sm:inline font-sans text-[12px] text-[#777777]">{formatWeekday}</span>
+            <span className="hidden sm:inline font-sans text-[12px] text-ink-muted">{formatWeekday}</span>
             <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
-              <SelectTrigger id="date-range" className="w-[160px] !bg-[#FDFCF9] !border-[#E5E2DC] !text-[#1A1A1A] !rounded-none font-sans text-[13px]">
-                <Calendar className="h-3.5 w-3.5 mr-2 text-[#777777]" />
+              <SelectTrigger id="date-range" className="w-[160px] !bg-paper !border-rule !text-ink !rounded-none font-sans text-[13px]">
+                <Calendar className="h-3.5 w-3.5 mr-2 text-ink-muted" />
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-[#FDFCF9] border-[#E5E2DC]">
+              <SelectContent className="bg-paper border-rule">
                 <SelectItem value="7">{tQuickStats('last7Days')}</SelectItem>
                 <SelectItem value="30">{tQuickStats('last30Days')}</SelectItem>
                 <SelectItem value="90">{tQuickStats('last90Days')}</SelectItem>
@@ -281,7 +281,7 @@ export default function WorkspacePage() {
         </header>
 
         {/* Engagement stats — driven by the shared date-range picker */}
-        <section className="grid grid-cols-2 md:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
+        <section className="grid grid-cols-2 md:grid-cols-4 bg-paper border border-rule">
           <AnalyticsStat
             label={tEngagement('totalImpressions')}
             value={formatMetricNumber(engagementMetrics.totalImpressions)}
@@ -295,10 +295,10 @@ export default function WorkspacePage() {
             value={formatMetricNumber(engagementMetrics.totalEngagement)}
             divider
             customHint={
-              <div className="flex items-center gap-3 font-sans text-[11px] text-[#999999] mt-0.5">
-                <span className="flex items-center gap-1"><Heart className="h-3 w-3 text-pink-500" />{formatMetricNumber(engagementMetrics.totalLikes)}</span>
-                <span className="flex items-center gap-1"><MessageCircle className="h-3 w-3 text-blue-500" />{formatMetricNumber(engagementMetrics.totalComments)}</span>
-                <span className="flex items-center gap-1"><Repeat2 className="h-3 w-3 text-green-600" />{formatMetricNumber(engagementMetrics.totalShares)}</span>
+              <div className="flex items-center gap-3 font-sans text-[11px] text-ink-faint mt-0.5">
+                <span className="flex items-center gap-1"><Heart className="h-3 w-3 text-icon" />{formatMetricNumber(engagementMetrics.totalLikes)}</span>
+                <span className="flex items-center gap-1"><MessageCircle className="h-3 w-3 text-icon" />{formatMetricNumber(engagementMetrics.totalComments)}</span>
+                <span className="flex items-center gap-1"><Repeat2 className="h-3 w-3 text-ok" />{formatMetricNumber(engagementMetrics.totalShares)}</span>
               </div>
             }
           />
@@ -350,26 +350,26 @@ export default function WorkspacePage() {
             const hasBookmarks = totals.some((m) => (m.bookmarks ?? 0) > 0)
             const hasReach = totals.some((m) => (m.reach ?? 0) > 0)
             return (
-              <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
-                <div className="px-4 py-3 border-b border-[#E5E2DC]">
-                  <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
+              <div className="bg-paper border border-rule">
+                <div className="px-4 py-3 border-b border-rule">
+                  <h2 className="font-mono text-[11px] font-bold tracking-[0.18em] uppercase text-ink-muted">
                     {tPlatformBreakdown('title')}
                   </h2>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-[#E5E2DC] bg-[#FAF7F1]">
-                        <th className="text-left py-2.5 px-4 font-sans text-[11px] font-medium text-[#777777]">{tPlatformBreakdown('platform')}</th>
-                        <th className="text-right py-2.5 px-2"><Heart className="h-3 w-3 inline text-pink-500" /></th>
-                        <th className="text-right py-2.5 px-2"><MessageCircle className="h-3 w-3 inline text-blue-500" /></th>
-                        <th className="text-right py-2.5 px-2"><Repeat2 className="h-3 w-3 inline text-green-600" /></th>
-                        <th className="text-right py-2.5 px-2"><Eye className="h-3 w-3 inline text-[#777777]" /></th>
-                        {hasSaves && (<th className="text-right py-2.5 px-2"><Bookmark className="h-3 w-3 inline text-orange-500" /></th>)}
-                        {hasClicks && (<th className="text-right py-2.5 px-2"><MousePointerClick className="h-3 w-3 inline text-cyan-600" /></th>)}
-                        {hasBookmarks && (<th className="text-right py-2.5 px-2"><Share2 className="h-3 w-3 inline text-indigo-500" /></th>)}
-                        {hasReach && (<th className="text-right py-2.5 px-2"><Users className="h-3 w-3 inline text-teal-600" /></th>)}
-                        <th className="text-right py-2.5 px-4 font-sans text-[11px] font-medium text-[#777777]">eng %</th>
+                      <tr className="border-b border-rule bg-band">
+                        <th className="text-left py-2.5 px-4 font-sans text-[11px] font-medium text-ink-muted">{tPlatformBreakdown('platform')}</th>
+                        <th className="text-right py-2.5 px-2"><Heart className="h-3 w-3 inline text-icon" /></th>
+                        <th className="text-right py-2.5 px-2"><MessageCircle className="h-3 w-3 inline text-icon" /></th>
+                        <th className="text-right py-2.5 px-2"><Repeat2 className="h-3 w-3 inline text-ok" /></th>
+                        <th className="text-right py-2.5 px-2"><Eye className="h-3 w-3 inline text-ink-muted" /></th>
+                        {hasSaves && (<th className="text-right py-2.5 px-2"><Bookmark className="h-3 w-3 inline text-icon" /></th>)}
+                        {hasClicks && (<th className="text-right py-2.5 px-2"><MousePointerClick className="h-3 w-3 inline text-icon" /></th>)}
+                        {hasBookmarks && (<th className="text-right py-2.5 px-2"><Share2 className="h-3 w-3 inline text-icon" /></th>)}
+                        {hasReach && (<th className="text-right py-2.5 px-2"><Users className="h-3 w-3 inline text-icon" /></th>)}
+                        <th className="text-right py-2.5 px-4 font-sans text-[11px] font-medium text-ink-muted">eng %</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -379,24 +379,24 @@ export default function WorkspacePage() {
                           const engagement = metrics.likes + metrics.comments + metrics.shares
                           const engRate = metrics.impressions > 0 ? (engagement / metrics.impressions) * 100 : 0
                           return (
-                            <tr key={platform} className="border-b border-[#E5E2DC] last:border-0">
+                            <tr key={platform} className="border-b border-rule last:border-0">
                               <td className="py-3 px-4">
                                 <div className="flex items-center gap-2.5">
                                   {getPlatformLogo(platform) && (
                                     <Image src={getPlatformLogo(platform)!} alt={platform} width={18} height={18} className="rounded" />
                                   )}
-                                  <span className="font-sans text-[13px] font-medium text-[#1A1A1A]">{getPlatformDisplayName(platform)}</span>
+                                  <span className="font-sans text-[13px] font-medium text-ink">{getPlatformDisplayName(platform)}</span>
                                 </div>
                               </td>
-                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.likes)}</td>
-                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.comments)}</td>
-                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.shares)}</td>
-                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.impressions)}</td>
-                              {hasSaves && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.saves ?? 0)}</td>)}
-                              {hasClicks && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.clicks ?? 0)}</td>)}
-                              {hasBookmarks && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.bookmarks ?? 0)}</td>)}
-                              {hasReach && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-[#1A1A1A]">{formatMetricNumber(metrics.reach ?? 0)}</td>)}
-                              <td className="text-right py-3 px-4 font-sans text-[12.5px] tabular-nums text-[#16A34A] font-semibold">{engRate > 0 ? `${engRate.toFixed(1)}%` : '—'}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-ink">{formatMetricNumber(metrics.likes)}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-ink">{formatMetricNumber(metrics.comments)}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-ink">{formatMetricNumber(metrics.shares)}</td>
+                              <td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-ink">{formatMetricNumber(metrics.impressions)}</td>
+                              {hasSaves && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-ink">{formatMetricNumber(metrics.saves ?? 0)}</td>)}
+                              {hasClicks && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-ink">{formatMetricNumber(metrics.clicks ?? 0)}</td>)}
+                              {hasBookmarks && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-ink">{formatMetricNumber(metrics.bookmarks ?? 0)}</td>)}
+                              {hasReach && (<td className="text-right py-3 px-2 font-sans text-[12.5px] tabular-nums text-ink">{formatMetricNumber(metrics.reach ?? 0)}</td>)}
+                              <td className="text-right py-3 px-4 font-sans text-[12.5px] tabular-nums text-ok font-semibold">{engRate > 0 ? `${engRate.toFixed(1)}%` : '—'}</td>
                             </tr>
                           )
                         })}
@@ -406,10 +406,10 @@ export default function WorkspacePage() {
               </div>
             )
           })() : (
-            <div className="bg-[#FDFCF9] border border-[#E5E2DC] p-4">
-              <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A] mb-3">{tPlatformBreakdown('title')}</h2>
+            <div className="bg-paper border border-rule p-4">
+              <h2 className="font-mono text-[11px] font-bold tracking-[0.18em] uppercase text-ink-muted mb-3">{tPlatformBreakdown('title')}</h2>
               <div className="flex items-center justify-center h-[120px]">
-                <p className="font-sans text-[13px] text-[#777777]">{tPlatformBreakdown('noMetricsYet')}</p>
+                <p className="font-sans text-[13px] text-ink-muted">{tPlatformBreakdown('noMetricsYet')}</p>
               </div>
             </div>
           )}
@@ -425,11 +425,11 @@ export default function WorkspacePage() {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">
           {/* Recent posts */}
           <div className="flex flex-col gap-3 min-w-0">
-            <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">Recent posts</h2>
-            <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
+            <h2 className="font-mono text-[11px] font-bold tracking-[0.18em] uppercase text-ink-muted">Recent posts</h2>
+            <div className="bg-paper border border-rule">
               {recentPosts.length === 0 ? (
                 <div className="flex items-center justify-center py-10 px-6 text-center">
-                  <p className="font-sans text-[13px] text-[#777777]">
+                  <p className="font-sans text-[13px] text-ink-muted">
                     No posts yet. Ask your AI to draft one.
                   </p>
                 </div>
@@ -448,24 +448,24 @@ export default function WorkspacePage() {
                       : 'Draft'
                   const statusColor =
                     post.status === 'published'
-                      ? 'text-[#16A34A]'
+                      ? 'text-ok'
                       : post.status === 'scheduled'
-                      ? 'text-[#FF6D1F]'
+                      ? 'text-flame'
                       : post.status === 'failed'
                       ? 'text-[#DC2626]'
-                      : 'text-[#777777]'
+                      : 'text-ink-muted'
                   const account = socialAccounts.find((a) => a.id === post.accountId) ?? null
                   const liveUrl = post.status === 'published'
                     ? getPublishedUrl(post, platform, account)
                     : null
                   const rowClassName = cn(
-                    'w-full flex items-center gap-4 px-4 py-3 overflow-hidden hover:bg-[#FAF7F1] transition-colors text-left',
-                    i < recentPosts.length - 1 ? 'border-b border-[#E5E2DC]' : ''
+                    'w-full flex items-center gap-4 px-4 py-3 overflow-hidden hover:bg-band transition-colors text-left',
+                    i < recentPosts.length - 1 ? 'border-b border-rule' : ''
                   )
                   const rowBody = (
                     <>
                       <div className="flex flex-col w-24 shrink-0">
-                        <span className="font-sans text-[12px] font-medium text-[#1A1A1A]">
+                        <span className="font-sans text-[12px] font-medium text-ink">
                           {formatActivityTimestamp(stamp)}
                         </span>
                         <span className={`font-sans text-[11px] font-medium ${statusColor}`}>
@@ -474,9 +474,9 @@ export default function WorkspacePage() {
                       </div>
                       <div className="flex-1 min-w-0 flex items-center gap-2.5">
                         <PostAccountAvatar platform={platform} account={account} />
-                        <span className="font-sans text-[13px] text-[#1A1A1A] truncate">
+                        <span className="font-sans text-[13px] text-ink truncate">
                           {preview || (
-                            <span className="italic text-[#999999]">Empty post</span>
+                            <span className="italic text-ink-faint">Empty post</span>
                           )}
                         </span>
                       </div>
@@ -509,13 +509,13 @@ export default function WorkspacePage() {
 
           {/* Next up */}
           <div className="flex flex-col gap-3 min-w-0">
-            <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">Next up</h2>
+            <h2 className="font-mono text-[11px] font-bold tracking-[0.18em] uppercase text-ink-muted">Next up</h2>
             {upcomingPosts.length === 0 ? (
-              <div className="flex flex-col gap-1.5 px-4 py-4 bg-[#FDFCF9] border border-[#E5E2DC]">
-                <p className="font-sans text-[13px] font-medium text-[#1A1A1A]">
+              <div className="flex flex-col gap-1.5 px-4 py-4 bg-paper border border-rule">
+                <p className="font-sans text-[13px] font-medium text-ink">
                   Nothing scheduled
                 </p>
-                <p className="font-sans text-[12px] text-[#777777] leading-[1.5]">
+                <p className="font-sans text-[12px] text-ink-muted leading-[1.5]">
                   Try{' '}
                   <span className="font-mono text-[11px]">
                     &ldquo;schedule this for tomorrow 9am&rdquo;
@@ -535,20 +535,20 @@ export default function WorkspacePage() {
                     key={post.id}
                     type="button"
                     onClick={() => setPreviewPost(post)}
-                    className="w-full flex flex-col gap-2 px-4 py-3 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors text-left"
+                    className="w-full flex flex-col gap-2 px-4 py-3 bg-paper border border-rule hover:border-flame transition-colors text-left"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <PostAccountAvatar platform={platform} account={account} />
-                        <span className="font-sans text-[11px] font-medium text-[#555555] truncate">
+                        <span className="font-sans text-[11px] font-medium text-ink-soft truncate">
                           {accountLabel}
                         </span>
                       </div>
-                      <span className="font-sans text-[11px] font-medium text-[#FF6D1F] shrink-0">
+                      <span className="font-sans text-[11px] font-medium text-flame shrink-0">
                         {formatRelativeDay(scheduled)}, {formatTime(scheduled)}
                       </span>
                     </div>
-                    <p className="font-sans text-[13px] text-[#1A1A1A] leading-[1.45] line-clamp-3">
+                    <p className="font-sans text-[13px] text-ink leading-[1.45] line-clamp-3">
                       {preview.slice(0, 140)}
                       {preview.length > 140 ? '…' : ''}
                     </p>
@@ -598,7 +598,7 @@ function PostAccountAvatar({
 
   return (
     <span className="relative inline-flex h-6 w-6 items-center justify-center shrink-0">
-      <span className="h-6 w-6 rounded-full bg-[#EDE9E1] overflow-hidden flex items-center justify-center text-[8px] font-semibold text-[#777777]">
+      <span className="h-6 w-6 rounded-full bg-[#EDE9E1] overflow-hidden flex items-center justify-center text-[8px] font-semibold text-ink-muted">
         {account?.profileImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -612,7 +612,7 @@ function PostAccountAvatar({
         )}
       </span>
       {logoPath && (
-        <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-[#FDFCF9] flex items-center justify-center border border-[#E5E2DC]">
+        <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-paper flex items-center justify-center border border-rule">
           <Image
             src={logoPath}
             alt={displayName}
@@ -678,12 +678,12 @@ function AnalyticsStat({
   divider?: boolean
 }) {
   return (
-    <div className={cn('flex flex-col gap-1 px-4 py-3.5', divider ? 'md:border-r md:border-[#E5E2DC]' : '')}>
-      <span className="font-sans text-[11px] font-medium text-[#777777]">{label}</span>
-      <span className="font-sans font-semibold text-[24px] leading-none tracking-[-0.01em] text-[#1A1A1A] tabular-nums">
+    <div className={cn('flex flex-col gap-1 px-4 py-3.5', divider ? 'md:border-r md:border-rule' : '')}>
+      <span className="font-sans text-[11px] font-medium text-ink-muted">{label}</span>
+      <span className="font-sans font-semibold text-[24px] leading-none tracking-[-0.01em] text-ink tabular-nums">
         {value}
       </span>
-      {customHint || (hint && <span className="font-sans text-[11px] text-[#999999] mt-0.5">{hint}</span>)}
+      {customHint || (hint && <span className="font-sans text-[11px] text-ink-faint mt-0.5">{hint}</span>)}
     </div>
   )
 }
@@ -766,7 +766,7 @@ function PlatformDropdown({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 font-sans text-[12px] text-[#1A1A1A] bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] focus:border-[#FF6D1F] focus:outline-none px-2 py-1 cursor-pointer transition-colors"
+        className="flex items-center gap-2 font-sans text-[12px] text-ink bg-paper border border-rule hover:border-flame focus:border-flame focus:outline-none px-2 py-1 cursor-pointer transition-colors"
       >
         {selectedIcon?.src && (
           <Image
@@ -779,17 +779,17 @@ function PlatformDropdown({
           />
         )}
         <span>{selectedLabel}</span>
-        <ChevronDown className="w-3 h-3 text-[#777777]" />
+        <ChevronDown className="w-3 h-3 text-ink-muted" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-30 min-w-[180px] bg-[#1A1A1A] shadow-[0_8px_20px_-4px_rgba(0,0,0,0.3)] py-1">
+        <div className="absolute right-0 top-full mt-1 z-30 min-w-[180px] bg-ink shadow-[0_8px_20px_-4px_rgba(0,0,0,0.3)] py-1">
           <button
             type="button"
             onClick={() => {
               onChange('all')
               setOpen(false)
             }}
-            className="w-full flex items-center gap-2 px-3 py-1.5 font-sans text-[12px] text-[#FDFCF9] hover:bg-[#2A2A2A] transition-colors text-left"
+            className="w-full flex items-center gap-2 px-3 py-1.5 font-sans text-[12px] text-paper hover:bg-[#2A2A2A] transition-colors text-left"
           >
             <Check className={cn('w-3 h-3 shrink-0', value === 'all' ? 'opacity-100' : 'opacity-0')} />
             <span>All platforms</span>
@@ -804,7 +804,7 @@ function PlatformDropdown({
                   onChange(p)
                   setOpen(false)
                 }}
-                className="w-full flex items-center gap-2 px-3 py-1.5 font-sans text-[12px] text-[#FDFCF9] hover:bg-[#2A2A2A] transition-colors text-left"
+                className="w-full flex items-center gap-2 px-3 py-1.5 font-sans text-[12px] text-paper hover:bg-[#2A2A2A] transition-colors text-left"
               >
                 <Check className={cn('w-3 h-3 shrink-0', value === p ? 'opacity-100' : 'opacity-0')} />
                 {icon.src ? (
@@ -942,15 +942,15 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
   return (
     <div className="flex flex-col gap-3 min-w-0">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
+        <h2 className="font-mono text-[11px] font-bold tracking-[0.18em] uppercase text-ink-muted">
           Publishing activity
-          <span className="ml-2 font-normal text-[12px] text-[#777777]">
+          <span className="ml-2 font-normal text-[12px] text-ink-muted">
             {total.toLocaleString()} {total === 1 ? 'post' : 'posts'} published · last 365 days
           </span>
         </h2>
         <div className="flex items-center gap-3">
           {streak > 0 && (
-            <span className="font-sans text-[12px] font-medium text-[#FF6D1F]">
+            <span className="font-sans text-[12px] font-medium text-flame">
               {streak}-day streak
             </span>
           )}
@@ -960,7 +960,7 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
         </div>
       </div>
 
-      <div className="bg-[#FDFCF9] border border-[#E5E2DC] px-4 md:px-5 py-4">
+      <div className="bg-paper border border-rule px-4 md:px-5 py-4">
         <div
           ref={gridRef}
           className="relative grid gap-[3px]"
@@ -973,7 +973,7 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
             return (
               <div
                 key={`m-${w}`}
-                className="h-3 font-sans text-[10px] text-[#999999] leading-none overflow-visible whitespace-nowrap"
+                className="h-3 font-sans text-[10px] text-ink-faint leading-none overflow-visible whitespace-nowrap"
               >
                 {m?.label || ''}
               </div>
@@ -984,7 +984,7 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
             <Fragment key={`r-${row}`}>
               <div className="flex items-center justify-end pr-1">
                 {['', 'Mon', '', 'Wed', '', 'Fri', ''][row] && (
-                  <span className="font-sans text-[10px] text-[#999999] leading-none">
+                  <span className="font-sans text-[10px] text-ink-faint leading-none">
                     {['', 'Mon', '', 'Wed', '', 'Fri', ''][row]}
                   </span>
                 )}
@@ -994,7 +994,7 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
                 return (
                   <div
                     key={`c-${row}-${w}`}
-                    className="aspect-square rounded-[2px] transition-transform duration-100 hover:scale-[1.35]"
+                    className="aspect-square  transition-transform duration-100 hover:scale-[1.35]"
                     style={{
                       background: day.isFuture
                         ? 'transparent'
@@ -1012,10 +1012,10 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
               className="absolute pointer-events-none z-20 -translate-x-1/2 -translate-y-full"
               style={{ left: tooltip.x, top: tooltip.y - 10 }}
             >
-              <div className="bg-[#1A1A1A] text-[#FDFCF9] px-3 py-2 shadow-[0_8px_20px_-4px_rgba(0,0,0,0.18)] whitespace-nowrap">
+              <div className="bg-ink text-paper px-3 py-2 shadow-[0_8px_20px_-4px_rgba(0,0,0,0.18)] whitespace-nowrap">
                 <div className="flex items-center gap-2">
                   <span
-                    className="w-2 h-2 rounded-[1px] shrink-0"
+                    className="w-2 h-2  shrink-0"
                     style={{ background: CONTRIB_LEVEL_COLORS[tooltip.level] }}
                   />
                   <span className="font-sans font-semibold text-[12px] tracking-[-0.005em]">
@@ -1024,7 +1024,7 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
                       : `${tooltip.count} ${tooltip.count === 1 ? 'post' : 'posts'}`}
                   </span>
                 </div>
-                <div className="font-sans text-[11px] text-[#999999] mt-1">
+                <div className="font-sans text-[11px] text-ink-faint mt-1">
                   {tooltip.date.toLocaleDateString(undefined, {
                     weekday: 'long',
                     month: 'short',
@@ -1033,28 +1033,28 @@ function ContributionGraph({ posts }: { posts: ScheduledPost[] }) {
                   })}
                 </div>
               </div>
-              <div className="absolute left-1/2 -translate-x-1/2 -bottom-[3px] w-1.5 h-1.5 bg-[#1A1A1A] rotate-45" />
+              <div className="absolute left-1/2 -translate-x-1/2 -bottom-[3px] w-1.5 h-1.5 bg-ink rotate-45" />
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-4 mt-4 pt-3 border-t border-[#E5E2DC]">
-          <span className="font-sans text-[11px] text-[#777777] italic">
+        <div className="flex items-center justify-between gap-4 mt-4 pt-3 border-t border-rule">
+          <span className="font-sans text-[11px] text-ink-muted italic">
             Published posts across{' '}
             {platform === 'all' ? 'every connected channel' : platformLabel(platform)}.
           </span>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="font-sans text-[11px] text-[#999999]">Less</span>
+            <span className="font-sans text-[11px] text-ink-faint">Less</span>
             <div className="flex gap-[3px] items-center">
               {CONTRIB_LEVEL_COLORS.map((c) => (
                 <div
                   key={c}
-                  className="w-[11px] h-[11px] rounded-[2px]"
+                  className="w-[11px] h-[11px] "
                   style={{ background: c }}
                 />
               ))}
             </div>
-            <span className="font-sans text-[11px] text-[#999999]">More</span>
+            <span className="font-sans text-[11px] text-ink-faint">More</span>
           </div>
         </div>
       </div>
