@@ -5,9 +5,11 @@ from __future__ import annotations
 import hashlib
 import logging
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from google.api_core.exceptions import GoogleAPICallError, RetryError
 from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP
 
 from app.firestore.client import get_db
@@ -24,9 +26,63 @@ AUTH_CODE_TTL = timedelta(minutes=10)
 REFRESH_TOKEN_TTL = timedelta(days=30)
 REFRESH_ROTATION_GRACE = timedelta(seconds=30)  # Grace period for concurrent refresh attempts
 
+# One short retry rides out a transient Firestore gRPC blip. INVALID_ARGUMENT
+# (seen once when the `(default)` database id reached the frontend
+# percent-encoded) is not covered by the client's default retry policy, so the
+# read must retry itself.
+_READ_RETRY_ATTEMPTS = 2
+_READ_RETRY_DELAY_SECONDS = 0.1
+
+
+class StorageUnavailable(Exception):
+    """A Firestore read failed after retries because the backend was faulty.
+
+    Signals the caller to return a retryable 503, not a hard error. This keeps a
+    transient backend blip on the token path from reading as a permanent auth
+    failure that pushes a connected client back through consent.
+    """
+
 
 def _hash(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+def _get_doc_with_retry(doc_ref: Any) -> Any:
+    """Read a document, retrying once on a transient backend fault.
+
+    Raises StorageUnavailable if every attempt hits a backend error.
+    """
+    last_error: Exception | None = None
+    for attempt in range(_READ_RETRY_ATTEMPTS):
+        try:
+            return doc_ref.get()
+        except (GoogleAPICallError, RetryError) as error:
+            last_error = error
+            is_final = attempt + 1 >= _READ_RETRY_ATTEMPTS
+            if is_final:
+                # Out of attempts: the caller's request fails and our code
+                # cannot say why, so this is the `$exception` tier. The bridge
+                # in app/analytics/errors.py turns any `app.*` record carrying
+                # exc_info into one with real frames.
+                logger.exception(
+                    "[oauth] Firestore read failed after %d attempts",
+                    _READ_RETRY_ATTEMPTS,
+                )
+            else:
+                # A blip we are about to ride out. Per CLAUDE.md's tiers a retry
+                # that recovers is the log tier, and a bare logger.warning
+                # carries no exc_info, so the bridge leaves it alone. Using
+                # logger.exception here would file an $exception for every
+                # transient fault that then succeeded — reporting in the
+                # generous direction, which costs review time and PRs.
+                logger.warning(
+                    "[oauth] Firestore read failed (attempt %d/%d), retrying: %s",
+                    attempt + 1,
+                    _READ_RETRY_ATTEMPTS,
+                    error,
+                )
+                time.sleep(_READ_RETRY_DELAY_SECONDS)
+    raise StorageUnavailable("Firestore read failed") from last_error
 
 
 def _as_datetime(value: Any) -> datetime:
@@ -236,7 +292,9 @@ def verify_refresh_token(token: str) -> dict[str, Any] | None:
     This prevents failures when MCP clients send concurrent refresh requests.
     """
     token_hash = _hash(token)
-    doc = get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).get()
+    doc = _get_doc_with_retry(
+        get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash)
+    )
     if not doc.exists:
         return None
     data = doc.to_dict() or {}
