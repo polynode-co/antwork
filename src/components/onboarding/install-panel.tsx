@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
@@ -199,38 +199,173 @@ export function InstallPanel({
 
 /* -------------------------------- polling --------------------------------- */
 
-export function useConnectedClientsPolling(mode: InstallPanelMode) {
-  const { user } = useAuth()
-  const [clients, setClients] = useState<ConnectedClient[] | null>(null)
+/**
+ * Who is connected, as a single shared poll.
+ *
+ * This used to be a plain `setInterval(poll, 3000)` inside the hook, which had
+ * three problems. Each caller got its own loop, and four components use it —
+ * on Connections both InstallPanel and SetupChecklist are mounted, so the page
+ * fired two requests every three seconds. It never stopped: the interval ran
+ * for as long as the tab was open, long after the client had connected. And it
+ * ran just as hard in a background tab. Every one of those requests costs an
+ * auth verify plus two Firestore collection queries (see
+ * api/user/mcp-clients/route.ts), so an idle workspace tab kept querying
+ * every few seconds to watch a value that changes once.
+ *
+ * Now there is one loop for the whole app, and it adapts:
+ *
+ *   - one request serves every subscriber, via `useSyncExternalStore`
+ *   - nothing is sent while the tab is hidden
+ *   - the interval backs off from 3s once the answer stops changing, capped at
+ *     30s while nothing is connected and 5 minutes once something is
+ *   - it snaps back to 3s the moment the answer changes, or the tab is focused
+ *
+ * That last rule is the important one. Connecting an AI means leaving for
+ * Claude or Cursor and coming back, so returning to the tab is the highest
+ * signal moment there is — polling hard *then* and idling otherwise is both
+ * cheaper and more responsive than a flat 3s.
+ */
 
-  useEffect(() => {
-    if (mode !== 'authenticated' || !user) return
-    let stopped = false
+const POLL_FAST_MS = 3_000
+const POLL_MAX_WAITING_MS = 30_000
+const POLL_MAX_SETTLED_MS = 300_000
+const POLL_BACKOFF = 1.7
 
-    const poll = async () => {
-      try {
-        const token = await user.getIdToken()
-        const res = await fetch('/api/user/mcp-clients', {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (!res.ok) return
-        const data = await res.json()
-        if (stopped) return
-        setClients(data.clients || [])
-      } catch {
-        // error-reporting: log-only — this is a poll; the next tick retries.
+type ClientsSnapshot = ConnectedClient[] | null
+
+const listeners = new Set<() => void>()
+let snapshot: ClientsSnapshot = null
+let timer: ReturnType<typeof setTimeout> | null = null
+let delay = POLL_FAST_MS
+let fetchToken: (() => Promise<string>) | null = null
+let tokenRefs = 0
+
+function emit() {
+  for (const listener of listeners) listener()
+}
+
+/** Ids only — the endpoint restamps `lastActiveAt`, which is not a change we care about. */
+function sameClients(a: ClientsSnapshot, b: ConnectedClient[]) {
+  if (a === null || a.length !== b.length) return false
+  const ids = new Set(a.map((c) => c.clientId))
+  return b.every((c) => ids.has(c.clientId))
+}
+
+function schedule(ms: number) {
+  if (timer) clearTimeout(timer)
+  timer = setTimeout(runPoll, ms)
+}
+
+function resetToFast() {
+  if (listeners.size === 0) return
+  delay = POLL_FAST_MS
+  schedule(0)
+}
+
+async function runPoll() {
+  timer = null
+  if (listeners.size === 0) return
+
+  // The token provider is installed by an effect, which can land after the
+  // store subscription has already armed the first tick. Re-arm rather than
+  // return: bailing here used to kill the loop permanently, because `subscribe`
+  // only schedules for the *first* listener and by then there was one.
+  if (!fetchToken) {
+    schedule(500)
+    return
+  }
+
+  // A hidden tab learns nothing it can show, so stop entirely rather than
+  // wake a timer every few seconds to do nothing. `visibilitychange` restarts
+  // it — and resets the backoff, which is what makes coming back to the tab
+  // the fastest path to noticing a new connection.
+  if (typeof document !== 'undefined' && document.hidden) return
+
+  try {
+    const token = await fetchToken()
+    const res = await fetch('/api/user/mcp-clients', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (res.ok) {
+      const data = await res.json()
+      const next: ConnectedClient[] = data.clients || []
+      if (sameClients(snapshot, next)) {
+        const cap = next.length > 0 ? POLL_MAX_SETTLED_MS : POLL_MAX_WAITING_MS
+        delay = Math.min(Math.round(delay * POLL_BACKOFF), cap)
+      } else {
+        snapshot = next
+        delay = POLL_FAST_MS
+        emit()
       }
     }
+  } catch {
+    // error-reporting: log-only — this is a poll; the next tick retries.
+  }
 
-    poll()
-    const id = setInterval(poll, 3000)
-    return () => {
-      stopped = true
-      clearInterval(id)
+  if (listeners.size > 0) schedule(delay)
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  if (listeners.size === 1) {
+    delay = POLL_FAST_MS
+    schedule(0)
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisible)
+      window.addEventListener('focus', resetToFast)
     }
-  }, [mode, user])
+  }
+  return () => {
+    listeners.delete(listener)
+    if (listeners.size === 0) {
+      if (timer) clearTimeout(timer)
+      timer = null
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisible)
+        window.removeEventListener('focus', resetToFast)
+      }
+    }
+  }
+}
 
-  return clients
+function onVisible() {
+  if (!document.hidden) resetToFast()
+}
+
+const getSnapshot = () => snapshot
+const getServerSnapshot = (): ClientsSnapshot => null
+/** Unauthenticated callers subscribe to nothing rather than branching on hooks. */
+const noopSubscribe = () => () => {}
+
+export function useConnectedClientsPolling(mode: InstallPanelMode) {
+  const { user } = useAuth()
+  const active = mode === 'authenticated' && !!user
+
+  // The token provider is shared along with the loop, so it has to outlive any
+  // single consumer: Connections mounts both InstallPanel and SetupChecklist,
+  // and navigating away from one must not pull the token out from under the
+  // other. Refcounted, and only torn down when the last consumer goes.
+  useEffect(() => {
+    if (!active || !user) return
+    fetchToken = () => user.getIdToken()
+    tokenRefs += 1
+    resetToFast()
+    return () => {
+      tokenRefs -= 1
+      if (tokenRefs === 0) {
+        fetchToken = null
+        snapshot = null
+      }
+    }
+  }, [active, user])
+
+  const clients = useSyncExternalStore(
+    active ? subscribe : noopSubscribe,
+    getSnapshot,
+    getServerSnapshot
+  )
+
+  return active ? clients : null
 }
 
 /* --------------------------------- modal ---------------------------------- */
