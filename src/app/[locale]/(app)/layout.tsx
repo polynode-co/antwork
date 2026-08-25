@@ -21,10 +21,9 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const isConnectAi = pathname === '/connect-ai' || pathname?.endsWith('/connect-ai') || false
   const isWorkspacePage = pathname?.includes('/workspace/') ?? false
 
-  // Connecting an AI is no longer a gate — users land straight in their
-  // workspace and the floating SetupChecklist nudges them through connect AI →
-  // connect socials → first post. The connect-AI screen lives at /connect-ai,
-  // reachable from that checklist.
+  // Connecting an AI is not a gate. New accounts land on Connections, which is
+  // the setup surface — there is no separate wizard, checklist or tour any
+  // more, so nothing here blocks navigation.
   const showChrome =
     !!currentWorkspace && !isSelectPage && !isWorkspaceNew && !isHome && !isConnectAi
   // Workspace pages render their own AppSidebar inside the workspace layout;

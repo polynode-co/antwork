@@ -822,7 +822,7 @@ export default function WorkspaceCalendar() {
       </header>
 
       {/* Calendar Grid */}
-      <div data-tour="calendar" data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 px-2 sm:px-4 md:px-8 overflow-hidden">
+      <div data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 px-2 sm:px-4 md:px-8 overflow-hidden">
         {/* Days header */}
         {viewMode === 'month' ? (
           <div className="grid grid-cols-7 border-b border-[#E5E2DC] shrink-0 bg-[#FAF7F1]">

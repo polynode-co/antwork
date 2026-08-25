@@ -7,8 +7,6 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-boundary'
 import { useParams, useRouter } from 'next/navigation'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
-import { GuidedTour } from '@/components/onboarding/guided-tour'
-import { SetupChecklist } from '@/components/workspace/setup-checklist'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/navigation/app-sidebar'
@@ -105,8 +103,6 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
           </div>
           {children}
         </SidebarInset>
-        <GuidedTour />
-        <SetupChecklist />
       </SidebarProvider>
     </WorkspaceErrorBoundary>
   )

@@ -345,9 +345,9 @@ export function useConnectedClientsPolling(mode: InstallPanelMode) {
   const active = mode === 'authenticated' && !!user
 
   // The token provider is shared along with the loop, so it has to outlive any
-  // single consumer: Connections mounts both InstallPanel and SetupChecklist,
-  // and navigating away from one must not pull the token out from under the
-  // other. Refcounted, and only torn down when the last consumer goes.
+  // single consumer: more than one can be mounted at once, and navigating away
+  // from one must not pull the token out from under the others. Refcounted,
+  // and only torn down when the last consumer goes.
   useEffect(() => {
     if (!active || !user) return
     fetchToken = () => user.getIdToken()

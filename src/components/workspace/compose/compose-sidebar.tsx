@@ -379,7 +379,6 @@ export function ComposeSidebar({
           <TabsList className="grid grid-cols-2 bg-transparent h-auto p-0 rounded-none gap-0">
             <TabsTrigger
               value="schedule"
-              data-tour="compose-schedule-tab"
               className="flex items-center justify-center gap-2 rounded-none py-3.5 font-sans text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-[#FF6D1F] data-[state=active]:!text-[#FF6D1F] data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#777777] hover:text-[#1A1A1A]"
             >
               <CalendarClock className="h-3.5 w-3.5" />
@@ -387,7 +386,6 @@ export function ComposeSidebar({
             </TabsTrigger>
             <TabsTrigger
               value="preview"
-              data-tour="compose-preview-tab"
               className="flex items-center justify-center gap-2 rounded-none py-3.5 font-sans text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-[#FF6D1F] data-[state=active]:!text-[#FF6D1F] data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#777777] hover:text-[#1A1A1A]"
             >
               <Eye className="h-3.5 w-3.5" />
@@ -602,7 +600,7 @@ export function ComposeSidebar({
   }
 
   return (
-    <div className="hidden md:flex w-[448px] border-l border-[#E5E2DC] bg-[#FDFCF9] flex-col h-[calc(100svh-3.5rem)] overflow-hidden fixed top-14 right-0" data-tour="compose-sidebar">
+    <div className="hidden md:flex w-[448px] border-l border-[#E5E2DC] bg-[#FDFCF9] flex-col h-[calc(100svh-3.5rem)] overflow-hidden fixed top-14 right-0">
       {/* Rail toggle on left edge of sidebar */}
       {onToggleCollapse && (
         <button

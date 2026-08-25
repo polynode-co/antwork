@@ -1248,7 +1248,6 @@ export function ComposeCanvas({
                 return (
                   <div
                     className="flex flex-col"
-                    data-tour="compose-editor"
                   >
                       <PostContentEditor
                     content={editContent}
@@ -1292,7 +1291,7 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-gray-200 "data-tour="compose-media">
+                  <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-gray-200 ">
                   <div>
                     
                     <MediaCarousel

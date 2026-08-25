@@ -283,7 +283,7 @@ export default function WorkspacePage() {
         </header>
 
         {/* Engagement stats — driven by the shared date-range picker */}
-        <section data-tour="quick-stats" className="grid grid-cols-2 md:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
+        <section className="grid grid-cols-2 md:grid-cols-4 bg-[#FDFCF9] border border-[#E5E2DC]">
           <AnalyticsStat
             label={tEngagement('totalImpressions')}
             value={formatMetricNumber(engagementMetrics.totalImpressions)}
