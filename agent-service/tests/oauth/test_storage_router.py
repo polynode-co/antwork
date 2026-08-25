@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime, timezone
+from unittest.mock import MagicMock
 
 import pytest
+from fastapi import HTTPException
+from google.api_core.exceptions import InvalidArgument
 
 from app.oauth import router, storage
+from app.oauth.router import TokenRequest
 
 
 class TestHash:
@@ -75,3 +79,53 @@ class TestAsDatetime:
         as_str = storage._as_datetime(now.isoformat())
         as_dt = storage._as_datetime(now)
         assert (now > as_str) == (now > as_dt)
+
+
+class TestGetDocWithRetry:
+    """A transient Firestore fault on the token path must become a retryable
+    503, not a raw 500 that reads as a hard auth failure.
+    """
+
+    def test_returns_doc_on_first_success(self):
+        doc = MagicMock()
+        doc_ref = MagicMock()
+        doc_ref.get.return_value = doc
+        assert storage._get_doc_with_retry(doc_ref) is doc
+        assert doc_ref.get.call_count == 1
+
+    def test_retries_once_then_succeeds(self, monkeypatch):
+        monkeypatch.setattr(storage.time, "sleep", lambda _s: None)
+        doc = MagicMock()
+        doc_ref = MagicMock()
+        doc_ref.get.side_effect = [InvalidArgument("Invalid database id"), doc]
+        assert storage._get_doc_with_retry(doc_ref) is doc
+        assert doc_ref.get.call_count == 2
+
+    def test_raises_storage_unavailable_after_exhausting_attempts(self, monkeypatch):
+        monkeypatch.setattr(storage.time, "sleep", lambda _s: None)
+        doc_ref = MagicMock()
+        doc_ref.get.side_effect = InvalidArgument("Invalid database id")
+        with pytest.raises(storage.StorageUnavailable):
+            storage._get_doc_with_retry(doc_ref)
+        assert doc_ref.get.call_count == storage._READ_RETRY_ATTEMPTS
+
+
+class TestRefreshTokenBackendFault:
+    def test_backend_fault_maps_to_503(self, monkeypatch):
+        def _raise(_token):
+            raise storage.StorageUnavailable("boom")
+
+        monkeypatch.setattr(router, "verify_refresh_token", _raise)
+        with pytest.raises(HTTPException) as exc:
+            router._handle_refresh_token(
+                TokenRequest(grant_type="refresh_token", refresh_token="rt")
+            )
+        assert exc.value.status_code == 503
+
+    def test_unknown_token_still_maps_to_400(self, monkeypatch):
+        monkeypatch.setattr(router, "verify_refresh_token", lambda _token: None)
+        with pytest.raises(HTTPException) as exc:
+            router._handle_refresh_token(
+                TokenRequest(grant_type="refresh_token", refresh_token="rt")
+            )
+        assert exc.value.status_code == 400

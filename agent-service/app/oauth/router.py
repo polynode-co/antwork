@@ -25,6 +25,7 @@ from app.firestore.users import (
 )
 from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token
 from app.oauth.storage import (
+    StorageUnavailable,
     consume_auth_request,
     create_auth_request,
     create_client,
@@ -446,7 +447,15 @@ def _handle_refresh_token(body: TokenRequest) -> dict:
     if not body.refresh_token:
         raise HTTPException(400, "refresh_token is required")
 
-    token_data = verify_refresh_token(body.refresh_token)
+    try:
+        token_data = verify_refresh_token(body.refresh_token)
+    except StorageUnavailable:
+        # A transient backend fault, not a bad token. Return 503 so the client
+        # retries instead of treating refresh as a hard auth failure and
+        # dropping the user back through consent. verify_refresh_token already
+        # logged the fault with frames.
+        raise HTTPException(503, "Token verification temporarily unavailable")
+
     if not token_data:
         logger.warning("[OAuth] Refresh token rejected (token=%s...)", body.refresh_token[:12] if body.refresh_token else "None")
         raise HTTPException(400, "Invalid or expired refresh token")
