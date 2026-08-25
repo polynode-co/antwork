@@ -115,7 +115,10 @@ export function InstallPanel({
   }, [connected])
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-[1100px] mx-auto">
+    // `hideHeader` means the host page already provides the heading and the
+    // column. Keeping the 1100px cap there centred the panel inside the page's
+    // wider column, so the cards sat indented from the section text above them.
+    <div className={`flex flex-col gap-6 w-full${hideHeader ? '' : ' max-w-[1100px] mx-auto'}`}>
       {/* Live status only in authenticated mode — public landing skips the pill
           since the hero subhead already says "No signup needed." */}
       {mode === 'authenticated' && (

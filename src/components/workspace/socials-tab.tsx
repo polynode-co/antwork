@@ -382,7 +382,9 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
   return (
     <>
       {/* Platform Connect Strip */}
-      <div className="flex items-center gap-2 mb-6 flex-wrap">
+      {/* Same grid as the AI client cards above — the two halves of Connections
+          do the same job and should read as one set. */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">
         <SocialIconButton platform="linkedin" onConnect={() => handleConnect('linkedin')} disabled={isLimitReached} />
         <SocialIconButton platform="youtube" onConnect={() => handleConnect('youtube')} disabled={isLimitReached} />
         <SocialIconButton platform="x" onConnect={() => handleConnect('x')} disabled={isLimitReached} />
