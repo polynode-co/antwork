@@ -4923,6 +4923,64 @@
       "limitBack": "Volver a mi espacio"
     }
   },
+  "onboardingSocials": {
+    "welcome": {
+      "title": "¡Bienvenido a Antwork! 👋",
+      "subtitle": "Configuremos tu cuenta en solo unos pasos rápidos. Siempre puedes volver y cambiar tus respuestas más tarde.",
+      "mobileTitle": "¡Bienvenido! 👋"
+    },
+    "platforms": {
+      "youtube": {
+        "accountLabel": "Canal",
+        "accountLabelPlural": "Canales",
+        "noAccountsTitle": "No se Encontraron Canales",
+        "noAccountsMessage": "No pudimos encontrar ningún canal de YouTube asociado con tu cuenta.",
+        "selectAtLeastOne": "Por favor selecciona al menos un canal para conectar"
+      },
+      "facebook": {
+        "accountLabel": "Página",
+        "accountLabelPlural": "Páginas",
+        "noAccountsTitle": "No se Encontraron Páginas",
+        "noAccountsMessage": "No pudimos encontrar ninguna página de Facebook asociada con tu cuenta.",
+        "selectAtLeastOne": "Por favor selecciona al menos una página para conectar"
+      },
+      "linkedin": {
+        "accountLabel": "Cuenta",
+        "accountLabelPlural": "Cuentas",
+        "noAccountsTitle": "No se Encontraron Cuentas",
+        "noAccountsMessage": "No pudimos encontrar ninguna cuenta de LinkedIn asociada con tu correo electrónico.",
+        "selectAtLeastOne": "Por favor selecciona al menos una cuenta para conectar"
+      }
+    },
+    "sections": {
+      "personalAccount": "Cuenta Personal",
+      "businessAccounts": "Cuentas Empresariales ({count})",
+      "selectTitle": "Seleccionar {platform} {accountLabelPlural}",
+      "selectDescriptionLinkedIn": "Elige tu perfil personal y/o páginas empresariales para conectar a tu espacio de trabajo. Las cuentas ya conectadas se mostrarán a continuación.",
+      "selectDescription": "Elige qué {platform} {accountLabelPlural} te gustaría conectar a tu espacio de trabajo. Las {accountLabelPlural} ya conectadas se mostrarán a continuación."
+    },
+    "buttons": {
+      "cancel": "Cancelar",
+      "connect": "Conectar {count} {accountLabel}{plural}",
+      "connecting": "Conectando...",
+      "backToOnboarding": "Volver a Configuración",
+      "back": "Atrás"
+    },
+    "status": {
+      "connected": "Conectado"
+    },
+    "loading": {
+      "loadingAccounts": "Cargando {accountLabelPlural}...",
+      "redirecting": "Redirigiendo...",
+      "loadingSelection": "Cargando selección de cuenta..."
+    },
+    "errors": {
+      "invalidPlatform": "Plataforma inválida",
+      "invalidSession": "Sesión inválida. Por favor intenta conectar de nuevo.",
+      "failedLoadAccounts": "Error al cargar {accountLabelPlural}. Por favor intenta conectar de nuevo.",
+      "failedConnect": "Error al conectar cuentas"
+    }
+  },
   "payment": {
     "form": {
       "loading": "Cargando formulario de pago...",

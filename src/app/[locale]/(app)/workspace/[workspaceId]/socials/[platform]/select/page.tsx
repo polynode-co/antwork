@@ -38,7 +38,6 @@ interface PlatformConfig extends StaticPlatformConfig {
   noAccountsTitle: string;
   noAccountsMessage: string;
   selectAtLeastOne: string;
-  successMessage: (count: number) => string;
 }
 
 const ACCOUNTS_FETCH_TIMEOUT_MS = 20_000;
@@ -211,10 +210,6 @@ export default function SocialAccountSelectPage() {
             noAccountsTitle: tPlatform('noAccountsTitle'),
             noAccountsMessage: tPlatform('noAccountsMessage'),
             selectAtLeastOne: tPlatform('selectAtLeastOne'),
-            successMessage: (count: number) =>
-              count === 1
-                ? tPlatform('successMessageSingular')
-                : tPlatform('successMessagePlural', { count }),
           }
         : null,
     [staticConfig, tPlatform]
@@ -369,18 +364,21 @@ export default function SocialAccountSelectPage() {
         throw new Error(errorData.error || 'Failed to connect accounts');
       }
 
-      const responseData = await response.json();
-
       // `social_account_connected` is emitted by /api/socials/{platform}/select,
       // which is the request that actually writes the accounts. Firing it here
       // as well would double-count, and a browser that happens to still be on
       // this page is not a reliable observer of a server-side write.
-      toast.success(config.successMessage(selectedAccounts.size));
-      if (responseData.onboarding) {
-        router.push(`/workspace/${workspaceId}/analytics?success=${platform}_connected`);
-      } else {
-        router.push(`/workspace/${workspaceId}/connections?success=${platform}_connected`);
-      }
+      //
+      // No toast here. `SocialsTab` on the destination already announces the
+      // connection from `?success=<platform>_connected`, so firing one here too
+      // stacked two toasts for a single action — and this was the half that
+      // rendered untranslated.
+      //
+      // Both branches go to Connections. The onboarding branch used to land on
+      // the dashboard, which never read `?success=`, so that toast was silently
+      // dropped; Connections is also simply where you want to be after
+      // connecting an account.
+      router.push(`/workspace/${workspaceId}/connections?success=${platform}_connected`);
     } catch (error) {
       // `trackFlowFailure` three lines down is already the product event for
       // this, and the select route rejects already-connected accounts and

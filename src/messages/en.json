@@ -4543,6 +4543,64 @@
       "limitBack": "Back to my workspace"
     }
   },
+  "onboardingSocials": {
+    "welcome": {
+      "title": "Welcome to Antwork! 👋",
+      "subtitle": "Let's get your account set up in just a few quick steps. You can always go back and change your answers later.",
+      "mobileTitle": "Welcome! 👋"
+    },
+    "platforms": {
+      "youtube": {
+        "accountLabel": "Channel",
+        "accountLabelPlural": "Channels",
+        "noAccountsTitle": "No Channels Found",
+        "noAccountsMessage": "We couldn't find any YouTube channels associated with your account.",
+        "selectAtLeastOne": "Please select at least one channel to connect"
+      },
+      "facebook": {
+        "accountLabel": "Page",
+        "accountLabelPlural": "Pages",
+        "noAccountsTitle": "No Pages Found",
+        "noAccountsMessage": "We couldn't find any Facebook pages associated with your account.",
+        "selectAtLeastOne": "Please select at least one page to connect"
+      },
+      "linkedin": {
+        "accountLabel": "Account",
+        "accountLabelPlural": "Accounts",
+        "noAccountsTitle": "No Accounts Found",
+        "noAccountsMessage": "We couldn't find any LinkedIn accounts associated with your email.",
+        "selectAtLeastOne": "Please select at least one account to connect"
+      }
+    },
+    "sections": {
+      "personalAccount": "Personal Account",
+      "businessAccounts": "Business Accounts ({count})",
+      "selectTitle": "Select {platform} {accountLabelPlural}",
+      "selectDescriptionLinkedIn": "Choose your personal profile and/or business pages to connect to your workspace. Already connected accounts will be shown below.",
+      "selectDescription": "Choose which {platform} {accountLabelPlural} you'd like to connect to your workspace. Already connected {accountLabelPlural} will be shown below."
+    },
+    "buttons": {
+      "cancel": "Cancel",
+      "connect": "Connect {count} {accountLabel}{plural}",
+      "connecting": "Connecting...",
+      "backToOnboarding": "Back to Onboarding",
+      "back": "Back"
+    },
+    "status": {
+      "connected": "Connected"
+    },
+    "loading": {
+      "loadingAccounts": "Loading {accountLabelPlural}...",
+      "redirecting": "Redirecting...",
+      "loadingSelection": "Loading account selection..."
+    },
+    "errors": {
+      "invalidPlatform": "Invalid platform",
+      "invalidSession": "Invalid session. Please try connecting again.",
+      "failedLoadAccounts": "Failed to load {accountLabelPlural}. Please try connecting again.",
+      "failedConnect": "Failed to connect accounts"
+    }
+  },
   "payment": {
     "form": {
       "loading": "Loading payment form...",
