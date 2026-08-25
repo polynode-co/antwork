@@ -100,7 +100,7 @@ export function MobilePostCard({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <span className={cn('w-2 h-2 rounded-full flex-shrink-0', style.dot)} />
-          <span className={cn('text-xs font-semibold font-jetbrains', style.text)}>
+          <span className={cn('text-xs font-semibold font-mono', style.text)}>
             {tStatus(style.label)}
           </span>
         </div>

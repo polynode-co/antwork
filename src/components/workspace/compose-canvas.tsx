@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { reportHandledError } from '@/lib/error-reporting';
-import { FileText, Clock, Pencil, Image as ImageIcon, Send, CalendarClock } from 'lucide-react'
+import { FileText, Clock, Pencil, Send, CalendarClock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -1140,15 +1140,9 @@ export function ComposeCanvas({
             <div className="flex items-center justify-between">
               <h2 className="font-sans text-[18px] font-semibold tracking-[-0.015em] text-ink">{tCompose('composeTitle')}</h2>
               <div className="flex items-center gap-2">
-                {!isMobileDevice && (
-                  <button
-                    onClick={() => setMediaSelectionDialogOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 border border-rule bg-paper text-ink-soft hover:border-ink hover:text-ink font-sans text-[12px] font-medium transition-colors"
-                  >
-                    <ImageIcon className="w-3.5 h-3.5" />
-{tMedia('addMedia')}
-                  </button>
-                )}
+                {/* No "Add media" here. The dropzone at the foot of the editor
+                    does the same job, attached to the thing it acts on — two
+                    buttons for one action, one of them far from the media. */}
                 {!isMobileDevice && onSaveDraft && (
                   <button
                     onClick={onSaveDraft}

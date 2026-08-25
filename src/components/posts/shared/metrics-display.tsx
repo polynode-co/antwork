@@ -31,7 +31,7 @@ export function MetricsDisplay({ metrics, compact = false }: MetricsDisplayProps
               <TooltipTrigger asChild>
                 <div className="flex items-center gap-1 cursor-help">
                   <Icon className={`h-3 w-3 ${color}`} />
-                  <span className="text-xs text-gray-600 tabular-nums font-jetbrains">
+                  <span className="text-xs text-gray-600 tabular-nums font-mono">
                     {formatMetricNumber(value)}
                   </span>
                 </div>

@@ -125,7 +125,7 @@ const getStatusDisplay = (
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className={`inline-flex items-center px-2 py-0.5 rounded font-jetbrains text-[10px] font-semibold cursor-help ${chip.bg} ${chip.text}`}>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-semibold cursor-help ${chip.bg} ${chip.text}`}>
               {tStatus(chip.labelKey)}
             </span>
           </TooltipTrigger>
@@ -138,7 +138,7 @@ const getStatusDisplay = (
   }
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded font-jetbrains text-[10px] font-semibold ${chip.bg} ${chip.text}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-semibold ${chip.bg} ${chip.text}`}>
       {tStatus(chip.labelKey)}
     </span>
   )
@@ -455,7 +455,7 @@ export function PostsTableView({
             {/* Column Headers Row */}
             <TableRow className="border-b border-gray-200 bg-transparent hover:bg-transparent">
               <TableHead
-                className="w-[90px] px-3 py-3 font-jetbrains font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]"
+                className="w-[90px] px-3 py-3 font-mono font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]"
               >
                 <div
                   className="flex items-center gap-1.5 cursor-pointer hover:bg-gray-100 transition-all duration-200 select-none px-1.5 py-1 rounded -mx-1.5 -my-1"
@@ -466,7 +466,7 @@ export function PostsTableView({
                 </div>
               </TableHead>
               <TableHead
-                className="w-[72px] px-3 py-3 font-jetbrains font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]"
+                className="w-[72px] px-3 py-3 font-mono font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleHeaderClick('platform')}>
@@ -562,7 +562,7 @@ export function PostsTableView({
                 </div>
               </TableHead>
               <TableHead
-                className="w-[140px] px-3 py-3 font-jetbrains font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]"
+                className="w-[140px] px-3 py-3 font-mono font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]"
               >
                 <div
                   className="flex items-center gap-1.5 cursor-pointer hover:bg-gray-100 transition-all duration-200 select-none px-1.5 py-1 rounded -mx-1.5 -my-1"
@@ -573,7 +573,7 @@ export function PostsTableView({
                 </div>
               </TableHead>
               <TableHead
-                className="w-[140px] px-3 py-3 font-jetbrains font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]"
+                className="w-[140px] px-3 py-3 font-mono font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]"
               >
                 <div
                   className="flex items-center gap-1.5 cursor-pointer hover:bg-gray-100 transition-all duration-200 select-none px-1.5 py-1 rounded -mx-1.5 -my-1"
@@ -583,11 +583,11 @@ export function PostsTableView({
                   {getSortIcon('date', sortBy, sortOrder)}
                 </div>
               </TableHead>
-              <TableHead className="px-3 py-3 font-jetbrains font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]">{t('content')}</TableHead>
-              <TableHead className="w-[80px] px-3 py-3 font-jetbrains font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]">{t('media')}</TableHead>
-              <TableHead className="w-[180px] px-3 py-3 font-jetbrains font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]">{t('engagement')}</TableHead>
+              <TableHead className="px-3 py-3 font-mono font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]">{t('content')}</TableHead>
+              <TableHead className="w-[80px] px-3 py-3 font-mono font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]">{t('media')}</TableHead>
+              <TableHead className="w-[180px] px-3 py-3 font-mono font-semibold text-gray-500 text-[10px] uppercase tracking-[1px]">{t('engagement')}</TableHead>
               {!hideActions && (
-                <TableHead className="w-[180px] px-3 py-3 font-jetbrains font-semibold text-gray-500 text-[10px] uppercase tracking-[1px] text-right">{t('actions')}</TableHead>
+                <TableHead className="w-[180px] px-3 py-3 font-mono font-semibold text-gray-500 text-[10px] uppercase tracking-[1px] text-right">{t('actions')}</TableHead>
               )}
             </TableRow>
           </TableHeader>

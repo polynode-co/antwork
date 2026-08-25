@@ -770,7 +770,7 @@ export function ComposeActions({
       {/* Review Actions - Only show in review mode */}
       {!destinationOnly && mode === 'review' && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="font-jetbrains text-[10px] font-semibold text-ink-muted uppercase tracking-[2px]">{t('reviewDecision')}</span>
+          <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('reviewDecision')}</span>
           {reviewDecision ? (
             <div className={`
               relative overflow-hidden  border-l-4 px-4 py-3.5
@@ -874,7 +874,7 @@ export function ComposeActions({
       {(mode === 'compose' || mode === 'review') && postAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
-            <span className="font-jetbrains text-[10px] font-semibold text-ink-muted uppercase tracking-[2px]">{t('publishPost')}</span>
+            <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('publishPost')}</span>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -944,7 +944,7 @@ export function ComposeActions({
       {(mode === 'compose' || mode === 'review') && reelsShortsAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
-            <span className="font-jetbrains text-[10px] font-semibold text-ink-muted uppercase tracking-[2px]">{t('publishReelShort')}</span>
+            <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('publishReelShort')}</span>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -1087,7 +1087,7 @@ export function ComposeActions({
       {/* Platform-specific Configuration - Show in both compose and review modes */}
       {!destinationOnly && (mode === 'compose' || mode === 'review') && socialAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="font-jetbrains text-[10px] font-semibold text-ink-muted uppercase tracking-[2px]">{t('publishingOptions')}</span>
+          <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('publishingOptions')}</span>
           
           {/* Instagram/Facebook Post Configuration - Show when Instagram or Facebook accounts are selected in post section */}
           {selectedInstagramFacebookPostAccounts.length > 0 && (
@@ -2004,7 +2004,7 @@ export function ComposeActions({
       {/* Date/Time Picker for Review Mode - hide when compose-style date picker is shown */}
       {!destinationOnly && mode === 'review' && !onPublishModeChange && editDate !== undefined && editTime !== undefined && (
         <div className={cn("flex flex-col gap-4 w-full min-w-0", isReadOnly && "opacity-50 cursor-not-allowed [&_*]:pointer-events-none")}>
-          <span className="font-jetbrains text-[10px] font-semibold text-ink-muted uppercase tracking-[2px]">{t('chooseDateTime')}</span>
+          <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('chooseDateTime')}</span>
           <div className="w-full min-w-0">
             <DateTimePicker
               date={editDate}

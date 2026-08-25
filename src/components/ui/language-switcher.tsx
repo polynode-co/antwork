@@ -52,7 +52,7 @@ export function LanguageSwitcher({ variant = 'dark' }: LanguageSwitcherProps) {
               'transition-colors',
               isCream
                 ? 'px-2 py-1 font-sans text-[12px] font-medium'
-                : 'px-2 py-1 font-jetbrains text-[11px]',
+                : 'px-2 py-1 font-mono text-[11px]',
               isActive
                 ? isCream
                   ? 'text-[#FF6D1F] font-semibold'

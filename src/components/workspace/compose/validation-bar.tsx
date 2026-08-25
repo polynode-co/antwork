@@ -402,7 +402,7 @@ export function ValidationBar({
                         )}
                       </div>
                       <span className={cn(
-                        "font-jetbrains text-[10px] tabular-nums",
+                        "font-mono text-[10px] tabular-nums",
                         isOverLimit ? "text-red-500" :
                         isNearLimit ? "text-amber-500" :
                         validation.overallValid ? "text-emerald-500" : "text-[#333333]"
@@ -442,7 +442,7 @@ export function ValidationBar({
         {/* Media count */}
         <div className="flex items-center gap-1.5">
           <ImageIcon className={cn("w-3 h-3", mediaCount > 0 ? "text-flame" : "text-[#333333]")} />
-          <span className={cn("font-jetbrains text-[10px]", mediaCount > 0 ? "text-flame" : "text-[#333333]")}>
+          <span className={cn("font-mono text-[10px]", mediaCount > 0 ? "text-flame" : "text-[#333333]")}>
             {mediaCount} media
           </span>
         </div>
