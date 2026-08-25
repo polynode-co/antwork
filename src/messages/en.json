@@ -7106,7 +7106,12 @@
       "stalledTitle": "Still nothing from {name}",
       "stalledBody": "Two things usually cause this: the connector was added but not authorized (finish the sign-in step in {name}), or the server URL was pasted with a character missing. Antwork keeps listening — this panel updates the moment it connects.",
       "stalledHelpLink": "Connection troubleshooting",
-      "closeLabel": "Close"
+      "closeLabel": "Close",
+      "optOut": {
+        "action": "I won't use an AI",
+        "state": "You've chosen not to connect an AI. You can still write, schedule and publish posts from Antwork.",
+        "undo": "Connect one after all"
+      }
     },
     "installInstructions": {
       "copy": "Copy",

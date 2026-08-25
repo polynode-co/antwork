@@ -7106,7 +7106,12 @@
       "stalledTitle": "Seguimos sin recibir nada de {name}",
       "stalledBody": "Suele deberse a dos cosas: el conector se añadió pero no se autorizó (completa el inicio de sesión en {name}), o la URL del servidor se pegó con algún carácter de menos. Antwork sigue escuchando — este panel se actualiza en cuanto conecte.",
       "stalledHelpLink": "Resolver problemas de conexión",
-      "closeLabel": "Cerrar"
+      "closeLabel": "Cerrar",
+      "optOut": {
+        "action": "No voy a usar una IA",
+        "state": "Has elegido no conectar una IA. Puedes seguir escribiendo, programando y publicando posts desde Antwork.",
+        "undo": "Conectar una de todos modos"
+      }
     },
     "installInstructions": {
       "copy": "Copiar",

@@ -65,8 +65,34 @@ export function InstallPanel({
       : null
   )
 
-  const connected = useConnectedClientsPolling(mode)
+  const { user, userProfile, refreshUserProfile } = useAuth()
+
+  // "I won't use an AI." Optimistic so the section responds to the click rather
+  // than to a profile round-trip; the durable value is the field on the user.
+  const [optOutPending, setOptOutPending] = useState<boolean | null>(null)
+  const optedOut = optOutPending ?? Boolean(userProfile?.aiOptOutAt)
+
+  // Nothing to listen for once the user has said they aren't connecting one.
+  const connected = useConnectedClientsPolling(mode, !optedOut)
   const [attempt, setAttempt] = useState<InstallAttempt | null>(null)
+
+  const setAiOptOut = async (next: boolean) => {
+    setOptOutPending(next)
+    if (!user) return
+    try {
+      const token = await user.getIdToken()
+      await fetch('/api/user/ai-preference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ optOut: next }),
+      })
+      await refreshUserProfile()
+    } catch {
+      // error-reporting: log-only — a preference that fails to save leaves the
+      // section in its default waiting state on the next load, which is the
+      // safe direction to fail.
+    }
+  }
 
   // Single place the handoff is recorded, so the instructions component stays
   // presentational and the event cannot be double-fired from two call sites.
@@ -121,7 +147,7 @@ export function InstallPanel({
     <div className={`flex flex-col gap-6 w-full${hideHeader ? '' : ' max-w-[1100px] mx-auto'}`}>
       {/* Live status only in authenticated mode — public landing skips the pill
           since the hero subhead already says "No signup needed." */}
-      {mode === 'authenticated' && (
+      {mode === 'authenticated' && !optedOut && (
         <ConnectionStatus fresh={fresh} attempt={attempt} onContinue={onContinue} />
       )}
 
@@ -133,6 +159,37 @@ export function InstallPanel({
           </span>
           <ArrowDown className="w-3.5 h-3.5 text-[#FF6D1F] animate-bounce" strokeWidth={2.5} />
         </div>
+      )}
+
+      {/* Said they won't connect one: collapse the grid rather than leave eight
+          cards and a spinner waiting for something that isn't coming. One line,
+          and a way back. */}
+      {optedOut ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 border border-rule bg-band">
+          <p className="font-sans text-[13px] text-ink-soft">{t('optOut.state')}</p>
+          <button
+            type="button"
+            onClick={() => void setAiOptOut(false)}
+            className="font-sans text-[13px] font-semibold text-flame hover:text-ink transition-colors"
+          >
+            {t('optOut.undo')}
+          </button>
+        </div>
+      ) : (
+      <>
+      {/* Reads as a lead-in to the grid rather than a footnote after it: the
+          point is "if yours isn't below, it still works", which is only useful
+          before you scan the list. */}
+      {mode === 'authenticated' && (
+        <p className="font-sans text-[12px] text-ink-muted max-w-[720px] -mb-2">
+          {t.rich('footerHelp', {
+            url: () => (
+              <code className="font-mono text-[11.5px] px-1.5 py-0.5 bg-band border border-rule">
+                {ANTWORK_MCP_URL}
+              </code>
+            ),
+          })}
+        </p>
       )}
 
       {/* Client grid */}
@@ -185,16 +242,19 @@ export function InstallPanel({
 
       {/* Footer hint — authenticated only. On the public landing the hero
           subhead already conveys the "any MCP client" message. */}
+      {/* The escape hatch, under the grid it applies to. Quiet on purpose —
+          connecting an AI is the product, so this should be findable rather
+          than inviting. */}
       {mode === 'authenticated' && (
-        <p className="font-sans text-[12px] text-[#777777] max-w-[720px]">
-          {t.rich('footerHelp', {
-            url: () => (
-              <code className="font-mono text-[11.5px] px-1.5 py-0.5 bg-[#FAF7F1] border border-[#E5E2DC]">
-                {ANTWORK_MCP_URL}
-              </code>
-            ),
-          })}
-        </p>
+        <button
+          type="button"
+          onClick={() => void setAiOptOut(true)}
+          className="self-start font-sans text-[12px] text-ink-muted underline underline-offset-2 hover:text-ink transition-colors"
+        >
+          {t('optOut.action')}
+        </button>
+      )}
+      </>
       )}
     </div>
   )
@@ -340,9 +400,9 @@ const getServerSnapshot = (): ClientsSnapshot => null
 /** Unauthenticated callers subscribe to nothing rather than branching on hooks. */
 const noopSubscribe = () => () => {}
 
-export function useConnectedClientsPolling(mode: InstallPanelMode) {
+export function useConnectedClientsPolling(mode: InstallPanelMode, enabled = true) {
   const { user } = useAuth()
-  const active = mode === 'authenticated' && !!user
+  const active = enabled && mode === 'authenticated' && !!user
 
   // The token provider is shared along with the loop, so it has to outlive any
   // single consumer: more than one can be mounted at once, and navigating away
