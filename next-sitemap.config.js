@@ -1,8 +1,57 @@
+/**
+ * `lastmod` policy — read this before adding one back.
+ *
+ * Every URL used to carry `lastmod: new Date().toISOString()`, so all of
+ * them shared one timestamp to the millisecond and it moved on every deploy.
+ * That tells Google the whole site changed at once, every time, which is the
+ * documented way to make it stop trusting the field.
+ *
+ * The obvious fix — last git commit date per file — is NOT available here.
+ * There is no .git in the Docker build context (see the COMMIT_SHA comment in
+ * Dockerfile); `git log` would return nothing, the catch below would swallow
+ * it, and the sitemap would silently collapse to the 5-route fallback. File
+ * mtime is no better: `COPY . .` takes them from a fresh CI checkout, so they
+ * are all identical too — the same bug, harder to see.
+ *
+ * So: MDX-backed URLs get a real date from their own frontmatter, and
+ * everything else omits `lastmod` entirely. An absent lastmod is valid and
+ * means "no claim"; a fabricated one is a lie Google learns to discount.
+ *
+ * NOTE: three separate things stamped that timestamp, and removing one alone
+ * changes nothing. `autoLastmod` (library default `true`) is now off, the
+ * transform() below no longer sets it, and neither do the additionalPaths.
+ */
+const matter = require('gray-matter');
+
+/**
+ * Real modification date for an MDX-backed page, as YYYY-MM-DD.
+ *
+ * Prefers `updated:` (set it by hand when a post is revised — a rewrite that
+ * keeps the original `date:` should still tell Google it changed) and falls
+ * back to the publish date. Returns undefined rather than today's date if the
+ * file or field is missing, so a parse failure omits lastmod instead of
+ * reintroducing the bug it is here to fix.
+ */
+function mdxLastmod(fs, path, contentType, locale, slug) {
+  try {
+    const file = path.join(process.cwd(), 'content', contentType, locale, `${slug}.mdx`);
+    const { data } = matter(fs.readFileSync(file, 'utf8'));
+    const raw = data.updated || data.date;
+    if (!raw) return undefined;
+    const d = new Date(raw);
+    return Number.isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10);
+  } catch {
+    return undefined;
+  }
+}
+
 /** @type {import('next-sitemap').IConfig} */
 module.exports = {
   siteUrl: process.env.SITE_URL || 'https://antwork.io',
   generateRobotsTxt: true,
   generateIndexSitemap: false,
+  // Library default is true, which stamps every entry with build time.
+  autoLastmod: false,
   exclude: [
     '/api/*',
     '/_next/*',
@@ -217,11 +266,12 @@ module.exports = {
             const path = locale === 'en' ? route : `/${locale}${route}`;
             const isRoot = route === '/';
             
+            // No lastmod: these are hand-built pages with no per-page date
+            // available at build time. See the policy note at the top.
             paths.push({
               loc: path,
               changefreq: isRoot ? 'daily' : 'weekly',
               priority: isRoot ? 1.0 : 0.7,
-              lastmod: new Date().toISOString(),
             });
           }
         }
@@ -255,7 +305,6 @@ module.exports = {
               locale === 'en' ? `/docs/mcp/${clientId}` : `/${locale}/docs/mcp/${clientId}`;
             paths.push({
               loc: urlPath,
-              lastmod: new Date().toISOString(),
               changefreq: 'monthly',
               priority: 0.7,
             });
@@ -272,7 +321,7 @@ module.exports = {
               const urlPath = locale === 'en' ? `/blog/${slug}` : `/${locale}/blog/${slug}`;
               paths.push({
                 loc: urlPath,
-                lastmod: new Date().toISOString(),
+                lastmod: mdxLastmod(fs, path, 'blog', locale, slug),
                 changefreq: 'monthly',
                 priority: 0.7,
               });
@@ -319,7 +368,6 @@ module.exports = {
             const base = `/automate/${client}`;
             paths.push({
               loc: locale === 'en' ? base : `/${locale}${base}`,
-              lastmod: new Date().toISOString(),
               changefreq: 'monthly',
               priority: 0.8,
             });
@@ -328,7 +376,6 @@ module.exports = {
             const base = `/automate/${client}/${platform}`;
             paths.push({
               loc: locale === 'en' ? base : `/${locale}${base}`,
-              lastmod: new Date().toISOString(),
               changefreq: 'monthly',
               priority: 0.8,
             });
@@ -345,7 +392,7 @@ module.exports = {
               const urlPath = locale === 'en' ? `/compare/${slug}` : `/${locale}/compare/${slug}`;
               paths.push({
                 loc: urlPath,
-                lastmod: new Date().toISOString(),
+                lastmod: mdxLastmod(fs, path, 'compare', locale, slug),
                 changefreq: 'monthly',
                 priority: 0.7,
               });
@@ -366,7 +413,6 @@ module.exports = {
               loc: path,
               changefreq: 'weekly',
               priority: route === '/' ? 1.0 : 0.7,
-              lastmod: new Date().toISOString(),
             });
           }
         }
@@ -402,11 +448,13 @@ module.exports = {
     // Note: hreflang alternates are handled in HTML head via metadata
     // Removing alternates from sitemap to avoid XML validation errors
     // The next-sitemap library doesn't properly serialize alternatesRefs
+    // No lastmod. This transform runs over the statically discovered routes,
+    // which have no per-page date at build time. MDX-backed URLs come through
+    // additionalPaths instead and carry a real date from their frontmatter.
     return {
       loc: path,
       changefreq: config.changefreq || 'weekly',
       priority: config.priority || 0.7,
-      lastmod: new Date().toISOString(),
     };
   },
 };
