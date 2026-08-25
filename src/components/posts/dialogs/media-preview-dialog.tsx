@@ -190,18 +190,18 @@ export function MediaPreviewDialog({
 
         {/* Content */}
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 !w-auto !max-w-[95vw] !max-h-[95vh] bg-white dark:bg-card border-2 border-gray-300 dark:border-border rounded-lg shadow-lg"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 !w-auto !max-w-[95vw] !max-h-[95vh] bg-white border-2 border-gray-300 rounded-lg shadow-lg"
           style={{ display: 'flex', flexDirection: 'column' }}
         >
           <div className="relative flex flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-border flex-shrink-0">
-              <span className="text-sm font-medium text-gray-700 dark:text-palette-cream">
+            <div className="flex items-center justify-between p-4 border-b border-gray-200 flex-shrink-0">
+              <span className="text-sm font-medium text-gray-700">
                 Media {currentIndex + 1} of {mediaUrls.length}
               </span>
               <button
                 onClick={() => onOpenChange(false)}
-                className="rounded-sm opacity-70 transition-opacity hover:opacity-100 text-gray-600 dark:text-palette-cream/70 hover:text-gray-900 dark:hover:text-palette-cream"
+                className="rounded-sm opacity-70 transition-opacity hover:opacity-100 text-gray-600 hover:text-gray-900"
               >
                 <X className="h-4 w-4" />
                 <span className="sr-only">Close</span>
@@ -210,7 +210,7 @@ export function MediaPreviewDialog({
 
             {/* Media Content - fixed size container, all images kept in DOM */}
             <div
-              className="relative flex items-center justify-center bg-black/5 dark:bg-transparent p-4 min-w-0"
+              className="relative flex items-center justify-center bg-black/5 p-4 min-w-0"
               style={{ width: '85vw', height: 'calc(95vh - 180px)' }}
             >
               {mediaUrls.map((url, index) => {
@@ -266,7 +266,7 @@ export function MediaPreviewDialog({
                       {/* Skeleton loader */}
                       {!isLoaded && (
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="w-full h-full rounded-lg bg-gray-200 dark:bg-gray-700 animate-pulse" />
+                          <div className="w-full h-full rounded-lg bg-gray-200 animate-pulse" />
                         </div>
                       )}
                       <Image
@@ -291,7 +291,7 @@ export function MediaPreviewDialog({
                 return (
                   <div
                     key={index}
-                    className="absolute inset-4 flex flex-col items-center justify-center text-gray-400 dark:text-muted-foreground p-8"
+                    className="absolute inset-4 flex flex-col items-center justify-center text-gray-400 p-8"
                     style={{ visibility: isCurrent ? 'visible' : 'hidden', zIndex: isCurrent ? 1 : 0 }}
                   >
                     <Play className="h-12 w-12 mb-4" />
@@ -300,7 +300,7 @@ export function MediaPreviewDialog({
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-2"
+                      className="text-xs text-blue-600 hover:underline mt-2"
                     >
                       Open in new tab
                     </a>
@@ -314,18 +314,18 @@ export function MediaPreviewDialog({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 p-0 bg-white/90 dark:bg-card/90 hover:bg-white dark:hover:bg-card border border-gray-200 dark:border-border shadow-md rounded-full z-10"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 p-0 bg-white/90 hover:bg-white border border-gray-200 shadow-md rounded-full z-10"
                     onClick={handlePrevious}
                   >
-                    <ChevronLeft className="h-5 w-5 text-gray-700 dark:text-palette-cream" />
+                    <ChevronLeft className="h-5 w-5 text-gray-700"/>
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 p-0 bg-white/90 dark:bg-card/90 hover:bg-white dark:hover:bg-card border border-gray-200 dark:border-border shadow-md rounded-full z-10"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 p-0 bg-white/90 hover:bg-white border border-gray-200 shadow-md rounded-full z-10"
                     onClick={handleNext}
                   >
-                    <ChevronRight className="h-5 w-5 text-gray-700 dark:text-palette-cream" />
+                    <ChevronRight className="h-5 w-5 text-gray-700"/>
                   </Button>
                 </>
               )}
@@ -333,7 +333,7 @@ export function MediaPreviewDialog({
 
             {/* Thumbnail Strip */}
             {hasMultiple && (
-              <div className="p-4 border-t border-gray-200 dark:border-border flex-shrink-0 bg-white dark:bg-card rounded-b-lg">
+              <div className="p-4 border-t border-gray-200 flex-shrink-0 bg-white rounded-b-lg">
                 <div
                   className="flex items-center gap-2 overflow-x-auto scrollbar-thin"
                   style={{
@@ -354,12 +354,12 @@ export function MediaPreviewDialog({
                         onClick={() => setCurrentIndex(index)}
                         className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
                           isCurrent
-                            ? 'border-blue-500 dark:border-blue-400 ring-2 ring-blue-200 dark:ring-blue-800'
-                            : 'border-gray-200 dark:border-border hover:border-gray-300 dark:hover:border-border/80'
+                            ? 'border-blue-500 ring-2 ring-blue-200'
+                            : 'border-gray-200 hover:border-gray-300'
                         }`}
                       >
                         {isVideoThumb ? (
-                          <div className="relative w-full h-full bg-gray-100 dark:bg-muted">
+                          <div className="relative w-full h-full bg-gray-100">
                             <video
                               src={url}
                               className="w-full h-full object-cover"
@@ -374,7 +374,7 @@ export function MediaPreviewDialog({
                         ) : isImageThumb ? (
                           <div className="relative w-full h-full">
                             {!isThumbLoaded && (
-                              <div className="absolute inset-0 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-md" />
+                              <div className="absolute inset-0 bg-gray-200 animate-pulse rounded-md" />
                             )}
                             <Image
                               src={getImageUrl(url)}
@@ -399,7 +399,7 @@ export function MediaPreviewDialog({
                             />
                           </div>
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-muted text-gray-400 dark:text-muted-foreground">
+                          <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400">
                             <Play className="h-4 w-4" />
                           </div>
                         )}

@@ -345,7 +345,7 @@ export function SortableMediaItem({
           className={cn(
             "absolute -top-2 -right-2 w-6 h-6 text-white rounded-full flex items-center justify-center shadow-lg z-10 transition-opacity",
             isImageRefinementMode && isImage && isSelectedForRefinement
-              ? "bg-blue-500 dark:bg-blue-600 opacity-100" // Always visible when selected in refinement mode
+              ? "bg-blue-500 opacity-100" // Always visible when selected in refinement mode
               : "bg-red-500 opacity-0 group-hover:opacity-100" // Show on hover otherwise
           )}
           title={isImageRefinementMode && isImage && isSelectedForRefinement ? "Deselect image" : "Remove image"}

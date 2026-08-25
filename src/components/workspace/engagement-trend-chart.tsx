@@ -5,11 +5,11 @@ import { Line, LineChart, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 import { ScheduledPost, SocialAccount, PostMetrics } from '@/types/database'
 import { useTranslations, useLocale } from 'next-intl'
-import { useTheme } from '@/contexts/theme-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { cn } from '@/lib/utils'
 import { Eye } from 'lucide-react'
 import { formatMetricNumber } from '@/components/posts/shared/table-utils'
+import { SURFACE } from '@/components/ui/app-surface'
 
 interface TimeseriesDay {
   date: string
@@ -78,9 +78,7 @@ export function EngagementTrendChart({
 }: EngagementTrendChartProps) {
   const t = useTranslations('analytics.engagementTrend')
   const locale = useLocale()
-  const { theme } = useTheme()
   const { user } = useAuth()
-  const isLightMode = theme === 'light'
 
   // If the parent passes `timeseries`, use it. Otherwise fall back to fetching
   // ourselves. The analytics page passes it; standalone callers can omit.
@@ -308,9 +306,9 @@ export function EngagementTrendChart({
                     )}
                   </div>
                 )}
-                <span className="text-gray-600 dark:text-palette-cream/70">{label}</span>
+                <span className="text-gray-600">{label}</span>
               </div>
-              <span className="font-mono font-semibold tabular-nums text-gray-900 dark:text-palette-cream">
+              <span className="font-mono font-semibold tabular-nums text-gray-900">
                 {metric === 'impressions' && <Eye className="h-3 w-3 inline mr-1 text-gray-400" />}
                 {formatMetricNumber(item.value)}
               </span>
@@ -345,7 +343,7 @@ export function EngagementTrendChart({
               onClick={() => setMetric(prev => (prev === 'impressions' ? 'engagement' : 'impressions'))}
               title={metric === 'impressions' ? undefined : t('impressions')}
             >
-              <Eye className={cn('h-4 w-4', metric === 'impressions' ? 'text-[#1A1A1A]' : 'text-gray-300 dark:text-palette-cream/30')} />
+              <Eye className={cn('h-4 w-4', metric === 'impressions' ? 'text-[#1A1A1A]' : 'text-gray-300')} />
               <span className={cn('text-[10px] leading-tight', metric === 'impressions' ? 'text-[#1A1A1A]' : 'text-[#777777]')}>
                 {t('impressions')}
               </span>
@@ -361,9 +359,9 @@ export function EngagementTrendChart({
                 className={cn(
                   'relative flex flex-1 flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-6 sm:py-3 transition-colors',
                   isVisible
-                    ? 'bg-gray-50/50 dark:bg-[#FAF7F1] border-gray-300 dark:border-[#E5E2DC]'
-                    : 'bg-white dark:bg-[#FAF7F1] border-gray-200 dark:border-[#E5E2DC] opacity-50',
-                  'hover:bg-gray-100 dark:hover:bg-[#1A1A1A]/[0.04]'
+                    ? 'bg-gray-50/50 border-gray-300'
+                    : 'bg-white border-gray-200 opacity-50',
+                  'hover:bg-gray-100'
                 )}
                 onClick={() => togglePlatform(platform)}
               >
@@ -394,23 +392,23 @@ export function EngagementTrendChart({
             data={chartData}
             margin={{ left: 0, right: 12, bottom: 0 }}
           >
-            <CartesianGrid vertical={false} stroke={isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)'} strokeDasharray="3 3" />
+            <CartesianGrid vertical={false} stroke={SURFACE.rule} strokeDasharray="3 3" />
             {/* Single Y axis — engagement OR impressions depending on `metric`.
                 formatMetricNumber abbreviates the larger impression values (2K)
                 and leaves small engagement counts untouched. */}
             <YAxis
               tickLine={false}
-              axisLine={{ stroke: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
-              tick={{ fill: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 8%, 80%)', fontSize: 12 }}
+              axisLine={{ stroke: SURFACE.rule, strokeWidth: 1 }}
+              tick={{ fill: SURFACE.inkMuted, fontSize: 12 }}
               tickFormatter={(value: number) => formatMetricNumber(value)}
             />
             <XAxis
               dataKey="date"
               tickMargin={8}
               minTickGap={32}
-              tick={{ fill: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 8%, 80%)', fontSize: 12 }}
-              axisLine={{ stroke: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)', strokeWidth: 1.5 }}
-              tickLine={{ stroke: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
+              tick={{ fill: SURFACE.inkMuted, fontSize: 12 }}
+              axisLine={{ stroke: SURFACE.rule, strokeWidth: 1.5 }}
+              tickLine={{ stroke: SURFACE.rule, strokeWidth: 1 }}
               tickFormatter={(value) => {
                 const date = new Date(value)
                 return date.toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', { month: 'short', day: 'numeric' })

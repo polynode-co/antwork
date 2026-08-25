@@ -297,10 +297,10 @@ export function MediaCarousel({
                   fileType={item.type === 'file' ? item.file.type : undefined}
                 />
                 {isGeneratingImage && isSelectedForRefinement && unifiedIndex === selectedImageIndex && (
-                  <div className="w-[80px] h-[80px] rounded-lg border border-dashed border-accent/30 dark:border-[#222222] bg-accent/10 dark:bg-accent/20 flex items-center justify-center animate-pulse">
+                  <div className="w-[80px] h-[80px] rounded-lg border border-dashed border-accent/30 bg-accent/10 flex items-center justify-center animate-pulse">
                     <div className="flex flex-col items-center gap-2">
-                      <Loader2 className="h-6 w-6 text-gray-400 dark:text-[#555555] animate-spin" />
-                      <span className="text-xs text-gray-500 dark:text-[#777777]">Refining...</span>
+                      <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
+                      <span className="text-xs text-gray-500">Refining...</span>
                     </div>
                   </div>
                 )}
@@ -310,10 +310,10 @@ export function MediaCarousel({
           
           {/* Show prerender placeholder when generating a new image (without reference) */}
           {isGeneratingNewImage && (
-            <div className="w-[80px] h-[80px] rounded-lg border border-dashed border-gray-300 dark:border-[#222222] flex items-center justify-center animate-pulse">
+            <div className="w-[80px] h-[80px] rounded-lg border border-dashed border-gray-300 flex items-center justify-center animate-pulse">
               <div className="flex flex-col items-center gap-2">
-                <Loader2 className="h-6 w-6 text-gray-400 dark:text-[#555555] animate-spin" />
-                <span className="text-xs text-gray-500 dark:text-[#777777]">Generating...</span>
+                <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
+                <span className="text-xs text-gray-500">Generating...</span>
               </div>
             </div>
           )}
@@ -321,10 +321,10 @@ export function MediaCarousel({
           <button
             onClick={onAddMedia}
             disabled={isReadOnly}
-            className="w-[80px] h-[80px] rounded-lg border border-dashed border-gray-300 dark:border-[#222222] hover:border-palette-orange dark:hover:border-palette-orange hover:bg-palette-orange/5 dark:hover:bg-palette-orange/10 flex flex-col items-center justify-center gap-1.5 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
+            className="w-[80px] h-[80px] rounded-lg border border-dashed border-gray-300 hover:border-palette-orange hover:bg-palette-orange/5 flex flex-col items-center justify-center gap-1.5 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
             >
-            <Upload className="w-5 h-5 text-gray-400 dark:text-[#333333] group-hover:text-palette-orange transition-colors" />
-            <span className="text-[11px] text-gray-400 dark:text-[#333333] group-hover:text-palette-orange transition-colors">{t('addMedia')}</span>
+            <Upload className="w-5 h-5 text-gray-400 group-hover:text-palette-orange transition-colors" />
+            <span className="text-[11px] text-gray-400 group-hover:text-palette-orange transition-colors">{t('addMedia')}</span>
           </button>
         </div>
       </SortableContext>

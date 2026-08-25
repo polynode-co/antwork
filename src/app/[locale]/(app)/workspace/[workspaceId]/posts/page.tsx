@@ -337,8 +337,8 @@ export default function PostsPage() {
             // come here to review.
             headerActions={undefined}
             footer={!loading && !postsLoading && sortedRows.length > 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 dark:border-palette-cream/10 px-4 sm:px-6 py-3.5">
-                <span className="text-[13px] text-gray-500 dark:text-palette-cream/60">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-4 sm:px-6 py-3.5">
+                <span className="text-[13px] text-gray-500">
                   {t('pagination.showing', {
                     start: startIndex + 1,
                     end: Math.min(endIndex, sortedRows.length),
@@ -347,9 +347,9 @@ export default function PostsPage() {
                   })}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[13px] text-gray-500 dark:text-palette-cream/60">{t('pagination.rowsPerPage')}</span>
+                  <span className="text-[13px] text-gray-500">{t('pagination.rowsPerPage')}</span>
                   <Select value={rowsPerPage.toString()} onValueChange={(value) => setRowsPerPage(Number(value))}>
-                    <SelectTrigger className="w-16 h-7 text-[13px] border-gray-200 dark:border-palette-cream/20 bg-transparent text-gray-900 dark:text-palette-cream rounded-sm gap-1 px-2.5">
+                    <SelectTrigger className="w-16 h-7 text-[13px] border-gray-200 bg-transparent text-gray-900 rounded-sm gap-1 px-2.5">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -367,13 +367,13 @@ export default function PostsPage() {
                         className={cn(
                           "p-1 rounded-sm transition-colors",
                           currentPage === 1
-                            ? "text-gray-300 dark:text-palette-cream/20 cursor-not-allowed"
-                            : "text-gray-500 dark:text-palette-cream/60 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter cursor-pointer"
+                            ? "text-gray-300 cursor-not-allowed"
+                            : "text-gray-500 hover:bg-gray-100 cursor-pointer"
                         )}
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
                       </button>
-                      <span className="text-[13px] text-gray-500 dark:text-palette-cream/60 min-w-[3ch] text-center">
+                      <span className="text-[13px] text-gray-500 min-w-[3ch] text-center">
                         {currentPage}/{totalPages}
                       </span>
                       <button
@@ -382,8 +382,8 @@ export default function PostsPage() {
                         className={cn(
                           "p-1 rounded-sm transition-colors",
                           currentPage === totalPages
-                            ? "text-gray-300 dark:text-palette-cream/20 cursor-not-allowed"
-                            : "text-gray-500 dark:text-palette-cream/60 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter cursor-pointer"
+                            ? "text-gray-300 cursor-not-allowed"
+                            : "text-gray-500 hover:bg-gray-100 cursor-pointer"
                         )}
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>

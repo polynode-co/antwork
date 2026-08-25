@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation'
 import { isValidLocale } from '@/i18n/config'
 import { AuthProvider } from '@/components/auth/auth-context'
 import { SubscriptionProvider } from '@/contexts/subscription-context'
-import { ThemeProvider } from '@/contexts/theme-context'
 import { ErrorBoundary } from '@/components/common/error-boundary'
 import { ErrorSuppression } from '@/components/common/error-suppression'
 import { Toaster } from '@/components/ui/sonner'
@@ -44,17 +43,15 @@ export default async function LocaleLayout({
         <PostHog />
         <AuthProvider>
           <SubscriptionProvider>
-            <ThemeProvider>
-              <Suspense fallback={null}>
-                <PostHogPageView />
-              </Suspense>
-              <LocaleRedirect />
-              {children}
-              <Toaster
-                position="bottom-right"
-                closeButton
-              />
-            </ThemeProvider>
+            <Suspense fallback={null}>
+              <PostHogPageView />
+            </Suspense>
+            <LocaleRedirect />
+            {children}
+            <Toaster
+              position="bottom-right"
+              closeButton
+            />
           </SubscriptionProvider>
         </AuthProvider>
       </ErrorBoundary>

@@ -142,11 +142,11 @@ export function ConnectedSocialAccount({
               ? borderColor
               : (selectable
                 ? selected
-                  ? 'border-gray-300 dark:border-gray-300 ring-2 ring-gray-300 dark:ring-gray-300/30'
+                  ? 'border-gray-300 ring-2 ring-gray-300'
                   : disabled
-                  ? 'border-gray-200 dark:border-palette-cream/20 opacity-50 cursor-not-allowed'
-                  : 'border-gray-200 dark:border-palette-cream/20 hover:border-gray-300 dark:hover:border-palette-cream/40 cursor-pointer'
-                : 'border-gray-200 dark:border-palette-cream/20 group-hover:shadow-lg'),
+                  ? 'border-gray-200 opacity-50 cursor-not-allowed'
+                  : 'border-gray-200 hover:border-gray-300 cursor-pointer'
+                : 'border-gray-200 group-hover:shadow-lg'),
             selectable && !disabled && 'cursor-pointer'
           )}
           onClick={selectable && !disabled ? handleClick : undefined}
@@ -185,14 +185,14 @@ export function ConnectedSocialAccount({
               />
             )
           ) : null}
-          <AvatarFallback className="bg-gradient-to-br from-gray-400 to-gray-600 dark:from-palette-cream/20 dark:to-palette-cream/10 text-white dark:text-palette-cream font-bold">
+          <AvatarFallback className="bg-gradient-to-br from-gray-400 to-gray-600 text-white font-bold">
             {getIcon(account.accountName)}
           </AvatarFallback>
         </Avatar>
         {/* Platform Icon Badge */}
         <div
           className={cn(
-            `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-md transition-all`,
+            `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white shadow-md transition-all`,
             badgeSizes.badge,
             platformIcon.isImage ? 'p-0.5' : ''
           )}
@@ -237,7 +237,7 @@ export function ConnectedSocialAccount({
         {!hideSelectedIndicator && ((selectable && selected) || borderColor) ? (
           <div className={cn(
             "absolute top-0 right-0 rounded-full flex items-center justify-center border-2 border-white shadow-md z-10",
-            "w-5 h-5 bg-palette-dark dark:bg-palette-orange"
+            "w-5 h-5 bg-palette-dark"
           )}>
             <Check className="w-3 h-3 text-white" />
           </div>
@@ -247,16 +247,16 @@ export function ConnectedSocialAccount({
       {/* Account Info */}
       {!hideAccountInfo && !selectable && (
         <div className="mt-2 text-center w-full">
-          <p className={cn('font-medium text-gray-900 dark:text-palette-cream truncate w-full mx-auto', sizes.name, sizes.maxWidth)}>
+          <p className={cn('font-medium text-gray-900 truncate w-full mx-auto', sizes.name, sizes.maxWidth)}>
             {account.accountName}
           </p>
           {account.accountHandle && (
-            <p className={cn('text-gray-500 dark:text-palette-cream/70 truncate w-full mx-auto', sizes.handle, sizes.maxWidth)}>
+            <p className={cn('text-gray-500 truncate w-full mx-auto', sizes.handle, sizes.maxWidth)}>
               {account.accountHandle}
             </p>
           )}
           {showConnectedDate && (
-            <p className="text-xs text-gray-400 dark:text-palette-cream/60 mt-1">
+            <p className="text-xs text-gray-400 mt-1">
               {account.connectedAt?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
             </p>
           )}
@@ -270,13 +270,13 @@ export function ConnectedSocialAccount({
             <DropdownMenuTrigger asChild>
               <button
                 onClick={(e) => e.stopPropagation()}
-                className="text-xs text-gray-600 dark:text-palette-cream/70 hover:text-gray-900 dark:hover:text-palette-cream p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-cream/10"
+                className="text-xs text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100"
                 aria-label={`Manage ${account.accountName}`}
               >
                 <MoreVertical className="w-4 h-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-white dark:bg-palette-dark border-gray-300 dark:border-palette-cream/20">
+            <DropdownMenuContent align="end" className="bg-white border-gray-300">
               {onRefresh && account.refreshToken && 
                account.platform !== 'facebook' && 
                account.platform !== 'threads' && (
@@ -311,7 +311,7 @@ export function ConnectedSocialAccount({
                       e.stopPropagation();
                       onDisconnect(account.id, account.accountName, account.platform);
                     }}
-                    className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-700 dark:focus:text-red-300 focus:bg-red-50 dark:focus:bg-red-900/20"
+                    className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50"
                   >
                     <Unlink className="w-4 h-4 mr-2" />
                     Disconnect
@@ -330,7 +330,7 @@ export function ConnectedSocialAccount({
             e.stopPropagation();
             onDisconnect(account.id, account.accountName, account.platform);
           }}
-          className="mt-2 text-xs text-red-600 dark:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="mt-2 text-xs text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
           aria-label={`Disconnect ${account.accountName}`}
         >
           Disconnect

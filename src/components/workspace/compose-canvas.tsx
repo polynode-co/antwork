@@ -1114,9 +1114,9 @@ export function ComposeCanvas({
   // In compose mode, we always show the canvas even if draftPost is empty
   if (!displayPost && mode === 'review') {
     return (
-      <div className="flex items-center justify-center h-full text-gray-500 dark:text-muted-foreground">
+      <div className="flex items-center justify-center h-full text-gray-500">
         <div className="text-center">
-          <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400 dark:text-muted-foreground" />
+          <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400"/>
           <p className="text-sm">No post selected</p>
         </div>
       </div>
@@ -1137,12 +1137,12 @@ export function ComposeCanvas({
           {/* Compose Header */}
           {mode === 'compose' && (
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{tCompose('composeTitle')}</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{tCompose('composeTitle')}</h2>
               <div className="flex items-center gap-2">
                 {!isMobileDevice && (
                   <button
                     onClick={() => setMediaSelectionDialogOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 text-gray-600 hover:text-gray-900 text-xs font-medium transition-colors"
                   >
                     <ImageIcon className="w-3.5 h-3.5" />
 {tMedia('addMedia')}
@@ -1152,7 +1152,7 @@ export function ComposeCanvas({
                   <button
                     onClick={onSaveDraft}
                     disabled={isSavingDraft}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 text-gray-600 hover:text-gray-900 text-xs font-medium transition-colors disabled:opacity-50"
                   >
 {tCompose('saveDraft')}
                   </button>
@@ -1160,7 +1160,7 @@ export function ComposeCanvas({
                 {isMobileDevice && onSchedule && (
                   <button
                     onClick={() => { setMobileDrawerTab('schedule'); setMobileDrawerOpen(true) }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 text-gray-600 hover:text-gray-900 text-xs font-medium transition-colors"
                   >
                     <CalendarClock className="w-3.5 h-3.5" />
 {tCompose('schedule')}
@@ -1180,13 +1180,13 @@ export function ComposeCanvas({
             </div>
           )}
 
-          <Card className="bg-[#FDFCF9] dark:bg-[#141414] !border !border-[#E5E2DC] dark:!border-[#222222] shadow-none rounded-xl overflow-hidden">
+          <Card className="bg-[#FDFCF9] !border !border-[#E5E2DC] shadow-none rounded-xl overflow-hidden">
             <CardContent className="p-0 flex flex-col min-w-0">
               <div className="flex flex-col min-w-0">
                 {/* Scheduled post banner */}
                 {forceReadOnly && onUnschedule && (
-                  <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200/60 dark:border-amber-800/40">
-                    <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-amber-50 border border-amber-200/60">
+                    <div className="flex items-center gap-2 text-sm text-amber-700">
                       <Clock className="h-4 w-4 flex-shrink-0" />
                       <span>{tMedia('scheduledReadOnly')}</span>
                     </div>
@@ -1292,7 +1292,7 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-gray-200 dark:border-[#222222]" data-tour="compose-media">
+                  <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-gray-200 "data-tour="compose-media">
                   <div>
                     
                     <MediaCarousel

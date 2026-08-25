@@ -353,7 +353,7 @@ export function ComposeSidebar({
           onPlatformChange={() => {}}
         />
       default:
-        return <div className="p-4 text-center text-gray-500 dark:text-[#777777]">{t('previewNotAvailable')}</div>
+        return <div className="p-4 text-center text-gray-500">{t('previewNotAvailable')}</div>
     }
   }
 
@@ -402,8 +402,8 @@ export function ComposeSidebar({
               {selectedAccounts.length === 0 ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center px-6">
-                    <p className="text-gray-900 dark:text-white text-lg font-medium mb-2">{t('selectTargetPlatform')}</p>
-                    <p className="text-gray-500 dark:text-[#777777] text-sm">{t('choosePlatformToPreview')}</p>
+                    <p className="text-gray-900 text-lg font-medium mb-2">{t('selectTargetPlatform')}</p>
+                    <p className="text-gray-500 text-sm">{t('choosePlatformToPreview')}</p>
                   </div>
                 </div>
               ) : (
@@ -454,11 +454,11 @@ export function ComposeSidebar({
                                   />
                                 </div>
                               ) : (
-                                <div className="w-5 h-5 flex items-center justify-center bg-gray-100 dark:bg-[#0A0A0A] rounded text-xs font-semibold text-gray-600 dark:text-[#777777] flex-shrink-0">
+                                <div className="w-5 h-5 flex items-center justify-center bg-gray-100 rounded text-xs font-semibold text-gray-600 flex-shrink-0">
                                   {account.platform.charAt(0).toUpperCase()}
                                 </div>
                               )}
-                              <span className="text-sm font-bold text-gray-900 dark:text-white">
+                              <span className="text-sm font-bold text-gray-900">
                                 {displayName}
                               </span>
                             </div>
@@ -478,9 +478,9 @@ export function ComposeSidebar({
                                 })}
                               >
                                 {!isActive && (
-                                  <div className="absolute inset-0 flex items-center justify-center bg-black/5 dark:bg-white/5 rounded-[3.5rem] opacity-0 hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none">
-                                    <div className="bg-white dark:bg-[#0A0A0A]/95 px-4 py-2 rounded-lg shadow-lg border border-gray-300 dark:border-[#222222]">
-                                      <p className="text-sm font-medium text-gray-900 dark:text-white">{t('clickToScroll')}</p>
+                                  <div className="absolute inset-0 flex items-center justify-center bg-black/5 rounded-[3.5rem] opacity-0 hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none">
+                                    <div className="bg-white px-4 py-2 rounded-lg shadow-lg border border-gray-300">
+                                      <p className="text-sm font-medium text-gray-900">{t('clickToScroll')}</p>
                                     </div>
                                   </div>
                                 )}

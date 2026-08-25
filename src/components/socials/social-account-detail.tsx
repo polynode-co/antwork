@@ -73,31 +73,31 @@ function HealthBadge({ status }: { status?: string }) {
   switch (status) {
     case 'healthy':
       return (
-        <Badge className="bg-green-100 hover:bg-green-100 dark:bg-green-900/30 dark:hover:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700">
+        <Badge className="bg-green-100 hover:bg-green-100 text-green-700 border-green-200">
           Healthy
         </Badge>
       )
     case 'expiring_soon':
       return (
-        <Badge className="bg-yellow-100 hover:bg-yellow-100 dark:bg-yellow-900/30 dark:hover:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700">
+        <Badge className="bg-yellow-100 hover:bg-yellow-100 text-yellow-700 border-yellow-200">
           Expiring Soon
         </Badge>
       )
     case 'expired':
       return (
-        <Badge className="bg-red-100 hover:bg-red-100 dark:bg-red-900/30 dark:hover:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700">
+        <Badge className="bg-red-100 hover:bg-red-100 text-red-700 border-red-200">
           Expired
         </Badge>
       )
     case 'needs_reconnection':
       return (
-        <Badge className="bg-orange-100 hover:bg-orange-100 dark:bg-orange-900/30 dark:hover:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700">
+        <Badge className="bg-orange-100 hover:bg-orange-100 text-orange-700 border-orange-200">
           Needs Reconnection
         </Badge>
       )
     default:
       return (
-        <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
+        <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 text-gray-600 border-gray-200">
           Unknown
         </Badge>
       )
@@ -183,20 +183,20 @@ export function SocialAccountDetail({
       <div className="flex items-center gap-2 text-sm">
         <Link
           href={`/${locale}/workspace/${workspaceId}/connections`}
-          className="flex items-center gap-1.5 text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70 transition-colors"
+          className="flex items-center gap-1.5 text-gray-500 hover:text-gray-700 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           {t('backToSocials')}
         </Link>
-        <span className="text-gray-400 dark:text-palette-cream/30">/</span>
-        <span className="text-gray-900 dark:text-palette-cream font-medium">{account.accountName}</span>
+        <span className="text-gray-400">/</span>
+        <span className="text-gray-900 font-medium">{account.accountName}</span>
       </div>
 
       {/* Account Header */}
       <div className="flex items-center gap-5">
         {/* Avatar with platform badge */}
         <div className="relative flex-shrink-0">
-          <Avatar className="w-16 h-16 border-2 border-gray-200 dark:border-palette-cream/20">
+          <Avatar className="w-16 h-16 border-2 border-gray-200">
             {profileImageUrl ? (
               shouldUseUnoptimized ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -225,7 +225,7 @@ export function SocialAccountDetail({
           </Avatar>
           <div
             className={cn(
-              'absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-md',
+              'absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white shadow-md',
               'w-6 h-6',
               platformIcon.isImage ? 'p-0.5' : ''
             )}
@@ -254,12 +254,12 @@ export function SocialAccountDetail({
         {/* Account info */}
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-xl md:text-2xl font-semibold text-gray-900 dark:text-palette-cream">
+            <h1 className="text-xl md:text-2xl font-semibold text-gray-900">
               {account.accountName}
             </h1>
             <HealthBadge status={account.tokenHealthStatus} />
           </div>
-          <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-palette-cream/50">
+          <div className="flex items-center gap-2 text-sm text-gray-500">
             <span>{account.accountHandle}</span>
             {account.accountType && (
               <>
@@ -273,7 +273,7 @@ export function SocialAccountDetail({
         {/* Actions pushed right */}
         <div className="flex items-center gap-2 ml-auto flex-shrink-0">
           <Link href={`/${locale}/workspace/${workspaceId}/connections`}>
-            <Button variant="outline" size="sm" className="gap-1.5 dark:border-palette-cream/20 dark:text-palette-cream/70 dark:hover:text-palette-cream">
+            <Button variant="outline" size="sm" className="gap-1.5">
               <Settings className="w-4 h-4" />
               {t('manage')}
             </Button>
@@ -284,17 +284,17 @@ export function SocialAccountDetail({
       {/* Stats Row */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
         {[
-          { label: tStats('totalPosts'), value: stats.total, color: 'text-gray-900 dark:text-palette-cream' },
-          { label: tStats('published'), value: stats.published, color: 'text-green-600 dark:text-green-400' },
-          { label: tStats('scheduled'), value: stats.scheduled, color: 'text-blue-600 dark:text-blue-400' },
-          { label: tStats('drafts'), value: stats.draft, color: 'text-gray-900 dark:text-palette-cream' },
-          { label: tStats('failed'), value: stats.failed, color: stats.failed > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400 dark:text-palette-cream/40' },
+          { label: tStats('totalPosts'), value: stats.total, color: 'text-gray-900'},
+          { label: tStats('published'), value: stats.published, color: 'text-green-600'},
+          { label: tStats('scheduled'), value: stats.scheduled, color: 'text-blue-600'},
+          { label: tStats('drafts'), value: stats.draft, color: 'text-gray-900'},
+          { label: tStats('failed'), value: stats.failed, color: stats.failed > 0 ? 'text-red-600 ': 'text-gray-400'},
         ].map((stat) => (
           <div
             key={stat.label}
-            className="flex flex-col gap-1 p-4 md:p-5 rounded-lg bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10"
+            className="flex flex-col gap-1 p-4 md:p-5 rounded-lg bg-white border border-gray-200"
           >
-            <span className="text-xs font-medium text-gray-500 dark:text-palette-cream/50 uppercase tracking-wide">
+            <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
               {stat.label}
             </span>
             <span className={cn('text-2xl font-bold', stat.color)}>
@@ -309,21 +309,21 @@ export function SocialAccountDetail({
           more, so it would have shown a frozen snapshot forever. */}
       <div className="grid grid-cols-1 gap-6">
         {/* Recent Posts Card */}
-        <div className="rounded-lg bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10 overflow-hidden">
+        <div className="rounded-lg bg-white border border-gray-200 overflow-hidden">
           {/* Card Header */}
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-palette-cream/10">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
             <div className="flex items-center gap-2.5">
-              <FileText className="w-4 h-4 text-amber-500 dark:text-palette-gold" />
-              <h2 className="text-base font-semibold text-gray-900 dark:text-palette-cream">{tPosts('title')}</h2>
+              <FileText className="w-4 h-4 text-amber-500"/>
+              <h2 className="text-base font-semibold text-gray-900">{tPosts('title')}</h2>
             </div>
           </div>
 
           {/* Posts List */}
-          <div className="divide-y divide-gray-200 dark:divide-palette-cream/10">
+          <div className="divide-y divide-gray-200">
             {sortedPosts.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center px-5">
-                <FileText className="w-8 h-8 text-gray-400 dark:text-palette-cream/30" />
-                <p className="text-sm text-gray-500 dark:text-palette-cream/50">{tPosts('empty')}</p>
+                <FileText className="w-8 h-8 text-gray-400"/>
+                <p className="text-sm text-gray-500">{tPosts('empty')}</p>
               </div>
             ) : (
               sortedPosts.map((post) => {
@@ -334,14 +334,14 @@ export function SocialAccountDetail({
                   <div key={post.id} className="px-5 py-4 flex flex-col gap-2">
                     {/* Date + Status */}
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-400 dark:text-palette-cream/40">
+                      <span className="text-xs text-gray-400">
                         {post.status === 'draft' ? tPosts('draft') : formatDateTime(post.scheduledFor)}
                       </span>
                       <PostStatusBadge status={post.status} t={tPosts} />
                     </div>
 
                     {/* Post text */}
-                    <p className="text-sm text-gray-700 dark:text-palette-cream/80 line-clamp-3 leading-relaxed">
+                    <p className="text-sm text-gray-700 line-clamp-3 leading-relaxed">
                       {postText}
                     </p>
 
@@ -349,25 +349,25 @@ export function SocialAccountDetail({
                     {metrics && (
                       <div className="flex items-center gap-4 mt-1">
                         {metrics.likes > 0 && (
-                          <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-palette-cream/40">
+                          <span className="flex items-center gap-1 text-xs text-gray-400">
                             <Heart className="w-3.5 h-3.5" />
                             {formatMetricNumber(metrics.likes)}
                           </span>
                         )}
                         {metrics.comments > 0 && (
-                          <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-palette-cream/40">
+                          <span className="flex items-center gap-1 text-xs text-gray-400">
                             <MessageCircle className="w-3.5 h-3.5" />
                             {formatMetricNumber(metrics.comments)}
                           </span>
                         )}
                         {metrics.shares > 0 && (
-                          <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-palette-cream/40">
+                          <span className="flex items-center gap-1 text-xs text-gray-400">
                             <Repeat2 className="w-3.5 h-3.5" />
                             {formatMetricNumber(metrics.shares)}
                           </span>
                         )}
                         {metrics.impressions > 0 && (
-                          <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-palette-cream/40">
+                          <span className="flex items-center gap-1 text-xs text-gray-400">
                             <Eye className="w-3.5 h-3.5" />
                             {formatMetricNumber(metrics.impressions)}
                           </span>

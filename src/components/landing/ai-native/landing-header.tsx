@@ -65,7 +65,7 @@ export function LandingHeader() {
   }
 
   const dropdownItemClasses =
-    'cursor-pointer font-sans text-[13px] rounded-none text-[#1A1A1A] dark:text-[#1A1A1A] focus:bg-[#FAF7F1] focus:text-[#1A1A1A] hover:bg-[#FAF7F1] dark:focus:bg-[#FAF7F1] dark:focus:text-[#1A1A1A] dark:hover:bg-[#FAF7F1] py-2.5 px-3.5 gap-2.5 [&_svg]:size-3.5 [&_svg]:text-[#6B6B6B] dark:[&_svg]:text-[#6B6B6B]'
+    'cursor-pointer font-sans text-[13px] rounded-none text-[#1A1A1A] focus:bg-[#FAF7F1] focus:text-[#1A1A1A] hover:bg-[#FAF7F1] py-2.5 px-3.5 gap-2.5 [&_svg]:size-3.5 [&_svg]:text-[#6B6B6B]'
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-[#E5E2DC]">
@@ -139,7 +139,7 @@ export function LandingHeader() {
                 <DropdownMenuContent
                   align="end"
                   sideOffset={8}
-                  className="w-64 rounded-none border border-[#E5E2DC] dark:border-[#E5E2DC] bg-[#FDFCF9] dark:bg-[#FDFCF9] text-[#1A1A1A] dark:text-[#1A1A1A] p-0 shadow-[0_18px_50px_-12px_rgba(26,26,26,0.18)]"
+                  className="w-64 rounded-none border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] p-0 shadow-[0_18px_50px_-12px_rgba(26,26,26,0.18)]"
                 >
                   <DropdownMenuLabel className="p-0 font-normal">
                     <div className="flex flex-col gap-2.5 px-3.5 pt-3.5 pb-3 border-b border-[#E5E2DC] bg-[#FAF7F1]">
@@ -180,12 +180,12 @@ export function LandingHeader() {
                       {tNav('billing')}
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
-                  <DropdownMenuSeparator className="bg-[#E5E2DC] dark:bg-[#E5E2DC] my-0" />
+                  <DropdownMenuSeparator className="bg-[#E5E2DC] my-0" />
                   <DropdownMenuItem
                     onClick={handleLogout}
                     className={cn(
                       dropdownItemClasses,
-                      'my-1.5 hover:!text-[#B91C1C] focus:!text-[#B91C1C] dark:hover:!text-[#B91C1C] dark:focus:!text-[#B91C1C] [&_svg]:hover:!text-[#B91C1C] [&_svg]:focus:!text-[#B91C1C]'
+                      'my-1.5 hover:!text-[#B91C1C] focus:!text-[#B91C1C] [&_svg]:hover:!text-[#B91C1C] [&_svg]:focus:!text-[#B91C1C]'
                     )}
                   >
                     <LogOut />

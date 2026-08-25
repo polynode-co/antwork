@@ -19,7 +19,7 @@ export function MetricsDisplay({ metrics, compact = false }: MetricsDisplayProps
     { icon: Heart, value: metrics.likes, label: t('likes'), color: 'text-pink-500' },
     { icon: MessageCircle, value: metrics.comments, label: t('comments'), color: 'text-blue-500' },
     { icon: Repeat2, value: metrics.shares, label: t('shares'), color: 'text-green-500' },
-    { icon: Eye, value: metrics.impressions, label: t('impressions'), color: 'text-gray-500 dark:text-gray-400' },
+    { icon: Eye, value: metrics.impressions, label: t('impressions'), color: 'text-gray-500'},
   ]
 
   if (compact) {
@@ -31,12 +31,12 @@ export function MetricsDisplay({ metrics, compact = false }: MetricsDisplayProps
               <TooltipTrigger asChild>
                 <div className="flex items-center gap-1 cursor-help">
                   <Icon className={`h-3 w-3 ${color}`} />
-                  <span className="text-xs text-gray-600 dark:text-[#777777] tabular-nums font-jetbrains">
+                  <span className="text-xs text-gray-600 tabular-nums font-jetbrains">
                     {formatMetricNumber(value)}
                   </span>
                 </div>
               </TooltipTrigger>
-              <TooltipContent className="bg-white dark:bg-[#141414] text-gray-900 dark:text-white text-xs border-gray-200 dark:border-[#222222]">
+              <TooltipContent className="bg-white text-gray-900 text-xs border-gray-200">
                 <p>{label}: {value.toLocaleString()}</p>
               </TooltipContent>
             </Tooltip>
@@ -52,10 +52,10 @@ export function MetricsDisplay({ metrics, compact = false }: MetricsDisplayProps
         <div key={label} className="flex items-center gap-1.5">
           <Icon className={`h-4 w-4 ${color}`} />
           <div className="flex flex-col">
-            <span className="text-sm font-semibold text-gray-900 dark:text-white tabular-nums">
+            <span className="text-sm font-semibold text-gray-900 tabular-nums">
               {formatMetricNumber(value)}
             </span>
-            <span className="text-[11px] text-gray-500 dark:text-white/40">
+            <span className="text-[11px] text-gray-500">
               {label}
             </span>
           </div>

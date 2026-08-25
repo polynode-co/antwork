@@ -687,16 +687,16 @@ export default function WorkspaceCalendar() {
       {/* Header */}
       <header className="flex flex-col md:flex-row md:h-16 shrink-0 px-4 md:px-8 bg-[#FAF7F1] border-b border-[#E5E2DC]">
         {/* Mobile: First Row - Toggles */}
-        <div className="flex md:hidden items-center justify-center gap-1 py-2 border-b border-gray-200 dark:border-[#222222]">
+        <div className="flex md:hidden items-center justify-center gap-1 py-2 border-b border-gray-200">
           {/* Aggregation Mode Toggle */}
-          <div className="flex gap-1 bg-gray-50 dark:bg-[#141414] p-1 rounded-lg border border-gray-200 dark:border-[#222222] shadow-sm">
+          <div className="flex gap-1 bg-gray-50 p-1 rounded-lg border border-gray-200 shadow-sm">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setAggregationMode('aggregated')}
               className={aggregationMode === 'aggregated' 
-                ? 'bg-white dark:bg-[#0A0A0A] text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#1a1a1a] shadow-sm font-semibold border border-gray-200 dark:border-[#222222] text-xs px-2' 
-                : 'text-gray-600 dark:text-[#999999] hover:bg-white/50 dark:hover:bg-[#1a1a1a]/50 hover:text-gray-900 dark:hover:text-white font-medium text-xs px-2'}
+                ? 'bg-white text-gray-900 hover:bg-gray-50 shadow-sm font-semibold border border-gray-200 text-xs px-2'
+                : 'text-gray-600 hover:bg-white/50 hover:text-gray-900 font-medium text-xs px-2'}
               title={t('aggregationMode.aggregated') || 'Aggregated'}
             >
               {t('aggregationMode.aggregated') || 'Aggregated'}
@@ -706,8 +706,8 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setAggregationMode('publications')}
               className={aggregationMode === 'publications' 
-                ? 'bg-white dark:bg-[#0A0A0A] text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#1a1a1a] shadow-sm font-semibold border border-gray-200 dark:border-[#222222] text-xs px-2' 
-                : 'text-gray-600 dark:text-[#999999] hover:bg-white/50 dark:hover:bg-[#1a1a1a]/50 hover:text-gray-900 dark:hover:text-white font-medium text-xs px-2'}
+                ? 'bg-white text-gray-900 hover:bg-gray-50 shadow-sm font-semibold border border-gray-200 text-xs px-2'
+                : 'text-gray-600 hover:bg-white/50 hover:text-gray-900 font-medium text-xs px-2'}
               title={t('aggregationMode.publications') || 'Publications'}
             >
               {t('aggregationMode.publications') || 'Publications'}
@@ -715,14 +715,14 @@ export default function WorkspaceCalendar() {
           </div>
 
           {/* View Mode Toggle */}
-          <div className="flex gap-1 bg-gray-50 dark:bg-[#141414] p-1 rounded-lg border border-gray-200 dark:border-[#222222] shadow-sm">
+          <div className="flex gap-1 bg-gray-50 p-1 rounded-lg border border-gray-200 shadow-sm">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setViewMode('month')}
               className={viewMode === 'month' 
-                ? 'bg-white dark:bg-[#0A0A0A] text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#1a1a1a] shadow-sm font-semibold border border-gray-200 dark:border-[#222222] text-xs px-2' 
-                : 'text-gray-600 dark:text-[#999999] hover:bg-white/50 dark:hover:bg-[#1a1a1a]/50 hover:text-gray-900 dark:hover:text-white font-medium text-xs px-2'}
+                ? 'bg-white text-gray-900 hover:bg-gray-50 shadow-sm font-semibold border border-gray-200 text-xs px-2'
+                : 'text-gray-600 hover:bg-white/50 hover:text-gray-900 font-medium text-xs px-2'}
             >
               {t('viewModes.month')}
             </Button>
@@ -731,8 +731,8 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setViewMode('week')}
               className={viewMode === 'week' 
-                ? 'bg-white dark:bg-[#0A0A0A] text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#1a1a1a] shadow-sm font-semibold border border-gray-200 dark:border-[#222222] text-xs px-2' 
-                : 'text-gray-600 dark:text-[#999999] hover:bg-white/50 dark:hover:bg-[#1a1a1a]/50 hover:text-gray-900 dark:hover:text-white font-medium text-xs px-2'}
+                ? 'bg-white text-gray-900 hover:bg-gray-50 shadow-sm font-semibold border border-gray-200 text-xs px-2'
+                : 'text-gray-600 hover:bg-white/50 hover:text-gray-900 font-medium text-xs px-2'}
             >
               {t('viewModes.week')}
             </Button>
@@ -744,12 +744,12 @@ export default function WorkspaceCalendar() {
           {/* Left: Title + Navigation — md:pl-2.5 matches the cell's internal
               p-2.5 so "Calendar" left-aligns with day numbers in the grid. */}
           <div className="flex items-center gap-4 md:pl-2.5">
-            <h2 className="hidden md:block text-lg font-semibold text-gray-900 dark:text-white">Calendar</h2>
+            <h2 className="hidden md:block text-lg font-semibold text-gray-900">Calendar</h2>
             <div className="flex items-center gap-2">
               <button onClick={goToPrevious} className="p-1 text-[#555555] hover:text-white transition-colors">
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="text-sm font-medium text-gray-900 dark:text-white min-w-[120px] text-center">
+              <span className="text-sm font-medium text-gray-900 min-w-[120px] text-center">
                 {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
               </span>
               <button onClick={goToNext} className="p-1 text-[#555555] hover:text-white transition-colors">
@@ -825,11 +825,11 @@ export default function WorkspaceCalendar() {
       <div data-tour="calendar" data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 px-2 sm:px-4 md:px-8 overflow-hidden">
         {/* Days header */}
         {viewMode === 'month' ? (
-          <div className="grid grid-cols-7 border-b border-[#E5E2DC] dark:border-[#222222] shrink-0 bg-[#FAF7F1] dark:bg-[#111111]">
+          <div className="grid grid-cols-7 border-b border-[#E5E2DC] shrink-0 bg-[#FAF7F1]">
             {daysOfWeek.map((day) => (
               <div
                 key={day}
-                className="py-2 md:py-3 text-center font-jetbrains text-[9px] md:text-[11px] font-semibold text-gray-500 dark:text-[#555555] border-r border-gray-200 dark:border-[#222222] last:border-r-0 uppercase tracking-tight md:tracking-wider truncate"
+                className="py-2 md:py-3 text-center font-jetbrains text-[9px] md:text-[11px] font-semibold text-gray-500 border-r border-gray-200 last:border-r-0 uppercase tracking-tight md:tracking-wider truncate"
               >
                 {day}
               </div>
@@ -839,7 +839,7 @@ export default function WorkspaceCalendar() {
 
         {/* Calendar body */}
         {viewMode === 'month' ? (
-          <div className="flex-1 grid grid-cols-7 min-h-0 overflow-hidden bg-[#FDFCF9] dark:bg-[#0A0A0A]" style={{ gridTemplateRows: 'repeat(6, 1fr)' }}>
+          <div className="flex-1 grid grid-cols-7 min-h-0 overflow-hidden bg-[#FDFCF9] "style={{ gridTemplateRows: 'repeat(6, 1fr)' }}>
             {days.map((day, index) => {
               const posts = getPostsForDate(day.fullDate)
               const isToday = day.fullDate.toDateString() === today.toDateString()
@@ -848,15 +848,15 @@ export default function WorkspaceCalendar() {
                 <div
                   key={index}
                   data-day-index={index}
-                  className={`border-r border-b border-[#E5E2DC] dark:border-[#222222] last:border-r-0 overflow-hidden transition-all duration-200 ${
+                  className={`border-r border-b border-[#E5E2DC] last:border-r-0 overflow-hidden transition-all duration-200 ${
                     day.isCurrentMonth
                       ? isPast
-                        ? 'bg-[#FAF7F1] dark:bg-[#1a1a1a] hover:bg-[#F4F1EA] dark:hover:bg-[#111111]'
-                        : 'bg-[#FDFCF9] dark:bg-[#0A0A0A] hover:bg-[#FAF7F1] dark:hover:bg-[#111111]'
-                      : 'bg-[#F4F1EA] dark:bg-[#1a1a1a]'
-                  } ${isToday ? 'bg-[#FFF6E8] dark:bg-primary/10' : ''} ${
+                        ? 'bg-[#FAF7F1] hover:bg-[#F4F1EA]'
+                        : 'bg-[#FDFCF9] hover:bg-[#FAF7F1]'
+                      : 'bg-[#F4F1EA]'
+                  } ${isToday ? 'bg-[#FFF6E8] ': ''} ${
                     dragOverDayIndex === index && isDragging
-                      ? 'ring-2 ring-[#FF6D1F] dark:ring-accent ring-offset-1 bg-[#FFF1E6] dark:bg-primary/20 scale-[1.02]'
+                      ? 'ring-2 ring-[#FF6D1F] ring-offset-1 bg-[#FFF1E6] scale-[1.02]'
                       : ''
                   }`}
                   onDragOver={handleDragOverDay}
@@ -882,10 +882,10 @@ export default function WorkspaceCalendar() {
                         className={`text-[11px] md:text-sm font-semibold ${
                           day.isCurrentMonth
                             ? isPast
-                              ? 'text-[#999999] dark:text-[#555555]'
-                              : 'text-[#1A1A1A] dark:text-white'
-                            : 'text-[#BBBBBB] dark:text-[#555555]'
-                        } ${isToday ? 'bg-[#FF6D1F] dark:bg-primary text-[#1A1A1A] dark:text-primary-foreground rounded-full w-5 h-5 md:w-7 md:h-7 flex items-center justify-center text-[10px] md:text-xs font-bold' : ''}`}
+                              ? 'text-[#999999]'
+                              : 'text-[#1A1A1A]'
+                            : 'text-[#BBBBBB]'
+                        } ${isToday ? 'bg-[#FF6D1F] text-[#1A1A1A] rounded-full w-5 h-5 md:w-7 md:h-7 flex items-center justify-center text-[10px] md:text-xs font-bold' : ''}`}
                       >
                         {day.date}
                       </span>
@@ -954,7 +954,7 @@ export default function WorkspaceCalendar() {
                                 }`}
                               >
                                 <span className={`flex-shrink-0 h-2.5 w-2.5 md:h-1.5 md:w-1.5 rounded-full ${statusDot}`} />
-                                <span className="hidden md:inline flex-shrink-0 font-jetbrains text-[9px] font-semibold text-[#555555] dark:text-[#999999]">
+                                <span className="hidden md:inline flex-shrink-0 font-jetbrains text-[9px] font-semibold text-[#555555]">
                                   {time}
                                 </span>
                                 {platformLogo && (
@@ -967,8 +967,8 @@ export default function WorkspaceCalendar() {
                                     unoptimized
                                   />
                                 )}
-                                <span className="hidden md:block flex-1 min-w-0 truncate text-[10px] leading-tight text-[#1A1A1A] dark:text-white">
-                                  {caption || <em className="text-[#999999] dark:text-[#555555] not-italic">No caption</em>}
+                                <span className="hidden md:block flex-1 min-w-0 truncate text-[10px] leading-tight text-[#1A1A1A]">
+                                  {caption || <em className="text-[#999999] not-italic">No caption</em>}
                                 </span>
                               </button>
                             </PostHoverPreviewWrapper>
@@ -978,7 +978,7 @@ export default function WorkspaceCalendar() {
                       {posts.length > 4 && (
                         <button
                           onClick={() => handlePostPreview(posts[4])}
-                          className="text-[10px] text-[#555555] dark:text-[#999999] hover:text-[#1A1A1A] dark:hover:text-white text-left px-1.5 font-medium transition-colors"
+                          className="text-[10px] text-[#555555] hover:text-[#1A1A1A] text-left px-1.5 font-medium transition-colors"
                         >
                           +{posts.length - 4} more
                         </button>
@@ -990,7 +990,7 @@ export default function WorkspaceCalendar() {
             })}
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-auto bg-[#FDFCF9] dark:bg-[#0A0A0A]">
+          <div className="flex-1 min-h-0 overflow-auto bg-[#FDFCF9]">
             <div className="grid grid-cols-8 gap-0 h-full">
               {/* Hour labels column */}
               {(() => {
@@ -998,11 +998,11 @@ export default function WorkspaceCalendar() {
                 const hourHeight = (containerHeight / 24) * 1.5 // Make hours 50% taller
                 const totalHeight = hourHeight * 24
                 return (
-                  <div className="border-r border-[#E5E2DC] dark:border-[#222222] bg-[#FAF7F1] dark:bg-[#1a1a1a] flex flex-col">
-                    <div className="h-20 border-b border-[#E5E2DC] dark:border-[#222222] shrink-0 bg-[#FDFCF9]/80 dark:bg-[#0A0A0A]/90 sticky top-0 z-10" />
+                  <div className="border-r border-[#E5E2DC] bg-[#FAF7F1] flex flex-col">
+                    <div className="h-20 border-b border-[#E5E2DC] shrink-0 bg-[#FDFCF9]/80 sticky top-0 z-10" />
                     <div className="grid grid-rows-24" style={{ height: `${totalHeight}px` }}>
                       {Array.from({ length: 24 }).map((_, hr) => (
-                        <div key={hr} className="border-b border-gray-200 dark:border-[#222222] px-3 text-xs text-gray-600 dark:text-[#999999] flex items-start pt-1.5 font-medium">
+                        <div key={hr} className="border-b border-gray-200 px-3 text-xs text-gray-600 flex items-start pt-1.5 font-medium">
                           {hr.toString().padStart(2, '0')}:00
                         </div>
                       ))}
@@ -1157,27 +1157,27 @@ export default function WorkspaceCalendar() {
                 })
                 
                 return (
-                  <div key={i} className={`border-r last:border-r-0 border-[#E5E2DC] dark:border-[#222222] relative flex flex-col h-full transition-colors ${
+                  <div key={i} className={`border-r last:border-r-0 border-[#E5E2DC] relative flex flex-col h-full transition-colors ${
                     isPast
-                      ? 'bg-[#FAF7F1] dark:bg-[#1a1a1a]'
+                      ? 'bg-[#FAF7F1]'
                       : isToday
-                        ? 'bg-[#FFF6E8] dark:bg-primary/10'
-                        : 'bg-[#FDFCF9] dark:bg-[#0A0A0A]'
+                        ? 'bg-[#FFF6E8]'
+                        : 'bg-[#FDFCF9]'
                   }`}>
                     {/* Day header */}
-                    <div className={`h-20 border-b border-[#E5E2DC] dark:border-[#222222] flex items-center justify-center text-sm font-semibold shrink-0 backdrop-blur-sm ${
+                    <div className={`h-20 border-b border-[#E5E2DC] flex items-center justify-center text-sm font-semibold shrink-0 backdrop-blur-sm ${
                       isPast
-                        ? 'bg-[#FAF7F1]/80 dark:bg-[#1a1a1a]/80'
+                        ? 'bg-[#FAF7F1]/80'
                         : isToday
-                          ? 'bg-[#FFF6E8]/80 dark:bg-primary/20'
-                          : 'bg-[#FDFCF9]/80 dark:bg-[#0A0A0A]/90'
+                          ? 'bg-[#FFF6E8]/80'
+                          : 'bg-[#FDFCF9]/80'
                     }`}>
                       <span className={
                         isToday
-                          ? 'bg-[#FF6D1F] dark:bg-primary text-[#1A1A1A] dark:text-primary-foreground rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold'
+                          ? 'bg-[#FF6D1F] text-[#1A1A1A] rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold'
                           : isPast
-                            ? 'text-[#999999] dark:text-[#555555]'
-                            : 'text-[#1A1A1A] dark:text-white'
+                            ? 'text-[#999999]'
+                            : 'text-[#1A1A1A]'
                       }>
                         {d.getDate()}
                       </span>
@@ -1187,7 +1187,7 @@ export default function WorkspaceCalendar() {
                       {/* Hour grid lines */}
                       <div className="absolute inset-0 grid grid-rows-24 pointer-events-none">
                         {Array.from({ length: 24 }).map((_, hr) => (
-                          <div key={hr} className="border-b border-[#E5E2DC] dark:border-[#222222] bg-[#FDFCF9] dark:bg-[#0A0A0A]" />
+                          <div key={hr} className="border-b border-[#E5E2DC] bg-[#FDFCF9]"/>
                         ))}
                       </div>
                       {/* Posts positioned absolutely by time */}
@@ -1264,7 +1264,7 @@ export default function WorkspaceCalendar() {
                               }}
                             >
                               <button
-                                className="bg-white dark:bg-[#0A0A0A] border border-gray-300 dark:border-[#222222] rounded-md shadow-sm p-2 w-full text-left hover:bg-gray-50 dark:hover:bg-[#141414] transition-colors overflow-hidden select-none"
+                                className="bg-white border border-gray-300 rounded-md shadow-sm p-2 w-full text-left hover:bg-gray-50 transition-colors overflow-hidden select-none"
                                 draggable={!isMobile}
                                 onDragStart={(e) => {
                                   e.stopPropagation()
@@ -1285,7 +1285,7 @@ export default function WorkspaceCalendar() {
                                 {/* Header: Time */}
                                 <div className="mb-1.5">
                                   <div className="flex items-center justify-between mb-1">
-                                    <span className="text-xs font-semibold text-gray-700 dark:text-white">{time}</span>
+                                    <span className="text-xs font-semibold text-gray-700">{time}</span>
                                   </div>
                                   {/* Platform icons */}
                                   <div className="flex items-center gap-1 flex-wrap">
@@ -1311,7 +1311,7 @@ export default function WorkspaceCalendar() {
                                 
                                 {/* Text preview */}
                                 {post.content?.text && (
-                                  <p className="text-xs text-gray-700 dark:text-white line-clamp-2 mb-1 leading-tight">
+                                  <p className="text-xs text-gray-700 line-clamp-2 mb-1 leading-tight">
                                     {post.content.text}
                                   </p>
                                 )}
@@ -1359,7 +1359,7 @@ export default function WorkspaceCalendar() {
                               }}
                             >
                               <button
-                                className="bg-white dark:bg-[#0A0A0A] border border-gray-300 dark:border-[#222222] rounded-md shadow-sm p-2 w-full text-left hover:bg-gray-50 dark:hover:bg-[#141414] transition-colors overflow-hidden select-none opacity-80"
+                                className="bg-white border border-gray-300 rounded-md shadow-sm p-2 w-full text-left hover:bg-gray-50 transition-colors overflow-hidden select-none opacity-80"
                                 draggable
                                 onDragStart={(e) => {
                                   e.stopPropagation()
@@ -1373,7 +1373,7 @@ export default function WorkspaceCalendar() {
                                 {/* Header: Time */}
                                 <div className="mb-1.5">
                                   <div className="flex items-center justify-between mb-1">
-                                    <span className="text-xs font-semibold text-gray-700 dark:text-white">{time}</span>
+                                    <span className="text-xs font-semibold text-gray-700">{time}</span>
                                   </div>
                                   {/* Platform icons */}
                                   <div className="flex items-center gap-1 flex-wrap">
@@ -1399,7 +1399,7 @@ export default function WorkspaceCalendar() {
                                 
                                 {/* Text preview */}
                                 {draggedPostData.content?.text && (
-                                  <p className="text-xs text-gray-700 dark:text-white line-clamp-2 mb-1 leading-tight">
+                                  <p className="text-xs text-gray-700 line-clamp-2 mb-1 leading-tight">
                                     {draggedPostData.content.text}
                                   </p>
                                 )}

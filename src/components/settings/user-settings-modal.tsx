@@ -151,7 +151,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
   }
 
   const inputClass =
-    'h-10 border-gray-200 dark:border-[#2a2a2a] dark:bg-[#0F0F0F] dark:text-[#FAFAFA] focus:border-gray-400 dark:focus:border-palette-orange/40 placeholder:text-gray-400 dark:placeholder:text-[#4B5563] rounded-none font-jetbrains text-[13px]'
+    'h-10 border-gray-200 focus:border-gray-400 placeholder:text-gray-400 rounded-none font-jetbrains text-[13px]'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

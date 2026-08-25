@@ -1622,7 +1622,7 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col bg-[#FDFCF9] dark:bg-[#0A0A0A] overflow-hidden relative">
+    <div className="flex-1 min-w-0 flex flex-col bg-[#FDFCF9] overflow-hidden relative">
       {/* Compose posts sidebar */}
       {showPostsSidebar && (
         <ComposePostsSidebar
@@ -1701,13 +1701,13 @@ export default function ComposePage() {
 
       {/* Unsaved Changes Confirmation Dialog */}
       <AlertDialog open={showUnsavedChangesDialog} onOpenChange={setShowUnsavedChangesDialog}>
-        <AlertDialogContent className="bg-white dark:bg-[#141414] border-2 border-palette-navy/20 dark:border-[#222222] max-w-xl w-[calc(100%-2rem)] sm:max-w-xl">
+        <AlertDialogContent className="bg-white border-2 border-palette-navy/20 max-w-xl w-[calc(100%-2rem)] sm:max-w-xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-white">
-              <Save className="h-5 w-5 text-palette-navy dark:text-palette-orange flex-shrink-0" />
+            <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
+              <Save className="h-5 w-5 text-palette-navy flex-shrink-0" />
               <span>{tUnsaved('title')}</span>
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-palette-navy/70 dark:text-white/70 pt-2">
+            <AlertDialogDescription className="text-sm text-palette-navy/70 pt-2">
               {tUnsaved('description')}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1733,7 +1733,7 @@ export default function ComposePage() {
             <Button
               onClick={handleSaveAndLoadDraft}
               disabled={isSaving}
-              className="bg-palette-navy text-white hover:bg-palette-navy/90 dark:bg-palette-orange w-full sm:w-auto order-1 sm:order-3 whitespace-normal sm:whitespace-nowrap"
+              className="bg-palette-navy text-white hover:bg-palette-navy/90 w-full sm:w-auto order-1 sm:order-3 whitespace-normal sm:whitespace-nowrap"
             >
               {isSaving ? tUnsaved('saving') : tUnsaved('saveAndLoad')}
             </Button>

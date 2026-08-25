@@ -88,12 +88,12 @@ export function SocialIconButton({ platform, onConnect, disabled }: SocialIconBu
             )}
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="bottom" className="bg-gray-900 dark:bg-palette-dark text-white dark:text-palette-cream px-4 py-2 max-w-xs border-gray-700 dark:border-palette-cream/20">
+        <TooltipContent side="bottom" className="bg-gray-900 text-white px-4 py-2 max-w-xs border-gray-700">
           <p className="font-semibold mb-1">{config.name}</p>
           {disabled ? (
-            <p className="text-xs text-gray-300 dark:text-palette-cream/70">{t('accountLimitReached')}</p>
+            <p className="text-xs text-gray-300">{t('accountLimitReached')}</p>
           ) : (
-            <p className="text-xs text-gray-300 dark:text-palette-cream/70">{t(`${platform}.description`)}</p>
+            <p className="text-xs text-gray-300">{t(`${platform}.description`)}</p>
           )}
         </TooltipContent>
       </Tooltip>

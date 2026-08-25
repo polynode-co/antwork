@@ -365,7 +365,7 @@ export function ValidationBar({
   return (
     <div className={cn(
       "overflow-hidden transition-all duration-200",
-      "bg-gray-50 dark:bg-[#0F0F0F] border-t border-gray-200 dark:border-[#222222]",
+      "bg-gray-50 border-t border-gray-200",
       className
     )}>
       {/* Compact inline validation */}

@@ -117,10 +117,10 @@ export function DraftSelectionDialog({
         <div className="flex-1 overflow-hidden flex flex-col">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="text-gray-500 dark:text-palette-cream/70">Loading drafts...</div>
+              <div className="text-gray-500">Loading drafts...</div>
             </div>
           ) : drafts.length === 0 ? (
-            <div className="flex items-center justify-center py-12 text-gray-500 dark:text-palette-cream/70">
+            <div className="flex items-center justify-center py-12 text-gray-500">
               {t('noDraftsAvailable')}
             </div>
           ) : (
