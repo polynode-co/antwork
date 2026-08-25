@@ -145,3 +145,50 @@ export async function captureServer(
     console.error('[server-analytics] failed to capture', event, error)
   }
 }
+
+/**
+ * Emit a product event that belongs to the system rather than to a user.
+ *
+ * `captureServer` requires a `distinctId` and returns early without one, which
+ * is correct for user-attributed events and useless for scheduled jobs — a cron
+ * run has no user. This routes those to a fixed pseudo-identity instead.
+ *
+ * `$process_person_profile: false` keeps that identity from becoming a person
+ * record. PostHog runs with `person_profiles: 'always'`, so without it every
+ * cron tick would mint and update a person, polluting the person count the same
+ * way bot traffic does.
+ *
+ * The `$is_server` exemption in the `human_events` view is stamped by
+ * posthog-node itself, so these land outside human traffic automatically.
+ */
+export async function captureSystemEvent(
+  job: string,
+  event: EventName,
+  properties?: Record<string, unknown>
+): Promise<void> {
+  const posthog = getPostHogServerClient()
+  if (!posthog) {
+    return
+  }
+
+  try {
+    posthog.capture({
+      distinctId: `system:${job}`,
+      event,
+      properties: {
+        ...properties,
+        job,
+        surface: 'system',
+        app_env: process.env.NEXT_PUBLIC_ENV ?? 'unknown',
+        server: true,
+        // Not a person. See above.
+        $process_person_profile: false,
+      },
+    })
+    await posthog.flush()
+  } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // the job's own return payload carries the counters either way
+    console.error('[server-analytics] failed to capture system event', event, error)
+  }
+}

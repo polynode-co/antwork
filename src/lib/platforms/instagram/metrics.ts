@@ -1,4 +1,5 @@
-import type { SocialAccount, PostMetrics } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
+import type { CumulativeMetricField, MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshInstagramToken } from './token';
 import { isInstagramTokenExpired } from './token';
 
@@ -9,7 +10,7 @@ import { isInstagramTokenExpired } from './token';
 export async function fetchInstagramMetrics(
   account: SocialAccount,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   // Refresh token if needed
   if (isInstagramTokenExpired(account) && account.accessToken) {
     try {
@@ -44,11 +45,17 @@ export async function fetchInstagramMetrics(
     comments_count?: number;
   };
 
-  // Fetch insights for impressions, reach, saved, shares
+  // Fetch insights for impressions, reach, saved, shares.
+  //
+  // These four come from a separate endpoint that legitimately refuses for some
+  // post types (stories) and transiently fails for the rest. Either way a
+  // failure means "we don't know", not "zero" — reporting 0 here walks the
+  // lifetime counters backwards and makes the daily rollup re-count the post.
   let impressions = 0;
   let reach = 0;
   let saves = 0;
   let shares = 0;
+  let insightsRead = false;
 
   try {
     const insightsUrl = `${apiHost}/v18.0/${platformPostId}/insights?metric=impressions,reach,saved,shares&access_token=${account.accessToken}`;
@@ -71,6 +78,11 @@ export async function fetchInstagramMetrics(
           case 'shares': shares = value; break;
         }
       }
+      insightsRead = true;
+    } else {
+      console.warn(
+        `Instagram insights returned ${insightsResponse.status} for post ${platformPostId}`,
+      );
     }
   } catch (error) {
     // error-reporting: log-only — insights are unavailable for several post types
@@ -79,12 +91,17 @@ export async function fetchInstagramMetrics(
     console.warn(`Instagram insights not available for post ${platformPostId}:`, error);
   }
 
+  const unavailable: CumulativeMetricField[] = insightsRead
+    ? []
+    : ['impressions', 'reach', 'saves', 'shares'];
+
   return {
     likes: mediaData.like_count ?? 0,
     comments: mediaData.comments_count ?? 0,
     shares,
     impressions,
-    saves: saves || 0,
-    reach: reach || 0,
+    saves,
+    reach,
+    ...(unavailable.length ? { unavailable } : {}),
   };
 }
