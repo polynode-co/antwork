@@ -90,7 +90,7 @@ export function SetupChecklist() {
         title: 'Connect your AI',
         desc: 'Plug Antwork into Claude, Cursor, or any MCP-aware tool. Then you can draft, schedule, and publish just by asking.',
         cta: 'Connect AI',
-        href: '/connect-ai',
+        href: `/workspace/${workspaceId}/connections`,
         done: mcpReady,
       },
       {
@@ -98,7 +98,7 @@ export function SetupChecklist() {
         title: 'Connect a social account',
         desc: 'Link at least one account so your AI has somewhere to publish what it drafts.',
         cta: 'Connect a social',
-        href: `/workspace/${workspaceId}/socials`,
+        href: `/workspace/${workspaceId}/connections`,
         done: socialReady,
       },
       {

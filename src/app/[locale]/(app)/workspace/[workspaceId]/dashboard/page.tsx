@@ -788,7 +788,7 @@ function ConnectedAccounts({
           <span className="ml-2 font-normal text-[12px] text-[#777777]">({accounts.length})</span>
         </h2>
         <Link
-          href={`/workspace/${workspaceId}/socials`}
+          href={`/workspace/${workspaceId}/connections`}
           className="font-sans text-[12px] font-medium text-[#FF6D1F] hover:text-[#FF6D1F]/80"
         >
           Manage →
