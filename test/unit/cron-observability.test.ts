@@ -94,12 +94,28 @@ describe('cron observability', () => {
   });
 });
 
-describe('scheduler transport alerting', () => {
+describe('outcome alerting', () => {
   const tf = read('terraform/app/monitoring.tf');
+  const metrics = read('terraform/app/logging_metrics.tf');
 
-  it('alerts on scheduler attempts that never reached a 2xx', () => {
-    expect(tf).toContain('cloudscheduler.googleapis.com/job/attempt_count');
-    expect(tf).toContain('response_code_class != \\"2xx\\"');
+  it('catches a job that stops running, which no threshold condition can', () => {
+    // A job that is never invoked emits no failed attempts, so there is nothing
+    // for a threshold to count. Absence is the only shape that sees silence.
+    expect(tf).toContain('condition_absent');
+  });
+
+  it('keeps the absence duration under the API maximum', () => {
+    // The API rejects anything above 23h30m: "Durations longer than 23h30m are
+    // not supported". 86400s (24h) fails at apply time, not at plan time.
+    const absence = tf.slice(tf.indexOf('condition_absent'));
+    const duration = /duration\s*=\s*"(\d+)s"/.exec(absence)?.[1];
+    expect(Number(duration)).toBeLessThanOrEqual(84600);
+  });
+
+  it('does not put an absence policy on the daily job', () => {
+    // daily_rollup runs every 24h, so any absence window the API accepts is
+    // shorter than its normal spacing and would fire every single day.
+    expect(tf).not.toMatch(/metric\.labels\.job\s*=\s*\\"daily_rollup\\"/);
   });
 
   it('auto-closes, because a recovered job stops emitting rather than emitting zeros', () => {
@@ -107,6 +123,21 @@ describe('scheduler transport alerting', () => {
   });
 
   it('groups by job so one broken job does not mask another', () => {
-    expect(tf).toContain('resource.label.job_id');
+    expect(tf).toContain('metric.label.job');
+  });
+
+  it('labels the metrics by job and nothing else', () => {
+    // An id or message as a metric label files a new time series per
+    // occurrence — the metric equivalent of a per-request fingerprint.
+    const keys = [...metrics.matchAll(/key\s*=\s*"([^"]+)"/g)].map(m => m[1]);
+    expect(keys.length).toBeGreaterThan(0);
+    expect(new Set(keys)).toEqual(new Set(['job']));
+  });
+
+  it('records why the scheduler transport policy was removed', () => {
+    // It 404s: the cloudscheduler attempt_count descriptor does not exist in
+    // this project. Left in place it would block every future apply.
+    expect(tf).toContain('cloudscheduler.googleapis.com/job/attempt_count');
+    expect(tf).toContain('REMOVED');
   });
 });
