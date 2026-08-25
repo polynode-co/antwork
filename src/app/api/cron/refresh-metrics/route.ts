@@ -32,6 +32,26 @@ export async function GET(request: NextRequest) {
     const attempted = result.updated + result.failed;
     const degraded = result.errors.length;
 
+    // Bucket failures by platform + HTTP status so a report can tell OUR bug
+    // apart from a platform being unreachable. This matters more than it looks:
+    // `$exception` issues in this project feed PostHog's automated repair loop,
+    // which opens pull requests. Without evidence in the properties, a run that
+    // failed entirely because LinkedIn returned 429 looks identical to one that
+    // failed because we shipped a broken query, and the agent cannot decline
+    // the first case. No post ids — buckets only, so the shape stays bounded.
+    const errorBuckets: Record<string, number> = {};
+    for (const e of result.errors) {
+      const status = /unavailable \((\d{3})\)/.exec(e.error)?.[1];
+      const key = `${e.platform}:${status ?? 'other'}`;
+      errorBuckets[key] = (errorBuckets[key] ?? 0) + 1;
+    }
+    // Every failure was an HTTP fault from the platform, so there is very
+    // likely nothing in this repo to change.
+    const transportFailures = Object.entries(errorBuckets)
+      .filter(([key]) => /:[45]\d{2}$/.test(key))
+      .reduce((n, [, count]) => n + count, 0);
+    const likelyPlatformFault = degraded > 0 && transportFailures === degraded;
+
     console.log(`Metrics refresh completed:`, {
       total: result.total,
       notDue: result.notDue,
@@ -56,6 +76,8 @@ export async function GET(request: NextRequest) {
       skipped: result.skipped,
       truncated: result.truncated,
       error_count: degraded,
+      error_buckets: errorBuckets,
+      likely_platform_fault: likelyPlatformFault,
     });
 
     // The exception tier, and only for the shape that means our code is broken:
@@ -69,7 +91,13 @@ export async function GET(request: NextRequest) {
       await reportServerError(
         new Error(`Metrics refresh updated 0 of ${attempted} attempted posts`),
         'cron.metrics_refresh.no_progress',
-        { attempted, failed: result.failed, matched: result.total },
+        {
+          attempted,
+          failed: result.failed,
+          matched: result.total,
+          error_buckets: errorBuckets,
+          likely_platform_fault: likelyPlatformFault,
+        },
       );
     }
 
