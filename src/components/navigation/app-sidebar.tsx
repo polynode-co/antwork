@@ -1,11 +1,9 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import { useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { useTranslations } from "next-intl"
-import { getImageUrl } from "@/lib/image-utils"
 import {
   Settings,
   Calendar,
@@ -107,12 +105,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   if (!currentWorkspace) return null
 
-  // Logo lives directly on the workspace doc — no separate fetch needed.
-  const workspaceLogo = currentWorkspace.logoUrl ?? null
-
   const wsId = currentWorkspace.id
-  const workspaceInitial = currentWorkspace.name.charAt(0).toUpperCase()
-  const proxiedLogo = getImageUrl(workspaceLogo || undefined)
   const inspectorItems: NavItem[] = [
     // Connections leads: it is where a new account lands after signup, and
     // nothing else in here does anything until an AI and an account are wired
@@ -137,25 +130,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       {...props}
     >
       <SidebarHeader className="relative flex flex-row items-center gap-2 px-4 py-4 h-14 border-b border-[#E5E2DC] bg-[#FAF7F1] shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          {proxiedLogo ? (
-            <Image
-              src={proxiedLogo}
-              alt={currentWorkspace.name}
-              width={36}
-              height={36}
-              className="w-9 h-9 object-contain"
-              unoptimized
-            />
-          ) : (
-            <div className="flex items-center justify-center w-9 h-9 bg-flame text-[16px] font-bold text-ink">
-              {workspaceInitial}
-            </div>
-          )}
-          <span className="text-[18px] font-bold text-[#1A1A1A] tracking-tight truncate">
-            {currentWorkspace.name}
-          </span>
-        </div>
+        {/* No workspace mark here. The rail immediately to the left is the
+            workspace switcher and already shows it, at the same height now
+            that the top bar is gone — two identical tiles side by side. The
+            rail owns identity; this header just names the current one. */}
+        <span className="min-w-0 flex-1 font-sans text-[16px] font-bold text-ink tracking-[-0.01em] truncate">
+          {currentWorkspace.name}
+        </span>
         <button
           type="button"
           onClick={() => setWorkspaceModalOpen(true)}
