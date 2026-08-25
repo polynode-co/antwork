@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
-import { reportHandledError } from '@/lib/error-reporting';
+import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
@@ -360,8 +359,15 @@ export default function SocialAccountSelectPage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to connect accounts');
+        // `apiResponseError` and not `(await response.json()).error`: a non-OK
+        // response is not guaranteed to be JSON. When this route answered with
+        // an HTML error page the bare `.json()` threw a SyntaxError, which fell
+        // through to the catch below and put
+        // `Unexpected token '<', "<!DOCTYPE "... is not valid JSON` in front of
+        // the user instead of a reason. The helper swallows an unparseable body
+        // and keeps the fallback, and preserves the status so the catch can
+        // still tell a server verdict from a network failure.
+        throw await apiResponseError(response, 'Failed to connect accounts');
       }
 
       // `social_account_connected` is emitted by /api/socials/{platform}/select,
@@ -389,7 +395,13 @@ export default function SocialAccountSelectPage() {
         sessionId,
         selectedCount: selectedAccounts.size,
       });
-      toast.error(error instanceof Error ? error.message : 'Failed to connect accounts');
+      // Only a verdict our own API actually returned is fit to show. Anything
+      // else reaching here is a network failure or a bug in this file, and its
+      // `message` is written for us, not for the user — that is how a JSON
+      // parser's `Unexpected token '<'` ended up in a toast.
+      toast.error(
+        error instanceof ApiResponseError ? error.message : 'Failed to connect accounts'
+      );
     } finally {
       setSaving(false);
     }
