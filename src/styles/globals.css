@@ -2,8 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@custom-variant dark (&:is(.dark *));
-
 :root {
   --font-size: 14px;
   /* Official Palette Colors - Hex format for direct use
@@ -74,55 +72,7 @@
   z-index: 50 !important;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-input-background: var(--input-background);
-  --color-switch-background: var(--switch-background);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-}
-
 @layer base {
-  * {
-    @apply border-gray-200; /* Set default border to a light gray */
-  }
-
-  body {
-    @apply bg-background text-palette-navy dark:text-palette-cream;
-  }
   :root {
     /* Light mode using palette colors
      * Source of truth: src/lib/colors.ts
@@ -578,17 +528,21 @@ html {
     background-color: transparent !important;
   }
 
-  /* Override yellow borders specifically in brand DNA modal */
+  /* Dialog form fields.
+   *
+   * This block was added to "override yellow borders in the brand DNA modal" —
+   * a component that has since been deleted. What survived was a set of
+   * `!important` grey borders on every text input, url input and textarea in
+   * every dialog, which beat anything a component tried to set. Kept as
+   * selectors (the shadcn input token `--input` is a *background* value being
+   * used as a border colour, so removing these outright leaves a worse
+   * default), but moved onto the surface palette. The `.dark` halves are gone
+   * with dark mode.
+   */
   [data-radix-dialog-content] input[type="text"],
   [data-radix-dialog-content] input[type="url"],
-  [data-radix-dialog-content] input[type="text"]:focus,
-  [data-radix-dialog-content] input[type="text"]:focus-visible,
-  [data-radix-dialog-content] input[type="url"]:focus,
-  [data-radix-dialog-content] input[type="url"]:focus-visible,
-  [data-radix-dialog-content] textarea,
-  [data-radix-dialog-content] textarea:focus,
-  [data-radix-dialog-content] textarea:focus-visible {
-    border-color: rgb(209, 213, 219) !important; /* border-gray-300 */
+  [data-radix-dialog-content] textarea {
+    border-color: #E5E2DC !important;
     outline: none !important;
   }
 
@@ -598,41 +552,22 @@ html {
   [data-radix-dialog-content] input[type="url"]:focus-visible,
   [data-radix-dialog-content] textarea:focus,
   [data-radix-dialog-content] textarea:focus-visible {
-    border-color: rgb(156, 163, 175) !important; /* border-gray-400 */
-    box-shadow: 0 0 0 2px rgba(229, 231, 235, 0.5) !important; /* ring-gray-200 */
-  }
-
-  .dark [data-radix-dialog-content] input[type="text"],
-  .dark [data-radix-dialog-content] input[type="url"],
-  .dark [data-radix-dialog-content] input[type="text"]:focus,
-  .dark [data-radix-dialog-content] input[type="text"]:focus-visible,
-  .dark [data-radix-dialog-content] input[type="url"]:focus,
-  .dark [data-radix-dialog-content] input[type="url"]:focus-visible,
-  .dark [data-radix-dialog-content] textarea,
-  .dark [data-radix-dialog-content] textarea:focus,
-  .dark [data-radix-dialog-content] textarea:focus-visible {
-    border-color: rgba(250, 243, 225, 0.1) !important; /* dark:border-palette-cream/10 */
+    border-color: #1A1A1A !important;
+    box-shadow: 0 0 0 2px rgba(255, 109, 31, 0.2) !important;
     outline: none !important;
-  }
-
-  .dark [data-radix-dialog-content] input[type="text"]:focus,
-  .dark [data-radix-dialog-content] input[type="text"]:focus-visible,
-  .dark [data-radix-dialog-content] input[type="url"]:focus,
-  .dark [data-radix-dialog-content] input[type="url"]:focus-visible,
-  .dark [data-radix-dialog-content] textarea:focus,
-  .dark [data-radix-dialog-content] textarea:focus-visible {
-    border-color: rgba(250, 243, 225, 0.2) !important; /* dark:border-palette-cream/20 */
-    box-shadow: 0 0 0 2px rgba(255, 109, 31, 0.2) !important; /* ring-[#ff6d1f]/20 */
   }
 }
 /*---break---
  */
 @layer base {
+  /* The default border for anything that writes a bare `border`. Was
+     `border-border`, i.e. `hsl(0 0% 13% / 0.2)` — translucent ink rather than
+     the language's hairline. */
   * {
-    @apply border-border;
+    @apply border-rule;
   }
   body {
-    @apply bg-background text-palette-navy dark:text-palette-cream;
+    @apply bg-paper text-ink;
   }
 }
 

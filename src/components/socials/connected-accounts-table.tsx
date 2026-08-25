@@ -45,19 +45,19 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
     switch (status) {
       case 'healthy':
         return (
-          <Badge className="bg-green-100 hover:bg-green-100 text-green-700 border-green-200">
+          <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-ok text-ok">
             Healthy
           </Badge>
         );
       case 'expiring_soon':
         return (
-          <Badge className="bg-yellow-100 hover:bg-yellow-100 text-yellow-700 border-yellow-200">
+          <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-flame text-flame">
             Expiring Soon
           </Badge>
         );
       case 'expired':
         return (
-          <Badge className="bg-red-100 hover:bg-red-100 text-red-700 border-red-200">
+          <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-danger text-danger">
             Expired
           </Badge>
         );
@@ -79,19 +79,19 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
   switch (status) {
     case 'healthy':
       return (
-        <Badge className="bg-green-100 hover:bg-green-100 text-green-700 border-green-200">
+        <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-ok text-ok">
           {tHealth('healthy')}
         </Badge>
       );
     case 'expiring_soon':
       return (
-        <Badge className="bg-yellow-100 hover:bg-yellow-100 text-yellow-700 border-yellow-200">
+        <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-flame text-flame">
           {tHealth('expiringSoon')}
         </Badge>
       );
     case 'expired':
       return (
-        <Badge className="bg-red-100 hover:bg-red-100 text-red-700 border-red-200">
+        <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-danger text-danger">
           {tHealth('expired')}
         </Badge>
       );
