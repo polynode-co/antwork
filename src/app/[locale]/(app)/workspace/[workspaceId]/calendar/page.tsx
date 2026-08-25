@@ -687,16 +687,16 @@ export default function WorkspaceCalendar() {
       {/* Header */}
       <header className="flex flex-col md:flex-row md:h-16 shrink-0 px-4 md:px-8 bg-[#FAF7F1] border-b border-[#E5E2DC]">
         {/* Mobile: First Row - Toggles */}
-        <div className="flex md:hidden items-center justify-center gap-1 py-2 border-b border-gray-200">
+        <div className="flex md:hidden items-center justify-center gap-1 py-2 border-b border-rule">
           {/* Aggregation Mode Toggle */}
-          <div className="flex gap-1 bg-gray-50 p-1 rounded-lg border border-gray-200 shadow-sm">
+          <div className="flex">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setAggregationMode('aggregated')}
               className={aggregationMode === 'aggregated' 
-                ? 'bg-white text-gray-900 hover:bg-gray-50 shadow-sm font-semibold border border-gray-200 text-xs px-2'
-                : 'text-gray-600 hover:bg-white/50 hover:text-gray-900 font-medium text-xs px-2'}
+                ? 'bg-ink text-paper border border-ink font-semibold text-xs px-2'
+                : 'bg-paper text-ink-soft border border-rule hover:border-ink hover:text-ink font-medium text-xs px-2'}
               title={t('aggregationMode.aggregated') || 'Aggregated'}
             >
               {t('aggregationMode.aggregated') || 'Aggregated'}
@@ -706,8 +706,8 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setAggregationMode('publications')}
               className={aggregationMode === 'publications' 
-                ? 'bg-white text-gray-900 hover:bg-gray-50 shadow-sm font-semibold border border-gray-200 text-xs px-2'
-                : 'text-gray-600 hover:bg-white/50 hover:text-gray-900 font-medium text-xs px-2'}
+                ? 'bg-ink text-paper border border-ink font-semibold text-xs px-2'
+                : 'bg-paper text-ink-soft border border-rule hover:border-ink hover:text-ink font-medium text-xs px-2'}
               title={t('aggregationMode.publications') || 'Publications'}
             >
               {t('aggregationMode.publications') || 'Publications'}
@@ -715,14 +715,14 @@ export default function WorkspaceCalendar() {
           </div>
 
           {/* View Mode Toggle */}
-          <div className="flex gap-1 bg-gray-50 p-1 rounded-lg border border-gray-200 shadow-sm">
+          <div className="flex">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setViewMode('month')}
               className={viewMode === 'month' 
-                ? 'bg-white text-gray-900 hover:bg-gray-50 shadow-sm font-semibold border border-gray-200 text-xs px-2'
-                : 'text-gray-600 hover:bg-white/50 hover:text-gray-900 font-medium text-xs px-2'}
+                ? 'bg-ink text-paper border border-ink font-semibold text-xs px-2'
+                : 'bg-paper text-ink-soft border border-rule hover:border-ink hover:text-ink font-medium text-xs px-2'}
             >
               {t('viewModes.month')}
             </Button>
@@ -731,8 +731,8 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setViewMode('week')}
               className={viewMode === 'week' 
-                ? 'bg-white text-gray-900 hover:bg-gray-50 shadow-sm font-semibold border border-gray-200 text-xs px-2'
-                : 'text-gray-600 hover:bg-white/50 hover:text-gray-900 font-medium text-xs px-2'}
+                ? 'bg-ink text-paper border border-ink font-semibold text-xs px-2'
+                : 'bg-paper text-ink-soft border border-rule hover:border-ink hover:text-ink font-medium text-xs px-2'}
             >
               {t('viewModes.week')}
             </Button>
@@ -744,15 +744,15 @@ export default function WorkspaceCalendar() {
           {/* Left: Title + Navigation — md:pl-2.5 matches the cell's internal
               p-2.5 so "Calendar" left-aligns with day numbers in the grid. */}
           <div className="flex items-center gap-4 md:pl-2.5">
-            <h2 className="hidden md:block text-lg font-semibold text-gray-900">Calendar</h2>
+            <h2 className="hidden md:block font-sans text-[18px] font-semibold tracking-[-0.015em] text-ink">Calendar</h2>
             <div className="flex items-center gap-2">
-              <button onClick={goToPrevious} className="p-1 text-[#555555] hover:text-white transition-colors">
+              <button onClick={goToPrevious} className="p-1 text-ink-soft hover:text-flame transition-colors">
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="text-sm font-medium text-gray-900 min-w-[120px] text-center">
+              <span className="font-sans text-[13px] font-medium text-ink min-w-[120px] text-center">
                 {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
               </span>
-              <button onClick={goToNext} className="p-1 text-[#555555] hover:text-white transition-colors">
+              <button onClick={goToNext} className="p-1 text-ink-soft hover:text-flame transition-colors">
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
@@ -778,7 +778,7 @@ export default function WorkspaceCalendar() {
               >
                 {t('aggregationMode.aggregated') || 'Aggregated'}
               </button>
-              <span className="text-[#333333]">/</span>
+              <span className="text-ink-faint">/</span>
               <button
                 onClick={() => setAggregationMode('publications')}
                 className={`px-3 py-1 text-xs font-medium transition-colors ${
@@ -791,7 +791,7 @@ export default function WorkspaceCalendar() {
               </button>
             </div>
 
-            <span className="w-px h-4 bg-[#222222]" />
+            <span className="w-px h-4 bg-rule" />
 
             {/* View Mode Toggle */}
             <div className="flex">
@@ -805,7 +805,7 @@ export default function WorkspaceCalendar() {
               >
                 {t('viewModes.month')}
               </button>
-              <span className="text-[#333333]">/</span>
+              <span className="text-ink-faint">/</span>
               <button
                 onClick={() => setViewMode('week')}
                 className={`px-3 py-1 text-xs font-medium transition-colors ${
@@ -829,7 +829,7 @@ export default function WorkspaceCalendar() {
             {daysOfWeek.map((day) => (
               <div
                 key={day}
-                className="py-2 md:py-3 text-center font-jetbrains text-[9px] md:text-[11px] font-semibold text-gray-500 border-r border-gray-200 last:border-r-0 uppercase tracking-tight md:tracking-wider truncate"
+                className="py-2 md:py-3 text-center font-mono text-[9px] md:text-[10px] font-bold text-ink-muted border-r border-rule last:border-r-0 uppercase tracking-[0.16em] truncate"
               >
                 {day}
               </div>
@@ -954,7 +954,7 @@ export default function WorkspaceCalendar() {
                                 }`}
                               >
                                 <span className={`flex-shrink-0 h-2.5 w-2.5 md:h-1.5 md:w-1.5 rounded-full ${statusDot}`} />
-                                <span className="hidden md:inline flex-shrink-0 font-jetbrains text-[9px] font-semibold text-[#555555]">
+                                <span className="hidden md:inline flex-shrink-0 font-mono text-[9px] font-bold text-ink-muted">
                                   {time}
                                 </span>
                                 {platformLogo && (
@@ -1002,7 +1002,7 @@ export default function WorkspaceCalendar() {
                     <div className="h-20 border-b border-[#E5E2DC] shrink-0 bg-[#FDFCF9]/80 sticky top-0 z-10" />
                     <div className="grid grid-rows-24" style={{ height: `${totalHeight}px` }}>
                       {Array.from({ length: 24 }).map((_, hr) => (
-                        <div key={hr} className="border-b border-gray-200 px-3 text-xs text-gray-600 flex items-start pt-1.5 font-medium">
+                        <div key={hr} className="border-b border-rule px-3 font-sans text-[11px] text-ink-muted flex items-start pt-1.5 font-medium">
                           {hr.toString().padStart(2, '0')}:00
                         </div>
                       ))}
@@ -1264,7 +1264,7 @@ export default function WorkspaceCalendar() {
                               }}
                             >
                               <button
-                                className="bg-white border border-gray-300 rounded-md shadow-sm p-2 w-full text-left hover:bg-gray-50 transition-colors overflow-hidden select-none"
+                                className="bg-paper border border-rule p-2 w-full text-left hover:border-flame transition-colors overflow-hidden select-none"
                                 draggable={!isMobile}
                                 onDragStart={(e) => {
                                   e.stopPropagation()
@@ -1359,7 +1359,7 @@ export default function WorkspaceCalendar() {
                               }}
                             >
                               <button
-                                className="bg-white border border-gray-300 rounded-md shadow-sm p-2 w-full text-left hover:bg-gray-50 transition-colors overflow-hidden select-none opacity-80"
+                                className="bg-paper border border-rule p-2 w-full text-left hover:border-flame transition-colors overflow-hidden select-none opacity-80"
                                 draggable
                                 onDragStart={(e) => {
                                   e.stopPropagation()
