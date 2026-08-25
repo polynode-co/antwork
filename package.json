@@ -91,7 +91,7 @@
     "resend": "^6.21.0",
     "sharp": "^0.35.3",
     "shiki": "^3.20.0",
-    "sonner": "^1.7.4",
+    "sonner": "^2.0.8",
     "stripe": "^18.4.0",
     "tailwind-merge": "^1.14.0",
     "tailwindcss-animate": "^1.0.7",
