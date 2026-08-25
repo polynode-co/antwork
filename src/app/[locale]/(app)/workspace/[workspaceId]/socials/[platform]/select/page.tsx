@@ -394,6 +394,13 @@ export default function SocialAccountSelectPage() {
         platform,
         sessionId,
         selectedCount: selectedAccounts.size,
+        // Carried on this event too, not just the one `reportClientFailure`
+        // emits. This is the half that knows `selectedCount`, and the pair
+        // "refused because the plan limit was hit / with 4 selected" is the
+        // whole answer — split across two events it is a join nobody runs.
+        ...(error instanceof ApiResponseError && error.code
+          ? { refusalCode: error.code }
+          : {}),
       });
       // Only a verdict our own API actually returned is fit to show. Anything
       // else reaching here is a network failure or a bug in this file, and its

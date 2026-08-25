@@ -114,4 +114,60 @@ describe('apiResponseError', () => {
 
     expect(classifyClientFailure(error).report).toBe(false)
   })
+
+  /**
+   * `/api/socials/<platform>/select` answers 403 for three unrelated refusals.
+   * On 2026-08-25 a real signup produced four such answers and the event data could
+   * not say which — the reason had to be inferred from `selectedCount`, and the
+   * first inference was wrong. `code` is what makes them tell themselves apart.
+   */
+  it('keeps the machine code so the refusal is queryable', async () => {
+    const error = await apiResponseError(
+      response(403, {
+        error: 'You can only connect 2 more accounts.',
+        code: 'social_account_limit_reached',
+      }),
+      'fallback'
+    )
+
+    expect(error.code).toBe('social_account_limit_reached')
+    // The message is still the server's prose, untouched — the toast is
+    // unchanged and nothing should ever match on it.
+    expect(error.message).toBe('You can only connect 2 more accounts.')
+  })
+
+  it('leaves the code undefined when the route sends none', async () => {
+    const error = await apiResponseError(response(403, { error: 'nope' }), 'fallback')
+
+    expect(error.code).toBeUndefined()
+  })
+
+  it('ignores a non-string code rather than trusting the body', async () => {
+    const error = await apiResponseError(response(403, { error: 'nope', code: 42 }), 'fallback')
+
+    expect(error.code).toBeUndefined()
+  })
+})
+
+/**
+ * Every 403 the select routes can answer with carries a distinct code, so a
+ * plan-limit refusal, a stolen session and a failed limit check are three
+ * different rows rather than three identical `api_403`s.
+ */
+describe('select-route refusal codes', () => {
+  const SELECT_ROUTES = ['linkedin', 'facebook', 'youtube']
+  const EXPECTED = ['session_owner_mismatch', 'social_account_limit_reached', 'limit_check_failed']
+
+  it.each(SELECT_ROUTES)('%s/select gives every 403 a code', (platform) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { readFileSync } = require('fs')
+    const src: string = readFileSync(`src/app/api/socials/${platform}/select/route.ts`, 'utf8')
+
+    const forbidden = src.split('\n').filter((l) => l.includes('status: 403'))
+    expect(forbidden).toHaveLength(3)
+
+    for (const code of EXPECTED) {
+      expect(src).toContain(`code: '${code}'`)
+    }
+  })
 })
