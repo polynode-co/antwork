@@ -1,4 +1,5 @@
 import { getPostHogServerClient } from '@/lib/posthog-server-client'
+import { log } from '@/lib/log'
 
 /**
  * Server-side error reporting into the same PostHog project as the browser.
@@ -42,7 +43,16 @@ export async function reportServerError(
   scope: string,
   properties?: Record<string, unknown> & { distinctId?: string }
 ): Promise<void> {
-  console.error(`[${scope}]`, error)
+  // Every server error in the app passes through this one line — the route
+  // handlers reach it via `serverErrorResponse` in api-error.ts, and everything
+  // Next catches reaches it via `onRequestError`. Emitting it structured makes
+  // `scope` a queryable field across the whole app, and it is the record that
+  // survives when PostHog is unreachable or unconfigured.
+  log.error('server error', {
+    scope,
+    error: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined,
+  })
 
   const posthog = getPostHogServerClient()
   if (!posthog) {
