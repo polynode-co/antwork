@@ -4916,7 +4916,11 @@
   "onboarding": {
     "workspaceSetup": {
       "loading": "Preparando tu espacio de trabajo",
-      "error": "No hemos podido preparar tu espacio de trabajo. Inténtalo de nuevo."
+      "error": "No hemos podido preparar tu espacio de trabajo. Inténtalo de nuevo.",
+      "limitTitle": "Has usado todos tus espacios",
+      "limitDescription": "El plan {plan} incluye {limit, plural, =1 {un espacio de trabajo} other {# espacios de trabajo}}. Mejora tu plan para gestionar varias marcas desde la misma cuenta.",
+      "limitUpgrade": "Ver planes",
+      "limitBack": "Volver a mi espacio"
     }
   },
   "payment": {
