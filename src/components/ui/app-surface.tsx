@@ -219,10 +219,10 @@ export function StatusChip({
 /**
  * One empty state.
  *
- * Today there are four: ui/empty-state.tsx (media only, old palette), a
- * hand-rolled block in socials-tab, inline one-liners on the dashboard, and
- * the posts page folding its message into the `<h1>`. The action is the only
- * thing here allowed a shadow.
+ * It replaced four: ui/empty-state.tsx (media's only, and still on the old
+ * grey palette), a hand-rolled block in socials-tab, inline one-liners on the
+ * dashboard, and the posts page folding its message into the `<h1>` and
+ * rendering nothing. The action is the only thing here allowed a shadow.
  */
 export function AppEmptyState({
   icon,
@@ -268,8 +268,8 @@ export const labelClass =
   'font-sans text-[11px] font-bold tracking-[0.16em] uppercase text-ink-muted'
 
 /**
- * Modal surface. Reuses the accent-strip device already in top-bar.tsx's
- * UserMenu, which is the one piece of app chrome that was already correct.
+ * Modal surface. Reuses the accent-strip device already in user-menu.tsx,
+ * which is the one piece of app chrome that was already correct.
  */
 export const dialogSurfaceClass =
   'bg-paper border-[1.5px] border-ink rounded-none p-0 gap-0 ' +

@@ -1,7 +1,11 @@
 'use client'
 
+// The account menu. Lives on its own because the header it used to sit in is
+// gone: the workspace top bar carried nothing but this and a row of MCP-client
+// logos, and the logos duplicated what the Connections page already shows.
+// Rendered from the workspace rail on desktop and the mobile bar under 768px.
+
 import * as React from 'react'
-import Image from 'next/image'
 import { useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { LogOut, CreditCard, Settings } from 'lucide-react'
@@ -18,10 +22,6 @@ import {
 import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { UserSettingsModal } from '@/components/settings/user-settings-modal'
-import { useConnectedClientsPolling, InstallModal } from '@/components/onboarding/install-panel'
-import { MCP_CLIENTS, McpClientMeta, matchMcpClient } from '@/lib/mcp-install'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-
 
 export function UserMenu() {
   const router = useRouter()
@@ -126,90 +126,5 @@ export function UserMenu() {
       </DropdownMenu>
       <UserSettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
     </>
-  )
-}
-
-function AiClientsTrail() {
-  const connected = useConnectedClientsPolling('authenticated')
-  const [openClient, setOpenClient] = React.useState<McpClientMeta | null>(null)
-
-  // Build a Set of connected client ids (deduped by id — multiple sessions
-  // on the same host collapse to one entry).
-  const connectedIds = React.useMemo(() => {
-    const ids = new Set<string>()
-    if (!connected) return ids
-    for (const c of connected) {
-      if (c.clientName?.toLowerCase() === 'mcp cli proxy') continue
-      const meta = matchMcpClient(c.clientName)
-      if (meta) ids.add(meta.id)
-    }
-    return ids
-  }, [connected])
-
-  return (
-    <>
-      <div className="hidden md:flex items-center gap-2">
-        {MCP_CLIENTS.map((client) => {
-          const isConnected = connectedIds.has(client.id)
-          return (
-            <Tooltip key={client.id}>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={() => setOpenClient(client)}
-                  aria-label={`${client.name} — ${isConnected ? 'connected' : 'install'}`}
-                  className={cn(
-                    'relative flex items-center justify-center w-8 h-8 rounded-full cursor-pointer transition-all',
-                    isConnected
-                      ? 'bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#1A1A1A]'
-                      : 'bg-[#FAF7F1] border border-[#E5E2DC] hover:border-[#1A1A1A] hover:bg-[#FDFCF9]'
-                  )}
-                >
-                  <Image
-                    src={client.logo}
-                    alt={client.name}
-                    width={18}
-                    height={18}
-                    className={cn(
-                      'object-contain transition-all',
-                      client.invert && 'brightness-0',
-                      isConnected ? '' : 'grayscale opacity-40'
-                    )}
-                    unoptimized
-                  />
-                  {isConnected && (
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#16A34A] border-2 border-[#FDFCF9]"
-                    />
-                  )}
-                </button>
-              </TooltipTrigger>
-              <TooltipContent
-                side="bottom"
-                className="bg-[#1A1A1A] text-[#FDFCF9] border-[#1A1A1A] font-sans text-[11px]"
-              >
-                {client.name} {isConnected ? '· connected' : '· click to install'}
-              </TooltipContent>
-            </Tooltip>
-          )
-        })}
-      </div>
-      {openClient && (
-        <InstallModal client={openClient} onClose={() => setOpenClient(null)} />
-      )}
-    </>
-  )
-}
-
-export function TopBar() {
-  return (
-    // Hidden below md: on a phone this bar was a ~56px empty strip, since the
-    // MCP client trail inside it is already `hidden md:flex`. The account menu
-    // it carried moves into the workspace layout's mobile bar, so nothing is
-    // lost — see workspace/[workspaceId]/layout.tsx.
-    <header className="hidden md:flex items-center justify-end gap-4 px-4 md:px-6 h-14 bg-[#F0ECE3]">
-      <AiClientsTrail />
-    </header>
   )
 }

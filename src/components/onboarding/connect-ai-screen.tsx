@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/routing'
 import { InstallPanel, useConnectedClientsPolling } from './install-panel'
-import { UserMenu } from '@/components/navigation/top-bar'
+import { UserMenu } from '@/components/navigation/user-menu'
 
 interface Props {
   workspaceId: string

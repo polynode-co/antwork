@@ -30,7 +30,7 @@ import {
 import { useAuth } from "@/components/auth/auth-context"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { getImageUrl } from "@/lib/image-utils"
-import { UserMenu } from "@/components/navigation/top-bar"
+import { UserMenu } from "@/components/navigation/user-menu"
 
 
 
