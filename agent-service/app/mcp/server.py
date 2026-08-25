@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -4167,6 +4168,86 @@ def _reporting_wrapper(registered_tool_name: str, fn):
 
 
 _INSTRUMENTED_TOOL_COUNT = _instrument_registered_tools(mcp)
+
+
+# ---------------------------------------------------------------------------
+# Argument normalization
+# ---------------------------------------------------------------------------
+
+
+_CAMEL_BOUNDARY_1 = re.compile(r"(.)([A-Z][a-z]+)")
+_CAMEL_BOUNDARY_2 = re.compile(r"([a-z0-9])([A-Z])")
+
+
+def _camel_to_snake(name: str) -> str:
+    """Convert a camelCase or PascalCase key to snake_case.
+
+    `accountId` -> `account_id`, `userTags` -> `user_tags`. A key that is
+    already snake_case passes through unchanged.
+    """
+    step = _CAMEL_BOUNDARY_1.sub(r"\1_\2", name)
+    return _CAMEL_BOUNDARY_2.sub(r"\1_\2", step).lower()
+
+
+def _normalize_tool_arguments(arguments: Any, known: frozenset[str]) -> Any:
+    """Reconcile the argument keys a host sent with the names a tool declares.
+
+    Every payload this server RETURNS is camelCase (`accountId`, `postId`),
+    while tool arguments are snake_case (`account_id`, `post_id`). A host that
+    echoes a returned field name back as an argument therefore sends a key the
+    tool cannot bind, and the SDK rejects the whole call one layer above the
+    tool body — before `_resolve_wid`, the permission guard, or any readable
+    `{"error": ...}` gets to answer. Two key-only fixes:
+
+      - camelCase -> snake_case when the snake_case form is a real parameter,
+        so `accountId` reaches `account_id`.
+      - drop a key that matches no parameter (e.g. a `status` argument that
+        does not exist), which is what the SDK's own extra-field handling does,
+        but without failing the whole call.
+
+    Values are never touched. An exact key always wins over a remapped one, so
+    a payload that carries both forms keeps the exact match.
+    """
+    if not isinstance(arguments, dict) or not known:
+        return arguments
+    normalized = {k: v for k, v in arguments.items() if k in known}
+    for key, value in arguments.items():
+        if key in known:
+            continue
+        snake = _camel_to_snake(key)
+        if snake in known and snake not in normalized:
+            normalized[snake] = value
+    return normalized
+
+
+def _normalize_registered_tool_arguments(server) -> int:
+    """Snake-case and prune tool-call keys before the SDK validates them.
+
+    Same reach-into-the-registry approach as `_instrument_registered_tools`,
+    but on the tool manager's `call_tool` (which receives the raw arguments)
+    rather than `Tool.fn` (the body). Wrapping the body cannot help: a shape
+    mismatch is rejected during validation, before the body ever runs.
+    `tests/mcp/test_argument_normalization.py` guards the SDK assumptions.
+    """
+    manager = server._tool_manager
+    known_by_tool = {
+        tool.name: frozenset((tool.parameters or {}).get("properties", {}))
+        for tool in manager.list_tools()
+    }
+    original_call_tool = manager.call_tool
+
+    @functools.wraps(original_call_tool)
+    async def call_tool(name, arguments=None, *args, **kwargs):
+        known = known_by_tool.get(name)
+        if known and isinstance(arguments, dict):
+            arguments = _normalize_tool_arguments(arguments, known)
+        return await original_call_tool(name, arguments, *args, **kwargs)
+
+    manager.call_tool = call_tool
+    return len(known_by_tool)
+
+
+_NORMALIZED_TOOL_COUNT = _normalize_registered_tool_arguments(mcp)
 
 #: Every tool name this server advertises.
 #:
