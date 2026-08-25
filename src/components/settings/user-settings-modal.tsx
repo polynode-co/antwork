@@ -19,7 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { CorporateButton } from '@/components/ui/corporate-button'
+import { RaisedButton } from '@/components/ui/raised-button'
 import { useRouter, usePathname } from '@/i18n/routing'
 import { useLocale, useTranslations } from 'next-intl'
 import { localeConfig, locales } from '@/i18n/config'
@@ -151,7 +151,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
   }
 
   const inputClass =
-    'h-10 border-gray-200 dark:border-[#2a2a2a] dark:bg-[#0F0F0F] dark:text-[#FAFAFA] focus:border-gray-400 dark:focus:border-palette-orange/40 placeholder:text-gray-400 dark:placeholder:text-[#4B5563] rounded-none font-jetbrains text-[13px]'
+    'h-10 border-gray-200 focus:border-gray-400 placeholder:text-gray-400 rounded-none font-mono text-[13px]'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -175,7 +175,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
                   <button
                     onClick={() => setActiveTab(item.id)}
                     className={cn(
-                      'flex items-center gap-2.5 w-full px-4 py-2.5 font-jetbrains text-[12px] transition-colors',
+                      'flex items-center gap-2.5 w-full px-4 py-2.5 font-mono text-[12px] transition-colors',
                       isActive && !item.danger && 'bg-palette-orange/5 text-palette-orange font-medium border-l-2 border-palette-orange',
                       !isActive && !item.danger && 'text-gray-500 hover:text-gray-700',
                       item.danger && 'text-red-500 hover:bg-red-50',
@@ -198,11 +198,11 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="firstName" className="font-jetbrains text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{tBasicInfo('firstName')}</Label>
+                    <Label htmlFor="firstName" className="font-mono text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{tBasicInfo('firstName')}</Label>
                     <Input id="firstName" value={formData.firstName} onChange={(e) => handleInputChange('firstName', e.target.value)} placeholder={tBasicInfo('firstNamePlaceholder')} className={inputClass} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="lastName" className="font-jetbrains text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{tBasicInfo('lastName')}</Label>
+                    <Label htmlFor="lastName" className="font-mono text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{tBasicInfo('lastName')}</Label>
                     <Input id="lastName" value={formData.lastName} onChange={(e) => handleInputChange('lastName', e.target.value)} placeholder={tBasicInfo('lastNamePlaceholder')} className={inputClass} />
                   </div>
                 </div>
@@ -221,7 +221,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="email" className="font-jetbrains text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{tBasicInfo('email')}</Label>
+                  <Label htmlFor="email" className="font-mono text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{tBasicInfo('email')}</Label>
                   <Input id="email" type="email" value={user?.email || ''} disabled className={cn(inputClass, 'bg-gray-50 text-gray-400 cursor-not-allowed')} />
                   <p className="text-xs text-gray-400">{tBasicInfo('emailCannotChange')}</p>
                 </div>
@@ -230,20 +230,25 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
                   <h3 className="font-sans text-[14px] font-semibold text-gray-900 mb-3">{tProfessionalInfo('title')}</h3>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="company" className="font-jetbrains text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{tProfessionalInfo('company')}</Label>
+                      <Label htmlFor="company" className="font-mono text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{tProfessionalInfo('company')}</Label>
                       <Input id="company" value={formData.company} onChange={(e) => handleInputChange('company', e.target.value)} placeholder={tProfessionalInfo('companyPlaceholder')} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="role" className="font-jetbrains text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{tProfessionalInfo('role')}</Label>
+                      <Label htmlFor="role" className="font-mono text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{tProfessionalInfo('role')}</Label>
                       <Input id="role" value={formData.role} onChange={(e) => handleInputChange('role', e.target.value)} placeholder={tProfessionalInfo('rolePlaceholder')} className={inputClass} />
                     </div>
                   </div>
                 </div>
 
                 <div className="pt-2">
-                  <CorporateButton type="submit" disabled={isLoading} loading={isLoading}>
+                  <RaisedButton
+                    type="submit"
+                    variant="primary"
+                    disabled={isLoading}
+                    className="px-5 py-2.5 font-sans text-[13px] font-semibold"
+                  >
                     {isLoading ? tAccount('savingChanges') : tAccount('saveChanges')}
-                  </CorporateButton>
+                  </RaisedButton>
                 </div>
               </form>
             )}
@@ -252,7 +257,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
               <div className="space-y-5">
                 <h2 className="font-sans text-[14px] font-semibold text-gray-900">{t('language.title')}</h2>
                 <div className="space-y-1.5 max-w-sm">
-                  <Label htmlFor="language" className="font-jetbrains text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{t('language.label')}</Label>
+                  <Label htmlFor="language" className="font-mono text-[10px] font-semibold text-gray-500 tracking-wider uppercase">{t('language.label')}</Label>
                   <Select value={selectedLocale} onValueChange={handleLanguageChange} disabled={isSavingLanguage}>
                     <SelectTrigger id="language" className={inputClass}>
                       <SelectValue>

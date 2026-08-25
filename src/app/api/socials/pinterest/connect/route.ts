@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   if (!clientId) {
     // Redirect to socials page with error, or home if workspaceId not available
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=pinterest_config_missing`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=pinterest_config_missing`
       : `${process.env.APP_URL}/home?error=pinterest_config_missing`;
     return NextResponse.redirect(redirectUrl);
   }

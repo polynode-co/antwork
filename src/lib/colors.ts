@@ -31,3 +31,48 @@ export const paletteAliases = {
   navy: paletteColors.dark,
   blue: paletteColors.orange,
 } as const;
+
+/**
+ * The surface palette — the "automate" design language shared by the marketing
+ * site and the workspace.
+ *
+ * These are the hexes the marketing pages already write inline (`bg-[#FDFCF9]`,
+ * `border-[#E5E2DC]`, …). Naming them changes nothing on screen; it just makes
+ * the language addressable, so a page can say `bg-paper` instead of restating
+ * the hex and drifting from it later.
+ *
+ * Deliberately NOT folded into `palette` above: that set is the older brand
+ * palette (cream #FAF3E1, dark #222222) and its values differ. Two names for
+ * two systems is honest; one name for both would silently repaint things.
+ *
+ * Names avoid Tailwind's shadcn slots (`accent`, `muted`, `card`, `border`,
+ * `background`, `destructive`, …) which are already bound to `hsl(var(--…))`.
+ */
+export const surfaceColors = {
+  /** Page ground. */
+  paper: '#FDFCF9',
+  /** The ground *behind* the app: rail and top bar, one step down from paper. */
+  shell: '#F0ECE3',
+  /** Tinted band: table headers, inset readouts, alternating sections. */
+  band: '#FAF7F1',
+  /** Hairline rule. */
+  rule: '#E5E2DC',
+  /** Softer rule, used where a divider should recede. */
+  ruleSoft: '#EAE7E0',
+  /** Primary text and borders. */
+  ink: '#1A1A1A',
+  /** Body copy. */
+  inkSoft: '#555555',
+  /** Meta / secondary labels. */
+  inkMuted: '#777777',
+  /** Quietest text. */
+  inkFaint: '#999999',
+  /** The one accent. */
+  flame: '#FF6D1F',
+  /** Accent tint, used behind icon tiles. */
+  flameTint: '#FFF1E8',
+  /** The hard offset shadow colour. */
+  lift: '#525252',
+  danger: '#B91C1C',
+  ok: '#16A34A',
+} as const;

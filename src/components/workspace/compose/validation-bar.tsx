@@ -69,15 +69,15 @@ const getPlatformIcon = (platform: string): { icon: string; isImage: boolean; bg
     case 'threads':
       return { icon: '/threads-logo.webp', isImage: true, bgColor: 'bg-black' }
     case 'youtube':
-      return { icon: '/youtube-logo.svg', isImage: true, bgColor: 'bg-white' }
+      return { icon: '/youtube-logo.svg', isImage: true, bgColor: 'bg-paper' }
     case 'instagram':
       return { icon: '/instagram-logo.png', isImage: true, bgColor: 'bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]' }
     case 'tiktok':
-      return { icon: '/tiktok-logo.svg', isImage: true, bgColor: 'bg-white' }
+      return { icon: '/tiktok-logo.svg', isImage: true, bgColor: 'bg-paper' }
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', isImage: true, bgColor: 'bg-white' }
+      return { icon: '/pinterest-logo.svg', isImage: true, bgColor: 'bg-paper' }
     default:
-      return { icon: '?', isImage: false, bgColor: 'bg-gray-500' }
+      return { icon: '?', isImage: false, bgColor: 'bg-band0' }
   }
 }
 
@@ -365,7 +365,7 @@ export function ValidationBar({
   return (
     <div className={cn(
       "overflow-hidden transition-all duration-200",
-      "bg-gray-50 dark:bg-[#0F0F0F] border-t border-gray-200 dark:border-[#222222]",
+      "bg-band border-t border-rule",
       className
     )}>
       {/* Compact inline validation */}
@@ -402,7 +402,7 @@ export function ValidationBar({
                         )}
                       </div>
                       <span className={cn(
-                        "font-jetbrains text-[10px] tabular-nums",
+                        "font-mono text-[10px] tabular-nums",
                         isOverLimit ? "text-red-500" :
                         isNearLimit ? "text-amber-500" :
                         validation.overallValid ? "text-emerald-500" : "text-[#333333]"
@@ -420,7 +420,7 @@ export function ValidationBar({
                       )}
                     </div>
                   </TooltipTrigger>
-                  <TooltipContent side="top" className="bg-gray-900 text-white border-gray-800 max-w-xs">
+                  <TooltipContent side="top" className="bg-ink text-paper border-ink font-sans text-[11px] max-w-xs">
                     <p className="text-xs font-medium">{validation.displayName}</p>
                     {validation.overallValid ? (
                       <p className="text-xs text-green-400">{t('validated')}</p>
@@ -441,8 +441,8 @@ export function ValidationBar({
 
         {/* Media count */}
         <div className="flex items-center gap-1.5">
-          <ImageIcon className={cn("w-3 h-3", mediaCount > 0 ? "text-palette-orange" : "text-[#333333]")} />
-          <span className={cn("font-jetbrains text-[10px]", mediaCount > 0 ? "text-palette-orange" : "text-[#333333]")}>
+          <ImageIcon className={cn("w-3 h-3", mediaCount > 0 ? "text-flame" : "text-[#333333]")} />
+          <span className={cn("font-mono text-[10px]", mediaCount > 0 ? "text-flame" : "text-[#333333]")}>
             {mediaCount} media
           </span>
         </div>

@@ -114,14 +114,14 @@ export function SchedulePostModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[460px] bg-[#0A0A0A] border border-[#222] rounded-none">
         <DialogHeader>
-          <DialogTitle className="font-[family-name:var(--font-jetbrains-mono)] text-[#FAFAFA] text-lg font-bold">
+          <DialogTitle className="font-[family-name:var(--font-mono-mono)] text-[#FAFAFA] text-lg font-bold">
             {t('title')}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)]">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[#6B7280] font-[family-name:var(--font-mono-mono)]">
               {t('date')} / {t('time')}
             </label>
             <DateTimePicker
@@ -134,10 +134,10 @@ export function SchedulePostModal({
 
           {previewDate && selectedTime && (
             <div className="p-3 bg-[#0F0F0F] border border-[#222]">
-              <p className="text-[10px] uppercase tracking-wider text-[#6B7280] font-[family-name:var(--font-jetbrains-mono)] mb-1">
+              <p className="text-[10px] uppercase tracking-wider text-[#6B7280] font-[family-name:var(--font-mono-mono)] mb-1">
                 {t('scheduledFor')}
               </p>
-              <p className="text-sm font-medium text-[#FAFAFA] font-[family-name:var(--font-jetbrains-mono)]">
+              <p className="text-sm font-medium text-[#FAFAFA] font-[family-name:var(--font-mono-mono)]">
                 {format(previewDate, 'EEEE, MMMM d, yyyy')} at {selectedTime}
               </p>
             </div>
@@ -148,14 +148,14 @@ export function SchedulePostModal({
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="bg-[#0F0F0F] border border-[#222] text-[#9CA3AF] hover:bg-[#1a1a1a] hover:text-[#FAFAFA] hover:border-[#333] font-[family-name:var(--font-jetbrains-mono)] rounded-none"
+            className="bg-[#0F0F0F] border border-[#222] text-[#9CA3AF] hover:bg-[#1a1a1a] hover:text-[#FAFAFA] hover:border-[#333] font-[family-name:var(--font-mono-mono)] rounded-none"
           >
             {t('cancel')}
           </Button>
           <Button
             onClick={handleSchedule}
             disabled={!selectedDate || !selectedTime || isScheduling}
-            className="bg-palette-orange hover:bg-palette-orange/90 text-[#0A0A0A] font-bold font-[family-name:var(--font-jetbrains-mono)] rounded-none disabled:opacity-50"
+            className="bg-palette-orange hover:bg-palette-orange/90 text-[#0A0A0A] font-bold font-[family-name:var(--font-mono-mono)] rounded-none disabled:opacity-50"
           >
             {isScheduling ? t('scheduling') : t('schedule')}
           </Button>

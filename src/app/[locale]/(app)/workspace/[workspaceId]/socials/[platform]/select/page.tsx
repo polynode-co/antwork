@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
-import { reportHandledError } from '@/lib/error-reporting';
+import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
@@ -38,7 +37,6 @@ interface PlatformConfig extends StaticPlatformConfig {
   noAccountsTitle: string;
   noAccountsMessage: string;
   selectAtLeastOne: string;
-  successMessage: (count: number) => string;
 }
 
 const ACCOUNTS_FETCH_TIMEOUT_MS = 20_000;
@@ -211,10 +209,6 @@ export default function SocialAccountSelectPage() {
             noAccountsTitle: tPlatform('noAccountsTitle'),
             noAccountsMessage: tPlatform('noAccountsMessage'),
             selectAtLeastOne: tPlatform('selectAtLeastOne'),
-            successMessage: (count: number) =>
-              count === 1
-                ? tPlatform('successMessageSingular')
-                : tPlatform('successMessagePlural', { count }),
           }
         : null,
     [staticConfig, tPlatform]
@@ -276,7 +270,7 @@ export default function SocialAccountSelectPage() {
         sessionId,
       });
       toast.error(`Failed to load ${config.accountLabelPlural.toLowerCase()}. Please try connecting again.`);
-      router.push(`/workspace/${workspaceId}/dashboard`);
+      router.push(`/workspace/${workspaceId}/analytics`);
     } finally {
       clearTimeout(timeout);
       setLoading(false);
@@ -286,7 +280,7 @@ export default function SocialAccountSelectPage() {
   useEffect(() => {
     if (!isValidPlatform) {
       toast.error('Invalid platform');
-      router.push(`/workspace/${workspaceId}/dashboard`);
+      router.push(`/workspace/${workspaceId}/analytics`);
     }
   }, [isValidPlatform, router, workspaceId]);
 
@@ -298,7 +292,7 @@ export default function SocialAccountSelectPage() {
     const sessionIdParam = searchParams.get('sessionId');
     if (!sessionIdParam) {
       toast.error('Invalid session. Please try connecting again.');
-      router.push(`/workspace/${workspaceId}/dashboard`);
+      router.push(`/workspace/${workspaceId}/analytics`);
       return;
     }
 
@@ -365,22 +359,32 @@ export default function SocialAccountSelectPage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to connect accounts');
+        // `apiResponseError` and not `(await response.json()).error`: a non-OK
+        // response is not guaranteed to be JSON. When this route answered with
+        // an HTML error page the bare `.json()` threw a SyntaxError, which fell
+        // through to the catch below and put
+        // `Unexpected token '<', "<!DOCTYPE "... is not valid JSON` in front of
+        // the user instead of a reason. The helper swallows an unparseable body
+        // and keeps the fallback, and preserves the status so the catch can
+        // still tell a server verdict from a network failure.
+        throw await apiResponseError(response, 'Failed to connect accounts');
       }
-
-      const responseData = await response.json();
 
       // `social_account_connected` is emitted by /api/socials/{platform}/select,
       // which is the request that actually writes the accounts. Firing it here
       // as well would double-count, and a browser that happens to still be on
       // this page is not a reliable observer of a server-side write.
-      toast.success(config.successMessage(selectedAccounts.size));
-      if (responseData.onboarding) {
-        router.push(`/workspace/${workspaceId}/dashboard?success=${platform}_connected`);
-      } else {
-        router.push(`/workspace/${workspaceId}/connections?success=${platform}_connected`);
-      }
+      //
+      // No toast here. `SocialsTab` on the destination already announces the
+      // connection from `?success=<platform>_connected`, so firing one here too
+      // stacked two toasts for a single action — and this was the half that
+      // rendered untranslated.
+      //
+      // Both branches go to Connections. The onboarding branch used to land on
+      // the dashboard, which never read `?success=`, so that toast was silently
+      // dropped; Connections is also simply where you want to be after
+      // connecting an account.
+      router.push(`/workspace/${workspaceId}/connections?success=${platform}_connected`);
     } catch (error) {
       // `trackFlowFailure` three lines down is already the product event for
       // this, and the select route rejects already-connected accounts and
@@ -391,7 +395,13 @@ export default function SocialAccountSelectPage() {
         sessionId,
         selectedCount: selectedAccounts.size,
       });
-      toast.error(error instanceof Error ? error.message : 'Failed to connect accounts');
+      // Only a verdict our own API actually returned is fit to show. Anything
+      // else reaching here is a network failure or a bug in this file, and its
+      // `message` is written for us, not for the user — that is how a JSON
+      // parser's `Unexpected token '<'` ended up in a toast.
+      toast.error(
+        error instanceof ApiResponseError ? error.message : 'Failed to connect accounts'
+      );
     } finally {
       setSaving(false);
     }
@@ -414,7 +424,7 @@ export default function SocialAccountSelectPage() {
             <p className="font-sans text-[13px] text-[#555555] leading-relaxed">{config.noAccountsMessage}</p>
           </div>
           <button
-            onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
+            onClick={() => router.push(`/workspace/${workspaceId}/analytics`)}
             className="font-sans text-[13px] font-semibold text-[#FDFCF9] bg-[#1A1A1A] hover:bg-[#1A1A1A]/90 transition-colors px-4 py-2"
           >
             {isOnboarding ? 'Back to onboarding' : 'Back to social accounts'}
@@ -470,7 +480,7 @@ export default function SocialAccountSelectPage() {
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-2.5">
               <button
-                onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
+                onClick={() => router.push(`/workspace/${workspaceId}/analytics`)}
                 className="p-1 -ml-1 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#F5F0E5] transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />

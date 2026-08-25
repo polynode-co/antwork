@@ -5,11 +5,11 @@ import { Line, LineChart, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 import { ScheduledPost, SocialAccount, PostMetrics } from '@/types/database'
 import { useTranslations, useLocale } from 'next-intl'
-import { useTheme } from '@/contexts/theme-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { cn } from '@/lib/utils'
 import { Eye } from 'lucide-react'
 import { formatMetricNumber } from '@/components/posts/shared/table-utils'
+import { SURFACE } from '@/components/ui/app-surface'
 
 interface TimeseriesDay {
   date: string
@@ -78,9 +78,7 @@ export function EngagementTrendChart({
 }: EngagementTrendChartProps) {
   const t = useTranslations('analytics.engagementTrend')
   const locale = useLocale()
-  const { theme } = useTheme()
   const { user } = useAuth()
-  const isLightMode = theme === 'light'
 
   // If the parent passes `timeseries`, use it. Otherwise fall back to fetching
   // ourselves. The analytics page passes it; standalone callers can omit.
@@ -249,12 +247,12 @@ export function EngagementTrendChart({
 
   if (isLoading) {
     return (
-      <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
+      <div className="bg-paper border border-rule">
         <div className="px-6 pt-5 pb-3">
-          <p className="font-sans text-[13px] font-semibold text-[#1A1A1A]">{t('title')}</p>
-          <p className="font-sans text-[11px] text-[#777777] mt-1">{t('description')}</p>
+          <p className="font-mono text-[11px] font-bold tracking-[0.18em] uppercase text-ink-muted">{t('title')}</p>
+          <p className="font-sans text-[11px] text-ink-muted mt-1">{t('description')}</p>
         </div>
-        <div className="flex items-center justify-center h-[250px] text-[#777777]">
+        <div className="flex items-center justify-center h-[250px] text-ink-muted">
           <p className="font-sans text-xs">{t('loading') || 'Loading...'}</p>
         </div>
       </div>
@@ -263,12 +261,12 @@ export function EngagementTrendChart({
 
   if (availablePlatforms.length === 0) {
     return (
-      <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
+      <div className="bg-paper border border-rule">
         <div className="px-6 pt-5 pb-3">
-          <p className="font-sans text-[13px] font-semibold text-[#1A1A1A]">{t('title')}</p>
-          <p className="font-sans text-[11px] text-[#777777] mt-1">{t('description')}</p>
+          <p className="font-mono text-[11px] font-bold tracking-[0.18em] uppercase text-ink-muted">{t('title')}</p>
+          <p className="font-sans text-[11px] text-ink-muted mt-1">{t('description')}</p>
         </div>
-        <div className="flex items-center justify-center h-[250px] text-[#777777]">
+        <div className="flex items-center justify-center h-[250px] text-ink-muted">
           <p className="font-sans text-xs">{t('noData')}</p>
         </div>
       </div>
@@ -283,9 +281,9 @@ export function EngagementTrendChart({
     const dateStr = new Date(label).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
     return (
-      <div className="bg-[#FAF7F1] border border-[#E5E2DC] px-3 py-2 shadow-md text-sm min-w-[200px]">
-        <p className="font-sans text-xs font-medium text-[#1A1A1A]">{dateStr}</p>
-        <p className="font-sans text-[10px] text-[#777777] mb-1.5">
+      <div className="bg-band border border-rule px-3 py-2 shadow-md text-sm min-w-[200px]">
+        <p className="font-sans text-xs font-medium text-ink">{dateStr}</p>
+        <p className="font-sans text-[10px] text-ink-muted mb-1.5">
           {(metric === 'impressions' ? t('impressions') : (chartConfig.views.label as string))} · {ROLLING_WINDOW}d avg
         </p>
         {payload.map(item => {
@@ -308,9 +306,9 @@ export function EngagementTrendChart({
                     )}
                   </div>
                 )}
-                <span className="text-gray-600 dark:text-palette-cream/70">{label}</span>
+                <span className="text-gray-600">{label}</span>
               </div>
-              <span className="font-mono font-semibold tabular-nums text-gray-900 dark:text-palette-cream">
+              <span className="font-mono font-semibold tabular-nums text-gray-900">
                 {metric === 'impressions' && <Eye className="h-3 w-3 inline mr-1 text-gray-400" />}
                 {formatMetricNumber(item.value)}
               </span>
@@ -322,11 +320,11 @@ export function EngagementTrendChart({
   }
 
   return (
-    <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
-      <div className="flex flex-col items-stretch border-b border-[#E5E2DC] sm:flex-row">
+    <div className="bg-paper border border-rule">
+      <div className="flex flex-col items-stretch border-b border-rule sm:flex-row">
         <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-5 pb-3 sm:!py-4">
-          <p className="font-sans text-[13px] font-semibold text-[#1A1A1A]">{t('title')}</p>
-          <p className="font-sans text-[11px] text-[#777777]">
+          <p className="font-mono text-[11px] font-bold tracking-[0.18em] uppercase text-ink-muted">{t('title')}</p>
+          <p className="font-sans text-[11px] text-ink-muted">
             {metric === 'impressions' ? t('descriptionImpressions') : t('descriptionEngagement')}
           </p>
         </div>
@@ -338,15 +336,15 @@ export function EngagementTrendChart({
               className={cn(
                 'relative flex flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-6 sm:py-3 transition-colors',
                 metric === 'impressions'
-                  ? 'bg-[#FAF7F1] border-[#E5E2DC]'
-                  : 'bg-[#FDFCF9] border-[#E5E2DC] opacity-50',
+                  ? 'bg-band border-rule'
+                  : 'bg-paper border-rule opacity-50',
                 'hover:bg-[#1A1A1A]/[0.04]'
               )}
               onClick={() => setMetric(prev => (prev === 'impressions' ? 'engagement' : 'impressions'))}
               title={metric === 'impressions' ? undefined : t('impressions')}
             >
-              <Eye className={cn('h-4 w-4', metric === 'impressions' ? 'text-[#1A1A1A]' : 'text-gray-300 dark:text-palette-cream/30')} />
-              <span className={cn('text-[10px] leading-tight', metric === 'impressions' ? 'text-[#1A1A1A]' : 'text-[#777777]')}>
+              <Eye className={cn('h-4 w-4', metric === 'impressions' ? 'text-ink' : 'text-gray-300')} />
+              <span className={cn('text-[10px] leading-tight', metric === 'impressions' ? 'text-ink' : 'text-ink-muted')}>
                 {t('impressions')}
               </span>
             </button>
@@ -361,9 +359,9 @@ export function EngagementTrendChart({
                 className={cn(
                   'relative flex flex-1 flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-6 sm:py-3 transition-colors',
                   isVisible
-                    ? 'bg-gray-50/50 dark:bg-[#FAF7F1] border-gray-300 dark:border-[#E5E2DC]'
-                    : 'bg-white dark:bg-[#FAF7F1] border-gray-200 dark:border-[#E5E2DC] opacity-50',
-                  'hover:bg-gray-100 dark:hover:bg-[#1A1A1A]/[0.04]'
+                    ? 'bg-gray-50/50 border-gray-300'
+                    : 'bg-white border-gray-200 opacity-50',
+                  'hover:bg-gray-100'
                 )}
                 onClick={() => togglePlatform(platform)}
               >
@@ -380,7 +378,7 @@ export function EngagementTrendChart({
                     )}
                   </div>
                 )}
-                <span className={cn('text-[10px] leading-tight', isVisible ? 'text-[#1A1A1A]' : 'text-[#777777]')}>
+                <span className={cn('text-[10px] leading-tight', isVisible ? 'text-ink' : 'text-ink-muted')}>
                   {platform.charAt(0).toUpperCase() + platform.slice(1)}
                 </span>
               </button>
@@ -394,23 +392,23 @@ export function EngagementTrendChart({
             data={chartData}
             margin={{ left: 0, right: 12, bottom: 0 }}
           >
-            <CartesianGrid vertical={false} stroke={isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)'} strokeDasharray="3 3" />
+            <CartesianGrid vertical={false} stroke={SURFACE.rule} strokeDasharray="3 3" />
             {/* Single Y axis — engagement OR impressions depending on `metric`.
                 formatMetricNumber abbreviates the larger impression values (2K)
                 and leaves small engagement counts untouched. */}
             <YAxis
               tickLine={false}
-              axisLine={{ stroke: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
-              tick={{ fill: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 8%, 80%)', fontSize: 12 }}
+              axisLine={{ stroke: SURFACE.rule, strokeWidth: 1 }}
+              tick={{ fill: SURFACE.inkMuted, fontSize: 12 }}
               tickFormatter={(value: number) => formatMetricNumber(value)}
             />
             <XAxis
               dataKey="date"
               tickMargin={8}
               minTickGap={32}
-              tick={{ fill: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 8%, 80%)', fontSize: 12 }}
-              axisLine={{ stroke: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)', strokeWidth: 1.5 }}
-              tickLine={{ stroke: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
+              tick={{ fill: SURFACE.inkMuted, fontSize: 12 }}
+              axisLine={{ stroke: SURFACE.rule, strokeWidth: 1.5 }}
+              tickLine={{ stroke: SURFACE.rule, strokeWidth: 1 }}
               tickFormatter={(value) => {
                 const date = new Date(value)
                 return date.toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', { month: 'short', day: 'numeric' })

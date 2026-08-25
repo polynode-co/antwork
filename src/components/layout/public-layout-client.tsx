@@ -1,49 +1,29 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { AuthProviderLite } from '@/components/auth/auth-context-lite';
 import { ErrorBoundary } from '@/components/common/error-boundary';
 import { GoogleOneTap } from '@/components/auth/google-one-tap';
 import { Toaster } from '@/components/ui/sonner';
 
-// Lightweight client wrapper for public pages
-// Only includes essential providers, avoiding heavy Firestore/workspace context
-// Enforces dark mode for all public pages - public pages should always use dark mode
+// Lightweight client wrapper for public pages: only the providers a marketing
+// page actually needs, avoiding the heavy Firestore/workspace context.
+//
+// This used to force dark mode — it added `.dark` and `data-theme="dark"` to
+// <html> and kept a MutationObserver armed to re-add the class if anything
+// removed it. That predates the AI-first redesign. Every marketing page now
+// paints its own cream ground on top, so the wrapper was invisible; what it
+// still did was make surviving `dark:` classes match, rendering dark chrome on
+// a cream page, and force components to carry defensive `dark:` light-locks to
+// undo it. Removing it is what lets the app and the marketing site share one
+// ground.
 export function PublicLayoutClient({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
-    // Force dark mode for public pages - ensure it's always applied
-    const root = document.documentElement;
-    root.classList.add('dark');
-    root.setAttribute('data-theme', 'dark');
-    
-    // Use MutationObserver to ensure dark class stays applied
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
-          const target = mutation.target as HTMLElement;
-          if (!target.classList.contains('dark')) {
-            target.classList.add('dark');
-          }
-        }
-      });
-    });
-    
-    observer.observe(root, {
-      attributes: true,
-      attributeFilter: ['class'],
-    });
-    
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
   return (
     <ErrorBoundary>
       <AuthProviderLite>
         {/* One Tap drives itself; self-suppresses when signed in or in a webview */}
         <GoogleOneTap />
-        <div className="dark min-h-screen bg-palette-dark">
+        <div className="min-h-screen bg-paper">
           {children}
         </div>
         <Toaster 

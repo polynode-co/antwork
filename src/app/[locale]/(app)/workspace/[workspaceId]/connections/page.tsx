@@ -9,6 +9,7 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { SocialsTab } from '@/components/workspace/socials-tab'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { PageShell, PageHeader, SectionHeading } from '@/components/ui/app-page'
 
 /**
  * Connections — the two things a workspace has to wire up before content
@@ -75,43 +76,28 @@ export default function ConnectionsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-10 py-5 md:py-6 flex flex-col gap-8">
-        <header className="flex flex-col gap-1.5">
-          <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
-            {t('title')}
-          </h1>
-          <p className="font-sans text-[13px] text-[#777777] leading-[1.55] max-w-[720px]">
-            {t('subtitle')}
-          </p>
-        </header>
+    <PageShell>
+      <PageHeader title={t('title')} description={t('subtitle')} />
 
-        <section className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
-              {t('ai.title')}
-            </h2>
-            <p className="font-sans text-[12.5px] text-[#777777] leading-[1.55] max-w-[720px]">
-              {t('ai.body')}
-            </p>
-          </div>
-          {/* No `onContinue`: on the standalone /connect-ai screen that button
-              moves the user on, but here they are already where they belong. */}
-          <InstallPanel mode="authenticated" hideHeader />
-        </section>
+      <section className="flex flex-col gap-4">
+        <SectionHeading
+          eyebrow={t('ai.eyebrow')}
+          title={t('ai.title')}
+          description={t('ai.body')}
+        />
+        {/* No `onContinue`: on the standalone /connect-ai screen that button
+            moves the user on, but here they are already where they belong. */}
+        <InstallPanel mode="authenticated" hideHeader />
+      </section>
 
-        <section className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-sans font-semibold text-[14px] text-[#1A1A1A]">
-              {t('socials.title')}
-            </h2>
-            <p className="font-sans text-[12.5px] text-[#777777] leading-[1.55] max-w-[720px]">
-              {t('socials.body')}
-            </p>
-          </div>
-          <SocialsTab workspaceId={workspaceId} hideHeader />
-        </section>
-      </div>
-    </div>
+      <section className="flex flex-col gap-4">
+        <SectionHeading
+          eyebrow={t('socials.eyebrow')}
+          title={t('socials.title')}
+          description={t('socials.body')}
+        />
+        <SocialsTab workspaceId={workspaceId} />
+      </section>
+    </PageShell>
   )
 }

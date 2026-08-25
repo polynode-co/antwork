@@ -94,13 +94,13 @@ export function DeletePostConfirmationDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
+      <AlertDialogContent className="bg-white border border-gray-300">
         <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-palette-cream">
-            <Trash2 className="h-5 w-5 text-red-600 dark:text-red-500" />
+          <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
+            <Trash2 className="h-5 w-5 text-red-600"/>
             Delete Post
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-sm text-gray-600 dark:text-palette-cream/70 pt-2">
+          <AlertDialogDescription className="text-sm text-gray-600 pt-2">
             {isPublished && publishedPlatforms.length > 0 ? (
               <>
                 This removes the post from Antwork. It will remain live on{' '}
@@ -114,14 +114,14 @@ export function DeletePostConfirmationDialog({
         </AlertDialogHeader>
 
         {isPublished && deletablePublishedPlatforms.length > 0 && (
-          <div className="mt-1 space-y-2 rounded-md border border-gray-200 dark:border-palette-cream/10 bg-gray-50 dark:bg-palette-dark/40 p-3">
-            <p className="text-xs font-medium text-palette-navy dark:text-palette-cream">
+          <div className="mt-1 space-y-2 rounded-md border border-gray-200 bg-gray-50 p-3">
+            <p className="text-xs font-medium text-palette-navy">
               Also delete from:
             </p>
             {deletablePublishedPlatforms.map(platform => (
               <label
                 key={platform}
-                className="flex items-center gap-2 text-sm text-palette-dark dark:text-palette-cream cursor-pointer"
+                className="flex items-center gap-2 text-sm text-palette-dark cursor-pointer"
               >
                 <Checkbox
                   checked={selectedPlatforms.has(platform)}
@@ -132,7 +132,7 @@ export function DeletePostConfirmationDialog({
               </label>
             ))}
             {nonDeletablePublishedPlatforms.length > 0 && (
-              <p className="pt-1 text-xs text-gray-500 dark:text-palette-cream/60">
+              <p className="pt-1 text-xs text-gray-500">
                 {nonDeletablePublishedPlatforms.map(p => PLATFORM_LABELS[p] || p).join(', ')} must
                 be removed from the platform&apos;s own app.
               </p>
@@ -143,7 +143,7 @@ export function DeletePostConfirmationDialog({
         <AlertDialogFooter>
           <AlertDialogCancel
             disabled={isDeleting}
-            className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 text-palette-dark dark:text-palette-cream"
+            className="border-gray-300 hover:bg-gray-50 text-palette-dark"
           >
             Cancel
           </AlertDialogCancel>

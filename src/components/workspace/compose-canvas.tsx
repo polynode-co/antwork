@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { reportHandledError } from '@/lib/error-reporting';
-import { FileText, Clock, Pencil, Image as ImageIcon, Send, CalendarClock } from 'lucide-react'
+import { FileText, Clock, Pencil, Send, CalendarClock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -38,6 +38,7 @@ import {
   TextSuggestions
 } from '@/lib/text-refinement'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
+import { raisedClass } from '@/components/ui/raised-button'
 
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
@@ -1114,9 +1115,9 @@ export function ComposeCanvas({
   // In compose mode, we always show the canvas even if draftPost is empty
   if (!displayPost && mode === 'review') {
     return (
-      <div className="flex items-center justify-center h-full text-gray-500 dark:text-muted-foreground">
+      <div className="flex items-center justify-center h-full text-ink-muted">
         <div className="text-center">
-          <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400 dark:text-muted-foreground" />
+          <FileText className="h-12 w-12 mx-auto mb-4 text-ink-faint"/>
           <p className="text-sm">No post selected</p>
         </div>
       </div>
@@ -1137,22 +1138,16 @@ export function ComposeCanvas({
           {/* Compose Header */}
           {mode === 'compose' && (
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{tCompose('composeTitle')}</h2>
+              <h2 className="font-sans text-[18px] font-semibold tracking-[-0.015em] text-ink">{tCompose('composeTitle')}</h2>
               <div className="flex items-center gap-2">
-                {!isMobileDevice && (
-                  <button
-                    onClick={() => setMediaSelectionDialogOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors"
-                  >
-                    <ImageIcon className="w-3.5 h-3.5" />
-{tMedia('addMedia')}
-                  </button>
-                )}
+                {/* No "Add media" here. The dropzone at the foot of the editor
+                    does the same job, attached to the thing it acts on — two
+                    buttons for one action, one of them far from the media. */}
                 {!isMobileDevice && onSaveDraft && (
                   <button
                     onClick={onSaveDraft}
                     disabled={isSavingDraft}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3 py-1.5 border border-rule bg-paper text-ink-soft hover:border-ink hover:text-ink font-sans text-[12px] font-medium transition-colors disabled:opacity-50"
                   >
 {tCompose('saveDraft')}
                   </button>
@@ -1160,7 +1155,7 @@ export function ComposeCanvas({
                 {isMobileDevice && onSchedule && (
                   <button
                     onClick={() => { setMobileDrawerTab('schedule'); setMobileDrawerOpen(true) }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 dark:border-[#222222] text-gray-600 dark:text-[#777777] hover:text-gray-900 dark:hover:text-white text-xs font-medium transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 border border-rule bg-paper text-ink-soft hover:border-ink hover:text-ink font-sans text-[12px] font-medium transition-colors"
                   >
                     <CalendarClock className="w-3.5 h-3.5" />
 {tCompose('schedule')}
@@ -1170,7 +1165,7 @@ export function ComposeCanvas({
                   <button
                     onClick={onPostNow}
                     disabled={isPosting}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-palette-orange text-[#0A0A0A] text-xs font-semibold hover:bg-palette-orange/90 transition-colors disabled:opacity-50"
+                    className={raisedClass('primary', 'gap-1.5 px-3.5 py-1.5 font-sans text-[12px] font-semibold')}
                   >
                     <Send className="w-3.5 h-3.5" />
 {tCompose('publish')}
@@ -1180,19 +1175,19 @@ export function ComposeCanvas({
             </div>
           )}
 
-          <Card className="bg-[#FDFCF9] dark:bg-[#141414] !border !border-[#E5E2DC] dark:!border-[#222222] shadow-none rounded-xl overflow-hidden">
+          <Card className="bg-paper !border !border-rule shadow-none rounded-none overflow-hidden">
             <CardContent className="p-0 flex flex-col min-w-0">
               <div className="flex flex-col min-w-0">
                 {/* Scheduled post banner */}
                 {forceReadOnly && onUnschedule && (
-                  <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200/60 dark:border-amber-800/40">
-                    <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 bg-flame-tint border border-flame">
+                    <div className="flex items-center gap-2 text-sm text-amber-700">
                       <Clock className="h-4 w-4 flex-shrink-0" />
                       <span>{tMedia('scheduledReadOnly')}</span>
                     </div>
                     <button
                       onClick={onUnschedule}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-600 text-white hover:bg-amber-700 transition-colors flex-shrink-0"
+                      className={raisedClass('primary', 'gap-1.5 px-3 py-1.5 font-sans text-[12px] font-semibold flex-shrink-0')}
                     >
                       <Pencil className="h-3 w-3" />
                       {tMedia('unscheduleToEdit')}
@@ -1248,7 +1243,6 @@ export function ComposeCanvas({
                 return (
                   <div
                     className="flex flex-col"
-                    data-tour="compose-editor"
                   >
                       <PostContentEditor
                     content={editContent}
@@ -1292,7 +1286,7 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-gray-200 dark:border-[#222222]" data-tour="compose-media">
+                  <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-rule">
                   <div>
                     
                     <MediaCarousel

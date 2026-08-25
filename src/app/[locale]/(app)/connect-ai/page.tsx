@@ -5,7 +5,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 
 /**
- * Standalone connect-AI screen, reachable from the SetupChecklist's "Connect
+ * Standalone connect-AI screen. Kept as a deep-link target; the "Connect
  * your AI" step. Connecting is no longer gated — this is an optional surface a
  * user visits to wire Antwork into Claude/Cursor/etc. "Done →" sends them back
  * to their dashboard.
@@ -19,7 +19,7 @@ export default function ConnectAiPage() {
   return (
     <ConnectAiScreen
       workspaceId={workspaceId}
-      continueHref={workspaceId ? `/workspace/${workspaceId}/dashboard` : '/home'}
+      continueHref={workspaceId ? `/workspace/${workspaceId}/analytics` : '/home'}
     />
   )
 }

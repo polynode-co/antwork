@@ -50,10 +50,10 @@ interface MobilePostCardProps {
 }
 
 const statusStyles: Record<string, { dot: string; text: string; label: string }> = {
-  success: { dot: 'bg-green-500', text: 'text-green-600 dark:text-[#22C55E]', label: 'published' },
-  draft: { dot: 'bg-gray-400 dark:bg-[#555555]', text: 'text-gray-500 dark:text-[#777777]', label: 'draft' },
-  scheduled: { dot: 'bg-blue-500', text: 'text-blue-600 dark:text-[#3B82F6]', label: 'scheduled' },
-  failed: { dot: 'bg-red-500', text: 'text-red-600 dark:text-[#EF4444]', label: 'failed' },
+  success: { dot: 'bg-green-500', text: 'text-green-600', label: 'published' },
+  draft: { dot: 'bg-gray-400', text: 'text-gray-500', label: 'draft' },
+  scheduled: { dot: 'bg-blue-500', text: 'text-blue-600', label: 'scheduled' },
+  failed: { dot: 'bg-red-500', text: 'text-red-600', label: 'failed' },
 }
 
 export function MobilePostCard({
@@ -100,7 +100,7 @@ export function MobilePostCard({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <span className={cn('w-2 h-2 rounded-full flex-shrink-0', style.dot)} />
-          <span className={cn('text-xs font-semibold font-jetbrains', style.text)}>
+          <span className={cn('text-xs font-semibold font-mono', style.text)}>
             {tStatus(style.label)}
           </span>
         </div>
@@ -139,7 +139,7 @@ export function MobilePostCard({
                     alt={getPlatformDisplayName(pa.platform)}
                     width={16}
                     height={16}
-                    className={`object-contain ${pa.platform === 'x' || pa.platform === 'tiktok' || pa.platform === 'threads' ? 'dark:invert' : ''}`}
+                    className={`object-contain ${pa.platform === 'x' || pa.platform === 'tiktok' || pa.platform === 'threads' ? '' : ''}`}
                   />
                   {getPlatformStatus(post, pa.platform) === 'success' && (
                     <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full border border-[#FAF7F1]" />
@@ -223,7 +223,7 @@ export function MobilePostCard({
               {canDelete && (
                 <DropdownMenuItem
                   onClick={(e) => { e.stopPropagation(); onDeletePost(post) }}
-                  className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"
+                  className="text-red-600 focus:text-red-600"
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
                   {t('deletePost')}

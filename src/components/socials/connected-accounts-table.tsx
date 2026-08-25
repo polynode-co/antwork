@@ -45,31 +45,31 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
     switch (status) {
       case 'healthy':
         return (
-          <Badge className="bg-green-100 hover:bg-green-100 dark:bg-green-900/30 dark:hover:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700">
+          <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-ok text-ok">
             Healthy
           </Badge>
         );
       case 'expiring_soon':
         return (
-          <Badge className="bg-yellow-100 hover:bg-yellow-100 dark:bg-yellow-900/30 dark:hover:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700">
+          <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-flame text-flame">
             Expiring Soon
           </Badge>
         );
       case 'expired':
         return (
-          <Badge className="bg-red-100 hover:bg-red-100 dark:bg-red-900/30 dark:hover:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700">
+          <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-danger text-danger">
             Expired
           </Badge>
         );
       case 'needs_reconnection':
         return (
-          <Badge className="bg-orange-100 hover:bg-orange-100 dark:bg-orange-900/30 dark:hover:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700">
+          <Badge className="bg-orange-100 hover:bg-orange-100 text-orange-700 border-orange-200">
             Needs Reconnection
           </Badge>
         );
       default:
         return (
-          <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
+          <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 text-gray-600 border-gray-200">
             Unknown
           </Badge>
         );
@@ -79,31 +79,31 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
   switch (status) {
     case 'healthy':
       return (
-        <Badge className="bg-green-100 hover:bg-green-100 dark:bg-green-900/30 dark:hover:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700">
+        <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-ok text-ok">
           {tHealth('healthy')}
         </Badge>
       );
     case 'expiring_soon':
       return (
-        <Badge className="bg-yellow-100 hover:bg-yellow-100 dark:bg-yellow-900/30 dark:hover:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700">
+        <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-flame text-flame">
           {tHealth('expiringSoon')}
         </Badge>
       );
     case 'expired':
       return (
-        <Badge className="bg-red-100 hover:bg-red-100 dark:bg-red-900/30 dark:hover:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700">
+        <Badge className="inline-flex items-center px-2 py-0.5 bg-paper border rounded-none font-sans text-[10px] font-semibold uppercase tracking-[0.08em] border-danger text-danger">
           {tHealth('expired')}
         </Badge>
       );
     case 'needs_reconnection':
       return (
-        <Badge className="bg-orange-100 hover:bg-orange-100 dark:bg-orange-900/30 dark:hover:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700">
+        <Badge className="bg-orange-100 hover:bg-orange-100 text-orange-700 border-orange-200">
           {tHealth('needsReconnection')}
         </Badge>
       );
     default:
       return (
-        <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 dark:bg-palette-dark dark:hover:bg-palette-dark text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
+        <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 text-gray-600 border-gray-200">
           {tHealth('unknown')}
         </Badge>
       );

@@ -204,7 +204,7 @@ export function MobilePreviewDialog({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent 
-          className="!fixed !right-20 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 pr-4 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent dark:bg-transparent shadow-none overflow-visible"
+          className="!fixed !right-20 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 pr-4 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent shadow-none overflow-visible"
         >
           <div className="flex items-center justify-center">
             <MobilePhoneFrame
@@ -241,7 +241,7 @@ export function MobilePreviewDialog({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent 
-          className="!fixed !right-20 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 pr-4 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent dark:bg-transparent shadow-none overflow-visible"
+          className="!fixed !right-20 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 pr-4 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent shadow-none overflow-visible"
         >
           <div className="flex items-center justify-center">
             <InstagramPreview 
@@ -262,7 +262,7 @@ export function MobilePreviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent 
-        className="!fixed !right-20 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 pr-4 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent dark:bg-transparent shadow-none overflow-visible"
+        className="!fixed !right-20 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 pr-4 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent shadow-none overflow-visible"
       >
         {/* Preview Content */}
         <div className="flex items-center justify-center overflow-visible">

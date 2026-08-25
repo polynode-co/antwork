@@ -160,12 +160,12 @@ export function PostHoverPreviewWrapper({
           onMouseEnter={handlePreviewMouseEnter}
           onMouseLeave={handlePreviewMouseLeave}
         >
-          <div className="bg-white dark:bg-palette-dark border border-gray-300 dark:border-palette-cream/10 rounded-lg shadow-xl w-80 overflow-hidden flex flex-col" style={{ maxHeight: `${position.maxHeight}px` }}>
+          <div className="bg-white border border-gray-300 rounded-lg shadow-xl w-80 overflow-hidden flex flex-col" style={{ maxHeight: `${position.maxHeight}px` }}>
             {/* Header */}
-            <div className="p-3 border-b border-gray-200 dark:border-palette-cream/10 bg-gray-50 dark:bg-palette-dark-lighter">
+            <div className="p-3 border-b border-gray-200 bg-gray-50">
               {/* First row: Date, Time, and Link icon */}
               <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-4 text-xs text-gray-600 dark:text-palette-cream/70">
+                <div className="flex items-center gap-4 text-xs text-gray-600">
                   <div className="flex items-center gap-1.5">
                     <Calendar className="h-3 w-3" />
                     <span className="font-bold">
@@ -206,11 +206,11 @@ export function PostHoverPreviewWrapper({
                             alt={platform}
                             width={20}
                             height={20}
-                            className={`object-contain w-full h-full ${platformLogoNeedsInvert(platform) ? 'dark:invert' : ''}`}
+                            className={`object-contain w-full h-full ${platformLogoNeedsInvert(platform) ? '' : ''}`}
                           />
                         </div>
                       ) : (
-                        <span className="text-xs font-semibold px-2 py-0.5 bg-gray-200 dark:bg-palette-dark-lighter rounded">
+                        <span className="text-xs font-semibold px-2 py-0.5 bg-gray-200 rounded">
                           {platform}
                         </span>
                       )}
@@ -223,7 +223,7 @@ export function PostHoverPreviewWrapper({
 
             {/* Content */}
             <div className="p-3 flex-1 overflow-y-auto">
-              <p className="text-sm text-palette-navy dark:text-palette-cream whitespace-pre-wrap break-words mb-3">
+              <p className="text-sm text-palette-navy whitespace-pre-wrap break-words mb-3">
                 {renderBoldText(post.content?.text || '')}
               </p>
 
@@ -231,7 +231,7 @@ export function PostHoverPreviewWrapper({
               {post.content?.hashtags && post.content.hashtags.length > 0 && (
                 <div className="flex flex-wrap gap-1 mb-3">
                   {post.content.hashtags.map((tag, idx) => (
-                    <span key={idx} className="text-xs text-blue-600 dark:text-palette-cream/50">
+                    <span key={idx} className="text-xs text-blue-600">
                       {tag}
                     </span>
                   ))}
@@ -240,7 +240,7 @@ export function PostHoverPreviewWrapper({
 
               {/* Media Preview */}
               {hasMedia && (
-                <div className={`mt-2 rounded-lg overflow-hidden border border-gray-200 dark:border-palette-cream/10 ${
+                <div className={`mt-2 rounded-lg overflow-hidden border border-gray-200 ${
                   post.content.mediaUrls!.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
                 }`}>
                   {post.content.mediaUrls!.slice(0, 4).map((url, index) => {
@@ -261,7 +261,7 @@ export function PostHoverPreviewWrapper({
                     const imageUrl = isImage ? getImageUrl(url) || url : url
 
                     return (
-                      <div key={index} className="relative bg-gray-100 dark:bg-palette-dark-lighter aspect-square">
+                      <div key={index} className="relative bg-gray-100 aspect-square">
                         {isVideo ? (
                           <video
                             src={url}
@@ -283,7 +283,7 @@ export function PostHoverPreviewWrapper({
                             }}
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-400 dark:text-palette-cream/50">
+                          <div className="w-full h-full flex items-center justify-center text-gray-400">
                             <FileText className="w-6 h-6" />
                           </div>
                         )}

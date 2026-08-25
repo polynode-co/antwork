@@ -18,8 +18,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { EmptyState } from '@/components/ui/empty-state'
-import { CorporateButton } from '@/components/ui/corporate-button'
+import { AppEmptyState } from '@/components/ui/app-surface'
+import { RaisedButton } from '@/components/ui/raised-button'
+import { PageShell, PageHeader } from '@/components/ui/app-page'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { StorageService } from '@/services/storage-service'
@@ -489,22 +490,23 @@ export default function MediaPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
-        {/* Header */}
-        <header className="flex items-baseline justify-between gap-4 flex-wrap">
-          <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
-            Media library
-          </h1>
-          <CorporateButton
-            onClick={handleUploadClick}
-            disabled={uploading}
-            loading={uploading}
-          >
-            <Upload className="w-4 h-4 mr-2" />
-            {t('uploadMedia')}
-          </CorporateButton>
-        </header>
+    <>
+      <PageShell>
+        <PageHeader
+          title="Media library"
+          meta={filteredMedia.length > 0 ? `${filteredMedia.length}` : undefined}
+          actions={
+            <RaisedButton
+              variant="primary"
+              onClick={handleUploadClick}
+              disabled={uploading}
+              className="gap-2 px-4 py-2 font-sans text-[13px] font-semibold"
+            >
+              <Upload className="w-4 h-4" />
+              {uploading ? t('loading') : t('uploadMedia')}
+            </RaisedButton>
+          }
+        />
 
         {/* Media Grid */}
         {loading ? (
@@ -519,14 +521,14 @@ export default function MediaPage() {
               return (
                 <Card
                   key={file.id}
-                  className="border-gray-300 dark:border-[#222222] bg-white dark:bg-[#141414] overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow"
+                  className="border border-rule bg-paper overflow-hidden group cursor-pointer transition-colors hover:border-flame"
                   onClick={() => {
                     // Open preview dialog directly, like in posts table
                     setPreviewMediaUrls([file.url])
                     setPreviewMediaIndex(0)
                   }}
                 >
-                  <div className="relative aspect-square bg-gray-100 dark:bg-[#1a1a1a] flex items-center justify-center overflow-hidden">
+                  <div className="relative aspect-square bg-gray-100 flex items-center justify-center overflow-hidden">
                     {kind === 'image' ? (
                       (() => {
                         // Check if it's already a proxy URL (old records)
@@ -625,7 +627,7 @@ export default function MediaPage() {
                         );
                       })()
                     ) : (
-                      <Icon className="w-16 h-16 text-gray-400 dark:text-muted-foreground" />
+                      <Icon className="w-16 h-16 text-gray-400"/>
                     )}
                     
                     {/* Overlay on hover */}
@@ -660,13 +662,13 @@ export default function MediaPage() {
                   </div>
                   
                   <CardContent className="p-3">
-                    <p className="text-sm font-medium text-palette-navy dark:text-palette-cream truncate mb-1">
+                    <p className="text-sm font-medium text-palette-navy truncate mb-1">
                       {file.name}
                     </p>
-                    <div className="flex items-center justify-between text-xs text-gray-500 dark:text-muted-foreground mb-2">
+                    <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
                       <span className="capitalize">{kind === 'image' ? tFilters('image') : kind === 'video' ? tFilters('video') : kind === 'document' ? 'PDF' : tFilters('other')}</span>
                       {file.usedInPosts > 0 && (
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-band text-ink-muted border-rule">
                           {tBadge('usedIn', { count: file.usedInPosts })}
                         </Badge>
                       )}
@@ -674,12 +676,12 @@ export default function MediaPage() {
                     {file.tags && file.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1">
                         {file.tags.slice(0, 2).map((tag, idx) => (
-                          <Badge key={idx} variant="outline" className="text-xs bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700">
+                          <Badge key={idx} variant="outline" className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-flame-tint text-flame border-flame">
                             {tag}
                           </Badge>
                         ))}
                         {file.tags.length > 2 && (
-                          <Badge variant="outline" className="text-xs bg-gray-50 dark:bg-[#1a1a1a] text-gray-600 dark:text-muted-foreground border-gray-300 dark:border-[#222222]">
+                          <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-band text-ink-muted border-rule">
                             +{file.tags.length - 2}
                           </Badge>
                         )}
@@ -695,13 +697,13 @@ export default function MediaPage() {
             {!loading && filteredMedia.length > itemsPerPage && (
               <div className="mt-6 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="text-sm text-gray-700 dark:text-palette-cream font-medium whitespace-nowrap">
-                    {tPagination('showing')} <span className="text-palette-navy dark:text-palette-cream font-semibold">{startIndex + 1}</span> {tPagination('to')} <span className="text-palette-navy dark:text-palette-cream font-semibold">{Math.min(endIndex, filteredMedia.length)}</span> {tPagination('of')} <span className="text-palette-navy dark:text-palette-cream font-semibold">{filteredMedia.length}</span> {filteredMedia.length === 1 ? tPagination('item') : tPagination('items')}
+                  <div className="text-sm text-gray-700 font-medium whitespace-nowrap">
+                    {tPagination('showing')} <span className="text-palette-navy font-semibold">{startIndex + 1}</span> {tPagination('to')} <span className="text-palette-navy font-semibold">{Math.min(endIndex, filteredMedia.length)}</span> {tPagination('of')} <span className="text-palette-navy font-semibold">{filteredMedia.length}</span> {filteredMedia.length === 1 ? tPagination('item') : tPagination('items')}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-600 dark:text-muted-foreground whitespace-nowrap">{tPagination('itemsPerPage')}</span>
+                    <span className="text-sm text-gray-600 whitespace-nowrap">{tPagination('itemsPerPage')}</span>
                     <Select value={itemsPerPage.toString()} onValueChange={(value) => setItemsPerPage(Number(value))}>
-                      <SelectTrigger className="w-20 h-8 text-sm border-gray-300 dark:border-[#222222] hover:border-gray-400 dark:hover:border-border transition-colors">
+                      <SelectTrigger className="w-20 h-8 text-sm border-gray-300 hover:border-gray-400 transition-colors">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -793,8 +795,8 @@ export default function MediaPage() {
                                   className={cn(
                                     "cursor-pointer",
                                     currentPage === page 
-                                      ? "bg-gray-200 dark:bg-[#1a1a1a] text-gray-900 dark:text-palette-cream border-0 shadow-sm hover:bg-gray-300 dark:hover:bg-muted/80 font-semibold" 
-                                      : "hover:bg-gray-100 dark:hover:bg-muted"
+                                      ? "bg-gray-200 text-gray-900 border-0 shadow-sm hover:bg-gray-300 font-semibold"
+                                      : "hover:bg-gray-100"
                                   )}
                                 >
                                   {page}
@@ -822,7 +824,7 @@ export default function MediaPage() {
             )}
           </>
         ) : (
-          <EmptyState
+          <AppEmptyState
             icon={ImageIcon}
             title={
               searchQuery || typeFilter.length > 0
@@ -835,17 +837,20 @@ export default function MediaPage() {
                 : tEmpty('noMediaDescription')
             }
             action={
-              !searchQuery && typeFilter.length === 0
-                ? {
-                    label: tEmpty('uploadFirst'),
-                    onClick: handleUploadClick,
-                    icon: Upload,
-                  }
-                : undefined
+              !searchQuery && typeFilter.length === 0 ? (
+                <RaisedButton
+                  variant="primary"
+                  onClick={handleUploadClick}
+                  className="gap-2 px-5 py-2.5 font-sans text-[13px] font-semibold"
+                >
+                  <Upload className="w-4 h-4" />
+                  {tEmpty('uploadFirst')}
+                </RaisedButton>
+              ) : undefined
             }
           />
         )}
-      </div>
+      </PageShell>
 
       {/* Hidden file input for direct upload */}
       <input
@@ -860,34 +865,34 @@ export default function MediaPage() {
       {/* View Media Dialog - Details Only */}
       {selectedMedia && (
         <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-          <DialogContent className="bg-white dark:bg-[#141414] border-gray-300 dark:border-[#222222] max-w-3xl">
+          <DialogContent className="bg-white border-gray-300 max-w-3xl">
             <DialogHeader>
-              <DialogTitle className="text-palette-navy dark:text-palette-cream">{tDetails('title')}</DialogTitle>
+              <DialogTitle className="text-palette-navy">{tDetails('title')}</DialogTitle>
             </DialogHeader>
             
             <div className="space-y-4 py-4">
               {/* Details */}
               <div className="space-y-3">
                 <div>
-                  <Label className="text-sm text-gray-500 dark:text-muted-foreground">{tDetails('filename')}</Label>
-                  <p className="text-palette-navy dark:text-palette-cream font-medium">{selectedMedia.name}</p>
+                  <Label className="text-sm text-gray-500">{tDetails('filename')}</Label>
+                  <p className="text-palette-navy font-medium">{selectedMedia.name}</p>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label className="text-sm text-gray-500 dark:text-muted-foreground">{tDetails('type')}</Label>
-                    <p className="text-palette-navy dark:text-palette-cream font-medium capitalize">{selectedMedia.type === 'image' ? tFilters('image') : selectedMedia.type === 'video' ? tFilters('video') : tFilters('other')}</p>
+                    <Label className="text-sm text-gray-500">{tDetails('type')}</Label>
+                    <p className="text-palette-navy font-medium capitalize">{selectedMedia.type === 'image' ? tFilters('image') : selectedMedia.type === 'video' ? tFilters('video') : tFilters('other')}</p>
                   </div>
                   
                   <div>
-                    <Label className="text-sm text-gray-500 dark:text-muted-foreground">{tDetails('usedInPosts')}</Label>
-                    <p className="text-palette-navy dark:text-palette-cream font-medium">{selectedMedia.usedInPosts} {selectedMedia.usedInPosts === 1 ? tDetails('post') : tDetails('posts')}</p>
+                    <Label className="text-sm text-gray-500">{tDetails('usedInPosts')}</Label>
+                    <p className="text-palette-navy font-medium">{selectedMedia.usedInPosts} {selectedMedia.usedInPosts === 1 ? tDetails('post') : tDetails('posts')}</p>
                   </div>
                 </div>
 
                 <div>
-                  <Label className="text-sm text-gray-500 dark:text-muted-foreground">{tDetails('uploaded')}</Label>
-                  <p className="text-palette-navy dark:text-palette-cream font-medium">
+                  <Label className="text-sm text-gray-500">{tDetails('uploaded')}</Label>
+                  <p className="text-palette-navy font-medium">
                     {selectedMedia.uploadedAt.toLocaleDateString(locale, { 
                       weekday: 'long', 
                       year: 'numeric', 
@@ -899,10 +904,10 @@ export default function MediaPage() {
 
                 {selectedMedia.tags && selectedMedia.tags.length > 0 && (
                   <div>
-                    <Label className="text-sm text-gray-500 dark:text-muted-foreground">{tDetails('tags')}</Label>
+                    <Label className="text-sm text-gray-500">{tDetails('tags')}</Label>
                     <div className="flex flex-wrap gap-2 mt-1">
                       {selectedMedia.tags.map((tag, idx) => (
-                        <Badge key={idx} variant="outline" className="bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700">
+                        <Badge key={idx} variant="outline" className="bg-blue-50 text-blue-700 border-blue-300">
                           {tag}
                         </Badge>
                       ))}
@@ -916,7 +921,7 @@ export default function MediaPage() {
               <Button
                 variant="outline"
                 onClick={() => handleDownload(selectedMedia)}
-                className="border-gray-300 dark:border-[#222222]"
+                className="border-gray-300"
               >
                 <Download className="h-4 w-4 mr-2" />
                 {tDetails('download')}
@@ -938,7 +943,7 @@ export default function MediaPage() {
               
               <Button
                 onClick={() => setViewDialogOpen(false)}
-                className="bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80"
+                className="bg-palette-dark hover:bg-palette-dark/80"
               >
                 {tDetails('close')}
               </Button>
@@ -956,7 +961,7 @@ export default function MediaPage() {
           onOpenChange={(open) => !open && setPreviewMediaUrls(null)}
         />
       )}
-    </div>
+    </>
   )
 }
 

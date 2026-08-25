@@ -95,12 +95,12 @@ export function TopPostsTable({ posts, dateRange, socialAccounts, onPostClick }:
     ) : null
 
   return (
-    <div className="bg-[#FDFCF9] border border-[#E5E2DC]">
+    <div className="bg-paper border border-rule">
       <div className="px-5 pt-4 pb-2">
-        <p className="font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">{t('title')}</p>
+        <p className="font-sans text-[10px] font-semibold text-ink-muted tracking-wider uppercase">{t('title')}</p>
       </div>
       {topPosts.length === 0 ? (
-        <div className="flex items-center justify-center h-[120px] text-[#777777]">
+        <div className="flex items-center justify-center h-[120px] text-ink-muted">
           <p className="font-sans text-xs">{t('noPosts')}</p>
         </div>
       ) : isMobile ? (
@@ -111,15 +111,15 @@ export function TopPostsTable({ posts, dateRange, socialAccounts, onPostClick }:
               key={item.post.id}
               type="button"
               onClick={() => onPostClick?.(item.post)}
-              className="w-full flex items-start gap-3 py-2.5 border-b border-[#E5E2DC] last:border-0 text-left hover:bg-[#FAF7F1] transition-colors"
+              className="w-full flex items-start gap-3 py-2.5 border-b border-rule last:border-0 text-left hover:bg-band transition-colors"
             >
               <span className="font-sans text-sm font-bold text-palette-orange flex-shrink-0 mt-0.5" style={{ opacity: 1 - index * 0.08 }}>{index + 1}</span>
               <div className="flex-1 min-w-0">
-                <p className="text-[#1A1A1A] text-xs line-clamp-2">{item.post.content.text}</p>
+                <p className="text-ink text-xs line-clamp-2">{item.post.content.text}</p>
                 <div className="flex items-center gap-3 mt-1.5 flex-wrap">
                   <div className="flex items-center gap-1.5">
                     {platformIcon(item.platform, 12)}
-                    <span className="font-sans text-[10px] text-[#777777]">
+                    <span className="font-sans text-[10px] text-ink-muted">
                       {item.post.scheduledFor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </span>
                   </div>
@@ -127,8 +127,8 @@ export function TopPostsTable({ posts, dateRange, socialAccounts, onPostClick }:
                     <span className="text-pink-500 flex items-center gap-0.5"><Heart className="w-2.5 h-2.5" />{formatMetricNumber(item.likes)}</span>
                     <span className="text-blue-500 flex items-center gap-0.5"><MessageCircle className="w-2.5 h-2.5" />{formatMetricNumber(item.comments)}</span>
                     <span className="text-green-600 flex items-center gap-0.5"><Repeat2 className="w-2.5 h-2.5" />{formatMetricNumber(item.shares)}</span>
-                    <span className="text-[#777777] flex items-center gap-0.5"><Eye className="w-2.5 h-2.5" />{formatMetricNumber(item.impressions)}</span>
-                    <span className="text-[#1A1A1A] font-medium">{formatMetricNumber(item.totalEngagement)}</span>
+                    <span className="text-ink-muted flex items-center gap-0.5"><Eye className="w-2.5 h-2.5" />{formatMetricNumber(item.impressions)}</span>
+                    <span className="text-ink font-medium">{formatMetricNumber(item.totalEngagement)}</span>
                   </div>
                 </div>
               </div>
@@ -151,24 +151,24 @@ export function TopPostsTable({ posts, dateRange, socialAccounts, onPostClick }:
               <col className="w-10" />
             </colgroup>
             <thead>
-              <tr className="border-b border-[#E5E2DC]">
-                <th className="text-left py-2 px-5 font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">#</th>
-                <th className="text-left py-2 pr-4 font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">{t('post')}</th>
-                <th className="text-left py-2 px-3 font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">{t('platform')}</th>
-                <th className="text-right py-2 px-2 text-[#777777]">
+              <tr className="border-b border-rule">
+                <th className="text-left py-2 px-5 font-sans text-[10px] font-semibold text-ink-muted tracking-wider uppercase">#</th>
+                <th className="text-left py-2 pr-4 font-sans text-[10px] font-semibold text-ink-muted tracking-wider uppercase">{t('post')}</th>
+                <th className="text-left py-2 px-3 font-sans text-[10px] font-semibold text-ink-muted tracking-wider uppercase">{t('platform')}</th>
+                <th className="text-right py-2 px-2 text-ink-muted">
                   <Heart className="h-3 w-3 inline text-pink-500" />
                 </th>
-                <th className="text-right py-2 px-2 text-[#777777]">
+                <th className="text-right py-2 px-2 text-ink-muted">
                   <MessageCircle className="h-3 w-3 inline text-blue-500" />
                 </th>
-                <th className="text-right py-2 px-2 text-[#777777]">
+                <th className="text-right py-2 px-2 text-ink-muted">
                   <Repeat2 className="h-3 w-3 inline text-green-600" />
                 </th>
-                <th className="text-right py-2 px-2 text-[#777777]">
-                  <Eye className="h-3 w-3 inline text-[#777777]" />
+                <th className="text-right py-2 px-2 text-ink-muted">
+                  <Eye className="h-3 w-3 inline text-ink-muted" />
                 </th>
-                <th className="text-right py-2 px-2 font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">{t('engRate')}</th>
-                <th className="text-right py-2 px-3 font-sans text-[10px] font-semibold text-[#777777] tracking-wider uppercase">{t('total')}</th>
+                <th className="text-right py-2 px-2 font-sans text-[10px] font-semibold text-ink-muted tracking-wider uppercase">{t('engRate')}</th>
+                <th className="text-right py-2 px-3 font-sans text-[10px] font-semibold text-ink-muted tracking-wider uppercase">{t('total')}</th>
                 <th className="py-2 px-2" />
               </tr>
             </thead>
@@ -178,17 +178,17 @@ export function TopPostsTable({ posts, dateRange, socialAccounts, onPostClick }:
                 return (
                   <tr
                     key={item.post.id}
-                    className="border-b border-[#E5E2DC] last:border-0 hover:bg-[#FAF7F1] transition-colors cursor-pointer"
+                    className="border-b border-rule last:border-0 hover:bg-band transition-colors cursor-pointer"
                     onClick={() => onPostClick?.(item.post)}
                   >
                     <td className="py-2.5 px-5">
                       <span className="font-sans text-xs font-bold text-palette-orange" style={{ opacity: 1 - index * 0.08 }}>{index + 1}</span>
                     </td>
                     <td className="py-2.5 pr-4 min-w-0 overflow-hidden">
-                      <p className="text-[#1A1A1A] truncate font-inter text-[11px]">
+                      <p className="text-ink truncate font-inter text-[11px]">
                         {item.post.content.text}
                       </p>
-                      <p className="font-sans text-[10px] text-[#777777] mt-0.5">
+                      <p className="font-sans text-[10px] text-ink-muted mt-0.5">
                         {item.post.scheduledFor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </p>
                     </td>
@@ -197,12 +197,12 @@ export function TopPostsTable({ posts, dateRange, socialAccounts, onPostClick }:
                         {platformIcon(item.platform, 14)}
                       </div>
                     </td>
-                    <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums text-[#777777]">{formatMetricNumber(item.likes)}</td>
-                    <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums text-[#777777]">{formatMetricNumber(item.comments)}</td>
-                    <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums text-[#777777]">{formatMetricNumber(item.shares)}</td>
-                    <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums text-[#777777]">{formatMetricNumber(item.impressions)}</td>
+                    <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums text-ink-muted">{formatMetricNumber(item.likes)}</td>
+                    <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums text-ink-muted">{formatMetricNumber(item.comments)}</td>
+                    <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums text-ink-muted">{formatMetricNumber(item.shares)}</td>
+                    <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums text-ink-muted">{formatMetricNumber(item.impressions)}</td>
                     <td className="text-right py-2.5 px-2 font-sans text-[11px] tabular-nums font-semibold text-[#16A34A]">{engRateFor(item)}</td>
-                    <td className="text-right py-2.5 px-3 font-sans text-[11px] tabular-nums font-semibold text-[#1A1A1A]">{formatMetricNumber(item.totalEngagement)}</td>
+                    <td className="text-right py-2.5 px-3 font-sans text-[11px] tabular-nums font-semibold text-ink">{formatMetricNumber(item.totalEngagement)}</td>
                     <td className="py-2.5 px-2 text-right">
                       {liveUrl && (
                         <a
@@ -211,7 +211,7 @@ export function TopPostsTable({ posts, dateRange, socialAccounts, onPostClick }:
                           rel="noreferrer"
                           title={t('viewLive')}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center justify-center w-6 h-6 text-[#999999] hover:text-[#FF6D1F] transition-colors"
+                          className="inline-flex items-center justify-center w-6 h-6 text-ink-faint hover:text-flame transition-colors"
                         >
                           <ExternalLink className="w-3 h-3" />
                         </a>

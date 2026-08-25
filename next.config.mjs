@@ -402,6 +402,23 @@ const nextConfig = {
     // asks for 95 on avatars; without listing it the image silently degrades.
     qualities: [75, 95],
 
+    // Next 16 also narrowed the default for *local* sources to `search: ''`,
+    // i.e. a same-origin src carrying any query string is rejected outright —
+    // `next/image` throws and the nearest error boundary takes the page.
+    //
+    // We serve three surfaces through `/api/image/proxy?url=…`: the social
+    // avatars on Connections, the media library grid, and calendar post
+    // thumbnails. All three were throwing. The route already validates and
+    // allow-lists the `url` it will fetch (see app/api/image/proxy/route.ts),
+    // so the query string is checked where it can actually be checked.
+    // Omitting `search` is what allows an arbitrary query string — there is no
+    // wildcard value for it; `search: ''` means "no query string at all".
+    localPatterns: [
+      { pathname: '/api/image/proxy' },
+      { pathname: '/api/image/proxy-external' },
+      { pathname: '/**', search: '' },
+    ],
+
     remotePatterns: [
       {
         protocol: 'https',

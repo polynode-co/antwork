@@ -14,7 +14,8 @@ const badgeVariants = cva(
           "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive:
           "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
-        outline: "text-palette-cream",
+        // Was `text-palette-cream` — cream text on a cream page, i.e. invisible.
+        outline: "border-rule text-ink",
       },
     },
     defaultVariants: {

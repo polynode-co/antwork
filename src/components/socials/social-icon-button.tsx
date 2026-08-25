@@ -1,65 +1,49 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import Image from 'next/image'
+import { ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { RaisedButton } from '@/components/ui/raised-button'
+
+/**
+ * A platform to connect, as a card.
+ *
+ * These used to be 64px brand-coloured tiles — `rounded-2xl`, `shadow-lg`,
+ * `hover:scale-105`, a blue LinkedIn square next to a gradient Instagram one —
+ * which made the second half of Connections look like a different product from
+ * the first. They sit directly below the AI client cards and do the same job,
+ * so they now have the same shape: logo, name, chevron, on the raised surface.
+ *
+ * This mirrors `landing/ai-native/posts-to-grid.tsx`, which draws the same
+ * eight platforms on the marketing site. Same logos, same card.
+ */
+
+export type SocialPlatform =
+  | 'linkedin'
+  | 'x'
+  | 'facebook'
+  | 'threads'
+  | 'youtube'
+  | 'instagram'
+  | 'tiktok'
+  | 'pinterest'
 
 interface SocialIconButtonProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest'
+  platform: SocialPlatform
   onConnect: () => void
   disabled?: boolean
 }
 
-const platformConfig = {
-  linkedin: {
-    name: 'LinkedIn',
-    icon: 'in',
-    color: 'bg-[#0A66C2] hover:bg-[#004182]',
-    isImage: false,
-  },
-  x: {
-    name: 'X (Twitter)',
-    icon: '𝕏',
-    color: 'bg-black hover:bg-gray-800',
-    isImage: false,
-  },
-  facebook: {
-    name: 'Facebook',
-    icon: 'f',
-    color: 'bg-[#1877F2] hover:bg-[#0C5DBD]',
-    isImage: false,
-  },
-  threads: {
-    name: 'Threads',
-    icon: '/threads-logo.webp',
-    color: 'bg-black hover:bg-gray-800',
-    isImage: true,
-  },
-  youtube: {
-    name: 'YouTube',
-    icon: '/youtube-logo.svg',
-    color: 'bg-white hover:bg-gray-100 border-2 border-gray-200',
-    isImage: true,
-  },
-  instagram: {
-    name: 'Instagram',
-    icon: '/instagram-logo.png',
-    color: 'bg-gradient-to-r from-[#E4405F] via-[#F56040] to-[#FCAF45] hover:from-[#C13584] hover:via-[#E1306C]',
-    isImage: true,
-  },
-  tiktok: {
-    name: 'TikTok',
-    icon: '/tiktok-logo.svg',
-    color: 'bg-black hover:bg-gray-800',
-    isImage: true,
-  },
-  pinterest: {
-    name: 'Pinterest',
-    icon: '/pinterest-logo.svg',
-    color: 'bg-white hover:bg-gray-100 border-2 border-gray-200',
-    isImage: true,
-  },
+const platformConfig: Record<SocialPlatform, { name: string; logo: string }> = {
+  linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
+  instagram: { name: 'Instagram', logo: '/instagram-logo.svg' },
+  x: { name: 'X', logo: '/x-logo.svg' },
+  facebook: { name: 'Facebook', logo: '/facebook-logo.svg' },
+  tiktok: { name: 'TikTok', logo: '/tiktok-logo.svg' },
+  threads: { name: 'Threads', logo: '/threads-logo.webp' },
+  youtube: { name: 'YouTube', logo: '/youtube-logo.svg' },
+  pinterest: { name: 'Pinterest', logo: '/pinterest-logo.svg' },
 }
 
 export function SocialIconButton({ platform, onConnect, disabled }: SocialIconButtonProps) {
@@ -67,37 +51,36 @@ export function SocialIconButton({ platform, onConnect, disabled }: SocialIconBu
   const t = useTranslations('socials.platforms')
 
   return (
-    <TooltipProvider delayDuration={100}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            onClick={onConnect}
-            disabled={disabled}
-            className={`w-16 h-16 rounded-2xl ${config.color} text-white text-2xl font-bold shadow-lg transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center`}
-          >
-            {config.isImage ? (
-              <Image
-                src={config.icon}
-                alt={config.name}
-                width={32}
-                height={32}
-                className={`object-contain ${platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
-              />
-            ) : (
-              config.icon
-            )}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" className="bg-gray-900 dark:bg-palette-dark text-white dark:text-palette-cream px-4 py-2 max-w-xs border-gray-700 dark:border-palette-cream/20">
-          <p className="font-semibold mb-1">{config.name}</p>
-          {disabled ? (
-            <p className="text-xs text-gray-300 dark:text-palette-cream/70">{t('accountLimitReached')}</p>
-          ) : (
-            <p className="text-xs text-gray-300 dark:text-palette-cream/70">{t(`${platform}.description`)}</p>
-          )}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <RaisedButton
+          onClick={onConnect}
+          disabled={disabled}
+          aria-label={config.name}
+          className="group gap-3 px-5 py-4 text-left w-full"
+        >
+          <span className="relative w-7 h-7 flex items-center justify-center shrink-0">
+            <Image
+              src={config.logo}
+              alt=""
+              width={28}
+              height={28}
+              className="object-contain w-full h-full"
+              unoptimized
+            />
+          </span>
+          <span className="flex-1 min-w-0 font-sans text-[14px] font-semibold text-ink group-hover:text-flame transition-colors">
+            {config.name}
+          </span>
+          <ChevronRight className="w-4 h-4 shrink-0 text-ink group-hover:text-flame group-hover:translate-x-0.5 transition-all" />
+        </RaisedButton>
+      </TooltipTrigger>
+      <TooltipContent
+        side="bottom"
+        className="bg-ink text-paper border-ink font-sans text-[11px] max-w-xs"
+      >
+        {disabled ? t('accountLimitReached') : t(`${platform}.description`)}
+      </TooltipContent>
+    </Tooltip>
   )
 }
-

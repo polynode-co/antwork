@@ -86,7 +86,7 @@ export default function SocialAccountDetailPage() {
   if (error || !data) {
     return (
       <div className="flex flex-col items-center justify-center h-full w-full gap-4">
-        <p className="text-gray-500 dark:text-palette-cream/50">
+        <p className="text-gray-500">
           {t(`error.${error || 'loadFailed'}`)}
         </p>
         <Link href={`/${locale}/workspace/${workspaceId}/connections`}>
@@ -100,7 +100,7 @@ export default function SocialAccountDetailPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white dark:bg-background">
+    <div className="flex-1 overflow-auto bg-white">
       <div className="w-full py-6 md:py-8 px-4 md:px-6">
         <SocialAccountDetail
           account={data.account}

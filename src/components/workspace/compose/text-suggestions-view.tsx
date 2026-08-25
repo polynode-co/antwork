@@ -79,7 +79,7 @@ export function TextSuggestionsView({
               e.stopPropagation()
               onDiscardChunk(chunkId)
             }}
-            className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/60 transition-colors"
+            className="inline-flex items-center justify-center w-6 h-6 bg-red-100 text-red-600 hover:bg-red-200 transition-colors"
             title={t('discardChange')}
           >
             <X className="w-3.5 h-3.5" />
@@ -91,7 +91,7 @@ export function TextSuggestionsView({
             e.stopPropagation()
             onAcceptChunk(isRemoval ? chunkId : chunkId)
           }}
-          className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-green-100 dark:bg-green-900/40 text-green-600 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/60 transition-colors"
+          className="inline-flex items-center justify-center w-6 h-6 bg-green-100 text-green-600 hover:bg-green-200 transition-colors"
           title={t('acceptChange')}
         >
           <Check className="w-3.5 h-3.5" />
@@ -125,16 +125,16 @@ export function TextSuggestionsView({
       if (isSubstitutionPair && !nextChunk.accepted) {
         // Render substitution pair as a compact stacked block
         elements.push(
-          <span key={`pair-${idx}`} className="inline-flex flex-col my-0.5 w-full rounded-md border border-gray-200 dark:border-gray-700 overflow-hidden">
+          <span key={`pair-${idx}`} className="inline-flex flex-col my-0.5 w-full border border-rule overflow-hidden">
             {/* Removed text */}
-            <span className="flex items-start gap-1.5 bg-red-50 dark:bg-red-950/30 px-2.5 py-1 border-b border-gray-200 dark:border-gray-700">
-              <span className="text-red-600 dark:text-red-400 line-through whitespace-pre-wrap flex-1 opacity-75 text-[0.94em]">
+            <span className="flex items-start gap-1.5 bg-red-50 px-2.5 py-1 border-b border-rule">
+              <span className="text-red-600 line-through whitespace-pre-wrap flex-1 opacity-75 text-[0.94em]">
                 {chunk.text}
               </span>
             </span>
             {/* Added text */}
-            <span className="flex items-start gap-1.5 bg-green-50 dark:bg-green-950/30 px-2.5 py-1">
-              <span className="text-green-700 dark:text-green-300 whitespace-pre-wrap flex-1 text-[0.94em]">
+            <span className="flex items-start gap-1.5 bg-green-50 px-2.5 py-1">
+              <span className="text-green-700 whitespace-pre-wrap flex-1 text-[0.94em]">
                 {nextChunk.text}
               </span>
               {renderButtons(nextChunk.id)}
@@ -164,9 +164,9 @@ export function TextSuggestionsView({
           continue
         }
         elements.push(
-          <span key={`chunk-${idx}`} className="inline-flex items-start my-0.5 rounded-md border border-red-200 dark:border-red-800/40 overflow-hidden">
-            <span className="flex items-start gap-1.5 bg-red-50 dark:bg-red-950/30 px-2.5 py-1">
-              <span className="text-red-600 dark:text-red-400 line-through whitespace-pre-wrap opacity-75 text-[0.94em]">
+          <span key={`chunk-${idx}`} className="inline-flex items-start my-0.5 border border-red-200 overflow-hidden">
+            <span className="flex items-start gap-1.5 bg-red-50 px-2.5 py-1">
+              <span className="text-red-600 line-through whitespace-pre-wrap opacity-75 text-[0.94em]">
                 {chunk.text}
               </span>
               {renderButtons(chunk.id, true)}
@@ -187,9 +187,9 @@ export function TextSuggestionsView({
           )
         } else {
           elements.push(
-            <span key={`chunk-${idx}`} className="inline-flex items-start my-0.5 rounded-md border border-green-200 dark:border-green-800/40 overflow-hidden">
-              <span className="flex items-start gap-1.5 bg-green-50 dark:bg-green-950/30 px-2.5 py-1">
-                <span className="text-green-700 dark:text-green-300 whitespace-pre-wrap text-[0.94em]">
+            <span key={`chunk-${idx}`} className="inline-flex items-start my-0.5 border border-green-200 overflow-hidden">
+              <span className="flex items-start gap-1.5 bg-green-50 px-2.5 py-1">
+                <span className="text-green-700 whitespace-pre-wrap text-[0.94em]">
                   {chunk.text}
                 </span>
                 {renderButtons(chunk.id)}
@@ -216,7 +216,7 @@ export function TextSuggestionsView({
       >
         <div className="flex-1 overflow-hidden flex flex-col">
           <div className="post-textarea-scrollbar overflow-y-auto flex-1">
-            <div className="text-palette-navy dark:text-palette-cream text-base leading-relaxed">
+            <div className="text-palette-navy text-base leading-relaxed">
               {renderFullTextWithHighlights()}
             </div>
           </div>
@@ -233,7 +233,7 @@ export function TextSuggestionsView({
       {/* Full text preview with highlights - fills remaining space */}
       <div className="flex-1 overflow-hidden flex flex-col">
         <div className="post-textarea-scrollbar overflow-y-auto px-4 py-3 flex-1">
-          <div className="text-palette-navy dark:text-palette-cream text-base leading-relaxed">
+          <div className="text-palette-navy text-base leading-relaxed">
             {renderFullTextWithHighlights()}
           </div>
         </div>

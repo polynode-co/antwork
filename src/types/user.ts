@@ -26,8 +26,21 @@ export interface UserProfile {
   // Language preference
   preferredLocale?: string; // User's preferred language (e.g., 'en', 'es')
 
-  // Guided tour
-  tourCompleted?: boolean;
+  /**
+   * Set when the user says they will not connect an AI.
+   *
+   * Antwork is AI-first, so Connections leads with "add Antwork to the AI you
+   * already use" and waits for one to appear. Not everyone wants that — the web
+   * app can compose, schedule and publish on its own — and without a way to say
+   * so the page sits there listening forever for something that is never coming.
+   *
+   * Durable and per-user for the same reasons as `onboardingCompletedAt`: the
+   * answer must survive a reload and a second device, and "how many accounts
+   * never intend to connect an AI" is worth being able to ask later. Absence
+   * means "hasn't said", not "will use one", so nothing changes for accounts
+   * that predate it. Clearing the field is how the user changes their mind.
+   */
+  aiOptOutAt?: Date;
 
   /**
    * Latch so the `sign_up` analytics event fires exactly once per account.

@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=pinterest_auth_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=pinterest_auth_failed`
       : `${process.env.APP_URL}/home?error=pinterest_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=pinterest_config_missing`
+        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=pinterest_config_missing`
       );
     }
 
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
         redirectUri: redirectUri,
       });
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=token_exchange_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=token_exchange_failed`
       );
     }
 
@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
     if (!access_token) {
       console.error('No access token in Pinterest response:', tokenData);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=no_access_token`
+        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=no_access_token`
       );
     }
 
@@ -130,7 +130,7 @@ export async function GET(request: NextRequest) {
       const errorText = await userResponse.text();
       console.error('Failed to fetch Pinterest user info:', errorText);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=user_info_fetch_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=user_info_fetch_failed`
       );
     }
 
@@ -272,7 +272,7 @@ export async function GET(request: NextRequest) {
           reason: 'account_limit_reached',
         });
         return NextResponse.redirect(
-          `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=${encodeURIComponent(errorMessage)}`
+          `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=${encodeURIComponent(errorMessage)}`
         );
       }
 
@@ -308,7 +308,7 @@ export async function GET(request: NextRequest) {
     })
 
     const redirectPath = onboarding
-      ? `/workspace/${workspaceId}/dashboard?success=pinterest_connected`
+      ? `/workspace/${workspaceId}/analytics?success=pinterest_connected`
       : `/workspace/${workspaceId}/connections?success=pinterest_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
@@ -326,7 +326,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/dashboard?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed`
       : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }

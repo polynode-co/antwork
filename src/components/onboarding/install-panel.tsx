@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
@@ -65,8 +65,34 @@ export function InstallPanel({
       : null
   )
 
-  const connected = useConnectedClientsPolling(mode)
+  const { user, userProfile, refreshUserProfile } = useAuth()
+
+  // "I won't use an AI." Optimistic so the section responds to the click rather
+  // than to a profile round-trip; the durable value is the field on the user.
+  const [optOutPending, setOptOutPending] = useState<boolean | null>(null)
+  const optedOut = optOutPending ?? Boolean(userProfile?.aiOptOutAt)
+
+  // Nothing to listen for once the user has said they aren't connecting one.
+  const connected = useConnectedClientsPolling(mode, !optedOut)
   const [attempt, setAttempt] = useState<InstallAttempt | null>(null)
+
+  const setAiOptOut = async (next: boolean) => {
+    setOptOutPending(next)
+    if (!user) return
+    try {
+      const token = await user.getIdToken()
+      await fetch('/api/user/ai-preference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ optOut: next }),
+      })
+      await refreshUserProfile()
+    } catch {
+      // error-reporting: log-only — a preference that fails to save leaves the
+      // section in its default waiting state on the next load, which is the
+      // safe direction to fail.
+    }
+  }
 
   // Single place the handoff is recorded, so the instructions component stays
   // presentational and the event cannot be double-fired from two call sites.
@@ -115,10 +141,13 @@ export function InstallPanel({
   }, [connected])
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-[1100px] mx-auto">
+    // `hideHeader` means the host page already provides the heading and the
+    // column. Keeping the 1100px cap there centred the panel inside the page's
+    // wider column, so the cards sat indented from the section text above them.
+    <div className={`flex flex-col gap-6 w-full${hideHeader ? '' : ' max-w-[1100px] mx-auto'}`}>
       {/* Live status only in authenticated mode — public landing skips the pill
           since the hero subhead already says "No signup needed." */}
-      {mode === 'authenticated' && (
+      {mode === 'authenticated' && !optedOut && (
         <ConnectionStatus fresh={fresh} attempt={attempt} onContinue={onContinue} />
       )}
 
@@ -130,6 +159,37 @@ export function InstallPanel({
           </span>
           <ArrowDown className="w-3.5 h-3.5 text-[#FF6D1F] animate-bounce" strokeWidth={2.5} />
         </div>
+      )}
+
+      {/* Said they won't connect one: collapse the grid rather than leave eight
+          cards and a spinner waiting for something that isn't coming. One line,
+          and a way back. */}
+      {optedOut ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 border border-rule bg-band">
+          <p className="font-sans text-[13px] text-ink-soft">{t('optOut.state')}</p>
+          <button
+            type="button"
+            onClick={() => void setAiOptOut(false)}
+            className="font-sans text-[13px] font-semibold text-flame hover:text-ink transition-colors"
+          >
+            {t('optOut.undo')}
+          </button>
+        </div>
+      ) : (
+      <>
+      {/* Reads as a lead-in to the grid rather than a footnote after it: the
+          point is "if yours isn't below, it still works", which is only useful
+          before you scan the list. */}
+      {mode === 'authenticated' && (
+        <p className="font-sans text-[12px] text-ink-muted max-w-[720px] -mb-2">
+          {t.rich('footerHelp', {
+            url: () => (
+              <code className="font-mono text-[11.5px] px-1.5 py-0.5 bg-band border border-rule">
+                {ANTWORK_MCP_URL}
+              </code>
+            ),
+          })}
+        </p>
       )}
 
       {/* Client grid */}
@@ -182,16 +242,19 @@ export function InstallPanel({
 
       {/* Footer hint — authenticated only. On the public landing the hero
           subhead already conveys the "any MCP client" message. */}
+      {/* The escape hatch, under the grid it applies to. Quiet on purpose —
+          connecting an AI is the product, so this should be findable rather
+          than inviting. */}
       {mode === 'authenticated' && (
-        <p className="font-sans text-[12px] text-[#777777] max-w-[720px]">
-          {t.rich('footerHelp', {
-            url: () => (
-              <code className="font-mono text-[11.5px] px-1.5 py-0.5 bg-[#FAF7F1] border border-[#E5E2DC]">
-                {ANTWORK_MCP_URL}
-              </code>
-            ),
-          })}
-        </p>
+        <button
+          type="button"
+          onClick={() => void setAiOptOut(true)}
+          className="self-start font-sans text-[12px] text-ink-muted underline underline-offset-2 hover:text-ink transition-colors"
+        >
+          {t('optOut.action')}
+        </button>
+      )}
+      </>
       )}
     </div>
   )
@@ -199,38 +262,173 @@ export function InstallPanel({
 
 /* -------------------------------- polling --------------------------------- */
 
-export function useConnectedClientsPolling(mode: InstallPanelMode) {
-  const { user } = useAuth()
-  const [clients, setClients] = useState<ConnectedClient[] | null>(null)
+/**
+ * Who is connected, as a single shared poll.
+ *
+ * This used to be a plain `setInterval(poll, 3000)` inside the hook, which had
+ * three problems. Each caller got its own loop, and four components use it —
+ * on Connections both InstallPanel and SetupChecklist are mounted, so the page
+ * fired two requests every three seconds. It never stopped: the interval ran
+ * for as long as the tab was open, long after the client had connected. And it
+ * ran just as hard in a background tab. Every one of those requests costs an
+ * auth verify plus two Firestore collection queries (see
+ * api/user/mcp-clients/route.ts), so an idle workspace tab kept querying
+ * every few seconds to watch a value that changes once.
+ *
+ * Now there is one loop for the whole app, and it adapts:
+ *
+ *   - one request serves every subscriber, via `useSyncExternalStore`
+ *   - nothing is sent while the tab is hidden
+ *   - the interval backs off from 3s once the answer stops changing, capped at
+ *     30s while nothing is connected and 5 minutes once something is
+ *   - it snaps back to 3s the moment the answer changes, or the tab is focused
+ *
+ * That last rule is the important one. Connecting an AI means leaving for
+ * Claude or Cursor and coming back, so returning to the tab is the highest
+ * signal moment there is — polling hard *then* and idling otherwise is both
+ * cheaper and more responsive than a flat 3s.
+ */
 
-  useEffect(() => {
-    if (mode !== 'authenticated' || !user) return
-    let stopped = false
+const POLL_FAST_MS = 3_000
+const POLL_MAX_WAITING_MS = 30_000
+const POLL_MAX_SETTLED_MS = 300_000
+const POLL_BACKOFF = 1.7
 
-    const poll = async () => {
-      try {
-        const token = await user.getIdToken()
-        const res = await fetch('/api/user/mcp-clients', {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (!res.ok) return
-        const data = await res.json()
-        if (stopped) return
-        setClients(data.clients || [])
-      } catch {
-        // error-reporting: log-only — this is a poll; the next tick retries.
+type ClientsSnapshot = ConnectedClient[] | null
+
+const listeners = new Set<() => void>()
+let snapshot: ClientsSnapshot = null
+let timer: ReturnType<typeof setTimeout> | null = null
+let delay = POLL_FAST_MS
+let fetchToken: (() => Promise<string>) | null = null
+let tokenRefs = 0
+
+function emit() {
+  for (const listener of listeners) listener()
+}
+
+/** Ids only — the endpoint restamps `lastActiveAt`, which is not a change we care about. */
+function sameClients(a: ClientsSnapshot, b: ConnectedClient[]) {
+  if (a === null || a.length !== b.length) return false
+  const ids = new Set(a.map((c) => c.clientId))
+  return b.every((c) => ids.has(c.clientId))
+}
+
+function schedule(ms: number) {
+  if (timer) clearTimeout(timer)
+  timer = setTimeout(runPoll, ms)
+}
+
+function resetToFast() {
+  if (listeners.size === 0) return
+  delay = POLL_FAST_MS
+  schedule(0)
+}
+
+async function runPoll() {
+  timer = null
+  if (listeners.size === 0) return
+
+  // The token provider is installed by an effect, which can land after the
+  // store subscription has already armed the first tick. Re-arm rather than
+  // return: bailing here used to kill the loop permanently, because `subscribe`
+  // only schedules for the *first* listener and by then there was one.
+  if (!fetchToken) {
+    schedule(500)
+    return
+  }
+
+  // A hidden tab learns nothing it can show, so stop entirely rather than
+  // wake a timer every few seconds to do nothing. `visibilitychange` restarts
+  // it — and resets the backoff, which is what makes coming back to the tab
+  // the fastest path to noticing a new connection.
+  if (typeof document !== 'undefined' && document.hidden) return
+
+  try {
+    const token = await fetchToken()
+    const res = await fetch('/api/user/mcp-clients', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (res.ok) {
+      const data = await res.json()
+      const next: ConnectedClient[] = data.clients || []
+      if (sameClients(snapshot, next)) {
+        const cap = next.length > 0 ? POLL_MAX_SETTLED_MS : POLL_MAX_WAITING_MS
+        delay = Math.min(Math.round(delay * POLL_BACKOFF), cap)
+      } else {
+        snapshot = next
+        delay = POLL_FAST_MS
+        emit()
       }
     }
+  } catch {
+    // error-reporting: log-only — this is a poll; the next tick retries.
+  }
 
-    poll()
-    const id = setInterval(poll, 3000)
-    return () => {
-      stopped = true
-      clearInterval(id)
+  if (listeners.size > 0) schedule(delay)
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  if (listeners.size === 1) {
+    delay = POLL_FAST_MS
+    schedule(0)
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisible)
+      window.addEventListener('focus', resetToFast)
     }
-  }, [mode, user])
+  }
+  return () => {
+    listeners.delete(listener)
+    if (listeners.size === 0) {
+      if (timer) clearTimeout(timer)
+      timer = null
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisible)
+        window.removeEventListener('focus', resetToFast)
+      }
+    }
+  }
+}
 
-  return clients
+function onVisible() {
+  if (!document.hidden) resetToFast()
+}
+
+const getSnapshot = () => snapshot
+const getServerSnapshot = (): ClientsSnapshot => null
+/** Unauthenticated callers subscribe to nothing rather than branching on hooks. */
+const noopSubscribe = () => () => {}
+
+export function useConnectedClientsPolling(mode: InstallPanelMode, enabled = true) {
+  const { user } = useAuth()
+  const active = enabled && mode === 'authenticated' && !!user
+
+  // The token provider is shared along with the loop, so it has to outlive any
+  // single consumer: more than one can be mounted at once, and navigating away
+  // from one must not pull the token out from under the others. Refcounted,
+  // and only torn down when the last consumer goes.
+  useEffect(() => {
+    if (!active || !user) return
+    fetchToken = () => user.getIdToken()
+    tokenRefs += 1
+    resetToFast()
+    return () => {
+      tokenRefs -= 1
+      if (tokenRefs === 0) {
+        fetchToken = null
+        snapshot = null
+      }
+    }
+  }, [active, user])
+
+  const clients = useSyncExternalStore(
+    active ? subscribe : noopSubscribe,
+    getSnapshot,
+    getServerSnapshot
+  )
+
+  return active ? clients : null
 }
 
 /* --------------------------------- modal ---------------------------------- */

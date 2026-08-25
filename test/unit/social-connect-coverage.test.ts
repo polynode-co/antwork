@@ -102,3 +102,49 @@ describe('social callback error-reporting coverage', () => {
     expect(callbackSource(platform)).toContain('reportSocialCallbackError(')
   })
 })
+
+/**
+ * The account picker must not put a parser error in front of the user.
+ *
+ * `handleSave` did `const errorData = await response.json()` inside its
+ * `!response.ok` branch. A non-OK response is not guaranteed to be JSON: when
+ * the select route answered with an HTML error page, `.json()` threw a
+ * SyntaxError, the catch below toasted `error.message`, and the user was shown
+ *
+ *     Unexpected token '<', "<!DOCTYPE "... is not valid JSON
+ *
+ * instead of a reason. `apiResponseError` exists for exactly this — it swallows
+ * an unparseable body and keeps the fallback message — and was already imported
+ * in this file without being used.
+ *
+ * Source-text again, for the same reason as the rest of this file: the failure
+ * is a shape that reappears the moment someone writes the obvious two lines.
+ */
+describe('social account picker error handling', () => {
+  const selectPage = readFileSync(
+    join(
+      process.cwd(),
+      'src/app/[locale]/(app)/workspace/[workspaceId]/socials/[platform]/select/page.tsx'
+    ),
+    'utf8'
+  )
+
+  it('builds the error from the response through apiResponseError', () => {
+    expect(selectPage).toContain('await apiResponseError(response,')
+  })
+
+  it('never parses a non-OK body directly', () => {
+    // The `!response.ok` branch and everything up to its closing brace.
+    const branch = selectPage.slice(
+      selectPage.indexOf('if (!response.ok) {'),
+      selectPage.indexOf('router.push(')
+    )
+    expect(branch).not.toContain('response.json()')
+  })
+
+  it('only shows a message our own API returned', () => {
+    // A network failure or a bug in this file carries a `message` written for
+    // us, not for the user, so only ApiResponseError is fit to surface.
+    expect(selectPage).toContain('error instanceof ApiResponseError ? error.message')
+  })
+})
