@@ -19,7 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { CorporateButton } from '@/components/ui/corporate-button'
+import { RaisedButton } from '@/components/ui/raised-button'
 import { useRouter, usePathname } from '@/i18n/routing'
 import { useLocale, useTranslations } from 'next-intl'
 import { localeConfig, locales } from '@/i18n/config'
@@ -241,9 +241,14 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
                 </div>
 
                 <div className="pt-2">
-                  <CorporateButton type="submit" disabled={isLoading} loading={isLoading}>
+                  <RaisedButton
+                    type="submit"
+                    variant="primary"
+                    disabled={isLoading}
+                    className="px-5 py-2.5 font-sans text-[13px] font-semibold"
+                  >
                     {isLoading ? tAccount('savingChanges') : tAccount('saveChanges')}
-                  </CorporateButton>
+                  </RaisedButton>
                 </div>
               </form>
             )}

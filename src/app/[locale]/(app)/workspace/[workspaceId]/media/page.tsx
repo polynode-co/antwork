@@ -18,8 +18,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { EmptyState } from '@/components/ui/empty-state'
-import { CorporateButton } from '@/components/ui/corporate-button'
+import { AppEmptyState } from '@/components/ui/app-surface'
+import { RaisedButton } from '@/components/ui/raised-button'
+import { PageShell, PageHeader } from '@/components/ui/app-page'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { StorageService } from '@/services/storage-service'
@@ -489,22 +490,23 @@ export default function MediaPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
-        {/* Header */}
-        <header className="flex items-baseline justify-between gap-4 flex-wrap">
-          <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
-            Media library
-          </h1>
-          <CorporateButton
-            onClick={handleUploadClick}
-            disabled={uploading}
-            loading={uploading}
-          >
-            <Upload className="w-4 h-4 mr-2" />
-            {t('uploadMedia')}
-          </CorporateButton>
-        </header>
+    <>
+      <PageShell>
+        <PageHeader
+          title="Media library"
+          meta={filteredMedia.length > 0 ? `${filteredMedia.length}` : undefined}
+          actions={
+            <RaisedButton
+              variant="primary"
+              onClick={handleUploadClick}
+              disabled={uploading}
+              className="gap-2 px-4 py-2 font-sans text-[13px] font-semibold"
+            >
+              <Upload className="w-4 h-4" />
+              {uploading ? t('loading') : t('uploadMedia')}
+            </RaisedButton>
+          }
+        />
 
         {/* Media Grid */}
         {loading ? (
@@ -519,7 +521,7 @@ export default function MediaPage() {
               return (
                 <Card
                   key={file.id}
-                  className="border-gray-300 bg-white overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow"
+                  className="border border-rule bg-paper overflow-hidden group cursor-pointer transition-colors hover:border-flame"
                   onClick={() => {
                     // Open preview dialog directly, like in posts table
                     setPreviewMediaUrls([file.url])
@@ -666,7 +668,7 @@ export default function MediaPage() {
                     <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
                       <span className="capitalize">{kind === 'image' ? tFilters('image') : kind === 'video' ? tFilters('video') : kind === 'document' ? 'PDF' : tFilters('other')}</span>
                       {file.usedInPosts > 0 && (
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-band text-ink-muted border-rule">
                           {tBadge('usedIn', { count: file.usedInPosts })}
                         </Badge>
                       )}
@@ -674,12 +676,12 @@ export default function MediaPage() {
                     {file.tags && file.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1">
                         {file.tags.slice(0, 2).map((tag, idx) => (
-                          <Badge key={idx} variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-300">
+                          <Badge key={idx} variant="outline" className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-flame-tint text-flame border-flame">
                             {tag}
                           </Badge>
                         ))}
                         {file.tags.length > 2 && (
-                          <Badge variant="outline" className="text-xs bg-gray-50 text-gray-600 border-gray-300">
+                          <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-band text-ink-muted border-rule">
                             +{file.tags.length - 2}
                           </Badge>
                         )}
@@ -822,7 +824,7 @@ export default function MediaPage() {
             )}
           </>
         ) : (
-          <EmptyState
+          <AppEmptyState
             icon={ImageIcon}
             title={
               searchQuery || typeFilter.length > 0
@@ -835,17 +837,20 @@ export default function MediaPage() {
                 : tEmpty('noMediaDescription')
             }
             action={
-              !searchQuery && typeFilter.length === 0
-                ? {
-                    label: tEmpty('uploadFirst'),
-                    onClick: handleUploadClick,
-                    icon: Upload,
-                  }
-                : undefined
+              !searchQuery && typeFilter.length === 0 ? (
+                <RaisedButton
+                  variant="primary"
+                  onClick={handleUploadClick}
+                  className="gap-2 px-5 py-2.5 font-sans text-[13px] font-semibold"
+                >
+                  <Upload className="w-4 h-4" />
+                  {tEmpty('uploadFirst')}
+                </RaisedButton>
+              ) : undefined
             }
           />
         )}
-      </div>
+      </PageShell>
 
       {/* Hidden file input for direct upload */}
       <input
@@ -956,7 +961,7 @@ export default function MediaPage() {
           onOpenChange={(open) => !open && setPreviewMediaUrls(null)}
         />
       )}
-    </div>
+    </>
   )
 }
 
