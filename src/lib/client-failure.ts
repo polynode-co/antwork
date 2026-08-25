@@ -38,12 +38,28 @@ export class ApiResponseError extends Error {
   readonly status: number
   /** The `error` field the route returned, when it sent one. */
   readonly serverMessage?: string
+  /**
+   * The `code` field the route returned, when it sent one.
+   *
+   * The status alone is not a reason. `/api/socials/<platform>/select` answers
+   * 403 for three unrelated things — the session belongs to someone else, the
+   * plan limit was exceeded, or the limit check itself failed — and on
+   * 2026-08-25 a real signup produced four such answers with no way to tell which
+   * from the event data. The reason had to be inferred from `selectedCount`,
+   * and the first inference was wrong.
+   *
+   * Never the server's prose. `serverMessage` is written for the user and is
+   * translated and reworded freely; matching on it would break silently. This
+   * is a stable identifier chosen for querying.
+   */
+  readonly code?: string
 
-  constructor(message: string, status: number, serverMessage?: string) {
+  constructor(message: string, status: number, serverMessage?: string, code?: string) {
     super(message)
     this.name = 'ApiResponseError'
     this.status = status
     this.serverMessage = serverMessage
+    this.code = code
   }
 }
 
@@ -59,16 +75,20 @@ export async function apiResponseError(
   fallbackMessage: string
 ): Promise<ApiResponseError> {
   let serverMessage: string | undefined
+  let code: string | undefined
   try {
-    const body = (await response.json()) as { error?: unknown }
+    const body = (await response.json()) as { error?: unknown; code?: unknown }
     if (typeof body?.error === 'string') {
       serverMessage = body.error
+    }
+    if (typeof body?.code === 'string') {
+      code = body.code
     }
   } catch {
     // error-reporting: log-only — a non-OK response whose body is not JSON is
     // ordinary; the fallback message below is what the user sees.
   }
-  return new ApiResponseError(serverMessage || fallbackMessage, response.status, serverMessage)
+  return new ApiResponseError(serverMessage || fallbackMessage, response.status, serverMessage, code)
 }
 
 /**
@@ -156,12 +176,25 @@ export function reportClientFailure(
 ): ClientFailure {
   const failure = classifyClientFailure(error)
 
+  // The route's own machine code, when it sent one. `reason` only ever narrows
+  // to `api_<status>` here — deliberately, since the server already decided
+  // whether this was a defect — but a status is not a reason, and several
+  // routes answer one status for several unrelated refusals. Lifting the code
+  // out here rather than at each call site means every existing caller gains it
+  // the moment its route starts sending one.
+  const refusalCode = error instanceof ApiResponseError ? error.code : undefined
+
   if (failure.report) {
-    reportHandledError(error, scope, { ...properties, reason: failure.reason })
+    reportHandledError(error, scope, {
+      ...properties,
+      reason: failure.reason,
+      ...(refusalCode ? { refusalCode } : {}),
+    })
   } else {
     trackEvent(EVENTS.CLIENT_FLOW_FAILED, {
       flow: scope,
       reason: failure.reason,
+      ...(refusalCode ? { refusalCode } : {}),
       ...properties,
     })
   }

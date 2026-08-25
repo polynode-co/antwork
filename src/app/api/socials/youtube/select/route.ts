@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     // Verify the authenticated user owns this session
     if (sessionData.userId !== authenticatedUserId) {
       return NextResponse.json(
-        { error: 'Unauthorized - session does not belong to authenticated user' },
+        { error: 'Unauthorized - session does not belong to authenticated user', code: 'session_owner_mismatch' },
         { status: 403 }
       );
     }
@@ -170,7 +170,7 @@ export async function POST(request: NextRequest) {
             ? `You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.`
             : `You can only connect ${availableSlots} more account${availableSlots === 1 ? '' : 's'}. Please deselect some channels or upgrade your plan.`;
           return NextResponse.json(
-            { error: errorMessage },
+            { error: errorMessage, code: 'social_account_limit_reached' },
             { status: 403 }
           );
         }
@@ -180,7 +180,7 @@ export async function POST(request: NextRequest) {
       // product outcome, not a defect
       const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
       return NextResponse.json(
-        { error: errorMessage },
+        { error: errorMessage, code: 'limit_check_failed' },
         { status: 403 }
       );
     }
