@@ -1,23 +1,148 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
+import {
+  CUMULATIVE_METRIC_FIELDS,
+  type CumulativeMetricField,
+  type MetricsFetchResult,
+} from '@/lib/platforms/common/metrics-fetch';
 
 const adminDb = getAdminDb();
 
+/**
+ * Ceiling on posts examined per cron run. At ~300ms of throttling per refreshed
+ * post against a 600s deadline this leaves comfortable headroom, and the
+ * age-tiering below means most matched posts are not refreshed at all.
+ */
+const MAX_POSTS_PER_RUN = 1500;
+
 interface MetricsRefreshResult {
   total: number;
+  /** Posts in the window that were not due on this tick (see isRefreshDue). */
+  notDue: number;
   updated: number;
   failed: number;
   skipped: number;
+  truncated: boolean;
   errors: Array<{ postId: string; platform: string; error: string }>;
 }
 
 type PostWithRef = ScheduledPost & { _ref: FirebaseFirestore.DocumentReference };
+type MetricsPlatformKey = keyof NonNullable<ScheduledPost['platformMetrics']>;
 
 interface RefreshOnePostOutcome {
   status: 'updated' | 'skipped' | 'failed';
   platformMetrics: Record<string, PostMetrics>;
   errors: Array<{ postId: string; platform: string; error: string }>;
+}
+
+/** Fields that are always present on a PostMetrics row. */
+const REQUIRED_METRIC_FIELDS: CumulativeMetricField[] = ['likes', 'comments', 'shares', 'impressions'];
+
+export interface GuardedMetrics {
+  metrics: PostMetrics;
+  degradedFields: CumulativeMetricField[];
+}
+
+/**
+ * Reconcile a fresh read against the last stored value so a lifetime counter can
+ * never go down.
+ *
+ * These are cumulative counters: likes, impressions and the rest only ever grow.
+ * A decrease therefore means the read failed, not that engagement was lost — and
+ * writing that decrease is actively destructive, because `daily-rollup` diffs
+ * consecutive snapshots. A counter that drops to 0 makes the next day's diff
+ * re-count the post's entire lifetime as a single day of engagement. That is the
+ * origin of phantom spikes in analytics (a post's impressions swinging to near
+ * zero and back on consecutive days).
+ *
+ * Two things get carried forward from the previous snapshot:
+ *   - fields the fetcher explicitly reported as `unavailable`
+ *   - fields that came back lower than the stored value
+ *
+ * Both are recorded in `degradedFields` so a failed read is auditable rather
+ * than silently laundered into a real-looking number. The day's delta becomes 0,
+ * which is the honest answer when we could not read the counter.
+ *
+ * Genuine decreases (an unlike, a deleted comment) are small and rare; flooring
+ * at the running maximum is the right estimate for a lifetime counter, and it
+ * makes the `Math.max(0, ...)` clamp in daily-rollup a redundant safety net
+ * instead of a corruption amplifier.
+ */
+export function applyMonotonicGuard(
+  fetched: MetricsFetchResult,
+  previous: PostMetrics | undefined,
+): GuardedMetrics {
+  const unavailable = new Set<CumulativeMetricField>(fetched.unavailable ?? []);
+  const degradedFields: CumulativeMetricField[] = [];
+  const metrics: PostMetrics = { likes: 0, comments: 0, shares: 0, impressions: 0 };
+
+  for (const field of CUMULATIVE_METRIC_FIELDS) {
+    const prev = previous?.[field];
+    const raw = fetched[field];
+    const isRequired = REQUIRED_METRIC_FIELDS.includes(field);
+
+    if (unavailable.has(field)) {
+      degradedFields.push(field);
+      if (prev != null) metrics[field] = prev;
+      else if (isRequired) metrics[field] = 0;
+      continue;
+    }
+
+    if (raw == null) {
+      // Platform does not report this optional field. Keep any prior value
+      // rather than dropping it from the document.
+      if (prev != null) metrics[field] = prev;
+      else if (isRequired) metrics[field] = 0;
+      continue;
+    }
+
+    if (prev != null && raw < prev) {
+      degradedFields.push(field);
+      metrics[field] = prev;
+      continue;
+    }
+
+    metrics[field] = raw;
+  }
+
+  return { metrics, degradedFields };
+}
+
+/**
+ * How stale a post's metrics may be before the 6h cron refetches them, by post
+ * age. Engagement decays fast: most of a post's lifetime engagement lands in its first days.
+ * Polling every post every 6 hours for 30 days would spend the API budget on posts that have
+ * stopped moving, which matters because
+ * LinkedIn personal posts cost 4 requests per fetch against a ~500/day quota
+ * that the on-demand MCP refresh tool competes for.
+ *
+ * Thresholds sit slightly under their nominal cadence so a tick that runs a few
+ * minutes late does not skip a whole period.
+ */
+const REFRESH_TIERS: Array<{ maxAgeDays: number; minIntervalMs: number }> = [
+  { maxAgeDays: 2, minIntervalMs: 0 },                 // every tick (4x/day)
+  { maxAgeDays: 7, minIntervalMs: 20 * 60 * 60 * 1000 }, // ~daily
+  { maxAgeDays: Infinity, minIntervalMs: 68 * 60 * 60 * 1000 }, // ~every 3 days
+];
+
+/**
+ * Decide whether a post is due for a metrics refresh on this tick.
+ *
+ * A post with no recorded refresh is always due. The `maxAgeDays` bound on the
+ * query still decides when a post leaves the working set entirely.
+ */
+export function isRefreshDue(
+  publishedAt: Date | undefined,
+  metricsUpdatedAt: Date | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!metricsUpdatedAt) return true;
+  if (!publishedAt) return true;
+
+  const ageDays = (now.getTime() - publishedAt.getTime()) / (24 * 60 * 60 * 1000);
+  const tier = REFRESH_TIERS.find(t => ageDays < t.maxAgeDays) ?? REFRESH_TIERS[REFRESH_TIERS.length - 1];
+  return now.getTime() - metricsUpdatedAt.getTime() >= tier.minIntervalMs;
 }
 
 /**
@@ -36,6 +161,7 @@ async function refreshOnePost(
   const errors: Array<{ postId: string; platform: string; error: string }> = [];
   const platformMetrics: Record<string, PostMetrics> = {};
   const metricsUpdate: Record<string, unknown> = {};
+  const degradedByPlatform: Record<string, CumulativeMetricField[]> = {};
 
   if (!post.platformStatus) {
     return { status: 'skipped', platformMetrics, errors };
@@ -56,20 +182,22 @@ async function refreshOnePost(
     try {
       const fetcher = METRICS_FETCHERS[platform];
       const metrics = await fetcher(boundAccount, postId);
-      const collected: PostMetrics = {
-        likes: metrics.likes || 0,
-        comments: metrics.comments || 0,
-        shares: metrics.shares || 0,
-        impressions: metrics.impressions || 0,
-      };
-      if (metrics.saves != null) collected.saves = metrics.saves;
-      if (metrics.clicks != null) collected.clicks = metrics.clicks;
-      if (metrics.reach != null) collected.reach = metrics.reach;
-      if (metrics.bookmarks != null) collected.bookmarks = metrics.bookmarks;
+
+      // Never let a cumulative counter move backwards — see applyMonotonicGuard.
+      const previous = post.platformMetrics?.[platform as MetricsPlatformKey]?.metrics;
+      const { metrics: collected, degradedFields } = applyMonotonicGuard(metrics, previous);
+
+      if (degradedFields.length) {
+        degradedByPlatform[platform] = degradedFields;
+        console.warn(
+          `Carried forward ${degradedFields.join(', ')} for post ${post.id} on ${platform}: read was unavailable or regressed`,
+        );
+      }
 
       metricsUpdate[`platformMetrics.${platform}`] = {
         metrics: collected,
         fetchedAt: admin.firestore.Timestamp.now(),
+        ...(degradedFields.length ? { degradedFields } : {}),
       };
       platformMetrics[platform] = collected;
       anyUpdated = true;
@@ -109,6 +237,9 @@ async function refreshOnePost(
           recordedAt: admin.firestore.Timestamp.now(),
           workspaceId: post.workspaceId,
           ownerId: (post as ScheduledPost & { ownerId?: string }).ownerId ?? null,
+          // Which counters on this row were carried forward rather than read.
+          // Their day-over-day delta is 0 by construction.
+          degraded: Object.keys(degradedByPlatform).length ? degradedByPlatform : null,
         },
         { merge: true },
       );
@@ -162,6 +293,7 @@ function hydratePost(doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFire
     createdAt: data.createdAt?.toDate?.() ?? new Date(data.createdAt),
     updatedAt: data.updatedAt?.toDate?.() ?? new Date(data.updatedAt),
     publishedAt: data.publishedAt?.toDate?.() ?? (data.publishedAt ? new Date(data.publishedAt) : undefined),
+    metricsUpdatedAt: data.metricsUpdatedAt?.toDate?.() ?? (data.metricsUpdatedAt ? new Date(data.metricsUpdatedAt) : undefined),
   } as PostWithRef;
 }
 
@@ -174,9 +306,11 @@ function hydratePost(doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFire
 export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<MetricsRefreshResult> {
   const result: MetricsRefreshResult = {
     total: 0,
+    notDue: 0,
     updated: 0,
     failed: 0,
     skipped: 0,
+    truncated: false,
     errors: [],
   };
 
@@ -184,20 +318,46 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - maxAgeDays);
 
-  // Query posts collection group (posts are nested under workspaces)
+  // `posts` is a root-level collection; the collection-group query matches it
+  // and keeps working if posts are ever nested.
+  //
+  // Bounded so a large corpus cannot run past the 600s Cloud Run deadline
+  // mid-loop. A silently truncated run leaves gaps in metrics_history, which is
+  // exactly what the daily-rollup fallback ladder has to paper over — so when
+  // the cap is hit, say so loudly.
   const postsSnapshot = await adminDb
     .collectionGroup('posts')
     .where('status', '==', 'published')
     .where('publishedAt', '>=', cutoffDate)
+    // ASC deliberately: the declared composite index is
+    // (status ASC, publishedAt ASC) at COLLECTION_GROUP scope, and a DESC
+    // ordering is NOT served by it — verified against prd, where the DESC form
+    // returns zero rows with no error, which would silently turn this cron into
+    // a no-op. Do not "improve" this to desc without adding the index first.
+    .orderBy('publishedAt', 'asc')
+    .limit(MAX_POSTS_PER_RUN)
     .get();
 
   const posts = postsSnapshot.docs.map(hydratePost);
   result.total = posts.length;
-  console.log(`Found ${posts.length} published posts to fetch metrics for`);
+  result.truncated = posts.length >= MAX_POSTS_PER_RUN;
+  if (result.truncated) {
+    console.warn(
+      `[refresh-metrics] Hit the ${MAX_POSTS_PER_RUN}-post cap; older posts in the ${maxAgeDays}-day window were not refreshed this tick.`,
+    );
+  }
 
+  const now = new Date();
   const accountsByWorkspace = new Map<string, SocialAccount[]>();
 
   for (const post of posts) {
+    // Skip posts whose tier does not want a refresh yet. Cheap check, and it is
+    // what turns ~120 fetches per post lifetime into ~29.
+    if (!isRefreshDue(post.publishedAt, post.metricsUpdatedAt, now)) {
+      result.notDue++;
+      continue;
+    }
+
     if (!accountsByWorkspace.has(post.workspaceId)) {
       accountsByWorkspace.set(post.workspaceId, await loadWorkspaceAccounts(post.workspaceId));
     }
@@ -210,6 +370,10 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
     // Small delay between posts to spread API load
     await new Promise(resolve => setTimeout(resolve, 100));
   }
+
+  console.log(
+    `[refresh-metrics] window=${maxAgeDays}d matched=${result.total} due=${result.total - result.notDue} updated=${result.updated} failed=${result.failed} skipped=${result.skipped}`,
+  );
 
   return result;
 }

@@ -1,6 +1,11 @@
-import type { SocialAccount, PostMetrics } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
 import { refreshLinkedInToken } from './token';
 import { isTokenExpired } from '../common/token-utils';
+import {
+  MetricsUnavailableError,
+  type CumulativeMetricField,
+  type MetricsFetchResult,
+} from '../common/metrics-fetch';
 
 const LINKEDIN_HEADERS = {
   'X-Restli-Protocol-Version': '2.0.0',
@@ -21,7 +26,7 @@ const LINKEDIN_HEADERS = {
 export async function fetchLinkedInMetrics(
   account: SocialAccount,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   // Refresh token if needed
   if (isTokenExpired(account, 5) && account.refreshToken) {
     try {
@@ -56,7 +61,7 @@ export async function fetchLinkedInMetrics(
 async function fetchMemberMetrics(
   platformPostId: string,
   headers: Record<string, string>
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   // Determine entity parameter format based on URN type
   const entityParam = platformPostId.includes('ugcPost')
     ? `(ugc:${encodeURIComponent(platformPostId)})`
@@ -72,8 +77,16 @@ async function fetchMemberMetrics(
     fetch(`${baseUrl}&queryType=RESHARE`, { method: 'GET', headers }),
   ]);
 
-  const parseCount = async (res: Response): Promise<number> => {
-    if (!res.ok) return 0;
+  // A non-OK response tells us nothing about the real count. Returning 0 here
+  // would drive lifetime counters *down*: a single rate-limited IMPRESSION
+  // query would write "0 impressions" over the post's real count, and the next
+  // day's rollup would re-count the whole lifetime as one day. Report the
+  // field as unreadable instead and let the caller carry the last known value.
+  const parseCount = async (res: Response): Promise<number | null> => {
+    if (!res.ok) {
+      console.warn(`LinkedIn member analytics query failed (${res.status}) for ${platformPostId}`);
+      return null;
+    }
     const data = await res.json() as { elements?: Array<{ count?: number }> };
     return data.elements?.[0]?.count ?? 0;
   };
@@ -85,12 +98,25 @@ async function fetchMemberMetrics(
     parseCount(reshareRes),
   ]);
 
+  const unavailable: CumulativeMetricField[] = [];
+  if (likes === null) unavailable.push('likes');
+  if (comments === null) unavailable.push('comments');
+  if (impressions === null) unavailable.push('impressions');
+  if (shares === null) unavailable.push('shares');
+
+  // Every sub-query failed — treat the whole read as a failure rather than
+  // handing back an all-zero row.
+  if (unavailable.length === 4) {
+    throw new MetricsUnavailableError('linkedin', reactionRes.status, 'all member analytics queries failed');
+  }
+
   return {
-    likes,
-    comments,
-    shares,
-    impressions,
+    likes: likes ?? 0,
+    comments: comments ?? 0,
+    shares: shares ?? 0,
+    impressions: impressions ?? 0,
     clicks: 0,
+    ...(unavailable.length ? { unavailable } : {}),
   };
 }
 
@@ -102,7 +128,7 @@ async function fetchOrgMetrics(
   account: SocialAccount,
   platformPostId: string,
   headers: Record<string, string>
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   const encodedUrn = encodeURIComponent(platformPostId);
   const orgUrn = encodeURIComponent(`urn:li:organization:${account.accountId}`);
 

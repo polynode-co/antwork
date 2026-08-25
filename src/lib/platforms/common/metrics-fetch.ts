@@ -1,0 +1,94 @@
+import type { PostMetrics } from '@/types/database';
+
+/**
+ * The cumulative counters a platform can report for a post. Order matters only
+ * for stable logging; every consumer treats this as a set.
+ */
+export const CUMULATIVE_METRIC_FIELDS = [
+  'likes',
+  'comments',
+  'shares',
+  'impressions',
+  'saves',
+  'clicks',
+  'reach',
+  'bookmarks',
+] as const;
+
+export type CumulativeMetricField = (typeof CUMULATIVE_METRIC_FIELDS)[number];
+
+/**
+ * What a metrics fetcher returns.
+ *
+ * `unavailable` is the important part: it names the fields this particular read
+ * could NOT establish (429, 5xx, an insights endpoint that refused). Those are
+ * NOT zeros. A fetcher that reports `impressions: 0` without listing it here is
+ * asserting the post genuinely has zero impressions.
+ *
+ * This distinction exists because writing an unreadable metric as 0 makes a
+ * lifetime counter go *down*, which the daily rollup then reads as "yesterday's
+ * total was 0" and re-counts the post's entire history as one day of
+ * engagement. See `metrics-refresh-service.applyMonotonicGuard`.
+ */
+export interface MetricsFetchResult extends PostMetrics {
+  unavailable?: CumulativeMetricField[];
+}
+
+/**
+ * A platform read failed in a way that tells us nothing about the real value.
+ * Callers must not substitute a zero.
+ */
+export class MetricsUnavailableError extends Error {
+  constructor(
+    public readonly platform: string,
+    public readonly status: number,
+    detail: string,
+  ) {
+    super(`${platform} metrics unavailable (${status}): ${detail}`);
+    this.name = 'MetricsUnavailableError';
+  }
+}
+
+/**
+ * Longest we are willing to block on a 429 before giving up. The metrics cron
+ * runs against a 600s Cloud Run deadline and walks every due post serially, so
+ * a long `retry-after` must fail fast rather than eat the whole run.
+ */
+const MAX_RETRY_AFTER_MS = 20_000;
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+/**
+ * Fetch a platform metrics endpoint, honouring `retry-after` on 429 once.
+ *
+ * The historical-post fetchers (e.g. `platforms/x/fetcher.ts`) have backed off
+ * on 429 for a long time; the metrics fetchers never did, which is the most
+ * likely trigger of the clustered snapshot regressions seen in production.
+ *
+ * Throws `MetricsUnavailableError` for any non-OK response so the caller can
+ * tell "unreadable" apart from "zero".
+ */
+export async function fetchMetricsJson<T>(
+  url: string,
+  init: RequestInit,
+  platform: string,
+): Promise<T> {
+  let res = await fetch(url, init);
+
+  if (res.status === 429) {
+    const retryAfterMs = parseInt(res.headers.get('retry-after') || '0', 10) * 1000;
+    if (retryAfterMs > 0 && retryAfterMs <= MAX_RETRY_AFTER_MS) {
+      await sleep(retryAfterMs);
+      res = await fetch(url, init);
+    }
+  }
+
+  if (!res.ok) {
+    // error-reporting: log-only — reading the body is best-effort context for
+    // the error we are about to throw; the throw is what carries the failure
+    const detail = (await res.text().catch(() => '')).slice(0, 200);
+    throw new MetricsUnavailableError(platform, res.status, detail);
+  }
+
+  return (await res.json()) as T;
+}

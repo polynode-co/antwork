@@ -28,9 +28,11 @@ export async function GET(request: NextRequest) {
 
     console.log(`Metrics refresh completed:`, {
       total: result.total,
+      notDue: result.notDue,
       updated: result.updated,
       failed: result.failed,
       skipped: result.skipped,
+      truncated: result.truncated,
     });
 
     return NextResponse.json({

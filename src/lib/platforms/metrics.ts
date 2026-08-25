@@ -1,4 +1,5 @@
-import type { SocialAccount, PostMetrics } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
+import type { MetricsFetchResult } from './common/metrics-fetch';
 import { fetchXMetrics } from './x/metrics';
 import { fetchInstagramMetrics } from './instagram/metrics';
 import { fetchFacebookMetrics } from './facebook/metrics';
@@ -8,7 +9,16 @@ import { fetchYouTubeMetrics } from './youtube/metrics';
 import { fetchTikTokMetrics } from './tiktok/metrics';
 import { fetchPinterestMetrics } from './pinterest/metrics';
 
-export type MetricsFetcher = (account: SocialAccount, platformPostId: string) => Promise<PostMetrics>;
+/**
+ * A fetcher returns the post's cumulative counters, optionally naming the
+ * fields this read could not establish (`unavailable`). Fetchers that never set
+ * `unavailable` are asserting every number they return is real — see
+ * `MetricsFetchResult` for why that distinction matters.
+ */
+export type MetricsFetcher = (
+  account: SocialAccount,
+  platformPostId: string,
+) => Promise<MetricsFetchResult>;
 
 /**
  * Platforms that support metrics fetching.
