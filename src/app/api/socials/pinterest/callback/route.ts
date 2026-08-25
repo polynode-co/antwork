@@ -309,7 +309,7 @@ export async function GET(request: NextRequest) {
 
     const redirectPath = onboarding
       ? `/workspace/${workspaceId}/dashboard?success=pinterest_connected`
-      : `/workspace/${workspaceId}/socials?success=pinterest_connected`;
+      : `/workspace/${workspaceId}/connections?success=pinterest_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in Pinterest OAuth callback:', error);

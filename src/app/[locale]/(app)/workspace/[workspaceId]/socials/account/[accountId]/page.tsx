@@ -89,7 +89,7 @@ export default function SocialAccountDetailPage() {
         <p className="text-gray-500 dark:text-palette-cream/50">
           {t(`error.${error || 'loadFailed'}`)}
         </p>
-        <Link href={`/${locale}/workspace/${workspaceId}/socials`}>
+        <Link href={`/${locale}/workspace/${workspaceId}/connections`}>
           <Button variant="outline" className="gap-2">
             <ArrowLeft className="w-4 h-4" />
             {t('error.goBack')}

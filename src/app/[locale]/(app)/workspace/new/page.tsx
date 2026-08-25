@@ -81,7 +81,12 @@ export default function NewWorkspacePage() {
         }
 
         navigatedRef.current = true
-        window.location.href = `/workspace/${workspaceId}/dashboard`
+        // Connections, not the dashboard. Reaching this line means we just
+        // provisioned the account's first workspace, so there are no accounts
+        // and no posts — every number on the dashboard would be a dash, which
+        // is exactly what new sign-ups landed on. Connections is the
+        // only page with something on it for them to do.
+        window.location.href = `/workspace/${workspaceId}/connections`
       } catch (error) {
         // Reported: this is first-run onboarding. The user is stuck at the door
         // and the toast below cannot say why.

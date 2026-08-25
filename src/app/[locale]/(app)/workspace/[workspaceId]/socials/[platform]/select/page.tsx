@@ -379,7 +379,7 @@ export default function SocialAccountSelectPage() {
       if (responseData.onboarding) {
         router.push(`/workspace/${workspaceId}/dashboard?success=${platform}_connected`);
       } else {
-        router.push(`/workspace/${workspaceId}/socials?success=${platform}_connected`);
+        router.push(`/workspace/${workspaceId}/connections?success=${platform}_connected`);
       }
     } catch (error) {
       // `trackFlowFailure` three lines down is already the product event for

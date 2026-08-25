@@ -182,7 +182,7 @@ export function SocialAccountDetail({
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm">
         <Link
-          href={`/${locale}/workspace/${workspaceId}/socials`}
+          href={`/${locale}/workspace/${workspaceId}/connections`}
           className="flex items-center gap-1.5 text-gray-500 dark:text-palette-cream/50 hover:text-gray-700 dark:hover:text-palette-cream/70 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -272,7 +272,7 @@ export function SocialAccountDetail({
 
         {/* Actions pushed right */}
         <div className="flex items-center gap-2 ml-auto flex-shrink-0">
-          <Link href={`/${locale}/workspace/${workspaceId}/socials`}>
+          <Link href={`/${locale}/workspace/${workspaceId}/connections`}>
             <Button variant="outline" size="sm" className="gap-1.5 dark:border-palette-cream/20 dark:text-palette-cream/70 dark:hover:text-palette-cream">
               <Settings className="w-4 h-4" />
               {t('manage')}

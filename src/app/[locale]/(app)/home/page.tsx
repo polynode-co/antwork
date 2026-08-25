@@ -181,17 +181,18 @@ function HomeRedirectContent() {
           sessionStorage.removeItem(`onboarding_loop_detected_${user.uid}`);
         }
 
-        // A brand-new account goes through the setup sequence first. Gated on
-        // the durable stamp rather than on "is this the first session", so a
-        // user who closes the tab halfway gets it again, and anyone who
-        // finished or skipped never does.
+        // An account that has not finished setup lands on Connections, not the
+        // dashboard — same destination `workspace/new` uses for a first
+        // session, so the landing page does not change out from under someone
+        // who closes the tab and comes back. Gated on the durable stamp, which
+        // the Connections page sets once a social account exists.
         //
-        // This is the only place that routes into it: a check in the (app)
-        // layout would bounce every deep link (including the ones in our own
-        // onboarding emails) back to the sequence, which is the hard gate this
-        // is deliberately not.
+        // This is deliberately not the full-screen `/onboarding` sequence: that
+        // takes the whole viewport and hides the nav. Connections is a normal
+        // page inside the shell, so nothing here is a gate — the sidebar still
+        // works and a deep link still resolves.
         if (!userProfile?.onboardingCompletedAt) {
-          router.replace('/onboarding');
+          router.replace(`/workspace/${targetWorkspace.id}/connections`);
           return;
         }
 

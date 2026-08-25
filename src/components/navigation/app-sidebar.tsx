@@ -114,12 +114,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const workspaceInitial = currentWorkspace.name.charAt(0).toUpperCase()
   const proxiedLogo = getImageUrl(workspaceLogo || undefined)
   const inspectorItems: NavItem[] = [
+    // Connections leads: it is where a new account lands after signup, and
+    // nothing else in here does anything until an AI and an account are wired
+    // up. `match` stays "/connections" — the old "/socials" path only ever
+    // renders a redirect now, so it never needs to light a nav item.
+    { key: "connections", labelKey: "connections", href: `/workspace/${wsId}/connections`, match: "/connections", icon: Share2 },
     { key: "today", labelKey: "dashboard", href: `/workspace/${wsId}/dashboard`, match: "/dashboard", icon: LayoutGrid },
     { key: "compose", labelKey: "compose", href: `/workspace/${wsId}/compose`, match: "/compose", icon: PenSquare },
     { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },
     { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
     { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
-    { key: "socials", labelKey: "socials", href: `/workspace/${wsId}/socials`, match: "/socials", icon: Share2 },
   ]
 
   return (

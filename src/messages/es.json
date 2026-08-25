@@ -136,7 +136,8 @@
     "featureScheduling": "Calendario de Contenido",
     "featureSchedulingDesc": "Programa y visualiza tu contenido",
     "featureAiAgent": "Agente IA",
-    "featureAiAgentDesc": "Chatea con una IA que conoce tu marca"
+    "featureAiAgentDesc": "Chatea con una IA que conoce tu marca",
+    "connections": "Conexiones"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -7536,6 +7537,18 @@
       "title": "Escribe tu primera publicación",
       "body": "Ya está todo listo. Abre el editor, o simplemente pide a tu IA una publicación sobre lo que estás haciendo.",
       "cta": "Abrir el editor"
+    }
+  },
+  "connections": {
+    "title": "Conexiones",
+    "subtitle": "Antwork necesita dos cosas antes de poder publicar por ti: una IA con la que redactar y al menos una cuenta social donde publicar. Configura ambas aquí.",
+    "ai": {
+      "title": "Tu IA",
+      "body": "Añade Antwork a la IA que ya usas. Una vez conectada, puedes redactar, programar y publicar solo con pedirlo, sin abrir este panel."
+    },
+    "socials": {
+      "title": "Tus cuentas sociales",
+      "body": "Conecta las cuentas en las que quieras publicar. Antwork también lee las publicaciones recientes de cada cuenta para aprender cómo escribes."
     }
   }
 }

@@ -136,7 +136,8 @@
     "featureScheduling": "Content Calendar",
     "featureSchedulingDesc": "Schedule and visualize your content",
     "featureAiAgent": "AI Agent",
-    "featureAiAgentDesc": "Chat with an AI that knows your brand"
+    "featureAiAgentDesc": "Chat with an AI that knows your brand",
+    "connections": "Connections"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -7536,6 +7537,18 @@
       "title": "Write your first post",
       "body": "Everything is wired up. Open the composer, or just ask your AI for a post about what you are working on.",
       "cta": "Open the composer"
+    }
+  },
+  "connections": {
+    "title": "Connections",
+    "subtitle": "Antwork needs two things before it can post for you: an AI to draft with, and at least one social account to publish to. Set both up here.",
+    "ai": {
+      "title": "Your AI",
+      "body": "Add Antwork to the AI you already use. Once connected you can draft, schedule and publish just by asking, without opening this dashboard."
+    },
+    "socials": {
+      "title": "Your social accounts",
+      "body": "Connect the accounts you want to post to. Antwork also reads each account's recent posts to learn how you write."
     }
   }
 }
