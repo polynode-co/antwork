@@ -3,8 +3,7 @@ import { fetchAllPostMetrics } from '@/lib/services/metrics-refresh-service';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { captureSystemEvent } from '@/lib/server-analytics';
-import { EVENTS } from '@/lib/events';
+import { log } from '@/lib/log';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +24,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const maxAgeDays = parseInt(searchParams.get('maxAgeDays') || '30', 10);
 
-    console.log(`Starting metrics refresh for posts published within ${maxAgeDays} days...`);
+    log.info('metrics refresh starting', { job: 'metrics_refresh', max_age_days: maxAgeDays });
 
     const result = await fetchAllPostMetrics(maxAgeDays);
 
@@ -52,22 +51,17 @@ export async function GET(request: NextRequest) {
       .reduce((n, [, count]) => n + count, 0);
     const likelyPlatformFault = degraded > 0 && transportFailures === degraded;
 
-    console.log(`Metrics refresh completed:`, {
-      total: result.total,
-      notDue: result.notDue,
-      updated: result.updated,
-      failed: result.failed,
-      skipped: result.skipped,
-      truncated: result.truncated,
-    });
-
-    // Countable outcome, every run. Platform 429s and expired tokens are
+    // The countable outcome, every run. Platform 429s and expired tokens are
     // real-world events to measure on a dashboard, not lines of our code to
-    // change — so they belong here rather than in the exception tier. Without
-    // this, a run is indistinguishable from a run that did nothing: the handler
-    // returns 200 on every path by design, so Cloud Scheduler sees success
-    // whatever happened inside.
-    await captureSystemEvent('metrics_refresh', EVENTS.CRON_RUN_COMPLETED, {
+    // change. Without this a run is indistinguishable from a run that did
+    // nothing: the handler returns 200 on every path by design, so Cloud
+    // Scheduler sees success whatever happened inside.
+    //
+    // `event` is the discriminator the log-based metrics filter on — see
+    // terraform/app/logging_metrics.tf. Keep it in step with them.
+    log.info('cron run completed', {
+      event: 'cron_run_completed',
+      job: 'metrics_refresh',
       matched: result.total,
       not_due: result.notDue,
       attempted,
@@ -78,6 +72,13 @@ export async function GET(request: NextRequest) {
       error_count: degraded,
       error_buckets: errorBuckets,
       likely_platform_fault: likelyPlatformFault,
+      // Computed here rather than by dividing two metrics in the alert, which
+      // would need a PromQL condition. Omitted entirely when nothing was due,
+      // so an idle tick contributes no point instead of a 0 that drags the
+      // mean down and masks a real failure rate.
+      ...(attempted > 0
+        ? { failure_rate_pct: Math.round((result.failed / attempted) * 1000) / 10 }
+        : {}),
     });
 
     // The exception tier, and only for the shape that means our code is broken:

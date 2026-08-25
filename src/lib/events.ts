@@ -139,18 +139,6 @@ export const EVENTS = {
   POST_PUBLISH_FAILED: 'post_publish_failed',
   CLIENT_FLOW_FAILED: 'client_flow_failed',
 
-  // Scheduled-job health.
-  //
-  // The whole scheduler tier used to be invisible. A metrics refresh where
-  // every post failed still returned HTTP 200 `success: true`, so Cloud
-  // Scheduler saw a healthy response, nothing was thrown, `serverErrorResponse`
-  // never fired, and no product event existed either.
-  //
-  // A platform returning 429 is a real-world outcome to COUNT, not a line of
-  // our code someone would change, so it belongs here and not in `$exception`.
-  // The exception tier is reserved for a run that achieved nothing.
-  CRON_RUN_COMPLETED: 'cron_run_completed',
-
   // Marketing free tools
   TOOL_VIEWED: 'tool_viewed',
   TOOL_USED: 'tool_used',

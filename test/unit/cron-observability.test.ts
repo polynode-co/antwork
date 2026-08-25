@@ -13,10 +13,14 @@
  * against drifting into the generous direction: PostHog Error Tracking issues
  * feed an automated repair loop, so a per-post exception would file a fresh
  * issue every run and cost review time on platform flakiness we cannot fix.
+ *
+ * The countable half now goes to Cloud Logging rather than PostHog — ops data
+ * about machines, not product data about users — and is read by the log-based
+ * metrics in terraform/app/logging_metrics.tf. The `event` discriminator and
+ * the field names are therefore a contract with that Terraform, not free text.
  */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { EVENTS } from '@/lib/events';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
@@ -29,8 +33,8 @@ describe('cron observability', () => {
     ['daily-rollup', DAILY_ROLLUP],
   ])('%s emits a countable outcome on every run', (_label, path) => {
     const src = read(path);
-    expect(src).toContain('captureSystemEvent');
-    expect(src).toContain('EVENTS.CRON_RUN_COMPLETED');
+    expect(src).toContain("event: 'cron_run_completed'");
+    expect(src).toMatch(/log\.info\(/);
   });
 
   it.each([
@@ -64,11 +68,29 @@ describe('cron observability', () => {
     expect(src).toMatch(/if \(attempted > 0 && result\.updated === 0\)/);
   });
 
-  it('registers the cron event name centrally rather than interpolating it', () => {
-    expect(EVENTS.CRON_RUN_COMPLETED).toBe('cron_run_completed');
+  it('keeps cron telemetry out of PostHog', () => {
+    // Ops data about machines belongs in Cloud Monitoring; PostHog answers
+    // questions about users. The one deliberate crossing is the exception
+    // tier below, which feeds the automated repair loop.
     for (const path of [REFRESH_METRICS, DAILY_ROLLUP]) {
-      expect(read(path)).not.toMatch(/capture\w*\([^)]*`cron_/);
+      const src = read(path);
+      expect(src).not.toContain('captureSystemEvent');
+      expect(src).not.toContain('CRON_RUN_COMPLETED');
     }
+  });
+
+  it.each([
+    ['refresh-metrics', REFRESH_METRICS],
+    ['daily-rollup', DAILY_ROLLUP],
+  ])('%s carries the fields the log-based metrics extract', (_label, path) => {
+    const src = read(path);
+    // terraform/app/logging_metrics.tf reads these as jsonPayload.<name>.
+    for (const field of ['job:', 'attempted', 'updated', 'failed']) {
+      expect(src).toContain(field);
+    }
+    // failure_rate_pct is computed in-app so the alert needs no PromQL division,
+    // and omitted when nothing was due so idle ticks contribute no point.
+    expect(src).toContain('failure_rate_pct');
   });
 });
 

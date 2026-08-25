@@ -4,8 +4,7 @@ import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import type { PostMetrics } from '@/types/database';
 import { serverErrorResponse } from '@/lib/api-error';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { captureSystemEvent } from '@/lib/server-analytics';
-import { EVENTS } from '@/lib/events';
+import { log } from '@/lib/log';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,12 +66,18 @@ export async function GET(request: NextRequest) {
         }
       }
       const failedDates = results.filter(r => r.error);
-      await captureSystemEvent('daily_rollup', EVENTS.CRON_RUN_COMPLETED, {
+      log.info('cron run completed', {
+        event: 'cron_run_completed',
+        job: 'daily_rollup',
         backfill: true,
         days: backfillDays,
-        succeeded: results.length - failedDates.length,
+        attempted: results.length,
+        updated: results.length - failedDates.length,
         failed: failedDates.length,
         workspaces: results.reduce((n, r) => n + r.workspaces, 0),
+        ...(results.length > 0
+          ? { failure_rate_pct: Math.round((failedDates.length / results.length) * 1000) / 10 }
+          : {}),
       });
 
       // A backfill that failed on every date returned 200 with the failures
@@ -90,9 +95,17 @@ export async function GET(request: NextRequest) {
 
     const result = await runRollupForDate(targetDate);
 
-    await captureSystemEvent('daily_rollup', EVENTS.CRON_RUN_COMPLETED, {
+    // `attempted`/`updated` are named to match the metrics_refresh line so one
+    // set of log-based metrics covers both jobs. A rollup that found no
+    // snapshots attempted nothing, which is what `no_snapshots` records.
+    log.info('cron run completed', {
+      event: 'cron_run_completed',
+      job: 'daily_rollup',
       backfill: false,
       target_date: result.targetDate,
+      attempted: result.postsProcessed,
+      updated: result.workspacesProcessed,
+      failed: 0,
       workspaces: result.workspacesProcessed,
       posts: result.postsProcessed,
       // True when metrics_history held nothing for the target date at all,
@@ -124,7 +137,7 @@ async function runRollupForDate(targetDate: string): Promise<{
     return d.toISOString().split('T')[0];
   })();
 
-  console.log(`[daily-rollup] Computing rollups for ${targetDate} (delta vs ${prevDate})`);
+  log.info('computing rollups', { job: 'daily_rollup', target_date: targetDate, prev_date: prevDate });
 
   const targetSnapshot = await adminDb
     .collectionGroup('metrics_history')
@@ -289,7 +302,12 @@ async function runRollupForDate(targetDate: string): Promise<{
     workspacesWritten++;
   }
 
-  console.log(`[daily-rollup] Done ${targetDate}. workspaces=${workspacesWritten}, posts=${totalPostsProcessed}`);
+  log.info('rollup date done', {
+    job: 'daily_rollup',
+    target_date: targetDate,
+    workspaces: workspacesWritten,
+    posts: totalPostsProcessed,
+  });
 
   return {
     targetDate,

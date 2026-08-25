@@ -1,6 +1,7 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
+import { log } from '@/lib/log';
 import {
   CUMULATIVE_METRIC_FIELDS,
   type CumulativeMetricField,
@@ -189,9 +190,12 @@ async function refreshOnePost(
 
       if (degradedFields.length) {
         degradedByPlatform[platform] = degradedFields;
-        console.warn(
-          `Carried forward ${degradedFields.join(', ')} for post ${post.id} on ${platform}: read was unavailable or regressed`,
-        );
+        log.warn('carried forward degraded metrics', {
+          job: 'metrics_refresh',
+          postId: post.id,
+          platform,
+          degradedFields,
+        });
       }
 
       metricsUpdate[`platformMetrics.${platform}`] = {
@@ -205,7 +209,13 @@ async function refreshOnePost(
       // error-reporting: log-only — collected into the errors array the caller
       // returns and surfaces
       const errorMessage = error instanceof Error ? error.message : String(error);
-      console.error(`Failed to fetch ${platform} metrics for post ${post.id} (account ${boundAccount.id}):`, errorMessage);
+      log.error('platform metrics fetch failed', {
+        job: 'metrics_refresh',
+        postId: post.id,
+        platform,
+        accountId: boundAccount.id,
+        error: errorMessage,
+      });
       errors.push({ postId: post.id, platform, error: errorMessage });
     }
     // Small delay between platform API calls to avoid rate limiting.
@@ -247,10 +257,12 @@ async function refreshOnePost(
       // error-reporting: log-only — one snapshot write; the refresh continues and
       // the next run rewrites it
       // Don't fail the whole refresh if a single snapshot write fails.
-      console.error(
-        `Failed to write metrics_history snapshot for post ${post.id} on ${dateKey}:`,
-        snapshotErr instanceof Error ? snapshotErr.message : String(snapshotErr),
-      );
+      log.error('metrics_history snapshot write failed', {
+        job: 'metrics_refresh',
+        postId: post.id,
+        date: dateKey,
+        error: snapshotErr instanceof Error ? snapshotErr.message : String(snapshotErr),
+      });
     }
 
     return { status: 'updated', platformMetrics, errors };
@@ -258,7 +270,11 @@ async function refreshOnePost(
     // error-reporting: log-only — collected into the errors array the caller
     // returns and surfaces
     const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error(`Failed to write metrics for post ${post.id}:`, errorMessage);
+    log.error('post metrics write failed', {
+      job: 'metrics_refresh',
+      postId: post.id,
+      error: errorMessage,
+    });
     errors.push({ postId: post.id, platform: 'firestore', error: errorMessage });
     return { status: 'failed', platformMetrics, errors };
   }
@@ -342,9 +358,11 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
   result.total = posts.length;
   result.truncated = posts.length >= MAX_POSTS_PER_RUN;
   if (result.truncated) {
-    console.warn(
-      `[refresh-metrics] Hit the ${MAX_POSTS_PER_RUN}-post cap; older posts in the ${maxAgeDays}-day window were not refreshed this tick.`,
-    );
+    log.warn('post cap hit; older posts not refreshed this tick', {
+      job: 'metrics_refresh',
+      cap: MAX_POSTS_PER_RUN,
+      max_age_days: maxAgeDays,
+    });
   }
 
   const now = new Date();
@@ -371,9 +389,15 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
     await new Promise(resolve => setTimeout(resolve, 100));
   }
 
-  console.log(
-    `[refresh-metrics] window=${maxAgeDays}d matched=${result.total} due=${result.total - result.notDue} updated=${result.updated} failed=${result.failed} skipped=${result.skipped}`,
-  );
+  log.info('metrics refresh finished', {
+    job: 'metrics_refresh',
+    max_age_days: maxAgeDays,
+    matched: result.total,
+    due: result.total - result.notDue,
+    updated: result.updated,
+    failed: result.failed,
+    skipped: result.skipped,
+  });
 
   return result;
 }
