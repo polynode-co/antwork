@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
@@ -108,6 +109,39 @@ class TestGetDocWithRetry:
         with pytest.raises(storage.StorageUnavailable):
             storage._get_doc_with_retry(doc_ref)
         assert doc_ref.get.call_count == storage._READ_RETRY_ATTEMPTS
+
+    def test_recovered_retry_does_not_carry_exc_info(self, monkeypatch, caplog):
+        """A retry that succeeds is the log tier, not the $exception tier.
+
+        `app/analytics/errors.py` turns any `app.*` record carrying `exc_info`
+        into an `$exception` with frames. Logging the first failed attempt with
+        `logger.exception` would therefore file one for every transient fault
+        that then recovered — CLAUDE.md names retries as the log tier and warns
+        that reporting in the generous direction costs review time and PRs.
+        """
+        monkeypatch.setattr(storage.time, "sleep", lambda _s: None)
+        doc = MagicMock()
+        doc_ref = MagicMock()
+        doc_ref.get.side_effect = [InvalidArgument("Invalid database id"), doc]
+
+        with caplog.at_level(logging.WARNING, logger=storage.logger.name):
+            assert storage._get_doc_with_retry(doc_ref) is doc
+
+        assert caplog.records, "the recovered attempt should still be logged"
+        assert all(r.exc_info is None for r in caplog.records)
+
+    def test_final_failure_does_carry_exc_info(self, monkeypatch, caplog):
+        """Giving up is the $exception tier: the caller's request fails and our
+        code cannot explain why, so the record must carry frames."""
+        monkeypatch.setattr(storage.time, "sleep", lambda _s: None)
+        doc_ref = MagicMock()
+        doc_ref.get.side_effect = InvalidArgument("Invalid database id")
+
+        with caplog.at_level(logging.WARNING, logger=storage.logger.name):
+            with pytest.raises(storage.StorageUnavailable):
+                storage._get_doc_with_retry(doc_ref)
+
+        assert any(r.exc_info is not None for r in caplog.records)
 
 
 class TestRefreshTokenBackendFault:

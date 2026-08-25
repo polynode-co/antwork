@@ -58,12 +58,29 @@ def _get_doc_with_retry(doc_ref: Any) -> Any:
             return doc_ref.get()
         except (GoogleAPICallError, RetryError) as error:
             last_error = error
-            logger.exception(
-                "[oauth] Firestore read failed (attempt %d/%d)",
-                attempt + 1,
-                _READ_RETRY_ATTEMPTS,
-            )
-            if attempt + 1 < _READ_RETRY_ATTEMPTS:
+            is_final = attempt + 1 >= _READ_RETRY_ATTEMPTS
+            if is_final:
+                # Out of attempts: the caller's request fails and our code
+                # cannot say why, so this is the `$exception` tier. The bridge
+                # in app/analytics/errors.py turns any `app.*` record carrying
+                # exc_info into one with real frames.
+                logger.exception(
+                    "[oauth] Firestore read failed after %d attempts",
+                    _READ_RETRY_ATTEMPTS,
+                )
+            else:
+                # A blip we are about to ride out. Per CLAUDE.md's tiers a retry
+                # that recovers is the log tier, and a bare logger.warning
+                # carries no exc_info, so the bridge leaves it alone. Using
+                # logger.exception here would file an $exception for every
+                # transient fault that then succeeded — reporting in the
+                # generous direction, which costs review time and PRs.
+                logger.warning(
+                    "[oauth] Firestore read failed (attempt %d/%d), retrying: %s",
+                    attempt + 1,
+                    _READ_RETRY_ATTEMPTS,
+                    error,
+                )
                 time.sleep(_READ_RETRY_DELAY_SECONDS)
     raise StorageUnavailable("Firestore read failed") from last_error
 
