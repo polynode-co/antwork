@@ -194,9 +194,9 @@ export function SortableMediaItem({
           isImageRefinementMode && isImage && isSelectedForRefinement
             ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
             : isImageRefinementMode && isImage
-            ? "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
-            : "border border-gray-300",
-          !isImage && !isVideo && !isPdf ? "bg-gray-50 flex items-center justify-center" : "",
+            ? "border-2 border-rule hover:border-ink-muted hover:bg-band"
+            : "border border-rule",
+          !isImage && !isVideo && !isPdf ? "bg-band flex items-center justify-center" : "",
           isPdf ? "bg-white" : "",
           (isImage || isVideo || isPdf) && onClick ? "cursor-pointer" : ""
         )}
@@ -259,8 +259,8 @@ export function SortableMediaItem({
           ) : isVideo ? (
             <div className="absolute inset-0">
               {isLoadingVideo ? (
-                <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                  <Play className="h-8 w-8 text-gray-400 animate-pulse" />
+                <div className="absolute inset-0 flex items-center justify-center bg-band">
+                  <Play className="h-8 w-8 text-ink-faint animate-pulse" />
                 </div>
               ) : (
                 <>
@@ -287,8 +287,8 @@ export function SortableMediaItem({
                       }
                     }}
                   />
-                  <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100 rounded-lg" style={{ display: 'none' }}>
-                    <Play className="h-8 w-8 text-gray-400" />
+                  <div className="video-fallback absolute inset-0 flex items-center justify-center bg-band rounded-lg" style={{ display: 'none' }}>
+                    <Play className="h-8 w-8 text-ink-faint" />
                   </div>
                   {/* Play icon overlay */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -300,7 +300,7 @@ export function SortableMediaItem({
               )}
             </div>
           ) : (
-            <FileText className="h-8 w-8 text-gray-400" />
+            <FileText className="h-8 w-8 text-ink-faint" />
           )}
         </div>
       </div>
@@ -311,7 +311,7 @@ export function SortableMediaItem({
           {...attributes}
           {...listeners}
           data-drag-handle
-          className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg pointer-events-auto"
+          className="absolute top-0 left-0 z-20 w-6 h-6 bg-ink/70 hover:bg-ink flex items-center justify-center cursor-grab active:cursor-grabbing pointer-events-auto"
           title="Drag to reorder"
           style={{ touchAction: 'none' }}
           onClick={(e) => {

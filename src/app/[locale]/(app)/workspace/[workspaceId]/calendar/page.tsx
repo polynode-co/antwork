@@ -772,7 +772,7 @@ export default function WorkspaceCalendar() {
                 onClick={() => setAggregationMode('aggregated')}
                 className={`px-3 py-1 text-xs font-medium transition-colors ${
                   aggregationMode === 'aggregated'
-                    ? 'text-palette-orange'
+                    ? 'text-flame'
                     : 'text-[#555555] hover:text-[#999999]'
                 }`}
               >
@@ -783,7 +783,7 @@ export default function WorkspaceCalendar() {
                 onClick={() => setAggregationMode('publications')}
                 className={`px-3 py-1 text-xs font-medium transition-colors ${
                   aggregationMode === 'publications'
-                    ? 'text-palette-orange'
+                    ? 'text-flame'
                     : 'text-[#555555] hover:text-[#999999]'
                 }`}
               >
@@ -799,7 +799,7 @@ export default function WorkspaceCalendar() {
                 onClick={() => setViewMode('month')}
                 className={`px-3 py-1 text-xs font-medium transition-colors ${
                   viewMode === 'month'
-                    ? 'text-palette-orange'
+                    ? 'text-flame'
                     : 'text-[#555555] hover:text-[#999999]'
                 }`}
               >
@@ -810,7 +810,7 @@ export default function WorkspaceCalendar() {
                 onClick={() => setViewMode('week')}
                 className={`px-3 py-1 text-xs font-medium transition-colors ${
                   viewMode === 'week'
-                    ? 'text-palette-orange'
+                    ? 'text-flame'
                     : 'text-[#555555] hover:text-[#999999]'
                 }`}
               >
@@ -1252,8 +1252,8 @@ export default function WorkspaceCalendar() {
                               key={post.id}
                               className={`absolute ${
                                 isBeingDragged 
-                                  ? 'cursor-grabbing z-20 shadow-xl' 
-                                  : 'cursor-grab transition-all duration-200 z-10 hover:shadow-lg'
+                                  ? 'cursor-grabbing z-20 shadow-[0_3px_0_0_theme(colors.lift)]' 
+                                  : 'cursor-grab transition-all duration-200 z-10 hover:border-flame'
                               }`}
                               style={{ 
                                 top: `${topOffset}px`,
@@ -1285,7 +1285,7 @@ export default function WorkspaceCalendar() {
                                 {/* Header: Time */}
                                 <div className="mb-1.5">
                                   <div className="flex items-center justify-between mb-1">
-                                    <span className="text-xs font-semibold text-gray-700">{time}</span>
+                                    <span className="font-sans text-[11px] font-semibold text-ink-soft">{time}</span>
                                   </div>
                                   {/* Platform icons */}
                                   <div className="flex items-center gap-1 flex-wrap">
@@ -1311,7 +1311,7 @@ export default function WorkspaceCalendar() {
                                 
                                 {/* Text preview */}
                                 {post.content?.text && (
-                                  <p className="text-xs text-gray-700 line-clamp-2 mb-1 leading-tight">
+                                  <p className="font-sans text-[11px] text-ink-soft line-clamp-2 mb-1 leading-tight">
                                     {post.content.text}
                                   </p>
                                 )}
@@ -1349,7 +1349,7 @@ export default function WorkspaceCalendar() {
                           return (
                             <div
                               key={`dragged-${draggedPost.postId}`}
-                              className="absolute cursor-grabbing z-20 shadow-xl"
+                              className="absolute cursor-grabbing z-20 shadow-[0_3px_0_0_theme(colors.lift)]"
                               style={{ 
                                 top: `${draggedPost.previewOffset}px`,
                                 left: '4px',
@@ -1373,7 +1373,7 @@ export default function WorkspaceCalendar() {
                                 {/* Header: Time */}
                                 <div className="mb-1.5">
                                   <div className="flex items-center justify-between mb-1">
-                                    <span className="text-xs font-semibold text-gray-700">{time}</span>
+                                    <span className="font-sans text-[11px] font-semibold text-ink-soft">{time}</span>
                                   </div>
                                   {/* Platform icons */}
                                   <div className="flex items-center gap-1 flex-wrap">
@@ -1399,7 +1399,7 @@ export default function WorkspaceCalendar() {
                                 
                                 {/* Text preview */}
                                 {draggedPostData.content?.text && (
-                                  <p className="text-xs text-gray-700 line-clamp-2 mb-1 leading-tight">
+                                  <p className="font-sans text-[11px] text-ink-soft line-clamp-2 mb-1 leading-tight">
                                     {draggedPostData.content.text}
                                   </p>
                                 )}

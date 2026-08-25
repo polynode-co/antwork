@@ -299,8 +299,8 @@ export function MediaCarousel({
                 {isGeneratingImage && isSelectedForRefinement && unifiedIndex === selectedImageIndex && (
                   <div className="w-[80px] h-[80px] rounded-lg border border-dashed border-accent/30 bg-accent/10 flex items-center justify-center animate-pulse">
                     <div className="flex flex-col items-center gap-2">
-                      <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
-                      <span className="text-xs text-gray-500">Refining...</span>
+                      <Loader2 className="h-6 w-6 text-ink-faint animate-spin" />
+                      <span className="text-xs text-ink-muted">Refining...</span>
                     </div>
                   </div>
                 )}
@@ -310,10 +310,10 @@ export function MediaCarousel({
           
           {/* Show prerender placeholder when generating a new image (without reference) */}
           {isGeneratingNewImage && (
-            <div className="w-[80px] h-[80px] rounded-lg border border-dashed border-gray-300 flex items-center justify-center animate-pulse">
+            <div className="w-[80px] h-[80px] rounded-lg border border-dashed border-rule flex items-center justify-center animate-pulse">
               <div className="flex flex-col items-center gap-2">
-                <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
-                <span className="text-xs text-gray-500">Generating...</span>
+                <Loader2 className="h-6 w-6 text-ink-faint animate-spin" />
+                <span className="text-xs text-ink-muted">Generating...</span>
               </div>
             </div>
           )}
@@ -321,10 +321,10 @@ export function MediaCarousel({
           <button
             onClick={onAddMedia}
             disabled={isReadOnly}
-            className="w-[80px] h-[80px] rounded-lg border border-dashed border-gray-300 hover:border-palette-orange hover:bg-palette-orange/5 flex flex-col items-center justify-center gap-1.5 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
+            className="w-[80px] h-[80px] rounded-lg border border-dashed border-rule hover:border-flame hover:bg-flame/5 flex flex-col items-center justify-center gap-1.5 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
             >
-            <Upload className="w-5 h-5 text-gray-400 group-hover:text-palette-orange transition-colors" />
-            <span className="text-[11px] text-gray-400 group-hover:text-palette-orange transition-colors">{t('addMedia')}</span>
+            <Upload className="w-5 h-5 text-ink-faint group-hover:text-flame transition-colors" />
+            <span className="text-[11px] text-ink-faint group-hover:text-flame transition-colors">{t('addMedia')}</span>
           </button>
         </div>
       </SortableContext>

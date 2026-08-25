@@ -102,7 +102,7 @@ export function PostContentEditor({
       <div
         className={cn(
           "transition-colors duration-200 relative overflow-visible flex flex-col",
-          "bg-white"
+          "bg-paper"
         )}
         style={{ minHeight: '180px' }}
       >
@@ -177,10 +177,10 @@ export function PostContentEditor({
               maxLength={maxLength}
               disabled={isGenerating || isReadOnly}
               className={cn(
-                "border-0 bg-transparent whitespace-pre-wrap overflow-hidden pt-0 pl-0 pr-3 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md",
+                "border-0 bg-transparent whitespace-pre-wrap overflow-hidden pt-0 pl-0 pr-3 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full ",
                 "text-base leading-relaxed tracking-wide font-normal",
-                "placeholder:text-gray-400 placeholder:font-normal",
-                (isGenerating || isReadOnly) ? "text-gray-500 ": "text-palette-dark"
+                "placeholder:text-ink-faint placeholder:font-normal",
+                (isGenerating || isReadOnly) ? "text-ink-muted ": "text-palette-dark"
               )}
               placeholder={t('placeholder')}
               style={{
@@ -232,11 +232,11 @@ export function PostContentEditor({
 
             {/* Loading Overlay */}
             {isGenerating && (
-              <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center z-10">
+              <div className="absolute inset-0 bg-paper/80 backdrop-blur-sm flex items-center justify-center z-10">
                 <div className="flex flex-col items-center gap-3">
                   <div className="relative">
-                    <Loader2 className="h-8 w-8 animate-spin text-palette-orange" />
-                    <Sparkles className="h-4 w-4 absolute -top-1 -right-1 text-palette-orange animate-pulse" />
+                    <Loader2 className="h-8 w-8 animate-spin text-flame" />
+                    <Sparkles className="h-4 w-4 absolute -top-1 -right-1 text-flame animate-pulse" />
                   </div>
                   <p className="text-palette-dark text-sm font-medium">{generatingText || t('generating')}</p>
                 </div>
