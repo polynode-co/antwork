@@ -32,8 +32,15 @@ RUN set -e; \
 
 # ---------------------------------------------------------------------------
 # Stage 2 — runtime
+#
+# Pinned to 3.12, the version the gRPC stack under firebase-admin (grpcio +
+# google-cloud-firestore) ships tested wheels for and the floor this project
+# targets (pyproject requires-python >=3.12, ruff target-version py312). On
+# 3.14 that stack ran on untested wheels and mis-encoded the `(default)`
+# database id, which reached Firestore as `%28default%29` and poisoned the
+# process-wide client with `INVALID_ARGUMENT` for the life of the container.
 # ---------------------------------------------------------------------------
-FROM python:3.14-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 

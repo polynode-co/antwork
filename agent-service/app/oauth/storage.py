@@ -9,10 +9,10 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from google.api_core.exceptions import GoogleAPICallError, RetryError
+from google.api_core.exceptions import GoogleAPICallError, InvalidArgument, RetryError
 from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP
 
-from app.firestore.client import get_db
+from app.firestore.client import get_db, reset_db
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +33,13 @@ REFRESH_ROTATION_GRACE = timedelta(seconds=30)  # Grace period for concurrent re
 _READ_RETRY_ATTEMPTS = 2
 _READ_RETRY_DELAY_SECONDS = 0.1
 
+# A sustained fault must file ONE issue, not one per request. The first
+# final-attempt failure logs with exc_info (the $exception tier); later failures
+# during the same storm log without it (the log tier), so the storm does not
+# drown error tracking. A clean read clears the latch, so a fault that recurs
+# after recovery reports again.
+_read_fault_reported = False
+
 
 class StorageUnavailable(Exception):
     """A Firestore read failed after retries because the backend was faulty.
@@ -52,21 +59,43 @@ def _get_doc_with_retry(doc_ref: Any) -> Any:
 
     Raises StorageUnavailable if every attempt hits a backend error.
     """
+    global _read_fault_reported
     last_error: Exception | None = None
     for attempt in range(_READ_RETRY_ATTEMPTS):
         try:
-            return doc_ref.get()
+            doc = doc_ref.get()
+            _read_fault_reported = False  # a clean read clears the fault latch
+            return doc
         except (GoogleAPICallError, RetryError) as error:
             last_error = error
+            if isinstance(error, InvalidArgument):
+                # The process-wide client's routing is poisoned for the life of
+                # the container. Drop it so the next request builds a clean one
+                # instead of serving failures until the container dies. The
+                # passed doc_ref still points at the old client, so this
+                # request's own retry cannot recover — it fails to a 503 and the
+                # next request is clean.
+                reset_db()
             is_final = attempt + 1 >= _READ_RETRY_ATTEMPTS
-            if is_final:
-                # Out of attempts: the caller's request fails and our code
-                # cannot say why, so this is the `$exception` tier. The bridge
-                # in app/analytics/errors.py turns any `app.*` record carrying
-                # exc_info into one with real frames.
+            if is_final and not _read_fault_reported:
+                # First failure of a sustained fault: the caller's request fails
+                # and our code cannot say why, so this is the `$exception` tier.
+                # The bridge in app/analytics/errors.py turns any `app.*` record
+                # carrying exc_info into one with real frames.
+                _read_fault_reported = True
                 logger.exception(
                     "[oauth] Firestore read failed after %d attempts",
                     _READ_RETRY_ATTEMPTS,
+                )
+            elif is_final:
+                # Same fault, already filed. Keep it in the logs but out of the
+                # $exception tier: a bare logger.warning carries no exc_info, so
+                # the bridge leaves it alone and the storm cannot drown error
+                # tracking.
+                logger.warning(
+                    "[oauth] Firestore read still failing after %d attempts: %s",
+                    _READ_RETRY_ATTEMPTS,
+                    error,
                 )
             else:
                 # A blip we are about to ride out. Per CLAUDE.md's tiers a retry
