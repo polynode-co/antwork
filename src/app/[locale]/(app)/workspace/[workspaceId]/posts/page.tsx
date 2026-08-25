@@ -21,6 +21,10 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { FileText } from 'lucide-react'
+import { PageHeader } from '@/components/ui/app-page'
+import { AppEmptyState } from '@/components/ui/app-surface'
+import { RaisedButton } from '@/components/ui/raised-button'
 import { PostsTableView } from '@/components/posts/tables/posts-table-view'
 import { 
   PostPlatformRow,
@@ -297,18 +301,11 @@ export default function PostsPage() {
 
   return (
     <div data-tour="posts-page" className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-10 py-5 md:py-6 flex flex-col gap-5">
-        {/* Header */}
-        <header className="flex items-baseline justify-between gap-4 flex-wrap">
-          <h1 className="font-sans font-semibold text-[#1A1A1A] text-[18px] tracking-[-0.005em]">
-            {totalPosts > 0 ? 'Posts' : 'No posts yet'}
-          </h1>
-          {totalPosts > 0 && (
-            <span className="font-sans text-[12px] text-[#777777]">
-              {totalPosts} {totalPosts === 1 ? 'post' : 'posts'}
-            </span>
-          )}
-        </header>
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-10 py-6 md:py-8 flex flex-col gap-6">
+        <PageHeader
+          title="Posts"
+          meta={totalPosts > 0 ? `${totalPosts} ${totalPosts === 1 ? 'post' : 'posts'}` : undefined}
+        />
 
         {/* Table */}
         {/* Always show table if filters are applied, even if no matches - this keeps headers visible */}
@@ -395,10 +392,26 @@ export default function PostsPage() {
             ) : undefined}
           />
         ) : (
-          // Editorial header above already conveys the empty state ("Your AI hasn't
-          // drafted anything yet"); rendering EmptyState below would duplicate the
-          // message and break the calm inspector tone.
-          null
+          // Nothing drafted yet. This used to fold the message into the <h1> and
+          // render null, which left the page as a single line of text with no
+          // explanation of where posts come from — Antwork is AI-first, so the
+          // answer ("ask your AI") is not self-evident from an empty table.
+          <div className="border border-rule bg-paper">
+            <AppEmptyState
+              icon={FileText}
+              title={t('noPosts.title')}
+              description={t('noPosts.description')}
+              action={
+                <RaisedButton
+                  variant="primary"
+                  onClick={() => router.push(`/workspace/${workspaceId}/connections`)}
+                  className="px-5 py-2.5 font-sans text-[13px] font-semibold"
+                >
+                  {t('noPosts.installCta')}
+                </RaisedButton>
+              }
+            />
+          </div>
         )}
 
       </div>
