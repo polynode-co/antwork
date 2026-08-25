@@ -1,0 +1,139 @@
+"""Covers argument normalization at the tool-call boundary.
+
+A host that echoes a returned camelCase field name (`accountId`) back as a tool
+argument, or sends an argument the tool does not declare (`status`), made the
+SDK reject the whole `tools/call` during validation — before the tool body
+could answer with a readable `{"error": ...}`. `_normalize_registered_tool_arguments`
+snake-cases known keys and drops unknown ones on the way in.
+
+These tests also guard the SDK internals the wrapper reaches into, so an SDK
+upgrade fails loudly rather than silently reinstating the rejection.
+"""
+
+from __future__ import annotations
+
+from app.mcp import server
+from app.mcp.server import mcp
+
+
+class TestCamelToSnake:
+    def test_camel_case_becomes_snake_case(self):
+        assert server._camel_to_snake("accountId") == "account_id"
+        assert server._camel_to_snake("userTags") == "user_tags"
+        assert server._camel_to_snake("scheduledFor") == "scheduled_for"
+
+    def test_snake_case_passes_through(self):
+        assert server._camel_to_snake("account_id") == "account_id"
+        assert server._camel_to_snake("text") == "text"
+
+
+class TestNormalizeToolArguments:
+    KNOWN = frozenset({"text", "account_id", "user_tags"})
+
+    def test_remaps_camel_case_to_a_known_parameter(self):
+        result = server._normalize_tool_arguments({"accountId": "a1"}, self.KNOWN)
+        assert result == {"account_id": "a1"}
+
+    def test_drops_a_key_that_matches_no_parameter(self):
+        result = server._normalize_tool_arguments(
+            {"account_id": "a1", "status": "draft"}, self.KNOWN
+        )
+        assert result == {"account_id": "a1"}
+
+    def test_the_reported_create_post_payload_binds(self):
+        # `{'accountId': ..., 'status': 'draft'}` — the exact shape that lost a
+        # round trip on 2026-08-25.
+        result = server._normalize_tool_arguments(
+            {"accountId": "a1", "status": "draft", "text": "hi"}, self.KNOWN
+        )
+        assert result == {"account_id": "a1", "text": "hi"}
+
+    def test_an_exact_key_wins_over_a_remapped_one(self):
+        result = server._normalize_tool_arguments(
+            {"account_id": "keep", "accountId": "drop"}, self.KNOWN
+        )
+        assert result == {"account_id": "keep"}
+
+    def test_a_non_dict_and_empty_known_pass_through(self):
+        assert server._normalize_tool_arguments(None, self.KNOWN) is None
+        assert server._normalize_tool_arguments({"accountId": "a1"}, frozenset()) == {
+            "accountId": "a1"
+        }
+
+
+class TestTheSDKSurfaceWeDependOn:
+    def test_the_tool_manager_exposes_a_callable_call_tool(self):
+        assert callable(getattr(mcp._tool_manager, "call_tool", None))
+
+    def test_every_registered_tool_got_a_known_key_set(self):
+        assert server._NORMALIZED_TOOL_COUNT == len(mcp._tool_manager.list_tools())
+        assert server._NORMALIZED_TOOL_COUNT > 0
+
+    def test_create_post_declares_snake_case_account_id(self):
+        # The premise of the fix: the tool declares `account_id`, so a host
+        # sending `accountId` cannot bind without normalization.
+        tool = next(
+            t for t in mcp._tool_manager.list_tools() if t.name == "create_post"
+        )
+        properties = tool.parameters.get("properties", {})
+        assert "account_id" in properties
+        assert "accountId" not in properties
+
+
+class TestCallToolWrapper:
+    async def test_it_normalizes_before_delegating(self):
+        seen: dict = {}
+
+        class FakeTool:
+            def __init__(self, name, props):
+                self.name = name
+                self.parameters = {
+                    "type": "object",
+                    "properties": {p: {} for p in props},
+                }
+
+        class FakeManager:
+            def __init__(self, tools):
+                self._tools = tools
+
+            def list_tools(self):
+                return self._tools
+
+            async def call_tool(self, name, arguments, *args, **kwargs):
+                seen["name"] = name
+                seen["arguments"] = arguments
+                return "ok"
+
+        class FakeServer:
+            def __init__(self, manager):
+                self._tool_manager = manager
+
+        manager = FakeManager([FakeTool("create_post", ["text", "account_id"])])
+        count = server._normalize_registered_tool_arguments(FakeServer(manager))
+        assert count == 1
+
+        result = await manager.call_tool(
+            "create_post", {"accountId": "a1", "status": "draft", "text": "hi"}
+        )
+        assert result == "ok"
+        assert seen["arguments"] == {"text": "hi", "account_id": "a1"}
+
+    async def test_an_unregistered_tool_name_passes_arguments_through(self):
+        seen: dict = {}
+
+        class FakeManager:
+            def list_tools(self):
+                return []
+
+            async def call_tool(self, name, arguments, *args, **kwargs):
+                seen["arguments"] = arguments
+                return "ok"
+
+        class FakeServer:
+            def __init__(self, manager):
+                self._tool_manager = manager
+
+        manager = FakeManager()
+        server._normalize_registered_tool_arguments(FakeServer(manager))
+        await manager.call_tool("unknown", {"accountId": "a1"})
+        assert seen["arguments"] == {"accountId": "a1"}
