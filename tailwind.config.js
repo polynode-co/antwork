@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 // Import centralized colors - see src/lib/colors.ts for the source of truth
-const { paletteColors, paletteAliases } = require('./src/lib/colors');
+const { paletteColors, paletteAliases, surfaceColors } = require('./src/lib/colors');
 
 module.exports = {
   darkMode: ["class"],
@@ -25,6 +25,13 @@ module.exports = {
   	},
   	extend: {
   		fontFamily: {
+  			// JetBrains Mono is loaded and preloaded in src/lib/fonts.ts but had no
+  			// family here, so `font-mono` fell through to the system mono stack —
+  			// including the mono eyebrows that are the design language's signature.
+  			'mono': ['var(--font-jetbrains-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+  			// Misnamed: this maps to Inter, not JetBrains. Kept so the ~70 existing
+  			// `font-jetbrains` usages don't silently turn monospace; they get
+  			// replaced with `font-mono` or dropped as each surface is redesigned.
   			'jetbrains': ['var(--font-inter)', 'sans-serif'],
   			'ibm-plex': ['var(--font-ibm-plex-sans)', 'sans-serif'],
   		},
@@ -32,6 +39,27 @@ module.exports = {
   			'30': '120px', // Custom height for calendar hour slots (120px = 4 drags of 30px each)
   		},
   		colors: {
+        // The "automate" surface palette, shared with the marketing site.
+        // Same hexes those pages already write inline — see src/lib/colors.ts.
+        paper: surfaceColors.paper,
+        band: surfaceColors.band,
+        rule: {
+          DEFAULT: surfaceColors.rule,
+          soft: surfaceColors.ruleSoft,
+        },
+        ink: {
+          DEFAULT: surfaceColors.ink,
+          soft: surfaceColors.inkSoft,
+          muted: surfaceColors.inkMuted,
+          faint: surfaceColors.inkFaint,
+        },
+        flame: {
+          DEFAULT: surfaceColors.flame,
+          tint: surfaceColors.flameTint,
+        },
+        lift: surfaceColors.lift,
+        danger: surfaceColors.danger,
+        ok: surfaceColors.ok,
         palette: {
           // Colors imported from src/lib/colors.ts - single source of truth
           cream: paletteColors.cream,

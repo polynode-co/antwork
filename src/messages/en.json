@@ -7543,10 +7543,12 @@
     "title": "Connections",
     "subtitle": "Antwork needs two things before it can post for you: an AI to draft with, and at least one social account to publish to. Set both up here.",
     "ai": {
+      "eyebrow": "Step 01",
       "title": "Your AI",
       "body": "Add Antwork to the AI you already use. Once connected you can draft, schedule and publish just by asking, without opening this dashboard."
     },
     "socials": {
+      "eyebrow": "Step 02",
       "title": "Your social accounts",
       "body": "Connect the accounts you want to post to. Antwork also reads each account's recent posts to learn how you write."
     }

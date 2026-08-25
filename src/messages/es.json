@@ -7543,10 +7543,12 @@
     "title": "Conexiones",
     "subtitle": "Antwork necesita dos cosas antes de poder publicar por ti: una IA con la que redactar y al menos una cuenta social donde publicar. Configura ambas aquí.",
     "ai": {
+      "eyebrow": "Paso 01",
       "title": "Tu IA",
       "body": "Añade Antwork a la IA que ya usas. Una vez conectada, puedes redactar, programar y publicar solo con pedirlo, sin abrir este panel."
     },
     "socials": {
+      "eyebrow": "Paso 02",
       "title": "Tus cuentas sociales",
       "body": "Conecta las cuentas en las que quieras publicar. Antwork también lee las publicaciones recientes de cada cuenta para aprender cómo escribes."
     }

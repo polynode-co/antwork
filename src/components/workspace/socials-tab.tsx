@@ -29,12 +29,9 @@ import { ConnectedAccountsTable } from '@/components/socials/connected-accounts-
 
 interface SocialsTabProps {
   workspaceId: string;
-  hideHeader?: boolean;
 }
 
-export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
-  const tConnect = useTranslations('socials.connectAccounts');
-  const tConnected = useTranslations('socials.connectedAccounts');
+export function SocialsTab({ workspaceId }: SocialsTabProps) {
   const tEmpty = useTranslations('socials.connectedAccounts.empty');
   const tActions = useTranslations('socials.actions');
   const tDialog = useTranslations('socials.dialog');
@@ -384,45 +381,6 @@ export function SocialsTab({ workspaceId, hideHeader }: SocialsTabProps) {
 
   return (
     <>
-      {/* Header */}
-      {!hideHeader && (
-        <div className="flex items-start justify-between mb-6" data-tour="socials-page">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="font-jetbrains text-xl font-bold text-[#FAFAFA]">
-                {'// '}{tConnect('title').toLowerCase()}
-              </h1>
-              {!subscriptionLoading && maxSocialAccounts && (
-                <span className="font-jetbrains text-[10px] font-semibold text-[#FF6D1F] bg-[#FF6D1F20] px-2.5 py-1">
-                  {connectedCount} / {maxSocialAccounts} {tConnected('title').toLowerCase()}
-                </span>
-              )}
-            </div>
-            <p className="font-jetbrains text-[10px] text-[#4B5563] mt-1">
-              {tConnect('description').toLowerCase()}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {!subscriptionLoading && maxSocialAccounts && connectedCount >= maxSocialAccounts * 0.8 && (
-              <button
-                onClick={() => router.push('/pricing')}
-                className="font-jetbrains text-[10px] font-semibold text-[#4B5563] hover:text-[#9CA3AF] px-3 py-2 border border-[#2a2a2a] transition-colors"
-              >
-                {tActions('upgradePlan')}
-              </button>
-            )}
-            <button
-              onClick={() => {/* Platform selection would go here */}}
-              className="flex items-center gap-1.5 font-jetbrains text-[10px] font-semibold text-white bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 px-3.5 py-2 transition-colors"
-              disabled={isLimitReached}
-            >
-              <span>+</span>
-              {tConnect('title').toLowerCase()}
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Platform Connect Strip */}
       <div className="flex items-center gap-2 mb-6 flex-wrap">
         <SocialIconButton platform="linkedin" onConnect={() => handleConnect('linkedin')} disabled={isLimitReached} />
