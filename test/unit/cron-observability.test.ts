@@ -390,3 +390,58 @@ describe('posthog product alerting', () => {
     expect(tf).toMatch(/insight\s*=\s*data\.posthog_insight\./);
   });
 });
+
+/**
+ * The last_active_at transformation.
+ *
+ * Its nine-event allowlist is the definition of "this person did something
+ * deliberate", and it exists in three places: this transformation, its twin in
+ * the dev PostHog project, and the description of the `person_activity`
+ * warehouse view. Terraform can only keep one of the three honest, so these
+ * tests pin the part that is checkable.
+ */
+describe('posthog last_active_at transformation', () => {
+  const tf = read('terraform/app/posthog_pipeline.tf');
+
+  it('is adopted by import, never recreated', () => {
+    // It runs live in the ingestion pipeline. A replace would stop stamping
+    // last_active_at for the length of the gap, and nothing would report it.
+    const prd = read('terraform/prd/main.tf');
+    expect(prd).toMatch(/import \{[\s\S]*?posthog_hog_function\.stamp_last_active_at/);
+  });
+
+  it('carries the full allowlist', () => {
+    for (const event of [
+      'sign_up', 'sign_in_completed', 'mcp_consent_decided', 'social_account_connected',
+      'post_created', 'post_published', 'subscription_started', 'ai_client_connected',
+      'mcp_tool_invoked',
+    ]) {
+      expect(tf).toContain(`"${event}"`);
+    }
+  });
+
+  it('excludes mcp_session_started', () => {
+    // It fires on the MCP initialize handshake with a 30-minute dedupe, so it
+    // tracks a client process connecting rather than a person doing anything.
+    // Counted as activity, a client that reconnects often would read as a
+    // highly active person with no real actions at all.
+    //
+    // Scoped to the allowlist: the description legitimately names the event
+    // while explaining why it is excluded.
+    const allowlist = tf.slice(tf.indexOf('last_active_events'), tf.indexOf(']', tf.indexOf('last_active_events')));
+    expect(allowlist).not.toContain('mcp_session_started');
+    expect(allowlist).toContain('mcp_tool_invoked');
+  });
+
+  it('trims the hog source', () => {
+    // PostHog stores it without a trailing newline and a heredoc adds one.
+    // Without trimspace every plan shows a phantom diff on a live resource.
+    expect(tf).toMatch(/hog\s*=\s*trimspace\(/);
+  });
+
+  it('merges into $set rather than replacing it', () => {
+    // social_account_connected already carries $set.social_count; clobbering
+    // the object would silently drop it.
+    expect(tf).toContain('returnEvent.properties.$set ?? {}');
+  });
+});
