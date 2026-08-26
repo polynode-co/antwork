@@ -4479,6 +4479,7 @@
         "connectionFailed": "Error al conectar la cuenta social. Por favor, inténtalo de nuevo.",
         "tokenExchangeFailed": "Error de autenticación. Por favor, intenta conectar de nuevo.",
         "profileFetchFailed": "Error al obtener la información del perfil. Por favor, inténtalo de nuevo.",
+        "socialAccountLimitReached": "Has alcanzado el límite de cuentas sociales de tu plan. Mejora tu plan para conectar más cuentas.",
         "default": "Ocurrió un error al conectar tu cuenta."
       }
     },

@@ -285,8 +285,29 @@ export async function checkWorkspaceLimit(userId: string): Promise<void> {
 }
 
 /**
+ * A social-account allowance is spent.
+ *
+ * Typed for the same reason as `WorkspaceLimitReachedError`: the OAuth callbacks
+ * must tell a plan refusal (a product outcome, redirect with a code) from a real
+ * connection failure (an `$exception`). Threads used to let this throw reach its
+ * generic handler, which filed an exception for a refusal and degraded the user's
+ * message to `connection_failed`.
+ */
+export class SocialAccountLimitReachedError extends Error {
+  readonly used: number;
+  readonly limit: number;
+
+  constructor(used: number, limit: number, message: string) {
+    super(message);
+    this.name = 'SocialAccountLimitReachedError';
+    this.used = used;
+    this.limit = limit;
+  }
+}
+
+/**
  * Check if user can create a new social account
- * @throws Error if limit is reached
+ * @throws SocialAccountLimitReachedError if limit is reached
  */
 export async function checkSocialAccountLimit(userId: string): Promise<void> {
   const adminDb = getAdminDb();
@@ -307,7 +328,9 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
     const onboardingLimit = 5; // Starter plan limit
 
     if (currentCount >= onboardingLimit) {
-      throw new Error(
+      throw new SocialAccountLimitReachedError(
+        currentCount,
+        onboardingLimit,
         `Please complete onboarding to connect more accounts. You can connect up to ${onboardingLimit} accounts during setup.`
       );
     }
@@ -340,7 +363,9 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
       limit,
     });
 
-    throw new Error(
+    throw new SocialAccountLimitReachedError(
+      currentCount,
+      limit,
       `Social account limit reached. Your ${plan} plan allows ${limit} social account${limit === 1 ? '' : 's'}. Please upgrade to connect more accounts.`
     );
   }

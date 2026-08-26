@@ -160,13 +160,16 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
       }
       loadSocialAccounts();
     } else if (error) {
-      const decodedError = decodeURIComponent(error);
-
-      if (decodedError.toLowerCase().includes('social account limit') ||
-          decodedError.toLowerCase().includes('limit reached')) {
-        toast.error(decodedError, { duration: 6000 });
-      } else {
+      // Was a substring sniff on the English prose the callbacks passed through
+      // ("social account limit" / "limit reached"), which is why the refusal
+      // could never be translated: translating it broke the match. The callbacks
+      // now send the `social_account_limit_reached` code instead, so it joins
+      // the switch like every other outcome.
+      {
         switch (error) {
+          case 'social_account_limit_reached':
+            toast.error(tErrorToasts('socialAccountLimitReached'), { duration: 6000 });
+            break;
           case 'x_auth_failed':
             toast.error(tFailedToasts('x'));
             break;
@@ -230,11 +233,12 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
             toast.error(tErrorToasts('profileFetchFailed'));
             break;
           default:
-            if (decodedError.length > 50) {
-              toast.error(decodedError, { duration: 5000 });
-            } else {
-              toast.error(tErrorToasts('default'));
-            }
+            // Always the translated fallback. This used to show the raw query
+            // string when it was longer than 50 characters, which is how
+            // untranslated server prose reached the user. Every callback now
+            // sends a code; anything unrecognised is a bug to fix here, not
+            // text to forward.
+            toast.error(tErrorToasts('default'));
         }
       }
       const cleanParams = new URLSearchParams(window.location.search);

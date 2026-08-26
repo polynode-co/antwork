@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=tiktok_auth_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=tiktok_auth_failed`
       : `${process.env.APP_URL}/home?error=tiktok_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=tiktok_config_missing`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=tiktok_config_missing`
       );
     }
 
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
       const errorData = await tokenResponse.text();
       console.error('TikTok token exchange failed:', errorData);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=token_exchange_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=token_exchange_failed`
       );
     }
 
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
     if (!access_token) {
       console.error('No access token in TikTok response:', tokenData);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=no_access_token`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_access_token`
       );
     }
 
@@ -116,7 +116,7 @@ export async function GET(request: NextRequest) {
       const errorText = await userResponse.text();
       console.error('Failed to fetch TikTok user info:', errorText);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=user_info_fetch_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=user_info_fetch_failed`
       );
     }
 
@@ -127,7 +127,7 @@ export async function GET(request: NextRequest) {
     if (!userInfo) {
       console.error('No user info in TikTok response:', userData);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=no_user_info`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_user_info`
       );
     }
 
@@ -209,10 +209,12 @@ export async function GET(request: NextRequest) {
       try {
         const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
         await checkSocialAccountLimit(userId);
-      } catch (error) {
+      } catch {
         // error-reporting: log-only — a plan-limit refusal answered with a 403 —
         // a product outcome, not a defect
-        const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
+        // A stable code, not the thrown prose. `SocialsTab` used to sniff this
+        // message for the substring "social account limit", which meant the
+        // refusal could never be translated without breaking the match.
         await captureSocialConnectFailed({
           userId,
           workspaceId,
@@ -220,7 +222,7 @@ export async function GET(request: NextRequest) {
           reason: 'account_limit_reached',
         });
         return NextResponse.redirect(
-          `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=${encodeURIComponent(errorMessage)}`
+          `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=social_account_limit_reached`
         );
       }
 
@@ -270,7 +272,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
       : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
