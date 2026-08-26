@@ -1,88 +1,125 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
-import { PLAN_LIMITS } from '@/lib/plan-limits'
+import { PLAN_LIMITS, FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
 
 /**
- * The pricing page must show the limits the server actually enforces.
+ * The pricing page must state what the product actually does.
  *
- * The previous page rendered "2 social accounts" / "20 posts / month" /
- * "1 workspace" as translated sentences in `landing.pricing.freeTier.features`
- * — two hand-maintained copies, in two languages, of numbers that live in
- * `src/lib/plan-limits.ts` and are enforced in `quota-helpers.ts`. Changing the
- * free tier meant editing three places, and forgetting one of them advertised a
- * quota the product would then refuse, in one locale only, with no test to say so.
+ * The original version of this file guarded a two-tier page whose free limits
+ * were hand-written sentences in two languages — change the tier, forget a
+ * locale, and the site advertised a quota the product would refuse.
  *
- * The redesigned page reads `PLAN_LIMITS` directly. These tests keep it that way.
+ * The page is now a per-account calculator, so the drift risk moved rather than
+ * disappeared, and it moved somewhere worse: the number on the page is a PRICE.
+ * Two things must not drift.
+ *
+ *   1. The free allowance shown must be the one the server enforces.
+ *   2. The dollar figure shown must be the one Stripe actually charges.
+ *
+ * (2) is the one with teeth. `ACCOUNT_PRICE_USD` is a literal in the marketing
+ * layer; the real price is `unit_amount` in `terraform/app/stripe.tf`. Someone
+ * repricing in Terraform and not here would leave the site quoting a number no
+ * customer is billed.
  */
-const PAGE = join(process.cwd(), 'src/app/[locale]/(public)/pricing/page.tsx')
-const source = readFileSync(PAGE, 'utf8')
+const PAGE = readFileSync(
+  join(process.cwd(), 'src/app/[locale]/(public)/pricing/page.tsx'),
+  'utf8'
+)
+const CALCULATOR = readFileSync(
+  join(process.cwd(), 'src/components/pricing/account-calculator.tsx'),
+  'utf8'
+)
+const LANDING = readFileSync(
+  join(process.cwd(), 'src/components/landing/ai-native/pricing.tsx'),
+  'utf8'
+)
+const TERRAFORM = readFileSync(join(process.cwd(), 'terraform/app/stripe.tf'), 'utf8')
 
-/** The three limits the page draws as capacity meters. */
-const METERED_KEYS = ['socialAccounts', 'postsPerCycle', 'workspaces'] as const
-
-describe('pricing page limits come from PLAN_LIMITS', () => {
-  it('reads the limits from the enforcement constant, not a literal', () => {
-    expect(source).toContain("from '@/lib/plan-limits'")
-    expect(source).toContain('PLAN_LIMITS.free[row.limitKey]')
+describe('the advertised price is the charged price', () => {
+  it('matches the Stripe unit_amount in Terraform', () => {
+    const block = TERRAFORM.slice(TERRAFORM.indexOf('resource "stripe_price" "account_monthly"'))
+    const match = block.match(/unit_amount\s*=\s*(\d+)/)
+    expect(match).not.toBeNull()
+    const cents = Number(match![1])
+    expect(cents % 100).toBe(0) // a non-round price would render wrong as `$5`
+    expect(cents / 100).toBe(ACCOUNT_PRICE_USD)
   })
 
-  it.each(METERED_KEYS)('%s is a real key on the free plan', (key) => {
-    // A typo'd limitKey would render `0` on the page rather than fail to
-    // compile, because `PLAN_LIMITS.free[...] ?? 0` swallows undefined.
-    expect(PLAN_LIMITS.free).toHaveProperty(key)
-    expect(typeof PLAN_LIMITS.free[key]).toBe('number')
-  })
-
-  it.each(METERED_KEYS)('%s is unlimited on pro, which is what the meter claims', (key) => {
-    // The Pro meter renders "Unlimited" and an infinity glyph unconditionally.
-    // If a ceiling were ever introduced on Pro, that would become a lie.
-    expect(PLAN_LIMITS.pro[key]).toBeNull()
-  })
-
-  it('does not hardcode the free numbers anywhere in the page', () => {
-    // Catches a well-meaning revert to literal copy. Scoped to the meter block
-    // so unrelated numbers (font sizes, spacing) do not trip it.
-    const meterBlock = source.slice(source.indexOf('METER_ROWS'), source.indexOf('EVERY_PLAN_ITEMS'))
-    for (const value of Object.values(PLAN_LIMITS.free)) {
-      expect(meterBlock).not.toContain(`${value} social`)
-      expect(meterBlock).not.toContain(`${value} post`)
-      expect(meterBlock).not.toContain(`${value} workspace`)
+  it('is rendered from the constant, never typed into the page', () => {
+    for (const [name, source] of [
+      ['calculator', CALCULATOR],
+      ['landing', LANDING],
+    ] as const) {
+      expect(`${name}: ${source.includes('ACCOUNT_PRICE_USD')}`).toBe(`${name}: true`)
+      expect(`${name}: ${/\$\{?5\}?\s*\/?\s*(month|mo\b)/.test(source)}`).toBe(`${name}: false`)
     }
   })
 })
 
+describe('the advertised allowance is the enforced allowance', () => {
+  it('comes from plan-limits on every surface that shows it', () => {
+    for (const source of [PAGE, CALCULATOR, LANDING]) {
+      expect(source).toContain('FREE_ACCOUNT_ALLOWANCE')
+    }
+  })
+
+  it('is what the usage plan actually enforces', () => {
+    expect(PLAN_LIMITS.usage.socialAccounts).toBe(FREE_ACCOUNT_ALLOWANCE)
+  })
+
+  it('does not claim unlimited accounts', () => {
+    // The page sells a per-account price; if the allowance were ever null the
+    // limit check would return early and accounts would be free — the page
+    // would then be charging for something the product gives away.
+    expect(PLAN_LIMITS.usage.socialAccounts).not.toBeNull()
+  })
+})
+
+describe('what the page says is unlimited, is', () => {
+  it.each(['postsPerCycle', 'workspaces'] as const)('%s is uncapped on the usage plan', (key) => {
+    // Both are listed as unlimited in the copy. This is the assertion that
+    // caught them still being capped at 20 and 1 while the model said otherwise.
+    expect(PLAN_LIMITS.usage[key]).toBeNull()
+  })
+})
+
 describe('pricing copy ships in both locales', () => {
-  const enPricing = en.aiNative.pricingPage as Record<string, unknown>
-  const esPricing = es.aiNative.pricingPage as Record<string, unknown>
+  const locales = { en: en.aiNative, es: es.aiNative }
 
-  it('has the new meter and CTA blocks in en and es', () => {
-    for (const block of ['meters', 'everyPlan', 'cta']) {
-      expect(enPricing).toHaveProperty(block)
-      expect(esPricing).toHaveProperty(block)
+  it.each(Object.keys(locales))('%s has the calculator block', (locale) => {
+    const page = locales[locale as 'en' | 'es'].pricingPage as {
+      calculator: Record<string, string>
+    }
+    for (const key of ['legend', 'perMonth', 'included', 'accounts', 'billed', 'freeNote']) {
+      expect(page.calculator[key]).toBeTruthy()
     }
   })
 
-  it.each(['en', 'es'])('%s keeps the {limit} placeholder in freeStopsAt', (locale) => {
-    // Without the ICU placeholder the caption renders as static text and the
-    // number silently stops tracking PLAN_LIMITS — the exact drift this page
-    // was rebuilt to prevent, and invisible in the locale nobody reads.
-    const pricing = (locale === 'en' ? enPricing : esPricing) as {
-      meters: { freeStopsAt: string }
+  it.each(Object.keys(locales))('%s keeps the ICU placeholders that carry the numbers', (locale) => {
+    // Without these the caption renders as static text and the number silently
+    // stops tracking the constants — the exact drift this file exists to catch,
+    // and easy to miss in the second locale.
+    const page = locales[locale as 'en' | 'es'].pricingPage as {
+      calculator: { accounts: string; billed: string; freeNote: string }
     }
-    expect(pricing.meters.freeStopsAt).toContain('{limit}')
+    expect(page.calculator.accounts).toContain('{count')
+    expect(page.calculator.billed).toContain('{count')
+    expect(page.calculator.freeNote).toContain('{free}')
   })
 
-  it.each(['en', 'es'])('%s names every metered row', (locale) => {
-    const pricing = (locale === 'en' ? enPricing : esPricing) as {
-      meters: { rows: Record<string, string> }
+  it.each(Object.keys(locales))('%s has the landing price halves', (locale) => {
+    const landing = locales[locale as 'en' | 'es'].pricing as {
+      included: Record<string, string>
+      extra: Record<string, string>
     }
-    // These ids are the `row.id` values the page interpolates into
-    // `meters.rows.${row.id}`; a missing one renders the literal key path.
-    for (const id of ['socialAccounts', 'posts', 'workspaces']) {
-      expect(pricing.meters.rows[id]).toBeTruthy()
+    for (const half of ['included', 'extra'] as const) {
+      for (const key of ['label', 'unit', 'note']) {
+        expect(landing[half][key]).toBeTruthy()
+      }
     }
   })
 })

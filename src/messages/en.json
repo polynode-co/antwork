@@ -6722,7 +6722,25 @@
         "f2": "Unlimited posts",
         "f3": "Unlimited workspaces",
         "f4": "Cancel anytime"
-      }
+      },
+      "included": {
+        "label": "Included",
+        "unit": "accounts",
+        "note": "Connect two social accounts and post as much as you like, free."
+      },
+      "extra": {
+        "label": "After that",
+        "unit": "/account/month",
+        "note": "Every account beyond the first two. Cancel one and the bill drops."
+      },
+      "includes": {
+        "platforms": "Every platform Antwork supports",
+        "posts": "Unlimited posts",
+        "workspaces": "Unlimited workspaces",
+        "tools": "The full MCP tool catalogue"
+      },
+      "cta": "Start free",
+      "calculatorLink": "Work out your cost"
     },
     "videoShowcase": {
       "title": "From a message to a published post."
@@ -7353,16 +7371,24 @@
         }
       },
       "everyPlan": {
-        "label": "EVERY PLAN INCLUDES",
+        "label": "Included, whatever you connect",
         "items": {
           "platforms": "Every platform Antwork supports",
-          "voice": "Voice profiles per account",
-          "tools": "The full MCP tool catalogue"
+          "posts": "Unlimited posts",
+          "workspaces": "Unlimited workspaces",
+          "voice": "Voice matched from your own posts",
+          "tools": "The full MCP tool catalogue",
+          "noCard": "No card until your third account"
         }
       },
-      "cta": {
-        "free": "Start free",
-        "pro": "Upgrade to Pro"
+      "cta": "Start free",
+      "calculator": {
+        "legend": "Your monthly cost",
+        "perMonth": "/month",
+        "included": "Both accounts included — nothing to pay",
+        "accounts": "{count, plural, =1 {1 social account} other {# social accounts}}",
+        "billed": "{count, plural, =1 {1 account billed} other {# accounts billed}}",
+        "freeNote": "The first {free} accounts are free, always. Drag to see what your setup costs."
       }
     },
     "blogListingCta": {

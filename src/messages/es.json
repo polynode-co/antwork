@@ -6722,7 +6722,25 @@
         "f2": "Publicaciones ilimitadas",
         "f3": "Espacios de trabajo ilimitados",
         "f4": "Cancela cuando quieras"
-      }
+      },
+      "included": {
+        "label": "Incluido",
+        "unit": "cuentas",
+        "note": "Conecta dos cuentas sociales y publica todo lo que quieras, gratis."
+      },
+      "extra": {
+        "label": "A partir de ahí",
+        "unit": "/cuenta/mes",
+        "note": "Cada cuenta más allá de las dos primeras. Si desconectas una, la factura baja."
+      },
+      "includes": {
+        "platforms": "Todas las plataformas que admite Antwork",
+        "posts": "Publicaciones ilimitadas",
+        "workspaces": "Espacios de trabajo ilimitados",
+        "tools": "El catálogo completo de herramientas MCP"
+      },
+      "cta": "Empieza gratis",
+      "calculatorLink": "Calcula tu coste"
     },
     "videoShowcase": {
       "title": "De un mensaje a una publicación."
@@ -7353,16 +7371,24 @@
         }
       },
       "everyPlan": {
-        "label": "INCLUIDO EN TODOS LOS PLANES",
+        "label": "Incluido, conectes lo que conectes",
         "items": {
           "platforms": "Todas las plataformas que admite Antwork",
-          "voice": "Perfiles de voz por cuenta",
-          "tools": "El catálogo completo de herramientas MCP"
+          "posts": "Publicaciones ilimitadas",
+          "workspaces": "Espacios de trabajo ilimitados",
+          "voice": "Voz basada en tus propias publicaciones",
+          "tools": "El catálogo completo de herramientas MCP",
+          "noCard": "Sin tarjeta hasta tu tercera cuenta"
         }
       },
-      "cta": {
-        "free": "Empieza gratis",
-        "pro": "Pasar a Pro"
+      "cta": "Empieza gratis",
+      "calculator": {
+        "legend": "Tu coste mensual",
+        "perMonth": "/mes",
+        "included": "Las dos cuentas incluidas — nada que pagar",
+        "accounts": "{count, plural, =1 {1 cuenta social} other {# cuentas sociales}}",
+        "billed": "{count, plural, =1 {1 cuenta facturada} other {# cuentas facturadas}}",
+        "freeNote": "Las primeras {free} cuentas son gratis, siempre. Desliza para ver cuánto cuesta tu configuración."
       }
     },
     "blogListingCta": {
