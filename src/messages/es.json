@@ -2810,6 +2810,62 @@
           }
         }
       }
+    },
+    "title": "Analíticas",
+    "subtitle": "Publicaciones de este periodo, con sus totales a fecha de la última lectura.",
+    "asOf": "a fecha de {date}",
+    "range": {
+      "label": "Periodo",
+      "7": "Últimos 7 días",
+      "30": "Últimos 30 días",
+      "90": "Últimos 90 días",
+      "365": "Último año"
+    },
+    "metric": {
+      "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}",
+      "impressions": "Impresiones",
+      "views": "Visualizaciones",
+      "reach": "Alcance",
+      "reach30d": "Alcance (30 días)",
+      "likes": "Me gusta",
+      "comments": "Comentarios",
+      "shares": "Compartidos",
+      "saves": "Guardados",
+      "clicks": "Clics",
+      "bookmarks": "Marcadores",
+      "engagement": "Interacción",
+      "engagementRate": "Tasa de interacción",
+      "engagementPerView": "Interacción por visualización",
+      "engagementPerReach": "Interacción por persona alcanzada"
+    },
+    "unavailable": {
+      "short": "no disponible",
+      "notExposed": "La API de esta plataforma no proporciona esta métrica.",
+      "requiresScope": "Requiere permisos ampliados en la cuenta conectada.",
+      "notForType": "No disponible para este tipo de publicación.",
+      "notMeasuredYet": "Todavía sin medir.",
+      "carriedForward": "Valor de la última lectura correcta, del {date}.",
+      "skipped": "{count, plural, one {# métrica sin medir} other {# métricas sin medir}}"
+    },
+    "table": {
+      "title": "Publicaciones",
+      "post": "Publicación",
+      "platform": "Plataforma",
+      "date": "Publicado",
+      "rate": "Tasa",
+      "allPlatforms": "Todas",
+      "unattributed": "Sin asignar",
+      "emptyPost": "Publicación sin título",
+      "prev": "Anterior",
+      "next": "Siguiente",
+      "pageRange": "{from}–{to} de {total}",
+      "sortDisabled": "No se puede ordenar entre plataformas: una visualización y una impresión no miden lo mismo."
+    },
+    "empty": {
+      "noAccounts": "Sin cuentas conectadas",
+      "noAccountsBody": "Conecta una cuenta social y aquí verás las métricas de tus publicaciones.",
+      "noPublished": "Nada publicado en este periodo",
+      "noPublishedBody": "Amplía el periodo, o publica algo y sus números aparecerán aquí."
     }
   },
   "settings": {
