@@ -3,6 +3,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/quota-helpers';
 
 const adminDb = getAdminDb();
 
@@ -207,6 +208,10 @@ export async function GET(request: NextRequest) {
             connectedAt: admin.firestore.Timestamp.now(),
           });
         } else {
+          // This branch had NO limit check. `youtube/select` enforced one, but
+          // the single-channel onboarding auto-connect bypassed it entirely.
+          await checkSocialAccountLimit(userId);
+
           // Create new account
           await adminDb.collection('social_accounts').add({
             workspaceId,
@@ -239,6 +244,24 @@ export async function GET(request: NextRequest) {
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/analytics?success=youtube_connected`);
       } catch (autoConnectError) {
+        // error-reporting: log-only — both branches below emit
+        // `captureSocialConnectFailed`, which is the right tier: the user lands
+        // back with the account unconnected, an outcome to count rather than a
+        // defect to fix.
+        //
+        // A plan refusal is not a connection failure and must not be labelled
+        // as one — the reason feeds the funnel.
+        if (autoConnectError instanceof SocialAccountLimitReachedError) {
+          await captureSocialConnectFailed({
+            userId,
+            workspaceId,
+            platform: 'youtube',
+            reason: 'account_limit_reached',
+          });
+          return NextResponse.redirect(
+            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=social_account_limit_reached`
+          );
+        }
         // error-reporting: log-only — `captureSocialConnectFailed` below is the
         // product event for this, which is the right tier for a connection the
         // user can simply retry.

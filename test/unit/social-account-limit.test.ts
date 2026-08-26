@@ -1,0 +1,220 @@
+/**
+ * The account-limit rule, behaviourally.
+ *
+ * `social-connect-error-surface.test.ts` asserts every route *calls* this
+ * helper. This one asserts the helper decides correctly, because consolidating
+ * four implementations into one is only safe if the survivor behaves like the
+ * strictest of them — and it did not, before this: the copies in
+ * facebook/callback, facebook/select, linkedin/select and youtube/select read
+ * `userData?.plan || 'pro'`, so a missing user doc or an unset plan granted
+ * UNLIMITED accounts. They also were the only batch-aware ones.
+ */
+
+interface FakeAccount {
+  id: string;
+  ownerId: string;
+  isActive: boolean;
+}
+
+let userDoc: Record<string, unknown> | undefined;
+let accounts: FakeAccount[];
+let capturedEvents: Array<{ event: string; properties: Record<string, unknown> }>;
+
+function makeQuery() {
+  const filters: Array<[string, string, unknown]> = [];
+  const query = {
+    where(field: string, op: string, value: unknown) {
+      filters.push([field, op, value]);
+      return query;
+    },
+    async get() {
+      const rows = accounts.filter((row) =>
+        filters.every(([field, op, value]) =>
+          op === '==' ? (row as unknown as Record<string, unknown>)[field] === value : true
+        )
+      );
+      return { size: rows.length, docs: rows.map((r) => ({ id: r.id })) };
+    },
+  };
+  return query;
+}
+
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: jest.fn(() => ({
+    collection: (name: string) => {
+      if (name === 'users') {
+        return { doc: () => ({ get: async () => ({ data: () => userDoc }) }) };
+      }
+      return {
+        where: (field: string, op: string, value: unknown) =>
+          makeQuery().where(field, op, value),
+      };
+    },
+  })),
+  admin: { firestore: { Timestamp: { now: jest.fn() } } },
+}));
+
+jest.mock('@/lib/server-error-reporting', () => ({
+  reportServerError: jest.fn(async () => {}),
+}));
+
+jest.mock('@/lib/server-analytics', () => ({
+  captureServer: jest.fn(
+    async (_id: string, event: string, properties: Record<string, unknown>) => {
+      capturedEvents.push({ event, properties });
+    }
+  ),
+}));
+
+import {
+  checkSocialAccountLimit,
+  SocialAccountLimitReachedError,
+  ONBOARDING_ACCOUNT_LIMIT,
+} from '@/lib/quota-helpers';
+
+const OWNER = 'user-1';
+
+function seed(count: number) {
+  accounts = Array.from({ length: count }, (_, i) => ({
+    id: `acc-${i}`,
+    ownerId: OWNER,
+    isActive: true,
+  }));
+}
+
+beforeEach(() => {
+  accounts = [];
+  capturedEvents = [];
+  userDoc = { plan: 'free', subscriptionStatus: 'active' };
+});
+
+async function refusal(adding?: number): Promise<SocialAccountLimitReachedError> {
+  try {
+    await checkSocialAccountLimit(OWNER, adding);
+  } catch (error) {
+    return error as SocialAccountLimitReachedError;
+  }
+  throw new Error('expected a refusal, got none');
+}
+
+describe('checkSocialAccountLimit', () => {
+  describe('a subscribed free user, allowance 2', () => {
+    it('allows the 1st and 2nd', async () => {
+      seed(0);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+      seed(1);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+    });
+
+    it('refuses the 3rd', async () => {
+      seed(2);
+      const error = await refusal();
+      expect(error).toBeInstanceOf(SocialAccountLimitReachedError);
+      expect(error.used).toBe(2);
+      expect(error.limit).toBe(2);
+      expect(error.available).toBe(0);
+    });
+
+    it('records the refusal for the funnel', async () => {
+      seed(2);
+      await refusal();
+      const quota = capturedEvents.find((e) => e.properties.quota === 'social_accounts');
+      expect(quota).toBeDefined();
+      expect(quota!.properties).toMatchObject({ used: 2, limit: 2, plan: 'free' });
+    });
+  });
+
+  describe('batch (the behaviour only the inline copies had)', () => {
+    it('refuses a batch that would cross the line even when there is room for one', async () => {
+      seed(1); // one slot left
+      await expect(checkSocialAccountLimit(OWNER, 1)).resolves.toBeUndefined();
+      const error = await refusal(2);
+      expect(error.used).toBe(1);
+      expect(error.available).toBe(1);
+      // The message has to say how many actually fit, or the user retries blind.
+      expect(error.message).toContain('1 more');
+    });
+
+    it('allows a batch that exactly fills the allowance', async () => {
+      seed(0);
+      await expect(checkSocialAccountLimit(OWNER, 2)).resolves.toBeUndefined();
+    });
+  });
+
+  describe('fails closed, where the copies failed open', () => {
+    it('treats an unset plan as free, not pro', async () => {
+      // This is the actual regression the copies carried: `userData?.plan ||
+      // 'pro'` turned a missing plan field into unlimited. `getEffectivePlan`
+      // routes through `normalizePlan`, which fails closed to `free`.
+      userDoc = { subscriptionStatus: 'active' };
+      seed(2);
+      await expect(refusal()).resolves.toBeInstanceOf(SocialAccountLimitReachedError);
+    });
+
+    it('treats an unknown legacy plan string as free', async () => {
+      userDoc = { plan: 'wildly-unknown-tier', subscriptionStatus: 'active' };
+      seed(2);
+      await expect(refusal()).resolves.toBeInstanceOf(SocialAccountLimitReachedError);
+    });
+
+    it('does not grant pro to a lapsed subscriber', async () => {
+      userDoc = { plan: 'pro', subscriptionStatus: 'canceled' };
+      seed(10);
+      // Not unlimited: `resolveEntitledPlan` drops them off `pro`.
+      await expect(refusal()).resolves.toBeInstanceOf(SocialAccountLimitReachedError);
+    });
+  });
+
+  describe('KNOWN ODDITY: no subscription is looser than a free subscription', () => {
+    // Pinned as-is because this PR consolidates without changing behaviour, and
+    // because it is genuinely surprising: `hasCompletedOnboarding` is only
+    // `subscriptionStatus in ('active','trialing')`, so ANY user without one —
+    // including a cancelled ex-subscriber — gets the setup allowance of 5,
+    // while an active free user gets 2.
+    //
+    // Every user since April 2026 is created `active`/`free`, so this affects
+    // the legacy docs with no subscription and anyone who cancels. The
+    // pay-per-account work deletes `hasCompletedOnboarding` outright, which is
+    // where this should be resolved rather than here.
+    it('lets a user with no subscription hold 3 accounts', async () => {
+      userDoc = { plan: 'free' };
+      seed(2);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+    });
+
+    it('lets a cancelled subscriber hold 3, where an active free user is refused at 2', async () => {
+      userDoc = { plan: 'pro', subscriptionStatus: 'canceled' };
+      seed(2);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+
+      userDoc = { plan: 'free', subscriptionStatus: 'active' };
+      await expect(refusal()).resolves.toBeInstanceOf(SocialAccountLimitReachedError);
+    });
+  });
+
+  describe('unlimited and pre-subscription', () => {
+    it('never refuses an entitled pro user', async () => {
+      userDoc = { plan: 'pro', subscriptionStatus: 'active' };
+      seed(50);
+      await expect(checkSocialAccountLimit(OWNER, 10)).resolves.toBeUndefined();
+    });
+
+    it('allows more before a subscription exists, then refuses at the setup ceiling', async () => {
+      userDoc = { plan: 'free' }; // no subscriptionStatus => onboarding
+      seed(ONBOARDING_ACCOUNT_LIMIT - 1);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+      seed(ONBOARDING_ACCOUNT_LIMIT);
+      const error = await refusal();
+      expect(error.limit).toBe(ONBOARDING_ACCOUNT_LIMIT);
+    });
+
+    it('records the onboarding refusal too, which it never used to', async () => {
+      userDoc = { plan: 'free' };
+      seed(ONBOARDING_ACCOUNT_LIMIT);
+      await refusal();
+      expect(
+        capturedEvents.find((e) => e.properties.quota === 'social_accounts')
+      ).toBeDefined();
+    });
+  });
+});

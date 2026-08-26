@@ -285,6 +285,15 @@ export async function checkWorkspaceLimit(userId: string): Promise<void> {
 }
 
 /**
+ * Accounts allowed before the user has a subscription.
+ *
+ * Deliberately looser than any plan's allowance: a user connecting accounts
+ * during setup has not chosen a plan yet, and refusing them there is the worst
+ * possible moment to do it.
+ */
+export const ONBOARDING_ACCOUNT_LIMIT = 5;
+
+/**
  * A social-account allowance is spent.
  *
  * Typed for the same reason as `WorkspaceLimitReachedError`: the OAuth callbacks
@@ -296,77 +305,86 @@ export async function checkWorkspaceLimit(userId: string): Promise<void> {
 export class SocialAccountLimitReachedError extends Error {
   readonly used: number;
   readonly limit: number;
+  /** Slots left. Zero when already at the ceiling; never negative. */
+  readonly available: number;
 
   constructor(used: number, limit: number, message: string) {
     super(message);
     this.name = 'SocialAccountLimitReachedError';
     this.used = used;
     this.limit = limit;
+    this.available = Math.max(0, limit - used);
   }
 }
 
 /**
- * Check if user can create a new social account
- * @throws SocialAccountLimitReachedError if limit is reached
+ * The single account-limit decision. Every connect path must route through here.
+ *
+ * There used to be three implementations of this rule and two paths with none:
+ *
+ *  - this function, called by the x / tiktok / pinterest / instagram / threads
+ *    callbacks;
+ *  - a hand-rolled copy in `facebook/callback`, `facebook/select`,
+ *    `linkedin/select` and `youtube/select`, which read `userData?.plan || 'pro'`
+ *    and therefore granted UNLIMITED accounts whenever the user doc was missing
+ *    or the plan field unset — it failed open, in the direction of giving away
+ *    the product;
+ *  - an advisory pre-check in all eight `<platform>/connect` routes;
+ *  - and nothing at all in `linkedin/callback` / `youtube/callback`, on the
+ *    single-account onboarding auto-connect branch.
+ *
+ * The copies were also the only batch-aware ones, which is why `adding` exists:
+ * a select page commits several accounts at once and must be refused as a set,
+ * not one at a time.
+ *
+ * @param adding how many accounts this action would create. Reconnects update an
+ *   existing doc and must not call this at all.
+ * @throws SocialAccountLimitReachedError when the allowance cannot cover `adding`.
  */
-export async function checkSocialAccountLimit(userId: string): Promise<void> {
+export async function checkSocialAccountLimit(userId: string, adding = 1): Promise<void> {
   const adminDb = getAdminDb();
 
-  // Check if user has a subscription (single source of truth for onboarding completion)
-  const hasSubscription = await hasCompletedOnboarding(userId);
+  // Subscription presence is what "finished onboarding" means here; see
+  // `hasCompletedOnboarding`.
+  const subscribed = await hasCompletedOnboarding(userId);
 
-  // During onboarding (before plan selection), allow up to 5 social accounts
-  // This matches the "starter" plan limit and allows users to connect accounts before choosing a plan
-  if (!hasSubscription) {
-    const accountsSnapshot = await adminDb
-      .collection('social_accounts')
-      .where('ownerId', '==', userId)
-      .where('isActive', '==', true)
-      .get();
-
-    const currentCount = accountsSnapshot.size;
-    const onboardingLimit = 5; // Starter plan limit
-
-    if (currentCount >= onboardingLimit) {
-      throw new SocialAccountLimitReachedError(
-        currentCount,
-        onboardingLimit,
-        `Please complete onboarding to connect more accounts. You can connect up to ${onboardingLimit} accounts during setup.`
-      );
-    }
-    return;
-  }
-
-  // Get effective plan (starter for trial users, actual plan otherwise)
-  const plan = await getEffectivePlan(userId);
-
-  // After onboarding, enforce plan limits based on the user's effective plan
+  // One read, not two. The previous version queried this collection once on the
+  // onboarding branch and again on the subscribed branch.
   const accountsSnapshot = await adminDb
     .collection('social_accounts')
     .where('ownerId', '==', userId)
     .where('isActive', '==', true)
     .get();
-
   const currentCount = accountsSnapshot.size;
-  const limit = getPlanLimits(plan).socialAccounts;
+
+  // `getEffectivePlan` routes through `resolveEntitledPlan`, which fails CLOSED
+  // to `free` on an unknown plan or a lapsed status — the opposite of the
+  // `|| 'pro'` default in the copies this replaces.
+  const plan = await getEffectivePlan(userId);
+  const limit = subscribed ? getPlanLimits(plan).socialAccounts : ONBOARDING_ACCOUNT_LIMIT;
 
   // null = unlimited
   if (limit === null) return;
+  if (currentCount + adding <= limit) return;
 
-  if (currentCount >= limit) {
-    // Reported so both quotas show up in the same insight.
-    await recordQuotaOutcome({
-      userId,
-      quota: 'social_accounts',
-      plan,
-      used: currentCount,
-      limit,
-    });
+  // Recorded on BOTH branches now. The onboarding refusal used to emit nothing,
+  // so pre-subscription rejections were invisible in PostHog.
+  await recordQuotaOutcome({
+    userId,
+    quota: 'social_accounts',
+    plan,
+    used: currentCount,
+    limit,
+  });
 
-    throw new SocialAccountLimitReachedError(
-      currentCount,
-      limit,
-      `Social account limit reached. Your ${plan} plan allows ${limit} social account${limit === 1 ? '' : 's'}. Please upgrade to connect more accounts.`
-    );
-  }
+  const available = Math.max(0, limit - currentCount);
+  const message = subscribed
+    ? `Social account limit reached. Your ${plan} plan allows ${limit} social account${limit === 1 ? '' : 's'}. Please upgrade to connect more accounts.`
+    : `You can connect up to ${limit} accounts during setup. Complete onboarding to connect more.`;
+  const withSlots =
+    adding > 1
+      ? `${message} You can add ${available} more right now.`
+      : message;
+
+  throw new SocialAccountLimitReachedError(currentCount, limit, withSlots);
 }

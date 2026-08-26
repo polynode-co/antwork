@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
+import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/quota-helpers';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
@@ -156,51 +157,26 @@ export async function POST(request: NextRequest) {
       // Check limit for each new account (the function checks total count)
       // We need to verify we have enough slots for all new accounts
       if (newAccounts.length > 0) {
-        const { getAdminDb } = await import('@/lib/firebase-admin');
-        const adminDbForCheck = getAdminDb();
-        
-        // Get current total count of active social accounts
-        const allAccountsSnapshot = await adminDbForCheck
-          .collection('social_accounts')
-          .where('ownerId', '==', userId)
-          .where('isActive', '==', true)
-          .get();
-        
-        const currentCount = allAccountsSnapshot.size;
-        
-        // Get user's plan and subscription status to determine limit
-        const userDoc = await adminDbForCheck.collection('users').doc(userId).get();
-        const userData = userDoc.data();
-        const userPlan = (userData?.plan as PlanType) || 'pro';
-        // Check subscription status (single source of truth for onboarding completion)
-        const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
-        const hasSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
-
-        // null = unlimited (paid tier).
-        // `getPlanLimits` falls back to PLAN_LIMITS.pro when the stored plan
-        // value isn't a known PlanType — necessary because legacy user docs
-        // can still hold pre-rename values like 'solo' (renamed to 'pro' in
-        // commit c97bbe53). Direct PLAN_LIMITS[userPlan] would crash with
-        // "Cannot read properties of undefined (reading 'socialAccounts')".
-        const limit = hasSubscription ? getPlanLimits(userPlan).socialAccounts : 5; // 5 during onboarding
-
-        if (limit !== null && currentCount + newAccounts.length > limit) {
-          const availableSlots = limit - currentCount;
-          const errorMessage = onboarding
-            ? `You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.`
-            : `You can only connect ${availableSlots} more account${availableSlots === 1 ? '' : 's'}. Please deselect some accounts or upgrade your plan.`;
-          return NextResponse.json(
-            { error: errorMessage, code: 'social_account_limit_reached' },
-            { status: 403 }
-          );
-        }
+        await checkSocialAccountLimit(userId, newAccounts.length);
       }
     } catch (error) {
-      // error-reporting: log-only — a plan-limit refusal answered with a 403 — a
-      // product outcome, not a defect
-      const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
+      // The refusal itself: a product outcome, answered 403 with a stable code
+      // the UI translates. Not an `$exception`.
+      if (error instanceof SocialAccountLimitReachedError) {
+        return NextResponse.json(
+          { error: error.message, code: 'social_account_limit_reached' },
+          { status: 403 }
+        );
+      }
+      // Anything else is the check failing, not the user being over the line.
+      // Still refuse — failing closed is right when we cannot prove there is
+      // room — but report it, because this branch used to swallow real bugs
+      // under a `limit_check_failed` 403 that looked like a plan refusal.
+      await reportServerError(error, 'socials.linkedin_select.account_limit_check', {
+        distinctId: userId,
+      });
       return NextResponse.json(
-        { error: errorMessage, code: 'limit_check_failed' },
+        { error: 'Could not verify your account limit. Please try again.', code: 'limit_check_failed' },
         { status: 403 }
       );
     }
