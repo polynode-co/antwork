@@ -66,6 +66,16 @@ function toDate(value: unknown): Date | null {
  * depended on which one you happened to ask.
  */
 export async function getEffectivePlan(userId: string): Promise<PlanType> {
+  // Per-account pricing is a billing MODEL, not a stored plan, so it is
+  // resolved here rather than in `resolveEntitledPlan` — nothing ever writes
+  // `usage` into the `plan` field, and `UserSubscription.plan` is the Stripe
+  // subscription's plan, which cannot be it.
+  //
+  // Its limits are all null except `socialAccounts`, which is the free
+  // allowance. Crossing that opens a checkout instead of refusing.
+  if (isUsageBilled(await getBillingModel(userId))) {
+    return 'usage';
+  }
   return planFromUser(await readUser(userId));
 }
 

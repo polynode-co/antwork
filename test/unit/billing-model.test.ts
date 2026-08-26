@@ -77,3 +77,41 @@ describe('billing model switch', () => {
     expect(BACKFILL).toContain('if (existing)')
   })
 })
+
+/**
+ * A usage-billed user pays for accounts and nothing else.
+ *
+ * This was a genuine gap for a while: `billingModel` was consulted only by the
+ * social-account check, so a paying user still hit the free tier's 20 posts a
+ * month and single workspace — the product refused what the pricing page was
+ * about to advertise as unlimited.
+ */
+describe('usage plan limits', () => {
+  const { PLAN_LIMITS, FREE_ACCOUNT_ALLOWANCE } = jest.requireActual<
+    typeof import('@/lib/plan-limits')
+  >('@/lib/plan-limits')
+
+  it('meters accounts and nothing else', () => {
+    expect(PLAN_LIMITS.usage.postsPerCycle).toBeNull()
+    expect(PLAN_LIMITS.usage.workspaces).toBeNull()
+  })
+
+  it('keeps socialAccounts as a NUMBER, not unlimited', () => {
+    // The trap: `checkSocialAccountLimit` returns early on a null limit, so
+    // making this unlimited would skip the payment branch and give every
+    // account away for free. It is the allowance, not an absence of one.
+    expect(PLAN_LIMITS.usage.socialAccounts).toBe(FREE_ACCOUNT_ALLOWANCE)
+    expect(PLAN_LIMITS.usage.socialAccounts).not.toBeNull()
+  })
+
+  it('is not something resolveEntitledPlan can return', () => {
+    const { resolveEntitledPlan } = jest.requireActual<typeof import('@/lib/plan-limits')>(
+      '@/lib/plan-limits'
+    )
+    // `usage` is a billing model; nothing writes it into the `plan` field, and
+    // UserSubscription.plan is the Stripe plan, which cannot be it.
+    for (const stored of ['usage', 'free', 'pro', 'solo', 'nonsense', null, undefined]) {
+      expect(['free', 'pro']).toContain(resolveEntitledPlan(stored, 'active'))
+    }
+  })
+})
