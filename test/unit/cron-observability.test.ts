@@ -284,6 +284,25 @@ describe('publish path observability', () => {
     expect(src).toContain(`job: '${job}'`);
   });
 
+  it.each([
+    ['health-check', 'src/app/api/cron/health-check/route.ts'],
+    ['refresh-tokens', 'src/app/api/cron/refresh-tokens/route.ts'],
+  ])('%s does not report user connection state as job failure', (_l, path) => {
+    // `attempted`/`updated`/`failed`/`failure_rate_pct` are what
+    // the cron failure-rate and dead-run metrics filter on, and they mean "the
+    // job could not do its work". For these two jobs the equivalent numbers
+    // mean a user's OAuth connection expired — normal background state.
+    //
+    const src = read(path);
+    const start = src.indexOf("event: 'cron_run_completed'");
+    const body = src.slice(start, src.indexOf('});', start));
+    // Match the key itself, not a substring — `reconnect_failed` legitimately
+    // contains `failed`.
+    for (const field of ['attempted', 'updated', 'failed', 'failure_rate_pct']) {
+      expect(body).not.toMatch(new RegExp(`(^|[\\s{,])${field}\\s*:`, 'm'));
+    }
+  });
+
   it('labels the publish metric by platform and reason only', () => {
     const block = metrics.slice(metrics.indexOf('publish_failure_count'));
     const keys = [...block.matchAll(/key\s*=\s*"([^"]+)"/g)].map(m => m[1]);

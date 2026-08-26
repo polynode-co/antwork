@@ -36,18 +36,24 @@ export async function GET(request: NextRequest) {
     // `attempted`/`updated`/`failed` are named to match metrics_refresh so the
     // existing log-based metrics in the infrastructure repo pick this job up with no
     // Terraform change — they filter on the event and label by `job`.
-    const attempted = result.refreshed + result.failed;
+    // Deliberately WITHOUT `attempted` / `updated` / `failed` /
+    // `failure_rate_pct`. Those four are what the cron failure-rate and
+    // dead-run metrics filter on, and they mean "the job could not do its
+    // work". A refresh that fails because the user revoked the app is not that
+    // — expired accounts are normal at any time, so this job would
+    // have reported a breaching failure rate every day and tripped the dead-run
+    // alert whenever nothing was refreshable.
+    //
+    // The numbers still ride along under names that do not claim to be job
+    // health. A genuine failure of this job throws, and the catch below reports
+    // it.
     log.info('cron run completed', {
       event: 'cron_run_completed',
       job: 'token_refresh',
-      matched: result.total,
-      attempted,
-      updated: result.refreshed,
-      failed: result.failed,
-      skipped: result.skipped,
-      ...(attempted > 0
-        ? { failure_rate_pct: Math.round((result.failed / attempted) * 1000) / 10 }
-        : {}),
+      tokens_examined: result.total,
+      tokens_refreshed: result.refreshed,
+      tokens_failed: result.failed,
+      tokens_skipped: result.skipped,
     });
 
     

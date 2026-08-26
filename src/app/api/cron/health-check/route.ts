@@ -92,25 +92,37 @@ export async function GET() {
     const result = await checkAllAccountsHealth();
     const stuckScheduled = await countStuckScheduledPosts();
 
-    /** One run line, emitted on every exit path. */
+    /**
+     * One run line, emitted on every exit path.
+     *
+     * Deliberately WITHOUT `attempted` / `updated` / `failed` /
+     * `failure_rate_pct`, which is what makes this job's numbers safe to emit.
+     *
+     * Those four fields mean "the job could not do its work" — that is what the
+     * cron failure-rate and dead-run metrics in the infrastructure repo
+     * are filtered on. For this job the equivalent numbers mean something else
+     * entirely: a user's OAuth connection expired. That is normal background
+     * state for a product with abandoned trial accounts, not a system fault.
+     *
+     * refresh-nothing run would have tripped the dead-run alert on top. An
+     * alert that fires daily and cannot be acted on stops being read.
+     *
+     * The account numbers still ride along for dashboards and for the
+     * stuck_scheduled metric; they simply do not claim to be job health.
+     */
     const emitRunLine = (refreshed: number, failed: number, flagged: number) => {
-      const attempted = refreshed + failed;
       log.info('cron run completed', {
         event: 'cron_run_completed',
         job: 'health_check',
-        matched: result.total,
-        healthy: result.healthy,
-        unhealthy: result.unhealthy,
-        attempted,
-        updated: refreshed,
-        failed,
+        accounts_checked: result.total,
+        accounts_healthy: result.healthy,
+        accounts_unhealthy: result.unhealthy,
+        reconnect_refreshed: refreshed,
+        reconnect_failed: failed,
         flagged_for_reconnect: flagged,
         // Backs the stuck_scheduled_posts metric. Omitted when the probe could
         // not run, so "not measured" never reads as zero.
         ...(stuckScheduled !== null ? { stuck_scheduled: stuckScheduled } : {}),
-        ...(attempted > 0
-          ? { failure_rate_pct: Math.round((failed / attempted) * 1000) / 10 }
-          : {}),
       });
     };
     
