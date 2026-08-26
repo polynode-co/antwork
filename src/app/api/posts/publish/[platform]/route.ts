@@ -317,6 +317,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       account &&
       account.workspaceId === workspaceId &&
       account.isActive !== false &&
+      // An account awaiting payment must never publish. `isActive` alone is not
+      // enough: `cron/refresh-tokens` can set it back to true after a
+      // successful token refresh, which would quietly make an unpaid account
+      // publishable.
+      account.billingState !== 'pending_payment' &&
+      account.billingState !== 'abandoned' &&
       account.platform === platform &&
       ((account.tokenHealthStatus as string | undefined) || 'healthy') === 'healthy';
 

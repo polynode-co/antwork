@@ -41,7 +41,10 @@ function walk(dir: string, test: (path: string) => boolean): string[] {
 describe('billingState durability', () => {
   it('is declared optional, because documents predate it', () => {
     const types = readFileSync(join(process.cwd(), 'src/types/database.ts'), 'utf8')
-    expect(types).toMatch(/billingState\?:\s*'billable'\s*\|\s*'released'/)
+    expect(types).toMatch(/billingState\?:/)
+    for (const state of ['pending_payment', 'billable', 'released', 'abandoned']) {
+      expect(types).toContain(`'${state}'`)
+    }
     expect(types).toMatch(/firstConnectedAt\?:\s*Date/)
   })
 
@@ -69,6 +72,8 @@ describe('billingState durability', () => {
       'src/lib/socials/account-billing.ts',
       'src/app/api/socials/[accountId]/disconnect/route.ts',
       'src/lib/quota-helpers.ts',
+      'src/lib/webhook-processing.ts',
+      'src/app/api/posts/publish/[platform]/route.ts',
     ]
     const referencing = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) =>
       readFileSync(join(process.cwd(), p), 'utf8').includes('billingState')

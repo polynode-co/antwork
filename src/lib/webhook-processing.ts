@@ -16,6 +16,11 @@ import {
   syncPlanToPerson,
 } from '@/lib/billing-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+import {
+  ACCOUNT_BILLING_FLOW,
+  syncAccountQuantity,
+} from '@/lib/billing/account-subscription';
 
 /**
  * Process a webhook event
@@ -38,6 +43,10 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
     case 'customer.subscription.deleted':
       const subscriptionDeleted = event.data.object as Stripe.Subscription;
       await handleSubscriptionDeleted(stripe, subscriptionDeleted);
+      break;
+
+    case 'checkout.session.expired':
+      await handleCheckoutExpired(event.data.object as Stripe.Checkout.Session);
       break;
 
     case 'customer.deleted':
@@ -590,6 +599,15 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
 
     console.log(`[Webhook] 👤 Processing checkout for user: ${userId}`);
 
+    // Per-account billing is a different animal from a plan upgrade: it does
+    // not set `plan`, and it activates the accounts the user was mid-way
+    // through connecting. Routed away before `saveSubscription` can overwrite
+    // a grandfathered plan with the usage price's resolution.
+    if (checkoutSession.metadata?.flow === ACCOUNT_BILLING_FLOW) {
+      await activatePendingAccounts(userId, checkoutSession);
+      return;
+    }
+
     // Get the subscription from the checkout session
     if (checkoutSession.subscription) {
       const subscriptionId = checkoutSession.subscription as string;
@@ -866,4 +884,95 @@ async function handleInvoiceCreated(stripe: Stripe, invoice: Stripe.Invoice) {
     // with no other signal anywhere.
     await reportServerError(error, 'stripe.invoice_created');
   }
+}
+
+/**
+ * Turn the accounts a user was connecting into billable ones, now they have paid.
+ *
+ * Idempotent, because Stripe can deliver this twice and there is no event-id
+ * ledger in this file: an account already `billable` is skipped, and the
+ * quantity is resolved by counting Firestore rather than by trusting the id
+ * list, so a replay converges instead of double-counting.
+ */
+async function activatePendingAccounts(
+  userId: string,
+  checkoutSession: Stripe.Checkout.Session
+): Promise<void> {
+  const adminDb = getAdminDb();
+  const subscriptionId = (checkoutSession.subscription as string | null) ?? null;
+
+  if (subscriptionId) {
+    // Stored separately from `subscriptionId`, which belongs to the legacy plan
+    // subscription. A user can hold both during grandfathering.
+    await adminDb.collection('users').doc(userId).set(
+      {
+        accountSubscriptionId: subscriptionId,
+        updatedAt: admin.firestore.Timestamp.now(),
+      },
+      { merge: true }
+    );
+  }
+
+  const pending = await adminDb
+    .collection('social_accounts')
+    .where('ownerId', '==', userId)
+    .where('billingState', '==', 'pending_payment')
+    .get();
+
+  let activated = 0;
+  for (const doc of pending.docs) {
+    await doc.ref.update({
+      billingState: 'billable',
+      isActive: true,
+      billableSince: admin.firestore.Timestamp.now(),
+      pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
+      updatedAt: admin.firestore.Timestamp.now(),
+    });
+    activated += 1;
+  }
+
+  // Counting Firestore, not the metadata id list, is what makes a replay safe.
+  await syncAccountQuantity(userId);
+
+  console.log(`[Webhook] ✅ Activated ${activated} pending account(s) for ${userId}`);
+}
+
+/**
+ * The user walked away from the checkout.
+ *
+ * Discards the stored OAuth tokens rather than merely marking the row: holding
+ * an unpaid user's platform credentials indefinitely is a data-minimisation
+ * problem and sits badly against Meta and LinkedIn's terms. The document itself
+ * is kept so a later reconnect can stitch back to the same id and not orphan
+ * anything that referenced it.
+ */
+async function handleCheckoutExpired(checkoutSession: Stripe.Checkout.Session): Promise<void> {
+  const userId = checkoutSession.metadata?.firebase_uid;
+  if (!userId || checkoutSession.metadata?.flow !== ACCOUNT_BILLING_FLOW) {
+    return;
+  }
+
+  const adminDb = getAdminDb();
+  const pending = await adminDb
+    .collection('social_accounts')
+    .where('ownerId', '==', userId)
+    .where('billingState', '==', 'pending_payment')
+    .get();
+
+  for (const doc of pending.docs) {
+    if (doc.data().pendingCheckoutSessionId !== checkoutSession.id) {
+      continue;
+    }
+    await doc.ref.update({
+      billingState: 'abandoned',
+      isActive: false,
+      accessToken: admin.firestore.FieldValue.delete(),
+      refreshToken: admin.firestore.FieldValue.delete(),
+      mainAccessToken: admin.firestore.FieldValue.delete(),
+      pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
+      updatedAt: admin.firestore.Timestamp.now(),
+    });
+  }
+
+  console.log(`[Webhook] 🧹 Released abandoned checkout ${checkoutSession.id}`);
 }

@@ -43,10 +43,16 @@ const CREATORS = walk('src/app/api/socials', (p) => p.endsWith('route.ts')).filt
   )
 )
 
+/** Modules that own billing transitions, so are not "automatic deactivators". */
+const BILLING_OWNERS = [
+  'src/lib/socials/account-billing.ts',
+  // Sets isActive false when a checkout expires — a user decision (they walked
+  // away), not a platform condition.
+  'src/lib/webhook-processing.ts',
+]
+
 const DEACTIVATORS = walk('src/lib', (p) => p.endsWith('.ts'))
-  // The helper that OWNS the release is not a deactivator; it is the one place
-  // allowed to write the field.
-  .filter((p) => p !== 'src/lib/socials/account-billing.ts')
+  .filter((p) => !BILLING_OWNERS.includes(p))
   .filter((p) => readFileSync(join(process.cwd(), p), 'utf8').includes('isActive: false'))
 
 describe('billingState writes', () => {

@@ -6,6 +6,13 @@ import { getAccountPriceId, isAccountPriceConfigured } from '@/lib/usage-price-i
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
+import { StripeCustomerService } from '@/services/stripe-customer-service';
+
+/**
+ * Marks a Checkout session as belonging to per-account billing, so the webhook
+ * can tell it apart from a legacy plan upgrade.
+ */
+export const ACCOUNT_BILLING_FLOW = 'account_billing';
 
 /**
  * Keep the Stripe subscription quantity equal to the user's billable accounts.
@@ -101,4 +108,92 @@ export async function syncAccountQuantity(
   });
 
   return { changed: true, from: current, to: desired };
+}
+
+/**
+ * Start the checkout that turns pending accounts into billable ones.
+ *
+ * Reuses the session shape proven by `create-checkout-session/route.ts` —
+ * automatic tax, tax-id collection, billing address, and `firebase_uid` in BOTH
+ * `metadata` and `subscription_data.metadata`, because every webhook handler
+ * resolves the user from `customer.metadata.firebase_uid` and silently no-ops
+ * without it.
+ *
+ * `mode: 'subscription'` is what makes later charges frictionless: Checkout
+ * attaches the payment method as the subscription default with a
+ * merchant-initiated mandate, so every subsequent invoice is off-session and
+ * SCA-exempt. That is why this is not a SetupIntent plus manual off-session
+ * PaymentIntents.
+ *
+ * This is the first and only place a non-paying user gets a Stripe customer.
+ * That is deliberate: signup and the free allowance must create no Stripe
+ * object at all.
+ */
+export async function createAccountCheckoutSession(input: {
+  userId: string;
+  userEmail: string;
+  pendingAccountIds: string[];
+  workspaceId: string;
+  returnPath?: string;
+}): Promise<{ url: string; sessionId: string }> {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error('Stripe is not configured');
+  }
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+    apiVersion: '2025-08-27.basil',
+  });
+
+  const customer = await StripeCustomerService.getOrCreateStripeCustomer(stripe, {
+    userId: input.userId,
+    userEmail: input.userEmail,
+  });
+
+  const billable = await countBillableAccounts(input.userId);
+  // The pending accounts are not billable yet, so they are not in that count.
+  const quantity = Math.max(
+    1,
+    billable + input.pendingAccountIds.length - FREE_ACCOUNT_ALLOWANCE
+  );
+
+  const returnTo =
+    input.returnPath ?? `/workspace/${input.workspaceId}/connections`;
+
+  const session = await retryStripeCall(() =>
+    stripe.checkout.sessions.create({
+      mode: 'subscription',
+      payment_method_types: ['card'],
+      customer,
+      line_items: [
+        {
+          price: getAccountPriceId(),
+          quantity,
+          adjustable_quantity: { enabled: false },
+        },
+      ],
+      success_url: `${process.env.APP_URL}${returnTo}?success=account_billing_started`,
+      cancel_url: `${process.env.APP_URL}${returnTo}?error=account_billing_cancelled`,
+      metadata: {
+        firebase_uid: input.userId,
+        flow: ACCOUNT_BILLING_FLOW,
+        pending_account_ids: input.pendingAccountIds.join(','),
+      },
+      subscription_data: {
+        metadata: {
+          firebase_uid: input.userId,
+          flow: ACCOUNT_BILLING_FLOW,
+        },
+      },
+      allow_promotion_codes: true,
+      billing_address_collection: 'required',
+      automatic_tax: { enabled: true },
+      customer_update: { address: 'auto', name: 'auto' },
+      tax_id_collection: { enabled: true },
+      payment_method_collection: 'always',
+    })
+  );
+
+  if (!session.url) {
+    throw new Error('Stripe returned a checkout session without a url');
+  }
+  return { url: session.url, sessionId: session.id };
 }

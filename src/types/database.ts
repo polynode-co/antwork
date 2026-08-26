@@ -266,8 +266,17 @@ export interface SocialAccount {
    *
    * Absent on documents created before this field existed; treat missing as
    * `billable` when `isActive`, which is what the backfill does.
+   *
+   *   pending_payment  connected, but the checkout for it has not completed.
+   *                    Holds the OAuth tokens so the connection survives the
+   *                    trip to Stripe, and MUST NOT be publishable.
+   *   billable         occupies a paid slot.
+   *   released         the user gave it back.
+   *   abandoned        the checkout expired; tokens are discarded.
    */
-  billingState?: 'billable' | 'released';
+  billingState?: 'pending_payment' | 'billable' | 'released' | 'abandoned';
+  /** The Checkout session a `pending_payment` account is waiting on. */
+  pendingCheckoutSessionId?: string;
   /**
    * Rewritten on every reconnect, so it is "last connected", not "first".
    * Kept as-is because the UI shows it; use `firstConnectedAt` for anything
