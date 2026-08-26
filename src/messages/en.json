@@ -526,61 +526,6 @@
       },
       "cta": "Start Free"
     },
-    "faq": {
-      "title": "Frequently Asked Questions",
-      "subtitle": "Common questions about Antwork",
-      "questions": [
-        {
-          "question": "What is an AI social media agent?",
-          "answer": "Unlike simple scheduling tools, Antwork is an AI agent that learns your brand from three sources: your website, your connected social accounts, and your post performance data. It uses this knowledge to draft on-brand content, adapt it per platform, and continuously improve based on what performs best.",
-          "popular": true
-        },
-        {
-          "question": "How does Antwork learn my brand voice?",
-          "answer": "When you enter your website URL and connect your social accounts, Antwork extracts your brand identity — colors, tone, audience, and key topics — in under 30 seconds. It also analyzes your existing social posts for style patterns. The more data it has, the more accurate the voice profile becomes over time.",
-          "popular": true
-        },
-        {
-          "question": "Will the content actually sound like my brand?",
-          "answer": "Yes. Antwork doesn't generate generic posts. It builds a unique voice profile from your website and social history, then uses it for every piece of content. You can review, edit, or refine anything before publishing — and every edit makes the agent smarter.",
-          "popular": true
-        },
-        {
-          "question": "Which platforms does Antwork support?",
-          "answer": "LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok, and Pinterest. The agent adapts each post to the platform's format, character limits, and best practices — so a single idea becomes 8 platform-optimized posts.",
-          "popular": true
-        },
-        {
-          "question": "How does it improve over time?",
-          "answer": "Antwork tracks engagement, reach, and interaction patterns across all your connected accounts. It learns which content resonates with your audience and adjusts its tone, topics, and timing recommendations accordingly — getting better with every post you publish.",
-          "popular": true
-        },
-        {
-          "question": "Do I keep full control over what gets published?",
-          "answer": "Always. Review, edit, or reject any post before it goes live. You can also chat with the AI agent to refine content in real time. Auto-posting is available but entirely optional.",
-          "popular": true
-        },
-        {
-          "question": "What if my website is simple or has little content?",
-          "answer": "Antwork can extract a brand profile from even a single landing page. You can also add brand information manually during setup. Once social accounts are connected, the agent uses your posting history to fill in the gaps."
-        },
-        {
-          "question": "Is Antwork good for agencies managing multiple brands?",
-          "answer": "Yes. Each brand gets its own workspace with a separate AI voice profile. You can manage multiple clients from one account, each with their own brand DNA, connected accounts, and content strategy.",
-          "popular": true
-        },
-        {
-          "question": "Is there a free plan?",
-          "answer": "Yes — Antwork has a free plan with 1 workspace, 2 social accounts and 20 posts/month. No credit card required. Upgrade anytime.",
-          "popular": true
-        },
-        {
-          "question": "How fast can I get started?",
-          "answer": "Under 5 minutes. Enter your website, connect at least one social account, and the agent extracts your brand and generates your first posts. You can be publishing on the same day.",
-          "popular": true
-        }
-      ]
-    },
     "websiteInputCta": {
       "button": "Start Free",
       "noSignup": "Free plan",
@@ -841,23 +786,6 @@
           "prioritySupport": "Faster response times from our support team"
         }
       },
-      "plans": {
-        "pro": {
-          "name": "Pro",
-          "description": "Everything, no limits",
-          "features": {
-            "socialAccounts": "Unlimited social accounts",
-            "scheduledPosts": "Unlimited scheduled posts",
-            "unlimitedWorkspaces": "Unlimited workspaces",
-            "brandDna": "Brand DNA & voice",
-            "aiAssistant": "AI assistant",
-            "aiImages": "AI-generated images",
-            "analytics": "Analytics",
-            "mediaLibrary": "Media library",
-            "contentCalendar": "Content calendar"
-          }
-        }
-      },
       "comparison": {
         "title": "All features",
         "subtitle": "See what's included in each plan",
@@ -937,28 +865,8 @@
         "title": "simple, usage-based pricing",
         "subtitle": "start free. upgrade when your agents need more power."
       },
-      "freeTier": {
-        "name": "free",
-        "price": "$0",
-        "desc": "for creators exploring the api.",
-        "cta": "Get started free",
-        "includes": "includes:",
-        "features": {
-          "socialAccounts": "2 social accounts",
-          "posts": "20 posts / month",
-          "workspaces": "1 workspace"
-        },
-        "stillFree": "still free :)"
-      },
       "planDescriptions": {
         "pro": "everything, no limits."
-      },
-      "planFeatures": {
-        "pro": {
-          "socialAccounts": "unlimited social accounts",
-          "posts": "unlimited posts",
-          "workspaces": "unlimited workspaces"
-        }
       },
       "tierLabels": {
         "pro": "pro"
@@ -4857,8 +4765,7 @@
       "cta": {
         "readyToContinue": "🚀 Ready to continue your journey?",
         "upgradeToAccess": "Upgrade to access {title} and all premium stages",
-        "upgradeNow": "Upgrade Now",
-        "startStarterPlan": "Start with our Starter plan at $19/month"
+        "upgradeNow": "Upgrade Now"
       }
     },
     "gates": {
@@ -5412,7 +5319,7 @@
           },
           {
             "question": "Is the AI social media post generator free?",
-            "answer": "Yes, Antwork has a free plan that includes access to the AI social media post generator with 20 posts per month across all 8 platforms. Paid plans start affordable and scale with your needs."
+            "answer": "Yes. Your first two connected accounts are free forever, with unlimited posts, and the AI post generator is included. Beyond two accounts it is $5 per account per month."
           },
           {
             "question": "How is this different from other social media content creation tools?",
@@ -6703,26 +6610,7 @@
     "pricing": {
       "headline": "Simple pricing.\nStart free.",
       "description": "No credit card to start. Upgrade when you outgrow the free tier.",
-      "perMonth": "/ month",
-      "popular": "MOST POPULAR",
       "fullLink": "See full pricing & FAQ",
-      "free": {
-        "name": "Free",
-        "desc": "For creators exploring the platform.",
-        "cta": "Start free",
-        "f1": "2 social accounts",
-        "f2": "20 posts / month",
-        "f3": "1 workspace"
-      },
-      "pro": {
-        "name": "Pro",
-        "desc": "For teams and power users.",
-        "cta": "Go Pro",
-        "f1": "Unlimited social accounts",
-        "f2": "Unlimited posts",
-        "f3": "Unlimited workspaces",
-        "f4": "Cancel anytime"
-      },
       "included": {
         "label": "Included",
         "unit": "accounts",
@@ -7225,8 +7113,8 @@
           "answer": "Yes. Queue posts per account and Antwork publishes them at the time you choose. You stay in control and can review before anything goes live."
         },
         {
-          "question": "Is there a free plan?",
-          "answer": "Yes. The free plan includes 1 workspace, 2 social accounts and 20 posts per month, no credit card required. Your first posts are on us."
+          "question": "What does it cost?",
+          "answer": "Your first 2 social accounts are free forever, with unlimited posts and workspaces and no card. Every account after that is $5 a month. Disconnect one and the bill drops."
         }
       ],
       "ctaText": "Still have a question? Start free and see for yourself.",

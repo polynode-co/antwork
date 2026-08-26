@@ -493,61 +493,6 @@
       },
       "cta": "Empieza Gratis"
     },
-    "faq": {
-      "title": "Preguntas Frecuentes",
-      "subtitle": "Todo lo que necesitas saber sobre Antwork",
-      "questions": [
-        {
-          "question": "¿Qué es un agente de IA para redes sociales?",
-          "answer": "A diferencia de las herramientas de programación simples, Antwork es un agente de IA que aprende tu marca desde tres fuentes: tu sitio web, tus cuentas sociales conectadas y los datos de rendimiento de tus publicaciones. Usa este conocimiento para crear contenido on-brand, adaptarlo por plataforma y mejorar continuamente según lo que mejor funciona.",
-          "popular": true
-        },
-        {
-          "question": "¿Cómo aprende Antwork la voz de mi marca?",
-          "answer": "Al ingresar la URL de tu web y conectar tus cuentas sociales, Antwork extrae tu identidad de marca — colores, tono, audiencia y temas clave — en menos de 30 segundos. También analiza tus publicaciones existentes para detectar patrones de estilo. Cuantos más datos tenga, más preciso se vuelve el perfil de voz.",
-          "popular": true
-        },
-        {
-          "question": "¿El contenido realmente sonará como mi marca?",
-          "answer": "Sí. Antwork no genera posts genéricos. Construye un perfil de voz único a partir de tu web y tu historial social, y lo usa para cada contenido. Puedes revisar, editar o refinar cualquier cosa antes de publicar — y cada edición hace al agente más inteligente.",
-          "popular": true
-        },
-        {
-          "question": "¿Qué plataformas soporta Antwork?",
-          "answer": "LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok y Pinterest. El agente adapta cada post al formato, límites de caracteres y mejores prácticas de cada plataforma — una sola idea se convierte en 8 posts optimizados.",
-          "popular": true
-        },
-        {
-          "question": "¿Cómo mejora con el tiempo?",
-          "answer": "Antwork analiza el engagement, alcance y patrones de interacción en todas tus cuentas conectadas. Aprende qué contenido conecta con tu audiencia y ajusta sus recomendaciones de tono, temas y horarios — mejorando con cada publicación.",
-          "popular": true
-        },
-        {
-          "question": "¿Mantengo el control total sobre lo que se publica?",
-          "answer": "Siempre. Revisa, edita o rechaza cualquier post antes de publicarlo. También puedes chatear con el agente de IA para refinar contenido en tiempo real. La auto-publicación está disponible pero es completamente opcional.",
-          "popular": true
-        },
-        {
-          "question": "¿Qué pasa si mi web es simple o tiene poco contenido?",
-          "answer": "Antwork puede extraer un perfil de marca incluso de una sola landing page. También puedes añadir información manualmente durante la configuración. Una vez conectadas las cuentas sociales, el agente usa tu historial de publicaciones para completar lo que falta."
-        },
-        {
-          "question": "¿Es Antwork adecuado para agencias con múltiples marcas?",
-          "answer": "Sí. Cada marca tiene su propio espacio de trabajo con un perfil de voz de IA separado. Puedes gestionar múltiples clientes desde una sola cuenta, cada uno con su propio ADN de marca, cuentas conectadas y estrategia de contenido.",
-          "popular": true
-        },
-        {
-          "question": "¿Hay una plan gratuito?",
-          "answer": "Sí — Antwork tiene un plan gratuito con 1 espacio de trabajo, 2 cuentas sociales y 20 posts/mes. Sin tarjeta de crédito. Mejora cuando quieras.",
-          "popular": true
-        },
-        {
-          "question": "¿Qué tan rápido puedo empezar?",
-          "answer": "En menos de 5 minutos. Ingresa tu web, conecta al menos una cuenta social y el agente extrae tu marca y genera tus primeros posts. Puedes estar publicando el mismo día.",
-          "popular": true
-        }
-      ]
-    },
     "websiteInputCta": {
       "button": "Empieza Gratis",
       "noSignup": "Plan gratuito",
@@ -841,23 +786,6 @@
           "prioritySupport": "Tiempos de respuesta más rápidos de nuestro equipo de soporte"
         }
       },
-      "plans": {
-        "pro": {
-          "name": "Pro",
-          "description": "Todo, sin límites",
-          "features": {
-            "socialAccounts": "Cuentas sociales ilimitadas",
-            "scheduledPosts": "Posts programados ilimitados",
-            "unlimitedWorkspaces": "Workspaces ilimitados",
-            "brandDna": "ADN de Marca y voz",
-            "aiAssistant": "Asistente de IA",
-            "aiImages": "Imágenes generadas por IA",
-            "analytics": "Analíticas",
-            "mediaLibrary": "Biblioteca multimedia",
-            "contentCalendar": "Calendario de contenido"
-          }
-        }
-      },
       "comparison": {
         "title": "Todas las características",
         "subtitle": "Mira qué está incluido en cada plan",
@@ -937,28 +865,8 @@
         "title": "precios simples basados en uso",
         "subtitle": "empieza gratis. mejora cuando tus agentes necesiten más."
       },
-      "freeTier": {
-        "name": "gratis",
-        "price": "$0",
-        "desc": "explora la api gratis.",
-        "cta": "Empieza gratis",
-        "includes": "incluye:",
-        "features": {
-          "socialAccounts": "2 cuentas sociales",
-          "posts": "20 posts / mes",
-          "workspaces": "1 espacio de trabajo"
-        },
-        "stillFree": "sigue siendo gratis :)"
-      },
       "planDescriptions": {
         "pro": "todo, sin límites."
-      },
-      "planFeatures": {
-        "pro": {
-          "socialAccounts": "cuentas sociales ilimitadas",
-          "posts": "posts ilimitados",
-          "workspaces": "espacios de trabajo ilimitados"
-        }
       },
       "tierLabels": {
         "pro": "pro"
@@ -5237,8 +5145,7 @@
       "cta": {
         "readyToContinue": "🚀 ¿Listo para continuar tu viaje?",
         "upgradeToAccess": "Actualiza para acceder a {title} y todas las etapas premium",
-        "upgradeNow": "Actualizar Ahora",
-        "startStarterPlan": "Comienza con nuestro plan Starter a $19/mes"
+        "upgradeNow": "Actualizar Ahora"
       }
     },
     "gates": {
@@ -5412,7 +5319,7 @@
           },
           {
             "question": "¿El generador de posts con IA es gratis?",
-            "answer": "Sí, Antwork tiene un plan gratuito que incluye acceso al generador de posts con IA, con 20 posts al mes en las 8 plataformas. Los planes de pago escalan con tus necesidades."
+            "answer": "Sí. Tus dos primeras cuentas conectadas son gratis para siempre, con publicaciones ilimitadas, y el generador de posts con IA está incluido. A partir de dos cuentas son 5 $ por cuenta al mes."
           },
           {
             "question": "¿Cómo crear contenido para redes sociales con IA?",
@@ -6703,26 +6610,7 @@
     "pricing": {
       "headline": "Precios simples.\nEmpieza gratis.",
       "description": "Sin tarjeta para empezar. Mejora tu plan cuando superes el gratuito.",
-      "perMonth": "/ mes",
-      "popular": "MÁS POPULAR",
       "fullLink": "Ver precios completos y FAQ",
-      "free": {
-        "name": "Gratis",
-        "desc": "Para creadores que exploran la plataforma.",
-        "cta": "Empieza gratis",
-        "f1": "2 cuentas sociales",
-        "f2": "20 publicaciones / mes",
-        "f3": "1 espacio de trabajo"
-      },
-      "pro": {
-        "name": "Pro",
-        "desc": "Para equipos y usuarios avanzados.",
-        "cta": "Hazte Pro",
-        "f1": "Cuentas sociales ilimitadas",
-        "f2": "Publicaciones ilimitadas",
-        "f3": "Espacios de trabajo ilimitados",
-        "f4": "Cancela cuando quieras"
-      },
       "included": {
         "label": "Incluido",
         "unit": "cuentas",
@@ -7225,8 +7113,8 @@
           "answer": "Sí. Pon publicaciones en cola por cuenta y Antwork las publica a la hora que elijas. Mantienes el control y puedes revisarlas antes de que salgan."
         },
         {
-          "question": "¿Hay un plan gratuito?",
-          "answer": "Sí. El plan gratuito incluye 2 cuentas sociales y 20 publicaciones al mes, sin tarjeta. Tus primeras publicaciones corren de nuestra cuenta."
+          "question": "¿Cuánto cuesta?",
+          "answer": "Tus primeras 2 cuentas sociales son gratis para siempre, con publicaciones y espacios de trabajo ilimitados y sin tarjeta. Cada cuenta adicional cuesta 5 $ al mes. Si desconectas una, la factura baja."
         }
       ],
       "ctaText": "¿Aún tienes dudas? Empieza gratis y compruébalo tú mismo.",
