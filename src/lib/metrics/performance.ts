@@ -10,7 +10,6 @@ import {
   supportsRate,
   type MetricCell,
   type ReachBasis,
-  type UnsupportedReason,
 } from './metric-model';
 import { expandPostPlatforms, UNATTRIBUTED } from './resolve-platform';
 
@@ -35,16 +34,6 @@ export interface PlatformSummary {
   platform: string;
   postCount: number;
   reachBasis?: ReachBasis;
-  /**
-   * Why this platform has no reach figure, when it has none.
-   *
-   * The per-platform cards used to carry this per cell; the summary table that
-   * replaced them shows one dash per platform and would otherwise say nothing
-   * about why. "X reports no impressions on a basic token" and "we failed to
-   * read them" look identical as a dash, and only one of them is worth acting
-   * on.
-   */
-  reachReason?: UnsupportedReason;
   /** Totals over `measured` cells only. `null` where nothing was measurable. */
   totals: Partial<Record<CumulativeMetricField, number | null>>;
   engagement: number | null;
@@ -329,18 +318,10 @@ function summarise(rows: PerformanceRow[]): PlatformSummary[] {
 
     const basis = platform === UNATTRIBUTED ? undefined : reachBasisFor(platform);
 
-    // Only meaningful when there is no number at all; a partial read is a
-    // measurement, not an absence.
-    const reachReason =
-      totals.impressions === null
-        ? platformRows.map((r) => r.metrics.impressions).find((c) => c.state === 'unsupported')?.reason
-        : undefined;
-
     summaries.push({
       platform,
       postCount: new Set(platformRows.map((r) => r.postId)).size,
       reachBasis: basis,
-      reachReason,
       totals,
       engagement,
       rate: supportsRate(basis) ? ratio(engagement, totals.impressions ?? null) : null,

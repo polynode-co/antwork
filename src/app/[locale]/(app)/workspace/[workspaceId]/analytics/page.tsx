@@ -8,7 +8,7 @@ import { AppEmptyState } from '@/components/ui/app-surface'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { PlatformSummaryTable } from '@/components/workspace/analytics/platform-summary-table'
+import { PlatformMetricCard } from '@/components/workspace/analytics/platform-metric-card'
 import { PerformanceTrend } from '@/components/workspace/analytics/performance-trend'
 import { PostPerformanceTable } from '@/components/workspace/analytics/post-performance-table'
 import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/analytics/account-filter'
@@ -198,10 +198,18 @@ export default function AnalyticsPage() {
         <>
           <section className="flex flex-col gap-4">
             <SectionHeading title={t('byPlatform.title')} description={t('byPlatform.description')} />
-            {/* One row per platform, not one card. A card each is fine at
-                three and a wall at eight, and the number grows with every
-                account connected. */}
-            <PlatformSummaryTable platforms={platforms} previous={data?.previous} />
+            {/* Raised only in a grid of six or fewer, per the house surface
+                rule; beyond that they become flat panels. */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {platforms.map((summary) => (
+                <PlatformMetricCard
+                  key={summary.platform}
+                  summary={summary}
+                  previous={data?.previous?.find((p) => p.platform === summary.platform)}
+                  raised={platforms.length <= 6}
+                />
+              ))}
+            </div>
           </section>
 
           {/* One panel for the whole workspace, not one per platform: the chip

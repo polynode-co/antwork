@@ -2845,6 +2845,7 @@
       "engagementPerReach": "Interacción por persona alcanzada"
     },
     "unavailable": {
+      "short": "no disponible",
       "notExposed": "La API de esta plataforma no proporciona esta métrica.",
       "requiresScope": "Requiere permisos ampliados en la cuenta conectada.",
       "notForType": "No disponible para este tipo de publicación.",
@@ -2899,10 +2900,7 @@
     },
     "byPlatform": {
       "title": "Por plataforma",
-      "description": "Cada plataforma por separado. Los números nunca se suman entre plataformas, porque una impresión y una visualización no son la misma medida.",
-      "posts": "Posts",
-      "reach": "Alcance",
-      "updated": "Actualizado"
+      "description": "Cada plataforma por separado. Los números nunca se suman entre plataformas, porque una impresión y una visualización no son la misma medida."
     },
     "filter": {
       "allAccounts": "Todas las cuentas",

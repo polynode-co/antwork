@@ -345,10 +345,10 @@ function PlatformLabel({ platform, unattributed }: { platform: string; unattribu
 /**
  * Never formats a number itself — the dash logic lives in one place.
  *
- * Each of the four states says why on hover. That explanation used to live on
- * the per-platform cards; those are a summary table now, which speaks per
- * platform rather than per post, so without this a reader has no way to tell a
- * field the API never reports from a read that failed.
+ * Each of the four states says why on hover. The per-platform cards have
+ * carried that explanation since they were built; this table never did, so a
+ * dash here was indistinguishable between "the API does not report this" and
+ * "the last read failed" — which want different responses from the reader.
  */
 function Cell({ cell }: { cell: MetricCell }) {
   const t = useTranslations('analytics')
