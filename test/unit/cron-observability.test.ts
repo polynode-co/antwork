@@ -445,3 +445,66 @@ describe('posthog last_active_at transformation', () => {
     expect(tf).toContain('returnEvent.properties.$set ?? {}');
   });
 });
+
+/**
+ * Synthetic uptime checks.
+ *
+ * Every other policy in this repo reads a metric Cloud Run produces, so all of
+ * them need Cloud Run to be running AND reporting. If DNS, the TLS certificate,
+ * the load balancer or the serverless NEG breaks, no request reaches Cloud Run
+ * at all — zero 5xx, zero latency samples, zero log lines — and every internal
+ * policy reads that as a quiet day.
+ *
+ * These probe from outside, which is the only way to tell an outage from a
+ * quiet Tuesday.
+ */
+describe('uptime checks', () => {
+  const tf = read('terraform/app/monitoring_uptime.tf');
+
+  it('probes the public hostnames, not the Cloud Run URLs', () => {
+    // The app's ingress is INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER, so
+    // https://antwork.io is the only route in — one probe covers DNS, cert, LB,
+    // NEG and the app. The *.run.app URL is unreachable externally by design.
+    expect(tf).toContain('var.app_url');
+    expect(tf).toContain('local.agent_public_url');
+    expect(tf).not.toContain('run.app');
+  });
+
+  it('validates TLS, so a failed cert renewal is caught', () => {
+    // Certificate Manager renews automatically, but a renewal that fails leaves
+    // the cert in FAILED and nothing else in this project reports it.
+    const sslChecks = tf.match(/validate_ssl\s*=\s*true/g) ?? [];
+    expect(sslChecks.length).toBe(2);
+  });
+
+  it('asserts on the health body, not just the status code', () => {
+    // A process answering 200 with a broken body is exactly what a bare status
+    // check misses. jsonencode because MATCHES_JSON_PATH parses the content as
+    // a JSON value and rejects a bare string.
+    expect(tf).toContain('MATCHES_JSON_PATH');
+    expect(tf).toContain('jsonencode("ok")');
+  });
+
+  it('requires more than one location to fail before alerting', () => {
+    // Checks run from several geographic probes and any one can blip on its own
+    // network path. Counting failures separates that from a real outage.
+    expect(tf).toContain('REDUCE_COUNT_FALSE');
+    const block = tf.slice(tf.indexOf('uptime_failing'));
+    expect(/threshold_value\s*=\s*1\b/.test(block)).toBe(true);
+  });
+
+  it('keeps one definition of the agent public URL', () => {
+    // It used to be the same ternary inline in three places; a domain change
+    // could half-land.
+    const agent = read('terraform/app/agent_service.tf');
+    const run = read('terraform/app/run.tf');
+    expect((agent.match(/api\.antwork\.io"/g) ?? []).length).toBe(1);
+    expect(run).not.toContain('https://api.antwork.io');
+  });
+
+  it('stays prd-only', () => {
+    const gates = tf.match(/count\s*=\s*var\.admin_email == "" \? 0 : 1/g) ?? [];
+    const resources = tf.match(/resource "google_monitoring_/g) ?? [];
+    expect(gates.length).toBe(resources.length);
+  });
+});
