@@ -342,17 +342,54 @@ function PlatformLabel({ platform, unattributed }: { platform: string; unattribu
   )
 }
 
-/** Never formats a number itself — the dash logic lives in one place. */
+/**
+ * Never formats a number itself — the dash logic lives in one place.
+ *
+ * Each of the four states says why on hover. That explanation used to live on
+ * the per-platform cards; those are a summary table now, which speaks per
+ * platform rather than per post, so without this a reader has no way to tell a
+ * field the API never reports from a read that failed.
+ */
 function Cell({ cell }: { cell: MetricCell }) {
+  const t = useTranslations('analytics')
+  const locale = useLocale()
+
+  const title =
+    cell.state === 'unsupported' && cell.reason
+      ? t(`unavailable.${reasonKey(cell.reason)}`)
+      : cell.state === 'unreadable'
+        ? t('unavailable.carriedForward', {
+            date: cell.asOf
+              ? new Date(cell.asOf).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+              : '—',
+          })
+        : cell.state === 'never_fetched'
+          ? t('unavailable.notMeasuredYet')
+          : undefined
+
   return (
     <td
+      title={title}
       className={cn(
         'px-3 py-2.5 text-right font-sans text-[12px] tabular-nums',
         cell.value === null ? 'text-ink-faint' : 'text-ink-muted',
+        title && 'cursor-help',
+        // Carried forward from a failed read. Shown, because a stale number
+        // beats a blank — but never without saying so.
         cell.state === 'unreadable' && 'border-b border-dotted border-ink-faint',
       )}
     >
       {cell.value === null ? '—' : cell.value}
     </td>
+  )
+}
+
+function reasonKey(reason: string): string {
+  return (
+    {
+      not_exposed_by_api: 'notExposed',
+      requires_elevated_scope: 'requiresScope',
+      not_available_for_type: 'notForType',
+    }[reason] ?? 'notExposed'
   )
 }

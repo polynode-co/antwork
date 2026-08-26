@@ -2845,7 +2845,6 @@
       "engagementPerReach": "Engagement per person reached"
     },
     "unavailable": {
-      "short": "not reported",
       "notExposed": "This platform's API does not report this metric.",
       "requiresScope": "Needs elevated API access on the connected account.",
       "notForType": "Not available for this kind of post.",
@@ -2900,7 +2899,10 @@
     },
     "byPlatform": {
       "title": "By platform",
-      "description": "Each platform on its own. Numbers are never added across platforms, because an impression and a view are not the same measurement."
+      "description": "Each platform on its own. Numbers are never added across platforms, because an impression and a view are not the same measurement.",
+      "posts": "Posts",
+      "reach": "Reach",
+      "updated": "Updated"
     },
     "filter": {
       "allAccounts": "All accounts",
