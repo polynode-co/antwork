@@ -108,6 +108,14 @@ export async function GET(request: NextRequest) {
       failed: 0,
       workspaces: result.workspacesProcessed,
       posts: result.postsProcessed,
+      // Emitted on this path too, not just the backfill branch. Without it the
+      // cron failure-rate metric only ever carried metrics_refresh during normal
+      // operation, so daily_rollup was invisible to that alert. This path cannot
+      // partially fail — runRollupForDate either completes or throws — so the
+      // rate is 0 or the line never gets written at all, which is what the
+      // absence of a run is for. Omitted when nothing was processed, matching
+      // metrics_refresh: an idle day contributes no point rather than a zero.
+      ...(result.postsProcessed > 0 ? { failure_rate_pct: 0 } : {}),
       // True when metrics_history held nothing for the target date at all,
       // which means the upstream refresh cron did not run or wrote nothing.
       no_snapshots: Boolean(result.message),
