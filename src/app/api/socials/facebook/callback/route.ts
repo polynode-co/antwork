@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
-import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
+import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/quota-helpers';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics'
-import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
 
 const adminDb = getAdminDb();
 
@@ -278,34 +278,23 @@ export async function GET(request: NextRequest) {
     const newPagesCount = pages.filter((page: { id: string | number }) => !existingAccountIds.has(String(page.id))).length;
 
     if (newPagesCount > 0) {
-      // Check total active social accounts
-      const allAccountsSnapshot = await adminDb
-        .collection('social_accounts')
-        .where('ownerId', '==', userId)
-        .where('isActive', '==', true)
-        .get();
-      
-      const currentCount = allAccountsSnapshot.size;
-      
-      // Get user's plan and subscription status to determine limit
-      const userDoc = await adminDb.collection('users').doc(userId).get();
-      const userData = userDoc.data();
-      const userPlan = (userData?.plan as PlanType) || 'pro';
-      // Check subscription status (single source of truth for onboarding completion)
-      const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
-      const hasSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
-
-      // null = unlimited (paid tier). `getPlanLimits` falls back to
-      // PLAN_LIMITS.pro for unknown plan strings — needed because legacy
-      // user docs can still hold pre-rename values like 'solo' (renamed
-      // to 'pro' in c97bbe53). Direct indexing would crash here.
-      const limit = hasSubscription ? getPlanLimits(userPlan).socialAccounts : 5;
-
-      if (limit !== null && currentCount + newPagesCount > limit) {
-        const redirectUrl = isOnboarding
-          ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=account_limit_reached`
-          : `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=account_limit_reached`;
-        return NextResponse.redirect(redirectUrl);
+      try {
+        await checkSocialAccountLimit(userId, newPagesCount);
+      } catch (error) {
+        if (error instanceof SocialAccountLimitReachedError) {
+          await captureSocialConnectFailed({
+            userId,
+            workspaceId,
+            platform: 'facebook',
+            reason: 'account_limit_reached',
+          });
+          // The code, not the prose. `SocialsTab` translates it; see the
+          // connection-failure work in the same directory.
+          return NextResponse.redirect(
+            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=social_account_limit_reached`
+          );
+        }
+        throw error;
       }
     }
 

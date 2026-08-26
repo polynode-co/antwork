@@ -84,6 +84,39 @@ describe('social connect error surface', () => {
     expect(SOCIALS_TAB).not.toMatch(/decodedError\.length\s*>\s*50/)
   })
 
+  it('routes every account-creating path through the one helper', () => {
+    // Three implementations of this rule used to exist, plus two paths with
+    // none. The copies in facebook/callback, facebook/select, linkedin/select
+    // and youtube/select read `userData?.plan || 'pro'` and so failed OPEN —
+    // a missing user doc granted unlimited accounts. linkedin/callback and
+    // youtube/callback checked nothing at all on the single-account onboarding
+    // auto-connect.
+    const creators = readdirSync(join(process.cwd(), CALLBACK_DIR), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .flatMap((e) => ['callback', 'select'].map((kind) => ({
+        name: `${e.name}/${kind}`,
+        path: join(process.cwd(), CALLBACK_DIR, e.name, kind, 'route.ts'),
+      })))
+      .map((r) => {
+        try {
+          return { ...r, source: readFileSync(r.path, 'utf8') }
+        } catch {
+          return null
+        }
+      })
+      .filter((r): r is { name: string; path: string; source: string } => r !== null)
+      .filter((r) => r.source.includes("collection('social_accounts')"))
+
+    expect(creators.length).toBeGreaterThanOrEqual(11)
+
+    for (const { name, source } of creators) {
+      expect(`${name}: ${source.includes('checkSocialAccountLimit')}`).toBe(`${name}: true`)
+      // No hand-rolled copy may return.
+      expect(`${name}: ${source.includes('getPlanLimits')}`).toBe(`${name}: false`)
+      expect(`${name}: ${/plan\s+as\s+PlanType\)\s*\|\|\s*'pro'/.test(source)}`).toBe(`${name}: false`)
+    }
+  })
+
   it('ships the message in both locales', () => {
     for (const locale of ['en', 'es']) {
       const messages = JSON.parse(
