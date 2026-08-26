@@ -8,9 +8,9 @@ import Image from "next/image"
 import {
   Settings,
   Calendar,
+  ChartColumn,
   FileText,
   Image as ImageIcon,
-  LayoutGrid,
   Crown,
   PenSquare,
   Share2,
@@ -18,6 +18,7 @@ import {
   Check,
   Plus,
 } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
 
 import {
   Sidebar,
@@ -46,7 +47,7 @@ type NavItem = {
   labelKey: string
   href: string
   match: string
-  icon: typeof LayoutGrid
+  icon: LucideIcon
 }
 
 function NavLink({
@@ -263,11 +264,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     // up. `match` stays "/connections" — the old "/socials" path only ever
     // renders a redirect now, so it never needs to light a nav item.
     { key: "connections", labelKey: "connections", href: `/workspace/${wsId}/connections`, match: "/connections", icon: Share2 },
-    { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: LayoutGrid },
     { key: "compose", labelKey: "compose", href: `/workspace/${wsId}/compose`, match: "/compose", icon: PenSquare },
     { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },
     { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
     { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
+    // Analytics last, for the mirror of the reason Connections is first: it
+    // reads what everything above it produced, so it says nothing at all until
+    // there are published posts to measure.
+    { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: ChartColumn },
   ]
 
   return (
