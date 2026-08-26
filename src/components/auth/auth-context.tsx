@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { reportClientFailure } from '@/lib/client-failure';
 import {
   User,
@@ -358,7 +358,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Clear user profile first to prevent context issues
       setUserProfile(null);
       setUser(null);
-      // Reset PostHog identification before signing out
+      // Reset PostHog identification before signing out. Clearing the latch
+      // keeps the `onAuthStateChanged` null that follows from resetting a
+      // second time — `reset()` also drops the `app_env` super property, so
+      // fewer of them is strictly better.
+      hasIdentifiedUser.current = false;
       posthogAnalytics.reset();
       // Then sign out from Firebase
       await signOut(auth);
@@ -400,6 +404,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [user, refreshUserProfile]);
 
+  // Whether this page has ever seen a signed-in user, so the handler below can
+  // tell a real sign-OUT from "was never signed in".
+  //
+  // `posthogAnalytics.reset()` regenerates PostHog's anonymous distinct_id. This
+  // provider is mounted in the root locale layout, so it wraps the marketing
+  // site as well as the app, and `onAuthStateChanged` resolves to "no user" on
+  // every page load by every logged-out visitor. Resetting unconditionally there
+  // minted a brand-new anonymous person on every single page view:
+  //
+  //   - Anonymous persons tracked sessions rather than people, while a
+  //     signed-in user consolidated every event into a single person.
+  //   - It also defeats `person_profiles: 'always'`, which exists so PostHog can
+  //     stamp `$initial_referring_domain` / `$initial_utm_*` on the anonymous
+  //     person and carry them onto the identified one at signup. A distinct_id
+  //     that dies each page view makes "initial" mean "this page view", so an
+  //     identified user can carry an impossible first touch, such as our own
+  //     domain or the Stripe checkout.
+  //
+  // Sign-outs that never call `logout()` — token expiry, a revoked session, the
+  // allowlist `signOut` above — still need the reset, so the latch is the guard
+  // rather than deleting the call.
+  const hasIdentifiedUser = useRef(false);
+
   // Monitor authentication state. All sign-in methods now produce trusted,
   // verified identities (magic link, Google, GitHub), so there's no
   // email-verification gate — any signed-in user gets a profile.
@@ -439,6 +466,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             return undefined;
           };
 
+          hasIdentifiedUser.current = true;
           posthogAnalytics.identify(firebaseUser.uid, {
             email: firebaseUser.email,
             displayName: firebaseUser.displayName,
@@ -448,7 +476,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
         } else {
           // User is signed out
           setUserProfile(null);
-          posthogAnalytics.reset();
+          // Only on a real signed-in -> signed-out transition. A logged-out
+          // visitor reaches this branch on every page load; see the latch above.
+          if (hasIdentifiedUser.current) {
+            hasIdentifiedUser.current = false;
+            posthogAnalytics.reset();
+          }
         }
       } catch (error) {
         reportHandledError(error, 'auth.state_handler');
