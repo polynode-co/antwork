@@ -54,6 +54,16 @@ export interface PlatformSuccess {
 }
 
 export interface User {
+  /**
+   * Which pricing world this user lives in. Absent means `legacy`.
+   *
+   * Stamped once at signup and never inferred — reading a missing value as
+   * `usage` would silently move a grandfathered user onto a model where
+   * connecting an account costs money.
+   */
+  billingModel?: 'legacy' | 'usage';
+  /** The per-account usage subscription, distinct from the legacy plan one. */
+  accountSubscriptionId?: string;
   id: string;
   email: string;
   displayName: string;
