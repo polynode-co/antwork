@@ -13,6 +13,17 @@ export interface PlanLimits {
   workspaces: number | null; // null means unlimited
 }
 
+/**
+ * Social accounts a user gets before per-account billing starts.
+ *
+ * Lives in code, not as a Stripe graduated tier, because it is a product lever
+ * that will change — promotions, partner deals, grandfathering — and a Stripe
+ * tier can only be changed by migrating every subscription onto a new price.
+ *
+ * The billed quantity is `max(0, billableAccounts - FREE_ACCOUNT_ALLOWANCE)`.
+ */
+export const FREE_ACCOUNT_ALLOWANCE = 2;
+
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   free: {
     socialAccounts: 2,

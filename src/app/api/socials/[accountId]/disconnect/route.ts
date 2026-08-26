@@ -3,6 +3,8 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { releasedAccountFields } from '@/lib/socials/account-billing';
+import { syncAccountQuantity } from '@/lib/billing/account-subscription';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 const adminDb = getAdminDb();
 
@@ -64,9 +66,22 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       });
     }
 
+    // Best-effort: the slot is already released in Firestore, which is the
+    // source of truth. A Stripe hiccup must not fail the disconnect or leave
+    // the user unable to give an account back — the reconciliation job repairs
+    // any drift, and until per-account billing is provisioned this is a no-op.
+    let quantitySynced = false;
+    try {
+      const result = await syncAccountQuantity(userId);
+      quantitySynced = result.changed;
+    } catch (error) {
+      await reportServerError(error, 'billing.sync_on_disconnect', { distinctId: userId });
+    }
+
     return NextResponse.json({
       success: true,
       accountId,
+      quantitySynced,
       platform: account?.platform ?? null,
       alreadyReleased,
     });
