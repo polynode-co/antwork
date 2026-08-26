@@ -22,6 +22,10 @@ const adminDb = getAdminDb();
  *   - days     (number, default 30, max 365) — posts published in this window
  *   - platform (optional) — restrict to one platform
  *   - limit    (number, default 200, max 500)
+ *   - compare  ('1') — also summarise the equally-long preceding window, so a
+ *              card can show its change. One read over the doubled range, since
+ *              both cohorts have to be built by the same capability table or
+ *              the delta compares two different definitions of the same field.
  */
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   // Hoisted above the try so the catch can attribute the failure to a person.
@@ -49,6 +53,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     const days = Math.min(Math.max(parseInt(searchParams.get('days') || '30', 10), 1), 365);
     const platform = searchParams.get('platform') || undefined;
     const limit = parseInt(searchParams.get('limit') || '200', 10);
+    const compare = searchParams.get('compare') === '1';
 
     // Inclusive of today, unlike the rollup route this replaces — there is no
     // cron in the path, so a post published an hour ago is already reportable.
@@ -62,6 +67,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       to,
       platform,
       limit,
+      compare,
     });
 
     return NextResponse.json(performance);

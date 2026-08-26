@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ExternalLink, BarChart3 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Panel, AppEmptyState, SURFACE } from '@/components/ui/app-surface'
@@ -36,6 +36,7 @@ export function PostPerformanceTable({
   platforms: string[]
 }) {
   const t = useTranslations('analytics')
+  const locale = useLocale()
   const [platform, setPlatform] = React.useState<string>('all')
   const [sort, setSort] = React.useState<SortKey>('engagement')
   const [page, setPage] = React.useState(0)
@@ -156,7 +157,7 @@ export function PostPerformanceTable({
                 </td>
                 <td className="px-3 py-2.5 text-right font-sans text-[12px] text-ink-muted tabular-nums">
                   {row.publishedAt
-                    ? new Date(row.publishedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+                    ? new Date(row.publishedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
                     : '—'}
                 </td>
                 <Cell cell={row.metrics.impressions} />

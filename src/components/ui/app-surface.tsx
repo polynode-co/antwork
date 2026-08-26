@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
  * Class strings must stay written out in JSX so Tailwind's scanner sees them —
  * `content` in tailwind.config.js does not scan `src/lib/**`, so a class string
  * assembled from a constant elsewhere gets purged. These are for SVG fills,
- * Recharts strokes and inline styles, which Tailwind never sees anyway.
+ * strokes and inline styles, which Tailwind never sees anyway.
  * Marketing does the same thing with ORANGE/RULE in marketing/page-sections.tsx.
  */
 export const SURFACE = {

@@ -38,7 +38,16 @@ export interface PlatformSummary {
   totals: Partial<Record<CumulativeMetricField, number | null>>;
   engagement: number | null;
   rate: number | null;
-  /** Cells left out of the totals because they were unreadable or unsupported. */
+  /**
+   * Counters we expected to have and don't — a failed read carried forward, or
+   * a post never successfully measured.
+   *
+   * Deliberately NOT the count of cells missing from the totals. Half of those
+   * are `unsupported`: Pinterest has no likes endpoint and never will, and
+   * counting that as something "not measured" fills a LinkedIn card's
+   * "counters not measured" line with fields nobody could ever have supplied. A number the reader cannot act on
+   * reads as a fault report, so only the actionable gaps are counted here.
+   */
   skipped: number;
   /** Oldest `fetchedAt` contributing, so a card can say how current it is. */
   asOf: string | null;
@@ -51,6 +60,12 @@ export interface WorkspacePerformance {
   rowCount: number;
   /** How many rows carry at least one carried-forward counter. */
   degradedRows: number;
+  /**
+   * The same summaries over the preceding window of equal length, present only
+   * when `compare` was asked for. Platforms with no posts in that window are
+   * absent rather than zeroed — nothing published is not a score of nothing.
+   */
+  previous?: PlatformSummary[];
 }
 
 export interface PerformanceQuery {
@@ -58,6 +73,15 @@ export interface PerformanceQuery {
   to: Date;
   platform?: string;
   limit?: number;
+  /**
+   * Also summarise the equally-long window immediately before `from`, so a card
+   * can say "+34% vs the previous 30 days".
+   *
+   * Done in one Firestore read over the doubled range rather than a second
+   * round trip, because the two cohorts have to be built by the same code from
+   * the same capability table or the delta compares two different definitions.
+   */
+  compare?: boolean;
 }
 
 /**
@@ -82,6 +106,12 @@ export async function buildWorkspacePerformance(
 ): Promise<WorkspacePerformance> {
   const limit = Math.min(Math.max(query.limit ?? 200, 1), 500);
 
+  // With `compare` the read spans both cohorts, so the cap has to cover both or
+  // the older one is silently truncated — and a truncated denominator is worse
+  // than no comparison, because it reads as a real decline.
+  const queryFrom = query.compare ? previousWindowStart(query.from, query.to) : query.from;
+  const readLimit = query.compare ? Math.min(limit * 2, 1000) : limit;
+
   // Needs the (workspaceId, status, publishedAt DESC) composite index. At
   // collection scope a missing composite errors; at group scope it returns
   // zero rows silently, which is why this is deliberately a collection query.
@@ -89,10 +119,10 @@ export async function buildWorkspacePerformance(
     .collection('posts')
     .where('workspaceId', '==', workspaceId)
     .where('status', '==', 'published')
-    .where('publishedAt', '>=', query.from)
+    .where('publishedAt', '>=', queryFrom)
     .where('publishedAt', '<=', query.to)
     .orderBy('publishedAt', 'desc')
-    .limit(limit)
+    .limit(readLimit)
     .get();
 
   const accountsSnapshot = await adminDb
@@ -149,13 +179,28 @@ export async function buildWorkspacePerformance(
 
   const filtered = query.platform ? rows.filter((r) => r.platform === query.platform) : rows;
 
+  // `publishedAt` is null only for a post whose timestamp never got written.
+  // It cannot be placed in either cohort, so it stays in the current one, where
+  // the table can at least show it, and is excluded from the comparison.
+  const fromMs = query.from.getTime();
+  const inWindow = (r: PerformanceRow) => !r.publishedAt || Date.parse(r.publishedAt) >= fromMs;
+
+  const current = query.compare ? filtered.filter(inWindow) : filtered;
+  const previous = query.compare ? filtered.filter((r) => !inWindow(r)) : [];
+
   return {
     window: { from: query.from.toISOString(), to: query.to.toISOString() },
-    platforms: summarise(filtered),
-    rows: filtered,
-    rowCount: filtered.length,
-    degradedRows: filtered.filter((r) => r.degraded.length > 0).length,
+    platforms: summarise(current),
+    rows: current,
+    rowCount: current.length,
+    degradedRows: current.filter((r) => r.degraded.length > 0).length,
+    ...(query.compare ? { previous: summarise(previous) } : {}),
   };
+}
+
+/** The start of the equally-long window immediately before `from`. */
+function previousWindowStart(from: Date, to: Date): Date {
+  return new Date(from.getTime() - (to.getTime() - from.getTime()));
 }
 
 /**
@@ -178,13 +223,17 @@ function summarise(rows: PerformanceRow[]): PlatformSummary[] {
 
   for (const [platform, platformRows] of byPlatform) {
     const totals: PlatformSummary['totals'] = {};
-    let skipped = 0;
 
     for (const field of Object.keys(platformRows[0].metrics) as CumulativeMetricField[]) {
-      const { total, skipped: s } = sumCells(platformRows.map((r) => r.metrics[field]));
-      totals[field] = total;
-      skipped += s;
+      totals[field] = sumCells(platformRows.map((r) => r.metrics[field])).total;
     }
+
+    // Only the gaps that could close. `sumCells` reports every cell it left
+    // out, `unsupported` ones included, and those are permanent properties of
+    // the platform's API rather than a measurement we are still missing.
+    const skipped = platformRows
+      .flatMap((r) => Object.values(r.metrics))
+      .filter((c) => c.state === 'unreadable' || c.state === 'never_fetched').length;
 
     const engagement = sumCells(
       platformRows.flatMap((r) => ENGAGEMENT_FIELDS.map((f) => r.metrics[f])),
