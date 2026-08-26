@@ -49,9 +49,6 @@ const BILLING_OWNERS = [
   // Sets isActive false when a checkout expires — a user decision (they walked
   // away), not a platform condition.
   'src/lib/webhook-processing.ts',
-  // Parks an account in pending_payment with isActive false — a billing
-  // transition, not a platform condition.
-  'src/lib/socials/provision-over-allowance.ts',
 ]
 
 const DEACTIVATORS = walk('src/lib', (p) => p.endsWith('.ts'))
