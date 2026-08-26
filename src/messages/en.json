@@ -2865,7 +2865,8 @@
       "prev": "Previous",
       "next": "Next",
       "pageRange": "{from}–{to} of {total}",
-      "sortDisabled": "Cannot sort across platforms: a view and an impression are not the same measurement."
+      "mixedUnits": "This ordering mixes {units}. They are different measurements, so the ranking is not like-for-like — filter to one platform to compare directly.",
+      "and": "and"
     },
     "empty": {
       "noAccounts": "No accounts connected",

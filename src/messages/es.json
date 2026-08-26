@@ -2865,7 +2865,8 @@
       "prev": "Anterior",
       "next": "Siguiente",
       "pageRange": "{from}–{to} de {total}",
-      "sortDisabled": "No se puede ordenar entre plataformas: una visualización y una impresión no miden lo mismo."
+      "mixedUnits": "Esta ordenación mezcla {units}. Son medidas distintas, así que la clasificación no es equivalente: filtra por una plataforma para comparar directamente.",
+      "and": "y"
     },
     "empty": {
       "noAccounts": "Sin cuentas conectadas",

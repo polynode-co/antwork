@@ -2,13 +2,13 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowDown, ArrowUp, Ban, BarChart3, ExternalLink } from 'lucide-react'
+import { ArrowDown, ArrowUp, BarChart3, ExternalLink, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Panel, AppEmptyState, SURFACE } from '@/components/ui/app-surface'
+import { Panel, AppEmptyState, SURFACE, readoutClass } from '@/components/ui/app-surface'
 import { segmentClass } from '@/components/ui/app-page'
 import Image from 'next/image'
 import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
-import { basesAreComparable, type MetricCell } from '@/lib/metrics/metric-model'
+import { basesAreComparable, type MetricCell, type ReachBasis } from '@/lib/metrics/metric-model'
 import type { PerformanceRow } from '@/lib/metrics/performance'
 import { DEFAULT_SORT_DIR, sortRows, type Sort, type SortKey } from '@/lib/metrics/sort-rows'
 import { UNATTRIBUTED } from '@/lib/metrics/resolve-platform'
@@ -71,39 +71,33 @@ export function PostPerformanceTable({
   )
 
   /**
-   * Every reach cell on screen counts the same thing.
+   * The distinct things the visible reach cells count.
    *
-   * True for a single platform, and true for a mixed list only if every
-   * platform present happens to share a basis. Checking the data rather than
-   * the filter means two view-based platforms can still be ranked together.
+   * Only cells that actually HOLD a number can be mis-ranked; a row whose reach
+   * is a dash sinks either way, so an absent basis is not a second unit.
+   * Checking the data rather than the filter means two view-based platforms
+   * still count as one measurement.
    */
-  const reachComparable = React.useMemo(() => {
-    // Only cells that actually HOLD a number can be mis-ranked. A row whose
-    // reach is a dash sorts to the bottom either way, so counting its absent
-    // basis as a second unit made the column unsortable on any mixed list —
-    // including LinkedIn beside an X account that reports no impressions at
-    // all, where there is nothing to confuse.
-    const bases = new Set(
-      visible.filter((r) => r.metrics.impressions.state === 'measured').map((r) => r.metrics.impressions.basis),
-    )
-    if (bases.size > 1) return false
-    const [only] = [...bases]
-    return basesAreComparable(only, only)
+  const reachBases = React.useMemo(() => {
+    const seen = new Set<ReachBasis>()
+    for (const r of visible) {
+      const cell = r.metrics.impressions
+      if (cell.state === 'measured' && cell.basis) seen.add(cell.basis)
+    }
+    return [...seen]
   }, [visible])
 
-  // Falls back when the reach column is held back but was the chosen sort —
-  // switching platform filters can take a valid ordering out from under the
-  // reader, and silently ranking by a mixed unit is the one thing this must not
-  // do. Split into primitives so the memo can depend on them: `active` itself
-  // is rebuilt every render and would defeat it.
-  const refused = sort.key === 'impressions' && !reachComparable
-  const activeKey: SortKey = refused ? 'engagement' : sort.key
-  const activeDir = refused ? 'desc' : sort.dir
-  const active: Sort = { key: activeKey, dir: activeDir }
+  const mixedReach = !reachBases.every((b) => basesAreComparable(b, reachBases[0]))
 
+  // Reach sorts like every other column. It used to refuse whenever the visible
+  // rows mixed impressions with views, which is a real hazard but the wrong
+  // remedy: the cards above already show 3K impressions beside 6K views, every
+  // row here names its platform, and a column that silently ignores clicks
+  // teaches the reader that the table is broken. The mixture is stated instead,
+  // once, where the ordering actually asserts something — see `mixedReach`.
   const sorted = React.useMemo(
-    () => sortRows(visible, { key: activeKey, dir: activeDir }),
-    [visible, activeKey, activeDir],
+    () => sortRows(visible, { key: sort.key, dir: sort.dir }),
+    [visible, sort.key, sort.dir],
   )
 
   const pageRows = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
@@ -134,6 +128,18 @@ export function PostPerformanceTable({
         </div>
       )}
 
+      {/* Said once, above the table, and only while the ordering actually
+          asserts it. Printing the unit under all 25 rows would carry the same
+          information at ten times the cost, and a permanent banner on the
+          default view would be noise — the mixture only misleads when the rows
+          are ranked by it. */}
+      {mixedReach && sort.key === 'impressions' && (
+        <p className={cn(readoutClass(), 'flex items-start gap-2 text-[11px] text-ink-muted')}>
+          <Info size={13} strokeWidth={2.25} className="shrink-0 mt-[1px] text-flame" />
+          {t('table.mixedUnits', { units: listUnits(reachBases, t) })}
+        </p>
+      )}
+
       <Panel className="overflow-x-auto">
         <table className="w-full min-w-[720px]">
           <thead>
@@ -141,33 +147,22 @@ export function PostPerformanceTable({
               {/* The only column that does not sort. Ranking posts by the
                   alphabet answers no question anyone has of this table. */}
               <Th>{t('table.post')}</Th>
-              <Th sort={active} sortKey="platform" onSort={selectSort}>
+              <Th sort={sort} sortKey="platform" onSort={selectSort}>
                 {t('table.platform')}
               </Th>
-              <Th sort={active} sortKey="publishedAt" onSort={selectSort} align="right">
+              <Th sort={sort} sortKey="publishedAt" onSort={selectSort} align="right">
                 {t('table.date')}
               </Th>
-              <Th
-                sort={active}
-                sortKey="impressions"
-                onSort={selectSort}
-                align="right"
-                /* Held back only while the visible rows mix reach bases — a
-                   view and an impression are different denominators, so the
-                   ordering would rank numbers with no shared unit. Narrow with
-                   the filter in the page header and it turns on. */
-                disabled={!reachComparable}
-                disabledReason={t('table.sortDisabled')}
-              >
+              <Th sort={sort} sortKey="impressions" onSort={selectSort} align="right">
                 {t('metric.impressions')}
               </Th>
-              <Th sort={active} sortKey="likes" onSort={selectSort} align="right">
+              <Th sort={sort} sortKey="likes" onSort={selectSort} align="right">
                 {t('metric.likes')}
               </Th>
-              <Th sort={active} sortKey="engagement" onSort={selectSort} align="right">
+              <Th sort={sort} sortKey="engagement" onSort={selectSort} align="right">
                 {t('metric.engagement')}
               </Th>
-              <Th sort={active} sortKey="rate" onSort={selectSort} align="right">
+              <Th sort={sort} sortKey="rate" onSort={selectSort} align="right">
                 {t('table.rate')}
               </Th>
               <Th />
@@ -254,7 +249,7 @@ export function PostPerformanceTable({
 }
 
 /**
- * A column header, sortable unless told otherwise.
+ * A column header, sortable unless it has no key.
  *
  * The arrow appears only on the active column: a chevron on all six would put
  * more furniture in the header row than data in it, and the hover state already
@@ -266,41 +261,27 @@ function Th({
   sortKey,
   onSort,
   align = 'left',
-  disabled,
-  disabledReason,
 }: {
   children?: React.ReactNode
   sort?: Sort
   sortKey?: SortKey
   onSort?: (key: SortKey) => void
   align?: 'left' | 'right'
-  /** Sortable in principle, refused for this data. Carries its reason. */
-  disabled?: boolean
-  disabledReason?: string
 }) {
-  const sortable = Boolean(sortKey && onSort && !disabled)
-  const isActive = Boolean(sortKey && sort?.key === sortKey && !disabled)
+  const sortable = Boolean(sortKey && onSort)
+  const isActive = Boolean(sortKey && sort?.key === sortKey)
   const Arrow = sort?.dir === 'asc' ? ArrowUp : ArrowDown
 
   return (
     <th
-      title={disabled ? disabledReason : undefined}
       aria-sort={isActive ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : undefined}
       className={cn(
         'px-3 py-2 font-sans text-[10px] font-semibold uppercase tracking-wider',
         align === 'right' ? 'text-right' : 'text-left',
-        // Three states, and the middle one has to be visible. A column that
-        // silently swallows clicks reads as broken; faded plus a help cursor
-        // reads as "not for this data", and the tooltip says why.
-        disabled ? 'text-ink-faint cursor-help' : isActive ? 'text-ink' : 'text-ink-muted',
+        isActive ? 'text-ink' : 'text-ink-muted',
       )}
     >
-      {disabled ? (
-        <span className="inline-flex items-center gap-1">
-          {children}
-          <Ban size={10} strokeWidth={2.5} className="shrink-0" aria-hidden />
-        </span>
-      ) : sortable ? (
+      {sortable ? (
         <button
           type="button"
           onClick={() => onSort?.(sortKey as SortKey)}
@@ -392,4 +373,18 @@ function reasonKey(reason: string): string {
       not_available_for_type: 'notForType',
     }[reason] ?? 'notExposed'
   )
+}
+
+/**
+ * "impressions and views", in the reader's language.
+ *
+ * Hand-joined rather than `Intl.ListFormat`, which this project's TS lib target
+ * does not declare — and widening the target for one label in one table is a
+ * worse trade than a translated conjunction. There are at most four reach bases
+ * in the whole capability table, so the simple form covers every real case.
+ */
+function listUnits(bases: ReachBasis[], t: ReturnType<typeof useTranslations>): string {
+  const names = bases.map((b) => t(`metric.${b === 'reach_30d' ? 'reach30d' : b}`).toLowerCase())
+  if (names.length <= 1) return names[0] ?? ''
+  return `${names.slice(0, -1).join(', ')} ${t('table.and')} ${names[names.length - 1]}`
 }
