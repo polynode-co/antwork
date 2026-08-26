@@ -4527,6 +4527,13 @@
         "loadFailed": "Error al cargar los detalles de la cuenta.",
         "goBack": "Volver"
       }
+    },
+    "pendingPayment": {
+      "title": "{count, plural, =1 {1 cuenta pendiente de pago} other {# cuentas pendientes de pago}}",
+      "body": "Completa la configuración para publicar desde {accounts}. 5 $ al mes por cuenta a partir de las 2 incluidas.",
+      "cta": "Completar configuración",
+      "resuming": "Abriendo el pago…",
+      "resumeError": "No se pudo abrir el pago. Por favor, inténtalo de nuevo."
     }
   },
   "publicSocials": {

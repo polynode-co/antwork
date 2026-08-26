@@ -6,6 +6,8 @@ import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { redirectToAccountCheckout } from '@/lib/socials/provision-over-allowance';
+import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
 
 const adminDb = getAdminDb();
 
@@ -262,7 +264,21 @@ export async function GET(request: NextRequest) {
       try {
         const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
         await checkSocialAccountLimit(userId);
-      } catch {
+      } catch (limitError) {
+        // error-reporting: log-only — both branches below are product
+        // outcomes, not defects: either the user is billed for this account
+        // or they are refused, and each emits its own event.
+        //
+        // Per-account billing: the allowance is a price, not a wall. Park the
+        // account and send them to checkout instead of refusing.
+        if (limitError instanceof AccountPaymentRequiredError) {
+          return redirectToAccountCheckout({
+            userId,
+            workspaceId,
+            platform: 'pinterest',
+            accountFields: accountData,
+          });
+        }
         // error-reporting: log-only — a plan-limit refusal answered with a 403 —
         // a product outcome, not a defect
         // A stable code, not the thrown prose. `SocialsTab` used to sniff this

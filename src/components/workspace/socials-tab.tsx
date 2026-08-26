@@ -27,6 +27,7 @@ import {
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedAccountsTable } from '@/components/socials/connected-accounts-table';
 import { apiResponseError } from '@/lib/client-failure';
+import { RaisedButton } from '@/components/ui/raised-button';
 
 interface SocialsTabProps {
   workspaceId: string;
@@ -41,6 +42,7 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
   const tFailedToasts = useTranslations('socials.toasts.connectionFailed');
   const tConfigToasts = useTranslations('socials.toasts.configMissing');
   const tErrorToasts = useTranslations('socials.toasts.errors');
+  const tPending = useTranslations('socials.pendingPayment');
 
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
@@ -65,6 +67,8 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
   const isLimitReached = (!subscriptionLoading && maxSocialAccounts) ? connectedCount >= maxSocialAccounts : false;
 
   const processedParamsRef = useRef<string>('');
+  const [pendingAccounts, setPendingAccounts] = useState<SocialAccount[]>([]);
+  const [resumingCheckout, setResumingCheckout] = useState(false);
 
   const loadSocialAccounts = useCallback(async () => {
     if (!user?.uid || !currentWorkspace?.id) return;
@@ -95,6 +99,25 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
       });
 
       setAccounts(accountsData);
+
+      // Accounts waiting on a checkout are `isActive: false`, so the query above
+      // cannot see them. Without this they are invisible: the user connected
+      // something, was sent to Stripe, came back, and nothing on the page
+      // acknowledges it exists.
+      //
+      // Keyed on (ownerId, billingState) so it uses the index that already
+      // exists; the workspace filter happens here rather than in the query.
+      const pendingQuery = query(
+        accountsRef,
+        where('ownerId', '==', user.uid),
+        where('billingState', '==', 'pending_payment')
+      );
+      const pendingSnapshot = await getDocs(pendingQuery);
+      setPendingAccounts(
+        pendingSnapshot.docs
+          .map((d) => ({ id: d.id, ...d.data() }) as SocialAccount)
+          .filter((a) => a.workspaceId === currentWorkspace.id)
+      );
 
       const totalQuery = query(
         accountsRef,
@@ -395,8 +418,54 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
     window.location.href = url.toString();
   };
 
+  const resumeCheckout = async (accountId: string) => {
+    if (!user) return;
+    setResumingCheckout(true);
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch(`/api/socials/${accountId}/resume-checkout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw await apiResponseError(response, 'Could not resume checkout');
+      const { url } = (await response.json()) as { url: string };
+      window.location.href = url;
+    } catch (error) {
+      reportClientFailure(error, 'socials_tab.resume_checkout');
+      toast.error(tPending('resumeError'));
+      setResumingCheckout(false);
+    }
+  };
+
   return (
     <>
+      {/* An account connected but not yet paid for. Without this the user sees
+          nothing at all: it is `isActive: false`, so it is absent from the list
+          below, and they are left with a platform that looks unconnected after
+          they just connected it. */}
+      {pendingAccounts.length > 0 && (
+        <div className="mb-6 border-[1.5px] border-ink bg-flame-tint p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="grow">
+            <p className="font-sans text-[13px] font-semibold text-ink">
+              {tPending('title', { count: pendingAccounts.length })}
+            </p>
+            <p className="font-sans text-[12px] text-ink-soft mt-0.5">
+              {tPending('body', {
+                accounts: pendingAccounts.map((a) => a.accountName || a.platform).join(', '),
+              })}
+            </p>
+          </div>
+          <RaisedButton
+            variant="primary"
+            className="px-4 py-2 text-[13px] font-semibold shrink-0"
+            disabled={resumingCheckout}
+            onClick={() => resumeCheckout(pendingAccounts[0].id)}
+          >
+            {resumingCheckout ? tPending('resuming') : tPending('cta')}
+          </RaisedButton>
+        </div>
+      )}
+
       {/* Platform Connect Strip */}
       {/* Same grid as the AI client cards above — the two halves of Connections
           do the same job and should read as one set. */}

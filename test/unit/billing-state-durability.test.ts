@@ -73,6 +73,9 @@ describe('billingState durability', () => {
       'src/app/api/socials/[accountId]/disconnect/route.ts',
       'src/lib/quota-helpers.ts',
       'src/lib/webhook-processing.ts',
+      'src/lib/socials/provision-over-allowance.ts',
+      'src/app/api/socials/[accountId]/resume-checkout/route.ts',
+      'src/components/workspace/socials-tab.tsx',
       'src/app/api/posts/publish/[platform]/route.ts',
     ]
     const referencing = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) =>

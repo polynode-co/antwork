@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/quota-helpers';
+import {
+  AccountPaymentRequiredError,
+  checkSocialAccountLimit,
+  SocialAccountLimitReachedError,
+} from '@/lib/quota-helpers';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { createAccountCheckoutForSelection } from '@/lib/socials/provision-over-allowance';
 
 const adminDb = getAdminDb();
 
@@ -161,6 +166,21 @@ export async function POST(request: NextRequest) {
         await checkSocialAccountLimit(userId, newAccounts.length);
       }
     } catch (error) {
+      // Per-account billing: the selection is a purchase. The URL goes back as
+      // JSON rather than a redirect, because this route answers a fetch — the
+      // select page navigates.
+      if (error instanceof AccountPaymentRequiredError) {
+        const checkout = await createAccountCheckoutForSelection({
+          userId,
+          workspaceId,
+          platform: 'linkedin',
+          count: error.adding,
+        });
+        return NextResponse.json(
+          { error: error.message, code: 'account_payment_required', checkoutUrl: checkout },
+          { status: 402 }
+        );
+      }
       // The refusal itself: a product outcome, answered 403 with a stable code
       // the UI translates. Not an `$exception`.
       if (error instanceof SocialAccountLimitReachedError) {

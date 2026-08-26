@@ -58,11 +58,10 @@ describe('billing model switch', () => {
     expect(paymentCheck).toBeGreaterThan(withinAllowance)
   })
 
-  it('is off for new signups until the checkout flow is wired', () => {
-    // Stamping `usage` before the callbacks can open a checkout would give a new
-    // user an unhandled error on their third account.
-    expect(AUTH).toContain("billingModel: 'legacy'")
-    expect(AUTH).not.toContain("billingModel: 'usage'")
+  it('puts new signups on usage, now the checkout flow exists', () => {
+    expect(AUTH).toContain("billingModel: 'usage'")
+    // Existing users are untouched: the field is written only on creation.
+    expect(AUTH.slice(0, AUTH.indexOf('billingModel'))).toContain('!docExists')
   })
 
   it('stamps the model only on creation, never on sign-in', () => {
