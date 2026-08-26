@@ -1,4 +1,5 @@
 import type { PostMetrics } from '@/types/database';
+import type { ReachBasis } from '@/lib/metrics/metric-model';
 
 /**
  * The cumulative counters a platform can report for a post. Order matters only
@@ -32,6 +33,24 @@ export type CumulativeMetricField = (typeof CUMULATIVE_METRIC_FIELDS)[number];
  */
 export interface MetricsFetchResult extends PostMetrics {
   unavailable?: CumulativeMetricField[];
+
+  /**
+   * What this particular read's numbers actually count.
+   *
+   * Only needed where one platform's answer varies per read, because everything
+   * else is a static property of the platform and lives in
+   * `src/lib/metrics/capabilities.ts`. Two cases vary:
+   *
+   *   - X returns true impressions when the token carries `non_public_metrics`
+   *     and nothing at all otherwise.
+   *   - Facebook returns reach for a page post and nothing for a photo object.
+   *
+   * It also matters when a fetcher CHANGES what it reads — Instagram moving off
+   * the deprecated `impressions` onto `views`. The new number is not comparable
+   * to the stored one, so `applyMonotonicGuard` must rebase rather than diff;
+   * without that the whole lifetime lands on one day as a phantom spike.
+   */
+  basis?: Partial<Record<CumulativeMetricField, ReachBasis>>;
 }
 
 /**
