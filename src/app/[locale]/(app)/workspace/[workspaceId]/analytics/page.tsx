@@ -9,7 +9,9 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { PlatformMetricCard } from '@/components/workspace/analytics/platform-metric-card'
+import { PerformanceTrend } from '@/components/workspace/analytics/performance-trend'
 import { PostPerformanceTable } from '@/components/workspace/analytics/post-performance-table'
+import { buildTrends } from '@/lib/metrics/trend'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
 
 const RANGES = [7, 30, 90, 365] as const
@@ -35,6 +37,13 @@ const RANGES = [7, 30, 90, 365] as const
  *
  *   A dash, never a zero, for anything a platform cannot report. Every number
  *   on screen goes through MetricTile, which only accepts a MetricCell.
+ *
+ * What one window cannot answer is "am I improving", so two things sit either
+ * side of the cards: each total carries its change against the preceding window
+ * of equal length, and — once there are enough months to read a direction from
+ * — a trend section buckets the same rows by calendar month. Both are derived
+ * from the rows the table lists, so the chart cannot contradict the number
+ * above it.
  */
 export default function AnalyticsPage() {
   const t = useTranslations('analytics')
@@ -56,7 +65,7 @@ export default function AnalyticsPage() {
       try {
         const token = await user.getIdToken()
         const res = await fetch(
-          `/api/workspace/${workspaceId}/analytics/performance?days=${days}`,
+          `/api/workspace/${workspaceId}/analytics/performance?days=${days}&compare=1`,
           { headers: { Authorization: `Bearer ${token}` } },
         )
         if (!res.ok) throw new Error(`performance ${res.status}`)
@@ -77,6 +86,16 @@ export default function AnalyticsPage() {
       cancelled = true
     }
   }, [workspaceId, user, days])
+
+  // Derived here rather than server-side on purpose: the trend must come from
+  // the same rows the cards summarise and the table lists. A second source is
+  // how the old page ended up with three clocks disagreeing on one screen, and
+  // when the row cap truncates the window this way it truncates all three
+  // equally instead of leaving the chart claiming more than the table shows.
+  const trends = React.useMemo(
+    () => (data ? buildTrends(data.rows, data.platforms, data.window) : []),
+    [data],
+  )
 
   if (loading || !currentWorkspace) {
     return <BrandedLoading variant="fullscreen" />
@@ -132,11 +151,26 @@ export default function AnalyticsPage() {
                 <PlatformMetricCard
                   key={summary.platform}
                   summary={summary}
+                  previous={data?.previous?.find((p) => p.platform === summary.platform)}
                   raised={platforms.length <= 6}
                 />
               ))}
             </div>
           </section>
+
+          {/* Hidden below three populated months. Two points is a comparison,
+              which the deltas on the cards already give; calling it a trend
+              would be the same overreach as the chart this replaces. */}
+          {trends.length > 0 && (
+            <section className="flex flex-col gap-4">
+              <SectionHeading title={t('trend.title')} description={t('trend.description')} />
+              <div className="grid grid-cols-1 gap-4">
+                {trends.map((trend) => (
+                  <PerformanceTrend key={trend.platform} trend={trend} />
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="flex flex-col gap-4">
             <SectionHeading title={t('table.title')} />

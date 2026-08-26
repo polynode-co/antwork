@@ -1,7 +1,8 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { SURFACE } from '@/components/ui/app-surface'
 import type { MetricCell } from '@/lib/metrics/metric-model'
 
 /**
@@ -19,26 +20,38 @@ import type { MetricCell } from '@/lib/metrics/metric-model'
  *   unsupported    a dash, with why the platform cannot report it
  *   unreadable     the carried-forward number, dotted, with its age
  *   never_fetched  a dash, "not measured yet"
+ *
+ * An optional `delta` sits under the value: this window against the one before
+ * it, of equal length. It is passed already suppressed — `cohortDelta` returns
+ * `null` under three posts a side — because a signed, coloured percentage is
+ * read as a verdict regardless of how small the caption beneath it is, and two
+ * posts against one is noise wearing a percentage sign.
  */
 export function MetricTile({
   label,
   cell,
   divider,
   emphasis,
+  delta,
 }: {
   label: string
   cell: MetricCell
   /** Right-hand rule, so a row of tiles is one panel rather than N cards. */
   divider?: boolean
   emphasis?: boolean
+  /** Percentage change vs the preceding window. Already suppressed when unsound. */
+  delta?: number | null
 }) {
   const t = useTranslations('analytics')
+  // Not `undefined`: that resolves to the runtime's locale, which differs
+  // between the server pass and the browser and throws a hydration mismatch.
+  const locale = useLocale()
 
   const title =
     cell.state === 'unsupported' && cell.reason
       ? t(`unavailable.${reasonKey(cell.reason)}`)
       : cell.state === 'unreadable'
-        ? t('unavailable.carriedForward', { date: formatDate(cell.asOf) })
+        ? t('unavailable.carriedForward', { date: formatDate(cell.asOf, locale) })
         : cell.state === 'never_fetched'
           ? t('unavailable.notMeasuredYet')
           : undefined
@@ -61,9 +74,18 @@ export function MetricTile({
       >
         {cell.value === null ? '—' : formatNumber(cell.value)}
       </span>
-      {cell.state === 'unsupported' && (
+      {cell.state === 'unsupported' ? (
         <span className="font-sans text-[10px] text-ink-faint">{t('unavailable.short')}</span>
-      )}
+      ) : delta != null ? (
+        <span
+          className="font-sans text-[10px] tabular-nums"
+          style={{ color: delta >= 0 ? SURFACE.ok : SURFACE.danger }}
+          title={t('trend.vsPreviousTitle')}
+        >
+          {delta > 0 ? '+' : ''}
+          {delta}% <span className="text-ink-faint">{t('trend.vsPrevious')}</span>
+        </span>
+      ) : null}
     </div>
   )
 }
@@ -83,7 +105,7 @@ function formatNumber(n: number): string {
   return String(n)
 }
 
-function formatDate(iso?: string): string {
+function formatDate(iso: string | undefined, locale: string): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  return new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
 }

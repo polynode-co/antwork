@@ -2866,6 +2866,22 @@
       "noAccountsBody": "Conecta una cuenta social y aquí verás las métricas de tus publicaciones.",
       "noPublished": "Nada publicado en este periodo",
       "noPublishedBody": "Amplía el periodo, o publica algo y sus números aparecerán aquí."
+    },
+    "trend": {
+      "title": "Evolución",
+      "description": "Los mismos posts agrupados por mes, para ver la dirección. Los totales suben y bajan con lo que publicas; las cifras por post, no.",
+      "medianReach": "Mediana de {metric}",
+      "byMonth": "por mes",
+      "posts": "Posts",
+      "medianRate": "Tasa mediana",
+      "perPostRate": "Tasa de interacción por post",
+      "dotSize": "tamaño = alcance",
+      "median": "mediana {value}%",
+      "noPosts": "Nada publicado",
+      "dominatedBySingle": "El {pct}% del alcance de este mes vino de un solo post.",
+      "vsPrevious": "vs ant.",
+      "vsPreviousTitle": "Cambio frente al periodo anterior de la misma duración. Se oculta por debajo de tres posts en cualquiera de los dos.",
+      "points": "{value} pts"
     }
   },
   "settings": {
