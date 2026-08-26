@@ -2,16 +2,15 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ExternalLink, BarChart3 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Ban, BarChart3, ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Panel, AppEmptyState, SURFACE } from '@/components/ui/app-surface'
 import { segmentClass } from '@/components/ui/app-page'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { basesAreComparable, type MetricCell } from '@/lib/metrics/metric-model'
 import type { PerformanceRow } from '@/lib/metrics/performance'
+import { DEFAULT_SORT_DIR, sortRows, type Sort, type SortKey } from '@/lib/metrics/sort-rows'
 import { UNATTRIBUTED } from '@/lib/metrics/resolve-platform'
-
-type SortKey = 'engagement' | 'impressions' | 'likes' | 'comments' | 'publishedAt'
 
 const PAGE_SIZE = 25
 
@@ -45,7 +44,7 @@ export function PostPerformanceTable({
   const t = useTranslations('analytics')
   const locale = useLocale()
   const [platform, setPlatform] = React.useState<string>('all')
-  const [sort, setSort] = React.useState<SortKey>('engagement')
+  const [sort, setSort] = React.useState<Sort>({ key: 'engagement', dir: 'desc' })
   const [page, setPage] = React.useState(0)
 
   // Changing the filter or the ordering always restarts at page one. Done in
@@ -55,8 +54,13 @@ export function PostPerformanceTable({
     setPlatform(next)
     setPage(0)
   }
-  const selectSort = (next: SortKey) => {
-    setSort(next)
+  /** Same column reverses; a new column opens at its natural direction. */
+  const selectSort = (key: SortKey) => {
+    setSort((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+        : { key, dir: DEFAULT_SORT_DIR[key] },
+    )
     setPage(0)
   }
 
@@ -73,22 +77,23 @@ export function PostPerformanceTable({
    * the filter means two view-based platforms can still be ranked together.
    */
   const reachComparable = React.useMemo(() => {
-    const bases = new Set(visible.map((r) => r.metrics.impressions.basis))
+    // Only cells that actually HOLD a number can be mis-ranked. A row whose
+    // reach is a dash sorts to the bottom either way, so counting its absent
+    // basis as a second unit made the column unsortable on any mixed list —
+    // including LinkedIn beside an X account that reports no impressions at
+    // all, where there is nothing to confuse.
+    const bases = new Set(
+      visible.filter((r) => r.metrics.impressions.state === 'measured').map((r) => r.metrics.impressions.basis),
+    )
     if (bases.size > 1) return false
     const [only] = [...bases]
     return basesAreComparable(only, only)
   }, [visible])
 
-  const sorted = React.useMemo(() => {
-    const key = sort === 'impressions' && !reachComparable ? 'engagement' : sort
-    return [...visible].sort((a, b) => {
-      if (key === 'publishedAt') {
-        return (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '')
-      }
-      if (key === 'engagement') return (b.engagement ?? -1) - (a.engagement ?? -1)
-      return (cellValue(b.metrics[key]) ?? -1) - (cellValue(a.metrics[key]) ?? -1)
-    })
-  }, [visible, sort, reachComparable])
+  const active: Sort =
+    sort.key === 'impressions' && !reachComparable ? { key: 'engagement', dir: 'desc' } : sort
+
+  const sorted = React.useMemo(() => sortRows(visible, active), [visible, active.key, active.dir])
 
   const pageRows = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
   const maxEngagement = Math.max(1, ...visible.map((r) => r.engagement ?? 0))
@@ -122,27 +127,38 @@ export function PostPerformanceTable({
         <table className="w-full min-w-[720px]">
           <thead>
             <tr className="bg-band border-b border-rule">
+              {/* The only column that does not sort. Ranking posts by the
+                  alphabet answers no question anyone has of this table. */}
               <Th>{t('table.post')}</Th>
-              <Th>{t('table.platform')}</Th>
-              <Th sortable onClick={() => selectSort('publishedAt')} active={sort === 'publishedAt'} align="right">
+              <Th sort={active} sortKey="platform" onSort={selectSort}>
+                {t('table.platform')}
+              </Th>
+              <Th sort={active} sortKey="publishedAt" onSort={selectSort} align="right">
                 {t('table.date')}
               </Th>
               <Th
-                sortable={reachComparable}
-                onClick={() => reachComparable && selectSort('impressions')}
-                active={sort === 'impressions' && reachComparable}
+                sort={active}
+                sortKey="impressions"
+                onSort={selectSort}
                 align="right"
-                title={reachComparable ? undefined : t('table.sortDisabled')}
+                /* Held back only while the visible rows mix reach bases — a
+                   view and an impression are different denominators, so the
+                   ordering would rank numbers with no shared unit. Narrow with
+                   the filter in the page header and it turns on. */
+                disabled={!reachComparable}
+                disabledReason={t('table.sortDisabled')}
               >
                 {t('metric.impressions')}
               </Th>
-              <Th sortable onClick={() => selectSort('likes')} active={sort === 'likes'} align="right">
+              <Th sort={active} sortKey="likes" onSort={selectSort} align="right">
                 {t('metric.likes')}
               </Th>
-              <Th sortable onClick={() => selectSort('engagement')} active={sort === 'engagement'} align="right">
+              <Th sort={active} sortKey="engagement" onSort={selectSort} align="right">
                 {t('metric.engagement')}
               </Th>
-              <Th align="right">{t('table.rate')}</Th>
+              <Th sort={active} sortKey="rate" onSort={selectSort} align="right">
+                {t('table.rate')}
+              </Th>
               <Th />
             </tr>
           </thead>
@@ -228,33 +244,69 @@ export function PostPerformanceTable({
   )
 }
 
+/**
+ * A column header, sortable unless told otherwise.
+ *
+ * The arrow appears only on the active column: a chevron on all six would put
+ * more furniture in the header row than data in it, and the hover state already
+ * says which ones respond.
+ */
 function Th({
   children,
-  sortable,
-  active,
-  onClick,
+  sort,
+  sortKey,
+  onSort,
   align = 'left',
-  title,
+  disabled,
+  disabledReason,
 }: {
   children?: React.ReactNode
-  sortable?: boolean
-  active?: boolean
-  onClick?: () => void
+  sort?: Sort
+  sortKey?: SortKey
+  onSort?: (key: SortKey) => void
   align?: 'left' | 'right'
-  title?: string
+  /** Sortable in principle, refused for this data. Carries its reason. */
+  disabled?: boolean
+  disabledReason?: string
 }) {
+  const sortable = Boolean(sortKey && onSort && !disabled)
+  const isActive = Boolean(sortKey && sort?.key === sortKey && !disabled)
+  const Arrow = sort?.dir === 'asc' ? ArrowUp : ArrowDown
+
   return (
     <th
-      title={title}
-      onClick={sortable ? onClick : undefined}
+      title={disabled ? disabledReason : undefined}
+      aria-sort={isActive ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : undefined}
       className={cn(
         'px-3 py-2 font-sans text-[10px] font-semibold uppercase tracking-wider',
         align === 'right' ? 'text-right' : 'text-left',
-        active ? 'text-ink' : 'text-ink-muted',
-        sortable ? 'cursor-pointer hover:text-ink' : title ? 'cursor-help' : '',
+        // Three states, and the middle one has to be visible. A column that
+        // silently swallows clicks reads as broken; faded plus a help cursor
+        // reads as "not for this data", and the tooltip says why.
+        disabled ? 'text-ink-faint cursor-help' : isActive ? 'text-ink' : 'text-ink-muted',
       )}
     >
-      {children}
+      {disabled ? (
+        <span className="inline-flex items-center gap-1">
+          {children}
+          <Ban size={10} strokeWidth={2.5} className="shrink-0" aria-hidden />
+        </span>
+      ) : sortable ? (
+        <button
+          type="button"
+          onClick={() => onSort?.(sortKey as SortKey)}
+          className={cn(
+            'inline-flex items-center gap-1 uppercase tracking-wider hover:text-ink transition-colors',
+            'focus:outline-none focus-visible:ring-1 focus-visible:ring-ink',
+            align === 'right' && 'flex-row-reverse',
+          )}
+        >
+          {children}
+          {isActive && <Arrow size={11} strokeWidth={2.5} className="shrink-0 text-flame" />}
+        </button>
+      ) : (
+        children
+      )}
     </th>
   )
 }
