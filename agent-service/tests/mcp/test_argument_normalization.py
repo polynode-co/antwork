@@ -60,6 +60,63 @@ class TestNormalizeToolArguments:
             "accountId": "a1"
         }
 
+    def test_it_logs_the_keys_it_drops(self, caplog):
+        # A dropped key is the evidence when a call still fails downstream, so
+        # the normalizer must name what it pruned.
+        with caplog.at_level("INFO"):
+            server._normalize_tool_arguments(
+                {"account_id": "a1", "status": "draft", "extraThing": 1}, self.KNOWN
+            )
+        assert "status" in caplog.text
+        assert "extraThing" in caplog.text
+
+    def test_it_stays_silent_when_it_drops_nothing(self, caplog):
+        with caplog.at_level("INFO"):
+            server._normalize_tool_arguments({"accountId": "a1"}, self.KNOWN)
+        assert "dropped" not in caplog.text
+
+
+class TestConnectedPlatformsError:
+    """`get_post_context` called with no `platform` answers from the tool body.
+
+    A missing required argument used to make the SDK reject the call before the
+    body ran. `platform` is optional now, and the body returns the choices so
+    the model retries in one hop.
+    """
+
+    def test_it_lists_connected_platforms_and_active_accounts(self, monkeypatch):
+        monkeypatch.setattr(
+            server,
+            "get_workspace_social_accounts",
+            lambda wid: [
+                {"id": "a1", "platform": "linkedin", "accountName": "Brand"},
+                {"id": "a2", "platform": "x", "accountName": "Handle"},
+            ],
+        )
+        result = server._connected_platforms_error("ws1")
+        assert result["connectedPlatforms"] == ["linkedin", "x"]
+        assert {a["accountId"] for a in result["activeAccounts"]} == {"a1", "a2"}
+        assert "platform" in result["error"]
+
+    def test_it_asks_the_user_to_connect_when_none_exist(self, monkeypatch):
+        monkeypatch.setattr(
+            server, "get_workspace_social_accounts", lambda wid: []
+        )
+        result = server._connected_platforms_error("ws1")
+        assert "connectedPlatforms" not in result
+        assert "connect" in result["error"].lower()
+
+
+class TestGetPostContextSignature:
+    def test_platform_is_optional(self):
+        # The premise of the fix: `platform` must have a default at the schema
+        # layer, or the SDK rejects a no-argument call before the body answers.
+        tool = next(
+            t for t in mcp._tool_manager.list_tools() if t.name == "get_post_context"
+        )
+        required = tool.parameters.get("required", [])
+        assert "platform" not in required
+
 
 class TestTheSDKSurfaceWeDependOn:
     def test_the_tool_manager_exposes_a_callable_call_tool(self):

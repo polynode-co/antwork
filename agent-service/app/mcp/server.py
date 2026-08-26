@@ -1660,10 +1660,47 @@ def _resolve_account_for_platform(wid: str, platform: str, account_id: str | Non
     return candidates[0]
 
 
+def _connected_platforms_error(wid: str) -> dict:
+    """Readable error for `get_post_context` called with no `platform`.
+
+    Lists the workspace's connected platforms and active accounts so the model
+    picks one and retries in a single hop, instead of losing a round trip to a
+    schema validation failure on a missing required argument.
+    """
+    accounts = get_workspace_social_accounts(wid)
+    platforms = sorted({a.get("platform", "") for a in accounts if a.get("platform")})
+    if not accounts:
+        return {
+            "error": (
+                "This workspace has no connected social accounts. Ask the user to "
+                "connect one with `get_connection_urls` before drafting."
+            )
+        }
+    return {
+        "error": (
+            "`get_post_context` needs a `platform`. This workspace has "
+            f"{len(accounts)} active account(s) across: {', '.join(platforms)}. "
+            "Retry with one platform key. If that platform has more than one "
+            "account below, also pass its `accountId`."
+        ),
+        "connectedPlatforms": platforms,
+        "activeAccounts": [
+            {
+                "platform": a.get("platform", ""),
+                "accountId": a.get("id", ""),
+                "accountName": a.get("accountName", ""),
+                "accountHandle": a.get("accountHandle", ""),
+                "accountType": a.get("accountType", "personal"),
+            }
+            for a in accounts
+        ],
+    }
+
+
 @mcp.tool(annotations=_annot("Get post-drafting context", read_only=True))
 @requires("read")
 async def get_post_context(
-    platform: str,
+    platform: str | None = None,
     account_id: str | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
@@ -1692,7 +1729,10 @@ async def get_post_context(
 
     Args:
         platform: Platform key ("linkedin", "x", "facebook", "instagram",
-            "threads", "tiktok", "youtube", "pinterest").
+            "threads", "tiktok", "youtube", "pinterest"). Optional — if omitted,
+            this returns a `connectedPlatforms` error that lists the workspace's
+            connected platforms and active accounts, so you can retry with one of
+            them in a single hop.
         account_id: Specific social account ID. Optional — if omitted and the
             platform has exactly one active account, it's used. If the platform
             has MORE THAN ONE active account (e.g. a LinkedIn org page + a
@@ -1704,6 +1744,14 @@ async def get_post_context(
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+
+    if platform is None:
+        # `platform` now has a schema default, so the SDK accepts a no-argument
+        # call and this body runs. Answer it the way the workspace and account
+        # ladders do: a readable error that carries the choices, so the model
+        # retries in one hop instead of losing a round trip to a validation
+        # failure.
+        return await asyncio.to_thread(_connected_platforms_error, wid)
 
     err = _validate_platforms([platform])
     if err:
@@ -4264,12 +4312,21 @@ def _normalize_tool_arguments(arguments: Any, known: frozenset[str]) -> Any:
     if not isinstance(arguments, dict) or not known:
         return arguments
     normalized = {k: v for k, v in arguments.items() if k in known}
+    dropped: list[str] = []
     for key, value in arguments.items():
         if key in known:
             continue
         snake = _camel_to_snake(key)
         if snake in known and snake not in normalized:
             normalized[snake] = value
+        else:
+            dropped.append(key)
+    if dropped:
+        # Pruning is silent by design, but a dropped key is the evidence when a
+        # call still fails downstream — e.g. the host sent a name we do not map,
+        # so a required argument stayed absent. Name the keys so the next one is
+        # diagnosable. Log tier: we know what this is and the call recovers.
+        logger.info("[MCP] normalizer dropped unmapped argument keys: %s", sorted(dropped))
     return normalized
 
 
