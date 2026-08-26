@@ -4,6 +4,7 @@ import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
 
 const adminDb = getAdminDb();
 
@@ -232,6 +233,7 @@ export async function GET(request: NextRequest) {
         platform: 'tiktok',
         connectedAt: admin.firestore.Timestamp.now(),
         ...accountData,
+        ...newAccountBillingFields(),
       });
       accountDocId = newAccountRef.id;
     }

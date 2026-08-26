@@ -5,6 +5,7 @@ import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics'
 import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { SocialAccountLimitReachedError } from '@/lib/quota-helpers';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
 
 export const dynamic = 'force-dynamic';
 
@@ -392,7 +393,13 @@ async function saveThreadsAccount(
     const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
     await checkSocialAccountLimit(userId);
 
-    await db.collection('social_accounts').add(threadsAccount);
+    // Spread at the create only. `threadsAccount` is reused by the reconnect
+    // `update()` below, and stamping billing fields there would re-provision a
+    // released account for free, without passing the limit check.
+    await db.collection('social_accounts').add({
+      ...threadsAccount,
+      ...newAccountBillingFields(),
+    });
   } else {
     await db.collection('social_accounts').doc(updateDocId).update({
       ...threadsAccount,

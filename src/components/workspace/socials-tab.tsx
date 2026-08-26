@@ -11,7 +11,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import type { SocialAccount } from '@/types/database';
 import { useSubscription } from '@/hooks/use-subscription';
 import {
@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedAccountsTable } from '@/components/socials/connected-accounts-table';
+import { apiResponseError } from '@/lib/client-failure';
 
 interface SocialsTabProps {
   workspaceId: string;
@@ -266,11 +267,22 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
     const { accountId } = pendingDisconnect;
 
     try {
-      const accountRef = doc(db, 'social_accounts', accountId);
-      await updateDoc(accountRef, {
-        isActive: false,
-        updatedAt: new Date(),
+      // Server-side, not a client `updateDoc`. Disconnecting releases a billing
+      // slot, and billing state must not be writable from a browser — the
+      // Firestore rule that currently allows it is closed in a follow-up, which
+      // it cannot be until every writer moves here.
+      if (!user) {
+        toast.error(tToasts('disconnectError'));
+        return;
+      }
+      const token = await user.getIdToken();
+      const response = await fetch(`/api/socials/${accountId}/disconnect`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
       });
+      if (!response.ok) {
+        throw await apiResponseError(response, 'Failed to disconnect account');
+      }
 
       setAccounts(prev => prev.filter(acc => acc.id !== accountId));
       setTotalAccountCount(prev => Math.max(0, prev - 1));

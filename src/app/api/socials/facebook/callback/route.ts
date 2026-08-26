@@ -7,6 +7,7 @@ import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics'
 import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
 
 const adminDb = getAdminDb();
 
@@ -372,6 +373,7 @@ export async function GET(request: NextRequest) {
           platform: 'facebook',
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
+          ...newAccountBillingFields(),
         });
       }
     }

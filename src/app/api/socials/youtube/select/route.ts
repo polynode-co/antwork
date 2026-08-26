@@ -6,6 +6,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
 
 const adminDb = getAdminDb();
 
@@ -230,6 +231,7 @@ export async function POST(request: NextRequest) {
           platform: 'youtube',
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
+          ...newAccountBillingFields(),
         });
       }
     }

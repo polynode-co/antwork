@@ -6,6 +6,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
 
 const adminDb = getAdminDb();
 
@@ -257,6 +258,7 @@ export async function POST(request: NextRequest) {
             platform: 'linkedin',
             ...accountData,
             connectedAt: admin.firestore.Timestamp.now(),
+            ...newAccountBillingFields(),
           });
           console.log(`[LinkedIn Select] Successfully created account: ${accountId} (doc ID: ${newAccountRef.id})`);
         }

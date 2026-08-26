@@ -5,6 +5,7 @@ import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/q
 import { reportServerError } from '@/lib/server-error-reporting';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
 
 const adminDb = getAdminDb();
 
@@ -219,6 +220,7 @@ export async function POST(request: NextRequest) {
           accountId,
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
+          ...newAccountBillingFields(),
         });
       }
     }

@@ -1337,7 +1337,16 @@ async def disconnect_social_account(account_id: str, workspace_id: str | None = 
         await asyncio.to_thread(
             update_social_account,
             account_id,
-            {"isActive": False, "updatedAt": datetime.now(_tz.utc)},
+            {
+                "isActive": False,
+                # Releases the billing slot. Deliberately NOT written by the
+                # publishers or token refreshers, which also set isActive False
+                # when a token dies — see `src/lib/socials/account-billing.ts`.
+                # A disconnect through this tool is a user decision, so it
+                # counts; a token expiring is not, so it does not.
+                "billingState": "released",
+                "updatedAt": datetime.now(_tz.utc),
+            },
         )
     except Exception as e:
         logger.error("[MCP disconnect_social_account] %s", e, exc_info=True)
