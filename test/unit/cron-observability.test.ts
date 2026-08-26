@@ -344,10 +344,11 @@ describe('posthog product alerting', () => {
   });
 
   it('covers the failures no GCP policy can see', () => {
-    // sign_in_failed: a failed sign-in is a 200 to Cloud Run.
-    // client_flow_failed: browser-side, never reaches our servers.
-    expect(tf).toContain('sign_in_failed');
-    expect(tf).toContain('client_flow_failed');
+    // A failed sign-in is a 200 to Cloud Run; a client flow failure never
+    // reaches our servers at all. The event names now live in the PostHog
+    // insights rather than here, so assert on the alerts this file owns.
+    expect(tf).toMatch(/resource "posthog_alert" "sign_in_failures"/);
+    expect(tf).toMatch(/resource "posthog_alert" "client_flow_failures"/);
   });
 
   it('does not duplicate publish failures already covered in GCP', () => {
@@ -359,16 +360,33 @@ describe('posthog product alerting', () => {
 
   it('stays prd-only, like every other alert in this repo', () => {
     const gates = tf.match(/count\s*=\s*var\.posthog_alert_user_id == 0 \? 0 : 1/g) ?? [];
-    const resources = tf.match(/resource "posthog_(insight|alert)"/g) ?? [];
-    expect(gates.length).toBe(resources.length);
-    expect(resources.length).toBeGreaterThan(0);
+    const blocks = tf.match(/(resource|data) "posthog_(insight|alert)"/g) ?? [];
+    expect(gates.length).toBe(blocks.length);
+    expect(blocks.length).toBeGreaterThan(0);
   });
 
   it('pins each alert to the project this module owns', () => {
     // Without an explicit project_id these land in whatever the provider
     // defaults to, which in dev is the wrong project.
     const projectIds = tf.match(/project_id\s*=\s*posthog_project\.this\.id/g) ?? [];
-    const resources = tf.match(/resource "posthog_(insight|alert)"/g) ?? [];
-    expect(projectIds.length).toBe(resources.length);
+    const blocks = tf.match(/(resource|data) "posthog_(insight|alert)"/g) ?? [];
+    expect(projectIds.length).toBe(blocks.length);
+  });
+
+  it('does not try to manage insights, which the provider cannot converge', () => {
+    // posthog_insight loses the query on read: a TrendsQuery comes back as
+    // {"kind":"InsightVizNode"} with source stripped, so every apply reports an
+    // inconsistent result and every plan wants to recreate. Confirmed on
+    // provider 1.0.15 and 1.0.17 by importing a live insight and reading state.
+    expect(tf).not.toMatch(/resource "posthog_insight"/);
+    expect(tf).toMatch(/data "posthog_insight"/);
+  });
+
+  it('looks insights up by short_id rather than hardcoding numeric ids', () => {
+    // A renamed or deleted insight then fails the plan loudly, instead of
+    // leaving an alert pointed at nothing.
+    const shortIds = tf.match(/short_id\s*=\s*"[A-Za-z0-9]+"/g) ?? [];
+    expect(shortIds.length).toBe(2);
+    expect(tf).toMatch(/insight\s*=\s*data\.posthog_insight\./);
   });
 });
