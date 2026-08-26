@@ -14,6 +14,8 @@ interface FakeAccount {
   id: string;
   ownerId: string;
   isActive: boolean;
+  /** Absent models a document that predates the field. */
+  billingState?: 'billable' | 'released';
 }
 
 let userDoc: Record<string, unknown> | undefined;
@@ -33,7 +35,10 @@ function makeQuery() {
           op === '==' ? (row as unknown as Record<string, unknown>)[field] === value : true
         )
       );
-      return { size: rows.length, docs: rows.map((r) => ({ id: r.id })) };
+      return {
+        size: rows.length,
+        docs: rows.map((r) => ({ id: r.id, data: () => r })),
+      };
     },
   };
   return query;
@@ -74,12 +79,18 @@ import {
 
 const OWNER = 'user-1';
 
+/** Migrated, healthy accounts — the ordinary case. */
 function seed(count: number) {
   accounts = Array.from({ length: count }, (_, i) => ({
     id: `acc-${i}`,
     ownerId: OWNER,
     isActive: true,
+    billingState: 'billable' as const,
   }));
+}
+
+function add(account: Partial<FakeAccount> & { id: string }) {
+  accounts.push({ ownerId: OWNER, isActive: true, ...account });
 }
 
 beforeEach(() => {
@@ -189,6 +200,52 @@ describe('checkSocialAccountLimit', () => {
 
       userDoc = { plan: 'free', subscriptionStatus: 'active' };
       await expect(refusal()).resolves.toBeInstanceOf(SocialAccountLimitReachedError);
+    });
+  });
+
+  describe('counts correctly before and after the backfill', () => {
+    it('counts a legacy account that has no billingState at all', async () => {
+      // Deploying the read ahead of the backfill must not silently exclude
+      // every pre-existing account — that undershoots and fails OPEN.
+      accounts = [];
+      add({ id: 'legacy-1', isActive: true });
+      add({ id: 'legacy-2', isActive: true });
+      const error = await refusal();
+      expect(error.used).toBe(2);
+    });
+
+    it('still counts an account whose token has died', async () => {
+      // THE fix. `isActive` goes false at ~11 publisher and token modules when
+      // a platform rejects a token. The slot is still the user's.
+      accounts = [];
+      add({ id: 'healthy', isActive: true, billingState: 'billable' });
+      add({ id: 'token-dead', isActive: false, billingState: 'billable' });
+      const error = await refusal();
+      expect(error.used).toBe(2);
+    });
+
+    it('does not count a released account', async () => {
+      accounts = [];
+      add({ id: 'kept', isActive: true, billingState: 'billable' });
+      add({ id: 'given-back', isActive: false, billingState: 'released' });
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+    });
+
+    it('never double-counts an account that matches both legs', async () => {
+      accounts = [];
+      add({ id: 'both', isActive: true, billingState: 'billable' });
+      add({ id: 'legacy', isActive: true });
+      const error = await refusal();
+      expect(error.used).toBe(2);
+    });
+
+    it('does not resurrect a released account via the isActive leg', async () => {
+      // Release writes both fields, so this state should not occur — but if it
+      // ever did, the released marker must win.
+      accounts = [];
+      add({ id: 'weird', isActive: true, billingState: 'released' });
+      add({ id: 'real', isActive: true, billingState: 'billable' });
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
     });
   });
 

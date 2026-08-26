@@ -68,6 +68,7 @@ describe('billingState durability', () => {
       'src/types/database.ts',
       'src/lib/socials/account-billing.ts',
       'src/app/api/socials/[accountId]/disconnect/route.ts',
+      'src/lib/quota-helpers.ts',
     ]
     const referencing = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) =>
       readFileSync(join(process.cwd(), p), 'utf8').includes('billingState')

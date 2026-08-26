@@ -94,10 +94,15 @@ describe('billingState writes', () => {
     expect(route).not.toMatch(/await verifyAuthAndSubscription\(/)
   })
 
-  it('keeps the count on isActive until the backfill has run', () => {
+  it('counts on billingState, with a legacy leg for unmigrated documents', () => {
+    // Was "keeps the count on isActive until the backfill has run". The count
+    // now unions both, so it is correct before AND after the backfill and the
+    // deploy is no longer gated on it. Drop the isActive leg once every
+    // environment is migrated.
     const helpers = readFileSync(join(process.cwd(), 'src/lib/quota-helpers.ts'), 'utf8')
+    expect(helpers).toContain("where('billingState', '==', 'billable')")
     expect(helpers).toContain("where('isActive', '==', true)")
-    expect(helpers).not.toContain("where('billingState'")
+    expect(helpers).toContain('billingState === undefined')
   })
 
   it('releases the slot from the MCP disconnect too', () => {

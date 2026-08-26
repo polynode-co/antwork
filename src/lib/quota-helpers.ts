@@ -318,6 +318,58 @@ export class SocialAccountLimitReachedError extends Error {
 }
 
 /**
+ * How many accounts occupy a paid slot.
+ *
+ * A union of two queries, on purpose, because this has to be right both before
+ * and after the `billingState` backfill has run in a given environment:
+ *
+ *   A. `billingState == 'billable'` — every migrated account, INCLUDING one
+ *      whose token has died. That is the fix: `isActive` goes false at ~11
+ *      publisher and token modules when a platform stops accepting a token, and
+ *      counting on it meant an expired token silently vacated a paid slot.
+ *
+ *   B. `isActive == true` AND no `billingState` — unmigrated documents only.
+ *      Without this leg, deploying ahead of the backfill would exclude every
+ *      legacy account, undershoot the count, and fail OPEN: the limit would
+ *      hand out accounts it should refuse.
+ *
+ * Leg B contributes only documents with the field ABSENT. A document explicitly
+ * marked `released` must never be resurrected by the `isActive` side — release
+ * writes both fields together, so this cannot happen today, but the guard is
+ * free and the failure would be silent.
+ *
+ * Once the backfill has been applied everywhere, leg B is dead weight and
+ * should be deleted along with this paragraph.
+ */
+export async function countBillableAccounts(userId: string): Promise<number> {
+  const adminDb = getAdminDb();
+
+  const [migrated, legacy] = await Promise.all([
+    adminDb
+      .collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('billingState', '==', 'billable')
+      .get(),
+    adminDb
+      .collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('isActive', '==', true)
+      .get(),
+  ]);
+
+  const ids = new Set<string>();
+  for (const doc of migrated.docs) {
+    ids.add(doc.id);
+  }
+  for (const doc of legacy.docs) {
+    if (doc.data().billingState === undefined) {
+      ids.add(doc.id);
+    }
+  }
+  return ids.size;
+}
+
+/**
  * The single account-limit decision. Every connect path must route through here.
  *
  * There used to be three implementations of this rule and two paths with none:
@@ -348,14 +400,7 @@ export async function checkSocialAccountLimit(userId: string, adding = 1): Promi
   // `hasCompletedOnboarding`.
   const subscribed = await hasCompletedOnboarding(userId);
 
-  // One read, not two. The previous version queried this collection once on the
-  // onboarding branch and again on the subscribed branch.
-  const accountsSnapshot = await adminDb
-    .collection('social_accounts')
-    .where('ownerId', '==', userId)
-    .where('isActive', '==', true)
-    .get();
-  const currentCount = accountsSnapshot.size;
+  const currentCount = await countBillableAccounts(userId);
 
   // `getEffectivePlan` routes through `resolveEntitledPlan`, which fails CLOSED
   // to `free` on an unknown plan or a lapsed status — the opposite of the
