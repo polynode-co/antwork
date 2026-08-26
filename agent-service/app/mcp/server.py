@@ -32,7 +32,6 @@ from app.firestore.posts import (
     get_post_by_id,
     get_post_metrics_history,
     get_published_posts_for_account,
-    get_published_posts_with_metrics,
     get_workspace_media,
     get_workspace_posts,
     register_media_record,
@@ -1809,70 +1808,124 @@ _GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
     ("comments", "INTEGER"),
     ("shares", "INTEGER"),
     ("impressions", "INTEGER"),
+    # What `impressions` counts for THIS row. Eight platforms write into that
+    # one field and mean five different things by it: true impressions
+    # (linkedin, x with elevated scope), views (threads/youtube/tiktok/
+    # instagram), reach (facebook pages) and a rolling 30-day window
+    # (pinterest). Without this the model has no way to know that adding two
+    # rows together is meaningless.
+    ("reachBasis", "STRING"),
     ("totalEngagement", "INTEGER"),
+    # Counters carried forward from an earlier failed read rather than measured
+    # on this one. Comma-separated, empty when the row is clean.
+    ("degraded", "STRING"),
 ]
 
 
 @mcp.tool(annotations=_annot("Get performance summary", read_only=True))
 @requires("read")
-async def get_performance(limit: int = 30, workspace_id: str | None = None) -> dict[str, Any]:
-    """Get lifetime engagement totals per published post, as a tabular result.
+async def get_performance(
+    limit: int = 30,
+    days: int = 30,
+    platform: str | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Get engagement per published post, per platform, as a tabular result.
 
     Returns a BigQuery-style payload:
       - `schema.fields`: column definitions (name, type, mode)
-      - `rows`: one row per published post with lifetime metrics
+      - `rows`: one row per (post, platform) with that post's lifetime totals
       - `rowCount`: number of rows
-      - `summary`: range totals (likes/comments/shares/impressions/postCount)
+      - `platformTotals`: totals PER PLATFORM — never summed across them
 
-    Columns: postId, text, platform, goal, publishedAt, likes, comments,
-    shares, impressions, totalEngagement (likes+comments+shares — handy for
-    sorting). Use this for "top performers" / top-N rankings, and to render
-    bar charts or rankings inline. For per-day time series, pair with
-    get_engagement_history.
+    NEVER ADD A COLUMN ACROSS PLATFORMS. `impressions` means something
+    different on each: true impressions on linkedin (and x with elevated
+    scope), views on threads/youtube/tiktok/instagram, reach on facebook
+    pages, and a rolling 30-day window on pinterest that shrinks as a pin
+    ages. Every row carries `reachBasis` saying which. Rows whose basis
+    differs are not comparable and must not be added, averaged or ranked
+    together.
+
+    A blank cell means the platform does not report that metric — pinterest
+    exposes no likes, youtube no shares, a linkedin personal profile no
+    clicks. It does NOT mean zero. `degraded` lists counters carried forward
+    from an earlier failed read rather than measured on this one.
 
     Args:
-        limit: Max posts to return (default 30, max 50).
+        limit: Max rows to return (default 30, max 50).
+        days: Posts published in the last N days (default 30, max 365).
+        platform: Restrict to one platform.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+
     clamped = min(max(1, limit), 50)
-    posts = await asyncio.to_thread(get_published_posts_with_metrics, wid, limit=clamped)
-    if not posts:
+    try:
+        report = await asyncio.to_thread(
+            nextjs_client.get_performance,
+            wid,
+            days=min(max(1, days), 365),
+            platform=platform,
+            limit=200,
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier. A machine-coded refusal from
+        # the internal route is a product outcome, not a defect; the payload is
+        # the answer. Re-emit it so the model reports the real reason.
+        return refusal.payload
+
+    rows = report.get("rows") or []
+    if not rows:
         empty = _to_tabular(_GET_PERFORMANCE_FIELDS, [])
         return await _stamp_connections(
-            {**empty, "summary": None, "message": "No published posts with metrics yet."},
+            {
+                **empty,
+                "platformTotals": [],
+                # Kept present but null for one release. Removing the key
+                # outright would break any client reading `summary.impressions`,
+                # and the value it used to hold — a cross-platform sum — is
+                # exactly what this change exists to stop reporting.
+                "summary": None,
+                "message": "No published posts with metrics in this period.",
+            },
             wid,
         )
 
-    summary = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0, "postCount": len(posts)}
+    def cell(row: dict[str, Any], field: str) -> Any:
+        """A measured number, or None. Never a substituted zero."""
+        c = (row.get("metrics") or {}).get(field) or {}
+        return c.get("value") if c.get("state") == "measured" else None
+
     flat_rows: list[dict[str, Any]] = []
-    for p in posts:
-        m = p.get("metrics") or {}
-        likes = m.get("likes", 0) or 0
-        comments = m.get("comments", 0) or 0
-        shares = m.get("shares", 0) or 0
-        impressions = m.get("impressions", 0) or 0
-        summary["likes"] += likes
-        summary["comments"] += comments
-        summary["shares"] += shares
-        summary["impressions"] += impressions
+    for row in rows[:clamped]:
+        impressions_cell = (row.get("metrics") or {}).get("impressions") or {}
         flat_rows.append({
-            "postId": p.get("id"),
-            "text": p.get("text", ""),
-            "platform": p.get("platform", "") or "",
-            "goal": p.get("goal", "") or None,
-            "publishedAt": p.get("publishedAt"),
-            "likes": likes,
-            "comments": comments,
-            "shares": shares,
-            "impressions": impressions,
-            "totalEngagement": likes + comments + shares,
+            "postId": row.get("postId"),
+            "text": row.get("text", ""),
+            "platform": row.get("platform", "") or "",
+            "goal": row.get("goal") or None,
+            "publishedAt": row.get("publishedAt"),
+            "likes": cell(row, "likes"),
+            "comments": cell(row, "comments"),
+            "shares": cell(row, "shares"),
+            "impressions": cell(row, "impressions"),
+            "reachBasis": impressions_cell.get("basis"),
+            "totalEngagement": row.get("engagement"),
+            "degraded": ",".join(row.get("degraded") or []),
         })
 
     payload = _to_tabular(_GET_PERFORMANCE_FIELDS, flat_rows)
-    return await _stamp_connections({**payload, "summary": summary}, wid)
+    return await _stamp_connections(
+        {
+            **payload,
+            "platformTotals": report.get("platforms") or [],
+            "summary": None,
+            "window": report.get("window"),
+        },
+        wid,
+    )
 
 
 # Hard cap mirrors the internal route (`MAX_POSTS_PER_CALL`). A 25-post batch
