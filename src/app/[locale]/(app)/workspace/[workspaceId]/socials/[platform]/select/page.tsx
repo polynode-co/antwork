@@ -10,6 +10,11 @@ import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { useTranslations } from 'next-intl';
 import { trackFlowFailure } from '@/lib/analytics';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useSubscription } from '@/hooks/use-subscription';
+import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 
 type Platform = 'youtube' | 'facebook' | 'linkedin';
 type AccountType = 'personal' | 'organization' | 'page';
@@ -183,6 +188,48 @@ export default function SocialAccountSelectPage() {
 
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [selectedAccounts, setSelectedAccounts] = useState<Set<string>>(new Set());
+  const { subscription } = useSubscription();
+  const isUsageBilled = subscription?.billingModel === 'usage';
+  /**
+   * Accounts already connected anywhere. The allowance is per USER, not per
+   * platform, so a second platform starts where the first left off — pricing
+   * this page as if it were the user's first two would understate the cost.
+   */
+  const [existingAccountCount, setExistingAccountCount] = useState(0);
+  useEffect(() => {
+    if (!user?.uid || !isUsageBilled) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const snapshot = await getDocs(
+          query(
+            collection(db, 'social_accounts'),
+            where('ownerId', '==', user.uid),
+            where('isActive', '==', true)
+          )
+        );
+        if (!cancelled) setExistingAccountCount(snapshot.size);
+      } catch (error) {
+        // error-reporting: log-only — the count only drives a price hint. A
+        // failure shows the conservative "everything is billed" figure rather
+        // than blocking the page, and the server is the authority regardless.
+        console.error('Could not count existing accounts:', error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.uid, isUsageBilled]);
+  /**
+   * How many of the ticked accounts fall inside the allowance, and how many are
+   * billed. `existingCount` is what the user already has connected elsewhere —
+   * the allowance is per user, not per platform, so a second platform starts
+   * where the first left off.
+   */
+  const includedRemaining = Math.max(0, FREE_ACCOUNT_ALLOWANCE - existingAccountCount);
+  const billedCount = isUsageBilled
+    ? Math.max(0, selectedAccounts.size - includedRemaining)
+    : 0;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -527,7 +574,11 @@ export default function SocialAccountSelectPage() {
               >
                 <Plus className="w-3.5 h-3.5 text-[#FDFCF9]" />
                 <span className="font-sans text-[13px] font-semibold text-[#FDFCF9]">
-                  {saving ? 'Connecting…' : 'Connect selected'}
+                  {saving
+                    ? 'Connecting…'
+                    : billedCount > 0
+                      ? 'Continue to payment'
+                      : 'Connect selected'}
                 </span>
               </button>
             </div>
@@ -536,6 +587,25 @@ export default function SocialAccountSelectPage() {
           <p className="font-sans text-[13px] text-[#555555]">
             Select the accounts you want to connect. You can choose multiple profiles from each platform.
           </p>
+
+          {/* Priced HERE, where the quantity is chosen, rather than sprung on a
+              Stripe card form afterwards. The user is already deciding how many;
+              this is the only place the number is theirs to change. */}
+          {isUsageBilled && selectedAccounts.size > 0 && (
+            <p className="font-sans text-[13px] text-[#1A1A1A]">
+              {billedCount > 0 ? (
+                <>
+                  <span className="font-semibold">
+                    ${billedCount * ACCOUNT_PRICE_USD}/month
+                  </span>{' '}
+                  — {includedRemaining > 0 ? `${includedRemaining} included, ` : ''}
+                  {billedCount} billed at ${ACCOUNT_PRICE_USD} each.
+                </>
+              ) : (
+                <span className="text-[#555555]">Included — nothing to pay.</span>
+              )}
+            </p>
+          )}
         </div>
 
         {/* Account sections */}

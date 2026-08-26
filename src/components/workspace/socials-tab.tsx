@@ -28,6 +28,8 @@ import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedAccountsTable } from '@/components/socials/connected-accounts-table';
 import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
+import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 
 interface SocialsTabProps {
   workspaceId: string;
@@ -46,7 +48,7 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
 
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
-  const { getSubscriptionLimits, loading: subscriptionLoading } = useSubscription();
+  const { subscription, getSubscriptionLimits, loading: subscriptionLoading } = useSubscription();
   const router = useRouter();
   const locale = useLocale();
   const searchParams = useSearchParams();
@@ -64,7 +66,16 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
   const planLimits = getSubscriptionLimits();
   const maxSocialAccounts = planLimits.maxSocialAccounts;
   const connectedCount = totalAccountCount;
-  const isLimitReached = (!subscriptionLoading && maxSocialAccounts) ? connectedCount >= maxSocialAccounts : false;
+  // Under per-account pricing nothing is "limit reached" — the allowance is a
+  // price boundary, so the buttons stay enabled and say what the next one costs.
+  const isUsageBilled = subscription?.billingModel === 'usage';
+  const isLimitReached =
+    !isUsageBilled && !subscriptionLoading && maxSocialAccounts
+      ? connectedCount >= maxSocialAccounts
+      : false;
+  /** What one more account costs. Null while inside the included allowance. */
+  const nextAccountPrice =
+    isUsageBilled && connectedCount >= FREE_ACCOUNT_ALLOWANCE ? ACCOUNT_PRICE_USD : null;
 
   const processedParamsRef = useRef<string>('');
   const [pendingAccounts, setPendingAccounts] = useState<SocialAccount[]>([]);
@@ -470,14 +481,14 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
       {/* Same grid as the AI client cards above — the two halves of Connections
           do the same job and should read as one set. */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">
-        <SocialIconButton platform="linkedin" onConnect={() => handleConnect('linkedin')} disabled={isLimitReached} />
-        <SocialIconButton platform="youtube" onConnect={() => handleConnect('youtube')} disabled={isLimitReached} />
-        <SocialIconButton platform="x" onConnect={() => handleConnect('x')} disabled={isLimitReached} />
-        <SocialIconButton platform="facebook" onConnect={() => handleConnect('facebook')} disabled={isLimitReached} />
-        <SocialIconButton platform="instagram" onConnect={() => handleConnect('instagram')} disabled={isLimitReached} />
-        <SocialIconButton platform="tiktok" onConnect={() => handleConnect('tiktok')} disabled={isLimitReached} />
-        <SocialIconButton platform="pinterest" onConnect={() => handleConnect('pinterest')} disabled={isLimitReached} />
-        <SocialIconButton platform="threads" onConnect={() => handleConnect('threads')} disabled={isLimitReached} />
+        <SocialIconButton platform="linkedin" onConnect={() => handleConnect('linkedin')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
+        <SocialIconButton platform="youtube" onConnect={() => handleConnect('youtube')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
+        <SocialIconButton platform="x" onConnect={() => handleConnect('x')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
+        <SocialIconButton platform="facebook" onConnect={() => handleConnect('facebook')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
+        <SocialIconButton platform="instagram" onConnect={() => handleConnect('instagram')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
+        <SocialIconButton platform="tiktok" onConnect={() => handleConnect('tiktok')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
+        <SocialIconButton platform="pinterest" onConnect={() => handleConnect('pinterest')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
+        <SocialIconButton platform="threads" onConnect={() => handleConnect('threads')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
       </div>
 
       {/* Connected Accounts */}

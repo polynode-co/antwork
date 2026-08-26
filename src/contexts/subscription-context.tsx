@@ -8,6 +8,16 @@ import { getSubscriptionLimits, SubscriptionLimits } from '@/lib/subscription-li
 
 // UserSubscription type - same as in use-subscription.ts
 export type UserSubscription = {
+  /**
+   * Which pricing world this user is in. Resolved server-side in
+   * `/api/user/subscription`; absent means legacy.
+   *
+   * The client needs it so the connect buttons can state what the NEXT account
+   * costs BEFORE an OAuth flow starts. Learning the price afterwards, on a card
+   * form, having already authorised with the platform, reads as a bait and
+   * switch whatever the number is.
+   */
+  billingModel?: 'legacy' | 'usage';
   userId: string;
   stripeCustomerId: string;
   subscriptionId: string;

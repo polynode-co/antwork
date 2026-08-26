@@ -102,15 +102,17 @@ export class AccountCheckoutNeeded extends Error {
  * A checkout URL for a select page, which answers a fetch rather than a
  * navigation.
  *
- * No account is parked here. A select page commits several accounts at once and
- * the user has not confirmed which survive the price, so they re-pick after
- * paying — charging first and asking after would be the wrong order.
+ * The accounts ARE parked by the caller before this runs. An earlier version
+ * left them unwritten so the user re-picked after paying, which threw away a
+ * deliberate selection to save a state the webhook already knows how to
+ * activate. They are inert while pending: `accountUsable` excludes
+ * `pending_payment`.
  */
 export async function createAccountCheckoutForSelection(input: {
   userId: string;
   workspaceId: string;
   platform: string;
-  count: number;
+  pendingAccountIds: string[];
 }): Promise<string | null> {
   const adminDb = getAdminDb();
   const userEmail = (await adminDb.collection('users').doc(input.userId).get()).data()?.email as
@@ -122,7 +124,7 @@ export async function createAccountCheckoutForSelection(input: {
     const { url } = await createAccountCheckoutSession({
       userId: input.userId,
       userEmail,
-      pendingAccountIds: [],
+      pendingAccountIds: input.pendingAccountIds,
       workspaceId: input.workspaceId,
     });
     return url;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { SubscriptionService } from '@/services/subscription-service';
+import { getBillingModel } from '@/lib/billing/billing-model';
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic';
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
         const refreshedLastSyncedAt = await SubscriptionService.getLastSyncedAt(userId);
         return NextResponse.json({
           ...subscription,
+          billingModel: await getBillingModel(userId),
           isStale: false,
           lastSyncedAt: refreshedLastSyncedAt?.toISOString() || null,
         }, { status: 200 });
@@ -62,8 +64,14 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // Read here rather than trusting the subscription object: the paid path
+    // builds it from `convertStripeSubscription`, which knows nothing about the
+    // user document. Resolved once, at the boundary, so every path agrees.
+    const billingModel = await getBillingModel(userId);
+
     return NextResponse.json({
       ...subscription,
+      billingModel,
       isStale,
       lastSyncedAt: lastSyncedAt?.toISOString() || null,
     }, { status: 200 });

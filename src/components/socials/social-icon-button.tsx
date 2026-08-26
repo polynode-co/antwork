@@ -33,6 +33,15 @@ interface SocialIconButtonProps {
   platform: SocialPlatform
   onConnect: () => void
   disabled?: boolean
+  /**
+   * What connecting one more costs, in dollars. Null when the next account is
+   * covered by the included allowance.
+   *
+   * Shown on the button, before the OAuth flow starts. Learning the price
+   * afterwards — on a Stripe card form, having already authorised on the
+   * platform's side — reads as a bait and switch, whatever the number is.
+   */
+  nextAccountPrice?: number | null
 }
 
 const platformConfig: Record<SocialPlatform, { name: string; logo: string }> = {
@@ -46,9 +55,15 @@ const platformConfig: Record<SocialPlatform, { name: string; logo: string }> = {
   pinterest: { name: 'Pinterest', logo: '/pinterest-logo.svg' },
 }
 
-export function SocialIconButton({ platform, onConnect, disabled }: SocialIconButtonProps) {
+export function SocialIconButton({
+  platform,
+  onConnect,
+  disabled,
+  nextAccountPrice,
+}: SocialIconButtonProps) {
   const config = platformConfig[platform]
   const t = useTranslations('socials.platforms')
+  const tPrice = useTranslations('socials.connectPrice')
 
   return (
     <Tooltip>
@@ -69,8 +84,15 @@ export function SocialIconButton({ platform, onConnect, disabled }: SocialIconBu
               unoptimized
             />
           </span>
-          <span className="flex-1 min-w-0 font-sans text-[14px] font-semibold text-ink group-hover:text-flame transition-colors">
-            {config.name}
+          <span className="flex-1 min-w-0 flex flex-col">
+            <span className="font-sans text-[14px] font-semibold text-ink group-hover:text-flame transition-colors">
+              {config.name}
+            </span>
+            {typeof nextAccountPrice === 'number' && nextAccountPrice > 0 && (
+              <span className="font-sans text-[11.5px] text-ink-muted">
+                {tPrice('perMonth', { price: nextAccountPrice })}
+              </span>
+            )}
           </span>
           <ChevronRight className="w-4 h-4 shrink-0 text-ink group-hover:text-flame group-hover:translate-x-0.5 transition-all" />
         </RaisedButton>

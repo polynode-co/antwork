@@ -4442,6 +4442,9 @@
       "cta": "Finish setup",
       "resuming": "Opening checkout…",
       "resumeError": "Couldn't open checkout. Please try again."
+    },
+    "connectPrice": {
+      "perMonth": "${price}/month"
     }
   },
   "calendarPage": {

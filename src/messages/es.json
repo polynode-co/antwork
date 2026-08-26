@@ -4442,6 +4442,9 @@
       "cta": "Completar configuración",
       "resuming": "Abriendo el pago…",
       "resumeError": "No se pudo abrir el pago. Por favor, inténtalo de nuevo."
+    },
+    "connectPrice": {
+      "perMonth": "{price} $/mes"
     }
   },
   "publicSocials": {
