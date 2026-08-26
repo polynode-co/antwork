@@ -126,10 +126,13 @@ describe('outcome alerting', () => {
     expect(tf).toContain('metric.label.job');
   });
 
-  it('labels the metrics by job and nothing else', () => {
+  it('labels the cron metrics by job and nothing else', () => {
     // An id or message as a metric label files a new time series per
-    // occurrence — the metric equivalent of a per-request fingerprint.
-    const keys = [...metrics.matchAll(/key\s*=\s*"([^"]+)"/g)].map(m => m[1]);
+    // occurrence — the metric equivalent of a per-request fingerprint. Scoped
+    // to the cron block: the publish metrics below add platform/reason, which
+    // are equally bounded and checked separately.
+    const cronBlock = metrics.slice(0, metrics.indexOf('# --- The publish path'));
+    const keys = [...cronBlock.matchAll(/key\s*=\s*"([^"]+)"/g)].map(m => m[1]);
     expect(keys.length).toBeGreaterThan(0);
     expect(new Set(keys)).toEqual(new Set(['job']));
   });
@@ -168,8 +171,10 @@ describe('cloud run platform alerting', () => {
     expect(/alignment_period\s*=\s*"300s"/.test(block)).toBe(true);
   });
 
-  it('groups every policy by service so one cannot mask the other', () => {
-    const groupings = tf.match(/group_by_fields\s*=\s*\["resource\.label\.service_name"\]/g) ?? [];
+  it('groups every policy, so one unhealthy thing cannot mask another', () => {
+    // Service for the platform policies, platform/queue for the publish ones —
+    // what matters is that none of them collapse everything into one series.
+    const groupings = tf.match(/group_by_fields\s*=\s*\[/g) ?? [];
     const policies = tf.match(/resource "google_monitoring_alert_policy"/g) ?? [];
     expect(groupings.length).toBe(policies.length);
   });
@@ -197,5 +202,103 @@ describe('cloud run platform alerting', () => {
     const gates = tf.match(/count\s*=\s*var\.admin_email == "" \? 0 : 1/g) ?? [];
     const policies = tf.match(/resource "google_monitoring_alert_policy"/g) ?? [];
     expect(gates.length).toBe(policies.length);
+  });
+});
+
+/**
+ * The publish path.
+ *
+ * Everything else in this file watches infrastructure. This watches the thing
+ * the product is for: without it, a platform could fail every publish for
+ * days with nothing noticing.
+ *
+ * Two of these tests guard bugs rather than coverage. The publish route used to
+ * write `status: 'failed'` before returning 500-for-retry, so the retry hit the
+ * `status !== 'scheduled'` guard and Cloud Tasks stopped — max_attempts = 3
+ * bought exactly one real attempt. And three of four permanent failure branches
+ * left the doc at `scheduled`, making those posts invisible to a failed-posts
+ * query and to the stuck detector alike.
+ */
+describe('publish path observability', () => {
+  const route = read('src/app/api/posts/publish/[platform]/route.ts');
+  const health = read('src/app/api/cron/health-check/route.ts');
+  const metrics = read('terraform/app/logging_metrics.tf');
+  const tf = read('terraform/app/monitoring_runtime.tf');
+
+  it('gives up only when the error is permanent or attempts are exhausted', () => {
+    // The bug: an unconditional `status: 'failed'` in the catch made every
+    // retry a no-op.
+    expect(route).toContain('const giveUp = isPermanent || outOfAttempts');
+    expect(route).toContain('x-cloudtasks-taskretrycount');
+  });
+
+  it('keeps its attempt ceiling in step with the Cloud Tasks queue', () => {
+    // MAX_TASK_ATTEMPTS must match retry_config.max_attempts, or the route
+    // gives up on the wrong attempt.
+    const queue = read('terraform/app/cloud_tasks.tf');
+    const configured = /max_attempts\s*=\s*(\d+)/.exec(queue)?.[1];
+    const inCode = /MAX_TASK_ATTEMPTS = (\d+)/.exec(route)?.[1];
+    expect(inCode).toBe(configured);
+  });
+
+  it('marks every permanent failure on the document, not just the platform', () => {
+    // Three branches used to set platformStatus alone, leaving status at
+    // 'scheduled' forever.
+    const permanentBranches = route.match(/errorMessage: platformError\.errorMessage,/g) ?? [];
+    expect(permanentBranches.length).toBe(3);
+  });
+
+  it('reports retryable from the decision, not from the status code', () => {
+    // The final attempt still answers 500 because the task really did fail, so
+    // keying `retryable` off the status code would report it as recoverable.
+    expect(route).toContain('retryable: !giveUp');
+  });
+
+  it('emits the outcome line from the same place as the PostHog event', () => {
+    // Sharing one function is what stops the `reason` taxonomy drifting apart.
+    const capture = route.slice(route.indexOf('async function capturePublishFailure'));
+    const body = capture.slice(0, capture.indexOf('\n}'));
+    expect(body).toContain("event: 'publish_completed'");
+    expect(body).toContain('EVENTS.POST_PUBLISH_FAILED');
+  });
+
+  it('measures posts stuck past their slot', () => {
+    // The only signal that covers a task never enqueued, or every attempt
+    // failing before the route could mark the post failed.
+    expect(health).toContain("where('status', '==', 'scheduled')");
+    expect(health).toContain("where('scheduledFor', '<', cutoff)");
+    expect(health).toContain('stuck_scheduled');
+  });
+
+  it('omits the stuck count when the probe could not run', () => {
+    // "Not measured" must never render as zero, which would read as healthy.
+    expect(health).toContain('stuckScheduled !== null');
+  });
+
+  it.each([
+    ['health-check', 'src/app/api/cron/health-check/route.ts', 'health_check'],
+    ['refresh-tokens', 'src/app/api/cron/refresh-tokens/route.ts', 'token_refresh'],
+  ])('%s emits a run line so the existing cron metrics pick it up', (_l, path, job) => {
+    const src = read(path);
+    expect(src).toContain("event: 'cron_run_completed'");
+    expect(src).toContain(`job: '${job}'`);
+  });
+
+  it('labels the publish metric by platform and reason only', () => {
+    const block = metrics.slice(metrics.indexOf('publish_failure_count'));
+    const keys = [...block.matchAll(/key\s*=\s*"([^"]+)"/g)].map(m => m[1]);
+    expect(new Set(keys.slice(0, 2))).toEqual(new Set(['platform', 'reason']));
+    // A post id as a label would file a new time series per post.
+    expect(keys).not.toContain('postId');
+  });
+
+  it('treats any stuck post as worth knowing about', () => {
+    const block = tf.slice(tf.indexOf('stuck_scheduled_posts'));
+    expect(/threshold_value\s*=\s*0\b/.test(block)).toBe(true);
+  });
+
+  it('watches the Cloud Tasks layer beneath the route', () => {
+    expect(tf).toContain('cloudtasks.googleapis.com/queue/task_attempt_count');
+    expect(tf).toContain('response_code != \\"ok\\"');
   });
 });
