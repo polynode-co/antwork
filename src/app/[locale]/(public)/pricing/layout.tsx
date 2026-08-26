@@ -3,14 +3,18 @@ import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 
 // The page itself is a client component (Stripe checkout + subscription state),
-// so its metadata lives here. This used to hardcode one English title and
-// description for both locales, which shipped an English <title> on /es/pricing
-// — and claimed a free tier of 3 accounts when it has always been 2.
+// so its metadata lives here. It has been wrong twice: once hardcoding one
+// English title for both locales, so /es/pricing shipped an English <title>;
+// and again promising "upgrade to Pro for unlimited accounts" after pricing
+// moved to $5 per account, which is the version search results were showing.
+//
+// This is the copy Google renders, so it drifts silently — nothing on the page
+// looks wrong when the description is stale.
 const META = {
   en: {
-    title: 'Antwork pricing — free and Pro plans',
+    title: 'Antwork pricing — $5 per social account',
     description:
-      'Start free with 2 social accounts and 20 posts a month, no card. Upgrade to Pro for unlimited accounts and posts. Priced per workspace, not per seat.',
+      'Your first 2 social accounts are free forever, with unlimited posts and workspaces and no card. Every account after that is $5 a month. Disconnect one and the bill drops.',
     keywords: [
       'Antwork pricing',
       'social media management pricing',
@@ -20,9 +24,9 @@ const META = {
     ],
   },
   es: {
-    title: 'Precios de Antwork — plan gratis y Pro',
+    title: 'Precios de Antwork — 5 $ por cuenta social',
     description:
-      'Empieza gratis con 2 cuentas sociales y 20 posts al mes, sin tarjeta. Pasa a Pro para cuentas y posts ilimitados. Se paga por espacio, no por usuario.',
+      'Tus primeras 2 cuentas sociales son gratis para siempre, con publicaciones y espacios ilimitados y sin tarjeta. Cada cuenta adicional cuesta 5 $ al mes. Si desconectas una, la factura baja.',
     keywords: [
       'precios Antwork',
       'precio gestión de redes sociales',
