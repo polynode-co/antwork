@@ -151,7 +151,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
           // client cannot grant itself a paid plan), and writing it against an
           // existing doc is denied outright (#641). Never clobber the plan of a pre-existing
           // (possibly paying) doc we are only backfilling an email into.
-          ...(!docExists ? { plan: 'free', subscriptionStatus: 'active' } : {}),
+          // `billingModel` is stamped ONLY on creation, so an existing user is
+          // never moved onto per-account pricing by signing in again. Everyone
+          // who predates this field reads as `legacy`, which is what makes the
+          // switch safe to ship: it is off for every current user by
+          // construction rather than by a flag someone must remember to set.
+          ...(!docExists
+            ? { plan: 'free', subscriptionStatus: 'active', billingModel: 'legacy' }
+            : {}),
           // Latch the signup BEFORE emitting, in the same write that creates
           // the profile. A later auth-state pass reads it and skips.
           ...(shouldTrackSignup ? { signupTrackedAt: createdAt } : {}),

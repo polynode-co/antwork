@@ -7,6 +7,7 @@
 
 import { getAdminDb } from './firebase-admin';
 import { type PlanType, getPlanLimits, resolveEntitledPlan } from './plan-limits';
+import { getBillingModel, isUsageBilled } from './billing/billing-model';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
 import { captureServer } from './server-analytics';
 import { reportServerError } from './server-error-reporting';
@@ -370,6 +371,32 @@ export async function countBillableAccounts(userId: string): Promise<number> {
 }
 
 /**
+ * The allowance is spent and the user is billed per account, so this is a price
+ * to accept rather than a limit to refuse.
+ *
+ * A SEPARATE type from `SocialAccountLimitReachedError` on purpose. A caller
+ * that has not been taught about per-account billing will not catch this, and
+ * will therefore fail closed — no account created — rather than treating a
+ * payable event as a plain success. Failing closed on an unhandled billing
+ * state is the only safe direction.
+ */
+export class AccountPaymentRequiredError extends Error {
+  readonly used: number;
+  readonly allowance: number;
+  readonly adding: number;
+
+  constructor(used: number, allowance: number, adding: number) {
+    super(
+      `Connecting ${adding === 1 ? 'this account' : `these ${adding} accounts`} goes beyond the ${allowance} included, so it needs a payment method.`
+    );
+    this.name = 'AccountPaymentRequiredError';
+    this.used = used;
+    this.allowance = allowance;
+    this.adding = adding;
+  }
+}
+
+/**
  * The single account-limit decision. Every connect path must route through here.
  *
  * There used to be three implementations of this rule and two paths with none:
@@ -412,6 +439,15 @@ export async function checkSocialAccountLimit(userId: string, adding = 1): Promi
   if (limit === null) return;
   if (currentCount + adding <= limit) return;
 
+  // Under per-account pricing the allowance is a price boundary, not a wall.
+  // Crossing it is not a refusal — it is a purchase, and the caller is expected
+  // to open a checkout rather than show an error. Signalled with a distinct
+  // error type so a caller that has NOT been taught about billing keeps failing
+  // closed instead of silently letting the account through.
+  if (await isUsageBilledUser(userId)) {
+    throw new AccountPaymentRequiredError(currentCount, limit, adding);
+  }
+
   // Recorded on BOTH branches now. The onboarding refusal used to emit nothing,
   // so pre-subscription rejections were invisible in PostHog.
   await recordQuotaOutcome({
@@ -432,4 +468,9 @@ export async function checkSocialAccountLimit(userId: string, adding = 1): Promi
       : message;
 
   throw new SocialAccountLimitReachedError(currentCount, limit, withSlots);
+}
+
+/** Whether this user is billed per connected account. */
+async function isUsageBilledUser(userId: string): Promise<boolean> {
+  return isUsageBilled(await getBillingModel(userId));
 }
