@@ -6,7 +6,8 @@ import { ArrowDown, ArrowUp, Ban, BarChart3, ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Panel, AppEmptyState, SURFACE } from '@/components/ui/app-surface'
 import { segmentClass } from '@/components/ui/app-page'
-import { getPlatformDisplayName } from '@/lib/platform-utils'
+import Image from 'next/image'
+import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { basesAreComparable, type MetricCell } from '@/lib/metrics/metric-model'
 import type { PerformanceRow } from '@/lib/metrics/performance'
 import { DEFAULT_SORT_DIR, sortRows, type Sort, type SortKey } from '@/lib/metrics/sort-rows'
@@ -90,10 +91,20 @@ export function PostPerformanceTable({
     return basesAreComparable(only, only)
   }, [visible])
 
-  const active: Sort =
-    sort.key === 'impressions' && !reachComparable ? { key: 'engagement', dir: 'desc' } : sort
+  // Falls back when the reach column is held back but was the chosen sort —
+  // switching platform filters can take a valid ordering out from under the
+  // reader, and silently ranking by a mixed unit is the one thing this must not
+  // do. Split into primitives so the memo can depend on them: `active` itself
+  // is rebuilt every render and would defeat it.
+  const refused = sort.key === 'impressions' && !reachComparable
+  const activeKey: SortKey = refused ? 'engagement' : sort.key
+  const activeDir = refused ? 'desc' : sort.dir
+  const active: Sort = { key: activeKey, dir: activeDir }
 
-  const sorted = React.useMemo(() => sortRows(visible, active), [visible, active.key, active.dir])
+  const sorted = React.useMemo(
+    () => sortRows(visible, { key: activeKey, dir: activeDir }),
+    [visible, activeKey, activeDir],
+  )
 
   const pageRows = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
   const maxEngagement = Math.max(1, ...visible.map((r) => r.engagement ?? 0))
@@ -173,10 +184,8 @@ export function PostPerformanceTable({
                     {row.text || t('table.emptyPost')}
                   </span>
                 </td>
-                <td className="px-3 py-2.5 font-sans text-[12px] text-ink-muted">
-                  {row.platform === UNATTRIBUTED
-                    ? t('table.unattributed')
-                    : getPlatformDisplayName(row.platform)}
+                <td className="px-3 py-2.5">
+                  <PlatformLabel platform={row.platform} unattributed={t('table.unattributed')} />
                 </td>
                 <td className="px-3 py-2.5 text-right font-sans text-[12px] text-ink-muted tabular-nums">
                   {row.publishedAt
@@ -311,6 +320,28 @@ function Th({
   )
 }
 
+/**
+ * The platform, marked and named.
+ *
+ * The icon slot keeps its width when there is no logo, so `unattributed` does
+ * not shunt its label left out of the column the other rows form. No `invert`:
+ * `platformLogoNeedsInvert` is for dark backgrounds by its own definition, and
+ * this table is on paper.
+ */
+function PlatformLabel({ platform, unattributed }: { platform: string; unattributed: string }) {
+  const isUnattributed = platform === UNATTRIBUTED
+  const logo = isUnattributed ? null : getPlatformLogo(platform)
+
+  return (
+    <span className="inline-flex items-center gap-2 font-sans text-[12px] text-ink-muted">
+      <span className="w-[14px] shrink-0 flex items-center justify-center" aria-hidden>
+        {logo && <Image src={logo} alt="" width={14} height={14} className="shrink-0" />}
+      </span>
+      {isUnattributed ? unattributed : getPlatformDisplayName(platform)}
+    </span>
+  )
+}
+
 /** Never formats a number itself — the dash logic lives in one place. */
 function Cell({ cell }: { cell: MetricCell }) {
   return (
@@ -324,8 +355,4 @@ function Cell({ cell }: { cell: MetricCell }) {
       {cell.value === null ? '—' : cell.value}
     </td>
   )
-}
-
-function cellValue(cell: MetricCell): number | null {
-  return cell.state === 'measured' ? cell.value : null
 }
