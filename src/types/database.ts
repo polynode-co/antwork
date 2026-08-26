@@ -1,4 +1,6 @@
 // Database types for Antwork hierarchy
+import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch';
+import type { ReachBasis } from '@/lib/metrics/metric-model';
 
 export interface PostMetrics {
   likes: number;
@@ -15,6 +17,27 @@ export interface PlatformMetrics {
   metrics: PostMetrics;
   fetchedAt: Date;
   platformPostId: string;
+  /**
+   * Counters carried forward from an earlier read because this one failed.
+   *
+   * Written by `applyMonotonicGuard` since it was introduced, and until now
+   * declared nowhere and read by nothing — so a stale number was displayed
+   * identically to a fresh measurement. The analytics read model surfaces these
+   * as `unreadable`, with the `fetchedAt` date, rather than as fact.
+   */
+  degradedFields?: CumulativeMetricField[];
+  /**
+   * Counters whose meaning changed on this read, so they are not comparable
+   * with the previous snapshot. Consumed by daily-rollup, which zeroes their
+   * delta for that day. See the Instagram views migration.
+   */
+  rebasedFields?: CumulativeMetricField[];
+  /**
+   * What this row's reach-family number actually counts, where it varies per
+   * read (X's scope, Facebook's object kind, a platform mid-migration).
+   * Absent means "use the static capability table".
+   */
+  basis?: Partial<Record<CumulativeMetricField, ReachBasis>>;
 }
 
 export interface PlatformError {
