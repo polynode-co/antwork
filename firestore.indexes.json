@@ -319,6 +319,20 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "social_accounts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "ownerId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "billingState",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [
