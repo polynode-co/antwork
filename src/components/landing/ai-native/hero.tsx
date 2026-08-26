@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, ArrowDown, Play, Calendar, Check, Sparkles, TrendingUp } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
+import { Link } from '@/i18n/routing'
 import { PostsToGrid } from './posts-to-grid'
 import { raisedClass } from '@/components/ui/raised-button'
 
@@ -172,16 +173,16 @@ export function Hero() {
 
       {/* CTAs */}
       <div className="flex flex-col sm:flex-row items-center gap-3.5">
-        <a
-          href="#install"
+        <Link
+          href="/login"
           className={raisedClass(
             'primary',
             'gap-2.5 px-7 py-3.5 font-sans text-[15px] font-semibold'
           )}
         >
-          {t('ctaInstall')}
-          <ArrowDown className="w-4 h-4" />
-        </a>
+          {t('ctaStartFree')}
+          <ArrowRight className="w-4 h-4" />
+        </Link>
         <a
           href="#demo"
           className={raisedClass(

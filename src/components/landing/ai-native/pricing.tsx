@@ -26,7 +26,7 @@ export function Pricing() {
       id: 'free' as const,
       price: PLANS.free.monthlyPrice,
       popular: false,
-      href: '/connect',
+      href: '/login',
       featureKeys: ['free.f1', 'free.f2', 'free.f3'] as const,
     },
     {

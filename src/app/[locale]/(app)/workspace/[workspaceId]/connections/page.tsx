@@ -19,8 +19,8 @@ import { PageShell, PageHeader, SectionHeading } from '@/components/ui/app-page'
  * "what do I do first" without a wizard on top of it.
  *
  * Both halves are the existing surfaces, not new ones: `InstallPanel` is the
- * same MCP client grid `/connect-ai` renders, and `SocialsTab` is the same
- * read-write account manager this route served when it was `/socials`. The
+ * same MCP client grid the public `/connect` page renders, and `SocialsTab` is
+ * the same read-write account manager this route served when it was `/socials`. The
  * eight OAuth callbacks redirect back here with `?success=<platform>_connected`,
  * which `SocialsTab` already reads and toasts.
  */
@@ -85,8 +85,8 @@ export default function ConnectionsPage() {
           title={t('ai.title')}
           description={t('ai.body')}
         />
-        {/* No `onContinue`: on the standalone /connect-ai screen that button
-            moves the user on, but here they are already where they belong. */}
+        {/* No `onContinue`: this is where a new account already lands, so
+            there is nowhere to move them on to. */}
         <InstallPanel mode="authenticated" hideHeader />
       </section>
 

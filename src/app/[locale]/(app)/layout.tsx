@@ -13,16 +13,15 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = useSafePathname()
 
   // Pages that render full-bleed without the workspace chrome: OAuth selector,
-  // workspace provisioning, home redirect, the connect-AI screen.
+  // workspace provisioning, home redirect.
   const isSelectPage = pathname?.includes('/socials/') && pathname?.includes('/select')
   const isWorkspaceNew = pathname?.includes('/workspace/new')
   const isHome = pathname === '/home' || pathname?.endsWith('/home') || false
-  const isConnectAi = pathname === '/connect-ai' || pathname?.endsWith('/connect-ai') || false
   // Connecting an AI is not a gate. New accounts land on Connections, which is
   // the setup surface — there is no separate wizard, checklist or tour any
   // more, so nothing here blocks navigation.
   const showChrome =
-    !!currentWorkspace && !isSelectPage && !isWorkspaceNew && !isHome && !isConnectAi
+    !!currentWorkspace && !isSelectPage && !isWorkspaceNew && !isHome
   if (!showChrome) {
     return <>{children}</>
   }

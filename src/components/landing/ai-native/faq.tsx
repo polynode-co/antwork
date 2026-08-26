@@ -47,7 +47,7 @@ export function Faq() {
         <div className="flex flex-col items-center gap-4 pt-2">
           <p className="font-sans text-[15px] text-[#555555] text-center">{t('ctaText')}</p>
           <Link
-            href="/connect"
+            href="/login"
             className={raisedClass(
               'primary',
               'gap-2.5 px-8 py-[16px] font-sans text-[15px] font-semibold'

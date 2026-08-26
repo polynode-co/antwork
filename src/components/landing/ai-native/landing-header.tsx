@@ -203,13 +203,13 @@ export function LandingHeader() {
                 {t('signIn')}
               </Link>
               <Link
-                href="/connect"
+                href="/login"
                 className={raisedClass(
                   'primary',
                   'gap-2 px-5 py-2.5 text-[14px] font-semibold'
                 )}
               >
-                {t('connectYourAi')}
+                {t('startFree')}
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </>
@@ -304,14 +304,14 @@ export function LandingHeader() {
           ) : (
             <>
               <Link
-                href="/connect"
+                href="/login"
                 onClick={() => setOpen(false)}
                 className={raisedClass(
                   'primary',
                   'mt-4 justify-center gap-2 px-5 py-3 text-[14px] font-semibold'
                 )}
               >
-                {t('connectYourAi')}
+                {t('startFree')}
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <Link
