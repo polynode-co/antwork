@@ -5,7 +5,7 @@
  * These limits are used for quota enforcement and usage tracking.
  */
 
-export type PlanType = 'free' | 'pro';
+export type PlanType = 'free' | 'pro' | 'usage';
 
 export interface PlanLimits {
   socialAccounts: number | null; // null means unlimited
@@ -36,6 +36,20 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     socialAccounts: null, // unlimited
     postsPerCycle: null, // unlimited
     workspaces: null, // unlimited
+  },
+  /**
+   * Per-account pricing. Nothing is metered except connected accounts.
+   *
+   * `socialAccounts` is deliberately NOT null. It is the FREE ALLOWANCE, and
+   * `checkSocialAccountLimit` returns early on a null limit — so making it
+   * unlimited here would skip the payment branch entirely and give every
+   * account away. Crossing this number opens a checkout instead of refusing;
+   * that difference lives in the billing model, not in this number.
+   */
+  usage: {
+    socialAccounts: FREE_ACCOUNT_ALLOWANCE,
+    postsPerCycle: null, // unlimited — accounts are the only meter
+    workspaces: null, // unlimited — a multi-brand user is exactly who pays
   },
 };
 
@@ -97,10 +111,12 @@ const ENTITLED_STATUSES = ['active', 'trialing'] as const;
 export function resolveEntitledPlan(
   plan: string | null | undefined,
   subscriptionStatus: string | null | undefined
-): PlanType {
+): 'free' | 'pro' {
   if (!subscriptionStatus) return 'free';
   if (!ENTITLED_STATUSES.includes(subscriptionStatus as (typeof ENTITLED_STATUSES)[number])) {
     return 'free';
   }
-  return normalizePlan(plan);
+  // `normalizePlan` can only answer with a stored Stripe plan; `usage` is a
+  // billing model and is never stored in the `plan` field.
+  return normalizePlan(plan) as 'free' | 'pro';
 }
