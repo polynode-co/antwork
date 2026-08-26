@@ -115,7 +115,14 @@ async function fetchMemberMetrics(
     comments: comments ?? 0,
     shares: shares ?? 0,
     impressions: impressions ?? 0,
+    // A personal profile has no click analytics. This 0 is dropped by the
+    // guard via the capability table ('linkedin:personal') and shown as a dash
+    // rather than as "nobody clicked".
     clicks: 0,
+    // LinkedIn is one of only two sources of TRUE impressions (X with elevated
+    // scope is the other). Everything else in the product reports views or
+    // reach under the same field name.
+    basis: { impressions: 'impressions' },
     ...(unavailable.length ? { unavailable } : {}),
   };
 }
@@ -162,5 +169,6 @@ async function fetchOrgMetrics(
     shares: stats?.shareCount ?? 0,
     impressions: stats?.impressionCount ?? 0,
     clicks: stats?.clickCount ?? 0,
+    basis: { impressions: 'impressions' },
   };
 }

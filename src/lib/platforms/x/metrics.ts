@@ -1,4 +1,5 @@
-import type { SocialAccount, PostMetrics } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
+import type { MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshXToken, isXTokenExpired } from './token';
 
 /**
@@ -8,7 +9,7 @@ import { refreshXToken, isXTokenExpired } from './token';
 export async function fetchXMetrics(
   account: SocialAccount,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   // Refresh token if needed
   if (isXTokenExpired(account) && account.refreshToken) {
     try {
@@ -72,15 +73,34 @@ function mapXMetrics(data: {
       impression_count?: number;
     };
   };
-}): PostMetrics {
+}): MetricsFetchResult {
   const pub = data.data?.public_metrics;
   const nonPub = data.data?.non_public_metrics;
 
-  return {
+  const base: MetricsFetchResult = {
     likes: pub?.like_count ?? 0,
     comments: pub?.reply_count ?? 0,
     shares: (pub?.retweet_count ?? 0) + (pub?.quote_count ?? 0),
-    impressions: nonPub?.impression_count ?? pub?.impression_count ?? 0,
+    impressions: 0,
     bookmarks: pub?.bookmark_count ?? 0,
   };
+
+  /**
+   * Impressions need `non_public_metrics`, which X only returns for the
+   * authoring account on an OAuth2 user-context token.
+   *
+   * This used to end `?? pub?.impression_count ?? 0`, and that final `0` is a
+   * fabrication: it means "this token cannot see impressions", not "nobody saw
+   * the post". It then became the denominator of the engagement rate. Reporting
+   * it as unavailable lets the page say "requires elevated scope" instead of
+   * showing a post with 8 likes and 0 views.
+   */
+  const impressions = nonPub?.impression_count ?? pub?.impression_count;
+  if (typeof impressions === 'number') {
+    base.impressions = impressions;
+    base.basis = { impressions: 'impressions' };
+    return base;
+  }
+
+  return { ...base, unavailable: ['impressions'] };
 }

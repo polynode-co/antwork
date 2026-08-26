@@ -210,8 +210,21 @@ def get_workspace_daily_metrics(
     by_date: dict[str, dict[str, Any]] = {}
     for doc in snap:
         data = doc.to_dict() or {}
+        # Synthetic rollups written by scripts/seed_daily_metrics.py. They are
+        # byte-identical in shape to real ones and stamped `seededAt`, which
+        # until now nothing read — so a demo-seeded workspace reported invented
+        # analytics indistinguishable from measured ones.
+        if data.get("seededAt") is not None:
+            continue
         date_key = data.get("date") or doc.id
         by_date[date_key] = data
+
+    # The rollup cron only ever computes YESTERDAY, but the window above asks
+    # through today. Padding the gap produced a guaranteed zero as the final
+    # point of every series, for every workspace, every time — which the old
+    # 7-day rolling average then dragged the whole line down toward. Report how
+    # far the data actually goes instead of inventing a zero.
+    last_complete = max(by_date.keys(), default=None)
 
     # Discover all platforms that appear in the range
     platform_set: set[str] = set()
@@ -237,8 +250,14 @@ def get_workspace_daily_metrics(
     platform_totals: dict[str, dict[str, int]] = {}
     range_totals: dict[str, int] = empty_metrics()
 
+    # Stop where the data stops, not at today. See last_complete above.
+    end_cursor = (
+        datetime.strptime(last_complete, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        if last_complete
+        else today
+    )
     cursor = start
-    while cursor <= today:
+    while cursor <= end_cursor:
         key = cursor.strftime("%Y-%m-%d")
         day = by_date.get(key)
         platform_bucket: dict[str, dict[str, int]] = {}
@@ -262,6 +281,10 @@ def get_workspace_daily_metrics(
         "days": days,
         "startDate": start_key,
         "endDate": end_key,
+        # How far the rollups actually go. The cron computes yesterday, so this
+        # normally trails `endDate` by a day — a consumer that plots through
+        # `endDate` draws a fabricated zero at the right-hand edge.
+        "lastCompleteDate": last_complete,
         "platforms": platforms_sorted,
         "series": series,
         "platformTotals": platform_totals,

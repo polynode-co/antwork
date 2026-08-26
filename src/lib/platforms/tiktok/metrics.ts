@@ -1,4 +1,5 @@
-import type { SocialAccount, PostMetrics } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
+import type { MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshTikTokToken } from './token';
 import { isTokenExpired } from '../common/token-utils';
 
@@ -9,7 +10,7 @@ import { isTokenExpired } from '../common/token-utils';
 export async function fetchTikTokMetrics(
   account: SocialAccount,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   // TikTok tokens expire in 24 hours, refresh if within 1 hour
   if (isTokenExpired(account, 60) && account.refreshToken) {
     try {
@@ -77,7 +78,7 @@ function mapTikTokMetrics(data: {
       view_count?: number;
     }>;
   };
-}): PostMetrics {
+}): MetricsFetchResult {
   const video = data.data?.videos?.[0];
 
   return {
@@ -85,5 +86,8 @@ function mapTikTokMetrics(data: {
     comments: video?.comment_count ?? 0,
     shares: video?.share_count ?? 0,
     impressions: video?.view_count ?? 0,
+    // view_count is views. Same field name as LinkedIn impressions, different
+    // quantity — the basis is what stops them being added together.
+    basis: { impressions: 'views' },
   };
 }

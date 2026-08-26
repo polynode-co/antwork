@@ -2810,6 +2810,62 @@
           }
         }
       }
+    },
+    "title": "Analytics",
+    "subtitle": "Posts published in this window, with their totals as of the last read.",
+    "asOf": "as of {date}",
+    "range": {
+      "label": "Period",
+      "7": "Last 7 days",
+      "30": "Last 30 days",
+      "90": "Last 90 days",
+      "365": "Last year"
+    },
+    "metric": {
+      "postsCount": "{count, plural, one {# post} other {# posts}}",
+      "impressions": "Impressions",
+      "views": "Views",
+      "reach": "Reach",
+      "reach30d": "Reach (30-day)",
+      "likes": "Likes",
+      "comments": "Comments",
+      "shares": "Shares",
+      "saves": "Saves",
+      "clicks": "Clicks",
+      "bookmarks": "Bookmarks",
+      "engagement": "Engagement",
+      "engagementRate": "Engagement rate",
+      "engagementPerView": "Engagement per view",
+      "engagementPerReach": "Engagement per person reached"
+    },
+    "unavailable": {
+      "short": "not reported",
+      "notExposed": "This platform's API does not report this metric.",
+      "requiresScope": "Needs elevated API access on the connected account.",
+      "notForType": "Not available for this kind of post.",
+      "notMeasuredYet": "Not measured yet.",
+      "carriedForward": "Carried forward from the last successful read on {date}.",
+      "skipped": "{count, plural, one {# counter not measured} other {# counters not measured}}"
+    },
+    "table": {
+      "title": "Posts",
+      "post": "Post",
+      "platform": "Platform",
+      "date": "Published",
+      "rate": "Rate",
+      "allPlatforms": "All",
+      "unattributed": "Unattributed",
+      "emptyPost": "Untitled post",
+      "prev": "Previous",
+      "next": "Next",
+      "pageRange": "{from}–{to} of {total}",
+      "sortDisabled": "Cannot sort across platforms: a view and an impression are not the same measurement."
+    },
+    "empty": {
+      "noAccounts": "No accounts connected",
+      "noAccountsBody": "Connect a social account and your published posts will be measured here.",
+      "noPublished": "Nothing published in this period",
+      "noPublishedBody": "Widen the period, or publish a post and its numbers will appear here."
     }
   },
   "settings": {

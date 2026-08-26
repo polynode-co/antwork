@@ -1,0 +1,213 @@
+import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch';
+import type { ReachBasis, UnsupportedReason } from './metric-model';
+
+/**
+ * What each platform can and cannot report, and what its numbers mean.
+ *
+ * Every entry here replaces a hardcoded `0` in a fetcher. Those zeros are the
+ * reason the analytics page cannot be trusted: `pinterest/metrics.ts:91-93`
+ * writes `likes: 0, comments: 0, shares: 0` because Pinterest's v5 API has no
+ * such fields, and the page renders that beside LinkedIn's real likes as
+ * though Pinterest had been measured and found wanting.
+ *
+ * Verified field-by-field against every `src/lib/platforms/<name>/metrics.ts` —
+ * this table is not a summary of intent, it is what the code returns today.
+ *
+ * A lookup table rather than a stored column: what a platform supports is a
+ * property of its API and the account type, not of any individual post. The two
+ * genuine per-read exceptions (X's scope, Facebook's object kind) are handled by
+ * the `variant` argument and by `basis` written on the row.
+ */
+
+export type Capability =
+  | { supported: true; basis?: ReachBasis }
+  | { supported: false; reason: UnsupportedReason };
+
+const yes = (basis?: ReachBasis): Capability => ({ supported: true, basis });
+const no = (reason: UnsupportedReason): Capability => ({ supported: false, reason });
+
+/** Absent from a platform's row = the platform never reports it at all. */
+export type PlatformCapabilities = Partial<Record<CumulativeMetricField, Capability>>;
+
+/**
+ * Variants where one platform's answer genuinely differs per post or per token.
+ *
+ * `linkedin` splits on account type — a personal profile cannot report clicks
+ * (`linkedin/metrics.ts:118` hardcodes `clicks: 0`) while an organization can
+ * (`:164` reads a real `clickCount`).
+ *
+ * `facebook` splits on object kind — a page post goes through the insights
+ * endpoint (`:85-87`), a photo or video object does not (`:127-128`).
+ *
+ * `x` splits on whether the token carries `non_public_metrics`. `x/metrics.ts:83`
+ * falls back `nonPub -> pub -> 0`, and that final `0` is the fabrication: it
+ * means "this token cannot see impressions", not "nobody saw the post".
+ */
+export type CapabilityVariant =
+  | 'linkedin:personal'
+  | 'linkedin:organization'
+  | 'facebook:page_post'
+  | 'facebook:media_object'
+  | 'x:elevated'
+  | 'x:basic';
+
+const BASE: Record<string, PlatformCapabilities> = {
+  linkedin: {
+    likes: yes(),
+    comments: yes(),
+    shares: yes(),
+    impressions: yes('impressions'),
+    clicks: yes(),
+  },
+
+  x: {
+    likes: yes(),
+    comments: yes(),
+    shares: yes(),
+    impressions: yes('impressions'),
+    bookmarks: yes(),
+  },
+
+  instagram: {
+    likes: yes(),
+    comments: yes(),
+    shares: yes(),
+    // Post-fix this is Graph's `views`, not the deprecated `impressions`.
+    impressions: yes('views'),
+    saves: yes(),
+    reach: yes('reach'),
+  },
+
+  facebook: {
+    likes: yes(),
+    comments: yes(),
+    shares: no('not_exposed_by_api'),
+    reach: yes('reach'),
+    clicks: yes(),
+  },
+
+  threads: {
+    likes: yes(),
+    comments: yes(),
+    shares: yes(),
+    impressions: yes('views'),
+  },
+
+  youtube: {
+    likes: yes(),
+    comments: yes(),
+    // `youtube/metrics.ts:71` — "YouTube doesn't expose share count via API".
+    shares: no('not_exposed_by_api'),
+    impressions: yes('views'),
+  },
+
+  tiktok: {
+    likes: yes(),
+    comments: yes(),
+    shares: yes(),
+    impressions: yes('views'),
+  },
+
+  pinterest: {
+    // v5 exposes none of the three. Today all three are written as 0.
+    likes: no('not_exposed_by_api'),
+    comments: no('not_exposed_by_api'),
+    shares: no('not_exposed_by_api'),
+    // A ROLLING 30-DAY WINDOW, not a lifetime counter. It decreases as a pin
+    // ages, the monotonic guard freezes it at its maximum, and every later
+    // daily delta is 0. Never sum it with anything and never divide by it.
+    impressions: yes('reach_30d'),
+    saves: yes(),
+    clicks: yes(),
+  },
+};
+
+const VARIANTS: Partial<Record<CapabilityVariant, PlatformCapabilities>> = {
+  'linkedin:personal': { clicks: no('not_exposed_by_api') },
+  'linkedin:organization': { clicks: yes() },
+
+  'facebook:page_post': {
+    // The insights endpoint returns `post_impressions_unique`, which is REACH.
+    // Today it is written into both `impressions` and `reach`, so the same
+    // number appears in two columns of the breakdown table.
+    impressions: no('not_exposed_by_api'),
+    reach: yes('reach'),
+    comments: no('not_exposed_by_api'),
+    clicks: yes(),
+  },
+  'facebook:media_object': {
+    // Plain photo/video objects have likes and comments but no insights.
+    comments: yes(),
+    impressions: no('not_available_for_type'),
+    reach: no('not_available_for_type'),
+    clicks: no('not_available_for_type'),
+  },
+
+  'x:elevated': { impressions: yes('impressions') },
+  'x:basic': { impressions: no('requires_elevated_scope') },
+};
+
+/**
+ * What this platform can report for this field.
+ *
+ * Returns `undefined` when the platform has no opinion at all, which callers
+ * should treat as `never_fetched` rather than inventing a zero.
+ */
+export function capabilityFor(
+  platform: string,
+  field: CumulativeMetricField,
+  variant?: CapabilityVariant,
+): Capability | undefined {
+  const overlay = variant ? VARIANTS[variant]?.[field] : undefined;
+  return overlay ?? BASE[platform]?.[field];
+}
+
+/** What a platform's reach-family number actually counts, if it reports one. */
+export function reachBasisFor(platform: string, variant?: CapabilityVariant): ReachBasis | undefined {
+  const cap = capabilityFor(platform, 'impressions', variant);
+  if (cap?.supported) return cap.basis;
+  const viaReach = capabilityFor(platform, 'reach', variant);
+  return viaReach?.supported ? viaReach.basis : undefined;
+}
+
+/**
+ * Which variant a particular read falls under.
+ *
+ * Derived from what the fetcher actually got back rather than from
+ * configuration, because that is the thing that varies. A LinkedIn account type
+ * is stable, but whether an X token can see `non_public_metrics` is a property
+ * of the token at the moment of the call, and whether a Facebook object went
+ * through the insights endpoint depends on the object kind.
+ */
+export function capabilityVariantFor(
+  platform: string,
+  account: { accountType?: string } | undefined,
+  read: { impressions?: number; reach?: number; basis?: Partial<Record<string, ReachBasis>> },
+): CapabilityVariant | undefined {
+  if (platform === 'linkedin') {
+    return account?.accountType === 'organization'
+      ? 'linkedin:organization'
+      : 'linkedin:personal';
+  }
+
+  if (platform === 'x') {
+    // The fetcher declares `impressions` only when it actually read one. No
+    // declaration means the token lacked the scope — which must surface as
+    // "requires_elevated_scope", never as zero impressions.
+    return read.basis?.impressions ? 'x:elevated' : 'x:basic';
+  }
+
+  if (platform === 'facebook') {
+    // Only the page-post path reaches the insights endpoint and so has reach.
+    return read.reach != null ? 'facebook:page_post' : 'facebook:media_object';
+  }
+
+  return undefined;
+}
+
+/** Platforms this table knows about. Used by the completeness test. */
+export function knownPlatforms(): string[] {
+  return Object.keys(BASE);
+}
+
+export { BASE as PLATFORM_METRIC_CAPABILITIES, VARIANTS as PLATFORM_METRIC_VARIANTS };

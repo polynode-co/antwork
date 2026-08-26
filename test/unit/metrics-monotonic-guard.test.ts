@@ -138,3 +138,101 @@ describe('isRefreshDue', () => {
     expect(fetches).toBeGreaterThan(15); // still dense over the window that matters
   });
 });
+
+/**
+ * A zero written because a platform has no such endpoint is not a measurement.
+ *
+ * `REQUIRED_METRIC_FIELDS` used to force likes/comments/shares/impressions to 0
+ * whenever a value was missing, with no idea whether the platform could report
+ * them. That is what put `likes: 0` on every Pinterest pin — v5 has no likes
+ * endpoint — and then rendered it beside LinkedIn's real counts.
+ */
+describe('capability-aware zeros', () => {
+  it('leaves an unsupported field off the document instead of writing 0', () => {
+    const { metrics } = applyMonotonicGuard(
+      { likes: 0, comments: 0, shares: 0, impressions: 1200 },
+      undefined,
+      { platform: 'pinterest' },
+    );
+
+    // Pinterest exposes none of the three via API v5.
+    expect(metrics.likes).toBeUndefined();
+    expect(metrics.comments).toBeUndefined();
+    expect(metrics.shares).toBeUndefined();
+    // But it does report a reach-family number.
+    expect(metrics.impressions).toBe(1200);
+  });
+
+  it('still writes 0 for a field the platform genuinely measures', () => {
+    const { metrics } = applyMonotonicGuard(
+      { likes: 0, comments: 0, shares: 0, impressions: 0 },
+      undefined,
+      { platform: 'linkedin' },
+    );
+
+    // A LinkedIn post really can have zero likes.
+    expect(metrics.likes).toBe(0);
+    expect(metrics.comments).toBe(0);
+  });
+
+  it('keeps the old unconditional behaviour when no platform is given', () => {
+    const { metrics } = applyMonotonicGuard(
+      { likes: 0, comments: 0, shares: 0, impressions: 0 },
+      undefined,
+    );
+    expect(metrics.likes).toBe(0);
+    expect(metrics.impressions).toBe(0);
+  });
+});
+
+/**
+ * Instagram's move off the deprecated `impressions` onto `views` changes what
+ * the number counts. Every IG post has `impressions: 0` stored, and the guard
+ * permits increases — so without this the first `views` read jumps 0 -> N and
+ * `daily-rollup` books the post's whole lifetime as a single day. That is the
+ * phantom spike these tests exist to prevent, arriving through the front door.
+ */
+describe('rebasing a metric that changed meaning', () => {
+  it('takes the new value and flags it rather than diffing incomparable numbers', () => {
+    const { metrics, rebasedFields, degradedFields } = applyMonotonicGuard(
+      { likes: 4, comments: 0, shares: 0, impressions: 3100, basis: { impressions: 'views' } },
+      { likes: 4, comments: 0, shares: 0, impressions: 0 },
+      { platform: 'instagram', previousBasis: { impressions: 'impressions' } },
+    );
+
+    expect(metrics.impressions).toBe(3100);
+    expect(rebasedFields).toContain('impressions');
+    // Not "degraded" — the read succeeded. It is simply a different quantity.
+    expect(degradedFields).not.toContain('impressions');
+  });
+
+  it('does not rebase when the basis is unchanged', () => {
+    const { rebasedFields } = applyMonotonicGuard(
+      { likes: 1, comments: 0, shares: 0, impressions: 900, basis: { impressions: 'views' } },
+      { likes: 1, comments: 0, shares: 0, impressions: 400 },
+      { platform: 'tiktok', previousBasis: { impressions: 'views' } },
+    );
+    expect(rebasedFields).toHaveLength(0);
+  });
+
+  it('does not rebase when there is no previous basis to compare against', () => {
+    // First ever read. Nothing to be incomparable with.
+    const { rebasedFields, metrics } = applyMonotonicGuard(
+      { likes: 0, comments: 0, shares: 0, impressions: 50, basis: { impressions: 'views' } },
+      undefined,
+      { platform: 'instagram' },
+    );
+    expect(rebasedFields).toHaveLength(0);
+    expect(metrics.impressions).toBe(50);
+  });
+
+  it('still floors a genuine decrease within the same basis', () => {
+    const { metrics, degradedFields } = applyMonotonicGuard(
+      { likes: 0, comments: 0, shares: 0, impressions: 12, basis: { impressions: 'impressions' } },
+      { likes: 0, comments: 0, shares: 0, impressions: 2400 },
+      { platform: 'linkedin', previousBasis: { impressions: 'impressions' } },
+    );
+    expect(metrics.impressions).toBe(2400);
+    expect(degradedFields).toContain('impressions');
+  });
+});

@@ -166,11 +166,21 @@ async function runRollupForDate(targetDate: string): Promise<{
     postId: string;
     workspaceId: string;
     platforms: Record<string, PostMetrics>;
+    /**
+     * Per platform, the counters that changed meaning since the previous
+     * snapshot and so must not be diffed against it. Written by
+     * metrics-refresh-service when a fetcher reports a different `basis`.
+     */
+    rebased?: Record<string, string[]> | null;
   }
 
   const byWorkspace: Record<string, SnapshotRow[]> = {};
   for (const doc of targetSnapshot.docs) {
-    const data = doc.data() as { workspaceId?: string; platforms?: Record<string, PostMetrics> };
+    const data = doc.data() as {
+      workspaceId?: string;
+      platforms?: Record<string, PostMetrics>;
+      rebased?: Record<string, string[]> | null;
+    };
     const workspaceId = data.workspaceId;
     if (!workspaceId) continue;
     const postRef = doc.ref.parent.parent;
@@ -179,6 +189,7 @@ async function runRollupForDate(targetDate: string): Promise<{
       postId: postRef.id,
       workspaceId,
       platforms: data.platforms || {},
+      rebased: data.rebased ?? null,
     };
     if (!byWorkspace[workspaceId]) byWorkspace[workspaceId] = [];
     byWorkspace[workspaceId].push(row);
@@ -258,16 +269,35 @@ async function runRollupForDate(targetDate: string): Promise<{
         const todayMetrics: PostMetrics = todayMetricsRaw as PostMetrics;
         const yesterdayMetrics = prevPlatforms[platform] || ({} as PostMetrics);
 
+        /**
+         * Counters that changed meaning between the two snapshots.
+         *
+         * Diffing them would book the difference between two different
+         * quantities as a day's engagement. Instagram is the live case: every
+         * post has `impressions: 0` stored from the retired metric, so the
+         * first `views` read is a jump from 0 to the post's whole lifetime.
+         * That is precisely the phantom spike the monotonic guard exists to
+         * prevent, so the rebased field contributes 0 for this one day and
+         * resumes diffing normally tomorrow.
+         */
+        const rebasedHere = new Set<string>(
+          (row.rebased as Record<string, string[]> | null | undefined)?.[platform] ?? [],
+        );
+        const diff = (field: keyof PostMetrics): number =>
+          rebasedHere.has(field)
+            ? 0
+            : Math.max(0, ((todayMetrics[field] ?? 0) as number) - ((yesterdayMetrics[field] ?? 0) as number));
+
         const delta: PostMetrics = {
-          likes: Math.max(0, (todayMetrics.likes ?? 0) - (yesterdayMetrics.likes ?? 0)),
-          comments: Math.max(0, (todayMetrics.comments ?? 0) - (yesterdayMetrics.comments ?? 0)),
-          shares: Math.max(0, (todayMetrics.shares ?? 0) - (yesterdayMetrics.shares ?? 0)),
-          impressions: Math.max(0, (todayMetrics.impressions ?? 0) - (yesterdayMetrics.impressions ?? 0)),
+          likes: diff('likes'),
+          comments: diff('comments'),
+          shares: diff('shares'),
+          impressions: diff('impressions'),
         };
-        if (todayMetrics.saves != null) delta.saves = Math.max(0, (todayMetrics.saves ?? 0) - (yesterdayMetrics.saves ?? 0));
-        if (todayMetrics.clicks != null) delta.clicks = Math.max(0, (todayMetrics.clicks ?? 0) - (yesterdayMetrics.clicks ?? 0));
-        if (todayMetrics.reach != null) delta.reach = Math.max(0, (todayMetrics.reach ?? 0) - (yesterdayMetrics.reach ?? 0));
-        if (todayMetrics.bookmarks != null) delta.bookmarks = Math.max(0, (todayMetrics.bookmarks ?? 0) - (yesterdayMetrics.bookmarks ?? 0));
+        if (todayMetrics.saves != null) delta.saves = diff('saves');
+        if (todayMetrics.clicks != null) delta.clicks = diff('clicks');
+        if (todayMetrics.reach != null) delta.reach = diff('reach');
+        if (todayMetrics.bookmarks != null) delta.bookmarks = diff('bookmarks');
 
         const bucket =
           platformTotals[platform] ??
