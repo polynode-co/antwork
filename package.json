@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "concurrently --names \"NEXT,OPEN\" --prefix-colors \"blue,yellow\" \"next dev\" \"node scripts/open-localhost.js\"",
     "prepare": "git config core.hooksPath .githooks || true",
-    "dev:ngrok": "node scripts/kill-ngrok.js && concurrently --names \"NEXT,NGROK,STRIPE,OPEN\" --prefix-colors \"blue,green,magenta,yellow\" \"next dev\" \"ngrok http 3000 --log-level=warn\" \"node scripts/stripe-listener.js\" \"node scripts/open-ngrok.js\"",
+    "dev:ngrok": "node scripts/kill-ngrok.js && concurrently --names \"NEXT,NGROK,STRIPE,OPEN\" --prefix-colors \"blue,green,magenta,yellow\" \"next dev\" \"node scripts/start-ngrok.js\" \"node scripts/stripe-listener.js\" \"node scripts/open-ngrok.js\"",
     "dev:local": "next dev",
     "dev:fast": "next dev --experimental-https",
     "build": "next build",
