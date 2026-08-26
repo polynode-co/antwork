@@ -5,9 +5,10 @@ import { useLocale, useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { SURFACE, panelClass, panelHeaderClass } from '@/components/ui/app-surface'
-import { segmentClass } from '@/components/ui/app-page'
-import { getPlatformDisplayName, getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
+import { SURFACE, panelHeaderClass } from '@/components/ui/app-surface'
+import { raisedCardClass } from '@/components/ui/raised-button'
+import { Eyebrow, segmentClass } from '@/components/ui/app-page'
+import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { formatMetricNumber } from '@/components/posts/shared/table-utils'
 import {
   availableMetrics,
@@ -19,24 +20,33 @@ import {
 } from '@/lib/metrics/trend'
 
 /**
- * "Am I improving?" — answered in a sentence first, then shown.
+ * "Am I improving?" — answered in the page's own visual language.
  *
- * The first cut of this put three small bar charts and a per-post scatter side
- * by side and expected the reader to assemble the answer. They are all honest
- * and none of them is legible at a glance, which for the one question the page
- * exists to answer makes them the wrong shape. A scatter in particular asks the
- * reader to infer a trend from a cloud; that is a chart for someone already
- * looking for something.
+ * The arithmetic here is unchanged and deliberate: buckets are weeks or months
+ * and never days, reach and engagement are per post rather than totals, and
+ * every plotted value is a median so one viral post cannot decide the shape of
+ * the axis. What changed is the drawing.
  *
- * So: one metric at a time, chosen by tab. A plain sentence stating the change
- * and its direction. Big bars with their values written on them, so the chart
- * is readable without hovering anything. Hover for the detail, click to pull
- * the posts table below down to that bucket.
+ * The first cut was a flat panel of rounded peach blocks, which belongs to no
+ * part of this app. Three things bring it back into the family:
  *
- * What has not changed is the arithmetic. Buckets are weeks or months, never
- * days; reach and engagement are per post, not totals; and every plotted value
- * is a median, because one viral post otherwise decides the shape of the whole
- * axis.
+ *   The panel is `raisedCardClass` — ink border, hard offset shadow — so it
+ *   sits in the same family as the metric cards above it instead of reading as
+ *   a lighter, separate widget.
+ *
+ *   Colour is flame at two opacities, which is how emphasis is carried
+ *   everywhere else (`marketing/page-sections.tsx` steps its dots the same way).
+ *   `#F7B380` was a fill invented for this chart and used nowhere else.
+ *
+ *   The plot is RULED. Hairline gridlines, a solid baseline, mono axis labels.
+ *   That is the app's grammar, and it also removes the reason the first version
+ *   printed a number over every bar: with no axis the labels were the only way
+ *   to read a value, and twelve of them was clutter. The scale carries it now,
+ *   the latest bar keeps its figure, and hovering gives the rest.
+ *
+ * The headline mirrors `MetricTile` exactly — eyebrow, then a large ink value,
+ * then a small coloured change. The previous version put the change itself in
+ * 15px colour, which is louder than anything on the cards it sits beneath.
  */
 export function PerformanceTrend({
   trend,
@@ -52,11 +62,6 @@ export function PerformanceTrend({
   const locale = useLocale()
   const [metric, setMetric] = React.useState<TrendMetric>('rate')
 
-  // Only metrics this platform can actually plot. X on a basic token has no
-  // impressions, so it has no rate either, and defaulting to the rate tab gave
-  // it an empty chart under the words "not enough posts" — which is not what is
-  // wrong. Pinterest is excluded from rate for a different reason: its
-  // denominator is a shrinking 30-day window, so the rate climbs on its own.
   const metrics = availableMetrics(trend)
   const active = metrics.includes(metric) ? metric : metrics[0]
 
@@ -64,11 +69,15 @@ export function PerformanceTrend({
   const reachLabel = t(
     `metric.${trend.reachBasis === 'reach_30d' ? 'reach30d' : trend.reachBasis ?? 'impressions'}`,
   )
+  const metricLabel = t(`trend.metric.${active}`, { metric: reachLabel })
   const direction = directionFor(trend, active)
   const format = formatterFor(active)
 
+  const populated = trend.buckets.filter((b) => b.postCount > 0)
+  const latest = populated.length ? valueFor(populated[populated.length - 1], active) : null
+
   return (
-    <div className={panelClass()}>
+    <div className={cn(raisedCardClass(), 'bg-paper')}>
       <div className={cn(panelHeaderClass, 'flex-wrap')}>
         <h3 className="flex items-center gap-2.5 font-sans text-[13px] font-semibold text-ink truncate">
           {logo && (
@@ -77,7 +86,7 @@ export function PerformanceTrend({
               alt=""
               width={16}
               height={16}
-              className={cn('shrink-0', platformLogoNeedsInvert(trend.platform) && 'invert')}
+            className="shrink-0"
             />
           )}
           {getPlatformDisplayName(trend.platform)}
@@ -96,8 +105,13 @@ export function PerformanceTrend({
         </div>
       </div>
 
-      {/* The answer, in words, before any chart. */}
-      <Verdict metric={active} direction={direction} format={format} />
+      <Headline
+        label={metricLabel}
+        latest={latest}
+        metric={active}
+        direction={direction}
+        format={format}
+      />
 
       <BucketChart
         trend={trend}
@@ -112,64 +126,89 @@ export function PerformanceTrend({
 }
 
 /* -------------------------------------------------------------------------- */
-/* The sentence                                                                */
+/* Headline                                                                    */
 /* -------------------------------------------------------------------------- */
 
-function Verdict({
+function Headline({
+  label,
+  latest,
   metric,
   direction,
   format,
 }: {
+  label: string
+  latest: number | null
   metric: TrendMetric
   direction: ReturnType<typeof directionFor>
   format: (v: number) => string
 }) {
   const t = useTranslations('analytics')
 
-  if (!direction) {
-    return (
-      <p className="px-4 py-3 border-b border-rule font-sans text-[13px] text-ink-muted">
-        {t('trend.notEnough')}
-      </p>
-    )
-  }
-
   const Icon =
-    direction.verdict === 'up' ? ArrowUpRight : direction.verdict === 'down' ? ArrowDownRight : ArrowRight
+    direction?.verdict === 'up'
+      ? ArrowUpRight
+      : direction?.verdict === 'down'
+        ? ArrowDownRight
+        : ArrowRight
 
-  // Green for up and red for down would be wrong on the posts tab: publishing
-  // less is not a failure, it is a fact the reader needs in order to read the
-  // other three. Only the performance metrics get a judgement colour.
+  // Publishing less is a fact needed to read the other three, not a failure, so
+  // the post count gets no judgement colour.
   const judged = metric !== 'posts'
-  const colour = !judged
-    ? SURFACE.inkSoft
-    : direction.verdict === 'up'
-      ? SURFACE.ok
-      : direction.verdict === 'down'
-        ? SURFACE.danger
-        : SURFACE.inkSoft
+  const colour =
+    !judged || !direction || direction.verdict === 'flat'
+      ? SURFACE.inkSoft
+      : direction.verdict === 'up'
+        ? SURFACE.ok
+        : SURFACE.danger
 
   return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-4 py-3 border-b border-rule">
-      <Icon size={16} strokeWidth={2.25} style={{ color: colour }} className="translate-y-[3px]" />
-      <span className="font-sans text-[15px] font-semibold" style={{ color: colour }}>
-        {t(`trend.verdict.${direction.verdict}`, {
-          pct: Math.abs(direction.changePct),
-        })}
-      </span>
-      <span className="font-sans text-[13px] text-ink-muted tabular-nums">
-        {t('trend.comparison', {
-          latest: format(direction.latest),
-          earlier: format(direction.earlier),
-        })}
-      </span>
+    <div className="flex flex-col gap-1.5 px-4 pt-4 pb-3">
+      <Eyebrow>{label}</Eyebrow>
+
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="font-sans text-[28px] font-semibold leading-none tabular-nums text-ink">
+          {latest === null ? '—' : format(latest)}
+        </span>
+
+        {direction ? (
+          <span className="inline-flex items-baseline gap-1.5 font-sans text-[12px] tabular-nums">
+            <Icon size={14} strokeWidth={2.25} style={{ color: colour }} className="translate-y-[2px]" />
+            <span className="font-semibold" style={{ color: colour }}>
+              {direction.verdict === 'flat'
+                ? t('trend.verdict.flat')
+                : t(`trend.verdict.${direction.verdict}`, { pct: Math.abs(direction.changePct) })}
+            </span>
+            <span className="text-ink-muted">
+              {t('trend.against', { earlier: format(direction.earlier) })}
+            </span>
+          </span>
+        ) : (
+          <span className="font-sans text-[12px] text-ink-muted">{t('trend.notEnough')}</span>
+        )}
+      </div>
     </div>
   )
 }
 
 /* -------------------------------------------------------------------------- */
-/* The chart                                                                   */
+/* Chart                                                                       */
 /* -------------------------------------------------------------------------- */
+
+const PLOT_HEIGHT = 168
+
+/**
+ * Comfortable width per column.
+ *
+ * The plot is capped at `columns x this` rather than stretching to the panel.
+ * Three monthly buckets across a full-width panel put each bar in the middle of
+ * a 340px void, which reads as a broken chart rather than a short one. Set
+ * generously, because the cap only ever binds on the SHORT ranges: past six
+ * buckets the container is narrower than the cap and the columns divide the
+ * full width as before, so nothing is given up on a year.
+ */
+const COLUMN_WIDTH = 176
+/** Left gutter for the scale. Repeated under the plot so labels stay aligned. */
+const GUTTER = 'w-[34px] shrink-0'
 
 function BucketChart({
   trend,
@@ -192,107 +231,135 @@ function BucketChart({
   const values = trend.buckets.map((b) => valueFor(b, metric))
   const max = Math.max(...values.map((v) => v ?? 0), 0)
 
-  // Labels crowd out below roughly this width per bucket, so past it only every
-  // other one is drawn. The tooltip still names every bucket.
+  const lastWithValue = values.reduce((acc, v, i) => (v !== null ? i : acc), -1)
   const stride = trend.buckets.length > 9 ? 2 : 1
+  const plotMax = trend.buckets.length * COLUMN_WIDTH
 
   return (
-    <div className="px-4 pt-5 pb-3">
-      <div className="flex items-end gap-1.5 sm:gap-2 h-[190px]">
-        {trend.buckets.map((bucket, i) => {
-          const value = values[i]
-          const isHovered = hovered === bucket.key
-          const isSelected = selectedBucket === bucket.key
-          const dimmed = selectedBucket !== null && !isSelected
-          const height = value === null || max === 0 ? 0 : Math.max((value / max) * 100, 1.5)
-          const dominated = metric === 'reach' && (bucket.topPostShare ?? 0) > 0.5
-
-          return (
-            <button
-              key={bucket.key}
-              type="button"
-              disabled={bucket.postCount === 0}
-              onMouseEnter={() => setHovered(bucket.key)}
-              onMouseLeave={() => setHovered(null)}
-              onFocus={() => setHovered(bucket.key)}
-              onBlur={() => setHovered(null)}
-              onClick={() => onSelectBucket?.(isSelected ? null : bucket)}
-              className={cn(
-                'group relative flex-1 flex flex-col justify-end h-full min-w-0 rounded-[2px]',
-                'transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-flame',
-                bucket.postCount === 0 ? 'cursor-default' : 'cursor-pointer',
-                dimmed && 'opacity-40',
-              )}
-              aria-label={`${bucketLabel(bucket, trend.granularity, locale, 'long')}: ${
-                value === null ? '—' : format(value)
-              }`}
+    <div className="px-4 pb-4">
+      <div className="flex">
+        <div className={cn(GUTTER, 'relative')} style={{ height: PLOT_HEIGHT }}>
+          {/* Mono, because it is a scale rather than prose — the same family as
+              the eyebrow above and the axis below. */}
+          {[1, 0.5, 0].map((f) => (
+            <span
+              key={f}
+              className="absolute right-2 font-mono text-[9px] text-ink-faint tabular-nums -translate-y-1/2"
+              style={{ top: `${(1 - f) * 100}%` }}
             >
-              {/* The value, written on the chart. The whole point of the rebuild:
-                  a bar you have to hover to read is not readable. */}
-              {value !== null && (
-                <span
+              {max === 0 ? '' : format(round(max * f))}
+            </span>
+          ))}
+        </div>
+
+        <div className="relative flex-1 min-w-0" style={{ height: PLOT_HEIGHT, maxWidth: plotMax }}>
+          {/* Ruled, like every other surface in the app. The 0 line is solid;
+              the two above it are hairlines that the bars sit in front of. */}
+          {[1, 0.5].map((f) => (
+            <span
+              key={f}
+              className="absolute inset-x-0 h-px bg-rule-soft"
+              style={{ top: `${(1 - f) * 100}%` }}
+              aria-hidden
+            />
+          ))}
+          <span className="absolute inset-x-0 bottom-0 h-px bg-rule" aria-hidden />
+
+          <div className="absolute inset-0 flex items-end gap-1.5 sm:gap-2">
+            {trend.buckets.map((bucket, i) => {
+              const value = values[i]
+              const isHovered = hovered === bucket.key
+              const isSelected = selectedBucket === bucket.key
+              const emphasised = isHovered || isSelected || (selectedBucket === null && i === lastWithValue)
+              const dimmed = selectedBucket !== null && !isSelected
+              const height = value === null || max === 0 ? 0 : Math.max((value / max) * 100, 1)
+              const dominated = metric === 'reach' && (bucket.topPostShare ?? 0) > 0.5
+
+              return (
+                <button
+                  key={bucket.key}
+                  type="button"
+                  disabled={bucket.postCount === 0}
+                  onMouseEnter={() => setHovered(bucket.key)}
+                  onMouseLeave={() => setHovered(null)}
+                  onFocus={() => setHovered(bucket.key)}
+                  onBlur={() => setHovered(null)}
+                  onClick={() => onSelectBucket?.(isSelected ? null : bucket)}
                   className={cn(
-                    'font-sans text-[11px] tabular-nums text-center leading-none pb-1 transition-colors',
-                    isHovered || isSelected ? 'text-ink font-semibold' : 'text-ink-muted',
+                    'group relative flex-1 flex flex-col justify-end h-full min-w-0',
+                    'transition-opacity focus:outline-none focus-visible:ring-1 focus-visible:ring-ink',
+                    bucket.postCount === 0 ? 'cursor-default' : 'cursor-pointer',
+                    dimmed && 'opacity-35',
                   )}
+                  aria-label={`${bucketLabel(bucket, trend.granularity, locale, 'long')}: ${
+                    value === null ? '—' : format(value)
+                  }`}
                 >
-                  {format(value)}
-                </span>
-              )}
+                  {value !== null && emphasised && (
+                    <span className="font-mono text-[10px] tabular-nums text-center leading-none pb-1 text-ink">
+                      {format(value)}
+                    </span>
+                  )}
 
-              {value === null ? (
-                <div className="h-px w-full max-w-[88px] mx-auto bg-rule" />
-              ) : (
-                <div
-                  className="w-full max-w-[88px] mx-auto rounded-t-[2px] transition-colors"
-                  style={{
-                    height: `${height}%`,
-                    background: isHovered || isSelected ? SURFACE.flame : '#F7B380',
-                    // One post carried this bucket. The bar is real, so it is
-                    // drawn at full height, but hatched so it does not read as a
-                    // repeatable result.
-                    ...(dominated
-                      ? {
-                          backgroundImage: `repeating-linear-gradient(45deg, ${SURFACE.paper}00 0 3px, ${SURFACE.paper}CC 3px 5px)`,
-                        }
-                      : {}),
-                  }}
-                />
-              )}
+                  {value !== null && (
+                    <div
+                      className="w-full max-w-[96px] mx-auto"
+                      style={{
+                        height: `${height}%`,
+                        // Flame at two opacities — the app's emphasis device.
+                        // The solid cap is the data mark; the wash below is
+                        // context, so a quiet bar still reads as a bar.
+                        backgroundColor: emphasised ? 'rgba(255,109,31,0.42)' : 'rgba(255,109,31,0.20)',
+                        borderTop: `2px solid ${emphasised ? SURFACE.flame : 'rgba(255,109,31,0.7)'}`,
+                        // One post carried this bucket. Real, so drawn at full
+                        // height, but hatched so it does not read as repeatable.
+                        ...(dominated
+                          ? {
+                              backgroundImage: `repeating-linear-gradient(45deg, transparent 0 3px, ${SURFACE.paper} 3px 5px)`,
+                            }
+                          : {}),
+                      }}
+                    />
+                  )}
 
-              {isHovered && bucket.postCount > 0 && (
-                <Tooltip
-                  bucket={bucket}
-                  trend={trend}
-                  metric={metric}
-                  locale={locale}
-                  format={format}
-                  align={i === 0 ? 'start' : i === trend.buckets.length - 1 ? 'end' : 'center'}
-                />
-              )}
-            </button>
-          )
-        })}
+                  {isHovered && bucket.postCount > 0 && (
+                    <Tooltip
+                      bucket={bucket}
+                      trend={trend}
+                      metric={metric}
+                      locale={locale}
+                      format={format}
+                      align={i === 0 ? 'start' : i === trend.buckets.length - 1 ? 'end' : 'center'}
+                    />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
       </div>
 
-      <div className="flex items-start gap-1.5 sm:gap-2 pt-2 border-t border-rule mt-1">
-        {trend.buckets.map((bucket, i) => (
-          <span
-            key={bucket.key}
-            className="flex-1 min-w-0 text-center font-sans text-[10px] text-ink-faint truncate"
-          >
-            {i % stride === 0
-              ? bucketLabel(bucket, trend.granularity, locale, 'short', showsYear(trend.buckets, i))
-              : ' '}
-          </span>
-        ))}
+      <div className="flex pt-2">
+        <span className={GUTTER} aria-hidden />
+        <div className="flex-1 min-w-0 flex gap-1.5 sm:gap-2" style={{ maxWidth: plotMax }}>
+          {trend.buckets.map((bucket, i) => (
+            <span
+              key={bucket.key}
+              className="flex-1 min-w-0 text-center font-mono text-[9px] uppercase tracking-[0.12em] text-ink-faint truncate"
+            >
+              {i % stride === 0
+                ? bucketLabel(bucket, trend.granularity, locale, 'short', showsYear(trend.buckets, i))
+                : ' '}
+            </span>
+          ))}
+        </div>
       </div>
 
       {selectedBucket && (
         <button
           type="button"
           onClick={() => onSelectBucket?.(null)}
-          className="mt-2 font-sans text-[11px] text-flame hover:underline"
+          className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-flame hover:underline"
         >
           {t('trend.clearFilter')}
         </button>
@@ -314,7 +381,7 @@ function Tooltip({
   metric: TrendMetric
   locale: string
   format: (v: number) => string
-  /** Edge columns anchor inward, or a 220px card spills out of the panel. */
+  /** Edge columns anchor inward, or the card spills out of the panel. */
   align: 'start' | 'center' | 'end'
 }) {
   const t = useTranslations('analytics')
@@ -324,21 +391,21 @@ function Tooltip({
     <div
       role="tooltip"
       className={cn(
-        // Pinned to the TOP of the column rather than above it. `bottom-full`
-        // measured from a full-height button, so on a short bar the card lifted
-        // clear out of the chart and sat over the metric tabs.
+        // Pinned to the TOP of the column rather than above it: measured from a
+        // full-height button, `bottom-full` lifted the card clear out of the
+        // chart on a short bar and sat it over the metric tabs.
         'absolute top-0 z-10 w-max max-w-[220px]',
-        'bg-ink text-paper rounded-[3px] px-2.5 py-2 text-left pointer-events-none',
-        'flex flex-col gap-1 shadow-lg',
+        'bg-ink text-paper border-[1.5px] border-ink px-2.5 py-2 text-left pointer-events-none',
+        'flex flex-col gap-1',
         align === 'start' && 'left-0',
         align === 'center' && 'left-1/2 -translate-x-1/2',
         align === 'end' && 'right-0',
       )}
     >
-      <span className="font-sans text-[11px] font-semibold">
+      <span className="font-mono text-[9px] uppercase tracking-[0.12em] opacity-70">
         {bucketLabel(bucket, trend.granularity, locale, 'long')}
       </span>
-      <span className="font-sans text-[13px] font-semibold tabular-nums">
+      <span className="font-sans text-[15px] font-semibold tabular-nums leading-none">
         {value === null ? '—' : format(value)}
       </span>
       <span className="font-sans text-[10px] opacity-70 tabular-nums">
@@ -367,14 +434,17 @@ function formatterFor(metric: TrendMetric): (v: number) => string {
   return formatMetricNumber
 }
 
+function round(n: number): number {
+  return n >= 10 ? Math.round(n) : Math.round(n * 10) / 10
+}
+
 /**
  * The year is printed on the first bucket and wherever it rolls over, and
  * nowhere else.
  *
  * `MMM yy` on every tick produced "May 26", which reads as the 26th of May
  * rather than May 2026 — the one thing an axis label must not be ambiguous
- * about. A bare month name is unambiguous, and the tooltip carries the full
- * date for anyone who wants it.
+ * about. A bare month is unambiguous, and the tooltip carries the full date.
  */
 function showsYear(buckets: TrendBucket[], index: number): boolean {
   if (index === 0) return true

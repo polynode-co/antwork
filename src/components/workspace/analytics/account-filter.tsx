@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { getPlatformDisplayName, getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
+import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import type { PerformanceAccount } from '@/lib/metrics/performance'
 
 /**
@@ -173,7 +173,7 @@ function PlatformMark({ platform }: { platform: string }) {
       alt=""
       width={14}
       height={14}
-      className={cn('shrink-0', platformLogoNeedsInvert(platform) && 'invert')}
+            className="shrink-0"
     />
   )
 }

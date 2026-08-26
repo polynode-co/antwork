@@ -2887,7 +2887,6 @@
         "down": "Baja un {pct}%",
         "flat": "Prácticamente igual"
       },
-      "comparison": "{latest} últimamente, frente a {earlier} al principio del periodo",
       "notEnough": "Todavía no hay posts suficientes en este periodo para ver una dirección.",
       "medianNote": "Post mediano, para que un post viral no lo desvirtúe.",
       "totalReach": "{value} en total",
@@ -2896,7 +2895,8 @@
       "clearFilter": "Ver todos los posts",
       "vsPrevious": "vs ant.",
       "vsPreviousTitle": "Cambio frente al periodo anterior de la misma duración. Se oculta por debajo de tres posts en cualquiera de los dos.",
-      "points": "{value} pts"
+      "points": "{value} pts",
+      "against": "frente a {earlier} al principio del periodo"
     },
     "byPlatform": {
       "title": "Por plataforma",

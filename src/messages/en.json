@@ -2887,7 +2887,6 @@
         "down": "Down {pct}%",
         "flat": "Roughly flat"
       },
-      "comparison": "{latest} recently, against {earlier} earlier in this period",
       "notEnough": "Not enough posts in this period to tell a direction yet.",
       "medianNote": "Median post, so one viral post cannot move it.",
       "totalReach": "{value} total",
@@ -2896,7 +2895,8 @@
       "clearFilter": "Show all posts again",
       "vsPrevious": "vs prev.",
       "vsPreviousTitle": "Change against the previous window of the same length. Hidden below three posts on either side.",
-      "points": "{value} pts"
+      "points": "{value} pts",
+      "against": "against {earlier} earlier in this period"
     },
     "byPlatform": {
       "title": "By platform",
