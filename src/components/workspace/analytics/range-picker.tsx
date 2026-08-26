@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { segmentClass } from '@/components/ui/app-page'
+import { segmentInGroup } from '@/components/ui/app-page'
 import { inputClass } from '@/components/ui/app-surface'
 import type { Granularity } from '@/lib/metrics/trend'
 
@@ -14,6 +14,10 @@ import type { Granularity } from '@/lib/metrics/trend'
  * month go" is a question about a specific fortnight and no preset ever lands
  * on it. The range is expressed as two dates rather than a day count, so a
  * bookmarked or shared URL keeps meaning the same thing tomorrow.
+ *
+ * Rendered as fragments so the page's toolbar owns the layout: the picker used
+ * to be a right-aligned column of its own, which is how the header ended up
+ * with three separately-aligned control clusters and no common edge.
  *
  * The granularity toggle deliberately offers only week and month. A daily
  * bucket over a workspace with few published posts
@@ -70,6 +74,7 @@ export function RangePicker({
   const canWeek = span <= 120
   const canMonth = span >= 62
   const showToggle = canWeek && canMonth
+  const showCustom = custom || activePreset === undefined
 
   const setRange = (patch: Partial<DateRange>) => {
     const next = { ...range, ...patch }
@@ -78,13 +83,13 @@ export function RangePicker({
   }
 
   return (
-    <div className="flex flex-col items-start lg:items-end gap-2">
-      <div className="flex flex-wrap gap-1.5">
-        {PRESETS.map((p) => (
+    <>
+      <div className="inline-flex">
+        {PRESETS.map((p, i) => (
           <button
             key={p}
             type="button"
-            className={segmentClass(!custom && activePreset === p)}
+            className={segmentInGroup(!custom && activePreset === p, i)}
             onClick={() => {
               setCustom(false)
               onChange(rangeForDays(p))
@@ -95,16 +100,42 @@ export function RangePicker({
         ))}
         <button
           type="button"
-          className={segmentClass(custom || activePreset === undefined)}
+          className={segmentInGroup(showCustom, PRESETS.length)}
           onClick={() => setCustom((v) => !v)}
         >
           {t('range.custom')}
         </button>
       </div>
 
-      {(custom || activePreset === undefined) && (
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 font-sans text-[11px] text-ink-muted">
+      {showToggle && (
+        <div className="flex items-center gap-2">
+          {/* Two segmented groups sharing a row need something between them, or
+              the last preset and the first granularity read as one control with
+              a stray word in the middle. */}
+          <span className="hidden sm:block h-4 w-px bg-rule shrink-0" aria-hidden />
+          <span className="font-sans text-[11px] text-ink-faint whitespace-nowrap">
+            {t('range.groupBy')}
+          </span>
+          <div className="inline-flex">
+            {(['week', 'month'] as const).map((g, i) => (
+              <button
+                key={g}
+                type="button"
+                className={segmentInGroup(granularity === g, i)}
+                onClick={() => onGranularityChange(g)}
+              >
+                {t(`range.${g}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Wraps onto its own line inside the toolbar rather than displacing the
+          controls beside it, so opening the picker does not reflow the row. */}
+      {showCustom && (
+        <div className="flex flex-wrap items-center gap-2 basis-full sm:basis-auto">
+          <label className="flex items-center gap-1.5 font-sans text-[11px] text-ink-faint">
             {t('range.from')}
             <input
               type="date"
@@ -114,7 +145,7 @@ export function RangePicker({
               className={cn(inputClass, 'w-[9.5rem] py-1 text-[12px]')}
             />
           </label>
-          <label className="flex items-center gap-1.5 font-sans text-[11px] text-ink-muted">
+          <label className="flex items-center gap-1.5 font-sans text-[11px] text-ink-faint">
             {t('range.to')}
             <input
               type="date"
@@ -127,22 +158,6 @@ export function RangePicker({
           </label>
         </div>
       )}
-
-      {showToggle && (
-        <div className="flex items-center gap-1.5">
-          <span className="font-sans text-[11px] text-ink-faint">{t('range.groupBy')}</span>
-          {(['week', 'month'] as const).map((g) => (
-            <button
-              key={g}
-              type="button"
-              className={segmentClass(granularity === g)}
-              onClick={() => onGranularityChange(g)}
-            >
-              {t(`range.${g}`)}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    </>
   )
 }

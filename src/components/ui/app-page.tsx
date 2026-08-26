@@ -171,6 +171,19 @@ export function Eyebrow({
 }
 
 /**
+ * A segment inside a CONNECTED control — buttons sharing their borders rather
+ * than sitting in a gapped row.
+ *
+ * Gapped segments read as several small buttons that happen to be adjacent; a
+ * shared border reads as one control with a current position, which is what a
+ * range or view switch actually is. The active segment is lifted so its ink
+ * border wins over the neighbour's hairline instead of being overdrawn by it.
+ */
+export function segmentInGroup(active: boolean, index: number, className?: string) {
+  return segmentClass(active, cn(index > 0 && '-ml-px', active && 'relative z-10', className))
+}
+
+/**
  * Segmented control — posts status tabs, media type filter, calendar view
  * switch. All three are hand-rolled today, all three differently.
  */

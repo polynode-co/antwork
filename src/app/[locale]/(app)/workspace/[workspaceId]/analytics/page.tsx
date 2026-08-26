@@ -151,28 +151,32 @@ export default function AnalyticsPage() {
 
   return (
     <PageShell>
-      <PageHeader
-        title={t('title')}
-        description={t('subtitle')}
-        actions={
-          <div className="flex flex-col items-start lg:items-end gap-2">
-            {/* Held across refetches: the account list comes back with every
-                response, and dropping to `[]` while one is in flight would make
-                the control vanish and reappear on each change. */}
-            <AccountFilterPicker
-              accounts={accountOptions}
-              value={filter}
-              onChange={changeFilter}
-            />
-            <RangePicker
-              range={range}
-              onChange={changeRange}
-              granularity={effectiveGranularity}
-              onGranularityChange={changeGranularity}
-            />
-          </div>
-        }
-      />
+      {/* The rule under the title is dropped: the toolbar below carries its own
+          border, and two horizontal lines 24px apart is a seam, not a header. */}
+      <PageHeader title={t('title')} description={t('subtitle')} className="pb-0 border-b-0" />
+
+      {/*
+        One control strip instead of three clusters stacked in the header's
+        action slot, which is sized for a button and left them right-aligned at
+        three different widths with no shared edge.
+        Reads left to right as the question it answers: whose posts, over what
+        window, grouped how.
+      */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-3 px-3 py-2.5 bg-band border border-rule">
+        {/* Held across refetches: the account list comes back with every
+            response, and dropping to `[]` while one is in flight would make the
+            control vanish and reappear on each change. */}
+        <AccountFilterPicker accounts={accountOptions} value={filter} onChange={changeFilter} />
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-3 lg:ml-auto">
+          <RangePicker
+            range={range}
+            onChange={changeRange}
+            granularity={effectiveGranularity}
+            onGranularityChange={changeGranularity}
+          />
+        </div>
+      </div>
 
       {state === 'loading' && !data && <BrandedLoading variant="inline" />}
 
