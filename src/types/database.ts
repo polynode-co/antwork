@@ -251,8 +251,31 @@ export interface SocialAccount {
   accountHandle: string; // @username or handle
   accountType?: 'personal' | 'organization' | 'page'; // Type of account (for LinkedIn, Facebook, etc.)
   profileImageUrl?: string;
+  /**
+   * Usable right now. Set false by a user disconnect AND, at ~18 other sites,
+   * automatically when a token dies — every platform publisher and token
+   * module under `src/lib/platforms`, plus the token-refresh and
+   * connection-health services. It is therefore NOT a billing signal: an expired token would
+   * stop the charge and a reconnect would restart it. Use `billingState`.
+   */
   isActive: boolean;
+  /**
+   * Whether this account occupies a paid slot. Written only by deliberate
+   * user action — connect, disconnect, delete — and never by a publisher or a
+   * token refresher.
+   *
+   * Absent on documents created before this field existed; treat missing as
+   * `billable` when `isActive`, which is what the backfill does.
+   */
+  billingState?: 'billable' | 'released';
+  /**
+   * Rewritten on every reconnect, so it is "last connected", not "first".
+   * Kept as-is because the UI shows it; use `firstConnectedAt` for anything
+   * that needs a stable origin date.
+   */
   connectedAt: Date;
+  /** Set once and never rewritten, unlike `connectedAt`. */
+  firstConnectedAt?: Date;
   lastSyncAt?: Date;
   accessToken?: string; // Encrypted
   refreshToken?: string; // Encrypted
