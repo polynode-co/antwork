@@ -20,84 +20,106 @@ import {
 } from '@/lib/metrics/trend'
 
 /**
- * "Am I improving?" — answered in the page's own visual language.
+ * "Am I improving?" — one chart, whatever the workspace holds.
  *
- * The arithmetic here is unchanged and deliberate: buckets are weeks or months
- * and never days, reach and engagement are per post rather than totals, and
- * every plotted value is a median so one viral post cannot decide the shape of
- * the axis. What changed is the drawing.
+ * This was a panel per platform, which is fine at three and unusable at eight:
+ * near-identical charts stacked down the page, growing with every account
+ * connected, and the reader scrolling past most of them to reach the table.
  *
- * The first cut was a flat panel of rounded peach blocks, which belongs to no
- * part of this app. Three things bring it back into the family:
+ * The obvious compression — one chart, one series per platform — is the one
+ * thing that cannot be done here. LinkedIn counts impressions, Instagram counts
+ * views and Pinterest counts reach over a rolling 30 days; drawing those on one
+ * axis says they are the same measurement, which is the exact claim this whole
+ * page was rebuilt to stop making. Not summed, but not co-plotted either.
  *
- *   The panel is `raisedCardClass` — ink border, hard offset shadow — so it
- *   sits in the same family as the metric cards above it instead of reading as
- *   a lighter, separate widget.
+ * So the split is: the CHART shows one platform, and a row of chips carries
+ * every platform's headline for the selected metric at once. The chips are what
+ * the extra charts were really providing — "which of these is moving, and which
+ * way" — at a fraction of the height, and they double as the selector. One
+ * graph on the page no matter how many accounts are connected, and comparing
+ * two platforms is a click rather than a scroll.
  *
- *   Colour is flame at two opacities, which is how emphasis is carried
- *   everywhere else (`marketing/page-sections.tsx` steps its dots the same way).
- *   `#F7B380` was a fill invented for this chart and used nowhere else.
- *
- *   The plot is RULED. Hairline gridlines, a solid baseline, mono axis labels.
- *   That is the app's grammar, and it also removes the reason the first version
- *   printed a number over every bar: with no axis the labels were the only way
- *   to read a value, and twelve of them was clutter. The scale carries it now,
- *   the latest bar keeps its figure, and hovering gives the rest.
- *
- * The headline mirrors `MetricTile` exactly — eyebrow, then a large ink value,
- * then a small coloured change. The previous version put the change itself in
- * 15px colour, which is louder than anything on the cards it sits beneath.
+ * Everything below the selector is unchanged: buckets are weeks or months and
+ * never days, reach and engagement are per post rather than totals, and every
+ * plotted value is a median so one viral post cannot decide the axis.
  */
 export function PerformanceTrend({
-  trend,
-  selectedBucket,
+  trends,
+  focus,
   onSelectBucket,
 }: {
-  trend: PlatformTrend
-  /** Bucket key the posts table is currently filtered to, if any. */
-  selectedBucket?: string | null
-  onSelectBucket?: (bucket: TrendBucket | null) => void
+  trends: PlatformTrend[]
+  /** Which platform+bucket the posts table is currently narrowed to. */
+  focus?: { platform: string; bucketKey: string } | null
+  onSelectBucket?: (platform: string, bucket: TrendBucket | null) => void
 }) {
   const t = useTranslations('analytics')
   const locale = useLocale()
+
+  const [platform, setPlatform] = React.useState<string | null>(null)
   const [metric, setMetric] = React.useState<TrendMetric>('rate')
 
-  const metrics = availableMetrics(trend)
-  const active = metrics.includes(metric) ? metric : metrics[0]
+  // Land on a platform that can show the default metric, rather than simply the
+  // busiest: opening on an account whose API reports no impressions puts the
+  // reader on the thinnest view the workspace has.
+  const selected =
+    trends.find((tr) => tr.platform === platform) ??
+    trends.find((tr) => availableMetrics(tr).includes('rate')) ??
+    trends[0]
+  if (!selected) return null
 
-  const logo = getPlatformLogo(trend.platform)
-  const reachLabel = t(
-    `metric.${trend.reachBasis === 'reach_30d' ? 'reach30d' : trend.reachBasis ?? 'impressions'}`,
-  )
+  // The union across platforms, so the row does not resize when the reader
+  // switches. Every tab here is real for at least one platform, and the chips
+  // already say which ones cannot answer it.
+  const metrics = METRIC_ORDER.filter((m) => trends.some((tr) => availableMetrics(tr).includes(m)))
+  const supported = availableMetrics(selected)
+  const active = supported.includes(metric) ? metric : supported[0]
+
+  // Labelled by whatever the SELECTED platform counts. When it counts nothing
+  // of the kind, borrow a label from a platform that does, so the tab still
+  // reads as something rather than disappearing.
+  const basis =
+    selected.reachBasis ?? trends.find((tr) => tr.reachBasis)?.reachBasis ?? 'impressions'
+  const reachLabel = t(`metric.${basis === 'reach_30d' ? 'reach30d' : basis}`)
   const metricLabel = t(`trend.metric.${active}`, { metric: reachLabel })
-  const direction = directionFor(trend, active)
+  const direction = directionFor(selected, active)
   const format = formatterFor(active)
+  const latest = latestValue(selected, active)
 
-  const populated = trend.buckets.filter((b) => b.postCount > 0)
-  const latest = populated.length ? valueFor(populated[populated.length - 1], active) : null
+  /**
+   * Selecting a platform can land on a metric it cannot report — X on a basic
+   * token has no impressions and therefore no rate. Fall to something it CAN
+   * plot rather than showing an empty chart, which reads as "no data in this
+   * period" when the truth is "this API never gives us that number".
+   */
+  const choosePlatform = (next: PlatformTrend) => {
+    setPlatform(next.platform)
+    const allowed = availableMetrics(next)
+    if (!allowed.includes(active)) setMetric(allowed[0])
+  }
+
+  const disabledTab = (m: TrendMetric) => !supported.includes(m)
 
   return (
     <div className={cn(raisedCardClass(), 'bg-paper')}>
-      <div className={cn(panelHeaderClass, 'flex-wrap')}>
-        <h3 className="flex items-center gap-2.5 font-sans text-[13px] font-semibold text-ink truncate">
-          {logo && (
-            <Image
-              src={logo}
-              alt=""
-              width={16}
-              height={16}
-            className="shrink-0"
-            />
-          )}
-          {getPlatformDisplayName(trend.platform)}
-        </h3>
+      {/* No title here: the section heading directly above already carries
+          "Over time" and its explanation, and repeating it inside the panel it
+          introduces is furniture. */}
+      <div className={cn(panelHeaderClass, 'flex-wrap justify-end')}>
         <div className="flex flex-wrap gap-1">
           {metrics.map((m) => (
             <button
               key={m}
               type="button"
-              className={segmentClass(m === active)}
-              onClick={() => setMetric(m)}
+              className={cn(
+                segmentClass(m === active),
+                // Present but not answerable by the platform on screen. Faded
+                // rather than removed, so the row keeps its shape and the
+                // reader can see the metric exists elsewhere.
+                disabledTab(m) && 'opacity-40 cursor-help',
+              )}
+              title={disabledTab(m) ? t('unavailable.notExposed') : undefined}
+              onClick={() => !disabledTab(m) && setMetric(m)}
             >
               {t(`trend.metric.${m}`, { metric: reachLabel })}
             </button>
@@ -105,44 +127,79 @@ export function PerformanceTrend({
         </div>
       </div>
 
-      <Headline
-        label={metricLabel}
-        latest={latest}
-        metric={active}
-        direction={direction}
-        format={format}
-      />
+      {/* Every platform's answer, at a glance. This is the row that replaced
+          the stack of charts — with one connected account it says nothing the
+          headline below does not, so it is not drawn. */}
+      {trends.length > 1 && (
+        <div className="flex flex-wrap gap-1.5 px-4 py-3 border-b border-rule">
+          {trends.map((tr) => (
+            <PlatformChip
+              key={tr.platform}
+              trend={tr}
+              metric={active}
+              isActive={tr.platform === selected.platform}
+              onSelect={() => choosePlatform(tr)}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-1.5 px-4 pt-4 pb-3">
+        <Eyebrow>
+          {trends.length > 1
+            ? `${getPlatformDisplayName(selected.platform)} · ${metricLabel}`
+            : metricLabel}
+        </Eyebrow>
+
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="font-sans text-[28px] font-semibold leading-none tabular-nums text-ink">
+            {latest === null ? '—' : format(latest)}
+          </span>
+          <Change direction={direction} metric={active} format={format} />
+        </div>
+      </div>
 
       <BucketChart
-        trend={trend}
+        trend={selected}
         metric={active}
         format={format}
         locale={locale}
-        selectedBucket={selectedBucket ?? null}
-        onSelectBucket={onSelectBucket}
+        selectedBucket={focus?.platform === selected.platform ? focus.bucketKey : null}
+        onSelectBucket={(bucket) => onSelectBucket?.(selected.platform, bucket)}
       />
     </div>
   )
 }
 
 /* -------------------------------------------------------------------------- */
-/* Headline                                                                    */
+/* Selector                                                                    */
 /* -------------------------------------------------------------------------- */
 
-function Headline({
-  label,
-  latest,
+/**
+ * One platform's headline, and the control that focuses the chart on it.
+ *
+ * A platform that cannot report the selected metric shows a dash rather than
+ * being hidden: "X does not report impressions" is something the reader should
+ * be able to see, and dropping the chip would make the platform look absent
+ * from the period instead.
+ */
+function PlatformChip({
+  trend,
   metric,
-  direction,
-  format,
+  isActive,
+  onSelect,
 }: {
-  label: string
-  latest: number | null
+  trend: PlatformTrend
   metric: TrendMetric
-  direction: ReturnType<typeof directionFor>
-  format: (v: number) => string
+  isActive: boolean
+  onSelect: () => void
 }) {
   const t = useTranslations('analytics')
+  const supported = availableMetrics(trend).includes(metric)
+  const value = supported ? latestValue(trend, metric) : null
+  const direction = supported ? directionFor(trend, metric) : null
+  const format = formatterFor(metric)
+  const logo = getPlatformLogo(trend.platform)
 
   const Icon =
     direction?.verdict === 'up'
@@ -151,43 +208,96 @@ function Headline({
         ? ArrowDownRight
         : ArrowRight
 
-  // Publishing less is a fact needed to read the other three, not a failure, so
-  // the post count gets no judgement colour.
-  const judged = metric !== 'posts'
   const colour =
-    !judged || !direction || direction.verdict === 'flat'
+    metric === 'posts' || !direction || direction.verdict === 'flat'
       ? SURFACE.inkSoft
       : direction.verdict === 'up'
         ? SURFACE.ok
         : SURFACE.danger
 
   return (
-    <div className="flex flex-col gap-1.5 px-4 pt-4 pb-3">
-      <Eyebrow>{label}</Eyebrow>
-
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-sans text-[28px] font-semibold leading-none tabular-nums text-ink">
-          {latest === null ? '—' : format(latest)}
-        </span>
-
-        {direction ? (
-          <span className="inline-flex items-baseline gap-1.5 font-sans text-[12px] tabular-nums">
-            <Icon size={14} strokeWidth={2.25} style={{ color: colour }} className="translate-y-[2px]" />
-            <span className="font-semibold" style={{ color: colour }}>
-              {direction.verdict === 'flat'
-                ? t('trend.verdict.flat')
-                : t(`trend.verdict.${direction.verdict}`, { pct: Math.abs(direction.changePct) })}
-            </span>
-            <span className="text-ink-muted">
-              {t('trend.against', { earlier: format(direction.earlier) })}
-            </span>
-          </span>
-        ) : (
-          <span className="font-sans text-[12px] text-ink-muted">{t('trend.notEnough')}</span>
-        )}
-      </div>
-    </div>
+    <button
+      type="button"
+      onClick={onSelect}
+      title={supported ? undefined : t('unavailable.notExposed')}
+      aria-pressed={isActive}
+      className={cn(
+        'inline-flex items-center gap-2 px-2.5 py-1.5 border transition-colors',
+        'focus:outline-none focus-visible:ring-1 focus-visible:ring-ink',
+        isActive
+          ? 'border-ink bg-band'
+          : 'border-rule bg-paper hover:border-ink',
+      )}
+    >
+      {logo && <Image src={logo} alt="" width={14} height={14} className="shrink-0" />}
+      <span className={cn('font-sans text-[12px]', isActive ? 'text-ink font-medium' : 'text-ink-soft')}>
+        {getPlatformDisplayName(trend.platform)}
+      </span>
+      <span className="font-sans text-[12px] font-semibold tabular-nums text-ink">
+        {value === null ? '—' : format(value)}
+      </span>
+      {direction && (
+        <Icon size={12} strokeWidth={2.5} style={{ color: colour }} className="shrink-0" />
+      )}
+    </button>
   )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Headline change                                                             */
+/* -------------------------------------------------------------------------- */
+
+function Change({
+  direction,
+  metric,
+  format,
+}: {
+  direction: ReturnType<typeof directionFor>
+  metric: TrendMetric
+  format: (v: number) => string
+}) {
+  const t = useTranslations('analytics')
+
+  if (!direction) {
+    return <span className="font-sans text-[12px] text-ink-muted">{t('trend.notEnough')}</span>
+  }
+
+  const Icon =
+    direction.verdict === 'up' ? ArrowUpRight : direction.verdict === 'down' ? ArrowDownRight : ArrowRight
+
+  // Publishing less is a fact needed to read the other three, not a failure, so
+  // the post count gets no judgement colour.
+  const colour =
+    metric === 'posts' || direction.verdict === 'flat'
+      ? SURFACE.inkSoft
+      : direction.verdict === 'up'
+        ? SURFACE.ok
+        : SURFACE.danger
+
+  return (
+    <span className="inline-flex items-baseline gap-1.5 font-sans text-[12px] tabular-nums">
+      <Icon size={14} strokeWidth={2.25} style={{ color: colour }} className="translate-y-[2px]" />
+      <span className="font-semibold" style={{ color: colour }}>
+        {direction.verdict === 'flat'
+          ? t('trend.verdict.flat')
+          : t(`trend.verdict.${direction.verdict}`, { pct: Math.abs(direction.changePct) })}
+      </span>
+      <span className="text-ink-muted">{t('trend.against', { earlier: format(direction.earlier) })}</span>
+    </span>
+  )
+}
+
+/** Rate first: it is the question, and the other three are context for it. */
+const METRIC_ORDER: TrendMetric[] = ['rate', 'reach', 'engagement', 'posts']
+
+/** The most recent bucket that actually holds a value. */
+function latestValue(trend: PlatformTrend, metric: TrendMetric): number | null {
+  const populated = trend.buckets.filter((b) => b.postCount > 0)
+  for (let i = populated.length - 1; i >= 0; i--) {
+    const v = valueFor(populated[i], metric)
+    if (v !== null) return v
+  }
+  return null
 }
 
 /* -------------------------------------------------------------------------- */

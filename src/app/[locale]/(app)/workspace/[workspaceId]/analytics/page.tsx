@@ -212,24 +212,22 @@ export default function AnalyticsPage() {
             </div>
           </section>
 
-          {/* Hidden below three populated months. Two points is a comparison,
-              which the deltas on the cards already give; calling it a trend
-              would be the same overreach as the chart this replaces. */}
+          {/* One panel for the whole workspace, not one per platform: the chip
+              row inside it carries every platform's headline, and the chart
+              shows whichever is selected. Hidden below three populated months —
+              two points is a comparison, which the deltas on the cards already
+              give, and calling it a trend would be the same overreach as the
+              chart this replaced. */}
           {trends.length > 0 && (
             <section className="flex flex-col gap-4">
               <SectionHeading title={t('trend.title')} description={t('trend.description')} />
-              <div className="grid grid-cols-1 gap-4">
-                {trends.map((trend) => (
-                  <PerformanceTrend
-                    key={trend.platform}
-                    trend={trend}
-                    selectedBucket={focus?.platform === trend.platform ? focus.bucket.key : null}
-                    onSelectBucket={(bucket) =>
-                      setFocus(bucket ? { platform: trend.platform, bucket } : null)
-                    }
-                  />
-                ))}
-              </div>
+              <PerformanceTrend
+                trends={trends}
+                focus={focus ? { platform: focus.platform, bucketKey: focus.bucket.key } : null}
+                onSelectBucket={(platform, bucket) =>
+                  setFocus(bucket ? { platform, bucket } : null)
+                }
+              />
             </section>
           )}
 
