@@ -321,3 +321,54 @@ describe('publish path observability', () => {
     expect(tf).toContain('response_code != \\"ok\\"');
   });
 });
+
+/**
+ * Product alerting.
+ *
+ * The GCP policies answer "is the machine healthy". These answer "did a person
+ * just fail to use the product", for the two cases GCP is structurally blind to:
+ * both return HTTP 200, and one never touches our servers at all.
+ *
+ * The load-bearing decision here is what is NOT alerted. An "activity stopped"
+ * alert on a low-volume event fires constantly and trains you to ignore the
+ * channel, so absence-of-good is deliberately excluded.
+ */
+describe('posthog product alerting', () => {
+  const tf = read('terraform/app/posthog.tf');
+
+  it('alerts on a bad thing appearing, never on a good thing stopping', () => {
+    // Only upper thresholds. A lower threshold would be an absence alert, and
+    // on a low-volume event it would fire most weeks.
+    expect(tf).toContain('threshold_upper');
+    expect(tf).not.toContain('threshold_lower');
+  });
+
+  it('covers the failures no GCP policy can see', () => {
+    // sign_in_failed: a failed sign-in is a 200 to Cloud Run.
+    // client_flow_failed: browser-side, never reaches our servers.
+    expect(tf).toContain('sign_in_failed');
+    expect(tf).toContain('client_flow_failed');
+  });
+
+  it('does not duplicate publish failures already covered in GCP', () => {
+    // the failure metric in the infrastructure repo breaks down by platform and
+    // evaluates hourly; a daily PostHog copy would be strictly worse. Matches
+    // the query series, not the comment that explains the omission.
+    expect(tf).not.toMatch(/event\s*=\s*"post_publish_failed"/);
+  });
+
+  it('stays prd-only, like every other alert in this repo', () => {
+    const gates = tf.match(/count\s*=\s*var\.posthog_alert_user_id == 0 \? 0 : 1/g) ?? [];
+    const resources = tf.match(/resource "posthog_(insight|alert)"/g) ?? [];
+    expect(gates.length).toBe(resources.length);
+    expect(resources.length).toBeGreaterThan(0);
+  });
+
+  it('pins each alert to the project this module owns', () => {
+    // Without an explicit project_id these land in whatever the provider
+    // defaults to, which in dev is the wrong project.
+    const projectIds = tf.match(/project_id\s*=\s*posthog_project\.this\.id/g) ?? [];
+    const resources = tf.match(/resource "posthog_(insight|alert)"/g) ?? [];
+    expect(projectIds.length).toBe(resources.length);
+  });
+});
