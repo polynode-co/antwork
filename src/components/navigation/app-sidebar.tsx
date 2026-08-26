@@ -8,9 +8,9 @@ import Image from "next/image"
 import {
   Settings,
   Calendar,
+  ChartColumn,
   FileText,
   Image as ImageIcon,
-  LayoutGrid,
   Crown,
   PenSquare,
   Share2,
@@ -18,6 +18,7 @@ import {
   Check,
   Plus,
 } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
 
 import {
   Sidebar,
@@ -46,7 +47,7 @@ type NavItem = {
   labelKey: string
   href: string
   match: string
-  icon: typeof LayoutGrid
+  icon: LucideIcon
 }
 
 function NavLink({
@@ -64,7 +65,7 @@ function NavLink({
     <button
       onClick={onClick}
       className={[
-        "relative flex items-center gap-3 w-full pl-3 pr-3 py-2 transition-colors text-left",
+        "relative flex items-center gap-3 w-full px-3 py-2.5 transition-colors text-left",
         isActive
           ? "bg-flame-tint text-ink font-semibold"
           : "text-[#1A1A1A] hover:bg-[#1A1A1A]/[0.04]",
@@ -74,10 +75,10 @@ function NavLink({
         <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-flame" />
       )}
       <item.icon
-        className={`h-4 w-4 shrink-0 ${isActive ? "text-[#FF6D1F]" : ""}`}
+        className={`h-[18px] w-[18px] shrink-0 ${isActive ? "text-[#FF6D1F]" : ""}`}
         strokeWidth={isActive ? 2.25 : 1.75}
       />
-      <span className="font-sans text-[13px] font-medium tracking-tight">{label}</span>
+      <span className="font-sans text-[14px] font-medium tracking-tight">{label}</span>
     </button>
   )
 }
@@ -263,11 +264,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     // up. `match` stays "/connections" — the old "/socials" path only ever
     // renders a redirect now, so it never needs to light a nav item.
     { key: "connections", labelKey: "connections", href: `/workspace/${wsId}/connections`, match: "/connections", icon: Share2 },
-    { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: LayoutGrid },
     { key: "compose", labelKey: "compose", href: `/workspace/${wsId}/compose`, match: "/compose", icon: PenSquare },
     { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },
     { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
     { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
+    // Analytics last, for the mirror of the reason Connections is first: it
+    // reads what everything above it produced, so it says nothing at all until
+    // there are published posts to measure.
+    { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: ChartColumn },
   ]
 
   return (
@@ -285,7 +289,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
 
       <SidebarContent className="px-2 pt-4 pb-4 bg-[#FAF7F1] scrollbar-hide flex-1">
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-1">
           {inspectorItems.map((item) => (
             <NavLink
               key={item.key}
