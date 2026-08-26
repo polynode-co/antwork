@@ -17,8 +17,26 @@ import {
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { log } from '@/lib/log';
 
 const adminDb = getAdminDb();
+
+/**
+ * Must match `retry_config.max_attempts` in terraform/app/cloud_tasks.tf.
+ *
+ * Cloud Tasks reports the retry count on every dispatch, 0 on the first
+ * attempt, so the last attempt is `MAX_TASK_ATTEMPTS - 1`. The route needs to
+ * know which attempt it is on, because giving up is a decision that belongs to
+ * the last one and to nobody else.
+ */
+const MAX_TASK_ATTEMPTS = 3;
+
+/** Which attempt this dispatch is. 0 when absent (a direct call, or a test). */
+function taskRetryCount(request: NextRequest): number {
+  const raw = request.headers.get('x-cloudtasks-taskretrycount');
+  const parsed = raw === null ? NaN : Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
 
 /**
  * Why publish analytics live here and not in the browser.
@@ -102,6 +120,22 @@ async function capturePublishFailure(
   reason: PublishFailureReason,
   extra?: Record<string, unknown>,
 ): Promise<void> {
+  // Two destinations, deliberately. PostHog answers "which user lost a post";
+  // the log line backs the log-based metric in the infrastructure repo that answers
+  // "is publishing broken right now". Emitted from the same function so the
+  // `reason` taxonomy cannot drift between them.
+  //
+  // `event` is the discriminator the metric filters on — keep it in step.
+  log.warn('publish completed', {
+    event: 'publish_completed',
+    outcome: 'failed',
+    platform,
+    reason,
+    postId,
+    workspaceId: post.workspaceId,
+    ...extra,
+  });
+
   await captureServer(post.ownerId, EVENTS.POST_PUBLISH_FAILED, {
     platform,
     post_id: postId,
@@ -228,8 +262,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         errorMessage: 'Post text is required',
         actionableAdvice: 'Please add text content to your post before publishing.',
       };
+      // Permanent, so the doc status moves too. Three of these branches used to
+      // write only platformStatus, which left the post at `scheduled` forever:
+      // invisible to a failed-posts query AND indistinguishable from a post
+      // still waiting for its slot.
       await postRef.update({
         [`platformStatus.${platform}`]: platformError,
+        status: 'failed',
+        errorMessage: platformError.errorMessage,
         updatedAt: admin.firestore.Timestamp.now(),
       });
       await capturePublishFailure(post, platform, postId, 'no_text', { retryable: false });
@@ -258,8 +298,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         errorMessage: `Post has no target account.`,
         actionableAdvice: `Bind the post to a connected ${platform} account before publishing.`,
       };
+      // Permanent — see the note on the no-text branch above.
       await postRef.update({
         [`platformStatus.${platform}`]: platformError,
+        status: 'failed',
+        errorMessage: platformError.errorMessage,
         updatedAt: admin.firestore.Timestamp.now(),
       });
       await capturePublishFailure(post, platform, postId, 'no_account', { retryable: false });
@@ -283,8 +326,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         errorMessage: `${platform} account is missing or needs to be reconnected.`,
         actionableAdvice: `Reconnect the ${platform} account in Settings → Social Connections, then reschedule the post.`,
       };
+      // Permanent, so the doc status moves too — see the note on the no-text
+      // branch above.
       await postRef.update({
         [`platformStatus.${platform}`]: platformError,
+        status: 'failed',
+        errorMessage: platformError.errorMessage,
         updatedAt: admin.firestore.Timestamp.now(),
       });
       // The churn case worth watching: the post was fine, the connection rotted.
@@ -314,14 +361,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       };
       if (parsed.statusCode !== undefined) cleaned.statusCode = parsed.statusCode;
 
-      await postRef.update({
-        [`platformStatus.${platform}`]: cleaned,
-        status: 'failed',
-        errorMessage: cleaned.errorMessage,
-        updatedAt: admin.firestore.Timestamp.now(),
-      });
-
-      // Cloud Tasks retry semantics: 4xx = no retry, 5xx = retry.
+      // NOTE: the doc status write is deferred until after classification —
+      // see below. Writing `status: 'failed'` here, as this route used to, made
+      // the retry a no-op: the next attempt hit the `post.status !== 'scheduled'`
+      // guard, returned 200, and Cloud Tasks stopped. max_attempts = 3 bought
+      // exactly one real attempt, and a transient platform 503 killed a
+      // scheduled post permanently.
+      //
+      // Cloud Tasks retries ANY non-2xx for a generic HTTP target, not only
+      // 5xx — the 400/410 paths below are non-retried because of the status
+      // write, not because of the code.
       const errMsgLower = publishError.message.toLowerCase();
       const isPermanentStatus =
         parsed.statusCode !== undefined && parsed.statusCode >= 400 && parsed.statusCode < 500;
@@ -338,13 +387,38 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
 
+      const isPermanent =
+        isInvalidToken || isAuthError || isSandboxTokenMismatch ||
+        isPermanentStatus || isValidation || isTikTokRateLimit;
+
+      // Retrying is only worth anything while attempts remain. On the last one
+      // there is nothing left to wait for, so the post is marked failed and the
+      // user sees a real error rather than a post stuck at `scheduled`.
+      const attempt = taskRetryCount(request);
+      const outOfAttempts = attempt >= MAX_TASK_ATTEMPTS - 1;
+      const giveUp = isPermanent || outOfAttempts;
+
+      await postRef.update({
+        [`platformStatus.${platform}`]: cleaned,
+        errorMessage: cleaned.errorMessage,
+        // Left at `scheduled` between attempts on purpose, so the retry can
+        // actually run. If every attempt fails at the transport layer the post
+        // stays scheduled and is caught by the stuck-scheduled detector in the
+        // health-check cron — the two changes rely on each other.
+        ...(giveUp ? { status: 'failed' as const } : {}),
+        updatedAt: admin.firestore.Timestamp.now(),
+      });
+
       let statusCode: number;
       if (isInvalidToken || isAuthError || isSandboxTokenMismatch) {
         statusCode = 410; // reconnect required
       } else if (isPermanentStatus || isValidation || isTikTokRateLimit) {
         statusCode = 400;
       } else {
-        statusCode = 500; // retryable
+        // Non-2xx so Cloud Tasks retries. Still 500 on the final attempt: the
+        // task genuinely did fail, and saying so is what feeds the Cloud Tasks
+        // attempt-failure metric.
+        statusCode = 500;
       }
 
       // File an $exception ONLY for a failure this codebase has no branch for.
@@ -376,16 +450,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         });
       }
 
-      // 500 means Cloud Tasks will try again, so this is not necessarily a
-      // terminal failure for the post — `retryable` is what separates "this
-      // post is dead" from "this attempt failed".
+      // `retryable` separates "this post is dead" from "this attempt failed",
+      // and it keys off giveUp rather than the status code: the final attempt
+      // still answers 500 (the task really did fail) but nothing will try
+      // again, so reporting it as retryable would be a lie. `attempt` makes a
+      // run of three visible as one post rather than three separate failures.
       await capturePublishFailure(
         post,
         platform,
         postId,
         statusCode === 500 ? 'transient' : 'platform_rejected',
         {
-          retryable: statusCode === 500,
+          retryable: !giveUp,
+          attempt: attempt + 1,
+          max_attempts: MAX_TASK_ATTEMPTS,
           status_code: parsed.statusCode ?? null,
           response_status: statusCode,
         },
