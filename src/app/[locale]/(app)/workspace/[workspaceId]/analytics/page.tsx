@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Share2 } from 'lucide-react'
-import { PageShell, PageHeader, SectionHeading, segmentClass } from '@/components/ui/app-page'
+import { PageShell, PageHeader, SectionHeading } from '@/components/ui/app-page'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -11,10 +11,10 @@ import { useAuth } from '@/components/auth/auth-context'
 import { PlatformMetricCard } from '@/components/workspace/analytics/platform-metric-card'
 import { PerformanceTrend } from '@/components/workspace/analytics/performance-trend'
 import { PostPerformanceTable } from '@/components/workspace/analytics/post-performance-table'
-import { buildTrends } from '@/lib/metrics/trend'
+import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/analytics/account-filter'
+import { RangePicker, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
+import { autoGranularity, buildTrends, type Granularity, type TrendBucket } from '@/lib/metrics/trend'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
-
-const RANGES = [7, 30, 90, 365] as const
 
 /**
  * Workspace analytics.
@@ -50,8 +50,14 @@ export default function AnalyticsPage() {
   const { currentWorkspace, loading } = useWorkspace()
   const { user } = useAuth()
 
-  const [days, setDays] = React.useState<number>(30)
+  const [range, setRange] = React.useState<DateRange>(() => rangeForDays(90))
+  const [filter, setFilter] = React.useState<AccountFilter>({})
+  const [granularity, setGranularity] = React.useState<Granularity | null>(null)
+  // Which trend bucket the posts table is narrowed to, if the reader clicked a
+  // bar. Held here rather than in the chart because the table is its sibling.
+  const [focus, setFocus] = React.useState<{ platform: string; bucket: TrendBucket } | null>(null)
   const [data, setData] = React.useState<WorkspacePerformance | null>(null)
+  const [accountOptions, setAccountOptions] = React.useState<WorkspacePerformance['accounts']>([])
   const [state, setState] = React.useState<'idle' | 'loading' | 'error'>('idle')
 
   const workspaceId = currentWorkspace?.id
@@ -65,13 +71,22 @@ export default function AnalyticsPage() {
       try {
         const token = await user.getIdToken()
         const res = await fetch(
-          `/api/workspace/${workspaceId}/analytics/performance?days=${days}&compare=1`,
+          `/api/workspace/${workspaceId}/analytics/performance?${new URLSearchParams({
+            from: range.from,
+            to: range.to,
+            compare: '1',
+            ...(filter.accountId ? { accountId: filter.accountId } : {}),
+            ...(filter.platform ? { platform: filter.platform } : {}),
+          })}`,
           { headers: { Authorization: `Bearer ${token}` } },
         )
         if (!res.ok) throw new Error(`performance ${res.status}`)
         const json = (await res.json()) as WorkspacePerformance
         if (!cancelled) {
           setData(json)
+          // Narrowing to one account narrows nothing about which accounts
+          // EXIST, so the filter keeps the full list it was last given.
+          if (!filter.platform && !filter.accountId) setAccountOptions(json.accounts)
           setState('idle')
         }
       } catch {
@@ -85,16 +100,34 @@ export default function AnalyticsPage() {
     return () => {
       cancelled = true
     }
-  }, [workspaceId, user, days])
+  }, [workspaceId, user, range.from, range.to, filter.platform, filter.accountId])
 
   // Derived here rather than server-side on purpose: the trend must come from
   // the same rows the cards summarise and the table lists. A second source is
   // how the old page ended up with three clocks disagreeing on one screen, and
   // when the row cap truncates the window this way it truncates all three
   // equally instead of leaving the chart claiming more than the table shows.
+  const effectiveGranularity = granularity ?? autoGranularity(range.from, range.to)
+
+  // A bar selected on one range means nothing on another, so the selection is
+  // dropped where the change happens rather than in an effect reacting to it.
+  const changeRange = (next: DateRange) => {
+    setFocus(null)
+    setRange(next)
+  }
+  const changeGranularity = (next: Granularity) => {
+    setFocus(null)
+    setGranularity(next)
+  }
+  const changeFilter = (next: AccountFilter) => {
+    setFocus(null)
+    setFilter(next)
+  }
+
   const trends = React.useMemo(
-    () => (data ? buildTrends(data.rows, data.platforms, data.window) : []),
-    [data],
+    () =>
+      data ? buildTrends(data.rows, data.platforms, data.window, effectiveGranularity) : [],
+    [data, effectiveGranularity],
   )
 
   if (loading || !currentWorkspace) {
@@ -104,21 +137,46 @@ export default function AnalyticsPage() {
   const platforms = data?.platforms ?? []
   const rows = data?.rows ?? []
 
+  // Clicking a bar narrows the table to that bucket, on that platform. Half-open
+  // on `end` so a post published at the boundary lands in exactly one bucket.
+  const visibleRows = focus
+    ? rows.filter(
+        (r) =>
+          r.platform === focus.platform &&
+          r.publishedAt !== null &&
+          r.publishedAt >= focus.bucket.start &&
+          r.publishedAt < focus.bucket.end,
+      )
+    : rows
+
   return (
     <PageShell>
-      <PageHeader
-        title={t('title')}
-        description={t('subtitle')}
-        actions={
-          <div className="flex flex-wrap gap-1.5">
-            {RANGES.map((r) => (
-              <button key={r} className={segmentClass(days === r)} onClick={() => setDays(r)}>
-                {t(`range.${r}`)}
-              </button>
-            ))}
-          </div>
-        }
-      />
+      {/* The rule under the title is dropped: the toolbar below carries its own
+          border, and two horizontal lines 24px apart is a seam, not a header. */}
+      <PageHeader title={t('title')} description={t('subtitle')} className="pb-0 border-b-0" />
+
+      {/*
+        One control strip instead of three clusters stacked in the header's
+        action slot, which is sized for a button and left them right-aligned at
+        three different widths with no shared edge.
+        Reads left to right as the question it answers: whose posts, over what
+        window, grouped how.
+      */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-3 px-3 py-2.5 bg-band border border-rule">
+        {/* Held across refetches: the account list comes back with every
+            response, and dropping to `[]` while one is in flight would make the
+            control vanish and reappear on each change. */}
+        <AccountFilterPicker accounts={accountOptions} value={filter} onChange={changeFilter} />
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-3 lg:ml-auto">
+          <RangePicker
+            range={range}
+            onChange={changeRange}
+            granularity={effectiveGranularity}
+            onGranularityChange={changeGranularity}
+          />
+        </div>
+      </div>
 
       {state === 'loading' && !data && <BrandedLoading variant="inline" />}
 
@@ -143,7 +201,7 @@ export default function AnalyticsPage() {
       {platforms.length > 0 && (
         <>
           <section className="flex flex-col gap-4">
-            <SectionHeading title={t('title')} description={t('subtitle')} />
+            <SectionHeading title={t('byPlatform.title')} description={t('byPlatform.description')} />
             {/* Raised only in a grid of six or fewer, per the house surface
                 rule; beyond that they become flat panels. */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -158,23 +216,38 @@ export default function AnalyticsPage() {
             </div>
           </section>
 
-          {/* Hidden below three populated months. Two points is a comparison,
-              which the deltas on the cards already give; calling it a trend
-              would be the same overreach as the chart this replaces. */}
+          {/* One panel for the whole workspace, not one per platform: the chip
+              row inside it carries every platform's headline, and the chart
+              shows whichever is selected. Hidden below three populated months —
+              two points is a comparison, which the deltas on the cards already
+              give, and calling it a trend would be the same overreach as the
+              chart this replaced. */}
           {trends.length > 0 && (
             <section className="flex flex-col gap-4">
               <SectionHeading title={t('trend.title')} description={t('trend.description')} />
-              <div className="grid grid-cols-1 gap-4">
-                {trends.map((trend) => (
-                  <PerformanceTrend key={trend.platform} trend={trend} />
-                ))}
-              </div>
+              <PerformanceTrend
+                trends={trends}
+                focus={focus ? { platform: focus.platform, bucketKey: focus.bucket.key } : null}
+                onSelectBucket={(platform, bucket) =>
+                  setFocus(bucket ? { platform, bucket } : null)
+                }
+              />
             </section>
           )}
 
           <section className="flex flex-col gap-4">
-            <SectionHeading title={t('table.title')} />
-            <PostPerformanceTable rows={rows} platforms={platforms.map((p) => p.platform)} />
+            <SectionHeading
+              title={t('table.title')}
+              description={focus ? t('trend.filteredTo') : undefined}
+            />
+            <PostPerformanceTable
+              rows={visibleRows}
+              platforms={platforms.map((p) => p.platform)}
+              /* The header filter already narrows by platform AND account, so
+                 a second platform control below would be a way to reach a state
+                 the one above says you are not in. */
+              showPlatformFilter={false}
+            />
           </section>
         </>
       )}

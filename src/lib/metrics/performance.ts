@@ -53,8 +53,38 @@ export interface PlatformSummary {
   asOf: string | null;
 }
 
+/**
+ * A connected account, as the filter needs it.
+ *
+ * Not restricted to accounts with posts in the window: a CONNECTED account that
+ * published nothing this period is exactly the case a reader wants to select
+ * and see stated, and dropping it turns "you posted nothing" into "this account
+ * does not exist".
+ *
+ * The one combination that is dropped is disconnected AND silent in the window.
+ * A disconnected account whose posts are still in view has to stay, or its
+ * numbers are in the totals with no way to isolate them; one with nothing in
+ * view is a dead row that only makes the list longer.
+ *
+ * Tokens and ids are not on this shape and must not be added — it crosses to
+ * the browser.
+ */
+export interface PerformanceAccount {
+  id: string;
+  platform: string;
+  name: string;
+  handle: string;
+  imageUrl?: string;
+  /** A disconnected account keeps its history, and the filter says so. */
+  isActive: boolean;
+  /** Posts by this account inside the window. */
+  postCount: number;
+}
+
 export interface WorkspacePerformance {
   window: { from: string; to: string };
+  /** Everything the filter can offer. */
+  accounts: PerformanceAccount[];
   platforms: PlatformSummary[];
   rows: PerformanceRow[];
   rowCount: number;
@@ -72,6 +102,8 @@ export interface PerformanceQuery {
   from: Date;
   to: Date;
   platform?: string;
+  /** One connected account. Narrower than `platform`, and wins over it. */
+  accountId?: string;
   limit?: number;
   /**
    * Also summarise the equally-long window immediately before `from`, so a card
@@ -177,7 +209,14 @@ export async function buildWorkspacePerformance(
     }
   }
 
-  const filtered = query.platform ? rows.filter((r) => r.platform === query.platform) : rows;
+  // Account is the narrower filter, so it wins. Both are applied server-side
+  // rather than in the browser because `previous` arrives already aggregated —
+  // a client-side filter could not narrow the cohort it is compared against.
+  const filtered = query.accountId
+    ? rows.filter((r) => r.accountId === query.accountId)
+    : query.platform
+      ? rows.filter((r) => r.platform === query.platform)
+      : rows;
 
   // `publishedAt` is null only for a post whose timestamp never got written.
   // It cannot be placed in either cohort, so it stays in the current one, where
@@ -190,12 +229,45 @@ export async function buildWorkspacePerformance(
 
   return {
     window: { from: query.from.toISOString(), to: query.to.toISOString() },
+    accounts: describeAccounts(accounts, current),
     platforms: summarise(current),
     rows: current,
     rowCount: current.length,
     degradedRows: current.filter((r) => r.degraded.length > 0).length,
     ...(query.compare ? { previous: summarise(previous) } : {}),
   };
+}
+
+/**
+ * The account list the filter renders, with how many posts each has in view.
+ *
+ * The count is taken from the CURRENT cohort only. Including the comparison
+ * window would make the filter promise posts that the page will not then show.
+ */
+function describeAccounts(
+  accounts: Array<{ id: string } & Partial<SocialAccount>>,
+  rows: PerformanceRow[],
+): PerformanceAccount[] {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (row.accountId) counts.set(row.accountId, (counts.get(row.accountId) ?? 0) + 1);
+  }
+
+  return accounts
+    .map((a) => ({
+      id: a.id,
+      platform: a.platform ?? '',
+      name: a.accountName ?? a.accountHandle ?? a.id,
+      handle: a.accountHandle ?? '',
+      imageUrl: a.profileImageUrl,
+      isActive: a.isActive !== false,
+      postCount: counts.get(a.id) ?? 0,
+    }))
+    .filter((a) => a.platform && (a.postCount > 0 || a.isActive))
+    .sort(
+      (a, b) =>
+        a.platform.localeCompare(b.platform) || b.postCount - a.postCount || a.name.localeCompare(b.name),
+    );
 }
 
 /** The start of the equally-long window immediately before `from`. */

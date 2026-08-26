@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { raisedCardClass } from '@/components/ui/raised-button'
 import { panelClass, SURFACE } from '@/components/ui/app-surface'
-import { getPlatformDisplayName, getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
+import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { measured, type MetricCell } from '@/lib/metrics/metric-model'
 import type { PlatformSummary } from '@/lib/metrics/performance'
 import { cohortDelta } from '@/lib/metrics/trend'
@@ -81,7 +81,7 @@ export function PlatformMetricCard({
             alt=""
             width={16}
             height={16}
-            className={cn('shrink-0', platformLogoNeedsInvert(summary.platform) && 'invert')}
+            className="shrink-0"
           />
         )}
         <span className="font-sans text-[13px] font-semibold text-ink">

@@ -2727,7 +2727,13 @@
       "7": "Last 7 days",
       "30": "Last 30 days",
       "90": "Last 90 days",
-      "365": "Last year"
+      "365": "Last year",
+      "custom": "Custom",
+      "from": "From",
+      "to": "To",
+      "groupBy": "Group by",
+      "week": "Weekly",
+      "month": "Monthly"
     },
     "metric": {
       "postsCount": "{count, plural, one {# post} other {# posts}}",
@@ -2767,7 +2773,8 @@
       "prev": "Previous",
       "next": "Next",
       "pageRange": "{from}–{to} of {total}",
-      "sortDisabled": "Cannot sort across platforms: a view and an impression are not the same measurement."
+      "mixedUnits": "This ordering mixes {units}. They are different measurements, so the ranking is not like-for-like — filter to one platform to compare directly.",
+      "and": "and"
     },
     "empty": {
       "noAccounts": "No accounts connected",
@@ -2777,19 +2784,37 @@
     },
     "trend": {
       "title": "Over time",
-      "description": "The same posts bucketed by month, so a direction is visible. Totals move with how much you publish; the per-post figures do not.",
-      "medianReach": "Median {metric}",
-      "byMonth": "by month",
-      "posts": "Posts",
-      "medianRate": "Median rate",
-      "perPostRate": "Engagement rate per post",
-      "dotSize": "dot size = reach",
-      "median": "median {value}%",
-      "noPosts": "Nothing published",
-      "dominatedBySingle": "{pct}% of this month's reach came from one post.",
+      "description": "Are your posts doing better or worse? Each bar is the typical post in that period, so the answer does not just track how much you published.",
+      "metric": {
+        "rate": "Engagement rate",
+        "reach": "{metric} per post",
+        "engagement": "Engagement per post",
+        "posts": "Posts published"
+      },
+      "verdict": {
+        "up": "Up {pct}%",
+        "down": "Down {pct}%",
+        "flat": "Roughly flat"
+      },
+      "notEnough": "Not enough posts in this period to tell a direction yet.",
+      "medianNote": "Median post, so one viral post cannot move it.",
+      "totalReach": "{value} total",
+      "dominatedBySingle": "{pct}% of this period's reach came from one post.",
+      "filteredTo": "Showing only the posts in the period you selected.",
+      "clearFilter": "Show all posts again",
       "vsPrevious": "vs prev.",
       "vsPreviousTitle": "Change against the previous window of the same length. Hidden below three posts on either side.",
-      "points": "{value} pts"
+      "points": "{value} pts",
+      "against": "against {earlier} earlier in this period"
+    },
+    "byPlatform": {
+      "title": "By platform",
+      "description": "Each platform on its own. Numbers are never added across platforms, because an impression and a view are not the same measurement."
+    },
+    "filter": {
+      "allAccounts": "All accounts",
+      "allOn": "All {platform} accounts",
+      "disconnected": "disconnected"
     }
   },
   "settings": {
