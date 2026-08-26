@@ -141,3 +141,61 @@ describe('outcome alerting', () => {
     expect(tf).toContain('REMOVED');
   });
 });
+
+/**
+ * Cloud Run platform alerting.
+ *
+ * A different layer from everything above: these metrics are produced by the
+ * platform whether or not the application logs anything, so they catch what the
+ * app cannot report — a handler that died before it could log, or an OOM kill
+ * that took the container with it.
+ *
+ * The thresholds below are the load-bearing part. Changing one without
+ * measuring is how a useful alert becomes noise and stops being read.
+ */
+describe('cloud run platform alerting', () => {
+  const tf = read('terraform/app/monitoring_runtime.tf');
+
+  it('watches the response code the platform saw, not one the app reported', () => {
+    expect(tf).toContain('run.googleapis.com/request_count');
+    expect(tf).toContain('response_code_class = \\"5xx\\"');
+  });
+
+  it('sets the 5xx threshold above an occasional 5xx', () => {
+    // >10 per 5min separates a burst from an occasional 5xx.
+    const block = tf.slice(tf.indexOf('cloud_run_5xx_burst'));
+    expect(/threshold_value\s*=\s*10\b/.test(block)).toBe(true);
+    expect(/alignment_period\s*=\s*"300s"/.test(block)).toBe(true);
+  });
+
+  it('groups every policy by service so one cannot mask the other', () => {
+    const groupings = tf.match(/group_by_fields\s*=\s*\["resource\.label\.service_name"\]/g) ?? [];
+    const policies = tf.match(/resource "google_monitoring_alert_policy"/g) ?? [];
+    expect(groupings.length).toBe(policies.length);
+  });
+
+  it('auto-closes every policy', () => {
+    // A recovered service stops emitting points rather than emitting zeros, so
+    // without auto_close the incident stays open forever.
+    const closes = tf.match(/auto_close/g) ?? [];
+    const policies = tf.match(/resource "google_monitoring_alert_policy"/g) ?? [];
+    expect(closes.length).toBe(policies.length);
+  });
+
+  it('keeps latency well clear of cold starts and cron runs', () => {
+    // Cold starts and the cron routes are slow by nature. A tight threshold
+    // here would be pure noise, so this is deliberately a "something is
+    // hanging" alert, sustained 15 minutes. In seconds: the alert reads
+    // `user_facing_latency`, a log-based metric whose unit is s, not Cloud
+    // Run's ms metric.
+    const block = tf.slice(tf.indexOf('cloud_run_latency'));
+    expect(/threshold_value\s*=\s*5000\b/.test(block)).toBe(true);
+    expect(/duration\s*=\s*"900s"/.test(block)).toBe(true);
+  });
+
+  it('stays prd-only, like the cron policies', () => {
+    const gates = tf.match(/count\s*=\s*var\.admin_email == "" \? 0 : 1/g) ?? [];
+    const policies = tf.match(/resource "google_monitoring_alert_policy"/g) ?? [];
+    expect(gates.length).toBe(policies.length);
+  });
+});
