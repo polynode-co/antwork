@@ -6549,7 +6549,7 @@
         "solutions": "Para quién es"
       },
       "signIn": "Iniciar sesión",
-      "connectYourAi": "Conecta tu IA",
+      "startFree": "Empieza gratis",
       "goToApp": "Ir a la app",
       "toggleMenu": "Abrir menú"
     },
@@ -6610,8 +6610,8 @@
       "eyebrow": "REDES SOCIALES, CON TU IA",
       "awardAlt": "Uneed Producto del Día: ganador del 1.º puesto",
       "headline": "Gestiona tus redes sociales\ndesde tu IA favorita.",
-      "subhead": "Antwork se conecta a la IA que ya usas. Elige la tuya abajo e instala\nen un clic.",
-      "ctaInstall": "Conecta tu IA",
+      "subhead": "Antwork se conecta a la IA que ya usas. Redacta, programa y publica\nsin salir de tu chat.",
+      "ctaStartFree": "Empieza gratis",
       "ctaWatchDemo": "Ver demo (< 1 min)",
       "pickLabel": "ELIGE LA TUYA PARA INSTALAR",
       "postsToLabel": "PUBLICA EN",
@@ -7131,8 +7131,8 @@
           "answer": "Sí. El plan gratuito incluye 2 cuentas sociales y 20 publicaciones al mes, sin tarjeta. Tus primeras publicaciones corren de nuestra cuenta."
         }
       ],
-      "ctaText": "¿Te queda alguna duda? Conecta tu IA y compruébalo.",
-      "cta": "Conecta tu IA — gratis"
+      "ctaText": "¿Aún tienes dudas? Empieza gratis y compruébalo tú mismo.",
+      "cta": "Empieza gratis"
     },
     "chatDemo": {
       "connectedBadge": "ANTWORK CONECTADO",
@@ -7313,16 +7313,6 @@
       },
       "footerHint": "Arrastra para reprogramar",
       "confirm": "Programado · jue 15:00 · LinkedIn"
-    },
-    "connectAiScreen": {
-      "eyebrowIdle": "CONECTA TU IA",
-      "eyebrowConnected": "YA ESTÁS CONECTADO  ·  ¿AÑADIR OTRA?",
-      "headingIdle": "Elige la IA que<br></br>ya usas.",
-      "headingConnected": "¿Añadir otra IA?",
-      "bodyIdle": "Antwork se conecta a tu IA como servidor MCP. Una vez conectado, puedes publicar, programar y responder en todas tus redes sociales con solo pedirlo.",
-      "bodyConnected": "Antwork ya está conectado a tu IA. Instálalo en otra herramienta si quieres — funciona en todas a la vez.",
-      "actionDone": "Listo",
-      "actionSkip": "Omitir por ahora"
     }
   },
   "oauthConsent": {

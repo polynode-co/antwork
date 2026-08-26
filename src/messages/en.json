@@ -6549,7 +6549,7 @@
         "solutions": "Who it's for"
       },
       "signIn": "Sign in",
-      "connectYourAi": "Connect your AI",
+      "startFree": "Start free",
       "goToApp": "Go to app",
       "toggleMenu": "Toggle menu"
     },
@@ -6610,8 +6610,8 @@
       "eyebrow": "SOCIAL MEDIA, INSIDE YOUR AI",
       "awardAlt": "Uneed Product of the Day: 1st place winner",
       "headline": "Manage your social media\nfrom your favorite AI.",
-      "subhead": "Antwork plugs into the AI tools you already use. Pick yours below and install in\none click.",
-      "ctaInstall": "Connect your AI",
+      "subhead": "Antwork plugs into the AI tools you already use. Draft, schedule and publish\nwithout leaving your chat.",
+      "ctaStartFree": "Start free",
       "ctaWatchDemo": "See demo (< 1 min)",
       "pickLabel": "PICK YOURS TO INSTALL",
       "postsToLabel": "POSTS TO",
@@ -7131,8 +7131,8 @@
           "answer": "Yes. The free plan includes 1 workspace, 2 social accounts and 20 posts per month, no credit card required. Your first posts are on us."
         }
       ],
-      "ctaText": "Still have a question? Connect your AI and see for yourself.",
-      "cta": "Connect your AI — free"
+      "ctaText": "Still have a question? Start free and see for yourself.",
+      "cta": "Start free"
     },
     "chatDemo": {
       "connectedBadge": "ANTWORK CONNECTED",
@@ -7313,16 +7313,6 @@
       },
       "footerHint": "Drag to reschedule",
       "confirm": "Scheduled · Thu 15:00 · LinkedIn"
-    },
-    "connectAiScreen": {
-      "eyebrowIdle": "CONNECT YOUR AI",
-      "eyebrowConnected": "YOU'RE CONNECTED  ·  ADD ANOTHER?",
-      "headingIdle": "Pick the AI you<br></br>already use.",
-      "headingConnected": "Add another AI?",
-      "bodyIdle": "Antwork plugs into your AI as an MCP server. Once connected, you can post, schedule, and reply across every social platform — just by asking.",
-      "bodyConnected": "Antwork is already wired into your AI. Install it in another tool if you like — it works across all of them simultaneously.",
-      "actionDone": "Done",
-      "actionSkip": "Skip for now"
     }
   },
   "oauthConsent": {

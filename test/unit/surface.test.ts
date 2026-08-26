@@ -8,7 +8,6 @@ describe('surfaceFor', () => {
       '/workspace/abc123/compose',
       '/onboarding',
       '/billing',
-      '/connect-ai',
     ])('classifies %s as app', (pathname) => {
       expect(surfaceFor(pathname)).toBe('app')
     })

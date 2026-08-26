@@ -18,7 +18,6 @@ const APP_SEGMENTS = new Set([
   'workspace',
   'onboarding',
   'billing',
-  'connect-ai',
 ])
 
 /** Locale prefixes next-intl may put in front of the path. */
