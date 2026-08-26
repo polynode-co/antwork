@@ -38,26 +38,7 @@ function walk(dir: string, test: (path: string) => boolean): string[] {
  * within a few well-meaning commits.
  */
 
-/**
- * Derived from what actually deactivates, not from a hand-kept list: any module
- * that sets `isActive: false` is by definition one that must not touch billing.
- * A new publisher added later is therefore covered without editing this file.
- */
-const AUTOMATIC_DEACTIVATORS = walk('src/lib', (p) => /\.ts$/.test(p)).filter((p) =>
-  readFileSync(join(process.cwd(), p), 'utf8').includes('isActive: false')
-)
-
 describe('billingState durability', () => {
-  it('finds the modules that deactivate accounts automatically', () => {
-    // If this collapses to nothing the rest of the suite passes vacuously.
-    expect(AUTOMATIC_DEACTIVATORS.length).toBeGreaterThanOrEqual(8)
-  })
-
-  it.each(AUTOMATIC_DEACTIVATORS)('%s never writes billingState', (path) => {
-    const source = readFileSync(join(process.cwd(), path), 'utf8')
-    expect(source).not.toContain('billingState')
-  })
-
   it('is declared optional, because documents predate it', () => {
     const types = readFileSync(join(process.cwd(), 'src/types/database.ts'), 'utf8')
     expect(types).toMatch(/billingState\?:\s*'billable'\s*\|\s*'released'/)
@@ -79,14 +60,18 @@ describe('billingState durability', () => {
     expect(match).toBeDefined()
   })
 
-  it('nothing reads billingState yet', () => {
-    // This PR is deliberately inert: schema and index only, so the index is
-    // live before the reader lands. Delete this case in the PR that flips the
-    // count over.
-    const readers = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) => {
-      if (p === 'src/types/database.ts') return false
-      return readFileSync(join(process.cwd(), p), 'utf8').includes('billingState')
-    })
-    expect(readers).toEqual([])
+  it('is referenced only where it is meant to be', () => {
+    // A field that spreads is a field that stops meaning one thing. Everything
+    // else must go through `account-billing.ts`, the only module allowed to
+    // name the states.
+    const SANCTIONED = [
+      'src/types/database.ts',
+      'src/lib/socials/account-billing.ts',
+      'src/app/api/socials/[accountId]/disconnect/route.ts',
+    ]
+    const referencing = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) =>
+      readFileSync(join(process.cwd(), p), 'utf8').includes('billingState')
+    )
+    expect(referencing.sort()).toEqual(SANCTIONED.sort())
   })
 })

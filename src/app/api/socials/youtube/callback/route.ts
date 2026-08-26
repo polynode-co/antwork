@@ -4,6 +4,7 @@ import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/quota-helpers';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
 
 const adminDb = getAdminDb();
 
@@ -220,6 +221,7 @@ export async function GET(request: NextRequest) {
             accountId,
             ...accountData,
             connectedAt: admin.firestore.Timestamp.now(),
+            ...newAccountBillingFields(),
           });
         }
 
