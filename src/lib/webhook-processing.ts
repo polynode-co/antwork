@@ -504,13 +504,22 @@ async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Su
             });
           }
         } catch (checkError) {
-          // Reported: unlike the advisory checks elsewhere in this file, the
-          // failure branch here DOWNGRADES the user. A transient Stripe read
-          // error therefore takes a paying customer to the free plan.
+          // Report and leave state alone. This branch used to downgrade, so a
+          // transient Stripe read error took a paying customer to the free plan
+          // — the previous comment here described that as a known hazard rather
+          // than fixing it.
+          //
+          // Not downgrading is the safe direction: a subscription that really
+          // did end reconciles on the next `customer.subscription.updated`, on
+          // the 24h `lastSyncedAt` staleness re-sync in
+          // `/api/user/subscription`, or on the next webhook delivery. Stripe
+          // retries this event, because `customer.subscription.deleted` is in
+          // CRITICAL_WEBHOOK_EVENTS. Over-granting for a few minutes costs
+          // nothing; wrongly revoking a paying customer's access costs trust.
           await reportServerError(checkError, 'stripe.check_other_subscriptions', {
             distinctId: userId,
           });
-          await SubscriptionService.downgradeToFreePlan(userId);
+          throw checkError;
         }
       } else if (existingSubscription) {
         // The deleted subscription is NOT the one in Firestore (e.g., old subscription after plan upgrade)
