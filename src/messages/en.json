@@ -4495,6 +4495,7 @@
         "connectionFailed": "Failed to connect social account. Please try again.",
         "tokenExchangeFailed": "Authentication failed. Please try connecting again.",
         "profileFetchFailed": "Failed to fetch profile information. Please try again.",
+        "socialAccountLimitReached": "You've reached your plan's social account limit. Upgrade to connect more accounts.",
         "default": "An error occurred while connecting your account."
       }
     },

@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=linkedin_auth_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=linkedin_auth_failed`
       : `${process.env.APP_URL}/home?error=linkedin_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
@@ -412,7 +412,7 @@ export async function GET(request: NextRequest) {
         })
 
         // Redirect back to onboarding with error if auto-connect fails
-        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=linkedin_connection_failed`);
+        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=linkedin_connection_failed`);
       }
     }
 
@@ -448,9 +448,9 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
       : workspaceId 
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
         : `${process.env.APP_URL}/home?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`;
     return NextResponse.redirect(redirectUrl);
   }
