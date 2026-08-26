@@ -16,6 +16,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
 from app.analytics import errors, events, mcp_results
+from app.logging_config import configure_logging
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
 from app.mcp.server import REGISTERED_TOOL_NAMES
@@ -23,8 +24,10 @@ from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
 from app.oauth.storage import get_client, update_client_last_active
 
-_log_level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
-logging.basicConfig(level=_log_level, format="%(levelname)s %(name)s: %(message)s")
+# Structured JSON on stderr with an explicit `severity`, replacing the previous
+# plain-text basicConfig. See app/logging_config.py for why: every line this
+# service wrote was landing at DEFAULT severity, so nothing could be alerted on.
+configure_logging()
 logger = logging.getLogger(__name__)
 
 # Set on the ASGI scope by `MCPRoutingMiddleware` when it has already filed an
