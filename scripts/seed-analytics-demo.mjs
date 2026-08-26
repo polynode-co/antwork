@@ -12,6 +12,10 @@
  *   - X on a basic token, whose impressions are `requires_elevated_scope` and
  *     must render as a dash rather than a zero
  *   - a handful of posts with `degradedFields`, which render as carried-forward
+ *   - TWO LinkedIn accounts, because one workspace holding a personal profile
+ *     and a company page is the ordinary case and the only one that exercises
+ *     the account filter — with a single account per platform the filter has
+ *     nothing to choose between and hides itself
  *
  * Uses the Firestore REST API rather than the Admin SDK on purpose: the gRPC
  * client stalls indefinitely on some local machines. Same reason as
@@ -143,6 +147,9 @@ function linkedinPosts(now) {
       const comments = Math.round(engagement * between(0.05, 0.2));
       posts.push({
         platform: 'linkedin',
+        // Roughly a third to the company page, so both accounts have enough
+        // posts for the filter's counts and the cohort deltas to mean something.
+        account: rand() < 0.35 ? 'linkedin-brand' : 'linkedin-personal',
         at,
         metrics: {
           likes,
@@ -177,6 +184,7 @@ function xPosts(now) {
       if (at > now) continue;
       posts.push({
         platform: 'x',
+        account: 'x-main',
         at,
         metrics: {
           likes: Math.round(between(0, 6)),
@@ -204,6 +212,7 @@ function instagramPosts(now) {
       const views = Math.round(between(200, 1400));
       posts.push({
         platform: 'instagram',
+        account: 'instagram-main',
         at,
         metrics: {
           likes: Math.round(views * between(0.02, 0.06)),
@@ -243,7 +252,7 @@ function toDoc(post, index, now) {
       content: M({ text: S(`${pick(TOPICS)} (${index})`) }),
       status: S('published'),
       platform: S(platform),
-      accountId: S(`seed-account-${platform}`),
+      accountId: S(`seed-${post.account}`),
       scheduledFor: T(post.at),
       publishedAt: T(post.at),
       createdAt: T(post.at),
@@ -256,6 +265,60 @@ function toDoc(post, index, now) {
       seededAt: T(now),
     },
   };
+}
+
+/* --------------------------------------------------------------------------
+ * Connected accounts
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The `social_accounts` docs the posts point at.
+ *
+ * Written with fixed ids so a re-run overwrites rather than duplicating, and
+ * with no token fields at all — a seeded account must never look connectable to
+ * the publish path, only reportable by analytics. `isActive: false` on one of
+ * them covers the case where a disconnected account still has history worth
+ * reading.
+ */
+const ACCOUNTS = [
+  { key: 'linkedin-personal', platform: 'linkedin', name: 'Iker González', handle: 'iker-gonzalez', type: 'personal', active: true },
+  { key: 'linkedin-brand', platform: 'linkedin', name: 'Antwork', handle: 'antwork-io', type: 'organization', active: true },
+  { key: 'x-main', platform: 'x', name: 'Antwork', handle: '@antwork_io', type: 'personal', active: true },
+  { key: 'instagram-main', platform: 'instagram', name: 'Antwork', handle: '@antwork.io', type: 'personal', active: false },
+];
+
+function accountDoc(account, now) {
+  return {
+    fields: {
+      workspaceId: S(WORKSPACE),
+      ownerId: S(OWNER),
+      platform: S(account.platform),
+      accountId: S(`seed-platform-${account.key}`),
+      accountName: S(account.name),
+      accountHandle: S(account.handle),
+      accountType: S(account.type),
+      isActive: { booleanValue: account.active },
+      connectedAt: T(now),
+      seededAt: T(now),
+    },
+  };
+}
+
+async function listSeededAccounts() {
+  const body = {
+    structuredQuery: {
+      from: [{ collectionId: 'social_accounts' }],
+      where: {
+        fieldFilter: { field: { fieldPath: 'workspaceId' }, op: 'EQUAL', value: S(WORKSPACE) },
+      },
+      select: { fields: [{ fieldPath: 'seededAt' }] },
+      limit: 500,
+    },
+  };
+  const rows = await api(':runQuery', { method: 'POST', body: JSON.stringify(body) });
+  return rows
+    .filter((r) => r.document?.fields?.seededAt)
+    .map((r) => r.document.name.split('/').pop());
 }
 
 /* --------------------------------------------------------------------------
@@ -288,13 +351,17 @@ async function main() {
   token = await (await auth.getClient()).getAccessToken().then((t) => t.token || t);
 
   const existing = await listSeeded();
+  const existingAccounts = await listSeededAccounts();
   console.log(`project=${PROJECT} workspace=${WORKSPACE}`);
-  console.log(`existing seeded posts: ${existing.length}`);
+  console.log(`existing seeded: ${existing.length} posts, ${existingAccounts.length} accounts`);
 
   if (CLEAN) {
-    console.log(`${APPLY ? 'deleting' : 'would delete'} ${existing.length} seeded posts`);
+    console.log(
+      `${APPLY ? 'deleting' : 'would delete'} ${existing.length} posts and ${existingAccounts.length} accounts`,
+    );
     if (APPLY) {
       for (const id of existing) await api(`/posts/${id}`, { method: 'DELETE' });
+      for (const id of existingAccounts) await api(`/social_accounts/${id}`, { method: 'DELETE' });
       console.log('deleted');
     }
     if (!args.includes('--reseed')) return;
@@ -313,6 +380,22 @@ async function main() {
     console.log('\ndry run. re-run with --apply');
     return;
   }
+
+  // Fixed document ids, so a re-run replaces the accounts rather than stacking
+  // a second set of them next to the first.
+  for (const account of ACCOUNTS) {
+    await api(`/social_accounts?documentId=seed-${account.key}`, {
+      method: 'POST',
+      body: JSON.stringify(accountDoc(account, now)),
+    }).catch(async (e) => {
+      if (!/ALREADY_EXISTS|409/.test(e.message)) throw e;
+      await api(`/social_accounts/seed-${account.key}`, {
+        method: 'PATCH',
+        body: JSON.stringify(accountDoc(account, now)),
+      });
+    });
+  }
+  console.log(`wrote ${ACCOUNTS.length} accounts`);
 
   let n = 0;
   for (const [i, post] of posts.entries()) {

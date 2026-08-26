@@ -24,7 +24,9 @@ const adminDb = getAdminDb();
  *              count so a shared or bookmarked URL keeps meaning the same thing
  *              tomorrow.
  *   - days     (number, default 30, max 730) — fallback when from/to are absent
- *   - platform (optional) — restrict to one platform
+ *   - platform  (optional) — restrict to one platform
+ *   - accountId (optional) — restrict to one connected account. Narrower than
+ *              `platform`, and wins over it when both are given.
  *   - limit    (number, default 200, max 500)
  *   - compare  ('1') — also summarise the equally-long preceding window, so a
  *              card can show its change. One read over the doubled range, since
@@ -55,6 +57,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
 
     const searchParams = request.nextUrl.searchParams;
     const platform = searchParams.get('platform') || undefined;
+    const accountId = searchParams.get('accountId') || undefined;
     const limit = parseInt(searchParams.get('limit') || '200', 10);
     const compare = searchParams.get('compare') === '1';
 
@@ -68,6 +71,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       from,
       to,
       platform,
+      accountId,
       limit,
       compare,
     });

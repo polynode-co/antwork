@@ -11,6 +11,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { PlatformMetricCard } from '@/components/workspace/analytics/platform-metric-card'
 import { PerformanceTrend } from '@/components/workspace/analytics/performance-trend'
 import { PostPerformanceTable } from '@/components/workspace/analytics/post-performance-table'
+import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/analytics/account-filter'
 import { RangePicker, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
 import { autoGranularity, buildTrends, type Granularity, type TrendBucket } from '@/lib/metrics/trend'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
@@ -50,11 +51,13 @@ export default function AnalyticsPage() {
   const { user } = useAuth()
 
   const [range, setRange] = React.useState<DateRange>(() => rangeForDays(90))
+  const [filter, setFilter] = React.useState<AccountFilter>({})
   const [granularity, setGranularity] = React.useState<Granularity | null>(null)
   // Which trend bucket the posts table is narrowed to, if the reader clicked a
   // bar. Held here rather than in the chart because the table is its sibling.
   const [focus, setFocus] = React.useState<{ platform: string; bucket: TrendBucket } | null>(null)
   const [data, setData] = React.useState<WorkspacePerformance | null>(null)
+  const [accountOptions, setAccountOptions] = React.useState<WorkspacePerformance['accounts']>([])
   const [state, setState] = React.useState<'idle' | 'loading' | 'error'>('idle')
 
   const workspaceId = currentWorkspace?.id
@@ -68,13 +71,22 @@ export default function AnalyticsPage() {
       try {
         const token = await user.getIdToken()
         const res = await fetch(
-          `/api/workspace/${workspaceId}/analytics/performance?from=${range.from}&to=${range.to}&compare=1`,
+          `/api/workspace/${workspaceId}/analytics/performance?${new URLSearchParams({
+            from: range.from,
+            to: range.to,
+            compare: '1',
+            ...(filter.accountId ? { accountId: filter.accountId } : {}),
+            ...(filter.platform ? { platform: filter.platform } : {}),
+          })}`,
           { headers: { Authorization: `Bearer ${token}` } },
         )
         if (!res.ok) throw new Error(`performance ${res.status}`)
         const json = (await res.json()) as WorkspacePerformance
         if (!cancelled) {
           setData(json)
+          // Narrowing to one account narrows nothing about which accounts
+          // EXIST, so the filter keeps the full list it was last given.
+          if (!filter.platform && !filter.accountId) setAccountOptions(json.accounts)
           setState('idle')
         }
       } catch {
@@ -88,7 +100,7 @@ export default function AnalyticsPage() {
     return () => {
       cancelled = true
     }
-  }, [workspaceId, user, range.from, range.to])
+  }, [workspaceId, user, range.from, range.to, filter.platform, filter.accountId])
 
   // Derived here rather than server-side on purpose: the trend must come from
   // the same rows the cards summarise and the table lists. A second source is
@@ -106,6 +118,10 @@ export default function AnalyticsPage() {
   const changeGranularity = (next: Granularity) => {
     setFocus(null)
     setGranularity(next)
+  }
+  const changeFilter = (next: AccountFilter) => {
+    setFocus(null)
+    setFilter(next)
   }
 
   const trends = React.useMemo(
@@ -139,12 +155,22 @@ export default function AnalyticsPage() {
         title={t('title')}
         description={t('subtitle')}
         actions={
-          <RangePicker
-            range={range}
-            onChange={changeRange}
-            granularity={effectiveGranularity}
-            onGranularityChange={changeGranularity}
-          />
+          <div className="flex flex-col items-start lg:items-end gap-2">
+            {/* Held across refetches: the account list comes back with every
+                response, and dropping to `[]` while one is in flight would make
+                the control vanish and reappear on each change. */}
+            <AccountFilterPicker
+              accounts={accountOptions}
+              value={filter}
+              onChange={changeFilter}
+            />
+            <RangePicker
+              range={range}
+              onChange={changeRange}
+              granularity={effectiveGranularity}
+              onGranularityChange={changeGranularity}
+            />
+          </div>
         }
       />
 
@@ -215,6 +241,10 @@ export default function AnalyticsPage() {
             <PostPerformanceTable
               rows={visibleRows}
               platforms={platforms.map((p) => p.platform)}
+              /* The header filter already narrows by platform AND account, so
+                 a second platform control below would be a way to reach a state
+                 the one above says you are not in. */
+              showPlatformFilter={false}
             />
           </section>
         </>

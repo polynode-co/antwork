@@ -31,9 +31,16 @@ const PAGE_SIZE = 25
 export function PostPerformanceTable({
   rows,
   platforms,
+  showPlatformFilter = true,
 }: {
   rows: PerformanceRow[]
   platforms: string[]
+  /**
+   * The page header now filters by platform AND account. Where that control is
+   * present this one is off: two filters over the same dimension can disagree,
+   * and the reader has no way to tell which of them the numbers obeyed.
+   */
+  showPlatformFilter?: boolean
 }) {
   const t = useTranslations('analytics')
   const locale = useLocale()
@@ -98,7 +105,7 @@ export function PostPerformanceTable({
 
   return (
     <div className="flex flex-col gap-3">
-      {platforms.length > 1 && (
+      {showPlatformFilter && platforms.length > 1 && (
         <div className="flex flex-wrap gap-1.5">
           <button className={segmentClass(platform === 'all')} onClick={() => selectPlatform('all')}>
             {t('table.allPlatforms')}

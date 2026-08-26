@@ -2901,6 +2901,11 @@
     "byPlatform": {
       "title": "Por plataforma",
       "description": "Cada plataforma por separado. Los números nunca se suman entre plataformas, porque una impresión y una visualización no son la misma medida."
+    },
+    "filter": {
+      "allAccounts": "Todas las cuentas",
+      "allOn": "Todas las cuentas de {platform}",
+      "disconnected": "desconectada"
     }
   },
   "settings": {

@@ -2901,6 +2901,11 @@
     "byPlatform": {
       "title": "By platform",
       "description": "Each platform on its own. Numbers are never added across platforms, because an impression and a view are not the same measurement."
+    },
+    "filter": {
+      "allAccounts": "All accounts",
+      "allOn": "All {platform} accounts",
+      "disconnected": "disconnected"
     }
   },
   "settings": {
