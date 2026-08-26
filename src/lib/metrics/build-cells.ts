@@ -40,8 +40,16 @@ export function buildMetricCells(
 
     // The platform has no such endpoint. Renders as a dash with a reason,
     // regardless of any zero sitting in the document.
-    if (capability && !capability.supported) {
-      cells[field] = unsupported(capability.reason);
+    //
+    // An ABSENT row counts the same way, which is what `PlatformCapabilities`
+    // has always documented ("absent = the platform never reports it at all")
+    // and what this function did not do: falling through left LinkedIn's saves,
+    // reach and bookmarks as `never_fetched`, so a 12-post card reported "37
+    // counters not measured" about three fields LinkedIn has no endpoint for.
+    // Every platform's row is partial by design — the completeness test allows
+    // omission precisely because omission is meant to carry this meaning.
+    if (!capability || !capability.supported) {
+      cells[field] = unsupported(capability ? capability.reason : 'not_exposed_by_api');
       continue;
     }
 

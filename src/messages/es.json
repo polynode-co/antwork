@@ -2819,7 +2819,13 @@
       "7": "Últimos 7 días",
       "30": "Últimos 30 días",
       "90": "Últimos 90 días",
-      "365": "Último año"
+      "365": "Último año",
+      "custom": "Personalizado",
+      "from": "Desde",
+      "to": "Hasta",
+      "groupBy": "Agrupar por",
+      "week": "Semanal",
+      "month": "Mensual"
     },
     "metric": {
       "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}",
@@ -2869,19 +2875,32 @@
     },
     "trend": {
       "title": "Evolución",
-      "description": "Los mismos posts agrupados por mes, para ver la dirección. Los totales suben y bajan con lo que publicas; las cifras por post, no.",
-      "medianReach": "Mediana de {metric}",
-      "byMonth": "por mes",
-      "posts": "Posts",
-      "medianRate": "Tasa mediana",
-      "perPostRate": "Tasa de interacción por post",
-      "dotSize": "tamaño = alcance",
-      "median": "mediana {value}%",
-      "noPosts": "Nada publicado",
-      "dominatedBySingle": "El {pct}% del alcance de este mes vino de un solo post.",
+      "description": "¿Tus posts van mejor o peor? Cada barra es el post típico de ese periodo, así que la respuesta no depende solo de cuánto publicaste.",
+      "metric": {
+        "rate": "Tasa de interacción",
+        "reach": "{metric} por post",
+        "engagement": "Interacciones por post",
+        "posts": "Posts publicados"
+      },
+      "verdict": {
+        "up": "Sube un {pct}%",
+        "down": "Baja un {pct}%",
+        "flat": "Prácticamente igual"
+      },
+      "comparison": "{latest} últimamente, frente a {earlier} al principio del periodo",
+      "notEnough": "Todavía no hay posts suficientes en este periodo para ver una dirección.",
+      "medianNote": "Post mediano, para que un post viral no lo desvirtúe.",
+      "totalReach": "{value} en total",
+      "dominatedBySingle": "El {pct}% del alcance de este periodo vino de un solo post.",
+      "filteredTo": "Mostrando solo los posts del periodo que seleccionaste.",
+      "clearFilter": "Ver todos los posts",
       "vsPrevious": "vs ant.",
       "vsPreviousTitle": "Cambio frente al periodo anterior de la misma duración. Se oculta por debajo de tres posts en cualquiera de los dos.",
       "points": "{value} pts"
+    },
+    "byPlatform": {
+      "title": "Por plataforma",
+      "description": "Cada plataforma por separado. Los números nunca se suman entre plataformas, porque una impresión y una visualización no son la misma medida."
     }
   },
   "settings": {

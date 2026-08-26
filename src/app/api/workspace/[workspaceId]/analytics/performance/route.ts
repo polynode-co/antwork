@@ -19,7 +19,11 @@ const adminDb = getAdminDb();
  * `platformMetrics` instead, which match what the user sees on the platform.
  *
  * Query params:
- *   - days     (number, default 30, max 365) — posts published in this window
+ *   - from/to  (YYYY-MM-DD) — posts published in this window, inclusive. Takes
+ *              precedence over `days`. A window is two dates rather than a day
+ *              count so a shared or bookmarked URL keeps meaning the same thing
+ *              tomorrow.
+ *   - days     (number, default 30, max 730) — fallback when from/to are absent
  *   - platform (optional) — restrict to one platform
  *   - limit    (number, default 200, max 500)
  *   - compare  ('1') — also summarise the equally-long preceding window, so a
@@ -50,17 +54,15 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const days = Math.min(Math.max(parseInt(searchParams.get('days') || '30', 10), 1), 365);
     const platform = searchParams.get('platform') || undefined;
     const limit = parseInt(searchParams.get('limit') || '200', 10);
     const compare = searchParams.get('compare') === '1';
 
-    // Inclusive of today, unlike the rollup route this replaces — there is no
-    // cron in the path, so a post published an hour ago is already reportable.
-    const to = new Date();
-    const from = new Date(to);
-    from.setUTCDate(from.getUTCDate() - (days - 1));
-    from.setUTCHours(0, 0, 0, 0);
+    const range = parseRange(searchParams);
+    if (!range) {
+      return NextResponse.json({ error: 'Invalid date range' }, { status: 400 });
+    }
+    const { from, to } = range;
 
     const performance = await buildWorkspacePerformance(workspaceId, {
       from,
@@ -77,4 +79,40 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       body: { error: 'Failed to build workspace performance' },
     });
   }
+}
+
+/**
+ * The reporting window, from explicit dates or from a day count.
+ *
+ * `from` is pinned to the start of its UTC day and `to` to the end of its own,
+ * so a single-day range covers that whole day rather than the instant the
+ * request happened to arrive. Inclusive of today, unlike the rollup route this
+ * replaced — there is no cron in the path, so a post published an hour ago is
+ * already reportable.
+ *
+ * Bounded at two years. The window sizes the Firestore read and, under
+ * `compare`, doubles it; an unbounded `days` is a way for one request to walk
+ * the whole corpus.
+ */
+const MAX_WINDOW_DAYS = 730;
+
+function parseRange(params: URLSearchParams): { from: Date; to: Date } | null {
+  const rawFrom = params.get('from');
+  const rawTo = params.get('to');
+
+  if (rawFrom || rawTo) {
+    const from = new Date(`${rawFrom}T00:00:00.000Z`);
+    const to = new Date(`${rawTo}T23:59:59.999Z`);
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) return null;
+    const span = (to.getTime() - from.getTime()) / 864e5;
+    if (span > MAX_WINDOW_DAYS) return null;
+    return { from, to };
+  }
+
+  const days = Math.min(Math.max(parseInt(params.get('days') || '30', 10) || 30, 1), MAX_WINDOW_DAYS);
+  const to = new Date();
+  const from = new Date(to);
+  from.setUTCDate(from.getUTCDate() - (days - 1));
+  from.setUTCHours(0, 0, 0, 0);
+  return { from, to };
 }

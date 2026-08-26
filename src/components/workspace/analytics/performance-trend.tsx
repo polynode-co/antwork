@@ -3,50 +3,73 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import Image from 'next/image'
+import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { SURFACE, FLAME_RAMP, panelClass, panelHeaderClass } from '@/components/ui/app-surface'
+import { SURFACE, panelClass, panelHeaderClass } from '@/components/ui/app-surface'
+import { segmentClass } from '@/components/ui/app-page'
 import { getPlatformDisplayName, getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
 import { formatMetricNumber } from '@/components/posts/shared/table-utils'
-import type { PlatformTrend, TrendBucket } from '@/lib/metrics/trend'
+import {
+  availableMetrics,
+  directionFor,
+  valueFor,
+  type PlatformTrend,
+  type TrendBucket,
+  type TrendMetric,
+} from '@/lib/metrics/trend'
 
 /**
- * "Am I improving?" — the one question a single window cannot answer.
+ * "Am I improving?" — answered in a sentence first, then shown.
  *
- * Two views of the same rows, deliberately not one:
+ * The first cut of this put three small bar charts and a per-post scatter side
+ * by side and expected the reader to assemble the answer. They are all honest
+ * and none of them is legible at a glance, which for the one question the page
+ * exists to answer makes them the wrong shape. A scatter in particular asks the
+ * reader to infer a trend from a cloud; that is a chart for someone already
+ * looking for something.
  *
- *   Monthly bars give the direction. A month is the smallest bucket that holds
- *   enough posts to mean something; the chart this replaces used days, and a
- *   7-day rolling average over single-digit daily deltas is where the notorious
- *   `0.6` on the y-axis came from.
+ * So: one metric at a time, chosen by tab. A plain sentence stating the change
+ * and its direction. Big bars with their values written on them, so the chart
+ * is readable without hovering anything. Hover for the detail, click to pull
+ * the posts table below down to that bucket.
  *
- *   A per-post scatter gives the spread the bars hide. Every dot is one real
- *   measurement at its real publish date — nothing interpolated, nothing
- *   averaged — so a month carried by one viral post shows up as one big low dot
- *   rather than as a good month. That case is not hypothetical: a single
- *   high-reach post can pull its month's aggregate rate far below the
- *   typical post while every other post that month was ordinary.
- *
- * There is no fitted trend line. A regression over forty-odd noisy points is a
- * derived number presented with more confidence than the data carries, which is
- * the habit this whole page was rebuilt to break. The bars carry the direction;
- * the dotted median gives the eye something to compare against.
+ * What has not changed is the arithmetic. Buckets are weeks or months, never
+ * days; reach and engagement are per post, not totals; and every plotted value
+ * is a median, because one viral post otherwise decides the shape of the whole
+ * axis.
  */
-export function PerformanceTrend({ trend }: { trend: PlatformTrend }) {
+export function PerformanceTrend({
+  trend,
+  selectedBucket,
+  onSelectBucket,
+}: {
+  trend: PlatformTrend
+  /** Bucket key the posts table is currently filtered to, if any. */
+  selectedBucket?: string | null
+  onSelectBucket?: (bucket: TrendBucket | null) => void
+}) {
   const t = useTranslations('analytics')
-  // Never `undefined` — `toLocaleDateString(undefined, …)` resolves to the
-  // runtime's own locale, which is the server's on the first paint and the
-  // browser's on hydration ("Aug 24" against "24 Aug"). Threading the app's
-  // locale through makes both passes agree.
   const locale = useLocale()
-  const logo = getPlatformLogo(trend.platform)
+  const [metric, setMetric] = React.useState<TrendMetric>('rate')
 
+  // Only metrics this platform can actually plot. X on a basic token has no
+  // impressions, so it has no rate either, and defaulting to the rate tab gave
+  // it an empty chart under the words "not enough posts" — which is not what is
+  // wrong. Pinterest is excluded from rate for a different reason: its
+  // denominator is a shrinking 30-day window, so the rate climbs on its own.
+  const metrics = availableMetrics(trend)
+  const active = metrics.includes(metric) ? metric : metrics[0]
+
+  const logo = getPlatformLogo(trend.platform)
   const reachLabel = t(
     `metric.${trend.reachBasis === 'reach_30d' ? 'reach30d' : trend.reachBasis ?? 'impressions'}`,
   )
+  const direction = directionFor(trend, active)
+  const format = formatterFor(active)
 
   return (
     <div className={panelClass()}>
-      <div className={panelHeaderClass}>
+      <div className={cn(panelHeaderClass, 'flex-wrap')}>
         <h3 className="flex items-center gap-2.5 font-sans text-[13px] font-semibold text-ink truncate">
           {logo && (
             <Image
@@ -59,116 +82,175 @@ export function PerformanceTrend({ trend }: { trend: PlatformTrend }) {
           )}
           {getPlatformDisplayName(trend.platform)}
         </h3>
-        <span className="font-sans text-[11px] text-ink-muted shrink-0">{t('trend.byMonth')}</span>
+        <div className="flex flex-wrap gap-1">
+          {metrics.map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={segmentClass(m === active)}
+              onClick={() => setMetric(m)}
+            >
+              {t(`trend.metric.${m}`, { metric: reachLabel })}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Small multiples on a shared month axis. Volume first, because a change
-          in the other two is only meaningful once you know whether it came with
-          a change in how much was published. */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-rule">
-        <BucketBars
-          label={t('trend.posts')}
-          locale={locale}
-          buckets={trend.buckets}
-          pick={(b) => b.postCount}
-          format={(v) => String(v)}
-        />
-        <BucketBars
-          label={t('trend.medianReach', { metric: reachLabel })}
-          locale={locale}
-          buckets={trend.buckets}
-          pick={(b) => b.medianReach}
-          format={formatMetricNumber}
-          /* The only series where "one post carried this month" changes how the
-             bar should be read. Hatching the post count would say nothing. */
-          markDominated
-        />
-        {trend.hasRate && (
-          <BucketBars
-            label={t('trend.medianRate')}
-            locale={locale}
-            buckets={trend.buckets}
-            pick={(b) => b.medianRate}
-            format={(v) => `${v}%`}
-          />
-        )}
-      </div>
+      {/* The answer, in words, before any chart. */}
+      <Verdict metric={active} direction={direction} format={format} />
 
-      {trend.hasRate && trend.points.length >= 4 && (
-        <RateScatter trend={trend} locale={locale} label={t('trend.perPostRate')} />
-      )}
+      <BucketChart
+        trend={trend}
+        metric={active}
+        format={format}
+        locale={locale}
+        selectedBucket={selectedBucket ?? null}
+        onSelectBucket={onSelectBucket}
+      />
     </div>
   )
 }
 
 /* -------------------------------------------------------------------------- */
-/* Monthly bars                                                                */
+/* The sentence                                                                */
 /* -------------------------------------------------------------------------- */
 
-/**
- * One metric across the window's months.
- *
- * Months with no posts keep their slot as a baseline tick. Dropping them would
- * compress a three-month silence into its neighbours and make an interrupted
- * run read as continuous.
- */
-function BucketBars({
-  label,
-  locale,
-  buckets,
-  pick,
+function Verdict({
+  metric,
+  direction,
   format,
-  markDominated,
 }: {
-  label: string
-  locale: string
-  buckets: TrendBucket[]
-  pick: (b: TrendBucket) => number | null
+  metric: TrendMetric
+  direction: ReturnType<typeof directionFor>
   format: (v: number) => string
-  /** Hatch buckets where one post supplied most of the reach. */
-  markDominated?: boolean
 }) {
   const t = useTranslations('analytics')
-  const values = buckets.map(pick)
-  const max = Math.max(...values.map((v) => v ?? 0), 0)
 
-  const populated = values.map((v, i) => (v !== null ? i : -1)).filter((i) => i >= 0)
-  const latestIndex = populated.length ? populated[populated.length - 1] : -1
-  const latest = latestIndex >= 0 ? values[latestIndex] : null
+  if (!direction) {
+    return (
+      <p className="px-4 py-3 border-b border-rule font-sans text-[13px] text-ink-muted">
+        {t('trend.notEnough')}
+      </p>
+    )
+  }
+
+  const Icon =
+    direction.verdict === 'up' ? ArrowUpRight : direction.verdict === 'down' ? ArrowDownRight : ArrowRight
+
+  // Green for up and red for down would be wrong on the posts tab: publishing
+  // less is not a failure, it is a fact the reader needs in order to read the
+  // other three. Only the performance metrics get a judgement colour.
+  const judged = metric !== 'posts'
+  const colour = !judged
+    ? SURFACE.inkSoft
+    : direction.verdict === 'up'
+      ? SURFACE.ok
+      : direction.verdict === 'down'
+        ? SURFACE.danger
+        : SURFACE.inkSoft
 
   return (
-    <div className="flex flex-col gap-2.5 px-4 py-3.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="font-sans text-[11px] font-medium text-ink-muted">{label}</span>
-        <span className="font-sans text-[15px] font-semibold text-ink tabular-nums leading-none">
-          {latest === null ? '—' : format(latest)}
-        </span>
-      </div>
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-4 py-3 border-b border-rule">
+      <Icon size={16} strokeWidth={2.25} style={{ color: colour }} className="translate-y-[3px]" />
+      <span className="font-sans text-[15px] font-semibold" style={{ color: colour }}>
+        {t(`trend.verdict.${direction.verdict}`, {
+          pct: Math.abs(direction.changePct),
+        })}
+      </span>
+      <span className="font-sans text-[13px] text-ink-muted tabular-nums">
+        {t('trend.comparison', {
+          latest: format(direction.latest),
+          earlier: format(direction.earlier),
+        })}
+      </span>
+    </div>
+  )
+}
 
-      <div className="flex items-end gap-[3px] h-[52px]" role="img" aria-label={label}>
-        {buckets.map((bucket, i) => {
+/* -------------------------------------------------------------------------- */
+/* The chart                                                                   */
+/* -------------------------------------------------------------------------- */
+
+function BucketChart({
+  trend,
+  metric,
+  format,
+  locale,
+  selectedBucket,
+  onSelectBucket,
+}: {
+  trend: PlatformTrend
+  metric: TrendMetric
+  format: (v: number) => string
+  locale: string
+  selectedBucket: string | null
+  onSelectBucket?: (bucket: TrendBucket | null) => void
+}) {
+  const t = useTranslations('analytics')
+  const [hovered, setHovered] = React.useState<string | null>(null)
+
+  const values = trend.buckets.map((b) => valueFor(b, metric))
+  const max = Math.max(...values.map((v) => v ?? 0), 0)
+
+  // Labels crowd out below roughly this width per bucket, so past it only every
+  // other one is drawn. The tooltip still names every bucket.
+  const stride = trend.buckets.length > 9 ? 2 : 1
+
+  return (
+    <div className="px-4 pt-5 pb-3">
+      <div className="flex items-end gap-1.5 sm:gap-2 h-[190px]">
+        {trend.buckets.map((bucket, i) => {
           const value = values[i]
-          const height = value === null || max === 0 ? 0 : Math.max((value / max) * 100, 2)
-          // One post carrying the month. The bar is still drawn at full height
-          // because the number is real, but it is hatched so it does not read as
-          // a repeatable result.
-          const dominated = markDominated === true && (bucket.topPostShare ?? 0) > 0.5
+          const isHovered = hovered === bucket.key
+          const isSelected = selectedBucket === bucket.key
+          const dimmed = selectedBucket !== null && !isSelected
+          const height = value === null || max === 0 ? 0 : Math.max((value / max) * 100, 1.5)
+          const dominated = metric === 'reach' && (bucket.topPostShare ?? 0) > 0.5
 
           return (
-            <div
+            <button
               key={bucket.key}
-              className="flex-1 flex flex-col justify-end h-full min-w-0"
-              title={tooltip(bucket, value, format, t, locale)}
+              type="button"
+              disabled={bucket.postCount === 0}
+              onMouseEnter={() => setHovered(bucket.key)}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered(bucket.key)}
+              onBlur={() => setHovered(null)}
+              onClick={() => onSelectBucket?.(isSelected ? null : bucket)}
+              className={cn(
+                'group relative flex-1 flex flex-col justify-end h-full min-w-0 rounded-[2px]',
+                'transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-flame',
+                bucket.postCount === 0 ? 'cursor-default' : 'cursor-pointer',
+                dimmed && 'opacity-40',
+              )}
+              aria-label={`${bucketLabel(bucket, trend.granularity, locale, 'long')}: ${
+                value === null ? '—' : format(value)
+              }`}
             >
+              {/* The value, written on the chart. The whole point of the rebuild:
+                  a bar you have to hover to read is not readable. */}
+              {value !== null && (
+                <span
+                  className={cn(
+                    'font-sans text-[11px] tabular-nums text-center leading-none pb-1 transition-colors',
+                    isHovered || isSelected ? 'text-ink font-semibold' : 'text-ink-muted',
+                  )}
+                >
+                  {format(value)}
+                </span>
+              )}
+
               {value === null ? (
-                <div className="h-px w-full bg-rule" />
+                <div className="h-px w-full max-w-[88px] mx-auto bg-rule" />
               ) : (
                 <div
-                  className="w-full transition-[height]"
+                  className="w-full max-w-[88px] mx-auto rounded-t-[2px] transition-colors"
                   style={{
                     height: `${height}%`,
-                    background: i === latestIndex ? SURFACE.flame : FLAME_RAMP[2],
-                    // Hatch = the month is one post, not a pattern.
+                    background: isHovered || isSelected ? SURFACE.flame : '#F7B380',
+                    // One post carried this bucket. The bar is real, so it is
+                    // drawn at full height, but hatched so it does not read as a
+                    // repeatable result.
                     ...(dominated
                       ? {
                           backgroundImage: `repeating-linear-gradient(45deg, ${SURFACE.paper}00 0 3px, ${SURFACE.paper}CC 3px 5px)`,
@@ -177,209 +259,148 @@ function BucketBars({
                   }}
                 />
               )}
-            </div>
+
+              {isHovered && bucket.postCount > 0 && (
+                <Tooltip
+                  bucket={bucket}
+                  trend={trend}
+                  metric={metric}
+                  locale={locale}
+                  format={format}
+                  align={i === 0 ? 'start' : i === trend.buckets.length - 1 ? 'end' : 'center'}
+                />
+              )}
+            </button>
           )
         })}
       </div>
 
-      <div className="flex justify-between font-sans text-[10px] text-ink-faint tabular-nums">
-        <span>{monthLabel(buckets[0], locale)}</span>
-        <span>{monthLabel(buckets[buckets.length - 1], locale)}</span>
+      <div className="flex items-start gap-1.5 sm:gap-2 pt-2 border-t border-rule mt-1">
+        {trend.buckets.map((bucket, i) => (
+          <span
+            key={bucket.key}
+            className="flex-1 min-w-0 text-center font-sans text-[10px] text-ink-faint truncate"
+          >
+            {i % stride === 0
+              ? bucketLabel(bucket, trend.granularity, locale, 'short', showsYear(trend.buckets, i))
+              : ' '}
+          </span>
+        ))}
       </div>
+
+      {selectedBucket && (
+        <button
+          type="button"
+          onClick={() => onSelectBucket?.(null)}
+          className="mt-2 font-sans text-[11px] text-flame hover:underline"
+        >
+          {t('trend.clearFilter')}
+        </button>
+      )}
     </div>
   )
 }
 
-function tooltip(
-  bucket: TrendBucket,
-  value: number | null,
-  format: (v: number) => string,
-  t: ReturnType<typeof useTranslations>,
-  locale: string,
-): string {
-  const head = `${monthLabel(bucket, locale, 'long')} — ${value === null ? '—' : format(value)}`
-  if (bucket.postCount === 0) return `${head}\n${t('trend.noPosts')}`
-  const parts = [head, t('metric.postsCount', { count: bucket.postCount })]
-  if ((bucket.topPostShare ?? 0) > 0.5) {
-    parts.push(t('trend.dominatedBySingle', { pct: Math.round((bucket.topPostShare ?? 0) * 100) }))
-  }
-  return parts.join('\n')
-}
-
-function monthLabel(bucket: TrendBucket, locale: string, month: 'short' | 'long' = 'short'): string {
-  return new Date(bucket.start).toLocaleDateString(locale, {
-    month,
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
-}
-
-/* -------------------------------------------------------------------------- */
-/* Per-post scatter                                                            */
-/* -------------------------------------------------------------------------- */
-
-const H = 190
-const PAD = { top: 14, right: 12, bottom: 22, left: 34 }
-
-/**
- * The container's pixel width, so the SVG can be drawn 1:1.
- *
- * A fixed `viewBox` scaled to `width: 100%` scales its CONTENTS too: at 1450px
- * a 720-unit box doubles every font size and every dot radius, which is how the
- * first cut of this ended up with 20px axis labels and circles the size of a
- * thumbnail. Measuring instead keeps one user unit equal to one CSS pixel at
- * every container width.
- */
-function useElementWidth<T extends HTMLElement>() {
-  const ref = React.useRef<T | null>(null)
-  const [width, setWidth] = React.useState(0)
-
-  React.useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    // The observer fires once on observe with the current size, so there is no
-    // synchronous setState here and no cascading render on mount.
-    const observer = new ResizeObserver((entries) => {
-      const next = entries[0]?.contentRect.width
-      if (next) setWidth(Math.round(next))
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
-  return [ref, width] as const
-}
-
-function RateScatter({
+function Tooltip({
+  bucket,
   trend,
+  metric,
   locale,
-  label,
+  format,
+  align,
 }: {
+  bucket: TrendBucket
   trend: PlatformTrend
+  metric: TrendMetric
   locale: string
-  label: string
+  format: (v: number) => string
+  /** Edge columns anchor inward, or a 220px card spills out of the panel. */
+  align: 'start' | 'center' | 'end'
 }) {
   const t = useTranslations('analytics')
-  const [ref, W] = useElementWidth<HTMLDivElement>()
-  const points = trend.points
-
-  const xs = points.map((p) => p.at)
-  const minX = Math.min(...xs)
-  const maxX = Math.max(...xs)
-  const spanX = Math.max(maxX - minX, 1)
-
-  const maxY = Math.max(...points.map((p) => p.rate ?? 0), 0.1)
-  const maxR = Math.max(...points.map((p) => p.reach ?? 0), 1)
-
-  const x = (at: number) => PAD.left + ((at - minX) / spanX) * (W - PAD.left - PAD.right)
-  const y = (rate: number) => PAD.top + (1 - rate / maxY) * (H - PAD.top - PAD.bottom)
-
-  const rates = points.map((p) => p.rate as number).sort((a, b) => a - b)
-  const mid = Math.floor(rates.length / 2)
-  const medianRate = rates.length % 2 === 0 ? (rates[mid - 1] + rates[mid]) / 2 : rates[mid]
+  const value = valueFor(bucket, metric)
 
   return (
-    <div className="flex flex-col gap-1.5 px-4 py-3.5 border-t border-rule">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="font-sans text-[11px] font-medium text-ink-muted">{label}</span>
-        <span className="font-sans text-[10px] text-ink-faint">{t('trend.dotSize')}</span>
-      </div>
-
-      <div ref={ref} className="w-full">
-        {W > 0 && (
-          <svg width={W} height={H} role="img" aria-label={label}>
-            {/* Month boundaries, so the dots and the bars above share one axis. */}
-            {trend.buckets.map((b) => {
-              const at = Date.parse(b.start)
-              if (at < minX || at > maxX) return null
-              return (
-                <line
-                  key={b.key}
-                  x1={x(at)}
-                  x2={x(at)}
-                  y1={PAD.top}
-                  y2={H - PAD.bottom}
-                  stroke={SURFACE.ruleSoft}
-                  strokeWidth={1}
-                />
-              )
-            })}
-
-            <line
-              x1={PAD.left}
-              x2={W - PAD.right}
-              y1={H - PAD.bottom}
-              y2={H - PAD.bottom}
-              stroke={SURFACE.rule}
-              strokeWidth={1}
-            />
-
-            {/* The typical post. An anchor to read the cloud against, and the one
-                summary statistic here that a single outlier cannot move. */}
-            <line
-              x1={PAD.left}
-              x2={W - PAD.right}
-              y1={y(medianRate)}
-              y2={y(medianRate)}
-              stroke={SURFACE.inkFaint}
-              strokeWidth={1}
-              strokeDasharray="3 3"
-            />
-            <text
-              x={W - PAD.right}
-              y={y(medianRate) - 5}
-              textAnchor="end"
-              fontSize={10}
-              fill={SURFACE.inkMuted}
-              /* Halo, so the label stays legible where the cloud reaches the
-                 right-hand edge. */
-              stroke={SURFACE.paper}
-              strokeWidth={3}
-              paintOrder="stroke"
-            >
-              {t('trend.median', { value: Math.round(medianRate * 10) / 10 })}
-            </text>
-
-            <text x={2} y={PAD.top + 4} fontSize={10} fill={SURFACE.inkFaint}>
-              {Math.round(maxY * 10) / 10}%
-            </text>
-            <text x={2} y={H - PAD.bottom} fontSize={10} fill={SURFACE.inkFaint}>
-              0%
-            </text>
-
-            {points.map((p) => {
-              // sqrt, so AREA is proportional to reach. Reach spans three orders
-              // of magnitude here and any linear radius flattens everything else.
-              const r = p.reach === null ? 2 : 2.5 + Math.sqrt(p.reach / maxR) * 6
-              return (
-                <circle
-                  key={p.postId}
-                  cx={x(p.at)}
-                  cy={y(p.rate as number)}
-                  r={r}
-                  fill={p.reach === null ? 'none' : SURFACE.flame}
-                  fillOpacity={0.35}
-                  stroke={SURFACE.flame}
-                  strokeWidth={1}
-                >
-                  <title>
-                    {`${new Date(p.at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}\n${p.rate}%${
-                      p.reach === null ? '' : ` \u00b7 ${formatMetricNumber(p.reach)}`
-                    }`}
-                  </title>
-                </circle>
-              )
-            })}
-
-            <text x={PAD.left} y={H - 6} fontSize={10} fill={SURFACE.inkFaint}>
-              {new Date(minX).toLocaleDateString(locale, { month: 'short', year: 'numeric' })}
-            </text>
-            <text x={W - PAD.right} y={H - 6} textAnchor="end" fontSize={10} fill={SURFACE.inkFaint}>
-              {new Date(maxX).toLocaleDateString(locale, { month: 'short', year: 'numeric' })}
-            </text>
-          </svg>
-        )}
-      </div>
+    <div
+      role="tooltip"
+      className={cn(
+        // Pinned to the TOP of the column rather than above it. `bottom-full`
+        // measured from a full-height button, so on a short bar the card lifted
+        // clear out of the chart and sat over the metric tabs.
+        'absolute top-0 z-10 w-max max-w-[220px]',
+        'bg-ink text-paper rounded-[3px] px-2.5 py-2 text-left pointer-events-none',
+        'flex flex-col gap-1 shadow-lg',
+        align === 'start' && 'left-0',
+        align === 'center' && 'left-1/2 -translate-x-1/2',
+        align === 'end' && 'right-0',
+      )}
+    >
+      <span className="font-sans text-[11px] font-semibold">
+        {bucketLabel(bucket, trend.granularity, locale, 'long')}
+      </span>
+      <span className="font-sans text-[13px] font-semibold tabular-nums">
+        {value === null ? '—' : format(value)}
+      </span>
+      <span className="font-sans text-[10px] opacity-70 tabular-nums">
+        {t('metric.postsCount', { count: bucket.postCount })}
+        {bucket.reach !== null && ` · ${t('trend.totalReach', { value: formatMetricNumber(bucket.reach) })}`}
+      </span>
+      {(bucket.topPostShare ?? 0) > 0.5 && (
+        <span className="font-sans text-[10px] opacity-70">
+          {t('trend.dominatedBySingle', { pct: Math.round((bucket.topPostShare ?? 0) * 100) })}
+        </span>
+      )}
+      {/* Every plotted number is a median, and saying so once per tooltip is
+          cheaper than a legend nobody reads. */}
+      {metric !== 'posts' && (
+        <span className="font-sans text-[10px] opacity-70">{t('trend.medianNote')}</span>
+      )}
     </div>
   )
+}
+
+/* -------------------------------------------------------------------------- */
+
+function formatterFor(metric: TrendMetric): (v: number) => string {
+  if (metric === 'rate') return (v) => `${v}%`
+  if (metric === 'posts') return (v) => String(v)
+  return formatMetricNumber
+}
+
+/**
+ * The year is printed on the first bucket and wherever it rolls over, and
+ * nowhere else.
+ *
+ * `MMM yy` on every tick produced "May 26", which reads as the 26th of May
+ * rather than May 2026 — the one thing an axis label must not be ambiguous
+ * about. A bare month name is unambiguous, and the tooltip carries the full
+ * date for anyone who wants it.
+ */
+function showsYear(buckets: TrendBucket[], index: number): boolean {
+  if (index === 0) return true
+  const year = (b: TrendBucket) => new Date(b.start).getUTCFullYear()
+  return year(buckets[index]) !== year(buckets[index - 1])
+}
+
+function bucketLabel(
+  bucket: TrendBucket,
+  granularity: 'week' | 'month',
+  locale: string,
+  length: 'short' | 'long' = 'short',
+  withYear = false,
+): string {
+  const d = new Date(bucket.start)
+  if (granularity === 'month') {
+    return d.toLocaleDateString(locale, {
+      month: length === 'long' ? 'long' : 'short',
+      ...(length === 'long' || withYear ? { year: 'numeric' } : {}),
+      timeZone: 'UTC',
+    })
+  }
+  return d.toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(length === 'long' || withYear ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  })
 }

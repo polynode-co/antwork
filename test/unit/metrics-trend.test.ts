@@ -1,7 +1,7 @@
 import { CUMULATIVE_METRIC_FIELDS, type CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch';
 import { measured, neverFetched, type MetricCell } from '@/lib/metrics/metric-model';
 import type { PerformanceRow, PlatformSummary } from '@/lib/metrics/performance';
-import { buildTrends, cohortDelta } from '@/lib/metrics/trend';
+import { autoGranularity, buildTrends, cohortDelta, directionFor, valueFor } from '@/lib/metrics/trend';
 
 /**
  * The trend view exists to answer "am I improving", and the chart it replaces
@@ -68,12 +68,13 @@ describe('buildTrends', () => {
       row('2026-08-10T00:00:00.000Z', { impressions: 100, likes: 3 }),
     ]);
 
+    // February and August hold posts, so nothing is trimmed at the edges.
     expect(trend.buckets.map((b) => b.key)).toEqual([
       '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08',
     ]);
     expect(trend.buckets.find((b) => b.key === '2026-03')).toMatchObject({
       postCount: 0,
-      reachPerPost: null,
+      medianReach: null,
       medianRate: null,
     });
   });
@@ -91,7 +92,7 @@ describe('buildTrends', () => {
 
     const feb = trend.buckets.find((b) => b.key === '2026-02')!;
     expect(feb.postCount).toBe(2);
-    expect(feb.reachPerPost).toBe(1000);
+    expect(feb.medianReach).toBe(1000);
   });
 
   it('reports the median post rate, not the outlier-dominated aggregate', () => {
@@ -112,7 +113,8 @@ describe('buildTrends', () => {
 
     const mar = trend.buckets.find((b) => b.key === '2026-03')!;
     expect(mar.medianRate).toBe(1);
-    expect(mar.rate).toBeLessThan(0.6);
+    // The aggregate the median replaces: engagement/reach for the whole month.
+    expect((mar.engagement as number) / (mar.reach as number)).toBeLessThan(0.006);
     expect(mar.topPostShare).toBeGreaterThan(0.8);
   });
 
@@ -149,15 +151,17 @@ describe('buildTrends', () => {
     ).toEqual([]);
   });
 
-  it('drops posts with no rate from the scatter and sorts what remains by date', () => {
+  it('exposes a half-open range per bucket so a post lands in exactly one', () => {
     const trend = trendFor([
-      row('2026-06-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'jun' }),
-      row('2026-02-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'feb' }),
-      row('2026-04-01T00:00:00.000Z', { impressions: null, likes: 1, id: 'no-rate' }),
-      row('2026-08-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'aug' }),
+      row('2026-02-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'a' }),
+      row('2026-04-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'b' }),
+      row('2026-06-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'c' }),
+      row('2026-08-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'd' }),
     ]);
 
-    expect(trend.points.map((p) => p.postId)).toEqual(['feb', 'jun', 'aug']);
+    const feb = trend.buckets.find((b) => b.key === '2026-02')!;
+    const mar = trend.buckets.find((b) => b.key === '2026-03')!;
+    expect(feb.end).toBe(mar.start);
   });
 
   it('offers no rate axis for a windowed denominator', () => {
@@ -186,5 +190,138 @@ describe('cohortDelta', () => {
 
   it('signs a decline', () => {
     expect(cohortDelta(50, 100, { current: 4, previous: 4 })).toBe(-50);
+  });
+});
+
+describe('autoGranularity', () => {
+  it('uses weeks on short spans and months beyond', () => {
+    expect(autoGranularity('2026-08-01T00:00:00.000Z', '2026-08-30T00:00:00.000Z')).toBe('week');
+    expect(autoGranularity('2026-02-01T00:00:00.000Z', '2026-08-30T00:00:00.000Z')).toBe('month');
+  });
+
+  it('never offers a daily bucket, whatever the span', () => {
+    // The chart this replaced averaged single-digit daily deltas over 7 days and
+    // plotted 0.6. A day bucket is not a granularity this module can produce.
+    for (const days of [1, 3, 7, 14, 400]) {
+      const to = new Date('2026-08-30T00:00:00.000Z');
+      const from = new Date(to.getTime() - days * 864e5);
+      expect(['week', 'month']).toContain(autoGranularity(from.toISOString(), to.toISOString()));
+    }
+  });
+});
+
+describe('weekly buckets', () => {
+  it('buckets by Monday and keeps quiet weeks', () => {
+    const rows = [
+      // Mon 2026-08-03 week
+      row('2026-08-05T00:00:00.000Z', { impressions: 100, likes: 1, id: 'w1a' }),
+      row('2026-08-06T00:00:00.000Z', { impressions: 100, likes: 1, id: 'w1b' }),
+      // skip a week
+      row('2026-08-18T00:00:00.000Z', { impressions: 100, likes: 1, id: 'w3' }),
+      row('2026-08-25T00:00:00.000Z', { impressions: 100, likes: 1, id: 'w4' }),
+    ];
+    const trend = buildTrends(
+      rows,
+      [LINKEDIN],
+      { from: '2026-08-03T00:00:00.000Z', to: '2026-08-30T00:00:00.000Z' },
+      'week',
+    )[0];
+
+    expect(trend.granularity).toBe('week');
+    expect(trend.buckets.map((b) => b.key)).toEqual([
+      '2026-08-03', '2026-08-10', '2026-08-17', '2026-08-24',
+    ]);
+    expect(trend.buckets[0].postCount).toBe(2);
+    expect(trend.buckets[1].postCount).toBe(0);
+  });
+});
+
+describe('directionFor', () => {
+  const climbing = () => {
+    const rows: ReturnType<typeof row>[] = [];
+    // Four months, rate rising 0.5% -> 2%, three posts each.
+    [['2026-02', 5], ['2026-04', 10], ['2026-06', 15], ['2026-08', 20]].forEach(([month, likes]) => {
+      for (let i = 0; i < 3; i++) {
+        rows.push(row(`${month}-0${i + 1}T00:00:00.000Z`, {
+          impressions: 1000, likes: likes as number, id: `${month}-${i}`,
+        }));
+      }
+    });
+    return trendFor(rows);
+  };
+
+  it('calls a rising rate up, by halves rather than by end points', () => {
+    const d = directionFor(climbing(), 'rate')!;
+    expect(d.verdict).toBe('up');
+    expect(d.changePct).toBeGreaterThan(50);
+    expect(d.counts).toEqual({ earlier: 6, latest: 6 });
+  });
+
+  it('calls a small change flat rather than picking a direction', () => {
+    const rows: ReturnType<typeof row>[] = [];
+    [['2026-02', 10], ['2026-04', 10], ['2026-06', 10], ['2026-08', 10.5]].forEach(([month, likes]) => {
+      for (let i = 0; i < 3; i++) {
+        rows.push(row(`${month}-0${i + 1}T00:00:00.000Z`, {
+          impressions: 1000, likes: Math.round(likes as number), id: `${month}-${i}`,
+        }));
+      }
+    });
+    expect(directionFor(trendFor(rows), 'rate')!.verdict).toBe('flat');
+  });
+
+  it('refuses a direction when either half rests on under three posts', () => {
+    const rows = [
+      row('2026-02-01T00:00:00.000Z', { impressions: 1000, likes: 5, id: '1' }),
+      row('2026-02-02T00:00:00.000Z', { impressions: 1000, likes: 5, id: '2' }),
+      row('2026-05-01T00:00:00.000Z', { impressions: 1000, likes: 5, id: '3' }),
+      row('2026-08-01T00:00:00.000Z', { impressions: 1000, likes: 20, id: '4' }),
+      row('2026-08-02T00:00:00.000Z', { impressions: 1000, likes: 20, id: '5' }),
+    ];
+    expect(directionFor(trendFor(rows), 'rate')).toBeNull();
+  });
+});
+
+describe('valueFor', () => {
+  it('plots per-post medians, never the totals that track volume', () => {
+    const trend = trendFor([
+      row('2026-02-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'a' }),
+      row('2026-02-02T00:00:00.000Z', { impressions: 300, likes: 3, id: 'b' }),
+      row('2026-04-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'c' }),
+      row('2026-06-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'd' }),
+      row('2026-08-01T00:00:00.000Z', { impressions: 100, likes: 1, id: 'e' }),
+    ]);
+    const feb = trend.buckets.find((b) => b.key === '2026-02')!;
+
+    expect(feb.reach).toBe(400);
+    expect(valueFor(feb, 'reach')).toBe(200);
+    expect(valueFor(feb, 'posts')).toBe(2);
+  });
+});
+
+describe('edge trimming', () => {
+  it('drops empty buckets at the ends but keeps the silence in the middle', () => {
+    // A window cut at "last N days" opens partway through a month, and that
+    // stub is an artefact of the cut. A quiet month INSIDE the window is not.
+    const trend = buildTrends(
+      [
+        row('2026-05-04T00:00:00.000Z', { impressions: 100, likes: 1, id: 'a' }),
+        row('2026-05-06T00:00:00.000Z', { impressions: 100, likes: 1, id: 'b' }),
+        // nothing in June
+        row('2026-07-02T00:00:00.000Z', { impressions: 100, likes: 1, id: 'c' }),
+        row('2026-07-09T00:00:00.000Z', { impressions: 100, likes: 1, id: 'd' }),
+        row('2026-08-09T00:00:00.000Z', { impressions: 100, likes: 1, id: 'e' }),
+        row('2026-08-19T00:00:00.000Z', { impressions: 100, likes: 1, id: 'f' }),
+      ],
+      [LINKEDIN],
+      // Opens in April and closes in September; neither edge month has a post.
+      { from: '2026-04-20T00:00:00.000Z', to: '2026-09-10T00:00:00.000Z' },
+      'month',
+    )[0];
+
+    expect(trend.buckets.map((b) => b.key)).toEqual([
+      '2026-05', '2026-06', '2026-07', '2026-08',
+    ]);
+    // The June silence survives; the April and September stubs do not.
+    expect(trend.buckets[1].postCount).toBe(0);
   });
 });
