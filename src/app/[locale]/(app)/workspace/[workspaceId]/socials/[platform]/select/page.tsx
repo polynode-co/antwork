@@ -358,6 +358,23 @@ export default function SocialAccountSelectPage() {
         }),
       });
 
+      // 402: the selection is beyond the included accounts and is a purchase.
+      // Navigate to checkout rather than showing an error — the user picked
+      // these accounts deliberately and is being asked to pay, not refused.
+      if (response.status === 402) {
+        // error-reporting: log-only — an unparseable 402 body just means we
+        // fall through to the normal refusal below, which does report.
+        const body = (await response.json().catch(() => null)) as
+          | { checkoutUrl?: string | null; error?: string }
+          | null;
+        if (body?.checkoutUrl) {
+          window.location.href = body.checkoutUrl;
+          return;
+        }
+        // No URL means checkout could not be created. Fall through to the
+        // normal refusal so the user is told something rather than nothing.
+      }
+
       if (!response.ok) {
         // `apiResponseError` and not `(await response.json()).error`: a non-OK
         // response is not guaranteed to be JSON. When this route answered with

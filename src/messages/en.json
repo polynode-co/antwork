@@ -4527,6 +4527,13 @@
         "loadFailed": "Failed to load account details.",
         "goBack": "Go Back"
       }
+    },
+    "pendingPayment": {
+      "title": "{count, plural, =1 {1 account is waiting on payment} other {# accounts are waiting on payment}}",
+      "body": "Finish setup to start posting from {accounts}. $5/month per account beyond the 2 included.",
+      "cta": "Finish setup",
+      "resuming": "Opening checkout…",
+      "resumeError": "Couldn't open checkout. Please try again."
     }
   },
   "calendarPage": {

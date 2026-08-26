@@ -157,7 +157,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           // switch safe to ship: it is off for every current user by
           // construction rather than by a flag someone must remember to set.
           ...(!docExists
-            ? { plan: 'free', subscriptionStatus: 'active', billingModel: 'legacy' }
+            ? { plan: 'free', subscriptionStatus: 'active', billingModel: 'usage' }
             : {}),
           // Latch the signup BEFORE emitting, in the same write that creates
           // the profile. A later auth-state pass reads it and skips.

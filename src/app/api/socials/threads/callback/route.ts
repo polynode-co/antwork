@@ -6,6 +6,11 @@ import { captureSocialConnected } from '@/lib/social-connect-analytics'
 import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { SocialAccountLimitReachedError } from '@/lib/quota-helpers';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
+import {
+  AccountCheckoutNeeded,
+  redirectToAccountCheckout,
+} from '@/lib/socials/provision-over-allowance';
 
 export const dynamic = 'force-dynamic';
 
@@ -150,6 +155,29 @@ export async function GET(request: NextRequest) {
     // degrade to `connection_failed`, which tells the user nothing about why.
     // Every other platform already handles this at the check; Threads runs the
     // check inside `saveThreadsAccount`, so it is caught here instead.
+    // Per-account billing: park the account and send them to checkout.
+    if (error instanceof AccountCheckoutNeeded) {
+      let payUserId = '';
+      let payWorkspaceId = '';
+      try {
+        if (state) {
+          const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
+          payUserId = decoded.userId || '';
+          payWorkspaceId = decoded.workspaceId || '';
+        }
+      } catch {
+        // error-reporting: log-only — state is only read to pick the redirect
+      }
+      if (payUserId && payWorkspaceId) {
+        return redirectToAccountCheckout({
+          userId: payUserId,
+          workspaceId: payWorkspaceId,
+          platform: 'threads',
+          accountFields: error.accountFields,
+        });
+      }
+    }
+
     if (error instanceof SocialAccountLimitReachedError) {
       // `userId` / `workspaceId` are scoped to the try above, so re-read them
       // from state the same way the generic handler below does.
@@ -389,9 +417,18 @@ async function saveThreadsAccount(
   const updateDocId = !existingQuery.empty ? existingQuery.docs[0].id : reauthTarget?.id ?? null;
 
   if (!updateDocId) {
-    // Check social account limit before creating new account
+    // Check social account limit before creating new account.
     const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
-    await checkSocialAccountLimit(userId);
+    try {
+      await checkSocialAccountLimit(userId);
+    } catch (error) {
+      // Re-thrown carrying the payload, because the handler that can open a
+      // checkout is the route's outer catch and it cannot see `threadsAccount`.
+      if (error instanceof AccountPaymentRequiredError) {
+        throw new AccountCheckoutNeeded(threadsAccount as unknown as Record<string, unknown>);
+      }
+      throw error;
+    }
 
     // Spread at the create only. `threadsAccount` is reused by the reconnect
     // `update()` below, and stamping billing fields there would re-provision a

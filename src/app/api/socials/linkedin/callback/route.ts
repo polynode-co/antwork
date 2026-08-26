@@ -5,6 +5,11 @@ import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/quota-helpers';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
+import {
+  AccountCheckoutNeeded,
+  redirectToAccountCheckout,
+} from '@/lib/socials/provision-over-allowance';
 
 const adminDb = getAdminDb();
 
@@ -369,7 +374,16 @@ export async function GET(request: NextRequest) {
           // This branch had NO limit check. `linkedin/select` enforced one, but
           // the single-account onboarding auto-connect bypassed it entirely, so
           // an account could always be created here regardless of allowance.
-          await checkSocialAccountLimit(userId);
+          try {
+            await checkSocialAccountLimit(userId);
+          } catch (limitError) {
+            // Re-thrown carrying the payload: the handler that can open a
+            // checkout is the outer catch, which cannot see `accountData`.
+            if (limitError instanceof AccountPaymentRequiredError) {
+              throw new AccountCheckoutNeeded(accountData as Record<string, unknown>);
+            }
+            throw limitError;
+          }
 
           // Create new account
           await adminDb.collection('social_accounts').add({
@@ -407,6 +421,18 @@ export async function GET(request: NextRequest) {
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/analytics?success=linkedin_connected`);
       } catch (autoConnectError) {
+        // error-reporting: log-only — every branch below is a product outcome
+        // with its own event: billed, refused, or a retryable connect failure.
+        //
+        // Per-account billing: park the account and send them to checkout.
+        if (autoConnectError instanceof AccountCheckoutNeeded) {
+          return redirectToAccountCheckout({
+            userId,
+            workspaceId,
+            platform: 'linkedin',
+            accountFields: autoConnectError.accountFields,
+          });
+        }
         // error-reporting: log-only — both branches below emit
         // `captureSocialConnectFailed`, which is the right tier: the user lands
         // back with the account unconnected, an outcome to count rather than a
