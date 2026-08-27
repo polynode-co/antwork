@@ -1,12 +1,27 @@
 name: verify
 
-# The only automated gate on a pull request. Cloud Build triggers are push-only on
-# dev/main (terraform/app/build.tf), so without this nothing checks a PR before merge.
+# The gate on `dev`, not on the pull request into it.
+#
+# The suite runs locally before a PR is opened, and running the same four
+# commands again on the PR bought nothing but a wait: the author already knew
+# the answer. It runs on the merge commit instead, which is the first thing a
+# clean checkout has ever seen and therefore the first place a file nobody
+# committed shows up.
+#
+# That trade is only safe because `dev` no longer deploys on push — its Cloud
+# Build triggers are manual (terraform/app/build.tf) — so a red `dev` is a red
+# branch, not a broken environment. If dev deploys on push again, put this back
+# on `pull_request`.
+#
 # Verify-only: this must never deploy.
 
 on:
+  push:
+    branches: [dev]
+  # `main` only, and only for the guard below. A PR into `dev` deliberately
+  # runs nothing.
   pull_request:
-    branches: [dev, main]
+    branches: [main]
 
 concurrency:
   group: verify-${{ github.ref }}
@@ -24,7 +39,7 @@ jobs:
   promotion-shape:
     name: promotion shape
     runs-on: ubuntu-latest
-    if: github.base_ref == 'main' && github.head_ref == 'dev'
+    if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev'
     steps:
       - name: Reject dev -> main pull requests
         run: |
@@ -41,6 +56,7 @@ jobs:
 
   web:
     name: Next.js
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -67,6 +83,7 @@ jobs:
 
   agent:
     name: agent-service
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     defaults:
       run:
