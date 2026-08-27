@@ -175,19 +175,23 @@ export function IconTile({
 
 export type PostStatus = 'published' | 'scheduled' | 'draft' | 'failed'
 
-const statusTone: Record<PostStatus, string> = {
-  published: 'border-ok text-ok',
-  scheduled: 'border-flame text-flame',
-  draft: 'border-rule text-ink-muted',
-  failed: 'border-danger text-danger',
+/**
+ * Tint, dot, label. The dot is the part that does the work: at 10px a column
+ * of chips is read by colour before it is read by word, and an outline chip
+ * puts that colour on a 1px border where it barely registers.
+ */
+const statusTone: Record<PostStatus, { bg: string; dot: string; label: string }> = {
+  published: { bg: 'bg-[#EEF6F0]', dot: 'bg-ok', label: 'text-ink' },
+  scheduled: { bg: 'bg-flame-tint', dot: 'bg-flame', label: 'text-ink' },
+  draft: { bg: 'bg-band', dot: 'bg-[#8C857D]', label: 'text-ink-soft' },
+  failed: { bg: 'bg-[#FBEDED]', dot: 'bg-danger', label: 'text-ink' },
 }
 
 /**
  * Status chip.
  *
- * Replaces the blue/green/red Tailwind-default pills in posts-table-view and
- * the ad-hoc status ternaries scattered through the dashboard. Outline rather
- * than filled, so a column of forty of them stays quiet.
+ * Replaces the blue/green/red Tailwind-default pills in the posts table and
+ * the ad-hoc status ternaries scattered through the dashboard.
  */
 export function StatusChip({
   status,
@@ -198,16 +202,24 @@ export function StatusChip({
   label: string
   className?: string
 }) {
+  const tone = statusTone[status]
   return (
     <span
       className={cn(
-        'inline-flex items-center px-2 py-0.5 bg-paper border',
-        'font-sans text-[10px] font-semibold uppercase tracking-[0.08em]',
-        statusTone[status],
+        'inline-flex items-center gap-1.5 px-2.5 py-[5px] rounded-[3px]',
+        tone.bg,
         className
       )}
     >
-      {label}
+      <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', tone.dot)} aria-hidden />
+      <span
+        className={cn(
+          'font-mono text-[10px] font-semibold tracking-[0.06em] whitespace-nowrap',
+          tone.label
+        )}
+      >
+        {label}
+      </span>
     </span>
   )
 }

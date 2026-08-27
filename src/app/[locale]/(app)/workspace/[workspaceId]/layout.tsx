@@ -90,8 +90,8 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
         <AppSidebar />
         {/* `overflow-hidden`, not `auto`: every workspace page declares its own
             scroll container at its root — PageShell on media and connections,
-            `flex-1 overflow-auto` on analytics and posts, `overflow-hidden` on
-            the calendar and compose. Scrolling here as well gave the media page
+            `flex-1 overflow-auto` on analytics, `PageShell bleed` on posts,
+            `overflow-hidden` on the calendar and compose. Scrolling here as well gave the media page
             two scrollbars side by side and let the outer one run on past the
             content. SidebarInset is already `flex flex-col`, so a `flex-1`
             child fills it exactly. */}
