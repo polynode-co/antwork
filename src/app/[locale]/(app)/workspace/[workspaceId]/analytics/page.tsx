@@ -3,14 +3,11 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Share2 } from 'lucide-react'
-import { PageShell, SectionHeading } from '@/components/ui/app-page'
+import { PageShell } from '@/components/ui/app-page'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { PlatformMetricCard } from '@/components/workspace/analytics/platform-metric-card'
-import { PerformanceTrend } from '@/components/workspace/analytics/performance-trend'
-import { PostPerformanceTable } from '@/components/workspace/analytics/post-performance-table'
 import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/analytics/account-filter'
 import { RangePicker, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
 import { KpiRow } from '@/components/workspace/analytics/kpi-row'
@@ -24,7 +21,6 @@ import {
   kpiDeltas,
   summariseKpis,
 } from '@/lib/metrics/analytics-summary'
-import { autoGranularity, buildTrends, type Granularity, type TrendBucket } from '@/lib/metrics/trend'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
 
 /**
@@ -63,10 +59,6 @@ export default function AnalyticsPage() {
 
   const [range, setRange] = React.useState<DateRange>(() => rangeForDays(90))
   const [filter, setFilter] = React.useState<AccountFilter>({})
-  const [granularity, setGranularity] = React.useState<Granularity | null>(null)
-  // Which trend bucket the posts table is narrowed to, if the reader clicked a
-  // bar. Held here rather than in the chart because the table is its sibling.
-  const [focus, setFocus] = React.useState<{ platform: string; bucket: TrendBucket } | null>(null)
   const [data, setData] = React.useState<WorkspacePerformance | null>(null)
   const [accountOptions, setAccountOptions] = React.useState<WorkspacePerformance['accounts']>([])
   const [state, setState] = React.useState<'idle' | 'loading' | 'error'>('idle')
@@ -113,33 +105,10 @@ export default function AnalyticsPage() {
     }
   }, [workspaceId, user, range.from, range.to, filter.platform, filter.accountId])
 
-  // Derived here rather than server-side on purpose: the trend must come from
-  // the same rows the cards summarise and the table lists. A second source is
-  // how the old page ended up with three clocks disagreeing on one screen, and
-  // when the row cap truncates the window this way it truncates all three
-  // equally instead of leaving the chart claiming more than the table shows.
-  const effectiveGranularity = granularity ?? autoGranularity(range.from, range.to)
-
-  // A bar selected on one range means nothing on another, so the selection is
-  // dropped where the change happens rather than in an effect reacting to it.
-  const changeRange = (next: DateRange) => {
-    setFocus(null)
-    setRange(next)
-  }
-  const changeGranularity = (next: Granularity) => {
-    setFocus(null)
-    setGranularity(next)
-  }
-  const changeFilter = (next: AccountFilter) => {
-    setFocus(null)
-    setFilter(next)
-  }
-
-  const trends = React.useMemo(
-    () =>
-      data ? buildTrends(data.rows, data.platforms, data.window, effectiveGranularity) : [],
-    [data, effectiveGranularity],
-  )
+  // Every panel is derived from one fetch, so a range or filter change has no
+  // selection to invalidate — the handlers are plain setters again.
+  const changeRange = (next: DateRange) => setRange(next)
+  const changeFilter = (next: AccountFilter) => setFilter(next)
 
   // All three come from `data.rows` / `data.platforms`, the same source the
   // cards and the table read, so nothing on the page can contradict anything
@@ -179,18 +148,6 @@ export default function AnalyticsPage() {
   const platforms = data?.platforms ?? []
   const rows = data?.rows ?? []
 
-  // Clicking a bar narrows the table to that bucket, on that platform. Half-open
-  // on `end` so a post published at the boundary lands in exactly one bucket.
-  const visibleRows = focus
-    ? rows.filter(
-        (r) =>
-          r.platform === focus.platform &&
-          r.publishedAt !== null &&
-          r.publishedAt >= focus.bucket.start &&
-          r.publishedAt < focus.bucket.end,
-      )
-    : rows
-
   return (
     <PageShell bleed>
       {/* Topbar. The controls move up beside the title: they answer "whose
@@ -214,12 +171,7 @@ export default function AnalyticsPage() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <AccountFilterPicker accounts={accountOptions} value={filter} onChange={changeFilter} />
-          <RangePicker
-            range={range}
-            onChange={changeRange}
-            granularity={effectiveGranularity}
-            onGranularityChange={changeGranularity}
-          />
+          <RangePicker range={range} onChange={changeRange} />
         </div>
       </header>
 
@@ -254,59 +206,10 @@ export default function AnalyticsPage() {
           </div>
 
           <div className="flex w-full flex-col gap-4 lg:flex-row lg:h-[330px]">
-            <TopPostsPanel rows={visibleRows} />
+            <TopPostsPanel rows={rows} />
             <SlotHeatmapPanel heatmap={heatmap} />
           </div>
 
-          <section className="flex flex-col gap-4">
-            <SectionHeading title={t('byPlatform.title')} description={t('byPlatform.description')} />
-            {/* Raised only in a grid of six or fewer, per the house surface
-                rule; beyond that they become flat panels. */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {platforms.map((summary) => (
-                <PlatformMetricCard
-                  key={summary.platform}
-                  summary={summary}
-                  previous={data?.previous?.find((p) => p.platform === summary.platform)}
-                  raised={platforms.length <= 6}
-                />
-              ))}
-            </div>
-          </section>
-
-          {/* One panel for the whole workspace, not one per platform: the chip
-              row inside it carries every platform's headline, and the chart
-              shows whichever is selected. Hidden below three populated months —
-              two points is a comparison, which the deltas on the cards already
-              give, and calling it a trend would be the same overreach as the
-              chart this replaced. */}
-          {trends.length > 0 && (
-            <section className="flex flex-col gap-4">
-              <SectionHeading title={t('trend.title')} description={t('trend.description')} />
-              <PerformanceTrend
-                trends={trends}
-                focus={focus ? { platform: focus.platform, bucketKey: focus.bucket.key } : null}
-                onSelectBucket={(platform, bucket) =>
-                  setFocus(bucket ? { platform, bucket } : null)
-                }
-              />
-            </section>
-          )}
-
-          <section className="flex flex-col gap-4">
-            <SectionHeading
-              title={t('table.title')}
-              description={focus ? t('trend.filteredTo') : undefined}
-            />
-            <PostPerformanceTable
-              rows={visibleRows}
-              platforms={platforms.map((p) => p.platform)}
-              /* The header filter already narrows by platform AND account, so
-                 a second platform control below would be a way to reach a state
-                 the one above says you are not in. */
-              showPlatformFilter={false}
-            />
-          </section>
         </>
       )}
       </div>

@@ -5,10 +5,9 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { segmentInGroup } from '@/components/ui/app-page'
 import { inputClass } from '@/components/ui/app-surface'
-import type { Granularity } from '@/lib/metrics/trend'
 
 /**
- * What window the page reports on, and how finely the trend buckets it.
+ * What window the page reports on.
  *
  * Presets cover the common asks; `custom` exists because "how did the launch
  * month go" is a question about a specific fortnight and no preset ever lands
@@ -19,11 +18,8 @@ import type { Granularity } from '@/lib/metrics/trend'
  * to be a right-aligned column of its own, which is how the header ended up
  * with three separately-aligned control clusters and no common edge.
  *
- * The granularity toggle deliberately offers only week and month. A daily
- * bucket over a workspace with few published posts
- * is mostly structural zeros, and averaging it is what produced the `0.6` on
- * the chart this page replaced. Week is hidden on long spans, where it would
- * turn the axis into a picket fence of one-post bars.
+ * The granularity toggle is gone with the trend chart it drove. It was the only
+ * consumer, and a control that changes nothing is worse than an absent one.
  */
 
 export interface DateRange {
@@ -51,13 +47,9 @@ export function daysIn(range: DateRange): number {
 export function RangePicker({
   range,
   onChange,
-  granularity,
-  onGranularityChange,
 }: {
   range: DateRange
   onChange: (range: DateRange) => void
-  granularity: Granularity
-  onGranularityChange: (g: Granularity) => void
 }) {
   const t = useTranslations('analytics')
   const [custom, setCustom] = React.useState(false)
@@ -67,13 +59,6 @@ export function RangePicker({
     return r.from === range.from && r.to === range.to
   })
 
-  const span = daysIn(range)
-  // Below three weeks there is nothing for a monthly bucket to compare; beyond
-  // ten a weekly one stops being readable. Outside those bounds the toggle is
-  // not a choice, so it is not offered.
-  const canWeek = span <= 120
-  const canMonth = span >= 62
-  const showToggle = canWeek && canMonth
   const showCustom = custom || activePreset === undefined
 
   const setRange = (patch: Partial<DateRange>) => {
@@ -106,30 +91,6 @@ export function RangePicker({
           {t('range.custom')}
         </button>
       </div>
-
-      {showToggle && (
-        <div className="flex items-center gap-2">
-          {/* Two segmented groups sharing a row need something between them, or
-              the last preset and the first granularity read as one control with
-              a stray word in the middle. */}
-          <span className="hidden sm:block h-4 w-px bg-rule shrink-0" aria-hidden />
-          <span className="font-sans text-[11px] text-ink-faint whitespace-nowrap">
-            {t('range.groupBy')}
-          </span>
-          <div className="inline-flex">
-            {(['week', 'month'] as const).map((g, i) => (
-              <button
-                key={g}
-                type="button"
-                className={segmentInGroup(granularity === g, i)}
-                onClick={() => onGranularityChange(g)}
-              >
-                {t(`range.${g}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Wraps onto its own line inside the toolbar rather than displacing the
           controls beside it, so opening the picker does not reflow the row. */}
