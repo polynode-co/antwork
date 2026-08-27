@@ -2,24 +2,26 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
+import { CalendarRange, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { segmentInGroup } from '@/components/ui/app-page'
 import { inputClass } from '@/components/ui/app-surface'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 /**
  * What window the page reports on.
  *
- * Presets cover the common asks; `custom` exists because "how did the launch
- * month go" is a question about a specific fortnight and no preset ever lands
- * on it. The range is expressed as two dates rather than a day count, so a
- * bookmarked or shared URL keeps meaning the same thing tomorrow.
+ * One dropdown, not a segmented row of presets. The toolbar carries three
+ * controls and they have to read as three, which a five-button group beside two
+ * dropdowns does not.
  *
- * Rendered as fragments so the page's toolbar owns the layout: the picker used
- * to be a right-aligned column of its own, which is how the header ended up
- * with three separately-aligned control clusters and no common edge.
- *
- * The granularity toggle is gone with the trend chart it drove. It was the only
- * consumer, and a control that changes nothing is worse than an absent one.
+ * The range is two dates rather than a day count, so a bookmarked or shared URL
+ * keeps meaning the same thing tomorrow. `custom` exists because "how did the
+ * launch fortnight go" is a question about specific dates and no preset ever
+ * lands on it.
  */
 
 export interface DateRange {
@@ -27,7 +29,7 @@ export interface DateRange {
   to: string // YYYY-MM-DD
 }
 
-export const PRESETS = [7, 30, 90, 365] as const
+const PRESETS = [7, 14, 30, 90, 365] as const
 
 export function rangeForDays(days: number): DateRange {
   const to = new Date()
@@ -36,13 +38,21 @@ export function rangeForDays(days: number): DateRange {
   return { from: iso(from), to: iso(to) }
 }
 
-export function iso(d: Date): string {
+function iso(d: Date): string {
   return d.toISOString().slice(0, 10)
 }
 
-export function daysIn(range: DateRange): number {
+function daysIn(range: DateRange): number {
   return Math.round((Date.parse(range.to) - Date.parse(range.from)) / 864e5) + 1
 }
+
+/** Shared with the account filter, so the two triggers cannot drift apart. */
+export const toolbarTriggerClass = cn(
+  'inline-flex items-center gap-2 px-3 py-[9px] rounded-[4px]',
+  'bg-paper border-[1.5px] border-[#D8D3C9] hover:border-ink transition-colors',
+  'font-sans text-[13px] text-ink-soft max-w-[15rem]',
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
+)
 
 export function RangePicker({
   range,
@@ -54,12 +64,9 @@ export function RangePicker({
   const t = useTranslations('analytics')
   const [custom, setCustom] = React.useState(false)
 
-  const activePreset = PRESETS.find((p) => {
-    const r = rangeForDays(p)
-    return r.from === range.from && r.to === range.to
-  })
-
-  const showCustom = custom || activePreset === undefined
+  const span = daysIn(range)
+  const activePreset = PRESETS.find((days) => days === span)
+  const label = activePreset ? t('range.lastDays', { days: activePreset }) : t('range.custom')
 
   const setRange = (patch: Partial<DateRange>) => {
     const next = { ...range, ...patch }
@@ -68,57 +75,85 @@ export function RangePicker({
   }
 
   return (
-    <>
-      <div className="inline-flex">
-        {PRESETS.map((p, i) => (
-          <button
-            key={p}
-            type="button"
-            className={segmentInGroup(!custom && activePreset === p, i)}
-            onClick={() => {
-              setCustom(false)
-              onChange(rangeForDays(p))
-            }}
-          >
-            {t(`range.${p}`)}
-          </button>
-        ))}
+    <DropdownMenu
+      onOpenChange={(open) => {
+        // Reopening should offer the presets again rather than reopening on the
+        // custom form somebody used once a week ago.
+        if (!open) setCustom(false)
+      }}
+    >
+      <DropdownMenuTrigger asChild>
+        <button type="button" className={toolbarTriggerClass}>
+          <CalendarRange size={13} className="shrink-0 text-[#8C857D]" />
+          <span className="truncate">{label}</span>
+          <ChevronDown size={12} className="shrink-0 text-[#8C857D]" />
+        </button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent align="end" className="min-w-[13rem] p-1">
+        {PRESETS.map((days) => {
+          const selected = activePreset === days
+          return (
+            <button
+              key={days}
+              type="button"
+              onClick={() => {
+                setCustom(false)
+                onChange(rangeForDays(days))
+              }}
+              className={cn(
+                'w-full text-left px-2.5 py-2 rounded-[3px] font-sans text-[13px] transition-colors',
+                selected ? 'bg-flame-tint font-semibold text-ink' : 'text-ink-soft hover:bg-band'
+              )}
+            >
+              {t('range.lastDays', { days })}
+            </button>
+          )
+        })}
+
         <button
           type="button"
-          className={segmentInGroup(showCustom, PRESETS.length)}
           onClick={() => setCustom((v) => !v)}
+          className={cn(
+            'w-full text-left px-2.5 py-2 rounded-[3px] font-sans text-[13px] transition-colors',
+            !activePreset ? 'bg-flame-tint font-semibold text-ink' : 'text-ink-soft hover:bg-band'
+          )}
         >
           {t('range.custom')}
         </button>
-      </div>
 
-      {/* Wraps onto its own line inside the toolbar rather than displacing the
-          controls beside it, so opening the picker does not reflow the row. */}
-      {showCustom && (
-        <div className="flex flex-wrap items-center gap-2 basis-full sm:basis-auto">
-          <label className="flex items-center gap-1.5 font-sans text-[11px] text-ink-faint">
-            {t('range.from')}
-            <input
-              type="date"
-              value={range.from}
-              max={range.to}
-              onChange={(e) => setRange({ from: e.target.value })}
-              className={cn(inputClass, 'w-[9.5rem] py-1 text-[12px]')}
-            />
-          </label>
-          <label className="flex items-center gap-1.5 font-sans text-[11px] text-ink-faint">
-            {t('range.to')}
-            <input
-              type="date"
-              value={range.to}
-              min={range.from}
-              max={iso(new Date())}
-              onChange={(e) => setRange({ to: e.target.value })}
-              className={cn(inputClass, 'w-[9.5rem] py-1 text-[12px]')}
-            />
-          </label>
-        </div>
-      )}
-    </>
+        {(custom || !activePreset) && (
+          <div
+            className="flex flex-col gap-2 border-t border-rule mt-1 pt-2 px-1 pb-1"
+            // The menu closes on any click inside it otherwise, which makes the
+            // second date impossible to pick.
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+          >
+            <label className="flex items-center justify-between gap-2 font-sans text-[11px] text-ink-faint">
+              {t('range.from')}
+              <input
+                type="date"
+                value={range.from}
+                max={range.to}
+                onChange={(e) => setRange({ from: e.target.value })}
+                className={cn(inputClass, 'w-[9.5rem] py-1 text-[12px]')}
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 font-sans text-[11px] text-ink-faint">
+              {t('range.to')}
+              <input
+                type="date"
+                value={range.to}
+                min={range.from}
+                max={iso(new Date())}
+                onChange={(e) => setRange({ to: e.target.value })}
+                className={cn(inputClass, 'w-[9.5rem] py-1 text-[12px]')}
+              />
+            </label>
+          </div>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

@@ -2736,16 +2736,10 @@
     "asOf": "as of {date}",
     "range": {
       "label": "Period",
-      "7": "Last 7 days",
-      "30": "Last 30 days",
-      "90": "Last 90 days",
-      "365": "Last year",
       "custom": "Custom",
       "from": "From",
       "to": "To",
-      "groupBy": "Group by",
-      "week": "Weekly",
-      "month": "Monthly"
+      "lastDays": "{days, plural, =365 {Last year} other {Last # days}}"
     },
     "metric": {
       "postsCount": "{count, plural, one {# post} other {# posts}}",
@@ -2882,7 +2876,8 @@
         "sat": "Saturday",
         "sun": "Sunday"
       }
-    }
+    },
+    "export": "Export"
   },
   "settings": {
     "title": "Settings",

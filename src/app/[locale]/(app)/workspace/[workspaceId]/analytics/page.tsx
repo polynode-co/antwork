@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Share2 } from 'lucide-react'
+import { Download, Share2 } from 'lucide-react'
 import { PageShell } from '@/components/ui/app-page'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -10,6 +10,8 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/analytics/account-filter'
 import { RangePicker, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
+import { RaisedButton } from '@/components/ui/raised-button'
+import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
 import { KpiRow } from '@/components/workspace/analytics/kpi-row'
 import { DailyImpressionsChart } from '@/components/workspace/analytics/daily-impressions-chart'
 import { PlatformDonut } from '@/components/workspace/analytics/platform-donut'
@@ -133,6 +135,29 @@ export default function AnalyticsPage() {
     [data],
   )
 
+  /**
+   * The window as a CSV, built from the rows already on screen.
+   *
+   * No round trip: a second fetch could return a different cohort from the one
+   * the reader is looking at, and an export that disagrees with the page is
+   * worse than no export.
+   */
+  const exportCsv = () => {
+    if (!data) return
+    const blob = new Blob([buildAnalyticsCsv(data.rows)], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = csvFilename(data.window)
+    link.style.display = 'none'
+    document.body.appendChild(link)
+    link.click()
+    setTimeout(() => {
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    }, 100)
+  }
+
   // The oldest read contributing to the window: the page is only as current as
   // its stalest counter, so that is the one worth naming.
   const asOf = React.useMemo(() => {
@@ -172,6 +197,15 @@ export default function AnalyticsPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <AccountFilterPicker accounts={accountOptions} value={filter} onChange={changeFilter} />
           <RangePicker range={range} onChange={changeRange} />
+          <RaisedButton
+            variant="primary"
+            onClick={exportCsv}
+            disabled={!data || rows.length === 0}
+            className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {t('export')}
+          </RaisedButton>
         </div>
       </header>
 

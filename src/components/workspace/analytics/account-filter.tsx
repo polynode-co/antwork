@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { toolbarTriggerClass } from './range-picker'
 import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import type { PerformanceAccount } from '@/lib/metrics/performance'
 
@@ -72,24 +73,18 @@ export function AccountFilterPicker({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            'inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[3px]',
-            'border border-rule bg-paper hover:bg-band transition-colors',
-            'font-sans text-[12px] text-ink max-w-[15rem]',
-            'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame',
-          )}
-        >
+        {/* Shares `toolbarTriggerClass` with the range picker: the two sit
+            side by side and any drift between them shows immediately. */}
+        <button type="button" className={toolbarTriggerClass}>
           {selected ? (
             <AccountAvatar account={selected} />
           ) : value.platform ? (
             <PlatformMark platform={value.platform} />
           ) : (
-            <Users size={14} className="shrink-0 text-ink-muted" />
+            <Users size={13} className="shrink-0 text-[#8C857D]" />
           )}
           <span className="truncate">{label}</span>
-          <ChevronDown size={13} className="shrink-0 text-ink-muted" />
+          <ChevronDown size={12} className="shrink-0 text-[#8C857D]" />
         </button>
       </DropdownMenuTrigger>
 
